@@ -211,6 +211,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 .fbt:active{transform:scale(.97)}.fbt:disabled{opacity:.45}
 .fres{font:700 17px var(--px);text-align:center;min-height:24px;margin:4px 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{display:flex;align-items:center;gap:4px;padding:6px 10px;min-height:40px;border-radius:18px;background:#ffffff08;border:1px solid #3a2228;font-size:12px}.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}.chips button:disabled{opacity:.35}
+.chips .cor{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #0008}
+.runas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.runas button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:10px;border:2px solid #050203;background:linear-gradient(#3a2430,#1e1118);font:700 12px var(--px);color:var(--rc)}.runas button .pi{width:34px;height:34px}.runas button:disabled{opacity:.7}.runas button.on{opacity:1;background:var(--rc);color:#140a10;box-shadow:0 0 18px var(--rc)}
+.fnome{display:flex;gap:6px;margin-top:10px}.fnome .nmI{flex:1;font-size:14px;padding:8px 10px}
 .req{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}.req span{display:flex;align-items:center;gap:4px;background:#ffffff08;border:1px solid #2a2234;border-radius:8px;padding:3px 8px}.req .no{color:#ff8a8a;border-color:#7a2a2a}
 .arv{margin-top:6px}.arow{display:flex;justify-content:center;gap:10px;position:relative;margin-bottom:16px}
 .arv .arow+.arow:before{content:'';position:absolute;left:50%;top:-16px;height:16px;width:2px;background:#c9a24a88}
@@ -3231,23 +3234,82 @@ function adereco(m, gL, gR, Ch, k, fl, ap) {
   }
 }
 // armas do herói: devolve base e ponta da lâmina (para o rastro e o golpe)
+// ================= skins das armas: cada tipo tem 3 desenhos (estilo), cabo e adorno de metal; a raridade e o aprimoramento acrescentam gemas, runas e brilho =================
+// armas forjadas guardam estilo/cabo/adorno; as outras sorteiam o desenho pelo nome (sempre o mesmo para a mesma arma)
+const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+const CABOS = {couro: ['Couro', '#5a3418'], negro: ['Negro', '#1e1a1e'], rubro: ['Rubro', '#7a1a22'], real: ['Azul real', '#1e2e6a'], verde: ['Verde', '#1e4a2a']};
+const ADORNOS = {bronze: ['Bronze', '#a8743a', 1], prata: ['Prata', '#d0d6de', 1], ouro: ['Ouro', '#e0b040', 2], onix: ['Ônix', '#2a2830', 4]}; // [nome, cor, nível de Forjaria]
+const ESTILOS = {espada: ['Clássica', 'Larga', 'Serrilhada'], montante: ['Clássico', 'Flamejante', 'Carrasco'], machado: ['Lenhador', 'Meia-lua', 'Duplo'], maca: ['Flangeada', 'Estrela', 'Martelo'], katana: ['Clássica', 'Nodachi', 'Lâmina negra'],
+  adaga: ['Punhal', 'Kris', 'Garra'], cajado: ['Orbe', 'Cristal', 'Galhos'], foice: ['Ceifadora', 'Dupla', 'Lua sangrenta'], arco: ['Longo', 'Recurvo', 'Élfico'], escudo: ['Torre', 'Redondo', 'Heráldico']};
+const ESTILO_NV = [1, 1, 3]; // o 3º desenho de cada arma pede Forjaria nível 3
+function visArma(it) { const h = hashS(it.n || ''), r = it.r || 0, up = it.up || 0;
+  return {e: it.estilo != null ? it.estilo : Math.floor(h * 3), cabo: (CABOS[it.cabo] || [0, ['#5a3418', '#2a1a10', '#3a1430', '#1a1a2a'][r]])[1], ad: (ADORNOS[it.adorno] || [0, ['#a8743a', '#d0d6de', '#e0b040', '#e0b040'][r]])[1], runa: r >= 2 || up >= 3, lenda: r >= 3 || up >= 5, up}; }
+const EM = () => 6; // a lâmina é metal; quem brilha é o fio (cor do elemento), as runas e o brilho de lenda
+const fio = (it, c) => it.el ? [EL[it.el].c, 7] : [shade(c, 1.3), 6];
+// peças que se repetem: cabo enrolado com pomo, guarda com engaste, runas e fio brilhante
+function caboArma(g, A, v, it, comp, larg, fl) { A(g, [larg, comp, larg], v.cabo, 0); for (let i = 0; i < 5; i++) A(mul(g, T(0, -comp / 2 + (i + .5) * comp / 5, 0)), [larg + .05, comp / 5 * .45, larg + .05], shade(v.cabo, .65), 0);
+  bolaP(mul(g, T(0, -comp / 2 - .2, 0)), [.5, .5, .5], v.ad, 6, fl); if (it.r >= 1) bolaP(mul(g, T(0, -comp / 2 - .45, 0)), [.22, .22, .22], it.el ? EL[it.el].c : '#c83a5a', 7, fl); }
+function engaste(cf, it, fl) { if (it.el) { bolaP(cf, [.32, .32, .22], EL[it.el].c, 7, fl); BRF.push([pt(cf, [0, 0, 0]), hx(EL[it.el].c), 1.1, .45]); } }
+function runas(g, A, v, it, y0, y1, esp) { if (!v.runa) return; const n = 3 + Math.min(3, v.up); for (let i = 0; i < n; i++) A(mul(g, T(0, y0 + (i + .5) * (y1 - y0) / n, 0)), [esp + .05, .2, .1 + (i % 2) * .08], it.aura || '#ffd23f', 7); }
+function fioLenda(g, A, v, it, y, len, larg, esp) { if (!v.lenda) return; for (const s of [-1, 1]) A(mul(g, T(0, y, s * larg / 2)), [esp * .7, len, .06], it.aura || '#ffd23f', 7); BRF.push([pt(g, [0, y + len / 2, 0]), hx(it.aura || '#ffd23f'), 2.6 + Math.sin(now * 3) * .4, .35]); }
+// lâmina reta (espadas e montantes): fio claro dos dois lados, sulco escuro no meio e ponta em diamante
+function lamina(g, A, it, v, y0, t, larg, esp, ponta) { const c = it.cor, e7 = EM(it, v); A(mul(g, T(0, y0 + t / 2, 0)), [esp, t, larg], c, e7);
+  const [fc, fm] = fio(it, c); for (const s of [-1, 1]) A(mul(g, T(0, y0 + t / 2, s * (larg / 2 - .05))), [esp - .06, t * .97, .12], fc, fm); A(mul(g, T(0, y0 + t * .42, 0)), [esp + .04, t * .7, .16], shade(c, .62), 6);
+  if (ponta) A(mul(mul(g, T(0, y0 + t, 0)), ang(Math.PI / 4, 0, 0)), [esp, larg * .707, larg * .707], c, e7); runas(g, A, v, it, y0 + .3, y0 + t * .75, esp); fioLenda(g, A, v, it, y0 + t / 2, t * .95, larg, esp); }
+function guarda(g, A, v, it, y, larg, fl, curva) { if (curva) for (const s of [-1, 1]) A(mul(mul(g, T(0, y + .1, s * larg * .4)), ang(s * .45, 0, 0)), [.32, .26, larg * .9], v.ad, 6);
+  else { A(mul(g, T(0, y, 0)), [.34, .28, larg * 1.9], v.ad, 6); for (const s of [-1, 1]) bolaP(mul(g, T(0, y, s * larg * .95)), [.3, .3, .3], v.ad, 6, fl); }
+  A(mul(g, T(0, y, 0)), [.5, .42, .5], shade(v.ad, .8), 6); engaste(mul(g, T(.24, y, 0)), it, fl); }
+const SKIN = {
+  espada: (g, it, A, t, v, fl) => { const larg = v.e == 1 ? 1 : .8, y0 = 1; caboArma(g, A, v, it, 1.5, .38, fl); guarda(g, A, v, it, .85, larg, fl, v.e == 1);
+    if (v.e == 1) { lamina(g, A, it, v, y0, t * .55, larg, .26, false); lamina(g, A, it, v, y0 + t * .55, t * .45, larg * 1.25, .26, true); }
+    else { lamina(g, A, it, v, y0, t, larg, .26, true); if (v.e == 2) for (let i = 0; i < 7; i++) A(mul(mul(g, T(0, y0 + (i + .5) * t / 8, -larg / 2 - .05)), ang(Math.PI / 4, 0, 0)), [.22, .3, .3], shade(it.cor, 1.2), 6); }
+    return {base: pt(g, [0, y0, 0]), tip: pt(g, [0, y0 + t + .4, 0])}; },
+  montante: (g, it, A, t, v, fl) => { const larg = v.e == 2 ? 1.4 : 1.1, y0 = 1.25; caboArma(mul(g, T(0, -.3, 0)), A, v, it, 2.2, .4, fl); guarda(g, A, v, it, .95, larg, fl, false); A(mul(g, T(0, 1.45, 0)), [.36, .5, .62], v.cabo, 0);
+    if (v.e == 1) { const n = 6, L = t / n; for (let i = 0; i < n; i++) { const dz = (i % 2 ? .12 : -.12); A(mul(mul(g, T(0, y0 + (i + .5) * L, dz)), ang((i % 2 ? -.12 : .12), 0, 0)), [.28, L + .1, larg], it.cor, EM(it, v)); A(mul(g, T(0, y0 + (i + .5) * L, dz)), [.32, L * .9, .16], shade(it.cor, .62), 6); for (const sz of [-1, 1]) A(mul(g, T(0, y0 + (i + .5) * L, dz + sz * (larg / 2 - .04))), [.22, L * .9, .1], ...fio(it, it.cor)); }
+      A(mul(mul(g, T(0, y0 + t, 0)), ang(Math.PI / 4, 0, 0)), [.28, larg * .707, larg * .707], it.cor, EM(it, v)); runas(g, A, v, it, y0 + .3, y0 + t * .7, .28); fioLenda(g, A, v, it, y0 + t / 2, t, larg, .28); }
+    else if (v.e == 2) { lamina(g, A, it, v, y0, t, larg, .3, false); A(mul(g, T(0, y0 + t * .86, -larg * .18)), [.34, .45, .45], '#0a0a0c'); }
+    else lamina(g, A, it, v, y0, t, larg, .3, true);
+    return {base: pt(g, [0, y0, 0]), tip: pt(g, [0, y0 + t + .4, 0])}; },
+  machado: (g, it, A, t, v, fl) => { const c = it.cor, e7 = EM(it, v), cab = '#6b4423'; A(mul(g, T(0, t / 2, 0)), [.3, t + 1.6, .3], cab, 3); for (const y of [-.4, .1, .6]) A(mul(g, T(0, y, 0)), [.36, .3, .36], v.cabo, 0); for (const y of [t * .55, t - .9]) A(mul(g, T(0, y, 0)), [.38, .18, .38], v.ad, 6);
+    const lado = (s, w) => { if (v.e == 1) { A(mul(g, T(0, t, s * .95)), [.26, 1, .9], c, e7); for (const u of [-1, 1]) A(mul(mul(g, T(0, t + u * .85, s * 1.35)), ang(u * s * -.7, 0, 0)), [.24, 1.1, .55], c, e7); A(mul(g, T(0, t, s * 1.62)), [.3, 2.3, .14], ...fio(it, c)); }
+      else { A(mul(g, T(0, t, s * .8 * w)), [.3, 1.5 * w, 1.5 * w], c, e7); A(mul(g, T(0, t, s * 1.55 * w)), [.32, 1.75 * w, .16], ...fio(it, c)); A(mul(g, T(0, t, s * .7 * w)), [.34, .4, .5], shade(c, .6), 6); } };
+    lado(-1, 1); if (v.e == 2) { lado(1, .9); cone(mul(g, T(0, t + 1, 0)), [.3, .8, .3], v.ad, 6, fl); } else A(mul(g, T(0, t, .35)), [.4, .6, .55], '#3a3d44', 6);
+    A(mul(g, T(0, t, 0)), [.46, .9, .5], shade(v.ad, .85), 6); engaste(mul(g, T(.25, t, 0)), it, fl); if (v.runa) for (let i = 0; i < 3; i++) A(mul(g, T(.17, t - .4 + i * .4, -1)), [.04, .16, .3], it.aura, 7);
+    if (v.lenda) BRF.push([pt(g, [0, t, -1.4]), hx(it.aura), 2.4 + Math.sin(now * 3) * .3, .35]); return {base: pt(g, [0, t - .8, 0]), tip: pt(g, [0, t + .8, -1.5])}; },
+  maca: (g, it, A, t, v, fl) => { const c = it.cor, e7 = EM(it, v); caboArma(g, A, v, it, 1.3, .3, fl); A(mul(g, T(0, t / 2 + .3, 0)), [.26, t, .26], '#5e3a1c', 3); A(mul(g, T(0, t * .55, 0)), [.34, .2, .34], v.ad, 6); const h = mul(g, T(0, t + .2, 0));
+    if (v.e == 0) { cil(h, [.8, 1.1, .8], c, e7, fl); for (let i = 0; i < 6; i++) A(mul(mul(h, ang(0, i * Math.PI / 3, 0)), T(0, 0, .55)), [.14, 1, .5], shade(c, 1.15), 6); bolaP(mul(h, T(0, .7, 0)), [.4, .4, .4], v.ad, 6, fl); }
+    else if (v.e == 1) { bolaP(h, [1.15, 1.15, 1.15], c, e7, fl); for (let i = 0; i < 8; i++) cone(mul(mul(mul(h, ang(0, i * Math.PI / 4, 0)), ang(Math.PI / 2 * (i % 2 ? .6 : 1), 0, 0)), T(0, .62, 0)), [.26, .5, .26], shade(c, 1.2), 6, fl); cone(mul(h, T(0, .75, 0)), [.26, .5, .26], shade(c, 1.2), 6, fl); }
+    else { A(h, [.9, .9, 1.7], c, e7); for (const s of [-1, 1]) A(mul(h, T(0, 0, s * .9)), [1, 1, .14], shade(c, 1.25), 6); cone(mul(mul(h, T(0, .55, 0)), ang(0, 0, 0)), [.3, .6, .3], v.ad, 6, fl); A(mul(h, T(0, 0, 0)), [.95, .25, .5], v.ad, 6); }
+    engaste(mul(g, T(.18, t * .55, 0)), it, fl); if (v.runa) for (let i = 0; i < 4; i++) A(mul(mul(h, ang(0, i * Math.PI / 2, 0)), T(0, -.1, .5)), [.12, .22, .06], it.aura, 7); if (v.lenda) BRF.push([pt(h, [0, 0, 0]), hx(it.aura), 3, .35]);
+    return {base: pt(g, [0, t * .5, 0]), tip: pt(g, [0, t + .7, 0])}; },
+  katana: (g, it, A, t, v, fl) => { const nod = v.e == 1, neg = v.e == 2, L = t * (nod ? 1.2 : 1), seg = nod ? 4 : 3, cor = neg ? '#26262e' : it.cor, cabo = nod && !it.cabo ? '#7a1a22' : v.cabo;
+    A(g, [.3, nod ? 1.9 : 1.5, .3], '#141018'); for (let i = 0; i < 5; i++) A(mul(mul(g, T(0, -.6 + i * .3 + (nod ? -.1 : 0), 0)), ang(0, .785, 0)), [.24, .14, .24], cabo, 0); bolaP(mul(g, T(0, nod ? -1.05 : -.85, 0)), [.36, .3, .36], v.ad, 6, fl);
+    cil(mul(g, T(0, .8, 0)), [.95, .12, .95], v.ad, 6, fl); cil(mul(g, T(0, .88, 0)), [.5, .1, .5], shade(v.ad, .7), 6, fl); engaste(mul(g, T(.1, .8, .4)), it, fl);
+    let b = mul(g, T(0, .9, 0)); const l = L / seg; for (let i = 0; i < seg; i++) { b = mul(b, ang(-.05, 0, 0)); A(mul(b, T(0, l / 2, 0)), [.1, l + .05, .38 - i * .05], cor, EM(it, v)); A(mul(b, T(0, l / 2, -(.19 - i * .025))), [.12, l, .07], ...(neg ? [it.aura || '#ffd23f', 7] : fio(it, cor))); if (v.runa && i < seg - 1) A(mul(b, T(0, l / 2, .06)), [.13, .2, .08], it.aura, 7); b = mul(b, T(0, l, 0)); }
+    if (v.lenda) BRF.push([pt(b, [0, 0, 0]), hx(it.aura), 2.4, .35]); return {base: pt(g, [0, .9, 0]), tip: pt(b, [0, 0, 0])}; },
+  adaga: (g, it, A, t, v, fl) => { const c = it.cor, e7 = EM(it, v); caboArma(g, A, v, it, .8, .3, fl); A(mul(g, T(0, .45, 0)), [.3, .16, .9], v.ad, 6); engaste(mul(g, T(.16, .45, 0)), it, fl);
+    if (v.e == 1) { const n = 5, l = t / n; for (let i = 0; i < n; i++) { A(mul(mul(g, T(0, .55 + (i + .5) * l, i % 2 ? .08 : -.08)), ang(i % 2 ? -.25 : .25, 0, 0)), [.12, l + .1, .36 - i * .04], c, e7); } }
+    else if (v.e == 2) { let b = mul(g, T(0, .55, 0)); const l = t / 3; for (let i = 0; i < 3; i++) { b = mul(b, ang(.35, 0, 0)); A(mul(b, T(0, l / 2, 0)), [.12, l + .05, .34 - i * .06], c, e7); A(mul(b, T(0, l / 2, .15 - i * .03)), [.14, l, .06], ...fio(it, c)); b = mul(b, T(0, l, 0)); } cil(mul(mul(g, T(0, -.65, 0)), ang(Math.PI / 2, 0, 0)), [.6, .1, .6], v.ad, 6, fl); return {base: pt(g, [0, .6, 0]), tip: pt(b, [0, 0, 0])}; }
+    else { A(mul(g, T(0, .5 + t / 2, 0)), [.12, t, .38], c, e7); for (const s of [-1, 1]) A(mul(g, T(0, .5 + t / 2, s * .17)), [.1, t * .95, .06], ...fio(it, c)); A(mul(g, T(0, .5 + t / 2, 0)), [.15, t * .8, .08], shade(c, .62), 6); A(mul(mul(g, T(0, .5 + t, 0)), ang(Math.PI / 4, 0, 0)), [.12, .27, .27], c, e7); }
+    runas(g, A, v, it, .7, .5 + t * .8, .12); return {base: pt(g, [0, .6, 0]), tip: pt(g, [0, .6 + t, 0])}; },
+  cajado: (g, it, A, t, v, fl) => { const au = it.aura || '#9ad8ff'; A(mul(g, T(0, t / 2 - .8, 0)), [.24, t + 1, .24], v.e == 1 ? shade(v.ad, .7) : '#4a2f18', v.e == 1 ? 6 : 3); for (let i = 0; i < 6; i++) A(mul(mul(g, T(0, -.4 + i * .5, 0)), ang(0, i * .8, .3)), [.3, .1, .3], v.cabo, 0);
+    for (const y of [t * .7, t - .2]) A(mul(g, T(0, y, 0)), [.36, .16, .36], v.ad, 6); const top = mul(g, T(0, t + .45, 0));
+    if (v.e == 0) { bolaP(top, [.7, .7, .7], au, 7, fl); for (let i = 0; i < 4; i++) A(mul(mul(mul(g, T(0, t, 0)), ang(0, i * Math.PI / 2, 0)), mul(T(0, .35, .32), ang(-.5, 0, 0))), [.1, .8, .1], v.ad, 6); }
+    else if (v.e == 1) { const cr = mul(mul(g, T(0, t + .8 + Math.sin(now * 2) * .15, 0)), ang(0, now * 1.2, 0)); A(mul(cr, ang(Math.PI / 4, 0, Math.PI / 4)), [.55, .55, .55], au, 7); A(mul(cr, T(0, .45, 0)), [.25, .6, .25], au, 7); A(mul(cr, T(0, -.45, 0)), [.25, .6, .25], au, 7); for (const s of [-1, 1]) A(mul(mul(g, T(0, t + .1, s * .25)), ang(s * .5, 0, 0)), [.1, .5, .1], v.ad, 6); }
+    else { let b = mul(g, T(0, t - .3, 0)); for (let i = 0; i < 3; i++) { b = mul(b, ang([.25, -.3, .2][i], 0, [.2, -.25, .3][i])); A(mul(b, T(0, .25, 0)), [.2, .55, .2], '#4a2f18', 3); b = mul(b, T(0, .5, 0)); for (const s of [-1, 1]) A(mul(mul(b, T(s * .25, 0, 0)), ang(0, 0, -s * .7)), [.25, .1, .18], '#5ad86a'); } bolaP(mul(b, T(0, .3, 0)), [.45, .45, .45], au, 7, fl); }
+    engaste(mul(g, T(.14, t * .7, 0)), it, fl); BRF.push([pt(top, [0, v.e == 1 ? .4 : 0, 0]), hx(au), v.lenda ? 3.4 : 2, .4]); return {base: pt(g, [0, t * .5, 0]), tip: pt(top, [0, .2, 0])}; },
+  foice: (g, it, A, t, v, fl) => { const c = it.cor, e7 = EM(it, v), [cor2, m2] = v.e == 2 && !it.el ? ['#c8202a', 7] : fio(it, c); A(mul(g, T(0, t / 2 - .6, 0)), [.24, t + 1.2, .24], '#2a2226'); for (const y of [-.2, t * .5]) A(mul(g, T(0, y, 0)), [.32, .5, .32], v.cabo, 0); A(mul(g, T(0, t - .1, 0)), [.34, .3, .34], v.ad, 6);
+    const lamF = s => { let b = mul(mul(g, T(0, t, 0)), ang(s * -.3, 0, 0)); const n = v.e == 2 ? 4 : 3, l = (v.e == 2 ? 3 : 2.4) / n; for (let i = 0; i < n; i++) { b = mul(b, ang(s * .38, 0, 0)); A(mul(b, T(0, .1, -s * l / 2)), [.12, .5 - i * .08, l + .05], c, e7); A(mul(b, T(0, -.12 + i * .02, -s * l / 2)), [.14, .1, l], cor2, m2); b = mul(b, T(0, 0, -s * l)); } return b; };
+    const pb = lamF(1); if (v.e == 1) lamF(-1); bolaP(mul(g, T(0, t + .15, 0)), [.4, .4, .4], it.aura || '#ffd23f', 7, fl); engaste(mul(g, T(.14, t * .5, 0)), it, fl); if (v.lenda) BRF.push([pt(pb, [0, 0, 0]), hx(it.aura), 2.4, .35]);
+    return {base: pt(g, [0, t, 0]), tip: pt(pb, [0, 0, 0])}; }};
+// arco com empunhadura enrolada, pontas de metal e enfeites conforme o desenho
+function arcoSkin(g, it, A, v, fl) { A(mul(g, T(0, 0, .3)), [.24, .9, .24], v.cabo, 0); for (const y of [-.5, .5]) A(mul(g, T(0, y, .3)), [.28, .12, .28], v.ad, 6); engaste(mul(g, T(0, 0, .48)), it, fl);
+  for (const s of [-1, 1]) { const p = mul(g, T(0, s * 1.9, -Math.cos(1.3) * .55 + .35)); bolaP(p, [.2, .25, .2], v.ad, 6, fl); if (v.e == 1) A(mul(mul(p, T(0, s * .25, .2)), ang(s * -.9, 0, 0)), [.14, .6, .14], it.cor == '#c9a24a' ? '#8a5a2a' : it.cor, 3); if (v.e == 2) for (const u of [.6, 1.2]) A(mul(mul(g, T(0, s * u, .05)), ang(s * .5, 0, 0)), [.06, .3, .4], '#7ae08a', 7); }
+  if (v.lenda) BRF.push([pt(g, [0, 0, .2]), hx(it.aura || '#ffd23f'), 2.6, .35]); }
 function armaMao(g, id, fl, k) {
   const it = IT[id], A = (cf, s, c, m) => caixa(cf, s, c, m || 0, fl), t = it.tam * (k || 1), e7 = it.el ? 7 : 6;
   if (ARMAX[it.k]) return ARMAX[it.k](g, it, A, t, e7, fl);
-  switch (it.k) {
-    case 'machado': A(mul(g, T(0, t / 2, 0)), [.3, t + 1.6, .3], '#6b4423'); A(mul(g, T(0, t, -.7)), [.3, 1.6, 1.8], it.cor, e7); A(mul(g, T(0, t, .3)), [.3, .6, .6], '#3a3d44', 6); return {base: pt(g, [0, t - .8, 0]), tip: pt(g, [0, t + .8, -1.4])};
-    case 'maca': A(mul(g, T(0, t / 2, 0)), [.26, t, .26], '#5e3a1c'); A(mul(g, T(0, .2, 0)), [.34, .5, .34], '#2a2226'); bolaP(mul(g, T(0, t, 0)), [1.1, 1.1, 1.1], it.cor, e7, fl);
-      for (let i = 0; i < 4; i++) A(mul(mul(g, T(0, t, 0)), ang(0, i * Math.PI / 4, 0)), [1.5, .3, .14], it.cor, 6); return {base: pt(g, [0, t * .5, 0]), tip: pt(g, [0, t + .5, 0])};
-    case 'cajado': A(mul(g, T(0, t / 2 - .8, 0)), [.24, t + 1, .24], it.cor == '#7a5232' ? '#7a5232' : '#4a2f18', 3); for (const y of [t * .7, t - .2]) A(mul(g, T(0, y, 0)), [.36, .16, .36], '#d4a537', 6);
-      bolaP(mul(g, T(0, t + .45, 0)), [.7, .9, .7], it.aura, 7, fl); for (const s of [-1, 1]) A(mul(mul(g, T(s * .3, t + .2, 0)), ang(0, 0, s * .5)), [.1, .8, .1], '#d4a537', 6); return {base: pt(g, [0, t * .5, 0]), tip: pt(g, [0, t + .6, 0])};
-    case 'foice': A(mul(g, T(0, t / 2 - .6, 0)), [.24, t + 1.2, .24], '#2a2226'); A(mul(mul(g, T(0, t, -1)), ang(-.25, 0, 0)), [.12, .5, 2.2], it.cor, e7); A(mul(mul(g, T(0, t - .5, -2.05)), ang(-1.1, 0, 0)), [.12, .4, 1.2], it.cor, e7);
-      bolaP(mul(g, T(0, t + .15, 0)), [.4, .4, .4], it.aura, 7, fl); return {base: pt(g, [0, t, 0]), tip: pt(g, [0, t - .6, -2.4])};
-    case 'katana': A(g, [.3, 1.5, .3], '#1e1a2a'); for (let i = 0; i < 3; i++) A(mul(g, T(0, -.4 + i * .4, 0)), [.32, .1, .32], '#d4a537', 6); cil(mul(g, T(0, .8, 0)), [.9, .1, .9], '#d4a537', 6, fl);
-      { let b = mul(g, T(0, .85, 0)); const L = t / 3; for (let i = 0; i < 3; i++) { b = mul(b, ang(-.05, 0, 0)); A(mul(b, T(0, L / 2, 0)), [.1, L + .05, .38 - i * .06], it.cor, e7); b = mul(b, T(0, L, 0)); } return {base: pt(g, [0, .9, 0]), tip: pt(b, [0, 0, 0])}; }
-    case 'adaga': A(g, [.3, .8, .3], '#3a2414'); A(mul(g, T(0, .45, 0)), [.8, .14, .26], '#d4a537', 6); A(mul(g, T(0, .5 + t / 2, 0)), [.12, t, .36], it.cor, e7); return {base: pt(g, [0, .6, 0]), tip: pt(g, [0, .6 + t, 0])};
-    default: { const larg = it.k == 'montante' ? 1.15 : .8, esp = .3; A(g, [.4, 1.6, .4], '#111111'); A(mul(g, T(0, .85, 0)), [larg + .6, .25, .5], '#c9a24a', 6); bolaP(mul(g, T(0, -.9, 0)), [.45, .45, .45], '#c9a24a', 6, fl);
-      A(mul(g, T(0, .8 + t / 2, 0)), [esp, t, larg], it.cor, e7); A(mul(g, T(0, .8 + t / 2, 0)), [esp + .04, t * .9, .12], shade(it.cor, .7), 6); return {base: pt(g, [0, .8, 0]), tip: pt(g, [0, .8 + t, 0])}; }
-  }
+  return (SKIN[it.k] || SKIN.espada)(g, it, A, t, visArma(it), fl);
 }
 function armaDist(gL, gR, id, fl, mao) {
   const it = IT[id], A = (cf, s, c, m) => caixa(cf, s, c, m || 0, fl);
@@ -3256,7 +3318,7 @@ function armaDist(gL, gR, id, fl, mao) {
     case 'pistola': for (const g of [gR, gL]) { A(mul(g, T(0, .2, -.2)), [.36, .5, 1.5], '#3a3d44', 6); A(mul(g, T(0, -.15, .2)), [.32, .7, .4], '#5a3418', 3); A(mul(g, T(0, .3, -.95)), [.2, .2, .1], it.cor, 7); } break;
     case 'mosquete': A(mul(gR, T(0, .1, -.9)), [.32, .45, 3.2], '#7a7a80', 6); A(mul(gR, T(0, -.1, .6)), [.4, .7, 1.4], '#5a3418', 3); if (it.fx == 'bacamarte') cone(mul(mul(gR, T(0, .1, -2.6)), ang(-Math.PI / 2, 0, 0)), [.8, .6, .8], it.cor, 6, fl); break;
     case 'arco': { const g = mul(gL, ang(Math.PI / 2, 0, 0)); for (let i = -3; i <= 3; i++) A(mul(mul(g, T(0, i * .6, -Math.cos(i / 3 * 1.3) * .55 + .35)), ang(i * .15, 0, 0)), [.16, .66, .16], it.cor == '#c9a24a' ? '#8a5a2a' : it.cor, it.el ? 7 : 3);
-      A(mul(g, T(0, 0, .35)), [.04, 3.9, .04], '#eeeeee'); if (mao) A(mul(gR, T(0, .6, 0)), [.08, 2.6, .08], '#c8a870'); break; }
+      A(mul(g, T(0, 0, .35)), [.04, 3.9, .04], '#eeeeee'); if (mao) A(mul(gR, T(0, .6, 0)), [.08, 2.6, .08], '#c8a870'); arcoSkin(g, it, A, visArma(it), fl); break; }
     case 'espectral': for (const g of [gR, gL]) for (const s of [-1, 1]) A(mul(g, T(s * .3, .3 + Math.sin(now * 4 + s) * .1, -.5)), [.1, .1, 1.5], it.cor, 7); break;
     case 'facas': A(mul(gR, T(0, .5, 0)), [.1, 1, .3], it.cor, it.el ? 7 : 6); A(mul(gR, T(0, -.05, 0)), [.25, .5, .25], '#3a2414'); break;
     default: bolaP(mul(gR, T(0, .2, -.3)), [.7, .7, .7], it.cor, 7, fl); break;
@@ -3267,9 +3329,15 @@ function ferramentaMao(g, f, fl) { const A = (cf, s, c, m) => caixa(cf, s, c, m 
   if (f == 'martelo') { A(mul(g, T(0, .9, 0)), [.24, 2, .24], '#6b4423', 3); A(mul(g, T(0, 1.95, 0)), [.6, .6, 1.2], '#3a3d44', 6); A(mul(g, T(0, 1.95, -.65)), [.5, .5, .12], '#5a5e66', 6); return pt(g, [0, 1.95, -.6]); }
   if (f == 'picareta') { A(mul(g, T(0, 1.2, 0)), [.22, 2.8, .22], '#6b4423', 3); const h = mul(g, T(0, 2.55, 0)); A(mul(mul(h, T(0, 0, -.7)), ang(.35, 0, 0)), [.2, .26, 1.5], '#8a929c', 6); A(mul(mul(h, T(0, 0, .55)), ang(-.35, 0, 0)), [.18, .22, 1.2], '#8a929c', 6); A(h, [.32, .4, .4], '#5a5e66', 6); return pt(h, [0, -.2, -1.4]); }
   return null; }
-function escudoDesenho(cf, it, fl) { const A = (c, s, cor, m) => caixa(c, s, cor, m || 0, fl), c = it.cor || '#8a5a2a', borda = it.r >= 2 ? '#d4a537' : shade(c, .6), met = it.forjado || it.r >= 1 ? 6 : 3;
+function escudoDesenho(cf, it, fl) { const A = (c, s, cor, m) => caixa(c, s, cor, m || 0, fl), c = it.cor || '#8a5a2a', v = visArma(it), borda = it.adorno ? v.ad : it.r >= 2 ? '#d4a537' : shade(c, .6), met = it.forjado || it.r >= 1 ? 6 : 3;
+  const runasE = () => { if (v.runa) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; A(mul(cf, T(.13, Math.sin(a) * .6, Math.cos(a) * .6)), [.05, .14, .14], it.aura || '#ffd23f', 7); } if (v.lenda) BRF.push([pt(cf, [.3, 0, 0]), hx(it.aura || '#ffd23f'), 2.6, .3]); };
+  if (v.e == 1) { cil(mul(cf, ang(0, 0, Math.PI / 2)), [2.2, .2, 2.2], c, met, fl); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; A(mul(mul(cf, T(0, Math.sin(a) * 1.08, Math.cos(a) * 1.08)), ang(a, 0, 0)), [.26, .44, .14], borda, 6); }
+    for (const r of [0, Math.PI / 2]) A(mul(mul(cf, T(.12, 0, 0)), ang(r, 0, 0)), [.05, 1.9, .12], shade(borda, .85), 6); bolaP(mul(cf, T(.16, 0, 0)), [.4, .6, .6], it.el ? EL[it.el].c : borda, it.el ? 7 : 6, fl); runasE(); return; }
+  if (v.e == 2) { A(mul(cf, T(0, .3, 0)), [.2, 1.4, 1.8], c, met); A(mul(mul(cf, T(0, -.4, 0)), ang(Math.PI / 4, 0, 0)), [.2, 1.27, 1.27], c, met); A(mul(cf, T(0, 1.02, 0)), [.26, .12, 1.86], borda, 6);
+    for (const s of [-1, 1]) { A(mul(cf, T(0, .45, s * .92)), [.26, 1.2, .12], borda, 6); A(mul(mul(cf, T(0, -.42, s * .46)), ang(s * Math.PI / 4, 0, 0)), [.26, 1.3, .12], borda, 6); }
+    A(mul(cf, T(.13, .05, 0)), [.06, 1.7, .26], borda, 6); A(mul(cf, T(.13, .45, 0)), [.06, .26, 1.2], borda, 6); bolaP(mul(cf, T(.16, .45, 0)), [.3, .4, .4], it.el ? EL[it.el].c : shade(borda, .8), it.el ? 7 : 6, fl); runasE(); return; }
   A(cf, [.2, 2, 1.8], c, met); A(cf, [.24, 2.14, .14], borda, 6); A(mul(cf, T(0, 0, 0)), [.25, .14, 1.9], borda, 6); for (const s of [-1, 1]) { A(mul(cf, T(0, s * 1.03, 0)), [.26, .12, 1.86], borda, 6); A(mul(cf, T(0, 0, s * .92)), [.26, 2.1, .12], borda, 6); }
-  bolaP(mul(cf, T(.14, 0, 0)), [.35, .5, .5], it.el ? EL[it.el].c : borda, it.el ? 7 : 6, fl); }
+  bolaP(mul(cf, T(.14, 0, 0)), [.35, .5, .5], it.el ? EL[it.el].c : borda, it.el ? 7 : 6, fl); runasE(); }
 
 // ================= goblins com joelhos, cotovelos, orelhas que balançam e acessórios =================
 function goblinDesenho(e) {
@@ -3958,12 +4026,12 @@ function arco(R, arcA, dano, o, centro) {
 function atacar() { if (bloqueado() || P.dash) return; const a = IT[P.eq.m], s = st(); P.arma = 'm'; if (now < P.atkPronto) return;
   const cd = a.cd / s.aspd; P.atkPronto = now + cd; mirar(12); P.lado = a.par ? -P.lado : 1; const duas = DUAS.includes(a.k);
   P.anim = {k: 'golpe', t0: now, d: Math.min(.62, Math.max(.32, cd * .95)), lado: P.lado, diag: ['katana', 'adaga', 'espada', 'rapieira', 'pacto', 'foicinha', 'punhos'].includes(a.k), duas}; sfx('swing'); P.rastro = [];
-  const el = s.bf.elw || a.el, R = 2.4 + a.tam * .65; agendar(P.anim.d * .33, () => { if (P.morto) return; const n = arco(R, 1.25, a.dano * s.atk, {el, ep: s.bf.elw ? 1 : (a.el ? EP[a.r] : 0)}); if (n && (P.cls == 'G' || P.cls == 'S' || P.cls == 'B')) rsGanha(.5); if (n && P.cls == 'K') rsGanha(.35); if (!n) reagirArma(); }); }
+  const el = s.bf.elw || a.el, R = 2.4 + a.tam * .65; agendar(P.anim.d * .33, () => { if (P.morto) return; const n = arco(R, 1.25, a.dano * s.atk, {el, ep: s.bf.elw ? 1 : (a.el ? epDe(a) : 0)}); if (n && (P.cls == 'G' || P.cls == 'S' || P.cls == 'B')) rsGanha(.5); if (n && P.cls == 'K') rsGanha(.35); if (!n) reagirArma(); }); }
 function disparar(tipo, tam, cor, vel, dano, o) {
   const r = rootP(), p = pt(r, [(o.lado ? o.lado * .9 : .6) * ESC_P, 4.1 * ESC_P, -2.2 * ESC_P]), yw = P.yaw + (o.spread || 0), d = [-Math.sin(yw), 0, -Math.cos(yw)];
   PROJ.push(Object.assign({tipo, dono: 'P', p, v: d.map(c => c * vel), vel, yaw: yw, tam, cor, dano, fim: now + 2, hit: new Set()}, o)); }
 function atirar() { if (bloqueado() || P.dash) return; const a = IT[P.eq.d], s = st(); P.arma = 'd'; if (now < P.tiroPronto) return;
-  const cd = a.cd / s.aspd; P.tiroPronto = now + cd; mirar(70); const ep = a.el ? EP[a.r] : 0, dn = a.dano * s.atk, cr = Math.random() < s.crit;
+  const cd = a.cd / s.aspd; P.tiroPronto = now + cd; mirar(70); const ep = a.el ? epDe(a) : 0, dn = a.dano * s.atk, cr = Math.random() < s.crit;
   const base = {el: a.el, ep, crit: cr}, dd = cr ? dn * 1.8 : dn;
   if (TIROX[a.k] || a.caos) { (a.caos ? TIROX.caos : TIROX[a.k])(a, dd, base, s); reagirArma(); return; }
   switch (a.k) {
@@ -4552,7 +4620,7 @@ function soltarDedos() { DEDOS.clear(); pinca = null; drag = null; }
 function mostrar(id) { for (const k of OVS) $('#' + k).hidden = k != id; pausa = true; joy = null; soltarDedos(); $('#stick').style.display = 'none'; segura.atk = segura.tiro = false; for (const k in tecla) tecla[k] = false; }
 function fechar() { for (const k of OVS) $('#' + k).hidden = true; pausa = MENU.ativo; LC = null; DLG = null; isel = null; MESTRE = null; soltarDedos(); for (const k in tecla) tecla[k] = false; if (CARTAO_PEND && !MENU.ativo) { const [h, ms] = CARTAO_PEND; CARTAO_PEND = null; mostrarCartao(h, ms); } }
 const tipoTxt = it => it.s == 'c' ? 'Consumível' : it.s == 't' ? 'Talismã' : it.s == 'e' ? 'Escudo' : it.s == 'm' ? 'Corpo a corpo' : 'À distância';
-function bonusTxt(it) { if (it.s == 'c' || it.s == 't') return it.d; if (it.s == 'e') return `+${it.ca} de armadura${it.hp ? ` e +${it.hp} de vida` : ''}${it.forjado ? ' · forjado por você' : ''}`; const a = [`${it.dano}${it.bal ? '×' + it.bal : ''} de dano`, `recarga ${String(it.cd).replace('.', ',')} s`]; if (it.el) a.push(`${EL[it.el].n}: ${EL[it.el].d} (${Math.round(EP[it.r] * 100)}%)`); return a.join(' · '); }
+function bonusTxt(it) { if (it.s == 'c' || it.s == 't') return it.d; if (it.s == 'e') return `+${it.ca} de armadura${it.hp ? ` e +${it.hp} de vida` : ''}${it.forjado && !it.apr ? ' · forjado por você' : ''} · desenho ${ESTILOS.escudo[visArma(it).e].toLowerCase()}`; const a = [`${it.dano}${it.bal ? '×' + it.bal : ''} de dano`, `recarga ${String(it.cd).replace('.', ',')} s`]; if (it.el) a.push(`${EL[it.el].n}: ${EL[it.el].d} (${Math.round(epDe(it) * 100)}%)`); if (ESTILOS[it.k]) a.push('desenho ' + ESTILOS[it.k][visArma(it).e].toLowerCase()); return a.join(' · '); }
 const usoTxt = id => { const it = IT[id]; if (it.s != 'm' && it.s != 'd') return ''; const c = CK.filter(k => (it.s == 'm' ? CLS[k].mk : CLS[k].dk).includes(it.k)).map(k => CLS[k].n); return c.length ? 'Classes: ' + c.join(', ') : ''; };
 function renderLoot() { const c = LC; if (!c) return; const nm = c.t >= 3 ? 'Tesouro do Rei' : c.t >= 2 ? 'Baú Real' : c.t ? 'Baú Reforçado' : 'Baú de Madeira';
   let h = `<div class="lbox p"><div class="lhd">${ic(c.t >= 2 ? 'chestR' : 'chest')} ${nm}<span>+${c.ouro} ${ic('coin')}</span></div>`;
@@ -4832,7 +4900,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · níveis dos inimigos'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · forja e skins'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -4843,7 +4911,7 @@ function partidasGravar(L) { try { localStorage.setItem(PKEY, JSON.stringify(L))
 const chaveXZ = o => Math.round(o.x * 2) + ',' + Math.round(o.z * 2); // baús e móveis são achados pela posição: mudar o mapa não bagunça a partida salva
 const ficaMorto = e => !e.boneco && !(e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)); // os da floresta e os piratas comuns renascem sozinhos
 function partidaGravar(aviso) { if ((!jogando && !VIT) || MENU.ativo || P.morto || P.hp <= 0) return false; if (!P.pid) P.pid = Date.now().toString(36) + rnd(100, 999);
-  const o = {}; for (const k of PCAMPOS) o[k] = P[k]; const fj = {}; for (const k in IT) if (IT[k].forjado) fj[k] = IT[k];
+  const o = {}; for (const k of PCAMPOS) o[k] = P[k]; const fj = {}, usados = new Set([...P.bag, ...Object.values(P.eq), ...BAUS.flatMap(c => c.loot || [])]); for (const k in IT) if (IT[k].forjado && usados.has(k)) fj[k] = IT[k];
   const s = {id: P.pid, nome: P.nome, cls: P.cls, ap: limpaAp(P.ap), pts: Object.assign({}, P.pts), P: o, fj, forjados: FORJADOS, quando: Date.now(),
     mortos: INIM.slice(0, INIM0).map((e, i) => e.morto && ficaMorto(e) ? i : -1).filter(i => i >= 0), bausK: BAUS.filter(c => c.ab).map(c => [chaveXZ(c), c.loot]), vascK: VASC.filter(v => v.ok).map(chaveXZ)};
   const L = partidasLer().filter(x => x.id != s.id); L.unshift(s); L.length = Math.min(L.length, 8); const ok = partidasGravar(L);
@@ -4895,7 +4963,7 @@ function mpVisual(o, j) { o.nome = String(j.nome || 'Herói').slice(0, 16); o.cl
   for (const k in AP0) { const v = j.ap && j.ap[k]; if (typeof v == 'string' || typeof v == 'number') ap[k] = v; } if (!RACAS[ap.raca]) { ap.raca = 'humano'; ap.sub = ''; } o.ap = apN(ap); o.ap.seed = o.seed;
   const C = CLS[o.cls], pad = {m: C.m, d: C.dd, e: C.esc || null}; o.eq = {};
   for (const k of ['m', 'd', 'e']) { const id = j.eq && j.eq[k], d = j.def && j.def[k];
-    if (d && typeof d == 'object' && ['m', 'd', 'e'].includes(d.s)) { const nid = 'mp' + o.id + k; IT[nid] = {n: String(d.n || '').slice(0, 40), s: d.s, k: String(d.k || ''), r: +d.r || 0, forjado: 1, cor: d.cor, aura: d.aura, el: d.el || 0, dano: +d.dano || 1, cd: +d.cd || 1, tam: +d.tam || 0, ca: +d.ca || 0, hp: +d.hp || 0}; o.eq[k] = nid; }
+    if (d && typeof d == 'object' && ['m', 'd', 'e'].includes(d.s)) { const nid = 'mp' + o.id + k; IT[nid] = {n: String(d.n || '').slice(0, 40), s: d.s, k: String(d.k || ''), r: +d.r || 0, forjado: 1, cor: d.cor, aura: d.aura, el: d.el || 0, dano: +d.dano || 1, cd: +d.cd || 1, tam: +d.tam || 0, ca: +d.ca || 0, hp: +d.hp || 0, estilo: [0, 1, 2].includes(d.estilo) ? d.estilo : 0, cabo: CABOS[d.cabo] ? d.cabo : null, adorno: ADORNOS[d.adorno] ? d.adorno : null, up: clamp(+d.up || 0, 0, UPMAX)}; o.eq[k] = nid; }
     else o.eq[k] = IT[id] && (k != 'e' || IT[id].s == 'e') ? id : pad[k]; }
   if (!IT[o.eq.m] || IT[o.eq.m].s != 'm') o.eq.m = pad.m; if (!IT[o.eq.d] || IT[o.eq.d].s != 'd') o.eq.d = pad.d; o.arma = j.arma == 'd' ? 'd' : 'm'; }
 function mpAdd(j) { let o = MP.outros.get(j.id); if (!o) { o = {id: j.id, x: j.x, y: j.y || .4, z: j.z, yaw: j.yaw || 0, walk: 0, mov: 0, tmov: 0, look: 0, seed: (+j.id || 1) * 7.31 % 10, air: 0, hurtT: -9, capA: .1, anim: null, say: '', ate: 0};
@@ -5099,8 +5167,44 @@ function folhaHab(sel) {
   return h + '</div>'; }
 
 // ================= forja: escolher a peça, aquecer, martelar e temperar =================
-const FG = {ativo: 0, fase: 'escolha', rec: null, metal: 'ferro', gema: null, temp: 0, segura: 0, feito: 0, zona: [.6, .75], cur: 0, dir: 1, golpe: 0, notas: [], tq: 0, zt: [.48, .62], nota: '', notaC: '', item: null, prog: 0, sc: {}, total: 0, travaM: 0};
+const FG = {aba: 'forjar', estilo: 0, cabo: 'couro', adorno: 'bronze', seq: [], seqI: 0, seqT: 0, mostrando: 0, enc: 0, resp: 0, luz: -1, ativo: 0, fase: 'escolha', rec: null, metal: 'ferro', gema: null, temp: 0, segura: 0, feito: 0, zona: [.6, .75], cur: 0, dir: 1, golpe: 0, notas: [], tq: 0, zt: [.48, .62], nota: '', notaC: '', item: null, prog: 0, sc: {}, total: 0, travaM: 0};
 let FORJADOS = 0;
+// ---------- forja melhorada: desenho da peça, encantamento das gemas, nome, aprimorar (+1 a +5) e desmontar
+const RUNAS = [['fire', '#ff6a3a', 'Fogo'], ['ice', '#7ad8ff', 'Gelo'], ['bolt', '#ffe14a', 'Raio'], ['flower', '#7aff8a', 'Veneno']];
+const GEMA_DE_EL = {fogo: 'rubi', gelo: 'safira', raio: 'topazio', veneno: 'esmeralda'}, UPMAX = 5;
+const epDe = it => it.ep != null ? it.ep : EP[it.r]; // chance do elemento: a forja guarda a do encantamento
+const ESCP = s => ({p: [0, 0, 0], r: [s, 0, 0, 0, s, 0, 0, 0, s]});
+function itemPrevia() { const f = FG, R = f.rec, M = METAIS[f.metal], G = f.gema && GEMAS[f.gema]; return {n: R.n, s: R.s, k: R.k, r: M.r, cor: R.s == 'd' && R.cor ? (G ? EL[G.el].c : mix(R.cor, M.cor, .25)) : M.cor, aura: G ? EL[G.el].c : M.aura, el: G ? G.el : 0, estilo: f.estilo, cabo: f.cabo, adorno: f.adorno, tam: R.tam || 0, ca: R.ca || 0, dano: R.dano || 0, cd: R.cd || 1}; }
+function abasForja() { const f = FG; return `<div class="tabs">${[['forjar', 'anvil', 'Forjar'], ['aprimorar', 'up', 'Aprimorar'], ['desmontar', 'hammer', 'Desmontar']].map(([k, i, n]) => `<button class="${f.aba == k ? 'on' : ''}" data-a="aba" data-i="${k}">${ic(i)} ${n}</button>`).join('')}</div>`; }
+function chipsDesenho() { const f = FG, R = f.rec, E = ESTILOS[R.k] || ESTILOS.espada, nv = P.forja.nv;
+  let h = `<div class="sec">Desenho · gira na bigorna</div><div class="chips">${E.map((n, i) => `<button class="${f.estilo == i ? 'on' : ''}" data-a="estilo" data-i="${i}" ${nv >= ESTILO_NV[i] ? '' : 'disabled'}>${n}${nv >= ESTILO_NV[i] ? '' : ` · nv ${ESTILO_NV[i]}`}</button>`).join('')}</div>`;
+  if (R.s != 'e') h += `<div class="sec">Cabo</div><div class="chips">${Object.entries(CABOS).map(([k, [n, c]]) => `<button class="${f.cabo == k ? 'on' : ''}" data-a="cabo" data-i="${k}"><i class="cor" style="background:${c}"></i>${n}</button>`).join('')}</div>`;
+  h += `<div class="sec">Adorno</div><div class="chips">${Object.entries(ADORNOS).map(([k, [n, c, q]]) => `<button class="${f.adorno == k ? 'on' : ''}" data-a="adorno" data-i="${k}" ${nv >= q ? '' : 'disabled'}><i class="cor" style="background:${c}"></i>${n}${nv >= q ? '' : ` · nv ${q}`}</button>`).join('')}</div>`; return h; }
+const armasMinhas = () => { const L = []; for (const s of ['m', 'd', 'e']) if (P.eq[s] && IT[P.eq[s]]) L.push([P.eq[s], 1]); for (const id of new Set(P.bag)) if (IT[id] && ['m', 'd', 'e'].includes(IT[id].s)) L.push([id, 0]); return L; };
+function custoUp(it) { const n = (it.up || 0) + 1; return {ferro: 1 + n, pedra: 1 + n, prata: n >= 3 ? n - 2 : 0, mitril: n >= 5 ? 1 : 0, ouro: 15 * n}; }
+const podeUp = it => { const c = custoUp(it); return (it.up || 0) < UPMAX && P.gold >= c.ouro && ['ferro', 'pedra', 'prata', 'mitril'].every(k => !c[k] || temMat(k, c[k])); };
+const custoTxt = c => ['ferro', 'pedra', 'prata', 'mitril'].filter(k => c[k]).map(k => `<span class="${temMat(k, c[k]) ? '' : 'no'}">${ic(MAT[k].ic)} ${P.mat[k] || 0}/${c[k]}</span>`).join('') + `<span class="${P.gold >= c.ouro ? '' : 'no'}">${ic('coin')} ${c.ouro}</span>`;
+function htmlAprimorar() { const L = armasMinhas(); if (!L.length) return '<p class="mu">Você não tem armas nem escudos para aprimorar.</p>';
+  return `<p class="ds">Cada nível dá +8% de dano (escudo: +1 de armadura e +4 de vida). No +3 a arma ganha runas; no +5, brilho de lenda.</p>` + L.map(([id, eq]) => { const it = IT[id], up = it.up || 0, c = custoUp(it);
+    return `<div class="ir q${it.r}">${ic(icoItem(id))}<div><div class="nmi r${it.r}">${esc(it.n)}${eq ? ' <small class="mu">(equipada)</small>' : ''}</div><div class="ds">${esc(bonusTxt(it))}</div>${up < UPMAX ? `<div class="req">${custoTxt(c)}</div>` : '<div class="ds">Aprimoramento máximo</div>'}</div><button class="bt" data-a="aprimorar" data-i="${id}" ${podeUp(it) ? '' : 'disabled'}>${up < UPMAX ? `+${up + 1}` : '★'}</button></div>`; }).join(''); }
+function matsDesmontar(it) { const r = it.r || 0, o = {}, add = (k, n) => { o[k] = (o[k] || 0) + n; }; add(r >= 2 ? 'prata' : 'ferro', 2 + r); if (r >= 2) add('mitril', r - 1);
+  add(it.s == 'e' || it.k == 'arco' || it.k == 'cajado' ? 'madeira' : 'couro', 1); if (it.up) add('ferro', it.up); if (it.el && r >= 1 && GEMA_DE_EL[it.el]) add(GEMA_DE_EL[it.el], 1); return o; }
+function htmlDesmontar() { const L = armasMinhas().filter(([, eq]) => !eq); if (!L.length) return '<p class="mu">Nada para desmontar: só armas e escudos na mochila (o que está equipado fica de fora).</p>';
+  return `<p class="ds">O Gunnar derrete a peça e devolve parte do material. Peças melhores devolvem prata, mitril e até a gema.</p>` + L.map(([id]) => { const it = IT[id], m = matsDesmontar(it), n = P.bag.filter(q => q == id).length;
+    return `<div class="ir q${it.r}">${ic(icoItem(id))}<div><div class="nmi r${it.r}">${esc(it.n)}${n > 1 ? ` ×${n}` : ''}</div><div class="req">${Object.entries(m).map(([k, q]) => `<span>${ic(MAT[k].ic)} +${q} ${MAT[k].n}</span>`).join('')}</div></div><button class="bt" data-a="desmontar" data-i="${id}">${ic('hammer')}</button></div>`; }).join(''); }
+function aprimorar(id) { let it = IT[id]; if (!it || !podeUp(it)) return; const c = custoUp(it); P.gold -= c.ouro; for (const k of ['ferro', 'pedra', 'prata', 'mitril']) if (c[k]) P.mat[k] -= c[k];
+  if (!it.forjado) { const nid = 'fj' + (++FORJADOS); it = IT[nid] = Object.assign(JSON.parse(JSON.stringify(it)), {forjado: 1, apr: 1}); let trocou = false; for (const s of ['m', 'd', 'e']) if (P.eq[s] == id && !trocou) { P.eq[s] = nid; trocou = true; } if (!trocou) { const i = P.bag.indexOf(id); if (i >= 0) P.bag[i] = nid; } id = nid; }
+  it.up = (it.up || 0) + 1; it.n = it.n.replace(/ \+\d$/, '') + ' +' + it.up; if (it.s == 'e') { it.ca += 1; it.hp = (it.hp || 0) + 4; } else it.dano = Math.round(it.dano * 1.08 + 1);
+  P.anim = {k: 'martelada', t0: now, d: .42}; agendar(.2, () => { const p = pecaPos(); sfx('clang'); parts(p, 22, '#ffb030', 10, .5, .35, 22); cam.treme = now + .08; }); xpOficio(P.forja, 6 + it.up * 4, 'Forjaria', 'anvil');
+  gunnarDiz(it.up >= 5 ? 'Mais forte que isso, só lenda!' : pick(['Mais afiada que antes!', 'Belo reforço!', 'Isso aguenta mais umas batalhas.'])); log(`${ic('anvil')} Aprimorou: <span class="r${it.r}">${esc(it.n)}</span>`); P.hp = Math.min(P.hp, st().hp); atualizarBotoes(); renderForja(); }
+function desmontar(id) { const i = P.bag.indexOf(id), it = IT[id]; if (i < 0 || !it) return; P.bag.splice(i, 1); const m = matsDesmontar(it); for (const k in m) ganharMat(k, m[k]);
+  P.anim = {k: 'martelada', t0: now, d: .42}; agendar(.2, () => { sfx('clang'); parts(pecaPos(), 14, '#ff8a30', 8, .5, .35, 18); }); gunnarDiz(pick(['Derretido! Material de volta.', 'Nada se perde nesta forja.', 'Isso vira coisa melhor, você vai ver.'])); log(`${ic('hammer')} Desmontou ${esc(it.n)}.`); renderForja(); }
+function iniciarEncanto() { const f = FG; if (!f.ativo || f.fase != 'temperar') return; Object.assign(f, {fase: 'encantar', seq: [0, 1, 2].map(() => Math.floor(Math.random() * 4)), seqI: 0, seqT: now + .8, mostrando: 1, enc: 0, resp: 0, luz: -1, nota: ''});
+  gunnarDiz('Agora a gema: olhe as runas e repita na mesma ordem!'); renderForja(); }
+function runaLuz(i) { document.querySelectorAll('#forja [data-a=runa]').forEach(b => b.classList.toggle('on', +b.dataset.i === i)); }
+function tocarRuna(i) { const f = FG; if (f.fase != 'encantar' || f.mostrando || f.resp >= 3) return; const ok = f.seq[f.resp] == i; f.resp++; if (ok) f.enc++; sfx(ok ? 'magic' : 'nega'); runaLuz(i); setTimeout(() => runaLuz(-1), 220);
+  parts([pecaPos()[0], pecaPos()[1] + .6, pecaPos()[2]], ok ? 14 : 5, ok ? RUNAS[i][1] : '#555555', 4, .6, .3, -2);
+  if (f.resp >= 3) { f.nota = f.enc == 3 ? 'Encantamento perfeito!' : f.enc == 2 ? 'Bom encantamento' : f.enc == 1 ? 'Encantamento fraco' : 'A gema mal brilhou...'; f.notaC = f.enc >= 2 ? '#5ae07a' : '#ffb070'; gunnarDiz(f.enc == 3 ? 'A gema está cantando!' : 'Serve, serve.'); renderForja(); setTimeout(terminarForja, 900); } else renderForja(); }
 const recsP = () => RECEITAS.filter(r => r.s == 'e' || (r.s == 'm' ? CLS[P.cls].mk : CLS[P.cls].dk).includes(r.k));
 const temMat = (k, n) => (P.mat[k] || 0) >= n;
 const zonaPerf = () => .05 + P.forja.nv * .004, zonaBoa = () => .14 + P.forja.nv * .007;
@@ -5113,26 +5217,29 @@ function abrirForja() {
   if (!P.forjaOk) { gunnarDiz(`${P.nome}, primeiro fale comigo para aprender a forjar!`); toast(`${ic('anvil')} Fale com o Gunnar`, 'Ele ensina a forjar'); return; }
   fechar(); const a = CF2.W(-3, 0, 4.4); P.x = a[0]; P.z = a[2]; P.y = chao(P.x, P.z); P.vy = 0; P.yaw = olhar(a, CF2.W(-3, 0, 2.6)); P.destino = null; P.alvoAtk = null; P.alvoUso = null; P.minerando = null; P.anim = null; P.ferramenta = 'martelo';
   const g = NPCI.gunnar; if (!g._pos) g._pos = [g.x, g.z, g.yaw0]; const gp = CF2.W(1.2, 0, 5.2); g.x = gp[0]; g.z = gp[2]; g.yaw0 = g.yaw = olhar(gp, a); g.acao = 'bracos';
-  Object.assign(FG, {ativo: 1, fase: 'escolha', item: null, gema: null, prog: 0, temp: 0, nota: ''}); if (!FG.rec || !recsP().includes(FG.rec)) FG.rec = recsP()[0];
+  Object.assign(FG, {ativo: 1, fase: 'escolha', aba: 'forjar', item: null, gema: null, prog: 0, temp: 0, nota: '', enc: 0});
+  if (FG.estilo >= ESTILO_NV.length || P.forja.nv < ESTILO_NV[FG.estilo]) FG.estilo = 0; if (P.forja.nv < ADORNOS[FG.adorno][2]) FG.adorno = 'bronze'; if (!FG.rec || !recsP().includes(FG.rec)) FG.rec = recsP()[0];
   $('#ui').hidden = true; renderForja(); $('#forja').hidden = false; gunnarDiz(pick(['A bigorna é sua. O que vamos forjar?', 'Escolha o metal com carinho.', 'Fogo pronto! Mãos à obra.'])); }
 function fecharForja() { FG.ativo = 0; FG.segura = 0; $('#forja').hidden = true; $('#ui').hidden = false; P.ferramenta = null; P.anim = null; const g = NPCI.gunnar; if (g._pos) { [g.x, g.z, g.yaw0] = g._pos; g.yaw = g.yaw0; g.acao = 'martelar'; g._pos = null; } atualizarBotoes(); }
 function renderForja() { const f = FG, fz = P.forja, R = f.rec;
   let h = `<div class="hd"><h2>${ic('anvil')} Forja</h2><span class="gd" style="font-size:12px">Forjaria nv ${fz.nv}${fz.nv < 10 ? ` · ${fz.xp}/${needForja(fz.nv)}` : ''}</span>${f.fase == 'escolha' || f.fase == 'pronto' ? '<button class="x" data-a="fechar" aria-label="Sair da forja">✕</button>' : ''}</div><div class="bd">`;
-  if (f.fase == 'escolha') {
+  if (f.fase == 'escolha') { h += abasForja(); if (f.aba == 'aprimorar') h += htmlAprimorar(); else if (f.aba == 'desmontar') h += htmlDesmontar(); else {
     h += `<div class="sec">O que forjar</div><div class="ig">${recsP().map(r => { const ok = !faltam(r, f.metal, null).length; return `<button class="tile q${ok ? 1 : 0}${R == r ? ' sel' : ''}${ok ? '' : ' ruim'}" data-a="rec" data-i="${r.id}">${ic(r.s == 'e' ? 'shield' : ICK[r.k])}<span>${r.n}</span></button>`; }).join('')}</div>`;
     if (R) { const fl = faltam(R, f.metal, f.gema), rq = (k, n) => `<span class="${temMat(k, n) ? '' : 'no'}">${ic(MAT[k].ic)} ${MAT[k].n} ${P.mat[k] || 0}/${n}</span>`;
       h += `<div class="sec">Materiais para ${R.n.toLowerCase()}</div><div class="req">${rq(f.metal, R.metal)}${['madeira', 'couro', 'pedra'].filter(k => R[k]).map(k => rq(k, R[k])).join('')}${f.gema ? rq(f.gema, 1) : ''}</div>`;
       h += `<div class="sec">Metal</div><div class="chips">${Object.keys(METAIS).map(k => `<button class="${f.metal == k ? 'on' : ''}" data-a="metal" data-i="${k}">${ic(MAT[k].ic)} ${METAIS[k].n} (${P.mat[k] || 0})</button>`).join('')}</div>`;
       h += `<div class="sec">Gema · opcional, dá um elemento</div><div class="chips"><button class="${!f.gema ? 'on' : ''}" data-a="gema" data-i="">Nenhuma</button>${Object.keys(GEMAS).map(k => `<button class="${f.gema == k ? 'on' : ''}" data-a="gema" data-i="${k}" ${P.mat[k] ? '' : 'disabled'}>${ic(MAT[k].ic)} ${MAT[k].n} (${P.mat[k] || 0})</button>`).join('')}</div>`;
+      h += chipsDesenho();
       const [a, b] = faixaRar(f.metal); h += `<p class="ds" style="margin:10px 0 0;font-size:13px">Raridade possível: <b class="r${a}">${RN[a]}</b> até <b class="r${b}">${RN[b]}</b>, conforme o seu trabalho na bigorna.</p><p class="mu" style="margin:4px 0 0;font-size:12px">${ic('star')} Armas <b class="r2">épicas</b> e <b class="r3">lendárias</b> só saem daqui: use prata ou mitril e capriche nos três passos.</p>`;
       h += `<button class="fbt" style="margin-top:10px" data-a="comecar" ${fl.length ? 'disabled' : ''}>${fl.length ? 'Faltam materiais' : ic('anvil') + ' Começar a forjar'}</button>`;
-      if (fl.length) h += `<p class="mu" style="font-size:12px">Pedras e galhos ficam pelo chão; minério sai dos veios da floresta, do covil e da pedreira, e vem nos baús; couro cai dos goblins. O Gunnar também vende materiais.</p>`; } }
-  else if (f.fase == 'aquecer') h += `<div class="sec">1 de 3 · Aqueça o metal</div><p class="ds">Segure o botão e solte quando a marca branca estiver na faixa verde.</p><div class="fbar"><i class="fq" id="fgq"></i><i class="fz" style="left:${f.zona[0] * 100}%;width:${(f.zona[1] - f.zona[0]) * 100}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><button class="fbt" data-a="aquece" ${f.feito ? 'disabled' : ''}>${ic('fire')} Segure para aquecer</button>`;
-  else if (f.fase == 'martelar') h += `<div class="sec">2 de 3 · Martele · golpe ${Math.min(5, f.golpe + 1)} de 5</div><p class="ds">Toque quando a marca passar pelo centro dourado.</p><div class="fbar"><i class="fz" style="left:${(.5 - zonaBoa()) * 100}%;width:${zonaBoa() * 200}%"></i><i class="fp" style="left:${(.5 - zonaPerf()) * 100}%;width:${zonaPerf() * 200}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><div class="req" style="justify-content:center;margin-bottom:8px;min-height:24px">${f.notas.map(n => `<span class="${n == 4 ? 'no' : ''}">${n == 20 ? 'Perfeito' : n == 12 ? 'Bom' : 'Errou'}</span>`).join('')}</div><button class="fbt" data-a="martela" ${f.golpe >= 5 ? 'disabled' : ''}>${ic('hammer')} Martelar!</button>`;
-  else if (f.fase == 'temperar') h += `<div class="sec">3 de 3 · Tempere na água</div><p class="ds">O metal está esfriando: mergulhe quando a marca chegar na faixa verde.</p><div class="fbar"><i class="fq" style="width:100%;background:linear-gradient(90deg,#fff4c0,#ffd23f,#ff8a1a,#c8202a,#5a2a2a,#2a2a30)"></i><i class="fz" style="left:${f.zt[0] * 100}%;width:${(f.zt[1] - f.zt[0]) * 100}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><button class="fbt" data-a="mergulha" ${f.feito ? 'disabled' : ''}>${ic('drop')} Mergulhar!</button>`;
+      if (fl.length) h += `<p class="mu" style="font-size:12px">Pedras e galhos ficam pelo chão; minério sai dos veios da floresta, do covil e da pedreira, e vem nos baús; couro cai dos goblins. O Gunnar também vende materiais.</p>`; } } }
+  else if (f.fase == 'aquecer') h += `<div class="sec">1 de ${f.gema ? 4 : 3} · Aqueça o metal</div><p class="ds">Segure o botão e solte quando a marca branca estiver na faixa verde.</p><div class="fbar"><i class="fq" id="fgq"></i><i class="fz" style="left:${f.zona[0] * 100}%;width:${(f.zona[1] - f.zona[0]) * 100}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><button class="fbt" data-a="aquece" ${f.feito ? 'disabled' : ''}>${ic('fire')} Segure para aquecer</button>`;
+  else if (f.fase == 'martelar') h += `<div class="sec">2 de ${f.gema ? 4 : 3} · Martele · golpe ${Math.min(5, f.golpe + 1)} de 5</div><p class="ds">Toque quando a marca passar pelo centro dourado.</p><div class="fbar"><i class="fz" style="left:${(.5 - zonaBoa()) * 100}%;width:${zonaBoa() * 200}%"></i><i class="fp" style="left:${(.5 - zonaPerf()) * 100}%;width:${zonaPerf() * 200}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><div class="req" style="justify-content:center;margin-bottom:8px;min-height:24px">${f.notas.map(n => `<span class="${n == 4 ? 'no' : ''}">${n == 20 ? 'Perfeito' : n == 12 ? 'Bom' : 'Errou'}</span>`).join('')}</div><button class="fbt" data-a="martela" ${f.golpe >= 5 ? 'disabled' : ''}>${ic('hammer')} Martelar!</button>`;
+  else if (f.fase == 'temperar') h += `<div class="sec">3 de ${f.gema ? 4 : 3} · Tempere na água</div><p class="ds">O metal está esfriando: mergulhe quando a marca chegar na faixa verde.</p><div class="fbar"><i class="fq" style="width:100%;background:linear-gradient(90deg,#fff4c0,#ffd23f,#ff8a1a,#c8202a,#5a2a2a,#2a2a30)"></i><i class="fz" style="left:${f.zt[0] * 100}%;width:${(f.zt[1] - f.zt[0]) * 100}%"></i><b class="fc" id="fgc"></b></div><div class="fres" style="color:${f.notaC}">${f.nota}</div><button class="fbt" data-a="mergulha" ${f.feito ? 'disabled' : ''}>${ic('drop')} Mergulhar!</button>`;
+  else if (f.fase == 'encantar') h += `<div class="sec">4 de 4 · Encante a gema</div><p class="ds">${f.mostrando ? 'Olhe a ordem em que as runas acendem...' : f.resp >= 3 ? 'Pronto!' : `Sua vez: toque as runas na mesma ordem (${f.resp}/3)`}</p><div class="runas">${RUNAS.map(([i2, c, n], i) => `<button data-a="runa" data-i="${i}" style="--rc:${c}" ${f.mostrando || f.resp >= 3 ? 'disabled' : ''}>${ic(i2)}<span>${n}</span></button>`).join('')}</div><div class="fres" style="color:${f.notaC}">${f.nota}</div>`;
   else if (f.fase == 'pronto') { const id = f.item, it = IT[id];
     h += `<div class="ir q${it.r}" style="margin-top:4px">${ic(icoItem(id))}<div><div class="nmi r${it.r}">${esc(it.n)}</div><div class="ds">${RN[it.r]} · ${tipoTxt(it)} · qualidade ${it.q}%</div><div class="ds">${esc(bonusTxt(it))}</div></div><span></span></div>`;
-    h += `<div class="dg" style="margin-top:8px"><div>Aquecer<b>${Math.round(f.sc.calor)}%</b></div><div>Martelar<b>${Math.round(f.sc.martelo)}%</b></div><div>Temperar<b>${Math.round(f.sc.tempera)}%</b></div><div>Bônus da Forjaria<b>+${(P.forja.nv - 1) * 2}</b></div></div>`;
+    h += `<div class="dg" style="margin-top:8px"><div>Aquecer<b>${Math.round(f.sc.calor)}%</b></div><div>Martelar<b>${Math.round(f.sc.martelo)}%</b></div><div>Temperar<b>${Math.round(f.sc.tempera)}%</b></div><div>Bônus da Forjaria<b>+${(P.forja.nv - 1) * 2}</b></div>${it.el ? `<div>Encantamento<b>${f.enc}/3 · ${Math.round(epDe(it) * 100)}%</b></div>` : ''}</div><form class="fnome" data-f="nome"><input class="nmI" id="fgNome" maxlength="28" placeholder="Dê um nome à sua arma" autocomplete="off"><button class="bt" data-a="batizar" type="submit">${ic('tome')} Batizar</button></form>`;
     h += `<div class="sbt"><button data-a="equipar" ${podeUsar(id) ? '' : 'disabled'}>${podeUsar(id) ? 'Equipar agora' : 'Outra classe'}</button><button class="gh" data-a="outra">Forjar outra</button></div><div class="sbt"><button class="gh" data-a="fechar">Sair da forja</button></div>`; }
   $('#forja').innerHTML = h + '</div>'; }
 function comecarForja() { const f = FG, R = f.rec; if (!R || faltam(R, f.metal, f.gema).length) return; P.mat[f.metal] -= R.metal; for (const k of ['madeira', 'couro', 'pedra']) if (R[k]) P.mat[k] -= R[k]; if (f.gema) P.mat[f.gema]--;
@@ -5155,12 +5262,13 @@ function mergulhar() { const f = FG; if (f.fase != 'temperar' || f.feito) return
   if (t >= a && t <= b) { s = 100 - Math.abs(t - (a + b) / 2) / ((b - a) / 2) * 15; f.nota = 'Têmpera perfeita!'; f.notaC = '#5ae07a'; gunnarDiz('Ouviu esse chiado? Perfeito.'); }
   else { s = Math.max(15, 75 - Math.abs(t - (a + b) / 2) * 200); f.nota = t < a ? 'Cedo demais' : 'Tarde demais'; f.notaC = '#ffb070'; gunnarDiz(t < a ? 'Ainda estava muito quente!' : 'Esfriou demais...'); }
   f.sc.tempera = s; P.anim = {k: 'mergulhar', t0: now, d: .9}; sfx('agua'); const p = pecaPos(); for (let i = 0; i < 4; i++) agendar(i * .15, () => parts([p[0], p[1] + .4, p[2]], 6, '#e8eef4', 2.5, 1.6, 1.4, -2, 3));
-  renderForja(); setTimeout(terminarForja, 1200); }
-function terminarForja() { const f = FG; if (f.fase != 'temperar' || !f.ativo) return; const nv = P.forja.nv, tot = clamp(f.sc.calor * .25 + f.sc.martelo * .5 + f.sc.tempera * .25 + (nv - 1) * 2 + (RM().pericia ? 6 : 0), 0, 100); f.total = tot;
+  renderForja(); setTimeout(() => FG.gema ? iniciarEncanto() : terminarForja(), 1200); }
+function terminarForja() { const f = FG; if ((f.fase != 'temperar' && f.fase != 'encantar') || !f.ativo) return; const nv = P.forja.nv, tot = clamp(f.sc.calor * .25 + f.sc.martelo * .5 + f.sc.tempera * .25 + (nv - 1) * 2 + (RM().pericia ? 6 : 0), 0, 100); f.total = tot;
   const R = f.rec, M = METAIS[f.metal], G = f.gema && GEMAS[f.gema];
   let r = M.r + (tot >= 85 ? 1 : 0) + (tot >= 97 && nv >= 4 ? 1 : 0) - (tot < 45 ? 1 : 0); r = clamp(r, 0, 3);
   const q = (.85 + tot / 100 * .3) * (1 + (nv - 1) * .03), id = 'fj' + (++FORJADOS), epi = G ? G.ep : pick(['do Rei', 'da Aurora', 'do Dragão', 'da Lua', 'dos Heróis']);
-  const it = {n: `${R.n} de ${M.n}${r >= 2 ? ' ' + epi : ''}`, s: R.s, k: R.k, r, forjado: 1, q: Math.round(tot), cor: R.s == 'd' && R.cor ? (G ? EL[G.el].c : mix(R.cor, M.cor, .25)) : M.cor, aura: G ? EL[G.el].c : M.aura, el: G ? G.el : 0};
+  const it = {n: `${R.n} de ${M.n}${r >= 2 ? ' ' + epi : ''}`, s: R.s, k: R.k, r, forjado: 1, q: Math.round(tot), cor: R.s == 'd' && R.cor ? (G ? EL[G.el].c : mix(R.cor, M.cor, .25)) : M.cor, aura: G ? EL[G.el].c : M.aura, el: G ? G.el : 0, estilo: f.estilo, cabo: f.cabo, adorno: f.adorno};
+  if (G) it.ep = .3 + .2 * (f.enc || 0); // encantamento: de 30% (nenhuma runa certa) a 90% (as três)
   if (R.s == 'e') Object.assign(it, {ca: R.ca + M.r * 2 + r, hp: r * 12}); else Object.assign(it, {dano: Math.round(R.dano * M.m * q * (1 + r * .12)), cd: R.cd, tam: R.tam || 0});
   IT[id] = it; P.bag.push(id); P.itens++; f.item = id; f.fase = 'pronto'; f.prog = 0;
   xpOficio(P.forja, 15 + r * 12 + tot / 4, 'Forjaria', 'anvil');
@@ -5172,6 +5280,7 @@ function atualizarForja(dt) { const f = FG; if (!f.ativo) return;
   if (f.fase == 'aquecer') { if (f.segura) { f.temp = Math.min(1, f.temp + dt * .4); if (f.temp >= 1) soltarCalor(); if (Math.random() < dt * 14) parts(CF2.W(-6.3, 1.4, 0), 1, Math.random() < .5 ? '#ffb030' : '#ff6a1a', 3, .7, .35, -2); } else if (!f.feito) f.temp = Math.max(0, f.temp - dt * .1); }
   else if (f.fase == 'martelar') { f.cur += f.dir * dt * (.95 + f.golpe * .16) * (1 - Math.min(.25, P.forja.nv * .02)); if (f.cur > 1) { f.cur = 1; f.dir = -1; } if (f.cur < 0) { f.cur = 0; f.dir = 1; } }
   else if (f.fase == 'temperar' && !f.feito) { f.tq += dt / 2.6; if (f.tq >= 1) { f.tq = 1; mergulhar(); } }
+  else if (f.fase == 'encantar' && f.mostrando && now >= f.seqT) { if (f.luz >= 0) { f.luz = -1; runaLuz(-1); f.seqI++; f.seqT = now + .25; } else if (f.seqI < 3) { f.luz = f.seq[f.seqI]; runaLuz(f.luz); sfx('magic'); f.seqT = now + .6; } else { f.mostrando = 0; renderForja(); } }
   const c = $('#fgc'); if (c) c.style.left = ((f.fase == 'aquecer' ? f.temp : f.fase == 'martelar' ? f.cur : f.tq) * 100) + '%';
   const q = $('#fgq'); if (q) q.style.width = f.temp * 100 + '%'; }
 $('#forja').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a, id = b.dataset.i, f = FG; if (a != 'martela' && a != 'mergulha' && a != 'aquece') sfx('ui');
@@ -5179,7 +5288,11 @@ $('#forja').addEventListener('click', e => { const b = e.target.closest('button'
   if (a == 'metal') { f.metal = id; return renderForja(); } if (a == 'gema') { f.gema = id || null; return renderForja(); }
   if (a == 'comecar') return comecarForja(); if (a == 'martela') return martelar(); if (a == 'mergulha') return mergulhar();
   if (a == 'equipar') { equiparItem(f.item); toast(`${ic(icoItem(f.item))} ${esc(IT[f.item].n)}`, 'Equipado!'); return fecharForja(); }
-  if (a == 'outra') { f.fase = 'escolha'; f.item = null; P.anim = null; return renderForja(); } });
+  if (a == 'outra') { f.fase = 'escolha'; f.item = null; P.anim = null; return renderForja(); }
+  if (a == 'aba') { f.aba = id; return renderForja(); } if (a == 'estilo') { f.estilo = +id; return renderForja(); } if (a == 'cabo') { f.cabo = id; return renderForja(); } if (a == 'adorno') { f.adorno = id; return renderForja(); }
+  if (a == 'aprimorar') return aprimorar(id); if (a == 'desmontar') return desmontar(id); if (a == 'runa') return tocarRuna(+id); });
+$('#forja').addEventListener('submit', e => { e.preventDefault(); const i = $('#fgNome'), it = IT[FG.item]; if (!i || !it) return; const nm = i.value.replace(/[<>]/g, '').trim().slice(0, 28); if (!nm) return;
+  it.n = nm + (it.up ? ' +' + it.up : ''); sfx('magic'); gunnarDiz(`"${nm}"... nome de lenda!`); log(`${ic('tome')} Sua arma agora se chama <span class="r${it.r}">${esc(it.n)}</span>.`); renderForja(); });
 $('#forja').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-a=aquece]'); if (!b || b.disabled || FG.fase != 'aquecer' || FG.feito) return; e.preventDefault(); FG.segura = 1; sfx('fole'); });
 addEventListener('pointerup', () => { if (FG.segura) soltarCalor(); }); addEventListener('pointercancel', () => { if (FG.segura) soltarCalor(); });
 // ================= conversas com escolhas do herói, páginas da história, placas para ler e o farol =================
@@ -5392,6 +5505,8 @@ function desenhar(dt) {
     if (R.s == 'e') caixa(b, [1.1 + pr * .7, .14, 1.1 + pr * .7], cor, em); else caixa(mul(b, T(-.1, 0, 0)), [.9 + pr * (R.tam ? Math.min(R.tam, 5.2) * .42 : 1.6), .22 - pr * .1, .34 - pr * .08], cor, em);
     if (em == 7) BRF.push([pt(b, [0, .3, 0]), hx(cor), 1.5 + tq * 1.5, .6]); }
   if (FG.ativo && FG.fase == 'aquecer') BRF.push([CF2.W(-6.3, 1.3, 0), hx('#ff6a1a'), 3 + FG.temp * 4, .5 + FG.temp * .5]);
+  if (FG.ativo && FG.fase == 'escolha' && FG.aba == 'forjar' && FG.rec) try { const pv = itemPrevia(); IT.__previa = pv; const b = mul(mul(CF2.L(-3, 2.3, 2.6), ang(0, now * .9, 0)), ESCP(.55));
+    if (pv.s == 'e') escudoDesenho(mul(mul(b, T(0, 2.4, 0)), ang(0, Math.PI / 2, 0)), pv, null); else if (pv.s == 'd') armaDist(mul(b, T(0, 2.6, 0)), b, '__previa', null, false); else armaMao(b, '__previa', null, 1); BRF.push([pt(b, [0, 2.5, 0]), hx(pv.aura || '#ffd23f'), 3, .25]); } catch (err) { falhou('prévia da forja', err); }
   desenharPorto();
   { const b = mul(at(...MOINHO.p), ang(0, 0, MOINHO.a)); for (let i = 0; i < 4; i++) { const r = mul(b, ang(0, 0, i * Math.PI / 2)); caixa(mul(r, T(0, 5.5, 0)), [.5, 11, .3], '#6b4423', 3); caixa(mul(r, T(.9, 6.4, .05)), [1.6, 8.4, .1], '#e8dcc0', 0); } caixa(b, [1, 1, 1], '#3a2414', 3); }
   for (const pr of PROJ) { const c = mul(T(...pr.p), ang(pr.queda ? -1.25 : 0, pr.yaw || 0, 0));
