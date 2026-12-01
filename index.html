@@ -4329,9 +4329,10 @@ const cam = {yaw: 0, pitch: .3, dist: 12, py: .3, pd: 12, treme: 0};
 function moverJogador(dt) {
   let ix = 0, iz = 0; const s = st();
   if (FG.ativo) { P.mov = 0; P.destino = null; P.alvoAtk = null; P.alvoUso = null; P.capA = lerp(P.capA, .12, Math.min(1, dt * 5)); P.rsT += dt; if (P.rsT >= s.regen) { P.rsT = 0; rsGanha(1); } return; }
-  if (!P.morto && !VIT && !P.dash) { if (tecla.w || tecla.arrowup) iz += 1; if (tecla.s || tecla.arrowdown) iz -= 1; if (tecla.d || tecla.arrowright) ix += 1; if (tecla.a || tecla.arrowleft) ix -= 1; if (joy) { ix += joy.x; iz += joy.y; } }
+  if (!P.morto && !VIT && !P.dash) { if (tecla.w || tecla.arrowup) iz += 1; if (tecla.s || tecla.arrowdown) iz -= 1; if (tecla.d || tecla.arrowright) ix += 1; if (tecla.a || tecla.arrowleft) ix -= 1; }
   const len = Math.hypot(ix, iz); let dist = 0; const ox0 = P.x, oz0 = P.z;
-  if (len > .08) { P.destino = null; P.alvoAtk = null; P.alvoUso = null; if (P.minerando) { P.minerando = null; P.ferramenta = null; } }
+  const jl = joy && !P.morto && !VIT && !P.dash ? Math.min(1, Math.hypot(joy.x, joy.y)) : 0;
+  if (len > .08 || jl > .15) { P.destino = null; P.alvoAtk = null; P.alvoUso = null; if (P.minerando) { P.minerando = null; P.ferramenta = null; } }
   if (!P.dash && !P.morto && !VIT) {
     if (P.alvoAtk) { const e = P.alvoAtk; if (e.morto || (e.casa >= 0 && e.casa != P.casaAt && casaEm(P.x, P.z) != e.casa && Math.hypot(e.x - P.x, e.z - P.z) > 30)) P.alvoAtk = null;
       else { const a = IT[P.eq.m], R = 1.8 + a.tam * .65 + GT[e.t].sc * .8, d = Math.hypot(e.x - P.x, e.z - P.z); if (d > R) P.destino = [e.x, e.z]; else { P.destino = null; P.yaw = girar(P.yaw, faceDe(e.x - P.x, e.z - P.z), dt * 14); atacar(); } } }
@@ -4343,6 +4344,9 @@ function moverJogador(dt) {
   else if (P.destino && len <= .08 && !P.morto && !VIT) { const [wx, wz, fim] = rotaJogador(P.destino[0], P.destino[1]), dx = wx - P.x, dz = wz - P.z, d = Math.hypot(dx, dz);
     if (fim && d < .7) { P.destino = null; P.rota = null; P.mov = 0; } else if (d > 1e-4) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1), pa = Math.min(d, sp * dt); P.x += dx / d * pa; P.z += dz / d * pa; dist = pa;
       if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); P.mov = s.vel * Math.min(1, pa / (sp * dt + 1e-6)); } }
+  // terceira pessoa no celular: o analógico aponta a direção (relativa à câmera) e a força define a velocidade
+  else if (jl > .15) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1) * jl, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), dx = fx * joy.y + rx * joy.x, dz = fz * joy.y + rz * joy.x, dl = Math.hypot(dx, dz) || 1;
+    P.x += dx / dl * sp * dt; P.z += dz / dl * sp * dt; dist = sp * dt; P.mov = jl * s.vel; if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); }
   // terceira pessoa no teclado: W/S anda para frente e para trás, A/D vira o herói (a câmera vai junto)
   else if (len > .08) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1); if (Math.abs(ix) > .05) P.yaw -= clamp(ix, -1, 1) * 2.7 * dt;
     if (Math.abs(iz) > .05) { const kv = clamp(iz, -1, 1) * (iz > 0 ? 1 : .6), fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); P.x += fx * sp * kv * dt; P.z += fz * sp * kv * dt; dist = sp * Math.abs(kv) * dt; P.mov = Math.abs(kv) * s.vel; } else P.mov = 0; } else P.mov = 0;
@@ -4616,7 +4620,7 @@ function surtoSelvagem(o, base, s) { P.anim = {k: 'erguer', t0: now, d: .5}; con
 // ================= painéis: baú, mochila, status, conversa =================
 let LC = null, DLG = null, VT = '', isel = null, STAB = 'atr', MESTRE = null, SELH = null;
 const OVS = ['loot', 'inv', 'dlg', 'stp', 'mapa', 'mp'];
-function soltarDedos() { DEDOS.clear(); pinca = null; drag = null; }
+function soltarDedos() { DEDOS.clear(); pinca = null; drag = null; if (joy) joySolta(); }
 function mostrar(id) { for (const k of OVS) $('#' + k).hidden = k != id; pausa = true; joy = null; soltarDedos(); $('#stick').style.display = 'none'; segura.atk = segura.tiro = false; for (const k in tecla) tecla[k] = false; }
 function fechar() { for (const k of OVS) $('#' + k).hidden = true; pausa = MENU.ativo; LC = null; DLG = null; isel = null; MESTRE = null; soltarDedos(); for (const k in tecla) tecla[k] = false; if (CARTAO_PEND && !MENU.ativo) { const [h, ms] = CARTAO_PEND; CARTAO_PEND = null; mostrarCartao(h, ms); } }
 const tipoTxt = it => it.s == 'c' ? 'Consumível' : it.s == 't' ? 'Talismã' : it.s == 'e' ? 'Escudo' : it.s == 'm' ? 'Corpo a corpo' : 'À distância';
@@ -4816,26 +4820,32 @@ addEventListener('blur', () => { for (const k in tecla) tecla[k] = false; segura
 const stick = $('#stick'), nub = $('#nub');
 // toque na tela: tocar = andar até ali (ou atacar/usar o que foi tocado), arrastar = girar a câmera, dois dedos = aproximar
 const DEDOS = new Map(); let pinca = null;
+const STICK_R = 50;
+function joyComeca(e) { joy = {id: e.pointerId, cx: e.clientX, cy: e.clientY, x: 0, y: 0}; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.style.display = 'block'; nub.style.transform = ''; }
+function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; } joy.x = dx / STICK_R; joy.y = -dy / STICK_R; nub.style.transform = `translate(${dx}px,${dy}px)`; }
+function joySolta() { joy = null; stick.style.display = 'none'; nub.style.transform = ''; }
 cv.addEventListener('pointerdown', e => { actx();
+  if (e.pointerType != 'mouse' && jogando && !MENU.ativo && !pausa && !joy && e.clientX < innerWidth * .45) { joyComeca(e); return; } // celular: analógico na metade esquerda
   if (!jogando || MENU.ativo) { drag = {id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), pv: 1}; return; }
   if (pausa) return; if (e.isPrimary) { DEDOS.clear(); pinca = null; } DEDOS.set(e.pointerId, [e.clientX, e.clientY]);
   if (DEDOS.size >= 2) { const [a, b] = [...DEDOS.values()]; pinca = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, dist: cam.dist}; drag = null; }
   else drag = {id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp || performance.now(), moveu: 0}; });
 addEventListener('pointermove', e => {
+  if (joy && e.pointerId === joy.id) { joyMove(e); return; }
   if (DEDOS.has(e.pointerId)) DEDOS.set(e.pointerId, [e.clientX, e.clientY]);
   if (pinca && DEDOS.size >= 2) { const [a, b] = [...DEDOS.values()]; cam.dist = clamp(pinca.dist * pinca.d / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1), 7, 22); return; }
   if (drag && e.pointerId === drag.id) { if (drag.pv) PV.yawA -= (e.clientX - drag.x) * .012;
     else { if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 12) drag.moveu = 1; if (drag.moveu) { const g = (e.clientX - drag.x) * .007; P.yaw -= g; cam.yaw -= g; if (Math.abs(g) > .002 && P.destino && !P.alvoAtk && !P.alvoUso) { P.destino = null; P.rota = null; } cam.pitch = clamp(cam.pitch + (e.clientY - drag.y) * .004, -.05, .9); } }
     drag.x = e.clientX; drag.y = e.clientY; } });
-function solta(e) { const era = DEDOS.has(e.pointerId); DEDOS.delete(e.pointerId); if (DEDOS.size < 2) pinca = null;
-  if (drag && e.pointerId === drag.id) { if (!drag.pv && !drag.moveu && era && e.type == 'pointerup' && (e.timeStamp || performance.now()) - drag.t < 1000) tocar(e.clientX, e.clientY); drag = null; } }
+function solta(e) { if (joy && e.pointerId === joy.id) { joySolta(); return; } const era = DEDOS.has(e.pointerId); DEDOS.delete(e.pointerId); if (DEDOS.size < 2) pinca = null;
+  if (drag && e.pointerId === drag.id) { if (!drag.pv && !drag.moveu && era && e.type == 'pointerup' && (e.timeStamp || performance.now()) - drag.t < 1000) tocar(e.clientX, e.clientY, e.pointerType != 'mouse'); drag = null; } }
 addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
 cv.addEventListener('wheel', e => { if (!jogando || MENU.ativo || pausa) return; e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY) * .1), 7, 22); }, {passive: false});
 // se o aplicativo some da tela ou perde o foco no meio de um toque, esquece os dedos que ficaram presos
 addEventListener('blur', soltarDedos); document.addEventListener('visibilitychange', () => { if (document.hidden) soltarDedos(); });
 function chaoTocado(sx, sy) { if (!BAS) return null; const asp = innerWidth / innerHeight, tg = Math.tan(CAMF / 2), nx = sx / innerWidth * 2 - 1, ny = 1 - sy / innerHeight * 2;
   const d = [0, 1, 2].map(i => BAS.f[i] + nx * tg * asp * BAS.r[i] + ny * tg * BAS.u[i]); if (d[1] > -.005) return null; const t = (P.y + .05 - EYE[1]) / d[1]; if (t < 0 || t > 500) return null; return [EYE[0] + d[0] * t, EYE[2] + d[2] * t]; }
-function tocar(sx, sy) { if (bloqueado() || P.dash || FG.ativo) return; let best = null, bd = 1e9;
+function tocar(sx, sy, toque) { if (bloqueado() || P.dash || FG.ativo) return; let best = null, bd = 1e9;
   const teste = (o, y, k, raio) => { const s = tela([o.x, y, o.z]); if (!s) return; const r = Math.max(18, Math.min(raio, raio * 24 / s[2])), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < r && d / r < bd) { bd = d / r; best = {o, k}; } };
   for (const e of INIM) if (!e.morto && !e.boneco && (e.casa < 0 || e.casa == P.casaAt) && Math.hypot(e.x - P.x, e.z - P.z) < 70) { const sc = GT[e.t].sc; teste(e, e.y + 2.4 * sc, 'ini', 55 * sc); teste(e, e.y + .6, 'ini', 40 * sc); }
   for (const e of INIM) if (e.boneco && Math.hypot(e.x - P.x, e.z - P.z) < 40) teste(e, 3.2, 'ini', 50);
@@ -4848,6 +4858,7 @@ function tocar(sx, sy) { if (bloqueado() || P.dash || FG.ativo) return; let best
   if (P.casaAt < 0) { for (const c of COLETA) if (!c.ok && Math.hypot(c.x - P.x, c.z - P.z) < 50) teste(c, .6, 'coleta', 42); for (const m of MINAS) if (!m.ok && Math.hypot(m.x - P.x, m.z - P.z) < 60) teste(m, 1.4, 'mina', 52); }
   P.rota = null; P.preso = 0; P.refez = 0;
   if (best) { if (best.k == 'ini') { P.alvoAtk = best.o; P.alvoUso = null; marcarToque(best.o.x, best.o.z, '#ff3a3a'); } else { P.alvoUso = best; P.alvoAtk = null; P.destino = [best.o.x, best.o.z]; marcarToque(best.o.x, best.o.z, '#ffd23f'); } sfx('pop'); return; }
+  if (toque) return; // no celular quem anda é o analógico; tocar no chão não move mais o herói
   const p = chaoTocado(sx, sy); if (!p) return; P.destino = [clamp(p[0], -336, 336), clamp(p[1], -196, 396)]; P.alvoAtk = null; P.alvoUso = null; marcarToque(P.destino[0], P.destino[1], '#ffffff'); }
 // tocar no cartão de nível só fecha o cartão: o clique que vem logo depois não abre o que estiver embaixo (missão, menu)
 let engoleClique = 0;
@@ -4900,7 +4911,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · forja e skins'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · analógico'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -5080,10 +5091,10 @@ function renderMenu() { const M = MENU, ap = M.ap, C = CLS[M.cls], ed = M.modo =
   if (larga) {
     if (!ed) h += `<section class="pn pn-cls" data-sc="cls">${partidas}${pnh('sword', 'Classe')}${sC.lista}${herois ? `<div class="rgrp">Meus heróis</div>${herois}` : ''}</section><section class="pn pn-raca" data-sc="raca">${pnh('talk', 'Raça')}${sR.lista}${sR.card}</section>`;
     h += `<section class="pn pn-dir" data-sc="dir">${pnh('body', 'Características do Corpo')}${secCorpo(M)}${pnh('shirt', 'Aparência')}${secApar(M, ed)}</section>`;
-    if (!ed) h += `<section class="pn pn-atr" data-sc="atr">${pnh('star', 'Atributos')}${secAtr(M, C)}</section><section class="pn pn-ante" data-sc="ante">${pnh('eye', 'Antevisão')}${nome}${secAnte(M, C)}</section><section class="pn pn-eq" data-sc="eq">${pnh('sword', 'Equipamento Inicial')}${secEquip(M, C)}<div class="ccd">${sC.card}</div></section>`;
+    if (!ed) h += `<section class="pn pn-atr" data-sc="atr">${pnh('star', 'Atributos')}${secAtr(M, C)}</section><section class="pn pn-ante" data-sc="ante">${pnh('eye', 'Antevisão')}${nome}${secAnte(M, C)}${botaoBaixar()}</section><section class="pn pn-eq" data-sc="eq">${pnh('sword', 'Equipamento Inicial')}${secEquip(M, C)}<div class="ccd">${sC.card}</div></section>`;
   } else {
     h += `${nome}<div class="tabs etabs">${abas.map(([k, n, ico]) => `<button class="${M.aba == k ? 'on' : ''}" data-a="aba" data-v="${k}">${ic(ico)}<span>${n}</span></button>`).join('')}</div><section class="pn on" data-sc="m">`;
-    if (M.aba == 'classe') h += partidas + pnh('sword', 'Classe') + sC.lista + sC.card + (herois ? `<div class="rgrp">Meus heróis</div>${herois}` : '');
+    if (M.aba == 'classe') h += partidas + pnh('sword', 'Classe') + sC.lista + sC.card + (herois ? `<div class="rgrp">Meus heróis</div>${herois}` : '') + botaoBaixar();
     else if (M.aba == 'raca') h += pnh('talk', 'Raça') + sR.card + sR.lista;
     else if (M.aba == 'corpo') h += pnh('body', 'Características do Corpo') + secCorpo(M);
     else if (M.aba == 'apar') h += pnh('shirt', 'Aparência') + secApar(M, ed);
@@ -5135,7 +5146,7 @@ function comecar(sv) { const M = MENU; P.nome = (M.nome || 'Herói').trim() || '
   toast(ZN.porto[0], `Bem-vindo, ${esc(P.nome)}!`); log(`Você desembarcou no <b>Porto de Pedravale</b> com a Capitã Marina. Converse com as pessoas para descobrir o que aconteceu com a cidade.`);
   { const M = NPCI.marina; M.say = `Ei, ${P.nome}! Venha cá antes de sumir no cais!`; M.ate = now + 7; M.proxFala = now + 14; } agendar(2.2, () => heroiDiz('porto'));
   for (const n of NPCS) n.proxFala = now + 2 + Math.random() * 8;
-  const c = $('#upcard'); c.innerHTML = `<h3>${ic('hand')} Como jogar</h3><p><b>Toque no chão</b> para andar até ali.<br><b>Toque num inimigo</b> e o herói corre e ataca.<br><b>Toque numa pessoa</b> para conversar: escolha o que seu herói diz e descubra a história e as missões. Páginas novas vão para <b>Status → História</b>.<br><b>Toque num baú</b> para abrir.<br><b>Arraste o dedo</b> para girar a câmera · <b>dois dedos</b> aproximam.<br>Recolha <b>pedras, galhos e minério</b>, forje armas com o <b>Gunnar</b> e aprenda habilidades com o <b>mestre da sua classe</b>.</p><em>toque para fechar</em>`; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => c.hidden = true, 9000); }
+  const c = $('#upcard'); c.innerHTML = `<h3>${ic('hand')} Como jogar</h3><p><b>Arraste o dedo no lado esquerdo</b>: aparece o analógico para andar.<br><b>Toque num inimigo</b> e o herói corre e ataca.<br><b>Toque numa pessoa</b> para conversar: escolha o que seu herói diz e descubra a história e as missões. Páginas novas vão para <b>Status → História</b>.<br><b>Toque num baú</b> para abrir.<br><b>Arraste no lado direito</b> para girar a câmera · <b>dois dedos</b> aproximam.<br>Recolha <b>pedras, galhos e minério</b>, forje armas com o <b>Gunnar</b> e aprenda habilidades com o <b>mestre da sua classe</b>.</p><em>toque para fechar</em>`; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => c.hidden = true, 9000); }
 // ================= baixar o jogo =================
 let DLNS = null, DLSTATE = window.claude && typeof window.claude.use == 'function' ? 'espera' : 'local';
 if (DLSTATE == 'espera') window.claude.use('downloads').then(ns => { DLNS = ns; DLSTATE = ns ? 'ok' : 'nao'; if (MENU.ativo) renderMenu(); }).catch(() => { DLSTATE = 'nao'; if (MENU.ativo) renderMenu(); });
@@ -5441,7 +5452,7 @@ function camForja() { const mob = innerWidth <= 760; return {eye: CF2.W(mob ? -.
 // câmera em terceira pessoa: presa às costas do herói, gira junto com ele e olha um pouco à frente
 function camJogo(dt) {
   const dentro = P.casaAt >= 0, ret = innerHeight > innerWidth, I = racaInfo(P.ap), kh = (ALT[P.ap.altura] || 1) * (I.v.esc || 1) * (I.v.corpo == 'centauro' ? 1.25 : 1);
-  if (!drag || !drag.moveu) cam.yaw = girar(cam.yaw, P.yaw, Math.min(1, dt * (P.mov > .05 ? 5 : 3.5)));
+  if (!drag || !drag.moveu) cam.yaw = girar(cam.yaw, P.yaw, Math.min(1, dt * (joy ? (joy.y > .6 && Math.abs(joy.x) < .45 ? 2.2 : .35) : P.mov > .05 ? 5 : 3.5)));
   cam.py += ((dentro ? clamp(cam.pitch, .22, .36) : cam.pitch) - cam.py) * Math.min(1, dt * 3);
   const dBase = cam.dist * (ret ? 1.15 : 1); cam.pd += ((dentro ? Math.min(dBase, 9.5) : dBase) - cam.pd) * Math.min(1, dt * 3);
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), cp = Math.cos(cam.py), sp = Math.sin(cam.py), cab = [P.x, P.y + 4.9 * kh * ESC_P, P.z];
