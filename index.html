@@ -512,30 +512,36 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 .sline span{background:#ffffff08;border-color:#ffffff14}
 *,*:before,*:after{font-variant-ligatures:none!important}
 
-/* celular (toque): ataques em arco em volta do Atacar, cura à esquerda junto do analógico, hotbar de itens embaixo */
-@media (pointer:coarse){
-#ui #acoes{left:auto!important;top:auto!important;right:calc(var(--sr) + 10px)!important;bottom:calc(var(--sb) + 10px)!important;width:260px!important;height:260px!important}
-#ui #acoes #skb{display:contents}
-#ui #acoes .sk,#ui #acoes #bTiro,#ui #acoes #bEsq,#ui #acoes #bPulo,#ui #acoes .rc,#ui #acoes #bMais{position:absolute!important;left:auto!important;top:auto!important;margin:0!important;transform:none!important;border-radius:50%!important}
-#ui #acoes #bAtk{right:0!important;bottom:0!important;width:92px!important;height:92px!important}
-#ui #acoes #bTiro{right:18px!important;bottom:128px!important;width:56px!important;height:56px!important}
-#ui #acoes .sk[data-s="0"]{right:76px!important;bottom:111px!important;width:56px!important;height:56px!important}
-#ui #acoes .sk[data-s="1"]{right:117px!important;bottom:66px!important;width:56px!important;height:56px!important}
-#ui #acoes #bEsq{right:127px!important;bottom:6px!important;width:56px!important;height:56px!important}
-#ui #acoes .sk[data-s="2"]{right:26px!important;bottom:200px!important;width:52px!important;height:52px!important}
-#ui #acoes .sk[data-s="3"]{right:87px!important;bottom:187px!important;width:52px!important;height:52px!important}
-#ui #acoes .sk[data-s="4"]{right:140px!important;bottom:154px!important;width:52px!important;height:52px!important}
-#ui #acoes #bPulo{right:179px!important;bottom:104px!important;width:52px!important;height:52px!important}
-#ui #acoes #bRaca1{right:198px!important;bottom:45px!important;width:52px!important;height:52px!important}
-#ui #acoes #bRaca2{right:200px!important;bottom:-10px!important;width:48px!important;height:48px!important}
-#ui #acoes #bMais{right:200px!important;bottom:200px!important;width:40px!important;height:40px!important}
-#ui #acoes #bPoc{position:fixed!important;left:calc(var(--sl) + 18px)!important;right:auto!important;top:auto!important;bottom:calc(var(--sb) + 130px)!important;width:66px!important;height:66px!important;border-radius:50%!important}
-#ui #acoes #bUsar{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(var(--sb) + 74px)!important}
-}
-#hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 8px);display:flex;gap:6px;pointer-events:none}
-#hotbar button{position:relative;width:54px;height:54px;border-radius:8px;border:2px solid #050203;background:linear-gradient(#3a2430,#1c0f16);box-shadow:inset 0 0 0 1px #c9a24a88,0 3px 8px #000a;display:grid;place-items:center}
-#hotbar button .pi{width:32px;height:32px}#hotbar em{position:absolute;right:3px;bottom:1px;font:700 12px var(--px);color:#fff;text-shadow:0 1px 2px #000;font-style:normal}
-@media (max-width:600px){#hotbar{left:calc(var(--sl) + 8px);transform:none}#hotbar button{width:44px;height:44px}}
+/* celular (html.toque, marcado pelo script): losango de botões à direita (Atacar, Pular, Rolar, Tiro), poderes em arco em volta, cura acima do analógico e hotbar de itens embaixo */
+html.toque #ui #acoes{left:auto!important;top:auto!important;right:calc(var(--sr) + 8px)!important;bottom:calc(var(--sb) + 8px)!important;width:300px!important;height:290px!important}
+html.toque #ui #acoes #skb{display:contents}
+html.toque #ui #acoes button{position:absolute!important;left:auto!important;top:auto!important;margin:0!important;transform:none!important;padding:0!important;border-radius:50%!important;border:2px solid #fff3dcaa!important;border-image:none!important;background:#0c080e80!important;box-shadow:0 2px 8px #0007!important;color:#fff;font:700 11px var(--px)!important;text-shadow:0 1px 2px #000}
+html.toque #ui #acoes button:active{transform:scale(.92)!important;background:#ffffff38!important}
+html.toque #ui #acoes .sk,html.toque #ui #acoes .rc{background:conic-gradient(#000c calc(var(--c,0)*360deg),transparent 0),#0c080e80!important}
+html.toque #ui #acoes .sk kbd,html.toque #ui #acoes .sk em{display:none}html.toque #ui #acoes .sk .pi,html.toque #ui #acoes .rc .pi{width:26px;height:26px}
+html.toque #ui #acoes #bAtk{right:10px!important;bottom:68px!important;width:84px!important;height:84px!important;background:radial-gradient(circle at 40% 35%,#e8384ecc,#7c0b1dcc)!important;border-color:#ffd6c8cc!important}
+html.toque #ui #acoes #bAtk .oc{inset:4px}html.toque #ui #acoes #bAtk small{display:none}
+html.toque #ui #acoes #bPulo{right:91px!important;bottom:13px!important;width:58px!important;height:58px!important}
+html.toque #ui #acoes #bEsq{right:159px!important;bottom:81px!important;width:58px!important;height:58px!important}
+html.toque #ui #acoes #bTiro{right:91px!important;bottom:149px!important;width:58px!important;height:58px!important}html.toque #ui #acoes #bTiro .pi{width:28px;height:28px}
+html.toque #ui #acoes .sk[data-s="0"]{right:109px!important;bottom:237px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes .sk[data-s="1"]{right:153px!important;bottom:227px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes .sk[data-s="2"]{right:192px!important;bottom:204px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes .sk[data-s="3"]{right:223px!important;bottom:170px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes .sk[data-s="4"]{right:242px!important;bottom:129px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes #bRaca1{right:248px!important;bottom:84px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes #bRaca2{right:241px!important;bottom:39px!important;width:48px!important;height:48px!important}
+html.toque #ui #acoes #bMais{right:227px!important;bottom:5px!important;width:36px!important;height:36px!important}
+html.toque #ui #acoes #bPoc{position:fixed!important;left:calc(var(--sl) + 16px)!important;right:auto!important;bottom:calc(var(--sb) + 150px)!important;width:62px!important;height:62px!important;display:grid!important;place-items:center;background:#3a0a14a0!important}
+html.toque #ui #acoes #bPoc .pi{width:32px;height:32px}html.toque #ui #acoes #bPoc small{display:none}
+html.toque #ui #acoes #bUsar{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(calc(-50% - 60px))!important;bottom:calc(var(--sb) + 66px)!important;height:40px!important;min-width:160px;padding:0 14px!important;border-radius:20px!important}
+html.toque #hotbar{display:flex}
+#hotbar{position:absolute;left:50%;transform:translateX(calc(-50% - 60px));bottom:calc(var(--sb) + 8px);display:none;gap:5px;padding:4px;border-radius:12px;background:#0c080e66;border:1px solid #fff3dc44}
+#hotbar button{position:relative;width:48px;height:48px;border-radius:9px;border:2px solid #fff3dc66;background:#0c080e80;display:grid;place-items:center;padding:0}
+#hotbar button.sel{border-color:#ffd25a;box-shadow:0 0 0 2px #ffd25a66,0 0 12px #ffd25a88;background:#3a2a0ab0}#hotbar button.eq::after{content:'E';position:absolute;left:3px;top:1px;font:700 10px var(--px);color:#9ad0ff}
+#hotbar button .pi{width:30px;height:30px}#hotbar em{position:absolute;right:3px;bottom:1px;font:700 12px var(--px);color:#fff;text-shadow:0 1px 2px #000;font-style:normal}
+#hotbar #hbNome{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;font:700 12px var(--px);color:#ffe9b0;text-shadow:0 1px 2px #000;pointer-events:none}
+@media (max-width:700px){#hotbar button{width:42px;height:42px}#hotbar button .pi{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -4483,7 +4489,7 @@ function moverJogador(dt) {
   // terceira pessoa no celular: o analógico aponta a direção (relativa à câmera) e a força define a velocidade
   else if (jl > .15) { const corre = joy.cheioT != null && performance.now() - joy.cheioT > 350 && P.vig > 1 && P.casaAt < 0; if (corre) { P.vig = Math.max(0, P.vig - 16 * dt); P.vigT = now + .5; if (Math.random() < dt * 10) parts([P.x, P.y + .3, P.z], 1, '#b8a888', 2, .5, .4, -1); }
     if (!!corre != !!P.correndo) { P.correndo = corre ? 1 : 0; stick.classList.toggle('corre', !!corre); }
-    const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1) * jl * (corre ? 1.65 : 1), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), dx = fx * joy.y + rx * joy.x, dz = fz * joy.y + rz * joy.x, dl = Math.hypot(dx, dz) || 1;
+    const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1) * jl * (corre ? 1.3 : 1), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), dx = fx * joy.y + rx * joy.x, dz = fz * joy.y + rz * joy.x, dl = Math.hypot(dx, dz) || 1;
     P.x += dx / dl * sp * dt; P.z += dz / dl * sp * dt; dist = sp * dt; P.mov = jl * s.vel * (corre ? 1.3 : 1); if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); }
   // terceira pessoa no teclado: W/S anda para frente e para trás, A/D vira o herói (a câmera vai junto)
   else if (len > .08) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1); if (Math.abs(ix) > .05) P.yaw -= clamp(ix, -1, 1) * 2.7 * dt;
@@ -5002,11 +5008,12 @@ function tocar(sx, sy, toque) { if (bloqueado() || P.dash || FG.ativo) return; l
 let engoleClique = 0;
 $('#upcard').addEventListener('pointerdown', e => { e.stopPropagation(); $('#upcard').hidden = true; engoleClique = performance.now(); });
 document.addEventListener('click', e => { if (engoleClique && performance.now() - engoleClique < 1500) { engoleClique = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+const HOT = {sel: null}, marcaToque = () => document.documentElement.classList.add('toque'); if (matchMedia('(any-pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover:none)').matches)) marcaToque(); addEventListener('touchstart', marcaToque, {once: true, passive: true}); // celular: layout de toque
 function botao(el, ini, fim) { const b = typeof el == 'string' ? $(el) : el; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); actx(); if (jogando && !pausa) ini(); });
   if (fim) for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, fim); b.addEventListener('contextmenu', e => e.preventDefault()); }
 botao('#bAtk', () => { segura.atk = true; atacar(); }, () => { segura.atk = false; }); botao('#bTiro', () => { segura.tiro = true; atirar(); }, () => { segura.tiro = false; });
 document.querySelectorAll('#acoes .sk').forEach(b => botao(b, () => usarHab(+b.dataset.s)));
-botao('#bPulo', pular); botao('#bEsq', esquivar); $('#hotbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || bloqueado()) return; consumir(b.dataset.i); sfx('pop'); }); botao('#bPoc', beberFrasco); botao('#bUsar', usar); botao('#bRaca1', () => usarRaca(0)); botao('#bRaca2', () => usarRaca(1));
+botao('#bPulo', pular); botao('#bEsq', esquivar); $('#hotbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !jogando || pausa) return; const k = b.dataset.i; if (k == '__bag') { renderInv(); mostrar('inv'); return; } if (HOT.sel != k) { HOT.sel = k; sfx('ui'); return; } HOT.sel = null; const it = IT[k]; if (!it) return; if (it.s == 'c') { consumir(k); sfx('pop'); } else { const i = P.bag.indexOf(k); if (i < 0 || !podeUsar(k)) return; P.bag.splice(i, 1); if (P.eq[it.s]) P.bag.push(P.eq[it.s]); P.eq[it.s] = k; P.hp = Math.min(P.hp, st().hp); log(`Equipado: ${ic(icoItem(k))} <span class="r${it.r}">${esc(it.n)}</span>`); atualizarBotoes(); sfx('ui'); } }); // 1º toque seleciona, 2º usa/equipa botao('#bPoc', beberFrasco); botao('#bUsar', usar); botao('#bRaca1', () => usarRaca(0)); botao('#bRaca2', () => usarRaca(1));
 $('#bInv').addEventListener('click', () => { if (!jogando || VIT || MENU.ativo) return; if (!$('#inv').hidden) fechar(); else { renderInv(); mostrar('inv'); } });
 $('#bStat').addEventListener('click', () => { if (!MENU.ativo) abrirStatus('atr'); });
 $('#bMis').addEventListener('click', () => { if (!MENU.ativo) abrirStatus('jor'); }); $('#bHab').addEventListener('click', () => { if (!MENU.ativo) abrirStatus(P.livres ? 'atr' : P.pontosH ? 'hab' : Object.values(P.qs).some(q => q && q.st == 2) ? 'jor' : undefined); }); $('#bHist').addEventListener('click', () => { if (!MENU.ativo) abrirStatus('his'); });
@@ -5049,7 +5056,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · botões no celular'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · HUD do celular'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -5775,8 +5782,9 @@ function hud() { if (jogando) hudRaca();
   SKB.forEach(b => { const i = P.slots[+b.dataset.s], h = habs()[i]; if (!h) return; const cd = Math.max(0, P.skCd[i] - now), off = !sabe(i) || P.rs < h[4] * (1 - Math.min(.3, s.it * .02)) - .01;
     const c = cd > 0 ? cd / h[5] : 0; if (b._c !== c) { b._c = c; b.style.setProperty('--c', c); } const tx = !sabe(i) ? '🔒' : cd > 0 ? String(Math.ceil(cd)) : ''; if (b._tx !== tx) { const bb = b.querySelector('b'); if (bb) { b._tx = tx; bb.textContent = tx; } } if (b._off !== off) { b._off = off; b.classList.toggle('off', off); } });
   const np = (P.frascos || 0) + ':' + P.bag.filter(k => IT[k].cura).length, bp = $('#bPoc'); if (bp._n !== np) { bp._n = np; const fr = P.frascos || 0; bp.innerHTML = `${ic(fr ? 'potionY' : 'potion')}<em>${fr || np.split(':')[1]}</em><small>${fr ? 'Frasco' : 'Usar'}</small>`; bp.classList.toggle('vazio', !fr && np.endsWith(':0')); }
-  { const ids = [...new Set(P.bag)].filter(k => IT[k] && IT[k].s == 'c').sort((a, b) => (IT[b].cura ? 1 : 0) - (IT[a].cura ? 1 : 0)).slice(0, innerWidth <= 600 ? 4 : 5), hk = ids.map(k => k + ':' + P.bag.filter(q => q == k).length).join(), hb = $('#hotbar');
-    if (hb._k !== hk) { hb._k = hk; hb.innerHTML = ids.map(k => `<button data-i="${k}" aria-label="${esc(IT[k].n)}" title="${esc(IT[k].n)}">${ic(icoItem(k))}<em>${P.bag.filter(q => q == k).length}</em></button>`).join(''); } }
+  { const cs = [...new Set(P.bag)].filter(k => IT[k] && IT[k].s == 'c').sort((a, b) => (IT[b].cura ? 1 : 0) - (IT[a].cura ? 1 : 0)), ws = [...new Set(P.bag)].filter(k => IT[k] && (IT[k].s == 'm' || IT[k].s == 'd') && podeUsar(k)), n = innerWidth <= 700 ? 4 : 5, ids = [...cs.slice(0, n - Math.min(2, ws.length)), ...ws].slice(0, n), hb = $('#hotbar'); // hotbar: comidas/poções e armas da mochila
+    if (HOT.sel && !ids.includes(HOT.sel)) HOT.sel = null; const hk = ids.map(k => k + ':' + P.bag.filter(q => q == k).length).join() + '|' + HOT.sel;
+    if (hb._k !== hk) { hb._k = hk; hb.innerHTML = (HOT.sel ? `<span id="hbNome">${esc(IT[HOT.sel].n)} · toque de novo para ${IT[HOT.sel].s == 'c' ? 'usar' : 'equipar'}</span>` : '') + ids.map(k => `<button data-i="${k}" class="${k == HOT.sel ? 'sel' : ''}" aria-label="${esc(IT[k].n)}" title="${esc(IT[k].n)}">${ic(icoItem(k))}${IT[k].s == 'c' ? `<em>${P.bag.filter(q => q == k).length}</em>` : ''}</button>`).join('') + `<button data-i="__bag" aria-label="Mochila">${ic('chest')}</button>`; } }
   { const v = Math.round(P.vig == null ? VIG_MAX : P.vig), vb = $('#vgB'); if (vb._v !== v) { vb._v = v; vb.style.width = v + '%'; } }
   const bu = $('#bUsar'), A = ALVO_I, txt = A ? (A.k == 'bau' ? `${ic(A.o.t >= 2 ? 'chestR' : 'chest')} ${A.o.ab ? 'Ver baú' : 'Abrir baú'}` : A.k == 'vasc' ? `${ic('spark')} Vasculhar ${A.o.nome}` : A.k == 'quadro' ? `${ic('scroll')} Ler o quadro` : A.k == 'coleta' ? `${ic(MAT[A.o.k].ic)} Recolher ${MAT[A.o.k].n.toLowerCase()}` : A.k == 'mina' ? `${ic('pickaxe')} Minerar ${MAT[A.o.k].n.replace('Minério de ', '').toLowerCase()}` : A.k == 'bigorna' ? `${ic('anvil')} Forjar na bigorna` : A.k == 'placa' ? `${ic('tome')} Ler ${A.o.nome}` : A.k == 'farol' ? `${ic('star')} ${P.farolOk ? 'O farol brilha' : 'Consertar o farol'}` : A.k == 'balsa' ? `${ic('fish')} Barco para ${A.o.para}` : A.o.rotulo ? A.o.rotulo(A.o) : `${ic('talk')} Falar com ${A.o.nome.split(',')[0]}`) + '<kbd>E</kbd>' : '';
   if (bu._t !== txt) { bu._t = txt; bu.innerHTML = txt; } const esc2 = !txt || pausa; if (bu.hidden !== esc2) bu.hidden = esc2;
