@@ -2403,16 +2403,29 @@ bau(-112, 166, Math.PI * .75, 0); bau(122, 34, -Math.PI / 2, 0);
 // --- árvores, arbustos e grama
 // árvores maiores que o herói: tronco mais alto (a copa fica acima da cabeça) e copa um pouco mais larga
 const ARV_H = 2, ARV_W = 1.45;
-function arvore(x, z, k, s, cor) { const h = s * ARV_H, w = s * ARV_W;
-  if (k == 0) { B(at(x, 2.1 * h, z), [1.3 * w, 4.2 * h, 1.3 * w], '#55371e', 3); for (const [dx, dy, dz, r] of [[0, 5, 0, 3.4], [1.4, 4.2, .6, 2.4], [-1.3, 4.4, -.5, 2.6], [.3, 6.4, -.3, 2.6], [-.4, 4, 1.3, 2.2]]) SP2(at(x + dx * w, (dy + .4) * h, z + dz * w), r * w * 1.4, cor || (dy > 5 ? '#3a7a2c' : '#2d5a23'), 10); }
-  else { B(at(x, 2.1 * h, z), [1.1 * w, 4.2 * h, 1.1 * w], '#4a2f18', 3); CN(at(x, 5.2 * h, z), [5.6 * w, 4 * h, 5.6 * w], '#1f4a2a', 10); CN(at(x, 7.6 * h, z), [4.2 * w, 3.4 * h, 4.2 * w], '#24572f', 10); CN(at(x, 9.6 * h, z), [2.8 * w, 2.8 * h, 2.8 * w], '#2a6234', 10); }
+// árvores no estilo do Stylized Nature MegaKit (CommonTree, Pine): tronco afinando com raízes e galhos, copa de tufos em três tons; a variação vem da posição (não mexe no sorteio do mapa)
+const hxz = (x, z, n) => { const v = Math.sin(x * 12.9898 + z * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v); };
+const FOLHAS = ['#3c7a2c', '#559a34', '#78b843'], PINHO = ['#244f2a', '#2f6430', '#3d7a38', '#4c8c40'];
+function arvore(x, z, k, s, cor) { const h = s * ARV_H, w = s * ARV_W, v = Math.floor(hxz(x, z, 1) * 3), rot = hxz(x, z, 2) * 6.28, casca = k == 0 ? '#5a3a20' : '#4a2f18';
+  B(mul(at(x, 1.1 * h, z), ang(0, rot, 0)), [1.35 * w, 2.2 * h, 1.35 * w], casca, 3); B(mul(at(x, 3.3 * h, z), ang(.04, rot, -.03)), [1.05 * w, 2.4 * h, 1.05 * w], shade(casca, 1.08), 3);
+  for (let r = 0; r < 3; r++) { const a = rot + r * 2.1; B(mul(at(x + Math.cos(a) * .7 * w, .3 * h, z + Math.sin(a) * .7 * w), ang(0, -a, .5)), [.9 * w, .5 * h, .5 * w], shade(casca, .85), 3); }
+  if (k == 0) { const c = cor ? [shade(cor, .82), cor, shade(cor, 1.25)] : FOLHAS;
+    for (const sg of [-1, 1]) B(mul(at(x + sg * .9 * w * Math.cos(rot), 3.9 * h, z + sg * .9 * w * Math.sin(rot)), ang(0, -rot, sg * .8)), [.4 * w, 1.8 * h, .4 * w], casca, 3);
+    SP2(at(x, 5.4 * h, z), 4.76 * w, c[1], 10); SP2(at(x, 4.55 * h, z), [4.6 * w, 1.6 * h, 4.6 * w], c[0], 10); // tufo principal (as maçãs do pomar ficam na superfície dele) e a sombra de baixo
+    const T = v == 0 ? [[1.7, 4.7, .5, 2.7], [-1.5, 4.9, -.7, 2.9], [.4, 4.6, 1.7, 2.5], [-.3, 6.9, .2, 2.6, 2]] : v == 1 ? [[1.1, 4.4, 1, 3], [-1.2, 4.5, -1, 3], [.2, 6.6, -.2, 3.2, 2], [.1, 7.9, .3, 2, 2]] : [[1.9, 4.3, -.2, 2.3], [-1.9, 4.4, .3, 2.3], [.2, 4.3, 1.9, 2.3], [-.2, 4.5, -1.9, 2.3], [0, 6.5, 0, 3, 2]];
+    for (const [dx, dy, dz, r, t] of T) { const a = rot, px = dx * Math.cos(a) - dz * Math.sin(a), pz = dx * Math.sin(a) + dz * Math.cos(a); SP2(at(x + px * w, dy * h, z + pz * w), r * w * 1.25, c[t != null ? t : (dy > 5 ? 2 : 1)], 10); } }
+  else { const n = 4; for (let i = 0; i < n; i++) { const y = 4.4 + i * 1.75, r = 6 - i * 1.25; CN(mul(at(x, y * h, z), ang(0, rot + i * .5, 0)), [r * w, 2.9 * h, r * w], PINHO[i], 10); CN(mul(at(x, (y - .35) * h, z), ang(0, rot + i * .5 + .4, 0)), [(r + .5) * w, 1.2 * h, (r + .5) * w], shade(PINHO[i], .8), 10); }
+    CN(at(x, 11.4 * h, z), [1.5 * w, 1.8 * h, 1.5 * w], PINHO[3], 10); }
   col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); COL[COL.length - 1].fino = 1; MAPA.a.push([x, z, k]);
   // caixa da copa: só a câmera bate nela (para não entrar nas folhas)
   const rr = (k == 0 ? 3 : 2.8) * w, yb = (k == 0 ? 3.15 : 3.2) * h, yt = (k == 0 ? 8.3 : 11) * h; COPAS.push({x, z, mn: [x - rr, yb, z - rr], mx: [x + rr, yt, z + rr]});
 }
 // maçãs presas na superfície da copa principal (centro a 4,5 de altura, raio ~2,1)
 function macieira(x, z) { arvore(x, z, 0, .9, '#3a7a2c'); for (let k = 0; k < 7; k++) { const a = srnd() * 6.3, el = -.35 + srnd() * 1.1, R = 2.05; SP2(at(x + Math.cos(a) * Math.cos(el) * R * ARV_W, 5.4 * .9 * ARV_H + Math.sin(el) * R * ARV_W, z + Math.sin(a) * Math.cos(el) * R * ARV_W), .6, '#d8202a'); } }
-const arbusto = (x, z, s) => { for (let k = 0; k < 3; k++) SP2(at(x + (srnd() - .5) * 1.4 * s, .7 * s, z + (srnd() - .5) * 1.4 * s), 1.8 * s, srnd() < .5 ? '#2d5a23' : '#37692a', 10); };
+const arbusto = (x, z, s) => { const fl = hxz(x, z, 3) < .35, cf = ['#ff6a9a', '#ffd23f', '#f4efe0', '#b07aff'][Math.floor(hxz(x, z, 4) * 4)];
+  for (let k = 0; k < 3; k++) { const px = x + (srnd() - .5) * 1.4 * s, pz = z + (srnd() - .5) * 1.4 * s, c = srnd() < .5 ? FOLHAS[0] : FOLHAS[1]; SP2(at(px, .7 * s, pz), [1.9 * s, 1.5 * s, 1.9 * s], c, 10); SP2(at(px + .2 * s, 1.15 * s, pz - .1 * s), [1.1 * s, .8 * s, 1.1 * s], FOLHAS[2], 10);
+    if (fl) for (let f = 0; f < 3; f++) { const a = hxz(px, pz, f + 5) * 6.28; SP2(at(px + Math.cos(a) * .8 * s, 1 + .35 * s, pz + Math.sin(a) * .8 * s), .32, cf, 0); } }
+  for (let t = 0; t < 2; t++) { const a = hxz(x, z, 9 + t) * 6.28, cx = x + Math.cos(a) * 1.8 * s, cz = z + Math.sin(a) * 1.8 * s; for (let f = 0; f < 3; f++) B(mul(at(cx, .18, cz), ang(0, f * 2.1, .25)), [.5, .06, .3], '#4c9a3a', 10); } };
 const ARV_FORA = new Set(['-110,20', '-118,46', '-104,140', '-120,160', '110,140', '122,120', '108,18', '-108,64', '44,6', '-120,128']); // deram lugar às casas novas (o sorteio continua igual)
 for (const [x, z] of [[-110, 20], [-118, 46], [-104, 140], [-120, 160], [110, 140], [122, 120], [108, 18], [40, 160], [-38, 160], [30, 140], [-108, 64], [118, 60], [-40, 6], [44, 6], [-120, 128]]) { const sc = 1 + srnd() * .3; if (!ARV_FORA.has(x + ',' + z)) arvore(x, z, 0, sc); }
 const pertoCasa = (x, z, m) => CASAS.some(C => { const mm = m + (C.r ? C.r - 11 : 0); return Math.abs(x - C.p[0]) < mm && Math.abs(z - C.p[2]) < mm; });
@@ -4943,7 +4956,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · porto e casas'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · árvores novas'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
