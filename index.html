@@ -1993,6 +1993,10 @@ function casa(nome, sub, pos, rot, tipo, E) {
   ALVO = C.fora; paredes(11.4);
   B(L(9.6, 9.5, 0), [.8, 3.8, 4.4], pedra, pm); B(L(9.95, 7.5, 0), [.6, .5, 5.2], '#4b2d19', 3);
   for (const x of [-10, 10]) for (const z of [-9, 9]) B(L(x, 5.7, z), [1.1, 11.4, 1.1], shade(pedra, .82), pm);
+  if (E.quinas !== 0) for (const x of [-10, 10]) for (const z of [-9, 9]) for (let k = 0; k < 7; k++) B(L(x + Math.sign(x) * .12, .8 + k * 1.6, z + Math.sign(z) * .12), k % 2 ? [1.5, .7, 1.15] : [1.15, .7, 1.5], shade(pedra, k % 2 ? 1.12 : .95), pm); // cantos de pedra alternada
+  if (E.sacada !== 0 && !E.aband) { const mad = E.madSac || '#6b4423', yb = 11.7; B(L(11.6, yb, 0), [2.4, .3, 12], mad, 3); for (const z of [-5.9, 5.9]) B(L(11.6, yb + .9, z), [2.4, .14, .14], shade(mad, .8), 3); // sacada de madeira com grade em X
+    for (let z = -6; z <= 6; z += 2) { B(L(12.7, yb + .95, z), [.2, 1.7, .2], shade(mad, .8), 3); if (z < 6) for (const s of [-1, 1]) B(mul(L(12.72, yb + .95, z + 1), ang(s * .68, 0, 0)), [.1, 2.15, .12], mad, 3); }
+    B(L(12.7, yb + 1.85, 0), [.3, .16, 12.3], shade(mad, .7), 3); for (const z of [-5, 0, 5]) B(mul(L(11.2, yb - 1, z), ang(0, 0, -.7)), [.25, 2.3, .25], shade(mad, .8), 3); }
   // andar de cima: enxaimel
   B(L(0, 15.6, 0), [21, 8.4, 19], E.parede, E.aband ? 8 : 0);
   for (const x of [-10.55, -3.5, 3.5, 10.55]) for (const z of [-9.55, 9.55]) B(L(x, 15.6, z), [.5, 8.4, .32], viga, 3);
@@ -2506,6 +2510,34 @@ for (const p of PIERS) { const zc = CAIS_Z + p.L / 2;
 // prancha de embarque da Gaivota e botes amarrados
 B(mul(at(6.6, 1.6, 238), ang(0, 0, -.42)), [6, .25, 2], '#8a5a32', 3); for (const z of [237.2, 238.8]) B(mul(at(6.6, 2.3, z), ang(0, 0, -.42)), [6, .12, .12], '#4b2d19', 3);
 for (const [x, z, r] of [[-66, 226, .2], [-66, 232, -.1], [66, 228, .15]]) { const R = mul(at(x, -.45, z), ang(0, r, 0)); B(R, [2.4, .6, 5.4], '#6a4a2a', 3); B(TR(R, 0, .32, 0), [2, .1, 5], '#3a2414', 3); B(TR(R, 0, .4, 0), [2.2, .12, .4], '#6a4a2a', 3); }
+const SEED_P = SEED;
+// --- reforma do porto (referência: cais de madeira à beira-mar): água rasa turquesa perto da costa, espuma, deck de tábuas, barracas, cargas, boias e botes
+// água: faixas mais claras e rasas junto ao cais e às praias (o mesmo material animado do mar), ficando mais escuras para o fundo
+for (const [z0, z1, cor, y] of [[CAIS_Z, CAIS_Z + 22, '#2f94a2', -.64], [CAIS_Z + 22, CAIS_Z + 44, '#277a92', -.66], [CAIS_Z + 44, CAIS_Z + 70, '#21627e', -.68]]) {
+  B(at(0, y, (z0 + z1) / 2), [270, .1, z1 - z0], cor, 12); for (const s of [-1, 1]) B(at(s * 162.5, y - .01, (z0 + z1) / 2 + 2), [55, .1, z1 - z0], cor, 12); }
+for (const s of [-1, 1]) { B(at(s * 162.5, -.62, CAIS_Z + 2), [55, .1, 6], '#5ac2c8', 12); B(at(s * 162.5, -.13, 194), [55, .3, 44], '#e2cfa0', 8); }
+// espuma branca no pé do muro do cais, em volta dos píeres e do molhe
+B(at(0, -.58, CAIS_Z + 1.4), [270, .08, 1.2], '#d8eef0', 12);
+for (const p of PIERS) { for (const s of [-1, 1]) B(at(p.x + s * (p.w / 2 + .9), -.58, CAIS_Z + p.L / 2), [.9, .08, p.L], '#cfe8ea', 12); B(at(p.x, -.58, CAIS_Z + p.L + .9), [p.w + 2.6, .08, .9], '#cfe8ea', 12); }
+for (const s of [-1, 1]) B(at(MOLHE.x + s * (MOLHE.w / 2 + 2), -.58, (CAIS_Z + MOLHE.z1) / 2), [1.2, .08, MOLHE.z1 - CAIS_Z], '#cfe8ea', 12);
+// deck de tábuas na frente do cais (com vigas e tábuas largas, como nos portos de madeira)
+B(at(0, .34, 207.5), [268, .08, 17], '#8a6038', 3); for (let z = 199.6; z < 216; z += 1.45) B(at(0, .39, z), [268, .02, .08], '#4b2d19', 3);
+for (let x = -132; x <= 132; x += 6) B(at(x, .385, 207.5), [.1, .03, 17], '#5a3a22', 3); B(at(0, .45, 199), [268, .2, .5], '#5a3a22', 3); mapaR(-134, 199, 134, CAIS_Z, '#8a6038');
+// barracas de toldo laranja com mercadorias
+for (const [x, z, cor, k] of [[-108, 203, '#c8602a', 'peixe'], [-22, 203, '#d8a020', 'frutas'], [30, 203, '#c8602a', 'redes'], [62, 203, '#3a7a9a', 'peixe']]) {
+  B(at(x, 1.3, z), [5, 1.8, 2.2], '#7a5232', 3); col(at(x, 1.3, z), [5, 2.6, 2.2]); for (const dx of [-2.3, 2.3]) for (const dz of [-1, 1]) B(at(x + dx, 2.6, z + dz), [.25, 4.4, .25], '#4b2d19', 3);
+  for (let i = 0; i < 5; i++) B(mul(at(x - 2 + i, 4.9, z), ang(.18, 0, 0)), [1, .12, 3.2], i % 2 ? '#f4efe0' : cor, 0);
+  for (let i = 0; i < 6; i++) { const gx = x - 2 + i * .8; if (k == 'peixe') B(mul(at(gx, 2.35, z + (i % 2 - .5) * .6), ang(0, .3 * i, 0)), [.35, .22, 1.1], '#8aa8c0', 6); else if (k == 'frutas') SP2(at(gx, 2.5, z), .6, ['#d8202a', '#ffb030', '#5ac85a'][i % 3]); else CL(at(gx, 2.45, z), [.7, .4, .7], '#c8b888', 13); } }
+// cargas no deck: pilhas de caixotes, barris deitados, redes e rolos de corda
+for (const [x, z, n] of [[-60, 210, 3], [-14, 212, 2], [40, 212, 3], [88, 210, 2], [-126, 208, 2]]) { for (let k = 0; k < n; k++) { B(at(x + k * 1.9, 1.2, z), [1.8, 1.8, 1.8], k % 2 ? '#9a7246' : '#8a6238', 3); B(at(x + k * 1.9, 1.2, z), [1.85, .2, 1.85], '#5a3a22', 3); } if (n > 2) B(at(x + 1.9, 3, z), [1.8, 1.8, 1.8], '#9a7246', 3); col(at(x + (n - 1) * .95, 1.5, z), [n * 1.9, 3, 1.9]); }
+for (const [x, z, r] of [[-40, 213, .3], [-38.6, 213.3, .2], [72, 213, -.2]]) { CL(mul(at(x, .9, z), ang(0, r, Math.PI / 2)), [1.4, 2, 1.4], '#7a5232', 3); for (const d of [-.7, .7]) CL(mul(mul(at(x, .9, z), ang(0, r, Math.PI / 2)), T(0, d, 0)), [1.5, .12, 1.5], '#3a3631', 6); }
+for (const [x, z] of [[-96, 213], [18, 214], [104, 213]]) { for (let k = 0; k < 3; k++) CL(at(x, .45 + k * .14, z), [1.6 - k * .3, .14, 1.6 - k * .3], '#c8a870', 0); }
+for (const [x, z] of [[-80, 212], [52, 213]]) { B(mul(at(x, .5, z), ang(0, .4, 0)), [3.4, .15, 2.4], '#5a6a5a', 0); for (let k = 0; k < 4; k++) B(mul(at(x, .62, z), ang(0, .4 + k * .4, 0)), [3.2, .04, .06], '#3a4a3a'); SP2(at(x + 1, .7, z + .4), [.4, .4, .4], '#c8b060', 0); }
+// boias vermelhas e brancas balançando e botes a remo espalhados
+for (const [x, z] of [[-40, 246], [40, 250], [-100, 252], [100, 246], [0, 268], [-60, 262], [60, 270]]) { CL(at(x, -.35, z), [1.2, .7, 1.2], '#c8202a', 0); CL(at(x, .05, z), [1.25, .2, 1.25], '#f4efe0', 0); CL(at(x, .5, z), [.12, .9, .12], '#2a2623', 6); }
+for (const [x, z, r, c] of [[-30, 230, .5, '#6a4a2a'], [32, 232, -.4, '#3a5a6a'], [-95, 240, .1, '#8a3a2a'], [95, 236, -.2, '#6a4a2a'], [-150, 228, .9, '#4a6a3a'], [150, 230, -1, '#7a5a2a']]) { const R = mul(at(x, -.45, z), ang(0, r, 0));
+  B(R, [2.2, .6, 5], c, 3); B(TR(R, 0, .32, 0), [1.8, .1, 4.6], '#3a2414', 3); for (const zz of [-1, 1]) B(TR(R, 0, .45, zz), [2, .12, .35], c, 3); B(mul(TR(R, .9, .5, 0), ang(0, 0, .4)), [.12, .12, 3.4], '#c8a870', 3); }
+SEED = SEED_P;
 // molhe de pedra e o farol
 { const zc = (CAIS_Z + MOLHE.z1) / 2, L = MOLHE.z1 - CAIS_Z; B(at(MOLHE.x, .3, zc), [MOLHE.w, 1, L], '#6a6670', 1); for (let k = 0; k < 22; k++) for (const s of [-1, 1]) SP2(at(MOLHE.x + s * (MOLHE.w / 2 + .6), -.2 + srnd() * .5, CAIS_Z + 1 + k * 2), [2 + srnd(), 1.4, 2.2], rocha0(), 0);
   for (const s of [-1, 1]) col(at(MOLHE.x + s * (MOLHE.w / 2 + .6), 2, zc), [1.2, 4, L]); mapaR(MOLHE.x - MOLHE.w / 2, CAIS_Z, MOLHE.x + MOLHE.w / 2, MOLHE.z1, '#6a6670');
@@ -2519,9 +2551,9 @@ for (const [x, z, r] of [[-66, 226, .2], [-66, 232, -.1], [66, 228, .15]]) { con
   CL(at(FAROL.x, 28.4, FAROL.z), [4.6, 3.8, 4.6], '#24303c', 6); CL(at(FAROL.x, 30.6, FAROL.z), [5.2, .5, 5.2], '#2c2e33', 6); CN(at(FAROL.x, 32.4, FAROL.z), [5, 3.4, 5], '#8a1a22', 0); S(at(FAROL.x, 34.4, FAROL.z), .5, '#d4a537', 6);
   OBJS.push({k: 'farol', x: FAROL.x, z: FAROL.z - 4, casa: -1, nome: 'a lamparina do farol'}); }
 // casas do porto (entram, têm baú e móveis)
-const CPT = casa('Capitania do Porto', 'Otávio cuida dos navios e das cartas do mar', [-45, 0, 185], -90, 'capit', {teto: '#2a3a5a', placa: '#2a5a8a', parede: '#e0d8c8'});
-const CAN = casa('Taverna da Âncora', 'Nádia serve rum, cama e histórias do mar', [45, 0, 185], -90, 'ancora', {teto: '#4a2a22', placa: '#1a4a6a', fumaca: 1.2});
-const CGM = casa('Armazém da Guilda', 'Fausto negocia mercadorias de além-mar', [95, 0, 185], -90, 'armaz', {teto: '#3a3a32', placa: '#c9a24a', parede: '#c8b898', chamine: 0});
+const CPT = casa('Capitania do Porto', 'Otávio cuida dos navios e das cartas do mar', [-45, 0, 185], -90, 'capit', {teto: '#c0602a', tm: 13, placa: '#2a5a8a', parede: '#e0d8c8'});
+const CAN = casa('Taverna da Âncora', 'Nádia serve rum, cama e histórias do mar', [45, 0, 185], -90, 'ancora', {teto: '#b8562a', tm: 13, placa: '#1a4a6a', fumaca: 1.2});
+const CGM = casa('Armazém da Guilda', 'Fausto negocia mercadorias de além-mar', [95, 0, 185], -90, 'armaz', {teto: '#c8682e', tm: 13, placa: '#c9a24a', parede: '#c8b898', chamine: 0});
 // Capitania: mesa de cartas, timão na parede, maquete de navio, estante de diários de bordo
 mesa(CPT, 1.5, 0, 'a mesa de cartas náuticas', ['tonico', 'frasco']); pc(CPT, 1.4, 2.68, 0, [3.2, .05, 2.2], '#e8dcb0'); for (let k = 0; k < 5; k++) pc(CPT, .4 + k * .5, 2.72, -.4 + (k % 2) * .6, [.3, .03, .3], '#3a6a9a');
 pc(CPT, -7.2, 1.2, -1.5, [.6, 2.4, .6], '#4b2d19', 3, 1); { const R = mul(CPT.L(-7.2, 3, -1.5), ang(0, 0, Math.PI / 2)); CL(R, [2.4, .25, 2.4], '#6b4423', 3); for (let k = 0; k < 8; k++) B(mul(R, ang(0, k * .785, 0)), [.18, .22, 3.3], '#6b4423', 3); CL(R, [.7, .35, .7], '#d4a537', 6); }
@@ -4911,7 +4943,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · analógico'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · porto e casas'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
