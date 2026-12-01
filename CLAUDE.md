@@ -4,6 +4,7 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.600 linhas, ~870 KB). Idio
 
 ## Como rodar
 - Link para o usuário testar (repositório público, sempre a última versão enviada da branch de trabalho): https://raw.githack.com/rafaelribeiroalves10-gif/rpg-goblins/claude/rpg-3d-game-analysis-gwyxsv/index.html (também no README). Só atualiza depois do `git push`.
+- O raw.githack às vezes entrega cópias VELHAS da branch. Por isso o script, quando roda em raw.githack.com, pergunta à API do GitHub o último commit da branch e abre `raw.githack.com/.../<sha>/index.html` (seção `versão mais nova no link de teste`). Ao mandar o link ao usuário, mande também o link com o sha do commit (sempre exato).
 - Ao terminar cada atualização, SEMPRE mande ao usuário o link de download: https://github.com/rafaelribeiroalves10-gif/rpg-goblins/archive/refs/heads/claude/rpg-3d-game-analysis-gwyxsv.zip (e o index.html como arquivo, pelo envio de arquivos).
 - A cada atualização do jogo, mude a constante `VERSAO` (aparece no menu, embaixo de "Criar Personagem"), faça commit e push, e diga ao usuário a versão nova.
 - Atalho/ícone: `manifest.json` + `icone-192.png`, `icone-512.png`, `icone-512-mascara.png` (Android) e `icone-180.png` (iPhone), ligados no `<head>` (e repetidos em `FONTE()`). Sem service worker de propósito: o ícone sempre abre a versão mais nova.
