@@ -1,6 +1,6 @@
 # Masmorra do Rei Goblin — Pedravale
 
-Jogo de RPG 3D em um único arquivo: `index.html` (~5.050 linhas, ~770 KB). Idioma do jogo e dos comentários: português (pt-BR). Sempre responda em português.
+Jogo de RPG 3D em um único arquivo: `index.html` (~5.500 linhas, ~850 KB). Idioma do jogo e dos comentários: português (pt-BR). Sempre responda em português.
 
 ## Como rodar
 - Servidor local: `python3 -m http.server 8000` e abrir http://localhost:8000
@@ -13,15 +13,21 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.050 linhas, ~770 KB). Idio
 - `<div id="jogo">`: o HTML da interface (canvas `#c`, HUD `#ui`, menu, minimapa, painéis `#inv`, `#stp`, `#dlg`, `#forja`, `#mapa`).
 - Um `<script>` grande no final, dividido em seções marcadas com `// ================= nome =================` (use `grep -n '// =====' index.html` para achar cada parte). Principais nomes:
   - Dados: `WP` (fábrica de armas), `CLS` + `CLSN` (16 classes: Guerreiro, Samurai, Arqueiro, Mago, Ladino, Clérigo, Necromante + 9 de D&D), `RACAS` (50 raças com sub-raças e habilidades raciais).
-  - Mundo: `COL` (lista de caixas de colisão; `COLG` é a grade espacial, `resolver()` empurra para fora), `NAV` (grade de navegação + A*), `LUZES`, `vela()`, `estante()`, casas montadas por funções.
+  - Mundo: `COL` (lista de caixas de colisão; `COLG` é a grade espacial, `resolver()` empurra para fora), `NAV` (grade de navegação + A*), `LUZES`, `vela()`, `estante()`, `lustre()`, `vitral()`, `estatua()`.
+  - Casas: `casa()` monta a casa padrão (20×18, porta no +x local, paredes com `parede: 1` que seguram a câmera). `predioG()` monta prédios maiores com tamanho livre (`hx`, `hz`, `alt`, telhado com cumeeira em x ou z); `casaEm()` usa `C.hx`/`C.hz`/`C.r` quando existem. Não confundir com `predio()` (prédios sem interior do Bairro do Rio).
+  - Prédios grandes: `igreja()` (Igreja de Pedravale, `CC`, com torre do sino, vitrais, órgão, velas votivas) e `ferraria()` (Ferraria do Gunnar, `CF2`). O minijogo da forja usa coordenadas locais de `CF2` (bigorna em (-3, 2.6), boca da fornalha em x -6.45): não mova esses pontos.
+  - Bairros novos (11 casas: olaria, escola, quartel, botica, estábulo, tecelã, carpintaria, Helena, cartógrafo, Jonas, Zé) com `enfeitar()` na frente. Esse bloco salva e restaura `SEED`, e `igreja()`/`ferraria()` gastam 8 sorteios cada, para o `srnd()` do resto do mapa (floresta, grama) continuar igual.
+  - Interações de objetos: em `OBJS`, um objeto com `usar(o)` e `rotulo(o)` já funciona no botão Usar/E e no toque (ex.: sino, velas votivas, rebolo de afiar).
   - Visão/bloqueio através de paredes: `losXZ()` (usada no alvo do ataque, na IA dos goblins e nos aliados).
-  - Personagens: `NPCS`/`NPCI` (aldeões, mestres de habilidade), `INIM` (goblins), `ALIX` (aliados/companheiros das classes).
+  - Personagens: `NPCS`/`NPCI` (aldeões, mestres de habilidade; falas em `VL[papel]`, nome do papel em `PAPEL`, ícone em `ICP`), `INIM` (goblins), `ALIX` (aliados/companheiros das classes).
+  - Animais: `GALINHAS` e `ANIMAIS` (`bicho()`, tipos em `BICHO`: cão, gato, porco, leitão, ovelha, vaca, cavalo, pato, pombo). `atualizarBichos()` e `bichoDesenho()`; `usarBicho()` alimenta (comida da mochila), faz carinho ou tosquia.
+  - Missões: `QS` (+ `QD` liga papel do NPC à missão). Campos opcionais: `oferta` (o NPC oferece no diálogo), `pronto()`/`prog()`/`entrega()` (missões de juntar material), `para` + `resp` (levar carta a outro NPC), `obg` (fala ao entregar). `ACHADOS` são itens que só aparecem com a missão aberta (o que foi pego fica em `P.qs[id].got`).
   - Efeitos: `PROJ`, `FX`, `NUMS`, `PART` (declarados juntos), `PROJX` (projéteis das classes novas).
   - Mapa: Vila de Pedravale, Floresta Sombria, a baía com ilhas e piratas goblins, Costa dos Coqueiros, rio com pontes, Bairro do Rio, estaleiro, Forte da Barra, porto com barco/balsa. O "castelo" antigo virou o **covil goblin no Monte Cinzento** (caverna + salão do trono); internamente a zona ainda se chama `'castelo'`.
   - Sistemas: combate corpo a corpo e à distância, habilidades com custo/recarga/nível e árvore com mestres, coleta e mineração, forja, lojas (comprar/vender), missões e missão principal, diário com páginas da história, conversas com escolhas, chefe Rei Goblin, rank de combate.
 - Salvamento (dois, no `localStorage`):
   - Fichas de herói: chave `pedravale_herois_v1` (`heroisLer`/`heroisGravar`, até 6). Só nome, classe, aparência e pontos de atributo.
-  - Progresso da partida: chave `pedravale_partidas_v1` (`partidasLer`/`partidasGravar`/`partidaGravar`/`partidaAplicar`, até 8, cada uma com id `P.pid`). Salva sozinho a cada 20 s e ao sair/esconder a aba; o menu mostra "Continuar partida". Guarda os campos de `P` listados em `PCAMPOS`, as armas forjadas (`IT` com `forjado`), `FORJADOS`, baús abertos, móveis vasculhados e goblins mortos que não renascem (só os índices `< INIM0`). Ao criar um campo novo de progresso em `P`, acrescente-o em `PCAMPOS`.
+  - Progresso da partida: chave `pedravale_partidas_v1` (`partidasLer`/`partidasGravar`/`partidaGravar`/`partidaAplicar`, até 8, cada uma com id `P.pid`). Salva sozinho a cada 20 s e ao sair/esconder a aba; o menu mostra "Continuar partida". Guarda os campos de `P` listados em `PCAMPOS`, as armas forjadas (`IT` com `forjado`), `FORJADOS`, baús abertos e móveis vasculhados (pela posição, `chaveXZ`) e goblins mortos que não renascem (só os índices `< INIM0`). Ao criar um campo novo de progresso em `P`, acrescente-o em `PCAMPOS`.
 - Auto-cópia: no início do script, `JOGO_HTML`, `ESTILO` e `SCRIPT_TXT` guardam uma cópia do próprio jogo para o botão de baixar (`FONTE()` remonta o HTML, repetindo o `<head>` à mão). Se mexer no `<head>`, no `#estilo`, no `#jogo` ou no script, mantenha `FONTE()` coerente.
 - Downloads: usa `window.claude.use('downloads')` só se existir (ambiente de artefatos do Claude). Fora dele cai no modo `local` automaticamente. Não remover esse fallback.
 - Multiplayer: este arquivo NÃO tem multiplayer (não há WebSocket nem servidor). Se for pedido, precisa de um servidor Node com WebSocket, em uma pasta `server/` separada.

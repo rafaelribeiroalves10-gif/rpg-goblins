@@ -1204,6 +1204,25 @@ Object.assign(VL, {
   marujo: {idle: ['Vai chover. A perna não mente.', 'Na minha época, goblin tinha medo de marinheiro.', 'O mar devolve tudo. Cedo ou tarde.'], fr: ['Senta aí, rapaz.', 'Hein? Fala mais alto.']},
   estivador: {idle: ['Essa caixa pesa uma tonelada!', 'Mais uma pilha e eu paro pro almoço.', 'Quem encomendou tanta caixa sem nome?'], fr: ['Opa! Cuidado aí!', 'Fala rápido, que a caixa pesa.']},
   guilda: {idle: ['Especiarias de além-mar! Joias! Tecidos!', 'Tudo com nota. Quase tudo.', 'Negócio é negócio.'], fr: ['Fausto, da Guilda. Comprando ou vendendo?'], casa: ['Não toque nas caixas, por favor.']}});
+// falas da gente dos bairros novos
+Object.assign(VL, {
+  oleiro: {idle: ['Barro bom é barro do lago.', 'Esse vaso aqui? Quebrou três vezes antes de ficar bonito.', 'Gira, gira, torno...', 'Telha de Pedravale aguenta até chuva de goblin.'], fr: ['Cuidado com as prateleiras, {nome}!', 'Quer um vaso? Ou uma telha? Ou os dois?'], bau: ['Ei, isso aí é argila de primeira!']},
+  professora: {idle: ['Crianças, a lição de hoje é sobre os anões do Monte Cinzento.', 'Tito, pare de desenhar goblins na carteira!', 'Quem souber ler, sabe se defender.', 'Dois mais dois... Lila? Isso, quatro!'], fr: ['Bem-vindo à escola, {nome}! Fale baixo, por favor.', 'Um herói de verdade! As crianças vão adorar.'], bau: ['Esse baú é do material escolar!']},
+  capitao: {idle: ['A guarda de Pedravale nunca dorme. Bom, quase nunca.', 'Rodrigo e Isolda são os melhores que eu tenho.', 'Se os goblins passarem pela muralha, vão ter que passar por mim.', 'Postos! Ah, é só você, {nome}.'], fr: ['Apresente-se, {classe}! Brincadeira. Seja bem-vindo.', 'Precisando de serviço, {nome}?'], bau: ['Isso é propriedade da guarda, soldado!']},
+  ervas: {idle: ['Chá de hortelã cura tudo. Quase tudo.', 'A erva-de-lua só brilha à noite. Por isso que eu durmo de dia.', 'Cheira esse aqui. Não, não esse!', 'Minhas plantas conversam comigo. Juro.'], fr: ['Entre, entre! Cuidado com o caldeirão.', 'Está pálido, {nome}. Um chazinho?'], bau: ['Minhas ervas secas!']},
+  tratador: {idle: ['O Trovão hoje acordou bravo. Cavalo também tem humor.', 'Feno fresco, cavalo contente.', 'Esses bichos comem mais que o Baltazar bebe.', 'Ferradura nova? Fale com o Gunnar.'], fr: ['Olá, {nome}! Cuidado com o coice.', 'Gosta de bicho, {classe}?'], bau: ['Isso é da sela, rapaz!']},
+  tecela: {idle: ['Um fio de cada vez, menina, um fio de cada vez.', 'Essa capa aqui vai esquentar alguém no inverno.', 'O tear canta, ouviu? Tchac, tchac.', 'No meu tempo, os goblins tinham vergonha na cara.'], fr: ['Ah, um rosto novo! Entre, meu bem.', 'Que capa bonita, {nome}. Fui eu que fiz? Não? Pena.'], bau: ['Meus novelos!']},
+  carpinteiro: {idle: ['Meça duas vezes, corte uma.', 'Essa porta vai para a igreja nova.', 'Madeira boa range, mas não quebra.', 'Toc, toc, toc. É o martelo, não a porta.'], fr: ['Olá, {nome}! Cuidado com as farpas.', 'Precisa de uma mesa? Um baú? Um barco? Brincadeira, barco é com a Ondina.'], bau: ['Ei, cuidado com as minhas ferramentas!']},
+  mae: {idle: ['Beto! Ana! Hora do almoço!', 'Cinco filhos e um gato. Ou era... cadê o Bigode?', 'Ai, ai, essa casa não para arrumada.', 'Bigode, Bigode, psss psss...'], fr: ['Oi, {nome}! Desculpa a bagunça.', 'Viu um gato listrado por aí, {classe}?'], bau: ['Isso é do enxoval!']},
+  cartografo: {idle: ['Pedravale tem mais cantos do que parece.', 'Esse mapa aqui ainda tem um buraco no meio. Faltam passos.', 'O mundo é grande, e meus pés são pequenos.', 'Norte é para lá. Ou para cá...'], fr: ['Um viajante! Por onde você andou, {nome}?', 'Me conte dos lugares que viu, {classe}!'], bau: ['Esses mapas valem ouro!']},
+  contador: {idle: ['Já te contei de quando o rio subiu até a praça?', 'No meu tempo, o sino só tocava em casamento.', 'Senta aí, que a história é longa.', 'Os anões... ah, os anões. Que gente teimosa.'], fr: ['Ah, {nome}! Venha, sente perto do fogo.', 'Visita! Vou pôr mais lenha.'], bau: ['Opa, minhas lembranças!']},
+  porqueiro: {idle: ['Óinc. Desculpa, é o costume.', 'Porco é bicho limpo, viu? Quem suja é a gente.', 'Meus leitões fogem mais que goblin covarde.', 'Lavagem fresquinha, meninos!'], fr: ['Ô, {nome}! Cuidado com a lama.', 'Fala, {classe}! Quer conhecer a Rosinha? É a porca mais bonita da vila.'], bau: ['Ei, isso aí é do Zé!']},
+  aprendiz: {idle: ['Mestre Gunnar diz que um dia eu forjo uma lendária.', 'Ai, queimei o dedo de novo.', 'Fole, fole, fole... meus braços!', 'Martelo pesado, coração leve.'], fr: ['Oi, {nome}! O mestre está na bigorna.', 'Quer ver eu bater o martelo? Olha só!'], bau: ['Mestre, tem gente mexendo nas coisas!']},
+  novica: {idle: ['Que a Luz ilumine seu caminho.', 'A Irmã Celina me deixa tocar o sino aos domingos.', 'Os vitrais foram feitos pelos anões, sabia?', 'Silêncio na igreja, por favor... hihi.'], fr: ['Bem-vindo, {nome}! A igreja está aberta.', 'Precisa de cura? A Irmã Celina está lá dentro.']},
+  vizinha: {idle: ['Você viu? A Helena perdeu o gato de novo.', 'Dizem que o Zé fala com os porcos. E eles respondem!', 'Essa cidade está crescendo que é uma beleza.', 'Fui à feira e voltei sem nada. Os preços!'], fr: ['Bom dia, {nome}! Já ficou sabendo da última?', 'Ah, o herói! Senta aqui, vou te contar uma coisa.']},
+  lenhador: {idle: ['Lenha pra igreja, lenha pra forja, lenha pra todo mundo.', 'Na floresta tem árvore boa. E goblin ruim.', 'Machado afiado, braço cansado.', 'Ufa! Que calor.'], fr: ['Ô de casa, {nome}!', 'Precisa de madeira? Recolha os galhos do chão, rapaz.']},
+  mensageiro: {idle: ['Carta para o porto! Carta para a forja!', 'Não posso parar, tenho entregas!', 'Corre, corre, corre...', 'Alguém viu o Capitão Bráulio?'], fr: ['Oi, {nome}! Correspondência? Não? Tchau!', 'Herói, não me atrase!']},
+  acendedor: {idle: ['Um lampião de cada vez.', 'Cidade iluminada, goblin espantado.', 'Óleo, pavio e fogo. Pronto!', 'Essa rua aqui fica bonita à noite.'], fr: ['Boa noite, {nome}!', 'Cuidado no escuro, {classe}.']}});
 const RACAF = {draconato: ['Um draconato! Cuidado com o fogo, hein?', 'Que chifres imponentes, {nome}!', 'Draconato na vila? Vou esconder o feno.'], peixe: ['Um homem-peixe por aqui? Que raridade!', 'Suas barbatanas são lindas, {nome}.', 'Você não está secando, não? Tem um poço ali.']};
 // conversas entre aldeões: [quem fala primeiro, quem responde, falas alternadas]
 const CONVERSAS = [['pipo', 'nina', ['Pega-pega! Tá com você!', 'Não vale, eu tava parada!', 'Vale sim! Hihihi!']], ['nina', 'pipo', ['Vamos brincar de herói?', 'Eu sou o herói, você é o goblin!', 'De novo não!']],
@@ -2012,7 +2031,7 @@ function predioG(nome, sub, pos, rot, tipo, E) {
   const th = rad(rot), cf = mul(at(...pos), ang(0, th, 0)), i = CASAS.length, {hx, hz, alt, t, porta} = E;
   const C = {nome, sub, cf, th, i, tipo, fora: new Malha(), corte: new Malha(), p: pos, E, hx: hx - .7, hz: hz - .7, r: Math.max(hx, hz) + 2};
   C.L = (x, y, z) => mul(cf, T(x, y, z)); C.W = (x, y, z) => pt(cf, [x, y, z]); CASAS.push(C); const L = C.L;
-  ALVO = MST; B(L(0, .15, 0), [2 * hx, .2, 2 * hz], E.piso, 3);
+  ALVO = MST; B(L(0, .15, 0), [2 * hx, .2, 2 * hz], E.piso, E.pisoM != null ? E.pisoM : 3);
   ALVO = C.fora; const pd = E.pedra, pm = E.pmat;
   const paredes = (a, y0) => { const y = y0 + a / 2;
     B(L(-hx, y, 0), [t, a, 2 * hz + t], pd, pm); for (const s of [-1, 1]) B(L(0, y, s * hz), [2 * hx + t, a, t], pd, pm);
@@ -2050,7 +2069,7 @@ function lustre(C, x, z, y) { const L = C.L; B(L(x, (y + C.E.alt) / 2, z), [.12,
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5; CL(L(px, y + .45, pz), [.2, .6, .2], '#f5ecd0'); B(L(px, y + .85, pz), [.13, .22, .13], '#ffc060', 7); }
   luz(C.W(x, y, z), '#ffc070', 1.6, 20, .1); brilho(C.W(x, y + .8, z), '#ffc060', 3.2, .7, .15); }
 // --- Igreja de Pedravale: nave com colunas, bancos, altar elevado, vitrais, rosácea, órgão, capelas laterais e a torre do sino
-function igreja() {
+function igreja() { for (let k = 0; k < 8; k++) srnd(); // idem (a capela antiga)
   const VIT = [['#c83a5a', '#3a7aff', '#ffd23f', '#5ac85a'], ['#3a7aff', '#ffd23f', '#c83a5a', '#c08cff'], ['#ffd23f', '#5ac85a', '#3a7aff', '#ff8a3a']];
   const C = predioG('Igreja de Pedravale', 'Irmã Celina cura, abençoa e toca o sino', [-64, 0, 69], -90, 'cap', {hx: 14, hz: 11, alt: 16, porta: 2.8, portaAlt: 9.5, piso: '#9a9286', pedra: '#d4ccba', parede: '#d4ccba', teto: '#2a3050', h: 10, forro: '#4a3426', mapa: '#8a8290',
     extra: (C, L) => { const {hx, hz, alt} = C.E;
@@ -2112,10 +2131,66 @@ function igreja() {
   return C;
 }
 
+// --- Ferraria do Gunnar: oficina grande com fornalha de pedra e chaminé alta, fole, bigorna, tina de têmpera, rebolo, armaduras e balcão
+// (a bigorna e a boca da fornalha ficam nas mesmas coordenadas locais da forja antiga: o minijogo da forja usa esses pontos)
+function ferraria() { for (let k = 0; k < 8; k++) srnd(); // a forja antiga sorteava as flores das janelas: mantém o resto do mapa igual
+  const C = predioG('Ferraria do Gunnar', 'Armas, armaduras e a grande fornalha', [32, 0, 18], 180, 'ferr', {hx: 12, hz: 12, alt: 12, porta: 2.6, portaAlt: 8, piso: '#5a5450', pisoM: 2, pedra: '#6e655c', parede: '#b8a888', teto: '#2a2a30', tm: 5, h: 8, cumeeira: 'z', forro: '#3a2a1e', mapa: '#5a4a46',
+    extra: (C, L) => { const {hx, hz, alt} = C.E, viga = '#3e2616';
+      // vigas de madeira na fachada de pedra, janelas acesas, chaminé grande com fumaça e fagulhas
+      for (const s of [-1, 1]) { B(L(0, alt - 1.2, s * (hz + .55)), [2 * hx + 1, .5, .3], viga, 3); for (const x of [-8, -2, 4, 9]) B(L(x, alt / 2, s * (hz + .55)), [.5, alt, .3], viga, 3);
+        for (const x of [-5, 1, 6.5]) { B(L(x, 6.4, s * (hz + .5)), [2.2, 2.6, .4], '#ffb060', 7); B(L(x, 5, s * (hz + .7)), [2.6, .3, .4], viga, 3); brilho(C.W(x, 6.4, s * (hz + 1.2)), '#ff9a40', 2.6, .5, .15); } }
+      B(L(-9.5, alt + 6.5, 0), [3.2, 13, 3.2], '#5a524c', 1); B(L(-9.5, alt + 13.2, 0), [3.8, .7, 3.8], '#4a4440', 1); for (const s of [-1, 1]) B(L(-9.5 + s * 1.2, alt + 13.9, 0), [.5, .8, 3.2], '#4a4440', 1);
+      EMIT.fumaca.push([...C.W(-9.5, alt + 14, 0), 2.4]); EMIT.fagulha.push([...C.W(-9.5, alt + 13.8, 0), .6]);
+      // alpendre na frente: postes, telhadinho, placa com a bigorna e lampiões
+      for (const s of [-1, 1]) { B(L(hx + 4.6, 3.6, s * 6.5), [.6, 7.2, .6], viga, 3); B(L(hx + 4.6, .3, s * 6.5), [1, .6, 1], '#4a4440', 1); }
+      B(mul(L(hx + 2.4, 7.6, 0), ang(0, 0, -.32)), [5.6, .5, 14.6], '#3a3a42', 5); B(L(hx + 4.6, 7, 0), [.5, .5, 13.6], viga, 3);
+      B(L(hx + 4.8, 6.6, -3.6), [.2, .2, .2], '#2a2623', 6); B(L(hx + 4.8, 5.4, -3.6), [.2, 2, 2.8], '#2a2a30', 0); B(L(hx + 4.82, 5.4, -3.6), [.25, 2.2, 3], '#d4a537', 6);
+      B(L(hx + 4.95, 5.6, -3.6), [.1, .5, 1.6], '#c8ccd2', 6); B(L(hx + 4.95, 5.1, -3.6), [.1, .5, .7], '#c8ccd2', 6); B(L(hx + 4.95, 4.7, -3.6), [.1, .3, 1.2], '#c8ccd2', 6);
+      for (const s of [-1, 1]) { B(L(hx + .9, 6.8, s * 4.4), [.7, 1, .7], '#ffb050', 7); luz(C.W(hx + 1.6, 6.6, s * 4.4), '#ffb050', 1.3, 15, .12); brilho(C.W(hx + 1.1, 6.8, s * 4.4), '#ffb050', 2.2, .7, .1); }
+      // lenha empilhada e carroça de minério do lado de fora
+      ALVO = MST; for (let k = 0; k < 18; k++) CL(mul(L(-4 + (k % 6) * 1.1, .55 + Math.floor(k / 6) * 1, -hz - 1.8), ang(0, 0, Math.PI / 2)), [.9, 1.1, .9], k % 3 ? '#7a5232' : '#6b4423', 3);
+      col(L(-1.25, 1.6, -hz - 1.8), [7, 3.2, 1.4], -1); ALVO = C.fora; } });
+  const L = C.L, {hx, hz, alt} = C.E;
+  // fornalha grande: base de pedra, boca de fogo (frente em x -6.45, como antes), coifa e carvão
+  pc(C, -9, 1.8, 0, [5, 3.6, 6.4], '#5a4a46', 1, 1); pc(C, -6.45, 1.3, 0, [.15, 1.7, 3.2], '#ff6a10', 7); pc(C, -6.5, 2.35, 0, [.4, .3, 3.8], '#3a3230', 1);
+  for (const s of [-1, 1]) pc(C, -6.6, 1.3, s * 2.05, [.5, 2.2, .6], '#4a3e3a', 1);
+  pc(C, -9.2, 4.6, 0, [4.4, 2, 5.6], '#4a4240', 1); pc(C, -9.4, 7, 0, [3.4, 2.8, 4], '#4a4240', 1); pc(C, -9.5, 10, 0, [2.6, 3.4, 2.8], '#4a4240', 1);
+  for (let k = 0; k < 7; k++) psp(C, -8 + (k % 4) * .5, 3.75, -1.6 + k * .5, .5, k % 2 ? '#2a2420' : '#ff5a10', k % 2 ? 0 : 7);
+  luz(C.W(-5.8, 1.6, 0), '#ff6a20', 3.2, 26, .25); brilho(C.W(-6.2, 1.3, 0), '#ff5a10', 4, .9, .3); EMIT.fagulha.push([...C.W(-6.4, 1.6, 0), 1.4]);
+  SP2(C.L(-10.4, .7, -6.2), [3, 1.4, 2.6], '#1e1a18', 0); col(C.L(-10.4, .7, -6.2), [3, 1.4, 2.6], C.i); vasc(C.W(-10.4, 2, -6.2), 'o monte de carvão', ['frasco'], C.i);
+  // fole de couro ao lado da fornalha
+  { const R = mul(L(-9.6, 1, 4.6), ang(0, 0, .12)); B(mul(R, T(0, 0, 0)), [2.8, .25, 1.6], '#5a3a22', 3); B(mul(R, T(0, .55, 0)), [2.6, .9, 1.4], '#7a4a2a', 13); B(mul(mul(R, T(0, 1.05, 0)), ang(0, 0, -.25)), [2.8, .2, 1.6], '#5a3a22', 3);
+    B(mul(R, T(1.9, .5, 0)), [1.2, .15, .15], '#3a3d44', 6); B(mul(R, T(-1.8, 1.2, 0)), [.9, .15, .15], '#4b2d19', 3); col(L(-9.6, 1, 4.6), [3, 2, 1.8], C.i); }
+  // bigorna no toco (topo em y 1.7, igual à antiga), martelos e pinças
+  pcl(C, -3, .5, 2.6, [1.6, 1, 1.6], '#6b4423', 3, 1); pc(C, -3, 1.2, 2.6, [.9, .5, .7], '#2c2e33', 6); pc(C, -3, 1.55, 2.6, [2.2, .3, 1], '#3a3d44', 6);
+  CN(mul(L(-1.55, 1.55, 2.6), ang(0, 0, -Math.PI / 2)), [.6, .9, .6], '#3a3d44', 6); pc(C, -3.6, 1.75, 3.05, [.9, .1, .1], '#4b2d19', 3); pc(C, -4, 1.8, 3.05, [.3, .25, .25], '#2c2e33', 6);
+  // tina de têmpera, rebolo de afiar (interação), armaduras, escudos e suportes de armas
+  pc(C, -5.4, .8, -4.2, [2.6, 1.6, 1.8], '#5a3a22', 3, 1); pc(C, -5.4, 1.55, -4.2, [2.2, .08, 1.4], '#2a5a8a', 12); for (const dx of [-1.2, 1.2]) pc(C, -5.4 + dx, .8, -4.2, [.15, 1.7, 1.9], '#3a3631', 6);
+  { const x = 3, z = -7.4; for (const s of [-1, 1]) pc(C, x + s * .9, 1.2, z, [.25, 2.4, .25], '#4b2d19', 3); CL(mul(L(x, 2, z), ang(0, 0, Math.PI / 2)), [2.4, .5, 2.4], '#8a8690', 1); CL(mul(L(x, 2, z), ang(0, 0, Math.PI / 2)), [.5, 2.2, .5], '#3a3d44', 6);
+    pc(C, x, .4, z, [2.6, .3, 1.4], '#5a3a22', 3); pc(C, x + 1.2, 1.4, z, [.15, .15, 1.2], '#4b2d19', 3); col(L(x, 1.2, z), [2.2, 2.4, 1.4], C.i);
+    const p = C.W(x, 0, z + 1.8); OBJS.push({k: 'rebolo', x: p[0], z: p[2], casa: C.i, nome: 'o rebolo de afiar', ty: 2, usar: afiarArma, rotulo: () => `${ic('sword')} Afiar a arma · 6 ${ic('coin')}`}); }
+  const manequim = (x, z, cor, elmo) => { pc(C, x, .15, z, [1.4, .3, 1.4], '#4b2d19', 3); pc(C, x, 1.6, z, [.2, 2.6, .2], '#4b2d19', 3); pc(C, x, 3.6, z, [1.8, 2, 1], cor, 6); pc(C, x, 3.6, z - .55, [1.2, 1.4, .1], shade(cor, 1.2), 6);
+    for (const s of [-1, 1]) pc(C, x + s * 1.1, 4.3, z, [.7, .6, 1.1], shade(cor, .85), 6); psp(C, x, 5.2, z, [.9, 1, .9], elmo, 6); pc(C, x, 5.1, z - .45, [.6, .15, .1], '#141014'); col(L(x, 2, z), [1.4, 4, 1.4], C.i); };
+  manequim(6.5, -9.8, '#8a8e98', '#9aa0aa'); manequim(9.6, -9.8, '#7a5a3a', '#6a4a2a');
+  for (const [x, cor, c2] of [[-4, '#8a1522', '#d4a537'], [0, '#2a4a8a', '#c8ccd2'], [4, '#2a5a2a', '#d4a537']]) { CL(mul(L(x, 7.6, hz - .65), ang(Math.PI / 2, 0, 0)), [2.4, .25, 2.4], cor, 0); CL(mul(L(x, 7.6, hz - .8), ang(Math.PI / 2, 0, 0)), [.8, .2, .8], c2, 6); }
+  pc(C, 1, 3, -hz + .7, [7, 5, 1], '#4a2f18', 3, 1); for (let k = 0; k < 4; k++) { pc(C, -1.4 + k * 1.6, 3.2, -hz + 1.3, [.25, 3.6, .1], '#d5d9de', 6); pc(C, -1.4 + k * 1.6, 1.6, -hz + 1.3, [.9, .2, .2], '#8a6a2a'); }
+  VASC.push({x: C.W(1, 3.5, -hz + 1.4)[0], y: 5.2, z: C.W(1, 3.5, -hz + 1.4)[2], nome: 'o suporte de armas', fav: null, casa: C.i, eq: true, ok: 0});
+  for (let k = 0; k < 5; k++) { const x = -3.8 + k * 1.3; pc(C, x, 4.5, hz - 1, [.2, 3.4, .2], '#4b2d19', 3); pc(C, x, 6.4, hz - 1, k % 2 ? [1, .8, .15] : [.15, 1.2, .9], '#c8ccd2', 6); }
+  // balcão da loja perto da porta, bancada de ferramentas, barril de água, minério e baú
+  pc(C, 7.5, 1.4, 6.5, [2, 2.8, 6], '#6b4423', 3, 1); pc(C, 7.5, 2.9, 6.5, [2.4, .2, 6.4], '#8a5a32', 3); for (let k = 0; k < 4; k++) pc(C, 7.5, 3.2, 4.4 + k * 1.3, [.6, .4 - (k % 2) * .15, .9], ['#c8ccd2', '#8a8e98', '#d4a537', '#6a6e78'][k], 6);
+  pc(C, 2, 1.3, hz - 1.2, [4, 2.6, 2], '#6b4423', 3, 1); pc(C, 1.2, 2.75, hz - 1.2, [1.4, .2, .4], '#3a3d44', 6); pc(C, 2.8, 2.75, hz - 1.3, [.3, .2, 1.2], '#4b2d19', 3); vasc(C.W(2, 3.4, hz - 1.2), 'a bancada', ['frasco', 'pocao'], C.i);
+  barril(C, -6.5, hz - 2, 'o barril de água', null); caixote(C, -10.4, hz - 2.4, 0, 2.2); for (let k = 0; k < 5; k++) psp(C, -10.9 + (k % 3) * .5, 2.5, hz - 2.8 + Math.floor(k / 3) * .6, .55, k % 2 ? '#8a6a5a' : '#6a6e78');
+  vasc(C.W(-10.4, 2.8, hz - 2.4), 'o caixote de minério', ['frasco'], C.i); bauC(C, -10.6, -9.6, yawFrente(C), 1);
+  luz(C.W(3, 8, 0), '#ffb070', 1.2, 20, .05); for (const s of [-1, 1]) { pc(C, 9, 6.5, s * (hz - .7), [.7, 1, .5], '#ffb050', 7); brilho(C.W(9, 6.5, s * (hz - 1)), '#ffb050', 2, .6, .1); }
+  return C;
+}
+// afiar a arma no rebolo da ferraria: um pouco mais de dano por 3 minutos
+function afiarArma(o) { if (P.gold < 6) { toast(`${ic('sword')} Faltam moedas`, 'Afiar custa 6 moedas'); return; } P.gold -= 6; sfx('clang'); P.buffs = P.buffs.filter(b => b.n != 'Fio afiado'); P.buffs.push({n: 'Fio afiado', ic: 'sword', ate: now + 180, atk: .12, crit: .03});
+  P.anim = {k: 'acenar', t0: now, d: .7}; parts([o.x, 2.2, o.z], 14, '#ffd27a', 6, .5, .15, 8); numero([P.x, P.y + 6, P.z], '+ fio afiado', '#ffd27a'); toast(`${ic('sword')} Arma afiada!`, '+12% de dano e um pouco mais de crítico por 3 min'); }
 const CM = casa('Mercado de Pedravale', 'Bento vende poções e comida', [-32, 0, 65], 0, 'merc', {teto: '#2a2a32', placa: '#2a6a2a'});
 const CT = casa('Taverna do Javali', 'Marta oferece cama e hidromel', [-32, 0, 20], 0, 'tav', {teto: '#5a2a22', placa: '#8a2a22', fumaca: 1.3});
 const CA = casa('Casa do Ancião', 'Aldric conhece a missão', [32, 0, 65], 180, 'anc', {teto: '#3a3a5a', placa: '#5a2a8a'});
-const CF2 = casa('Forja do Gunnar', 'Armas para a jornada', [32, 0, 20], 180, 'ferr', {teto: '#242428', placa: '#3a3a40', parede: '#b8a888', fumaca: 2});
+const CF2 = ferraria(); // a Forja virou a Ferraria do Gunnar, bem maior
 const CC = igreja(); // a antiga Capela da Luz virou a Igreja de Pedravale (maior, com torre do sino)
 const CI = casa('Alfaiataria da Íris', 'Mude seu visual e suas roupas', [-92, 0, 70], -90, 'alf', {teto: '#5a2a6a', tm: 13, placa: '#ff5ab0', parede: '#e8d0e0', tapete: '#5a2a8a'});
 const CP = casa('Padaria do Hugo', 'Pães, carnes e doces', [64, 0, 70], -90, 'pad', {teto: '#9a4a2a', placa: '#d8a020', parede: '#f0e0c0', fumaca: 1.6});
@@ -2141,14 +2216,6 @@ pc(CA, 2.5, 2.5, 6.6, [4, .25, 2.4], '#6b4423', 3, 1); for (const dx of [-1.7, 1
 vasc(CA.W(2.5, 3.6, 6.6), 'a escrivaninha', ['tomo', 'elixir'], CA.i); cama(CA, -6.2, 6, Math.PI / 2, '#3a2a7a');
 S(CA.L(4.5, 1.1, -4.5), [2.6, 2, 2.6], '#26262a', 6); col(CA.L(4.5, 1.1, -4.5), [2.6, 2.2, 2.6], CA.i); pcl(CA, 4.5, 1.95, -4.5, [2.1, .1, 2.1], '#4aff7a', 7); brilho(CA.W(4.5, 2.4, -4.5), '#5aff8a', 2.6, .6, .2); EMIT.fumaca.push([...CA.W(4.5, 2.4, -4.5), .3, '#5aff8a']);
 vasc(CA.W(4.5, 3.2, -4.5), 'o caldeirão', ['pocao', 'pocaoG', 'elixir', 'frasco'], CA.i); bauC(CA, -7.6, 2.6, yawFrente(CA), 1);
-// Forja
-pc(CF2, -8, 1.7, 0, [3, 3.4, 4.6], '#5a4a46', 1, 1); pc(CF2, -6.45, 1.2, 0, [.15, 1.6, 2.6], '#ff6a10', 7); pc(CF2, -8.2, 7, 0, [2, 7, 2], '#4a3a36', 1);
-luz(CF2.W(-5.8, 1.6, 0), '#ff6a20', 3, 24, .25); brilho(CF2.W(-6.2, 1.3, 0), '#ff5a10', 3.6, .9, .3); EMIT.fagulha.push([...CF2.W(-6.4, 1.6, 0), 1.2]);
-pc(CF2, -3, .6, 2.6, [1, 1.2, 1], '#2c2e33', 6, 1); pc(CF2, -3, 1.45, 2.6, [2.2, .5, 1], '#3a3d44', 6);
-pc(CF2, 1, 3, -8.3, [7, 5, 1], '#4a2f18', 3, 1); for (let k = 0; k < 4; k++) { pc(CF2, -1.4 + k * 1.6, 3.2, -7.7, [.25, 3.6, .1], '#d5d9de', 6); pc(CF2, -1.4 + k * 1.6, 1.6, -7.7, [.9, .2, .2], '#8a6a2a'); }
-VASC.push({x: CF2.W(1, 3.5, -7.6)[0], y: 5.2, z: CF2.W(1, 3.5, -7.6)[2], nome: 'o suporte de armas', fav: null, casa: CF2.i, eq: true, ok: 0});
-barril(CF2, -6.5, 6.8, 'o barril de água', null); pc(CF2, 4, 1.3, 6.9, [4, 2.6, 2], '#6b4423', 3, 1); pc(CF2, 3.2, 2.75, 6.9, [1.4, .2, .4], '#3a3d44', 6);
-vasc(CF2.W(4, 3.4, 6.9), 'a bancada', ['frasco', 'pocao'], CF2.i); bauC(CF2, -7.6, -6.4, yawFrente(CF2), 1);
 // Alfaiataria
 for (const [z, cor, c2] of [[-6, '#a3141c', '#d4a537'], [-3, '#2a4a8a', '#c8ccd2'], [3.4, '#5a2a8a', '#ff5ab0']]) { pcl(CI, -7.2, .1, z, [1.4, .2, 1.4], '#3a2a22', 3); pc(CI, -7.2, 1.6, z, [.2, 3, .2], '#3a2a22', 3); pc(CI, -7.2, 3.9, z, [1.9, 2.2, 1.1], cor, 0); pc(CI, -7.2, 3.9, z, [1.95, .3, 1.15], c2, 6); psp(CI, -7.2, 5.4, z, .9, '#d8c8a8'); col(CI.L(-7.2, 2.5, z), [1.6, 5, 1.6], CI.i); }
 pc(CI, 1.5, 1.5, -8.3, [8, 3, 1], '#4a2f18', 3, 1); for (let k = 0; k < 7; k++) CL(mul(CI.L(-1.8 + k * 1.05, 3.42, -8.3), ang(0, 0, Math.PI / 2)), [.8, .95, .8], spick(['#a3141c', '#2a4a8a', '#5a2a8a', '#2a5a2a', '#d4a537', '#efe6c8', '#ff5ab0']), 11); vasc(CI.W(1.5, 3.6, -8), 'os rolos de tecido', ['tonico', 'pocao'], CI.i);
@@ -2181,6 +2248,89 @@ cama(CX, -6.2, -5.4, Math.PI / 2, '#5a5046'); for (let k = 0; k < 8; k++) pc(CX,
 for (let k = 0; k < 12; k++) pc(CX, (srnd() - .5) * 16, .35, (srnd() - .5) * 14, [.3 + srnd() * .8, .2, .3 + srnd() * .6], '#5a4a3a', 3, 0, srnd() * 3);
 vasc(CX.W(2, 2.6, 4), 'a mesa quebrada', ['pocao', 'frasco'], CX.i); bauC(CX, -7.6, 3, yawFrente(CX), 1); luz(CX.W(0, 5, 0), '#8a6aff', .7, 14, .3);
 
+const SEED_B = SEED; // os bairros novos sorteiam as próprias cores; no fim o sorteio volta ao ponto de antes (a floresta e o resto do mapa não mudam)
+// --- bairros novos de Pedravale: casas com moradores, oficinas e enfeites na frente (vasos, banco, barril e calçada até a rua)
+function enfeitar(C, flores) { const L = C.L; ALVO = MST;
+  B(L(14.5, .23, 0), [7, .06, 3.4], '#6a6470', 2); for (const s of [-1, 1]) { pcl(C, 11, .6, s * 5, [1.1, 1.2, 1.1], '#a8643a'); for (let f = 0; f < 4; f++) psp(C, 11 + (srnd() - .5) * .6, 1.4, s * 5 + (srnd() - .5) * .6, .55, spick(flores || FLORES)); col(L(11, .6, s * 5), [1.1, 1.2, 1.1], -1); }
+  const R = mul(L(11.2, 0, 7.2), ang(0, 0, 0)); B(mul(R, T(0, 1.1, 0)), [1.1, .2, 2.6], '#7a5232', 3); B(mul(R, T(-.45, 1.9, 0)), [.2, 1.4, 2.6], '#6b4423', 3); for (const dz of [-1.1, 1.1]) B(mul(R, T(0, .5, dz)), [.9, 1, .2], '#4b2d19', 3); col(mul(R, T(0, 1, 0)), [1.1, 2, 2.6], -1);
+  pcl(C, 11.2, 1.1, -7, [1.6, 2.2, 1.6], '#7a5232', 3); for (const y of [.4, 1.8]) pcl(C, 11.2, y, -7, [1.7, .15, 1.7], '#3a3631', 6); col(L(11.2, 1.1, -7), [1.6, 2.2, 1.6], -1); }
+const CO1 = casa('Olaria do Fábio', 'Potes, vasos e telhas de barro', [-112, 0, 22], -90, 'olaria', {teto: '#8a4a2a', tm: 13, placa: '#c86a3a', parede: '#e8d0b0', tapete: '#8a5a3a'});
+const CES = casa('Escola de Pedravale', 'A professora Clara ensina as crianças', [-112, 0, 56], 90, 'escola', {teto: '#2a5a3a', placa: '#3a7a4a', parede: '#f0e8d0', tapete: '#3a5a2a'});
+const CQ = casa('Quartel da Guarda', 'O Capitão Bráulio comanda a guarda', [114, 0, 18], 180, 'quartel', {teto: '#2a3a5a', placa: '#2a4a8a', pedra: '#5a5a62', parede: '#c8c0b0', tapete: '#2a3a6a', fumaca: .8});
+const CBO = casa('Botica da Dona Sálvia', 'Ervas, chás e poções caseiras', [114, 0, 130], 180, 'botica', {teto: '#4a6a2a', tm: 13, placa: '#5ac85a', parede: '#e0e8c8', tapete: '#3a5a2a', fumaca: .6});
+const CEB = casa('Estábulo do Rui', 'Cavalos, feno e ferraduras', [114, 0, 155], 180, 'estabulo', {teto: '#6a3a22', tm: 13, pedra: '#7a3a2a', pmat: 3, parede: '#9a4a2a', placa: '#d4a537', piso: '#8a6a3a', fumaca: 0, chamine: 0, tapete: '#8a6a3a'});
+const CTE = casa('Casa da Tecelã', 'O tear da Dona Benta não para', [86, 0, 150], 90, 'tecela', {teto: '#6a2a5a', tm: 13, placa: '#c84aa0', parede: '#f0dce8', tapete: '#7a2a6a'});
+const CCA = casa('Carpintaria do Otto', 'Mesas, portas e barris', [32, 0, 118], 180, 'carpintaria', {teto: '#5a4a2a', placa: '#a8743a', parede: '#e0c8a0', piso: '#8a6a40', tapete: '#8a6a3a'});
+const CHE = casa('Casa da Helena', 'Uma família grande e um gato sumido', [-32, 0, 136], 0, 'familia', {teto: '#7a3a2a', tm: 13, placa: '#ff8a5a', parede: '#f4e4d0', tapete: '#a83a2a'});
+const CCT = casa('Casa do Cartógrafo', 'Mapas de Pedravale e além', [32, 0, 45], 180, 'cartografo', {teto: '#3a3a6a', placa: '#5a7aaa', parede: '#e8e0d0', tapete: '#2a3a6a'});
+const CJO = casa('Casa do Velho Jonas', 'O contador de histórias de Pedravale', [-112, 0, 120], 90, 'jonas', {teto: '#4a3a3a', placa: '#8a6a4a', parede: '#d8c8b0', tapete: '#5a3a2a', fumaca: .7});
+const CZE = casa('Casa do Zé', 'Criador de porcos (e de confusão)', [-112, 0, 150], 0, 'porqueiro', {teto: '#6a5a3a', tm: 13, placa: '#e8a0a0', parede: '#e8d8c0', tapete: '#6a4a2a'});
+for (const C of [CO1, CES, CQ, CBO, CEB, CTE, CCA, CHE, CCT, CJO, CZE]) enfeitar(C, C == CBO ? ['#5ac85a', '#ffd23f', '#f4efe0'] : C == CTE ? ['#ff5a8a', '#b04aff', '#ffd23f'] : null);
+// Olaria: torno, forno de barro e prateleiras de potes
+lareira(CO1, 5); pcl(CO1, -3, .9, -3, [2.4, 1.8, 2.4], '#6b4423', 3, 1); pcl(CO1, -3, 1.95, -3, [1.8, .3, 1.8], '#5a5660', 1); pcl(CO1, -3, 2.5, -3, [.9, .8, .9], '#b86a3a'); cadeira(CO1, -3, -.8, Math.PI, '#5a3a22');
+pc(CO1, -2, 3.5, -8.2, [8, 7, 1.2], '#4a2f18', 3, 1); for (const y of [1, 3.2, 5.4]) { pc(CO1, -2, y - .2, -8.1, [7.6, .2, 1.1], '#6b4423', 3); for (let k = 0; k < 8; k++) pcl(CO1, -5.4 + k * .95, y + .45, -8, [.6, .7 + (k % 3) * .2, .6], spick(['#b86a3a', '#a8543a', '#d8a070', '#8a4a2a'])); }
+vasc(CO1.W(-2, 4, -7.8), 'as prateleiras de potes', ['frasco', 'pocao'], CO1.i); S(CO1.L(4.5, 1.6, -5.5), [3, 3.2, 3], '#a8643a', 0); col(CO1.L(4.5, 1.6, -5.5), [2.8, 3.2, 2.8], CO1.i); pc(CO1, 4.5, 1.4, -4.05, [1, 1, .2], '#ff6a20', 7); luz(CO1.W(4.5, 1.6, -3.5), '#ff7a30', 1.2, 12, .2);
+for (let k = 0; k < 5; k++) pcl(CO1, 5.5 + (k % 2) * 1.2, .7, 3 + Math.floor(k / 2) * 1.4, [1, 1.4, 1], '#b86a3a', 0, k < 2); cama(CO1, -6.2, -1, Math.PI / 2, '#c86a3a'); bauC(CO1, -7.6, 7, yawFrente(CO1), 0);
+// Escola: carteiras, lousa, mesa da professora e um globo
+pc(CES, -9.1, 4.5, 0, [.2, 3.4, 8], '#1e3a2a', 0); pc(CES, -9, 4.5, 0, [.3, 3.8, 8.4], '#6b4423', 3); for (let k = 0; k < 6; k++) pc(CES, -8.95, 4.2 + Math.sin(k) * .8, -3 + k * 1.1, [.05, .1, .7], '#f4efe0');
+mesa(CES, -5.6, 0, 'a mesa da professora', ['tomo', 'pao']); for (const x of [-1.5, 1.8, 5]) for (const z of [-4.2, 0, 4.2]) { pc(CES, x, 1.6, z, [1.6, .2, 2.2], '#8a5a32', 3, 1); pc(CES, x, .8, z, [1.2, 1.6, .2], '#6b4423', 3); cadeira(CES, x + 1.4, z, Math.PI / 2, '#7a5232'); pc(CES, x, 1.75, z, [.8, .08, 1], '#f0e0b0'); }
+estante(CES, 4, 8.2, 'a estante de cartilhas', 1, ['tomo', 'pergH']); pcl(CES, -7.6, 1.2, 6.6, [.3, 2.4, .3], '#4b2d19', 3); S(CES.L(-7.6, 3, 6.6), 1.4, '#3a7aaa', 0); luz(CES.W(0, 6, 0), '#ffe0b0', 1.2, 18, 0); bauC(CES, -7.6, -6.4, yawFrente(CES), 0);
+// Quartel: beliches, armas, mesa de mapas e alvo de treino
+for (const z of [-5.4, -1.6]) { cama(CQ, -6.2, z, Math.PI / 2, '#2a3a6a'); pc(CQ, -6.2, 3.8, z, [3.2, .3, 5.4], '#5a3a22', 3); pc(CQ, -6.2, 4.5, z + .3, [2.9, .4, 4.6], '#2a3a6a', 11); }
+pc(CQ, 1, 3, -8.3, [7, 5, 1], '#4a2f18', 3, 1); for (let k = 0; k < 5; k++) { pc(CQ, -1.6 + k * 1.3, 3.4, -7.7, [.2, 4, .2], '#4b2d19', 3); pc(CQ, -1.6 + k * 1.3, 5.6, -7.7, [.6, .9, .1], '#c8ccd2', 6); }
+vasc(CQ.W(1, 3.5, -7.6), 'o arsenal', null, CQ.i, true); mesa(CQ, 2.5, 4.6, 'a mesa de mapas', ['pergH', 'tonico']); pc(CQ, 2.5, 2.7, 4.6, [3, .05, 2], '#e8d8a8'); vela(CQ, 3.8, 2.65, 5.4);
+pcl(CQ, 6, 2.6, 7.6, [2.4, .3, 2.4], '#e8d8a8', 0, 1); for (const [r, c] of [[1.9, '#c8102e'], [1.2, '#f4efe0'], [.5, '#c8102e']]) CL(mul(CQ.L(6, 2.6, 7.45), ang(Math.PI / 2, 0, 0)), [r, .32, r], c); lareira(CQ, 5); bauC(CQ, -7.6, 7, yawFrente(CQ), 1);
+// Botica: ervas penduradas, frascos coloridos, caldeirão e balcão
+estante(CBO, -4, -8.2, 'a prateleira de frascos', 0, ['pocao', 'pocaoG', 'tonico']); estante(CBO, 3, -8.2, 'a prateleira de chás', 0, ['tonico', 'elixir']);
+for (let k = 0; k < 9; k++) { pc(CBO, -6 + k * 1.4, 9.6, 3, [.06, 1.4, .06], '#6b4423'); psp(CBO, -6 + k * 1.4, 8.6, 3, [.6, 1.1, .6], spick(['#4a8a3a', '#6aa84a', '#8a9a3a', '#c8a84a'])); } pc(CBO, 0, 10.3, 3, [14, .15, .15], '#4b2d19', 3);
+pc(CBO, 1.5, 1.5, 3.2, [2.2, 3, 7], '#6b4423', 3, 1); pc(CBO, 1.5, 3.1, 3.2, [2.6, .25, 7.4], '#8a5a32', 3); for (let k = 0; k < 6; k++) pcl(CBO, 1.5, 3.55, .6 + k * 1, [.4, .6, .4], spick(['#e0414a', '#4f8cff', '#6adf6a', '#ffd23f']), 7);
+S(CBO.L(-6, 1.1, 5), [2.6, 2, 2.6], '#26262a', 6); col(CBO.L(-6, 1.1, 5), [2.6, 2.2, 2.6], CBO.i); pcl(CBO, -6, 1.95, 5, [2.1, .1, 2.1], '#7aff6a', 7); EMIT.fumaca.push([...CBO.W(-6, 2.4, 5), .3, '#8aff7a']); brilho(CBO.W(-6, 2.4, 5), '#7aff6a', 2.4, .6, .2);
+vasc(CBO.W(-6, 3.2, 5), 'o caldeirão de chá', ['tonico', 'pocao'], CBO.i); cama(CBO, -6.2, -3, Math.PI / 2, '#5a8a3a'); bauC(CBO, 6.6, -6.6, yawLado(CBO) + Math.PI, 0); luz(CBO.W(0, 6, 0), '#e0ffd0', 1.2, 16, 0);
+// Estábulo: baias de madeira, feno, cochos e selas
+for (const z of [-4.2, 4.2]) { for (const x of [-7.5, -2.5, 2.5]) pc(CEB, x + 2.5, 1.6, z + (z < 0 ? 2.3 : -2.3), [.3, 3.2, .3], '#6b4423', 3, 1); pc(CEB, -2.5, 2.8, z + (z < 0 ? 2.3 : -2.3), [10, .25, .2], '#8a5a32', 3); pc(CEB, -2.5, 1.6, z + (z < 0 ? 2.3 : -2.3), [10, .25, .2], '#8a5a32', 3); }
+for (const [x, z] of [[-8, -6.8], [-8, 6.8]]) { pc(CEB, x, .6, z, [1.4, 1.2, 3], '#5a3a22', 3, 1); pc(CEB, x, 1.15, z, [1.1, .1, 2.6], '#d8b060', 13); } for (const [x, z, y] of [[5.5, -6.8, 0], [7, -6.8, 0], [6.2, -6.8, 1.6]]) pc(CEB, x, y + .8, z, [1.6, 1.6, 2.2], '#d8b060', 13, 1);
+vasc(CEB.W(6.2, 3, -6.8), 'o feno', ['pomo', 'pao'], CEB.i); for (let k = 0; k < 3; k++) { pc(CEB, 5 + k * 1.4, 3.4, 7.9, [.2, .2, .4], '#4b2d19', 3); pc(CEB, 5 + k * 1.4, 2.7, 7.6, [1.1, 1.2, .5], '#6a3a1a', 13); }
+pc(CEB, 2, 4.2, 8.2, [.15, .15, .15], '#3a3d44', 6); for (const s of [-1, 1]) CL(mul(CEB.L(2 + s * .9, 4, 8.15), ang(Math.PI / 2, 0, 0)), [.8, .12, .8], '#8a8e98', 6); barril(CEB, 7, 6.4, 'o barril de aveia', ['pomo']); bauC(CEB, 7.4, 2.2, yawLado(CEB), 0);
+luz(CEB.W(0, 6, 0), '#ffd8a0', 1, 16, .05);
+// Casa da Tecelã: tear grande, rocas, novelos e tecidos
+{ const T0 = (x, y, z, s, c, m, sol) => pc(CTE, x, y, z, s, c, m, sol); T0(-3, 2.2, -4, [.3, 4.4, 4], '#6b4423', 3, 1); T0(2, 2.2, -4, [.3, 4.4, 4], '#6b4423', 3, 1); T0(-.5, 4.3, -4, [5, .3, .3], '#6b4423', 3); T0(-.5, 1.8, -4, [5, .3, .3], '#6b4423', 3);
+  for (let k = 0; k < 12; k++) T0(-2.6 + k * .4, 3, -4, [.05, 2.4, .05], '#f4efe0'); T0(-.5, 2.6, -3.9, [4.2, 1.2, .08], '#c84aa0', 11); T0(-.5, 2.6, -3.85, [4.2, .3, .09], '#ffd23f', 11); cadeira(CTE, -.5, -1.6, 0, '#7a5232'); }
+pcl(CTE, 4.6, 1.6, 4.6, [.2, 2.2, .2], '#6b4423', 3); CL(mul(CTE.L(4.6, 2.4, 4.6), ang(0, 0, Math.PI / 2)), [2, .2, 2], '#8a5a32', 3); for (let k = 0; k < 8; k++) psp(CTE, -7.6 + (k % 4) * .9, .6, 6.8 + Math.floor(k / 4) * .9, .8, spick(['#c84aa0', '#3a7aff', '#ffd23f', '#f4efe0', '#5ac85a']));
+vasc(CTE.W(-6.2, 1.4, 7.2), 'o cesto de novelos', ['tonico'], CTE.i); pc(CTE, 1.5, 1.5, 8.3, [8, 3, 1], '#4a2f18', 3, 1); for (let k = 0; k < 7; k++) CL(mul(CTE.L(-1.8 + k * 1.05, 3.42, 8.3), ang(0, 0, Math.PI / 2)), [.8, .95, .8], spick(['#a3141c', '#2a4a8a', '#5a2a8a', '#c84aa0', '#d4a537']), 11);
+cama(CTE, -6.2, -5.4, Math.PI / 2, '#c84aa0'); lareira(CTE, 2); bauC(CTE, 6.6, -6.6, yawLado(CTE) + Math.PI, 0); luz(CTE.W(0, 6, 0), '#ffd8e8', 1.2, 16, 0);
+// Carpintaria: bancada com serra, tábuas, barris pela metade, portas encostadas
+pc(CCA, -2, 1.3, -6.8, [8, 2.6, 2], '#8a5a32', 3, 1); pc(CCA, -3, 2.75, -6.8, [.08, .6, 1.4], '#c8ccd2', 6); pc(CCA, 0, 2.7, -6.8, [2, .2, .5], '#d8b880', 3); pc(CCA, 1.5, 2.75, -7.2, [.3, .3, .8], '#4b2d19', 3);
+vasc(CCA.W(-2, 3.4, -6.8), 'a bancada do carpinteiro', ['frasco'], CCA.i); for (let k = 0; k < 6; k++) pc(CCA, -8.6, 3.5, -4 + k * .55, [.25, 7, .5], spick(['#c8a070', '#b8905a', '#d8b880']), 3); col(CCA.L(-8.6, 3.5, -2.6), [.6, 7, 3.4], CCA.i);
+for (const [x, z, h] of [[4, -5, 1.4], [5.6, -4.4, 2.2]]) { pcl(CCA, x, h / 2, z, [1.8, h, 1.8], '#9a7246', 3, 1); pcl(CCA, x, h * .3, z, [1.9, .15, 1.9], '#3a3631', 6); }
+pc(CCA, 8.8, 3.5, 6, [.3, 7, 2.6], '#7a5232', 3); pc(CCA, 8.7, 3.5, 6, [.35, .2, 2.2], '#4b2d19', 3); for (let k = 0; k < 10; k++) pc(CCA, (srnd() - .5) * 12, .3, (srnd() - .5) * 10, [.5, .05, .2], '#e8c890', 3, 0, srnd() * 3);
+cama(CCA, -6.2, 5.4, Math.PI / 2, '#8a6a3a'); mesa(CCA, 2.5, 4.4, 'a mesa', ['pao', 'carne']); bauC(CCA, -7.6, 1.5, yawFrente(CCA), 0);
+// Casa da Helena: família grande, beliche das crianças, mesa posta e brinquedos
+lareira(CHE, -4); mesa(CHE, 2.5, -4.6, 'a mesa posta', ['pao', 'carne', 'pomo']); for (let k = 0; k < 4; k++) psp(CHE, 1.5 + k * .7, 2.85, -4.6, .4, ['#d8202a', '#ffb030', '#c8843a', '#5ac85a'][k]);
+cama(CHE, -6.2, 5.4, Math.PI / 2, '#a83a2a'); for (const y of [0, 2.4]) { pc(CHE, 3, y + .9, 6.6, [5, .4, 2.6], '#5a3a22', 3, !y); pc(CHE, 3, y + 1.3, 6.6, [4.6, .3, 2.2], '#3a6aaa', 11); } for (const s of [-1, 1]) pc(CHE, 3 + s * 2.4, 2.2, 6.6, [.25, 4.4, .25], '#4b2d19', 3);
+pcl(CHE, 6.5, .5, 2, [1, 1, 1], '#c8102e'); psp(CHE, 7.2, .4, 1.2, .7, '#3a7aff'); pc(CHE, 7, .4, 3, [.5, .5, 1.2], '#d8b060', 3); vasc(CHE.W(3, 3, 6.6), 'o beliche', ['pao', 'pomo'], CHE.i); bauC(CHE, -7.6, 1, yawFrente(CHE), 0);
+pcl(CHE, -7.6, .3, -7.4, [1.2, .3, 1.2], '#8a5a32', 3); pc(CHE, -7.6, .55, -7.4, [.8, .1, .8], '#f4efe0');
+// Casa do Cartógrafo: mesa grande com mapa, globo, rolos de pergaminho e luneta na janela
+mesa(CCT, 0, 0, 'a mesa de mapas', ['pergH', 'tomo']); pc(CCT, 0, 2.7, 0, [3.6, .05, 2.4], '#e8d8a8'); for (let k = 0; k < 5; k++) pc(CCT, -1.2 + k * .6, 2.74, -.4 + (k % 2) * .8, [.3, .02, .5], ['#3a7aaa', '#5ac85a', '#c8a84a', '#3a7aaa', '#8a5a32'][k]);
+estante(CCT, -4, -8.2, 'a estante de mapas', 1, ['pergH', 'tomo']); for (let k = 0; k < 8; k++) CL(mul(CCT.L(2 + (k % 4) * .9, .6 + Math.floor(k / 4) * .9, -7.6), ang(Math.PI / 2, 0, 0)), [.6, 2, .6], '#e8d8a8');
+pcl(CCT, -7, 1.2, 6, [.3, 2.4, .3], '#4b2d19', 3); S(CCT.L(-7, 3.2, 6), 1.8, '#2a5a8a', 0); B(CCT.L(-7, 3.2, 6), [2, .1, .15], '#d4a537', 6); pc(CCT, 8, 4.5, -5.6, [2.2, .3, .3], '#c9a24a', 6, 0, .3);
+cama(CCT, -6.2, -4.4, Math.PI / 2, '#3a3a6a'); lareira(CCT, 4); bauC(CCT, 6.6, 6.6, yawLado(CCT), 1); vela(CCT, .8, 2.65, .6); luz(CCT.W(0, 6, 0), '#ffe0b0', 1, 16, 0);
+// Casa do Velho Jonas: poltrona perto da lareira, cachimbo, troféus de viagem e muitas histórias
+lareira(CJO, 0); { const R = mul(CJO.L(-4.6, 0, 3), ang(0, -Math.PI / 2, 0)); B(mul(R, T(0, 1.1, 0)), [2.2, .9, 2.2], '#7a1a2a', 11); B(mul(R, T(0, 2.4, .9)), [2.2, 2.4, .5], '#7a1a2a', 11); for (const s of [-1, 1]) B(mul(R, T(s * 1.05, 1.7, 0)), [.4, 1.2, 2.2], '#6a1422', 11); col(mul(R, T(0, 1, 0)), [2.2, 2, 2.2], CJO.i); }
+pcl(CJO, -4.6, .3, -1, [3.2, .1, 3.2], '#8a5a32', 11); estante(CJO, 3, -8.2, 'a estante de lembranças', 1, ['tomo', 'pergH', 'amuleto']); pc(CJO, 4, 6.5, 8.3, [.4, 2.6, 3], '#d8d0c0', 1); S(CJO.L(4, 6.6, 7.9), [1.4, 1.4, 1.6], '#6a5a4a', 0);
+mesa(CJO, 3, 4, 'a mesinha', ['hidromel', 'pao']); cama(CJO, -6.2, -5.4, Math.PI / 2, '#5a3a2a'); bauC(CJO, 6.6, -6.6, yawLado(CJO) + Math.PI, 1);
+// Casa do Zé: bagunça, sacos de lavagem, botas sujas e um chiqueiro ao lado
+lareira(CZE, 5); cama(CZE, -6.2, -5.4, Math.PI / 2, '#8a6a3a'); mesa(CZE, 2.5, 4.6, 'a mesa', ['carne', 'pomo']); for (const [x, z] of [[6.5, -7], [7.6, -6.2], [5.6, -6.2]]) SP2(CZE.L(x, .8, z), [1.4, 1.5, 1.4], '#b8a878'); col(CZE.L(6.6, .8, -6.6), [3, 1.6, 2.4], CZE.i);
+vasc(CZE.W(6.6, 2.2, -6.6), 'os sacos de lavagem', ['pomo', 'pao'], CZE.i); for (const dz of [-.4, .4]) pc(CZE, 8, .5, -1 + dz, [.8, 1, .4], '#4a3424', 3); bauC(CZE, -7.6, .4, yawFrente(CZE), 0);
+// chiqueiro do Zé (lado leste da casa) e cercadinho das ovelhas fora da muralha, perto da fazenda
+const cercado = (x0, z0, x1, z1, por) => { for (const [a0, b0, a1, b1] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { const hz = Math.abs(a1 - a0) < .1, len = hz ? Math.abs(b1 - b0) : Math.abs(a1 - a0);
+    if (por && hz && a0 == x0) { for (const [c0, c1] of [[b0, (b0 + b1) / 2 - 2], [(b0 + b1) / 2 + 2, b1]]) { const l2 = c1 - c0; for (let d = 0; d <= l2; d += 2.2) B(at(a0, 1, c0 + d), [.3, 2, .3], '#6b4423', 3); for (const y of [.8, 1.6]) B(at(a0, y, (c0 + c1) / 2), [.15, .2, l2], '#8a5a32', 3); col(at(a0, 1, (c0 + c1) / 2), [.4, 2, l2]); } continue; }
+    for (let d = 0; d <= len; d += 2.2) B(at(hz ? a0 : a0 + d, 1, hz ? b0 + d : b0), [.3, 2, .3], '#6b4423', 3); for (const y of [.8, 1.6]) B(at((a0 + a1) / 2, y, (b0 + b1) / 2), hz ? [.15, .2, len] : [len, .2, .15], '#8a5a32', 3); col(at((a0 + a1) / 2, 1, (b0 + b1) / 2), hz ? [.4, 2, len] : [len, 2, .4]); } };
+cercado(-97, 153, -84, 168, 1); B(at(-90.5, .15, 160.5), [12.6, .1, 14.6], '#5a4022', 8); SP2(at(-88, .2, 164), [4, .3, 3], '#4a3a24', 12); pc({L: (x, y, z) => at(x, y, z), i: -1}, -86, .5, 155, [2.4, 1, 1], '#5a3a22', 3, 1); mapaR(-97, 153, -84, 168, '#5a4a2a');
+cercado(-176, 4, -146, 24); mapaR(-176, 4, -146, 24, '#3a6a2a'); CL(at(-161, .8, 14), [3, 1.6, 3], '#5a3a22', 3); col(at(-161, .8, 14), [2.6, 1.6, 2.6]); CL(at(-161, 1.55, 14), [2.6, .1, 2.6], '#2a5a8a', 12);
+// calçadas novas ligando os bairros à rua da praça
+for (const [x0, z0, x1, z1] of [[-128, 34, -101, 44], [-127, 44, -122, 86], [101, 100, 104, 166], [14, 132, 77, 136], [-99, 100, -96, 150]]) { B(at((x0 + x1) / 2, .21, (z0 + z1) / 2), [x1 - x0, .04, z1 - z0], '#6a6470', 2); mapaR(x0, z0, x1, z1, '#6a6470'); }
+for (const [x, z] of [[-100, 39], [-124.5, 64], [102.5, 140], [50, 134], [-105.5, 104]]) poste(x, z, 8);
+SEED = SEED_B;
 // --- vila: cemitério, galinheiro, campo de treino, poço, lago, jardins e árvores
 ALVO = MST;
 for (const [x0, z0, x1, z1] of [[-84, 30, -50, 30], [-84, 54, -50, 54], [-84, 30, -84, 54], [-50, 30, -50, 39], [-50, 45, -50, 54]]) { const hz = Math.abs(x1 - x0) < .1, len = hz ? z1 - z0 : x1 - x0;
@@ -2217,12 +2367,12 @@ const carroca = (x, z, yaw, cor) => { const R = mul(at(x, 0, z), ang(0, yaw, 0))
 carroca(18, 40, 0); vasc([18, 3.4, 40], 'a carroça', ['pomo', 'pao']); carroca(-118, 104, 1.2, '#d8b060'); carroca(118, 80, -.6, '#5ac85a');
 for (const [x, z] of [[-20, 120], [-21.6, 122.6], [-17.8, 60], [17.6, 126]]) { CL(at(x, 1.3, z), [2, 2.6, 2], '#7a5232', 3); col(at(x, 1.3, z), [2, 2.6, 2]); for (const y of [.5, 2.1]) CL(at(x, y, z), [2.1, .2, 2.1], '#3a3631', 6); }
 vasc([-20.8, 3.2, 121.2], 'o barril da vila', ['carne', 'hidromel']);
-for (const [x, z, s] of [[20, 132, 2.2], [22.4, 132.4, 1.8], [-118, 30, 2.4]]) { B(at(x, s / 2, z), [s, s, s], '#9a7246', 3); col(at(x, s / 2, z), [s, s, s]); } vasc([21, 3, 132], 'o caixote', ['pocao', 'pao']);
+for (const [x, z, s] of [[20, 132, 2.2], [22.4, 132.4, 1.8]]) { B(at(x, s / 2, z), [s, s, s], '#9a7246', 3); col(at(x, s / 2, z), [s, s, s]); } vasc([21, 3, 132], 'o caixote', ['pocao', 'pao']);
 for (const [x, z, yaw, txt] of [[14, 80, 0, 1], [-12.6, 101, 0, 2]]) { B(at(x, 2.6, z), [.4, 5.2, .4], '#4b2d19', 3); for (let k = 0; k < 3; k++) B(mul(at(x, 4.6 - k * .9, z), ang(0, k * 1.6 + yaw, 0)), [3, .6, .15], '#8a5a32', 3); }
 // varal entre casas
 for (let k = 0; k < 7; k++) B(at(-46 + k * 1.4, 7.6 - Math.sin(k / 6 * Math.PI) * .4, 39), [1, 1.6 + (k % 2) * .4, .05], spick(['#f4efe0', '#2a4a8a', '#c8102e', '#d4a537']));
 for (const x of [-47, -37]) B(at(x, 4, 39), [.3, 8, .3], '#4b2d19', 3); B(at(-42, 7.9, 39), [10, .05, .05], '#d8d8d8');
-bau(-112, 160, Math.PI * .75, 0); bau(118, 12, -Math.PI / 2, 0);
+bau(-112, 166, Math.PI * .75, 0); bau(122, 34, -Math.PI / 2, 0);
 
 // --- árvores, arbustos e grama
 // árvores maiores que o herói: tronco mais alto (a copa fica acima da cabeça) e copa um pouco mais larga
@@ -2237,7 +2387,8 @@ function arvore(x, z, k, s, cor) { const h = s * ARV_H, w = s * ARV_W;
 // maçãs presas na superfície da copa principal (centro a 4,5 de altura, raio ~2,1)
 function macieira(x, z) { arvore(x, z, 0, .9, '#3a7a2c'); for (let k = 0; k < 7; k++) { const a = srnd() * 6.3, el = -.35 + srnd() * 1.1, R = 2.05; SP2(at(x + Math.cos(a) * Math.cos(el) * R * ARV_W, 5.4 * .9 * ARV_H + Math.sin(el) * R * ARV_W, z + Math.sin(a) * Math.cos(el) * R * ARV_W), .6, '#d8202a'); } }
 const arbusto = (x, z, s) => { for (let k = 0; k < 3; k++) SP2(at(x + (srnd() - .5) * 1.4 * s, .7 * s, z + (srnd() - .5) * 1.4 * s), 1.8 * s, srnd() < .5 ? '#2d5a23' : '#37692a', 10); };
-for (const [x, z] of [[-110, 20], [-118, 46], [-104, 140], [-120, 160], [110, 140], [122, 120], [108, 18], [40, 160], [-38, 160], [30, 140], [-108, 64], [118, 60], [-40, 6], [44, 6], [-120, 128]]) arvore(x, z, 0, 1 + srnd() * .3);
+const ARV_FORA = new Set(['-110,20', '-118,46', '-104,140', '-120,160', '110,140', '122,120', '108,18', '-108,64', '44,6', '-120,128']); // deram lugar às casas novas (o sorteio continua igual)
+for (const [x, z] of [[-110, 20], [-118, 46], [-104, 140], [-120, 160], [110, 140], [122, 120], [108, 18], [40, 160], [-38, 160], [30, 140], [-108, 64], [118, 60], [-40, 6], [44, 6], [-120, 128]]) { const sc = 1 + srnd() * .3; if (!ARV_FORA.has(x + ',' + z)) arvore(x, z, 0, sc); }
 const pertoCasa = (x, z, m) => CASAS.some(C => { const mm = m + (C.r ? C.r - 11 : 0); return Math.abs(x - C.p[0]) < mm && Math.abs(z - C.p[2]) < mm; });
 const livreG = (x, z) => !(pertoCasa(x, z, 12) || (Math.abs(x) < 13 && z > -1 && z < 174) || (Math.abs(x) < 7 && z < 0) || (Math.abs(x) < 132 && Math.abs(z - 92) < 7.5) || (Math.abs(x) < 23 && z > 75 && z < 111)
   || Math.hypot(x - 62, z - 150) < 12 || Math.hypot(x - 158, z - 58) < 16.5 || Math.abs(z) < 2 || Math.abs(z - 172) < 2 || (Math.abs(Math.abs(x) - 130) < 2 && z > 0 && z < 172) || Math.hypot(x + 18, z - 150) < 3 || Math.hypot(x - 70, z + 18) < 3);
@@ -3507,10 +3658,111 @@ npc('morgana', 'Morgana, a Pactuante', 'mestreW', [-321, 0, 309], Math.PI * .75,
 npc('carvalha', 'Carvalha, a Druida', 'mestreU', [146, 0, 80], -Math.PI / 2, -1, {raca: 'elfo', sub: 'floresta', pele: '#d6a07a', cabelo: 'longo', cabeloC: '#8a5a2a', olhos: '#3a8a4a', roupa: 'folhas', cor1: '#2a5a2a', cor2: '#6a4a2a', capa: 2, capaC: '#2a4a1a', chapeu: 'galhos'}, 'parado', {mestre: 'U'});
 npc('ignacio', 'Ignácio, o Feiticeiro', 'mestreF', [306, 0, 132], -Math.PI / 2, -1, {pele: '#e7b08a', cabelo: 'espetado', cabeloC: '#c8102e', barba: 'cavanhaque', olhos: '#ff7a1a', roupa: 'manto', cor1: '#7a1414', cor2: '#d4a537', capa: 1, capaC: '#5a0a0a'}, 'parado', {mestre: 'F'});
 npc('aurelio', 'Sir Aurélio', 'mestreP', [292, 0, 245], 0, -1, {pele: '#e7b08a', cabelo: 'curto', cabeloC: '#d8b070', barba: 'cheia', fisico: 'forte', altura: 'alto', roupa: 'sagrada', cor1: '#f4efe0', cor2: '#d4a537', capa: 2, capaC: '#f4efe0'}, 'parado', {mestre: 'P'});
+// --- moradores dos bairros novos e gente andando pela cidade
+{ const a = CO1.W(-1.4, 0, -1.4); npc('fabio', 'Fábio, o Oleiro', 'oleiro', a, olhar(a, CO1.W(-3, 0, -3)), CO1.i, {pele: '#c8906a', cabelo: 'curto', cabeloC: '#3a2414', barba: 'curta', roupa: 'tunica', cor1: '#a8643a', cor2: '#e8d0b0', av: '#c8a070', fisico: 'forte'}); }
+npc('clara', 'Professora Clara', 'professora', CES.W(-6.4, 0, 2.6), yawFrente(CES), CES.i, {pele: '#f6dcc6', cabelo: 'coque', cabeloC: '#6b3a1f', roupa: 'vestido', cor1: '#2a5a3a', cor2: '#f4efe0', mao: 'livro', acao: 'ler'});
+npc('tito', 'Tito', 'crianca', CES.W(3.2, 0, -4.2), yawFrente(CES) + Math.PI, CES.i, {pele: '#d29a6e', cabelo: 'espetado', cabeloC: '#1a1010', cor1: '#3a6aaa', altura: 'crianca'});
+npc('lila', 'Lila', 'crianca', CES.W(3.2, 0, 4.2), yawFrente(CES) + Math.PI, CES.i, {pele: '#f6dcc6', cabelo: 'rabo', cabeloC: '#c2410c', roupa: 'vestido', cor1: '#d8a020', cor2: '#f4efe0', altura: 'crianca'});
+{ const a = CQ.W(.6, 0, 3); npc('braulio', 'Capitão Bráulio', 'capitao', a, olhar(a, CQ.W(2.5, 0, 4.6)), CQ.i, {pele: '#b97a50', cabelo: 'curto', cabeloC: '#9a9a9a', barba: 'bigode', fisico: 'forte', roupa: 'placas', cor1: '#2a4a8a', cor2: '#d4a537', capa: 1, capaC: '#2a3a6a', acao: 'bracos'}); }
+npc('caio', 'Soldado Caio', 'guarda', CQ.W(12.5, 0, -4.5), yawFrente(CQ), -1, {pele: '#e7b08a', fisico: 'forte', roupa: 'placas', cor1: '#2a4a8a', cor2: '#d4a537', chapeu: 'elmo', mao: 'lanca', acao: 'guarda'});
+npc('salvia', 'Dona Sálvia, a Ervanária', 'ervas', CBO.W(-.4, 0, 3.2), yawFrente(CBO), CBO.i, {pele: '#d8a07a', cabelo: 'longo', cabeloC: '#d8d8e0', roupa: 'manto', cor1: '#3a6a2a', cor2: '#c8a84a', chapeu: 'capuz', capa: 0, mao: 'cesto'});
+npc('rui', 'Rui, o Tratador', 'tratador', CEB.W(-1, 0, 0), yawFrente(CEB), CEB.i, {pele: '#a8704a', cabelo: 'curto', cabeloC: '#2a1a10', barba: 'cheia', roupa: 'couro', cor1: '#6a4a2a', cor2: '#d8b060', chapeu: 'palha', mao: 'forcado'}, 'vagar', {r: 3, vel: 2.6});
+{ const a = CTE.W(-.5, 0, -1.6); npc('benta', 'Dona Benta, a Tecelã', 'tecela', a, olhar(a, CTE.W(-.5, 0, -4)), CTE.i, {pele: '#f0d0b8', cabelo: 'coque', cabeloC: '#e8e8e8', roupa: 'vestido', cor1: '#6a2a5a', cor2: '#f4efe0', av: '#f4efe0', altura: 'baixo', acao: 'curvado'}); }
+{ const a = CCA.W(-2, 0, -5); npc('otto', 'Mestre Otto, o Carpinteiro', 'carpinteiro', a, olhar(a, CCA.W(-2, 0, -6.8)), CCA.i, {pele: '#e7b08a', cabelo: 'careca', cabeloC: '#c8a070', barba: 'longa', fisico: 'forte', roupa: 'couro', cor1: '#8a6a3a', cor2: '#5a3a22', mao: 'martelo', acao: 'martelar'}); }
+npc('helena', 'Dona Helena', 'mae', CHE.W(1, 0, -1.5), yawFrente(CHE), CHE.i, {pele: '#c8906a', cabelo: 'cachos', cabeloC: '#2a1a10', roupa: 'vestido', cor1: '#a83a2a', cor2: '#f4efe0', av: '#f4efe0'}, 'vagar', {r: 3, vel: 2.4});
+npc('beto', 'Beto', 'crianca', [-17, 0, 132], 0, -1, {pele: '#c8906a', cabelo: 'cachos', cabeloC: '#2a1a10', cor1: '#3a8a3a', altura: 'crianca'}, 'vagar', {r: 7, vel: 6});
+npc('ana', 'Ana', 'crianca', [-17, 0, 140], 0, -1, {pele: '#c8906a', cabelo: 'longo', cabeloC: '#2a1a10', roupa: 'vestido', cor1: '#ff8a5a', cor2: '#f4efe0', altura: 'crianca'}, 'vagar', {r: 7, vel: 6});
+{ const a = CCT.W(-1.6, 0, -1.8); npc('hermes', 'Hermes, o Cartógrafo', 'cartografo', a, olhar(a, CCT.W(0, 0, 0)), CCT.i, {pele: '#e7b08a', cabelo: 'longo', cabeloC: '#8a8a8a', barba: 'cavanhaque', roupa: 'sobretudo', cor1: '#3a3a6a', cor2: '#c9a24a', chapeu: 'tricornio', mao: 'livro', acao: 'ler', fisico: 'magro'}); }
+npc('jonas', 'Velho Jonas', 'contador', CJO.W(-2.4, 0, 3), yawFrente(CJO), CJO.i, {pele: '#c8906a', cabelo: 'careca', cabeloC: '#e8e8e8', barba: 'longa', roupa: 'manto', cor1: '#5a3a2a', cor2: '#c8a070', mao: 'cajadoP', acao: 'curvado', fisico: 'magro', altura: 'baixo'});
+npc('ze', 'Zé, o Criador de Porcos', 'porqueiro', [-94.5, 0, 149], Math.PI / 2, -1, {pele: '#e8a080', cabelo: 'espetado', cabeloC: '#c2410c', barba: 'curta', roupa: 'trapos', cor1: '#8a6a3a', cor2: '#5a4a2a', chapeu: 'palha', mao: 'cesto', fisico: 'forte'}, 'vagar', {r: 3, vel: 2.5});
+{ const a = CF2.W(-7.6, 0, 6.8); npc('tiago', 'Tiago, o Aprendiz', 'aprendiz', a, olhar(a, CF2.W(-9.6, 0, 4.6)), CF2.i, {pele: '#f6dcc6', cabelo: 'espetado', cabeloC: '#c2410c', roupa: 'couro', cor1: '#4a3a2a', cor2: '#8a8a8a', av: '#5a3a22', altura: 'baixo', mao: 'martelo'}); }
+npc('ines', 'Noviça Inês', 'novica', [-60, 0, 90], 0, -1, {pele: '#f6dcc6', cabelo: 'longo', cabeloC: '#6b3a1f', roupa: 'batina', cor1: '#f4efe0', cor2: '#2a2a3a', chapeu: 'capuz', capa: 0, mao: 'livro'}, 'vagar', {r: 7, vel: 2.4});
+npc('cida', 'Dona Cida', 'vizinha', [-30, 0, 118], 0, -1, {pele: '#d8a07a', cabelo: 'coque', cabeloC: '#8a8a8a', roupa: 'vestido', cor1: '#3a5a8a', cor2: '#f4efe0', av: '#f4efe0', mao: 'cesto', acao: 'cesto'}, 'vagar', {r: 16, vel: 2.6});
+npc('lauro', 'Seu Lauro, o Lenhador', 'lenhador', [58, 0, 104], 0, -1, {pele: '#b97a50', cabelo: 'curto', cabeloC: '#3a2414', barba: 'cheia', roupa: 'couro', cor1: '#8a2a22', cor2: '#3a2a1a', fisico: 'musculoso', mao: 'machado'}, 'vagar', {r: 16, vel: 3});
+npc('marcos', 'Marcos, o Mensageiro', 'mensageiro', [9, 0, 30], 0, -1, {pele: '#e7b08a', cabelo: 'curto', cabeloC: '#a0622a', roupa: 'tunica', cor1: '#c8102e', cor2: '#d4a537', chapeu: 'tricornio', mao: 'livro'}, 'patrulha',
+  {pts: [[-9, 30], [-9, 86], [-60, 86], [-118, 86], [-118, 40], [-100, 40], [-118, 40], [-118, 86], [-60, 86], [-9, 86], [-9, 160], [9, 160], [9, 100], [60, 100], [98, 132], [99, 166], [98, 132], [60, 100], [9, 100], [9, 30]], pi: 0, vel: 5.5});
+npc('gaspar', 'Gaspar, o Acendedor', 'acendedor', [-40, 0, 84], 0, -1, {pele: '#d29a6e', cabelo: 'curto', cabeloC: '#5a3a1e', barba: 'bigode', roupa: 'sobretudo', cor1: '#2a2a3a', cor2: '#d4a537', chapeu: 'tricornio', mao: 'cajadoP'}, 'patrulha',
+  {pts: [[-26, 84], [-120, 84], [-120, 100], [-26, 100], [26, 100], [120, 100], [120, 84], [26, 84]], pi: 0, vel: 3});
 const NPCI = {}; NPCS.forEach(n => NPCI[n.id] = n); NPCI.aldric.mestre = 'M'; NPCI.celina.mestre = 'C'; NPCI.davi.mestre = 'D'; NPCI.teodoro.mestre = 'K'; NPCI.bruna.mestre = 'R'; NPCI.ondina.mestre = 'T';
 // galinhas: seis no galinheiro e três fujonas
 for (let i = 0; i < 9; i++) { const fuga = i >= 6, hp = fuga ? [[-70, 42], [-150, 100], [14, 106]][i - 6] : [84 + Math.random() * 18, 38 + Math.random() * 12];
   GALINHAS.push({x: hp[0], z: hp[1], y: .05, hx: hp[0], hz: hp[1], yaw: Math.random() * 6, walk: 0, mov: 0, bica: 0, alvo: null, espera: 0, fuga, volta: 0, cor: i % 3 ? '#f4efe0' : '#c8843a'}); }
+// --- animais da cidade: cães, gatos, porcos, leitões, ovelhas, vacas, cavalos, patos e pombos (dá para alimentar, fazer carinho e tosquiar)
+const BICHO = {cao: {n: 'cão', som: 'latido', fala: 'Au au!', come: ['carne', 'pao', 'peixe'], vel: 4, sombra: .9}, gato: {n: 'gato', som: 'miau', fala: 'Miau!', come: ['peixe', 'carne'], vel: 2.4, sombra: .6},
+  porco: {n: 'porco', som: 'oinc', fala: 'Óinc!', come: ['pomo', 'pao', 'carne'], vel: 1.6, sombra: 1.1}, leitao: {n: 'leitão', som: 'oinc', fala: 'Óinc óinc!', come: ['pomo', 'pao'], vel: 3, sombra: .6},
+  ovelha: {n: 'ovelha', som: 'bee', fala: 'Béééé!', come: ['pomo', 'pao'], vel: 1.4, sombra: 1.1}, vaca: {n: 'vaca', som: 'mu', fala: 'Muuuu!', come: ['pomo', 'pao'], vel: 1.1, sombra: 1.5},
+  cavalo: {n: 'cavalo', som: 'relincho', fala: 'Iiirrrííí!', come: ['pomo', 'pao'], vel: 1.6, sombra: 1.5}, pato: {n: 'pato', som: 'quac', fala: 'Quá quá!', come: ['pao'], vel: 1.6, sombra: .5}, pombo: {n: 'pombo', som: 'asas', fala: 'Pru pru!', come: ['pao'], vel: 1.5, sombra: .35}};
+const ANIMAIS = [];
+function bicho(t, x, z, o) { const a = Object.assign({t, x, z, y: chao(x, z), hx: x, hz: z, r: 6, yaw: Math.random() * 6.3, walk: 0, mov: 0, alvo: null, espera: 0, casa: -1, cor: null, vel: BICHO[t].vel, voa: 0, vy: 0, fala: 0, coracao: 0, id: ANIMAIS.length}, o || {}); a.nome = a.nome || BICHO[t].n; ANIMAIS.push(a); return a; }
+bicho('cao', 0, 112, {nome: 'Totó', cor: '#c8843a', r: 16}); bicho('cao', 112, 36, {nome: 'Rex', cor: '#3a2a22', r: 8}); bicho('cao', -24, 206, {nome: 'Pirata', cor: '#e8dcc0', r: 12}); bicho('cao', -150, 106, {nome: 'Pastor', cor: '#8a6a4a', r: 10});
+bicho('gato', -18, 24, {nome: 'Mimi', cor: '#e8dcc0', r: 3}); bicho('gato', -60, 89, {nome: 'Fumaça', cor: '#5a5a62', r: 4}); bicho('gato', 74, 83, {nome: 'Canela', cor: '#d8843a', r: 4});
+const BIGODE = bicho('gato', -72, 40, {nome: 'Bigode', cor: '#9a8a6a', listras: 1, r: 4, casaH: [-20, 136]});
+for (const [x, z] of [[-92, 158], [-88, 163]]) bicho('porco', x, z, {r: 3, hx: -90.5, hz: 160.5, cor: '#f0a8a0'});
+const LEITOES = [[-60, 26], [75, 128], [-120, 92]].map(([x, z], i) => bicho('leitao', x, z, {r: 3, fuga: 1, fi: i, cor: '#f8b8b0'}));
+for (let k = 0; k < 6; k++) bicho('ovelha', -170 + (k % 3) * 9, 9 + Math.floor(k / 3) * 9, {r: 7, hx: -161, hz: 14});
+for (const [x, z, c] of [[-152, 34, '#f4efe0'], [-142, 44, '#8a5a3a']]) bicho('vaca', x, z, {r: 7, hx: -147, hz: 40, cor: c});
+for (const [x, z, c, n] of [[-2, 0, '#6a3a1a', 'Trovão'], [3, 0, '#e8dcc0', 'Neblina']]) { const p = CEB.W(x - 1, 0, z + (n == 'Trovão' ? -5.4 : 5.4)); bicho('cavalo', p[0], p[2], {nome: n, cor: c, r: 1.4, casa: CEB.i}); }
+bicho('cavalo', 128 - 6, 46, {nome: 'Alazão', cor: '#a85a2a', r: 2});
+for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; bicho('pato', 62 + Math.cos(a) * 5, 150 + Math.sin(a) * 5, {r: 7, hx: 62, hz: 150, agua: 1, cor: k % 2 ? '#f4efe0' : '#8a6a4a'}); }
+for (let k = 0; k < 4; k++) { const a = k / 4 * 6.28; bicho('pato', 158 + Math.cos(a) * 7, 58 + Math.sin(a) * 6, {r: 10, hx: 158, hz: 58, agua: 1, cor: k % 2 ? '#f4efe0' : '#5a7a4a'}); }
+for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; bicho('pombo', Math.cos(a) * 8, 93 + Math.sin(a) * 8, {r: 12, hx: 0, hz: 93, cor: k % 3 ? '#8a8e98' : '#6a6e78'}); }
+for (let k = 0; k < 4; k++) bicho('pombo', -64 + (k - 1.5) * 2, 88 + (k % 2), {r: 6, hx: -64, hz: 90, cor: '#9a9ea8'});
+const comidaPara = a => BICHO[a.t].come.find(k => P.bag.includes(k));
+const rotuloBicho = a => { const q = P.qs; if (a == BIGODE && q.gato && q.gato.st == 1 && !a.segue) return `${ic('hand')} Pegar o Bigode`; if (a.t == 'ovelha' && q.la && q.la.st == 1 && !a.tosq) return `${ic('tesoura')} Tosquiar a ovelha`;
+  const f = comidaPara(a); return f ? `${ic(f == 'carne' ? 'meat' : f == 'peixe' ? 'fish' : f == 'pomo' ? 'apple' : 'bread')} Dar ${IT[f].n.toLowerCase()} para ${a.nome == BICHO[a.t].n ? 'o ' + a.nome : a.nome}` : `${ic('heartG')} Fazer carinho ${a.nome == BICHO[a.t].n ? 'no ' + a.nome : 'em ' + a.nome}`; };
+function coracoes(a, n) { for (let k = 0; k < (n || 3); k++) agendar(k * .18, () => numero([a.x + (Math.random() - .5), a.y + 3, a.z + (Math.random() - .5)], '♥', '#ff5a8a')); }
+function usarBicho(a) { const q = P.qs; P.yaw = faceDe(a.x - P.x, a.z - P.z); a.yaw = faceDe(P.x - a.x, P.z - a.z); a.espera = now + 2.5; a.alvo = null;
+  if (a == BIGODE && q.gato && q.gato.st == 1 && !a.segue) { a.segue = 1; sfx('miau'); coracoes(a); toast(`${ic('hand')} O Bigode vem com você`, 'Leve o gato até a Casa da Helena'); return; }
+  if (a.t == 'ovelha' && q.la && q.la.st == 1 && !a.tosq) { a.tosq = 1; q.la.n = (q.la.n || 0) + 1; sfx('bee'); P.anim = {k: 'acenar', t0: now, d: .6}; parts([a.x, 2.4, a.z], 16, '#f4efe0', 4, .8, .35, -2);
+    if (q.la.n >= 3) { q.la.st = 2; toast(`${ic('quest')} Lã para o inverno`, 'Lã suficiente! Leve para a Dona Benta'); } else log(`${ic('tesoura')} Você tosquiou uma ovelha. (${q.la.n}/3)`); return; }
+  const f = comidaPara(a); if (now < (a.mimo || 0)) return; a.mimo = now + 1.5; P.anim = {k: 'acenar', t0: now, d: .5};
+  if (f) { P.bag.splice(P.bag.indexOf(f), 1); a.feliz = now + 40; sfx('coracao'); sfx(BICHO[a.t].som); coracoes(a, 4); numero([a.x, a.y + 4, a.z], BICHO[a.t].fala, '#ffd27a'); if (!a.comeu) { a.comeu = 1; ganharXP(2); }
+    if (a.t == 'cao') { a.segueT = now + 45; log(`${ic('heartG')} ${a.nome} adorou! Agora vai seguir você por um tempo.`); }
+    const b = q.bichos; if (b && b.st == 1) { b.ids = b.ids || []; const k = a.t + ':' + a.id; if (!b.ids.includes(k)) { b.ids.push(k); b.n = b.ids.length; if (b.n >= 5) { b.st = 2; toast(`${ic('quest')} Os bichos com fome`, 'Todos alimentados! Volte ao Rui, no estábulo'); } else log(`${ic('heartG')} ${a.nome} comeu. (${b.n}/5 bichos)`); } } }
+  else { sfx('coracao'); if (Math.random() < .6) sfx(BICHO[a.t].som); coracoes(a, 2); if (a.t == 'cao') a.segueT = now + 15; } }
+for (const a of ANIMAIS) Object.assign(a, {usar: usarBicho, rotulo: rotuloBicho, ty: a.t == 'cavalo' || a.t == 'vaca' ? 2.6 : 1.2});
+function espantarPombos(x, z, r) { for (const a of ANIMAIS) if (a.t == 'pombo' && Math.hypot(a.x - x, a.z - z) < r && !a.voa) { a.voa = 1; a.vy = 6 + Math.random() * 3; const an = Math.random() * 6.3; a.alvo = [a.hx + Math.cos(an) * a.r, a.hz + Math.sin(an) * a.r]; } }
+// comportamento: passear perto de casa, fugir (pombos voam), seguir o herói (cão alimentado, Bigode), leitões fujões voltam ao chiqueiro
+function atualizarBichos(dt) { const q = P.qs, dentro = P.casaAt;
+  for (const a of ANIMAIS) { const dP = Math.hypot(P.x - a.x, P.z - a.z); if (dP > 160 && !a.segue) continue; let tx = null, tz = null, vel = a.vel;
+    if (a.t == 'pombo') { if (!a.voa && dP < 4.5 && P.mov > .1) espantarPombos(a.x, a.z, 6);
+      if (a.voa) { a.vy -= dt * 5; a.y = Math.max(chao(a.x, a.z), a.y + a.vy * dt); tx = a.alvo[0]; tz = a.alvo[1]; vel = 9; if (a.vy < 0 && a.y <= chao(a.x, a.z) + .01 && Math.hypot(tx - a.x, tz - a.z) < 2) { a.voa = 0; a.vy = 0; } else if (a.vy < -2 && Math.hypot(tx - a.x, tz - a.z) > 2) a.vy = 1.5; } }
+    if (a.fuga && q.porquinhos && q.porquinhos.st == 1 && !a.volta && dP < 5) { a.volta = 1; sfx('oinc'); numero([a.x, 2.5, a.z], 'Óinc!', '#ffd23f'); const e = q.porquinhos; (e.got = e.got || []).push(a.fi); e.n = e.got.length;
+      if (e.n >= 3) { e.st = 2; toast(`${ic('quest')} Porquinhos de volta!`, 'Fale com o Zé, no chiqueiro'); } else log(`Um leitão correu de volta para o chiqueiro! (${e.n}/3)`); }
+    if (a.volta) { tx = -90.5; tz = 160.5; vel = 7; if (Math.hypot(tx - a.x, tz - a.z) < 3) { a.volta = 0; a.fuga = 0; a.hx = tx; a.hz = tz; } }
+    else if (a.segue) { const h = a.casaH; if (Math.hypot(h[0] - a.x, h[1] - a.z) < 6) { a.segue = 0; a.hx = h[0]; a.hz = h[1]; if (q.gato && q.gato.st == 1) { q.gato.st = 2; q.gato.n = 1; sfx('miau'); toast(`${ic('quest')} O Bigode chegou em casa!`, 'Fale com a Dona Helena'); } }
+      else if (dP > 3) { tx = P.x; tz = P.z; vel = dP > 12 ? 11 : 7; if (dP > 40) { a.x = P.x + 2; a.z = P.z + 2; } } }
+    else if (a.t == 'cao' && now < (a.segueT || 0)) { if (dP > 3.5) { tx = P.x; tz = P.z; vel = dP > 10 ? 10 : 6; } if (Math.random() < dt * .15) { sfx('latido'); numero([a.x, 3, a.z], 'Au!', '#ffd27a'); } }
+    else if (!a.voa && now > a.espera) { if (!a.alvo || Math.hypot(a.alvo[0] - a.x, a.alvo[1] - a.z) < .5) { a.espera = now + 1.5 + Math.random() * (a.t == 'gato' ? 9 : 5); let p; for (let k = 0; k < 6; k++) { p = [a.hx + (Math.random() - .5) * 2 * a.r, a.hz + (Math.random() - .5) * 2 * a.r]; if (a.casa < 0 || casaEm(p[0], p[1]) == a.casa) break; } a.alvo = p; } else { tx = a.alvo[0]; tz = a.alvo[1]; } }
+    let m = 0; if (tx != null) m = moverPara(a, tx, tz, vel, dt); if (!a.agua && !a.voa) resolver(a, a.t == 'cavalo' || a.t == 'vaca' ? 1.4 : .6, 0); if (!a.voa) a.y = a.agua ? .25 : chao(a.x, a.z);
+    a.mov = m > 0 ? 1 : 0; a.walk += m * (a.t == 'cavalo' ? 1.1 : 2);
+    if (dP < 14 && now > a.fala && Math.random() < dt * .04) { a.fala = now + 6; if (dentro == a.casa) { sfx(BICHO[a.t].som); numero([a.x, a.y + 3.4, a.z], BICHO[a.t].fala, '#f4efe0'); } } } }
+// desenho dos bichos (mesmo estilo de blocos das galinhas)
+function bichoDesenho(a) { const b = mul(mul(at(a.x, a.y, a.z), ang(0, a.yaw, 0)), ESCF), w = Math.sin(a.walk) * .55 * a.mov, cor = a.cor || '#f4efe0', t = a.t;
+  const pernas = (dx, dz, y, h, c, l) => { for (const [sx, sz, f] of [[-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, 1, 1]]) { const p = mul(mul(b, T(sx * dx, y, sz * dz)), ang(f * w, 0, 0)); caixa(mul(p, T(0, -h / 2, 0)), [l, h, l], c); } };
+  if (t == 'cao' || t == 'gato') { const g = t == 'gato', s = g ? .72 : 1, c2 = shade(cor, .82); pernas(.38 * s, .7 * s, 1.15 * s, 1.15 * s, c2, .32 * s);
+    caixa(mul(b, T(0, 1.45 * s, 0)), [.95 * s, .8 * s, 1.9 * s], cor); if (a.listras) for (const z of [-.5, 0, .5]) caixa(mul(b, T(0, 1.86 * s, z)), [1 * s, .06, .22], '#5a4a3a');
+    const hd = mul(b, T(0, (g ? 2.05 : 2.15) * s, -1.15 * s)); caixa(hd, [.85 * s, .78 * s, .8 * s], cor); caixa(mul(hd, T(0, -.16 * s, -.5 * s)), [.5 * s, .38 * s, .4 * s], g ? cor : c2); caixa(mul(hd, T(0, -.05 * s, -.72 * s)), [.18 * s, .14 * s, .08], '#141014');
+    for (const sx of [-1, 1]) { caixa(mul(hd, T(sx * .22 * s, .1 * s, -.41 * s)), [.12, .12, .05], g ? '#7aff6a' : '#141014', g ? 7 : 0); if (g) cone(mul(hd, T(sx * .26 * s, .5 * s, 0)), [.3, .4, .25], cor); else caixa(mul(mul(hd, T(sx * .45 * s, .05, .1)), ang(0, 0, sx * .3)), [.16, .6, .4], c2); }
+    const rb = mul(mul(b, T(0, 1.7 * s, .95 * s)), ang(g ? -1 : -.6 + Math.sin(now * (now < (a.feliz || 0) || a.segue || now < (a.segueT || 0) ? 18 : 3)) * .3, Math.sin(now * 4) * .3, 0)); caixa(mul(rb, T(0, .45 * s, 0)), [.16 * s, (g ? 1.2 : .8) * s, .16 * s], cor); return; }
+  if (t == 'porco' || t == 'leitao') { const s = t == 'leitao' ? .55 : 1; pernas(.5 * s, .8 * s, .75 * s, .75 * s, shade(cor, .9), .38 * s); bolaP(mul(b, T(0, 1.4 * s, 0)), [1.7 * s, 1.5 * s, 2.5 * s], cor);
+    const hd = mul(b, T(0, 1.6 * s, -1.3 * s)); bolaP(hd, [1.1 * s, 1 * s, .9 * s], cor); cil(mul(mul(hd, T(0, -.1 * s, -.48 * s)), ang(Math.PI / 2, 0, 0)), [.5 * s, .22 * s, .5 * s], shade(cor, .85));
+    for (const sx of [-1, 1]) { caixa(mul(hd, T(sx * .25 * s, .2 * s, -.42 * s)), [.1, .1, .05], '#141014'); caixa(mul(mul(hd, T(sx * .35 * s, .5 * s, .05)), ang(-.5, 0, sx * .4)), [.3 * s, .1, .35 * s], shade(cor, .85)); }
+    caixa(mul(mul(b, T(0, 1.7 * s, 1.3 * s)), ang(0, 0, now * 6)), [.25 * s, .08, .08], shade(cor, .85)); return; }
+  if (t == 'ovelha') { const la = a.tosq ? '#d8ccc0' : '#f4efe0', s = a.tosq ? .8 : 1; pernas(.5, .75, 1, 1, '#2a2226', .3); bolaP(mul(b, T(0, 1.65, 0)), [1.9 * s, 1.6 * s, 2.5 * s], la);
+    for (const [x, y, z] of [[.5, 2.2, .5], [-.5, 2.2, -.4], [0, 2.3, 0]]) if (!a.tosq) bolaP(mul(b, T(x, y, z)), [.9, .7, .9], '#f8f4ea'); const hd = mul(b, T(0, 1.9, -1.35)); caixa(hd, [.65, .75, .9], '#3a3034');
+    for (const sx of [-1, 1]) { caixa(mul(hd, T(sx * .2, .1, -.46)), [.1, .1, .05], '#f4efe0'); caixa(mul(mul(hd, T(sx * .42, .1, .1)), ang(0, 0, sx * .9)), [.15, .5, .3], '#3a3034'); } return; }
+  if (t == 'vaca' || t == 'cavalo') { const v = t == 'vaca', c2 = v ? '#141014' : shade(cor, .7), hl = v ? 1.7 : 2.6; pernas(.62, 1.35, hl, hl, v ? '#e8dcc0' : shade(cor, .85), .42); caixa(mul(b, T(0, hl + .55, 0)), v ? [1.7, 1.5, 3.4] : [1.3, 1.3, 3.2], cor);
+    if (v) { for (const [x, z, s] of [[.86, .5, .9], [-.86, -.6, .7], [.3, -1.2, .6]]) caixa(mul(b, T(x, hl + .7, z)), [.06, s, s], c2); caixa(mul(b, T(0, hl - .25, .5)), [.6, .35, .6], '#f0a8a0'); }
+    const pesc = mul(mul(b, T(0, hl + (v ? .9 : 1.1), -1.55)), ang(v ? .2 : -.7, 0, 0)); caixa(mul(pesc, T(0, .4, 0)), v ? [.8, .9, .8] : [.6, 1.6, .7], cor);
+    const hd = mul(mul(b, T(0, hl + (v ? 1.1 : 2.2), v ? -2.2 : -2.3)), ang(v ? 0 : .6, 0, 0)); caixa(hd, v ? [1, .95, 1.2] : [.6, .7, 1.5], cor); caixa(mul(hd, T(0, -.15, v ? -.65 : -.85)), v ? [.85, .55, .3] : [.55, .5, .3], v ? '#f0b8b0' : c2);
+    for (const sx of [-1, 1]) { caixa(mul(hd, T(sx * (v ? .45 : .3), .15, -.2)), [.08, .12, .12], '#141014'); if (v) cone(mul(mul(hd, T(sx * .55, .55, .1)), ang(0, 0, sx * -.8)), [.2, .6, .2], '#e8dcc0'); else caixa(mul(hd, T(sx * .2, .55, .45)), [.12, .4, .15], cor); }
+    if (!v) { caixa(mul(pesc, T(0, .5, .38)), [.2, 1.6, .25], c2); caixa(mul(mul(b, T(0, hl + .6, 1.7)), ang(.5 + Math.sin(now * 2) * .1, 0, 0)), [.3, 1.6, .3], c2); } else caixa(mul(mul(b, T(0, hl + .3, 1.75)), ang(.15, 0, Math.sin(now * 2) * .2)), [.1, 1.3, .1], cor); return; }
+  // aves
+  const p = t == 'pato', s = p ? .9 : .6, asa = a.voa ? Math.sin(now * 30) * .9 : 0; if (!a.agua && !a.voa) for (const sx of [-1, 1]) caixa(mul(b, T(sx * .2 * s, .35 * s, 0)), [.08, .7 * s, .08], '#e8a020');
+  const c = mul(b, T(0, (a.agua ? .35 : 1) * s, 0)); bolaP(c, [.95 * s, .8 * s, 1.35 * s], cor); for (const sx of [-1, 1]) bolaP(mul(mul(c, T(sx * .42 * s, .1, .05)), ang(0, 0, sx * asa)), [.2 * s, .55 * s, 1 * s], shade(cor, .85));
+  const hd = mul(c, T(0, .55 * s, -.55 * s)); bolaP(hd, [.5 * s, .55 * s, .55 * s], p ? (cor == '#f4efe0' ? cor : '#2a6a3a') : '#6a7a8a'); caixa(mul(hd, T(0, -.05, -.35 * s)), p ? [.3 * s, .1 * s, .35 * s] : [.12, .1, .2], p ? '#ff9a20' : '#3a3a3a');
+  for (const sx of [-1, 1]) caixa(mul(hd, T(sx * .2 * s, .08, -.12 * s)), [.04, .07, .07], '#0a0a0c'); }
 // ================= goblins =================
 function gob(t, x, z, extra) { const d = GT[t]; const e = {t, x, z, y: chao(x, z), hx: x, hz: z, yaw: Math.PI, hp: d.hp, mx: d.hp, st: 'idle', tm: 0, cd: 0, al: 0, walk: 0, mov: 0, hitT: -9, morto: 0, mT: 0, ef: {}, say: '', ate: 0, los: 0, losT: Math.random() * .3, wTo: null, wT: 0, golpeT: -9, vx: 0, vz: 0, vistoT: 0, prepD: .35,
   seed: Math.random() * 10, nome: pick(NOMES_G), ac: rnd(0, 63), zona: z < -100 && Math.abs(x) < 52 ? 'castelo' : 'floresta', casa: -1, esc: .9 + Math.random() * .18, pele: shade(d.pele, .88 + Math.random() * .22), gestoT: 0, medo: 0, falaT: 0}; Object.assign(e, extra || {}); INIM.push(e); return e; }
@@ -3957,6 +4209,7 @@ function atualizarNPCs(dt) {
   // conversas entre aldeões
   if (CONV) { if (now >= CONV.t) { if (CONV.i >= CONV.L.length) CONV = null; else { const q = CONV.i % 2 ? CONV.b : CONV.a; q.say = CONV.L[CONV.i]; q.ate = now + 2.8; CONV.i++; CONV.t = now + 3; } } }
   else if (now > convT && jogando) { convT = now + 4; for (const [a, b, L] of CONVERSAS) { const A = NPCI[a], B = NPCI[b]; if (!A || !B || DLG == A || DLG == B) continue; if (Math.hypot(A.x - B.x, A.z - B.z) < 14 && Math.hypot(A.x - P.x, A.z - P.z) < 40 && A.ate < now && B.ate < now && Math.random() < .35) { CONV = {a: A, b: B, L, i: 0, t: now}; break; } } }
+  atualizarBichos(dt);
   // galinhas
   const q = P.qs.galinhas;
   for (const g of GALINHAS) { let tx = null, tz = null, vel = 3; const dP = Math.hypot(P.x - g.x, P.z - g.z);
@@ -4030,6 +4283,8 @@ function acharInteracao() {
   for (const v of VASC) { if (v.ok || v.casa != P.casaAt) continue; cand(v, Math.hypot(v.x - P.x, v.z - P.z), 4.2 + (RM().maos ? 5 : 0), 'vasc'); }
   for (const n of NPCS) { if (n.casa != P.casaAt) continue; cand(n, Math.hypot(n.x - P.x, n.z - P.z), 5.2, 'npc'); }
   for (const o of OBJS) { if (o.casa != P.casaAt) continue; cand(o, Math.hypot(o.x - P.x, o.z - P.z), 4.5, o.k); }
+  for (const a of ANIMAIS) { if (a.casa != P.casaAt || a.voa || Math.abs(a.x - P.x) > 6 || Math.abs(a.z - P.z) > 6) continue; cand(a, Math.hypot(a.x - P.x, a.z - P.z), a.t == 'cavalo' || a.t == 'vaca' ? 5 : 3.8, 'bicho'); }
+  if (P.casaAt < 0) for (const o of ACHADOS) if (achadoVivo(o)) cand(o, Math.hypot(o.x - P.x, o.z - P.z), 4, 'achado');
   if (P.casaAt < 0) { for (const c of COLETA) if (!c.ok && Math.abs(c.x - P.x) < 5 && Math.abs(c.z - P.z) < 5) cand(c, Math.hypot(c.x - P.x, c.z - P.z), 3.6, 'coleta'); for (const m of MINAS) if (!m.ok && Math.abs(m.x - P.x) < 6 && Math.abs(m.z - P.z) < 6) cand(m, Math.hypot(m.x - P.x, m.z - P.z), 4.4, 'mina'); }
   ALVO_I = best;
 }
@@ -4318,7 +4573,7 @@ function renderStatus() { const s = st(), C = CLS[P.cls], tb = [['atr', 'Atribut
       return `<div class="bst ${vis ? '' : 'un'}">${ic(t == 'k' ? 'crown' : 'goblin')}<div class="nmi">${vis ? g.n : '???'}</div><small>${vis ? `${g.hp} de vida · ${g.dano} de dano` : 'ainda não encontrado'}</small><small>${vis ? `${n} derrotado${n == 1 ? '' : 's'} · ${g.xp} XP` : ''}</small></div>`; }).join('')}</div>`;
     h += `<p class="mu" style="font-size:12px">${'glaxmbfk'.split('').filter(t => P.vistos[t]).map(t => `<b>${GT[t].n}:</b> ${GT[t].d}`).join('<br>')}</p>`;
   } else {
-    h += `<div class="sec">Missões</div>`; for (const q of QS) { const e = P.qs[q.id]; if (!e) continue; const fim = e.st == 3, pronto = e.st == 2 || e.st == 4;
+    h += `<div class="sec">Missões</div>`; for (const q of QS) { if (q.prog) qAtualiza(q); const e = P.qs[q.id]; if (!e) continue; const fim = e.st == 3, pronto = e.st == 2 || e.st == 4;
       const E = q.id == 'rei' && !fim ? ETAPAS[e.et || 0] : null; h += `<div class="skc ${fim ? 'lk' : ''}"><div class="ico">${ic(fim ? 'star' : 'quest')}</div><div><div class="t"><span>${q.n}</span><span class="lvb">${fim ? 'concluída' : E ? `etapa ${(e.et || 0) + 1}/${ETAPAS.length}` : pronto ? 'volte a ' + q.de.split(',')[0] : q.alvo > 1 ? `${e.n}/${q.alvo}` : 'em andamento'}</span></div><small>${E ? `<b>${E[0]}.</b> ${E[1]}` : `${q.d} · ${q.de}`}</small></div></div>`; }
     h += `<div class="sec">Sua jornada</div><div class="dg"><div>Derrotados<b>${P.kills}</b></div><div>Baús<b>${P.baus}/${BAUS.length}</b></div><div>Itens achados<b>${P.itens}</b></div><div>Dano causado<b>${Math.round(P.danoT)}</b></div><div>Quedas<b>${P.mortes}</b></div><div>Casas visitadas<b>${CASAS.filter(C => P.vis['c' + C.i]).length}/${CASAS.length}</b></div></div>`;
     h += botaoBaixar();
@@ -4341,10 +4596,47 @@ const SHOPF = {merc: () => ['pocao', 'pocaoG', 'carne', 'pao', 'tonico', 'elixir
   freira: () => ['pocao', 'pocaoG', 'tonico', 'elixir'], alfaiate: () => ['amuleto', 'anelC', 'anelD', 'amuletoA'],
   ferr: () => EQS.filter(k => IT[k].s == 'm' && IT[k].r <= 1 && podeUsar(k)).slice(0, 4).concat(EQS.filter(k => IT[k].s == 'd' && IT[k].r <= 1 && podeUsar(k)).slice(0, 2), ['anelF']),
   cacadora: () => EQS.filter(k => IT[k].s == 'd' && IT[k].r <= 1 && podeUsar(k)).slice(0, 3).concat(['tonico', 'pocao', 'frasco'])};
-const VENDE = ['merc', 'ferr', 'cacadora', 'alfaiate', 'biblio', 'guilda'];
+Object.assign(SHOPF, {ervas: () => ['pocao', 'pocaoG', 'tonico', 'elixir', 'frasco'], carpinteiro: () => ['pao', 'hidromel'], oleiro: () => ['frasco', 'pocao']});
+const VENDE = ['merc', 'ferr', 'cacadora', 'alfaiate', 'biblio', 'guilda', 'ervas'];
 const PAPEL = Object.assign(PAPEL_X, {barqueiro: 'Barqueiro', comandante: 'Capitã do Forte da Barra', soldado: 'Soldado do forte', monge: 'Guardião do Templo das Marés', carpinteira: 'Mestre do estaleiro', merc: 'Mercador', ferr: 'Ferreiro', tav: 'Taberneira', anc: 'Ancião', guarda: 'Guarda da vila', camp: 'Florista', freira: 'Freira da igreja', alfaiate: 'Costureira', padeiro: 'Padeiro', pastor: 'Pastor', biblio: 'Bibliotecária', fazendeiro: 'Fazendeiro', cacadora: 'Caçadora', bardo: 'Trovador', crianca: 'Criança', vendedora: 'Fruteira', peixeiro: 'Peixeiro', bebado: 'Freguês da taverna', tritao: 'Pescador homem-peixe', mestreG: 'Mestre guerreiro', mestreS: 'Sensei samurai', mestreA: 'Mestra arqueira', mestreL: 'Mestre ladino', mestreN: 'Mestre necromante', capita: 'Capitã da Gaivota de Prata', portuario: 'Mestre do Porto', marujo: 'Marinheiro', estivador: 'Estivadora', guilda: 'Guilda Mercante'});
 const ICP = Object.assign(ICP_X, {barqueiro: 'fish', comandante: 'shield', soldado: 'shield', monge: 'sun', carpinteira: 'hammer', merc: 'bag', ferr: 'sword', tav: 'potionY', anc: 'scroll', guarda: 'shield', camp: 'flower', freira: 'cross', alfaiate: 'tesoura', padeiro: 'bread', pastor: 'heartG', biblio: 'tome', fazendeiro: 'bread', cacadora: 'bow', bardo: 'lute', crianca: 'star', vendedora: 'apple', peixeiro: 'fish', bebado: 'potionY', tritao: 'fish', mestreG: 'sword', mestreS: 'katana', mestreA: 'bow', mestreL: 'dagger', mestreN: 'scythe', capita: 'ancora', portuario: 'ancora', marujo: 'fish', estivador: 'chest', guilda: 'coin'});
+Object.assign(PAPEL, {oleiro: 'Oleiro', professora: 'Professora da escola', capitao: 'Capitão da Guarda', ervas: 'Ervanária da botica', tratador: 'Tratador de cavalos', tecela: 'Tecelã', carpinteiro: 'Carpinteiro', mae: 'Mãe de cinco', cartografo: 'Cartógrafo', contador: 'Contador de histórias', porqueiro: 'Criador de porcos', aprendiz: 'Aprendiz de ferreiro', novica: 'Noviça da igreja', vizinha: 'Vizinha', lenhador: 'Lenhador', mensageiro: 'Mensageiro', acendedor: 'Acendedor de lampiões'});
+Object.assign(ICP, {oleiro: 'house', professora: 'tome', capitao: 'shield', ervas: 'flower', tratador: 'hand', tecela: 'tesoura', carpinteiro: 'hammer', mae: 'heartG', cartografo: 'map', contador: 'tome', porqueiro: 'meat', aprendiz: 'anvil', novica: 'cross', vizinha: 'talk', lenhador: 'axe', mensageiro: 'scroll', acendedor: 'fire'});
+const HISTORIAS_J = ['Quando eu era menino, o rio subiu tanto que os peixes nadavam na praça. O Hugo, o avô do padeiro, pescou um bagre dentro do forno! Juro pela minha barba.',
+  'Os anões que cavaram o Monte Cinzento deixaram uma porta que só abre com uma canção. O Rei Goblin nunca achou a música. Dizem que o trovador Davi sabe um pedaço dela...',
+  'Isabel Pedravale chegou aqui com um martelo, um remo e mais nada. Construiu o cais pedra por pedra. O sino da igreja foi fundido com as âncoras do navio dela.',
+  'Uma vez um goblin tentou roubar a lua do lago. Pulou na água e saiu com um balde vazio e um resfriado. Goblin não é mau... é burro. Bom, alguns são maus também.',
+  'A Dona Benta teceu a bandeira do portão norte em uma noite só. Diz que as agulhas dela são de osso de dragão. Eu acho que é de galinha.',
+  'Sabia que os vitrais da igreja contam a história da cidade? O azul é o mar, o amarelo é o ouro dos anões, o vermelho... ah, o vermelho é o sangue da primeira guerra goblin.'];
 const QD = {cacadora: 'cacada', fazendeiro: 'ladrao', pastor: 'galinhas', biblio: 'tomo', portuario: 'farol', tritao: 'concha', comandante: 'piratas'};
+// missões dos bairros novos: pronto() diz se já dá para entregar, prog() conta o progresso, entrega() tira os itens da mochila
+const contaVis = () => ['fazenda', 'lago', 'praia', 'rio', 'forte', 'ilha'].filter(k => P.vis[k]).length;
+QS.push(
+  {id: 'barro', n: 'Pedras para a olaria', de: 'Fábio, o Oleiro', d: 'Leve 4 pedras ao Fábio. Elas ficam pelo chão da cidade e da floresta.', alvo: 4, ouro: 30, xp: 40, item: 'frasco', oferta: 1, obg: 'Pedra boa para o forno! Tome, um frasco que eu mesmo fiz.',
+    pronto: () => (P.mat.pedra || 0) >= 4, prog: () => Math.min(4, P.mat.pedra || 0), entrega: () => { P.mat.pedra -= 4; }},
+  {id: 'cartilhas', n: 'As cartilhas perdidas', de: 'Professora Clara', d: 'As crianças espalharam 3 cartilhas pela cidade. Procure os livrinhos brilhando e recolha.', alvo: 3, ouro: 25, xp: 50, item: 'tomo', oferta: 1, obg: 'Todas as três! As crianças vão ter aula amanhã. Leve este tomo antigo, ninguém aqui consegue ler mesmo.'},
+  {id: 'recado', n: 'Recado para o Forte', de: 'Capitão Bráulio', d: 'Leve a carta do Capitão à Capitã Isadora, no Forte da Barra (leste do porto), e volte com a resposta.', alvo: 1, ouro: 45, xp: 60, oferta: 1, para: 'isadora',
+    resp: 'Uma carta do Bráulio? Hm... diga a ele que o Forte está de olho na baía. E que ele ainda me deve um jantar.', obg: 'Ela disse isso? Ha! Típico da Isadora. Obrigado, soldado. Digo, herói.'},
+  {id: 'ervas', n: 'Ervas da floresta', de: 'Dona Sálvia', d: 'Colha 5 ervas-de-lua que brilham na beira da estrada da Floresta Sombria.', alvo: 5, ouro: 30, xp: 55, item: 'pocaoG', oferta: 1, obg: 'Que cheiro bom! Vou fazer o chá mais forte de Pedravale. Tome uma poção grande.'},
+  {id: 'bichos', n: 'Os bichos com fome', de: 'Rui, o Tratador', d: 'Dê comida (pão, carne, maçã ou peixe) a 5 animais diferentes da cidade.', alvo: 5, ouro: 30, xp: 50, item: 'tonico', oferta: 1, obg: 'Bicho de barriga cheia é bicho feliz. Obrigado, {nome}!'},
+  {id: 'la', n: 'Lã para o inverno', de: 'Dona Benta, a Tecelã', d: 'Tosquie 3 ovelhas no cercado do lado de fora da muralha oeste, perto da fazenda.', alvo: 3, ouro: 35, xp: 50, item: 'amuleto', oferta: 1, obg: 'Lã macia, que beleza! Tome este amuleto, era do meu falecido marido.'},
+  {id: 'madeira', n: 'Madeira para o telhado', de: 'Mestre Otto', d: 'Leve 6 madeiras ao Otto. Galhos ficam pelo chão; o Gunnar também vende.', alvo: 6, ouro: 50, xp: 60, eq: 1, oferta: 1, obg: 'Agora sim, o telhado da escola fica pronto! Tome, achei isto no meio das tábuas.',
+    pronto: () => (P.mat.madeira || 0) >= 6, prog: () => Math.min(6, P.mat.madeira || 0), entrega: () => { P.mat.madeira -= 6; }},
+  {id: 'gato', n: 'O gato sumido', de: 'Dona Helena', d: 'O Bigode, gato listrado da família, sumiu. Foi visto no cemitério. Ache o gato e ele segue você de volta para casa.', alvo: 1, ouro: 25, xp: 45, item: 'pao', oferta: 1, obg: 'BIGODE! Seu danado! Obrigada, {nome}, as crianças estavam chorando.'},
+  {id: 'mapa', n: 'Pedravale de ponta a ponta', de: 'Hermes, o Cartógrafo', d: 'Visite a Fazenda, o Lago, a Costa dos Coqueiros, o Bairro do Rio, o Forte da Barra e a Ilha do Forte.', alvo: 6, ouro: 60, xp: 90, item: 'anelD', oferta: 1, obg: 'Com o que você me contou, o mapa está completo! Leve este anel de viajante.',
+    pronto: () => contaVis() >= 6, prog: contaVis},
+  {id: 'porquinhos', n: 'Os porquinhos fujões', de: 'Zé, o Criador de Porcos', d: 'Três leitões fugiram do chiqueiro. Chegue perto deles e eles correm de volta para casa.', alvo: 3, ouro: 25, xp: 45, item: 'carne', oferta: 1, obg: 'Óinc! Quer dizer, obrigado! Tome um pedaço de carne... não é de porco, juro.'});
+Object.assign(QD, {oleiro: 'barro', professora: 'cartilhas', capitao: 'recado', ervas: 'ervas', tratador: 'bichos', tecela: 'la', carpinteiro: 'madeira', mae: 'gato', cartografo: 'mapa', porqueiro: 'porquinhos'});
+RUMORES.push({q: 'cartilhas', t: 'Sumiram as cartilhas da escola! Quem achar, devolva à Professora Clara.'}, {q: 'gato', t: 'Procura-se: gato listrado, atende por Bigode. Falar com Dona Helena.'},
+  {q: 'porquinhos', t: 'Três leitões à solta. Recompensa com o Zé, ao lado do chiqueiro.'}, {q: 'madeira', t: 'Carpintaria do Otto precisa de madeira para o telhado da escola.'},
+  {q: 'ervas', t: 'Dona Sálvia, da botica, paga bem por ervas-de-lua da floresta.'}, {q: 'la', t: 'A Tecelã Benta precisa de lã. As ovelhas ficam do lado de fora da muralha oeste.'});
+// achados das missões: só aparecem enquanto a missão está aberta (o que já foi pego fica guardado em P.qs[missão].got)
+const ACHADOS = [[-48, 0, 126, 'cartilhas'], [46, 0, 100, 'cartilhas'], [5, 0, 162, 'cartilhas'], [-8, 0, -22, 'ervas'], [9, 0, -38, 'ervas'], [-13, 0, -61, 'ervas'], [15, 0, -79, 'ervas'], [-7, 0, -94, 'ervas']]
+  .map(([x, y, z, q], i) => ({x, y, z, q, i, nome: q == 'ervas' ? 'a erva-de-lua' : 'a cartilha', ty: 1.2, usar: pegarAchado, rotulo: o => `${ic(o.q == 'ervas' ? 'flower' : 'tome')} Pegar ${o.nome}`}));
+const achadoVivo = o => { const e = P.qs[o.q]; return e && e.st == 1 && !(e.got || []).includes(o.i); };
+function pegarAchado(o) { const e = P.qs[o.q], Q = QS.find(q => q.id == o.q); if (!achadoVivo(o)) return; (e.got = e.got || []).push(o.i); e.n = e.got.length; sfx('chest'); parts([o.x, 1.5, o.z], 12, o.q == 'ervas' ? '#7affd0' : '#ffd23f', 4, .6, .2, -3);
+  if (e.n >= Q.alvo) { e.st = 2; toast(`${ic('quest')} ${Q.n}`, `Tudo pronto! Volte a falar com ${Q.de}`); } else log(`${ic(o.q == 'ervas' ? 'flower' : 'tome')} Você pegou ${o.nome}. (${e.n}/${Q.alvo})`); }
+function qAtualiza(Q) { const e = Q && P.qs[Q.id]; if (!e || (e.st != 1 && e.st != 2)) return; if (Q.prog) e.n = Q.prog(); if (Q.pronto) e.st = Q.pronto() ? 2 : 1; } // missões de juntar material: a conta segue a mochila
 function abrirNPC(n) { DLG = n; VT = ''; n.yaw = faceDe(P.x - n.x, P.z - n.z); P.yaw = faceDe(n.x - P.x, n.z - P.z); fala(n, 'fr');
   if (n.papel == 'tritao' && (P.ap.raca == 'peixe' || P.ap.raca == 'tritao')) n.say = 'Um irmão das águas! Glub glub, que alegria!'; else if (RACAF[P.ap.raca] && Math.random() < .4) n.say = pick(RACAF[P.ap.raca]).replace(/\{nome\}/g, P.nome);
   renderDlg(); mostrar('dlg'); if (CONV && (CONV.a == n || CONV.b == n)) CONV = null; }
@@ -4358,9 +4650,11 @@ function renderDlg(msg) { const n = DLG; if (!n) return; const Bt = (k, t, sm, d
   else if (VT == 'mats') body = [['ferro', 9], ['madeira', 3], ['couro', 5], ['pedra', 1]].map(([k, p0]) => { const p = Math.max(1, Math.round(p0 * (1 - st().desc))); return Bt('compraM', `${ic(MAT[k].ic)} ${MAT[k].n} · ${p} ${ic('coin')}`, `você tem ${P.mat[k] || 0}`, P.gold < p, k); }).join('') + Bt('volta', '↩ Voltar', 'outras opções');
   else if (VT == 'sell') { const u = [...new Set(P.bag)]; body = (u.map(id => Bt('vende', `${ic(icoItem(id))} ${esc(IT[id].n)} · +${Math.floor(PRECO(id) / 2)} ${ic('coin')}`, `você tem ${P.bag.filter(q => q == id).length}`, 0, id)).join('') || '<p class="mu">Sua bolsa está vazia.</p>') + Bt('volta', '↩ Voltar', 'outras opções'); }
   else { if (SHOPF[n.papel]) body += Bt('loja', `${ic('bag')} Ver a loja`, `você tem ${P.gold} moedas`); if (VENDE.includes(n.papel)) body += Bt('vender', `${ic('coin')} Vender itens`, 'metade do preço');
-    const qid = QD[n.papel]; if (qid) { const Q = QS.find(q => q.id == qid), e = P.qs[qid], s = e ? e.st : 0;
-      if (s == 0) { } else if (s == 1 && qid == 'tomo') body += Bt('qentrega', `${ic('tome')} Entregar Tomo Antigo`, P.bag.includes('tomo') ? 'você tem um' : 'você não tem nenhum', !P.bag.includes('tomo'));
+    qAtualiza(QS.find(q => q.id == QD[n.papel])); const qid = QD[n.papel]; if (qid) { const Q = QS.find(q => q.id == qid), e = P.qs[qid], s = e ? e.st : 0;
+      if (s == 0) { if (Q.oferta) body += Bt('qver', `${ic('quest')} Missão: ${Q.n}`, 'ouvir o pedido'); } else if (s == 1 && qid == 'tomo') body += Bt('qentrega', `${ic('tome')} Entregar Tomo Antigo`, P.bag.includes('tomo') ? 'você tem um' : 'você não tem nenhum', !P.bag.includes('tomo'));
       else if (s == 1) body += Bt('qver', `${ic('quest')} ${Q.n}`, Q.alvo > 1 ? `progresso ${e.n}/${Q.alvo}` : 'em andamento', 0); else if (s == 2 || s == 4) body += Bt('qentrega', `${ic('gift')} Entregar a missão`, 'receber a recompensa'); }
+    for (const Q of QS) if (Q.para == n.id && P.qs[Q.id] && P.qs[Q.id].st == 1) body += Bt('carta', `${ic('scroll')} Entregar a carta`, `de ${Q.de}`, 0, Q.id);
+    if (n.papel == 'contador') body += Bt('historia', `${ic('tome')} Ouvir uma história`, 'o Velho Jonas adora contar');
     if (n.mestre) body += Bt('mestre', `${ic('treeS')} Aprender habilidades`, n.mestre == P.cls ? `${P.pontosH} ponto${P.pontosH == 1 ? '' : 's'} de habilidade` : `só ensina ${CLS[n.mestre].n.toLowerCase()}`);
     if (n.papel == 'ferr') body += P.forjaOk ? Bt('forjar', `${ic('anvil')} Forjar na bigorna`, `Forjaria nível ${P.forja.nv}`) + Bt('mats', `${ic('oreF')} Comprar materiais`, 'ferro, madeira, couro e pedra') : Bt('aprendeF', `${ic('anvil')} Aprender a forjar`, 'o Gunnar ensina e dá materiais');
     if (n.papel == 'tav') body += Bt('descanso', `${ic('heartG')} Descansar · 5 ${ic('coin')}`, 'vida e recurso cheios', P.gold < 5) + Bt('hidro', `${ic('potionY')} Hidromel · 6 ${ic('coin')}`, 'leva um para a viagem', P.gold < 6) + Bt('boato', `${ic('map')} Ouvir boatos`, P.boatos ? 'já marcou os baús' : 'marca os baús no mapa', P.boatos);
@@ -4382,7 +4676,9 @@ $('#dlg').addEventListener('click', e => { const b = e.target.closest('button');
   if (a == 'vende') { const i = P.bag.indexOf(id); if (i < 0) return; P.bag.splice(i, 1); const p = Math.floor(PRECO(id) / 2); P.gold += p; sfx('coin'); log(`Vendeu ${esc(IT[id].n)} por ${p} ${ic('coin')}.`); return renderDlg('Negócio fechado.'); }
   const qid = QD[n.papel], Q = qid && QS.find(q => q.id == qid);
   if (a == 'qver') { const e = P.qs[qid]; if (!e) { P.qs[qid] = {st: 1, n: 0}; toast(`${ic('quest')} Nova missão`, Q.n); return renderDlg(Q.d + ' Conto com você!'); } return renderDlg(Q.d + (Q.alvo > 1 ? ` Faltam ${Q.alvo - e.n}.` : ' Ainda estou esperando...')); }
-  if (a == 'qentrega') { if (qid == 'tomo') { const i = P.bag.indexOf('tomo'); if (i < 0) return; P.bag.splice(i, 1); } if (!P.qs[qid]) P.qs[qid] = {st: 2, n: 1}; recompensa(Q); if (qid == 'concha') desbloquear('mare'); if (qid == 'piratas') { desbloquear('dentefino'); return renderDlg('A Luneta do Fundador! Isabel usava esta luneta para escolher onde pôr cada pedra do cais. Com Dentefino fora, a baía respira. Fique com a recompensa, e com a gratidão do Forte da Barra.'); } return renderDlg(qid == 'tomo' ? 'Que tesouro! Leve este anel como agradecimento.' : qid == 'galinhas' ? 'Minhas meninas voltaram! Tome, você merece.' : qid == 'farol' ? 'Eu vi do meu escritório! A luz girando sobre a baía, depois de um ano inteiro. Tome, a cidade te deve isso e muito mais.' : qid == 'concha' ? 'Glub! Minha concha! Ouço as correntes de novo! Leve este anel, era do meu avô. Ele ia gostar de você.' : 'Muito obrigado! Aqui está sua recompensa.'); }
+  if (a == 'qentrega') { if (qid == 'tomo') { const i = P.bag.indexOf('tomo'); if (i < 0) return; P.bag.splice(i, 1); } if (Q.pronto && !Q.pronto()) { if (P.qs[qid]) P.qs[qid].st = 1; return renderDlg('Hmm, ainda não está tudo aqui. ' + Q.d); } if (Q.entrega) Q.entrega(); if (!P.qs[qid]) P.qs[qid] = {st: 2, n: 1}; recompensa(Q); if (Q.obg) return renderDlg(Q.obg.replace(/\{nome\}/g, P.nome)); if (qid == 'concha') desbloquear('mare'); if (qid == 'piratas') { desbloquear('dentefino'); return renderDlg('A Luneta do Fundador! Isabel usava esta luneta para escolher onde pôr cada pedra do cais. Com Dentefino fora, a baía respira. Fique com a recompensa, e com a gratidão do Forte da Barra.'); } return renderDlg(qid == 'tomo' ? 'Que tesouro! Leve este anel como agradecimento.' : qid == 'galinhas' ? 'Minhas meninas voltaram! Tome, você merece.' : qid == 'farol' ? 'Eu vi do meu escritório! A luz girando sobre a baía, depois de um ano inteiro. Tome, a cidade te deve isso e muito mais.' : qid == 'concha' ? 'Glub! Minha concha! Ouço as correntes de novo! Leve este anel, era do meu avô. Ele ia gostar de você.' : 'Muito obrigado! Aqui está sua recompensa.'); }
+  if (a == 'carta') { const Qc = QS.find(q => q.id == id); if (!Qc || !P.qs[id] || P.qs[id].st != 1) return; P.qs[id].st = 2; P.qs[id].n = 1; sfx('chest'); toast(`${ic('scroll')} Carta entregue`, `Volte a falar com ${Qc.de}`); return renderDlg(Qc.resp); }
+  if (a == 'historia') { const L = HISTORIAS_J, i = L.findIndex((_, k) => !P.conv['jonas:h' + k]), k = i >= 0 ? i : Math.floor(Math.random() * L.length); if (i >= 0) { P.conv['jonas:h' + k] = 1; ganharXP(6); } fala(n, 'idle'); return renderDlg(L[k]); }
   if (a == 'travessia') { fechar(); return usarBalsa(OBJS.find(o => o.k == 'balsa' && o.dest[0] == -150)); }
   if (a == 'descanso') { P.gold -= 5; descansoRaca(); const s = st(); P.hp = s.hp; P.rs = s.rs; sfx('heal'); return renderDlg('Dormiu feito pedra! Vida cheia.'); }
   if (a == 'hidro') { P.gold -= 6; give('hidromel', 'Comprou'); return renderDlg('Saúde! Hehe.'); }
@@ -4445,6 +4741,8 @@ function tocar(sx, sy) { if (bloqueado() || P.dash || FG.ativo) return; let best
   for (const c of BAUS) if (c.casa == P.casaAt && (!c.ab || c.loot.length) && Math.hypot(c.x - P.x, c.z - P.z) < 60) teste(c, 1.2, 'bau', 46);
   for (const v of VASC) if (!v.ok && v.casa == P.casaAt && Math.hypot(v.x - P.x, v.z - P.z) < 50) teste(v, v.y, 'vasc', 40);
   for (const o of OBJS) if (o.casa == P.casaAt && Math.hypot(o.x - P.x, o.z - P.z) < 50) teste(o, o.ty || (o.k == 'bigorna' ? 1.6 : 3), o.k, 46);
+  for (const a of ANIMAIS) if (a.casa == P.casaAt && !a.voa && Math.hypot(a.x - P.x, a.z - P.z) < 40) teste(a, a.y + a.ty, 'bicho', 34);
+  if (P.casaAt < 0) for (const o of ACHADOS) if (achadoVivo(o) && Math.hypot(o.x - P.x, o.z - P.z) < 40) teste(o, 1.2, 'achado', 36);
   if (P.casaAt < 0) { for (const c of COLETA) if (!c.ok && Math.hypot(c.x - P.x, c.z - P.z) < 50) teste(c, .6, 'coleta', 42); for (const m of MINAS) if (!m.ok && Math.hypot(m.x - P.x, m.z - P.z) < 60) teste(m, 1.4, 'mina', 52); }
   P.rota = null; P.preso = 0; P.refez = 0;
   if (best) { if (best.k == 'ini') { P.alvoAtk = best.o; P.alvoUso = null; marcarToque(best.o.x, best.o.z, '#ff3a3a'); } else { P.alvoUso = best; P.alvoAtk = null; P.destino = [best.o.x, best.o.z]; marcarToque(best.o.x, best.o.z, '#ffd23f'); } sfx('pop'); return; }
@@ -4522,6 +4820,8 @@ function partidaAplicar(s) { const o = s.P, C = CLS[P.cls]; for (const k in s.fj
   const abre = (c, loot) => { if (c) { c.ab = 1; c.tampa = 1.9; c.loot = (loot || []).filter(k => IT[k]); } };
   { const M = new Map(BAUS.map(c => [chaveXZ(c), c])); for (const [k, loot] of s.bausK || []) abre(M.get(k), loot); } // (partidas do primeiro formato, por índice, não restauram baús: o mapa mudou)
   { const M = new Map(VASC.map(v => [chaveXZ(v), v])); for (const k of s.vascK || []) { const v = M.get(k); if (v) v.ok = 1; } }
+  const q = P.qs; if (q.gato && q.gato.st >= 2) Object.assign(BIGODE, {x: BIGODE.casaH[0], z: BIGODE.casaH[1], hx: BIGODE.casaH[0], hz: BIGODE.casaH[1]}); // bichos das missões já resolvidas voltam para casa
+  LEITOES.forEach((l, i) => { if ((q.porquinhos && q.porquinhos.st >= 2) || ((q.porquinhos && q.porquinhos.got) || []).includes(i)) Object.assign(l, {fuga: 0, x: -90.5, z: 160.5, hx: -90.5, hz: 160.5}); });
   const s0 = st(); P.hp = clamp(P.hp || s0.hp, 1, s0.hp); P.rs = clamp(P.rs || 0, 0, s0.rs); P.vy = 0; cam.yaw = P.yaw; atualizarBotoes(); desenharMini();
   toast(`${ic('save')} Partida carregada`, `Bem-vindo de volta, ${esc(P.nome)}!`); log(`Você volta à aventura: nível <b>${P.nivel}</b>, ${P.gold} ${ic('coin')}. O jogo salva sozinho a cada 20 segundos.`); }
 setInterval(() => partidaGravar(), 20000); addEventListener('pagehide', () => partidaGravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) partidaGravar(); });
@@ -4935,6 +5235,10 @@ function desenhar(dt) {
   for (const e of INIM) { if (e.morto && now - e.mT > 3.2) continue; if (!visivel(e.x, e.z, 140)) continue; if (e.boneco) bonecoDesenho(e); else { goblinDesenho(e); if (!e.morto) SOMB.push([e.x, e.y, e.z, 1.5 * GT[e.t].sc * ESC_P]); } }
   for (const a of ALI) { if (!visivel(a.x, a.z, 120)) continue; if (a.kind && ALIX[a.kind]) ALIX[a.kind](a); else if (a.gob) goblinDesenho(a); else esqueletoDesenho(a); if (!a.morto) SOMB.push([a.x, a.y, a.z, 1.4 * ESC_P]); }
   for (const g of GALINHAS) if (visivel(g.x, g.z, 70)) { galinhaDesenho(g); SOMB.push([g.x, g.y, g.z, .7 * ESC_P]); }
+  for (const a of ANIMAIS) if (visivel(a.x, a.z, 80)) { bichoDesenho(a); SOMB.push([a.x, a.y, a.z, BICHO[a.t].sombra * ESC_P]); }
+  if (jogando) for (const o of ACHADOS) if (achadoVivo(o) && visivel(o.x, o.z, 70)) { const yb = 1 + Math.sin(now * 3 + o.i) * .25, b = mul(mul(at(o.x, yb, o.z), ang(0, now * 1.5, 0)), ESCF);
+    if (o.q == 'ervas') { caixa(mul(b, T(0, -.3, 0)), [.12, 1, .12], '#3a8a3a'); for (const r of [0, 2.1, 4.2]) caixa(mul(mul(b, T(0, -.2, 0)), ang(.6, r, 0)), [.15, .6, .35], '#4aaa4a'); bolaP(mul(b, T(0, .35, 0)), .55, '#7affd0', 7); }
+    else { caixa(b, [.9, 1.2, .25], '#c8102e'); caixa(mul(b, T(.05, 0, 0)), [.82, 1.12, .3], '#f4efe0'); caixa(mul(b, T(0, .2, .14)), [.5, .12, .02], '#ffd23f', 7); } BRF.push([[o.x, yb, o.z], hx(o.q == 'ervas' ? '#7affd0' : '#ffd23f'), 2.4, .55]); }
   for (const c of BAUS) if (visivel(c.x, c.z, 90)) bauDesenho(c);
   // pedras, galhos e veios de minério
   if (P.casaAt < 0 || !jogando) { for (const c of COLETA) { if (c.ok || !visivel(c.x, c.z, 80)) continue; const b = mul(at(c.x, chao(c.x, c.z), c.z), ang(0, c.a, 0));
@@ -5102,7 +5406,7 @@ function seta(g, x, z, a, r) { g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; 
 // rastreador de missão no HUD: a etapa da missão principal ou a primeira missão secundária em andamento
 function missaoHud() { const q = P.qs.rei, cur = t => t.length > 74 ? t.slice(0, 72).replace(/\s+\S*$/, '') + '…' : t;
   if (q && q.st != 3) { const et = Math.min(ETAPAS.length - 1, q.et || 0); return {t: 'Missão Principal', n: 'O Rei Goblin', o: ETAPAS[et][0], p: `${et + 1}/${ETAPAS.length}`}; }
-  for (const Q of QS) { if (Q.id == 'rei') continue; const e = P.qs[Q.id]; if (e && (e.st == 1 || e.st == 2 || e.st == 4)) return {t: 'Missão', n: Q.n, o: e.st == 2 ? `Volte e fale com ${Q.de}` : cur(Q.d), p: e.st == 2 ? '✓' : Q.alvo > 1 ? `${e.n || 0}/${Q.alvo}` : '0/1'}; }
+  for (const Q of QS) { if (Q.id == 'rei') continue; if (Q.prog) qAtualiza(Q); const e = P.qs[Q.id]; if (e && (e.st == 1 || e.st == 2 || e.st == 4)) return {t: 'Missão', n: Q.n, o: e.st == 2 ? `Volte e fale com ${Q.de}` : cur(Q.d), p: e.st == 2 ? '✓' : Q.alvo > 1 ? `${e.n || 0}/${Q.alvo}` : '0/1'}; }
   return {t: 'Missões', n: q && q.st == 3 ? 'Pedravale está a salvo!' : 'Explore Pedravale', o: 'Converse com as pessoas para descobrir novas tarefas.', p: '', feito: 1}; }
 // onde fica o próximo passo da missão acompanhada (para o minimapa e o mapa grande)
 function alvoMissao() { const id = alvoEtapa(), A = id && NPCI[id]; if (A) return [A.x, A.z, '#ffd23f'];
