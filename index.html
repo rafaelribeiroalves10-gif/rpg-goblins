@@ -918,8 +918,18 @@ function buffer(P, N, I, C, M) {
   return {vb, ib, n: I.length};
 }
 // malha estática dividida em blocos de 80×80 do mundo: cada bloco vira seus próprios pedaços, e o que está fora da tela ou além da neblina não é desenhado
+// ================= cidade nova (planta tirada do modelo do Meshy feito pelo usuário) =================
+// CIDADE: casas = sobrados [x, z, rot, largura na rua, fundo], esp = prédios com interior {tipo: [x, z, rot°]}, contorno = muralha, ruas = [[pontos...], largura], arvores
+const CIDADE = {"casas":[[-32.6,-87.9,0.888,10.9,19.8],[-40.0,-78.7,0.888,9.1,19.8],[-71.7,153.9,-2.023,9.2,14.4],[106.5,40.6,-1.389,10.8,16.8],[109.1,54.8,-1.389,14.4,16.8],[110.2,76.6,-1.484,9.0,12.0],[83.0,62.3,1.752,9.0,19.8],[84.9,73.4,1.724,10.8,19.8],[88.6,100.4,1.6,14.4,16.8],[41.1,-34.3,2.135,14.6,19.8],[8.4,-55.4,2.982,14.3,19.8],[-7.1,-58.8,-3.062,12.6,14.4],[98.7,20.5,-1.107,10.9,16.8],[93.6,6.9,-1.107,14.5,19.8],[87.2,-6.5,-1.15,12.7,19.8],[80.4,-21.6,-1.146,16.9,19.8],[71.9,-35.3,-1.058,9.2,16.8],[67.8,-45.7,-1.058,9.2,19.8],[54.0,-61.0,-0.742,12.8,16.8],[35.3,-77.0,-0.396,9.0,19.8],[21.9,-82.0,-0.343,10.8,19.8],[7.0,-84.8,-0.029,10.8,19.8],[-69.7,-6.5,-1.734,16.8,8.4],[-52.9,-70.6,0.494,11.1,19.8],[-85.8,-31.1,1.158,12.8,19.8],[-94.5,6.7,1.462,16.9,19.8],[-22.7,-51.2,-1.768,10.9,14.4],[-14.5,-11.0,-1.571,10.8,10.2],[-12.4,0.7,-1.571,9.0,14.4],[14.2,169.6,-1.571,4.8,19.8],[18.4,141.4,0.464,9.1,19.8],[-14.2,167.8,1.571,8.4,19.8],[72.8,24.8,0.068,10.8,19.8],[67.5,51.2,-3.009,16.9,14.4],[7.8,90.7,-1.153,9.0,10.2],[37.8,119.9,-0.72,16.7,19.8],[49.7,132.3,-0.927,12.0,19.8],[59.7,167.2,-2.783,1.8,19.8],[84.1,123.0,0.675,9.0,19.8],[1.7,22.4,-2.129,6.6,14.4],[64.2,76.6,-0.546,9.0,16.8],[73.9,86.8,-0.588,13.8,10.2],[61.9,104.7,2.554,13.8,19.8],[-14.8,-37.4,0.62,10.8,12.0],[-117.3,14.8,1.451,9.0,8.4],[-32.1,136.9,-1.999,18.0,15.0],[54.0,-2.0,-1.073,18.0,15.0],[77.1,159.1,-2.777,9.0,8.4],[-93.6,118.9,1.041,18.0,15.0],[-42.0,166.3,1.803,18.0,15.0],[-68.1,-72.5,0.715,9.0,8.4],[-22.2,150.1,0.933,11.4,10.2],[-111.0,56.5,1.704,9.0,8.4],[39.0,163.0,-2.679,18.0,15.0],[-96.6,20.8,1.57,9.0,8.4],[88.2,154.9,-2.468,9.0,8.4],[-66.6,169.3,-1.949,11.4,10.2],[-101.7,-20.0,1.376,14.4,12.6],[-77.1,-64.7,0.867,11.4,10.2],[-18.3,114.7,1.976,9.0,8.4],[-9.6,105.1,1.998,9.0,8.4],[103.2,163.9,-2.467,18.0,15.0],[-27.0,121.3,-2.504,9.0,8.4],[-49.2,37.3,1.255,9.0,8.4],[-87.6,-13.4,1.408,11.4,10.2],[-116.7,40.6,0.923,9.0,8.4],[-112.2,76.9,2.494,9.0,8.4],[-15.0,135.7,0.666,9.0,8.4],[-109.5,0.7,1.458,9.0,8.4],[-83.7,-49.7,0.923,18.0,15.0],[82.2,49.3,3.129,9.0,8.4],[37.8,54.7,-3.03,11.4,10.2],[-106.2,101.8,1.847,9.0,8.4],[-64.2,-60.2,0.822,11.4,10.2],[-45.3,130.0,-1.95,9.0,8.4],[68.4,167.8,-2.789,11.4,10.2],[9.9,148.9,0.322,9.0,8.4],[30.0,87.4,2.678,9.0,8.4],[-107.4,22.9,1.571,9.0,8.4],[-77.7,166.6,-1.951,9.0,8.4],[47.7,-17.0,-2.858,11.4,10.2],[-42.6,150.1,-2.41,9.0,8.4],[32.1,-43.4,-2.554,9.0,8.4],[-36.3,-16.4,1.976,9.0,8.4],[-89.1,139.6,1.107,9.0,8.4],[67.8,8.5,1.974,9.0,8.4],[-6.0,-80.3,-0.37,9.0,8.4],[85.2,170.2,-2.74,14.4,12.6],[63.6,123.4,0.391,9.0,8.4],[-109.2,88.3,1.765,9.0,8.4],[-83.4,106.6,1.85,9.0,8.4],[108.0,28.0,-1.11,9.0,8.4],[-40.2,99.1,-2.278,9.0,8.4],[-70.5,8.2,-1.692,9.0,8.4],[34.2,65.8,-0.16,9.0,8.4],[45.0,-70.1,-0.708,9.0,8.4],[-83.7,128.2,1.026,9.0,8.4],[3.0,137.8,1.979,9.0,8.4],[-45.9,-46.7,-2.669,9.0,8.4],[90.3,85.9,1.612,11.4,10.2],[-25.8,106.0,-2.572,9.0,8.4],[91.8,113.8,1.444,9.0,8.4],[-5.4,-44.0,0.409,9.0,8.4],[-72.6,37.3,-1.571,9.0,8.4],[-51.0,139.9,-2.497,9.0,8.4],[-117.6,27.1,1.48,9.0,8.4],[-55.8,170.5,-1.885,9.0,8.4],[51.9,171.7,2.175,9.0,8.4],[93.0,145.3,-2.467,9.0,8.4],[-13.8,157.0,1.167,9.0,8.4],[17.7,36.4,-1.156,9.0,8.4],[18.6,89.2,-1.173,9.0,8.4]],"esp":{"igreja":[69.0,142.6,133.0],"guilda":[12.8,67.2,95.7],"merc":[-35.6,23.4,15.9],"tav":[-45.6,63.7,-33.7],"ferr":[-22.3,86.0,20.0],"anc":[-63.0,52.7,-119.7],"alf":[12.2,10.3,-52.1],"pad":[-61.8,22.4,26.6],"bib":[32.8,29.9,-84.3],"cartografo":[-38.7,-0.2,-0.0],"escola":[1.4,-17.8,-56.3],"quartel":[50.6,67.1,-116.6],"botica":[23.1,106.2,-135.0],"tecela":[-45.1,113.6,153.4],"carpintaria":[27.8,-1.9,-52.1],"familia":[-2.6,121.6,45.0],"lia":[55.2,26.6,-80.5],"jonas":[44.9,94.8,63.4],"tom":[-94.7,70.0,6.8],"cel":[-96.3,37.6,-0.0],"abd":[-45.5,-28.6,24.0],"olaria":[-62.3,84.6,60.3],"estabulo":[19.4,-29.8,-56.3],"porqueiro":[-91.5,92.0,15.9]},"contorno":[[115.2,171.7],[118.2,157.6],[99.0,150.7],[98.7,145.3],[114.6,82.9],[120.3,74.5],[118.2,70.9],[119.1,57.1],[123.6,55.0],[120.6,39.1],[115.5,36.4],[111.6,18.1],[100.8,-5.9],[100.2,-14.3],[79.2,-45.8],[77.4,-53.0],[54.9,-74.0],[51.0,-85.1],[40.8,-92.0],[32.4,-91.1],[30.3,-94.4],[-51.3,-94.4],[-61.2,-86.9],[-62.1,-82.7],[-74.4,-74.9],[-81.3,-77.9],[-85.8,-76.7],[-89.7,-72.2],[-86.4,-62.0],[-106.5,-34.4],[-118.8,-4.4],[-122.1,14.5],[-121.5,57.4],[-114.9,94.3],[-92.4,148.6],[-90.6,163.0],[-82.5,171.7]],"ruas":[[[93.0,37.6],[99.6,73.6],[102.0,103.6],[99.0,127.6],7.5],[[93.0,37.6],[76.5,4.6],[64.5,-22.4],[51.0,-46.4],[33.0,-62.9],[12.0,-70.4],[-9.0,-71.0],[-31.5,-65.9],7.5],[[-31.5,-65.9],[-51.0,-55.4],[-67.5,-37.4],[-78.0,-13.4],[-81.6,19.6],[-81.6,55.6],[-78.0,85.6],[-72.0,106.6],[-63.0,121.6],7.5],[[100.5,127.6],[78.0,145.6],[54.0,154.6],6.6],[[-12.0,-89.9],[-31.5,-65.9],8.4],[[-31.5,-65.9],[-36.0,-43.4],[-24.0,-16.4],[-24.0,10.6],[-18.0,31.6],7.5],[[-18.0,49.6],[12.0,46.6],[42.0,43.6],[69.0,39.1],[93.0,37.6],7.199999999999999],[[-18.0,49.6],[-6.0,82.6],[6.0,109.6],[18.0,121.6],[33.0,133.6],[42.0,145.6],7.199999999999999],[[-18.0,49.6],[-36.0,76.6],[-54.0,97.6],[-63.0,115.6],[-75.0,133.6],[-84.0,151.6],[-90.0,166.6],8.4],[[42.0,145.6],[18.0,157.6],[0.0,163.6],[0.0,172.0],7.5],[[42.0,4.6],[15.0,25.6],[-3.0,46.6],5.7],[[33.0,-22.4],[6.0,-4.4],[-9.0,19.6],5.3999999999999995],[[33.0,73.6],[57.0,85.6],[75.0,97.6],5.3999999999999995],[[-48.0,19.6],[-60.0,-4.4],[-63.0,-25.4],5.3999999999999995],[[-54.0,73.6],[-75.0,61.6],[-96.0,55.6],5.3999999999999995],[[-24.0,-19.4],[-3.0,-34.4],[18.0,-43.4],[36.0,-55.4],5.3999999999999995]],"arvores":[[-18.0,52.6],[65.4,21.1],[33.0,78.1],[-9.0,28.6],[38.4,-46.4],[-54.0,34.6],[-63.0,69.1],[-18.0,130.6],[-4.5,159.1],[-78.0,145.6],[60.0,91.6]]};
+const dentroCidade = (x, z, m) => { const C = CIDADE.contorno; let d = false; for (let i = 0, j = C.length - 1; i < C.length; j = i++) { const [xi, zi] = C[i], [xj, zj] = C[j]; if ((zi > z) != (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d; } return d; };
+CIDADE.esp.igreja[2] = 180; // a igreja fica alinhada (os bancos da nave girados fechavam o corredor) com a porta para o oeste, rumo à praça
+for (const t in CIDADE.esp) { const e = CIDADE.esp[t], hx = {guilda: 16, ferr: 12, igreja: 14}[t] || 10, th = e[2] * Math.PI / 180; if (!dentroCidade(e[0] + Math.cos(th) * (hx + 6), e[1] - Math.sin(th) * (hx + 6))) e[2] += 180; } // porta (lado +x) sempre virada para dentro da cidade
+// SUP: enquanto o mundo é montado, apaga (não desenha e não colide) tudo o que era da cidade antiga ou cai dentro da cidade nova, menos o que está dentro dos prédios mantidos
+const SUP = {on: true, manter: 0, regiao: (x, z) => (x > -136 && x < 136 && z > -3 && z < 175) || dentroCidade(x, z),
+  casaPerto(x, z) { for (const C of CASAS) { const dx = x - C.p[0], dz = z - C.p[2], c = Math.cos(C.th), s = Math.sin(C.th), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) <= (C.hx ? C.hx + .7 : 10) + 2.6 && Math.abs(lz) <= (C.hz ? C.hz + .7 : 9) + 2.6) return true; } return false; },
+  corta(x, z, mx, sx, sz) { if (!SUP.on || SUP.manter) return false; sx = sx == null ? mx : sx; sz = sz == null ? mx : sz; const dentroR = Math.abs(x) + sx / 2 < 137.5 && z - sz / 2 > -4.5 && z + sz / 2 < 176.5; return (dentroR || (mx <= 70 && SUP.regiao(x, z))) && !(mx <= 12 && SUP.casaPerto(x, z)); }};
 class Malha { constructor() { this.c = []; this.bk = new Map(); }
-  add(g, cf, s, cor, mat) { const key = Math.floor(cf.p[0] / 80) * 1000 + Math.floor(cf.p[2] / 80); let B = this.bk.get(key); if (!B) this.bk.set(key, B = {P: [], N: [], C: [], M: [], I: []});
+  add(g, cf, s, cor, mat) { if (SUP.on && SUP.corta(cf.p[0], cf.p[2], Math.max(Math.abs(s[0]), Math.abs(s[2])), Math.abs(s[0]), Math.abs(s[2]))) return; const key = Math.floor(cf.p[0] / 80) * 1000 + Math.floor(cf.p[2] / 80); let B = this.bk.get(key); if (!B) this.bk.set(key, B = {P: [], N: [], C: [], M: [], I: []});
     const n = g.P.length / 3; if (B.P.length / 3 + n > 64000) this.solta(B); const o = B.P.length / 3, c = hx(cor), em = mat === 7 ? 1 : 0;
     for (let i = 0; i < g.P.length; i += 3) { const v = pt(cf, [g.P[i] * s[0], g.P[i + 1] * s[1], g.P[i + 2] * s[2]]); B.P.push(v[0], v[1], v[2]);
       const nn = rv(cf.r, [g.N[i] / s[0], g.N[i + 1] / s[1], g.N[i + 2] / s[2]]), l = Math.hypot(nn[0], nn[1], nn[2]) || 1; B.N.push(nn[0] / l, nn[1] / l, nn[2] / l); B.C.push(c[0], c[1], c[2]); B.M.push(mat, em); }
@@ -1961,10 +1971,20 @@ const CL = (cf, s, cor, mat = 0) => ALVO.add(CIL, cf, s, cor, mat);
 const CN = (cf, s, cor, mat = 0) => ALVO.add(CONE, cf, s, cor, mat);
 const PR = (cf, s, cor, mat = 0) => ALVO.add(PRIS, cf, s, cor, mat);
 const COPAS = [], COL = [], LUZES = [], BRILHOS = [], MAPA = {r: [], a: [], c: [], l: []}, EMIT = {fumaca: [], fagulha: [], fonte: [], vaga: []}, OBJS = [];
-function col(cf, s, casa) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+// colisão: caixas alinhadas aos eixos. Uma caixa girada (casa ou parede fora de 0/90/180°) vira vários pedaços pequenos alinhados que seguem a forma girada
+// (paredes finas: pedaços ao longo do comprimento; blocos cheios: só o contorno). COL.ult marca onde começam os pedaços desta chamada.
+function col(cf, s, casa) { COL.ult = COL.length; const o = pt(cf, [0, 0, 0]), ux = pt(cf, [1, 0, 0]), ang0 = Math.atan2(ux[2] - o[2], ux[0] - o[0]);
+  if (Math.abs(Math.sin(2 * ang0)) < .03 || Math.max(s[0], s[2]) < 1.6) return colAABB(cf, s, casa);
+  const sx = s[0], sz = s[2], sy = s[1], peca = (lx, lz, wx, wz) => colAABB(mul(cf, T(lx, 0, lz)), [wx, sy, wz], casa);
+  if (Math.min(sx, sz) <= 2.6) { const longX = sx >= sz, L = longX ? sx : sz, n = Math.max(1, Math.ceil(L / .45)); for (let k = 0; k < n; k++) { const c = -L / 2 + (k + .5) * L / n; if (longX) peca(c, 0, L / n, sz); else peca(0, c, sx, L / n); } return; }
+  const e = Math.max(sx, sz) < 8 ? .55 : 1.1, nx = Math.max(1, Math.ceil(sx / e)), nz = Math.max(1, Math.ceil(sz / e));
+  for (let k = 0; k < nx; k++) { const c = -sx / 2 + (k + .5) * sx / nx; peca(c, -sz / 2 + e / 2, sx / nx, e); peca(c, sz / 2 - e / 2, sx / nx, e); }
+  for (let k = 1; k < nz - 1; k++) { const c = -sz / 2 + (k + .5) * sz / nz; peca(-sx / 2 + e / 2, c, e, sz / nz); peca(sx / 2 - e / 2, c, e, sz / nz); } }
+function colAABB(cf, s, casa) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
   for (const a of [-.5, .5]) for (const b of [-.5, .5]) for (const c of [-.5, .5]) { const p = pt(cf, [a * s[0], b * s[1], c * s[2]]); for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[k]); mx[k] = Math.max(mx[k], p[k]); } }
-  COL.push({mn, mx, casa: casa == null ? -1 : casa}); }
+  if (SUP.on && SUP.corta((mn[0] + mx[0]) / 2, (mn[2] + mx[2]) / 2, Math.max(mx[0] - mn[0], mx[2] - mn[2]), mx[0] - mn[0], mx[2] - mn[2])) return; COL.push({mn, mx, casa: casa == null ? -1 : casa}); }
 const BS = (cf, s, cor, mat, casa) => { B(cf, s, cor, mat); col(cf, s, casa); };
+const NPX = (tipo, p, r) => { const e = CIDADE.esp[tipo], n = e ? [[e[0], 0, e[1]], e[2]] : [p, r]; NPX.v[tipo] = {o: [p[0], p[2], r], n: [n[0][0], n[0][2], n[1]]}; return n; }; NPX.v = {};
 const luz = (p, c, b, r, fl) => LUZES.push({p, c: hx(c), b, r, fl: fl || 0});
 const brilho = (p, c, s, a, fl) => BRILHOS.push({p, c: hx(c), s, a, fl: fl || 0});
 const mapaR = (x0, z0, x1, z1, c) => MAPA.r.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), c]);
@@ -1976,12 +1996,13 @@ function vasc(p, nome, fav, casa, eq) { VASC.push({x: p[0], y: p[1], z: p[2], no
 const FLORES = ['#ff5a8a', '#ffd23f', '#f4efe0', '#b04aff', '#ff8a30', '#5ac8ff'];
 // ================= cidade densa: filas de sobrados medievais (2 a 4 andares) ao longo das ruas =================
 // [frente, eixo fixo, início, fim, fundo]: frente '+x'/'-x'/'+z'/'-z' é para onde a fachada olha; os vãos deixados são as portas das casas antigas, postes e passagens
-const FILAS = [['+x', -17.75, 7, 15, 7.5], ['+x', -17.75, 25, 59, 7.5], ['+x', -17.75, 112, 131, 7.5], ['+x', -17.75, 158, 170, 7.5],
+const FILAS0 = [['+x', -17.75, 7, 15, 7.5], ['+x', -17.75, 25, 59, 7.5], ['+x', -17.75, 112, 131, 7.5], ['+x', -17.75, 158, 170, 7.5],
   ['-x', 16.75, 5, 13, 5.5], ['-x', 17.75, 24, 40, 7.5], ['-x', 17.75, 50, 60, 7.5], ['-x', 17.75, 123, 131, 7.5], ['-x', 17.75, 137, 170, 7.5],
   ['+z', 80, -52, -36, 7.5], ['+z', 80, -128, -103, 7.5], ['+z', 80, 24, 54, 7.5], ['+z', 80, 74, 82, 7.5], ['+z', 80, 102, 128, 7.5],
   ['-z', 105.25, -53, -24, 7.5], ['-z', 105.25, -128, -107, 7.5], ['-z', 105.25, 24, 54, 7.5], ['-z', 105.25, 74, 82, 7.5], ['-z', 105.25, 105, 128, 7.5],
   ['-z', 141, 22, 48, 7.5], ['-z', 166, 22, 52, 7.5], ['+z', 8.75, -100, -45, 7.5], ['-z', 24.75, -100, -45, 7.5], ['+z', 8.75, 46, 100, 7.5]];
-const GUILDA_P = [-62, 0, 152], RESERVA = FILAS.map(([f, c, a0, a1, d]) => f[1] == 'x' ? [c - d / 2 - .6, a0 - .3, c + d / 2 + .6, a1 + .3] : [a0 - .3, c - d / 2 - .6, a1 + .3, c + d / 2 + .6]).concat([[-79, 139, -44, 165]]);
+const FILAS = []; // os sobrados da cidade antiga (FILAS0) deram lugar à cidade nova
+const GUILDA_P = [-62, 0, 152], RESERVA = FILAS.map(([f, c, a0, a1, d]) => f[1] == 'x' ? [c - d / 2 - .6, a0 - .3, c + d / 2 + .6, a1 + .3] : [a0 - .3, c - d / 2 - .6, a1 + .3, c + d / 2 + .6]).concat([]);
 const reservado = (x, z) => RESERVA.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
 function canteiro(x, z, w, d, yaw, fora) { if (!fora && reservado(x, z)) { const a0 = ALVO; ALVO = new Malha(); canteiro(x, z, w, d, yaw, 1); ALVO = a0; return; } /* na área da guilda: gasta os mesmos sorteios sem desenhar */ const R = mul(at(x, 0, z), ang(0, yaw || 0, 0)); B(mul(R, T(0, .35, 0)), [w, .5, d], '#4a2f18', 3); B(mul(R, T(0, .62, 0)), [w - .3, .1, d - .3], '#3a2a1a', 8);
   for (let i = 0; i < w * d * .9; i++) { const p = mul(R, T((srnd() - .5) * (w - .6), .9, (srnd() - .5) * (d - .6))); B(TR(p, 0, -.2, 0), [.08, .5, .08], '#3a8a3a'); SP2(p, .38, spick(FLORES), 0); } }
@@ -2082,7 +2103,7 @@ function casa(nome, sub, pos, rot, tipo, E) {
   if (E.extra) E.extra(C, L);
   ALVO = C.corte; paredes(3);
   ALVO = MST;
-  const wall = (x, y, z, s) => { col(L(x, y, z), s, i); COL[COL.length - 1].parede = 1; };
+  const wall = (x, y, z, s) => { col(L(x, y, z), s, i); for (let k = COL.ult; k < COL.length; k++) COL[k].parede = 1; };
   wall(-9.6, 6, 0, [.8, 12, 18]); wall(0, 6, -8.6, [20, 12, .8]); wall(0, 6, 8.6, [20, 12, .8]); wall(9.6, 6, -5.6, [.8, 12, 6.8]); wall(9.6, 6, 5.6, [.8, 12, 6.8]); wall(9.6, 9.75, 0, [.8, 4.5, 4.4]);
   const a = C.W(-10, 0, -9), b = C.W(10, 0, 9); mapaR(a[0], a[2], b[0], b[2], E.aband ? '#4a3a32' : '#7a4a32'); C.mapa = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
   C.porta = C.W(13, 0, 0);
@@ -2135,7 +2156,7 @@ function predioG(nome, sub, pos, rot, tipo, E) {
     for (const s of [-1, 1]) B(mul(L(s * w / 2, ry + h / 2 + .35, 0), ang(0, 0, -s * a)), [sl, .8, 2 * hz + t + 2.4], E.teto, E.tm); B(L(0, ry + h + .5, 0), [.8, .7, 2 * hz + t + 2.6], '#3e2616', 3); }
   if (E.extra) E.extra(C, L);
   ALVO = MST;
-  const wall = (x, y, z, s) => { col(L(x, y, z), s, i); COL[COL.length - 1].parede = 1; };
+  const wall = (x, y, z, s) => { col(L(x, y, z), s, i); for (let k = COL.ult; k < COL.length; k++) COL[k].parede = 1; };
   wall(-hx, alt / 2, 0, [t, alt, 2 * hz + t]); for (const s of [-1, 1]) { wall(0, alt / 2, s * hz, [2 * hx + t, alt, t]); wall(hx, alt / 2, s * (hz + porta) / 2, [t, alt, hz - porta]); }
   wall(hx, (E.portaAlt + alt) / 2, 0, [t, alt - E.portaAlt, 2 * porta]);
   const a = C.W(-hx, 0, -hz), b = C.W(hx, 0, hz); mapaR(a[0], a[2], b[0], b[2], E.mapa || '#7a4a32'); C.mapa = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2]; C.porta = C.W(hx + 3, 0, 0);
@@ -2155,7 +2176,7 @@ function lustre(C, x, z, y) { const L = C.L; B(L(x, (y + C.E.alt) / 2, z), [.12,
 // --- Igreja de Pedravale: nave com colunas, bancos, altar elevado, vitrais, rosácea, órgão, capelas laterais e a torre do sino
 function igreja() { for (let k = 0; k < 8; k++) srnd(); // idem (a capela antiga)
   const VIT = [['#c83a5a', '#3a7aff', '#ffd23f', '#5ac85a'], ['#3a7aff', '#ffd23f', '#c83a5a', '#c08cff'], ['#ffd23f', '#5ac85a', '#3a7aff', '#ff8a3a']];
-  const C = predioG('Igreja de Pedravale', 'Irmã Celina cura, abençoa e toca o sino', [-64, 0, 69], -90, 'cap', {hx: 14, hz: 11, alt: 16, porta: 2.8, portaAlt: 9.5, piso: '#9a9286', pedra: '#d4ccba', parede: '#d4ccba', teto: '#2a3050', h: 10, forro: '#4a3426', mapa: '#8a8290',
+  const C = predioG('Igreja de Pedravale', 'Irmã Celina cura, abençoa e toca o sino', ...NPX('igreja', [-64, 0, 69], -90), 'cap', {hx: 14, hz: 11, alt: 16, porta: 2.8, portaAlt: 9.5, piso: '#9a9286', pedra: '#d4ccba', parede: '#d4ccba', teto: '#2a3050', h: 10, forro: '#4a3426', mapa: '#8a8290',
     extra: (C, L) => { const {hx, hz, alt} = C.E;
       // contrafortes e vitrais das laterais
       for (const s of [-1, 1]) { for (const x of [-11, -5.5, 0, 5.5, 11]) { B(L(x, 5.5, s * (hz + 1)), [1.4, 11, 1.4], '#bdb4a2', 1); B(mul(L(x, 11.6, s * (hz + .7)), ang(s * .6, 0, 0)), [1.4, 2.6, 1], '#a89e8a', 1); }
@@ -2218,7 +2239,7 @@ function igreja() { for (let k = 0; k < 8; k++) srnd(); // idem (a capela antiga
 // --- Ferraria do Gunnar: oficina grande com fornalha de pedra e chaminé alta, fole, bigorna, tina de têmpera, rebolo, armaduras e balcão
 // (a bigorna e a boca da fornalha ficam nas mesmas coordenadas locais da forja antiga: o minijogo da forja usa esses pontos)
 function ferraria() { for (let k = 0; k < 8; k++) srnd(); // a forja antiga sorteava as flores das janelas: mantém o resto do mapa igual
-  const C = predioG('Ferraria do Gunnar', 'Armas, armaduras e a grande fornalha', [32, 0, 18], 180, 'ferr', {hx: 12, hz: 12, alt: 12, porta: 2.6, portaAlt: 8, piso: '#5a5450', pisoM: 2, pedra: '#6e655c', parede: '#b8a888', teto: '#2a2a30', tm: 5, h: 8, cumeeira: 'z', forro: '#3a2a1e', mapa: '#5a4a46',
+  const C = predioG('Ferraria do Gunnar', 'Armas, armaduras e a grande fornalha', ...NPX('ferr', [32, 0, 18], 180), 'ferr', {hx: 12, hz: 12, alt: 12, porta: 2.6, portaAlt: 8, piso: '#5a5450', pisoM: 2, pedra: '#6e655c', parede: '#b8a888', teto: '#2a2a30', tm: 5, h: 8, cumeeira: 'z', forro: '#3a2a1e', mapa: '#5a4a46',
     extra: (C, L) => { const {hx, hz, alt} = C.E, viga = '#3e2616';
       // vigas de madeira na fachada de pedra, janelas acesas, chaminé grande com fumaça e fagulhas
       for (const s of [-1, 1]) { B(L(0, alt - 1.2, s * (hz + .55)), [2 * hx + 1, .5, .3], viga, 3); for (const x of [-8, -2, 4, 9]) B(L(x, alt / 2, s * (hz + .55)), [.5, alt, .3], viga, 3);
@@ -2271,18 +2292,20 @@ function ferraria() { for (let k = 0; k < 8; k++) srnd(); // a forja antiga sort
 // afiar a arma no rebolo da ferraria: um pouco mais de dano por 3 minutos
 function afiarArma(o) { if (P.gold < 6) { toast(`${ic('sword')} Faltam moedas`, 'Afiar custa 6 moedas'); return; } P.gold -= 6; sfx('clang'); P.buffs = P.buffs.filter(b => b.n != 'Fio afiado'); P.buffs.push({n: 'Fio afiado', ic: 'sword', ate: now + 180, atk: .12, crit: .03});
   P.anim = {k: 'acenar', t0: now, d: .7}; parts([o.x, 2.2, o.z], 14, '#ffd27a', 6, .5, .15, 8); numero([P.x, P.y + 6, P.z], '+ fio afiado', '#ffd27a'); toast(`${ic('sword')} Arma afiada!`, '+12% de dano e um pouco mais de crítico por 3 min'); }
-const CM = casa('Mercado de Pedravale', 'Bento vende poções e comida', [-32, 0, 65], 0, 'merc', {teto: '#2a2a32', placa: '#2a6a2a'});
-const CT = casa('Taverna do Javali', 'Marta oferece cama e hidromel', [-32, 0, 20], 0, 'tav', {teto: '#5a2a22', placa: '#8a2a22', fumaca: 1.3});
-const CA = casa('Casa do Ancião', 'Aldric conhece a missão', [32, 0, 65], 180, 'anc', {teto: '#3a3a5a', placa: '#5a2a8a'});
+const CM = casa('Mercado de Pedravale', 'Bento vende poções e comida', ...NPX('merc', [-32, 0, 65], 0), 'merc', {teto: '#2a2a32', placa: '#2a6a2a'});
+const CT = casa('Taverna do Javali', 'Marta oferece cama e hidromel', ...NPX('tav', [-32, 0, 20], 0), 'tav', {teto: '#5a2a22', placa: '#8a2a22', fumaca: 1.3});
+const CA = casa('Casa do Ancião', 'Aldric conhece a missão', ...NPX('anc', [32, 0, 65], 180), 'anc', {teto: '#3a3a5a', placa: '#5a2a8a'});
+// os prédios mantidos são montados inteiros (SUP.manter); fora deles, só móveis pequenos dentro da planta escapam do apagador
+for (const nome of ['casa', 'predioG', 'igreja', 'ferraria', 'guilda']) { const f0 = eval(nome); eval(nome + ' = (...a) => { SUP.manter++; try { return f0(...a); } finally { SUP.manter--; } }'); }
 const CF2 = ferraria(); // a Forja virou a Ferraria do Gunnar, bem maior
 const CC = igreja(); // a antiga Capela da Luz virou a Igreja de Pedravale (maior, com torre do sino)
-const CI = casa('Alfaiataria da Íris', 'Mude seu visual e suas roupas', [-92, 0, 70], -90, 'alf', {teto: '#5a2a6a', tm: 13, placa: '#ff5ab0', parede: '#e8d0e0', tapete: '#5a2a8a'});
-const CP = casa('Padaria do Hugo', 'Pães, carnes e doces', [64, 0, 70], -90, 'pad', {teto: '#9a4a2a', placa: '#d8a020', parede: '#f0e0c0', fumaca: 1.6});
-const CO = casa('Casa do Pastor Tomé', 'Um galinheiro bagunçado ao lado', [92, 0, 70], -90, 'tom', {teto: '#6a5a2a', tm: 13, placa: '#6a8a2a'});
-const CLI = casa('Casa da Lia', 'Flores por todo lado', [-64, 0, 114], 90, 'lia', {teto: '#7a3a4a', tm: 13, placa: '#ff5a8a', parede: '#f4e8d8', tapete: '#3a6a2a'});
-const CE = casa('Celeiro do Joaquim', 'Feno, ferramentas e colheita', [-92, 0, 114], 90, 'cel', {teto: '#5a3a2a', tm: 13, pedra: '#8a2a22', pmat: 3, parede: '#9a3a2a', placa: '#d4a537', piso: '#8a6a3a', fumaca: 0, tapete: '#8a6a3a'});
-const CX = casa('Casa Abandonada', 'Algo se mexe lá dentro...', [64, 0, 114], 90, 'abd', {teto: '#3a3434', pedra: '#4a4848', parede: '#6a6050', placa: '#3a3a3a', aband: 1, fumaca: 0, luz: 0});
-const CB = casa('Biblioteca de Selene', 'Tomos antigos e redistribuição de pontos', [92, 0, 114], 90, 'bib', {teto: '#2a3a6a', placa: '#2a4a8a', parede: '#d8d0c0', tapete: '#2a3a6a'});
+const CI = casa('Alfaiataria da Íris', 'Mude seu visual e suas roupas', ...NPX('alf', [-92, 0, 70], -90), 'alf', {teto: '#5a2a6a', tm: 13, placa: '#ff5ab0', parede: '#e8d0e0', tapete: '#5a2a8a'});
+const CP = casa('Padaria do Hugo', 'Pães, carnes e doces', ...NPX('pad', [64, 0, 70], -90), 'pad', {teto: '#9a4a2a', placa: '#d8a020', parede: '#f0e0c0', fumaca: 1.6});
+const CO = casa('Casa do Pastor Tomé', 'Um galinheiro bagunçado ao lado', ...NPX('tom', [92, 0, 70], -90), 'tom', {teto: '#6a5a2a', tm: 13, placa: '#6a8a2a'});
+const CLI = casa('Casa da Lia', 'Flores por todo lado', ...NPX('lia', [-64, 0, 114], 90), 'lia', {teto: '#7a3a4a', tm: 13, placa: '#ff5a8a', parede: '#f4e8d8', tapete: '#3a6a2a'});
+const CE = casa('Celeiro do Joaquim', 'Feno, ferramentas e colheita', ...NPX('cel', [-92, 0, 114], 90), 'cel', {teto: '#5a3a2a', tm: 13, pedra: '#8a2a22', pmat: 3, parede: '#9a3a2a', placa: '#d4a537', piso: '#8a6a3a', fumaca: 0, tapete: '#8a6a3a'});
+const CX = casa('Casa Abandonada', 'Algo se mexe lá dentro...', ...NPX('abd', [64, 0, 114], 90), 'abd', {teto: '#3a3434', pedra: '#4a4848', parede: '#6a6050', placa: '#3a3a3a', aband: 1, fumaca: 0, luz: 0});
+const CB = casa('Biblioteca de Selene', 'Tomos antigos e redistribuição de pontos', ...NPX('bib', [92, 0, 114], 90), 'bib', {teto: '#2a3a6a', placa: '#2a4a8a', parede: '#d8d0c0', tapete: '#2a3a6a'});
 // Mercado
 lareira(CM, 5); pc(CM, 1.5, 1.5, -3, [2.2, 3, 9], '#6b4423', 3, 1); pc(CM, 1.5, 3.1, -3, [2.6, .25, 9.4], '#8a5a32', 3); pc(CM, 1.5, 3.35, -5.5, [.7, .25, .7], '#ffd23f', 6);
 for (let k = 0; k < 5; k++) pc(CM, 1.5, 3.55, -2 + k * .7, [.35, .6, .35], spick(['#e0414a', '#4f8cff', '#6adf6a']), 7);
@@ -2338,17 +2361,17 @@ function enfeitar(C, flores) { const L = C.L; ALVO = MST;
   B(L(14.5, .23, 0), [7, .06, 3.4], '#6a6470', 2); for (const s of [-1, 1]) { pcl(C, 11, .6, s * 5, [1.1, 1.2, 1.1], '#a8643a'); for (let f = 0; f < 4; f++) psp(C, 11 + (srnd() - .5) * .6, 1.4, s * 5 + (srnd() - .5) * .6, .55, spick(flores || FLORES)); col(L(11, .6, s * 5), [1.1, 1.2, 1.1], -1); }
   const R = mul(L(11.2, 0, 7.2), ang(0, 0, 0)); B(mul(R, T(0, 1.1, 0)), [1.1, .2, 2.6], '#7a5232', 3); B(mul(R, T(-.45, 1.9, 0)), [.2, 1.4, 2.6], '#6b4423', 3); for (const dz of [-1.1, 1.1]) B(mul(R, T(0, .5, dz)), [.9, 1, .2], '#4b2d19', 3); col(mul(R, T(0, 1, 0)), [1.1, 2, 2.6], -1);
   pcl(C, 11.2, 1.1, -7, [1.6, 2.2, 1.6], '#7a5232', 3); for (const y of [.4, 1.8]) pcl(C, 11.2, y, -7, [1.7, .15, 1.7], '#3a3631', 6); col(L(11.2, 1.1, -7), [1.6, 2.2, 1.6], -1); }
-const CO1 = casa('Olaria do Fábio', 'Potes, vasos e telhas de barro', [-112, 0, 22], -90, 'olaria', {teto: '#8a4a2a', tm: 13, placa: '#c86a3a', parede: '#e8d0b0', tapete: '#8a5a3a'});
-const CES = casa('Escola de Pedravale', 'A professora Clara ensina as crianças', [-112, 0, 56], 90, 'escola', {teto: '#2a5a3a', placa: '#3a7a4a', parede: '#f0e8d0', tapete: '#3a5a2a'});
-const CQ = casa('Quartel da Guarda', 'O Capitão Bráulio comanda a guarda', [114, 0, 18], 180, 'quartel', {teto: '#2a3a5a', placa: '#2a4a8a', pedra: '#5a5a62', parede: '#c8c0b0', tapete: '#2a3a6a', fumaca: .8});
-const CBO = casa('Botica da Dona Sálvia', 'Ervas, chás e poções caseiras', [114, 0, 130], 180, 'botica', {teto: '#4a6a2a', tm: 13, placa: '#5ac85a', parede: '#e0e8c8', tapete: '#3a5a2a', fumaca: .6});
-const CEB = casa('Estábulo do Rui', 'Cavalos, feno e ferraduras', [114, 0, 155], 180, 'estabulo', {teto: '#6a3a22', tm: 13, pedra: '#7a3a2a', pmat: 3, parede: '#9a4a2a', placa: '#d4a537', piso: '#8a6a3a', fumaca: 0, chamine: 0, tapete: '#8a6a3a'});
-const CTE = casa('Casa da Tecelã', 'O tear da Dona Benta não para', [86, 0, 150], 90, 'tecela', {teto: '#6a2a5a', tm: 13, placa: '#c84aa0', parede: '#f0dce8', tapete: '#7a2a6a'});
-const CCA = casa('Carpintaria do Otto', 'Mesas, portas e barris', [32, 0, 118], 180, 'carpintaria', {teto: '#5a4a2a', placa: '#a8743a', parede: '#e0c8a0', piso: '#8a6a40', tapete: '#8a6a3a'});
-const CHE = casa('Casa da Helena', 'Uma família grande e um gato sumido', [-32, 0, 136], 0, 'familia', {teto: '#7a3a2a', tm: 13, placa: '#ff8a5a', parede: '#f4e4d0', tapete: '#a83a2a'});
-const CCT = casa('Casa do Cartógrafo', 'Mapas de Pedravale e além', [32, 0, 45], 180, 'cartografo', {teto: '#3a3a6a', placa: '#5a7aaa', parede: '#e8e0d0', tapete: '#2a3a6a'});
-const CJO = casa('Casa do Velho Jonas', 'O contador de histórias de Pedravale', [-112, 0, 120], 90, 'jonas', {teto: '#4a3a3a', placa: '#8a6a4a', parede: '#d8c8b0', tapete: '#5a3a2a', fumaca: .7});
-const CZE = casa('Casa do Zé', 'Criador de porcos (e de confusão)', [-112, 0, 150], 0, 'porqueiro', {teto: '#6a5a3a', tm: 13, placa: '#e8a0a0', parede: '#e8d8c0', tapete: '#6a4a2a'});
+const CO1 = casa('Olaria do Fábio', 'Potes, vasos e telhas de barro', ...NPX('olaria', [-112, 0, 22], -90), 'olaria', {teto: '#8a4a2a', tm: 13, placa: '#c86a3a', parede: '#e8d0b0', tapete: '#8a5a3a'});
+const CES = casa('Escola de Pedravale', 'A professora Clara ensina as crianças', ...NPX('escola', [-112, 0, 56], 90), 'escola', {teto: '#2a5a3a', placa: '#3a7a4a', parede: '#f0e8d0', tapete: '#3a5a2a'});
+const CQ = casa('Quartel da Guarda', 'O Capitão Bráulio comanda a guarda', ...NPX('quartel', [114, 0, 18], 180), 'quartel', {teto: '#2a3a5a', placa: '#2a4a8a', pedra: '#5a5a62', parede: '#c8c0b0', tapete: '#2a3a6a', fumaca: .8});
+const CBO = casa('Botica da Dona Sálvia', 'Ervas, chás e poções caseiras', ...NPX('botica', [114, 0, 130], 180), 'botica', {teto: '#4a6a2a', tm: 13, placa: '#5ac85a', parede: '#e0e8c8', tapete: '#3a5a2a', fumaca: .6});
+const CEB = casa('Estábulo do Rui', 'Cavalos, feno e ferraduras', ...NPX('estabulo', [114, 0, 155], 180), 'estabulo', {teto: '#6a3a22', tm: 13, pedra: '#7a3a2a', pmat: 3, parede: '#9a4a2a', placa: '#d4a537', piso: '#8a6a3a', fumaca: 0, chamine: 0, tapete: '#8a6a3a'});
+const CTE = casa('Casa da Tecelã', 'O tear da Dona Benta não para', ...NPX('tecela', [86, 0, 150], 90), 'tecela', {teto: '#6a2a5a', tm: 13, placa: '#c84aa0', parede: '#f0dce8', tapete: '#7a2a6a'});
+const CCA = casa('Carpintaria do Otto', 'Mesas, portas e barris', ...NPX('carpintaria', [32, 0, 118], 180), 'carpintaria', {teto: '#5a4a2a', placa: '#a8743a', parede: '#e0c8a0', piso: '#8a6a40', tapete: '#8a6a3a'});
+const CHE = casa('Casa da Helena', 'Uma família grande e um gato sumido', ...NPX('familia', [-32, 0, 136], 0), 'familia', {teto: '#7a3a2a', tm: 13, placa: '#ff8a5a', parede: '#f4e4d0', tapete: '#a83a2a'});
+const CCT = casa('Casa do Cartógrafo', 'Mapas de Pedravale e além', ...NPX('cartografo', [32, 0, 45], 180), 'cartografo', {teto: '#3a3a6a', placa: '#5a7aaa', parede: '#e8e0d0', tapete: '#2a3a6a'});
+const CJO = casa('Casa do Velho Jonas', 'O contador de histórias de Pedravale', ...NPX('jonas', [-112, 0, 120], 90), 'jonas', {teto: '#4a3a3a', placa: '#8a6a4a', parede: '#d8c8b0', tapete: '#5a3a2a', fumaca: .7});
+const CZE = casa('Casa do Zé', 'Criador de porcos (e de confusão)', ...NPX('porqueiro', [-112, 0, 150], 0), 'porqueiro', {teto: '#6a5a3a', tm: 13, placa: '#e8a0a0', parede: '#e8d8c0', tapete: '#6a4a2a'});
 for (const C of [CO1, CES, CQ, CBO, CEB, CTE, CCA, CHE, CCT, CJO, CZE]) enfeitar(C, C == CBO ? ['#5ac85a', '#ffd23f', '#f4efe0'] : C == CTE ? ['#ff5a8a', '#b04aff', '#ffd23f'] : null);
 // Olaria: torno, forno de barro e prateleiras de potes
 lareira(CO1, 5); pcl(CO1, -3, .9, -3, [2.4, 1.8, 2.4], '#6b4423', 3, 1); pcl(CO1, -3, 1.95, -3, [1.8, .3, 1.8], '#5a5660', 1); pcl(CO1, -3, 2.5, -3, [.9, .8, .9], '#b86a3a'); cadeira(CO1, -3, -.8, Math.PI, '#5a3a22');
@@ -2493,12 +2516,12 @@ function arvore(x, z, k, s, cor) { if (Math.hypot(x - 280, z + 40) < 28 || reser
     for (const [dx, dy, dz, r, t] of T) { const a = rot, px = dx * Math.cos(a) - dz * Math.sin(a), pz = dx * Math.sin(a) + dz * Math.cos(a); SP2(at(x + px * w, dy * h, z + pz * w), r * w * 1.25, c[t != null ? t : (dy > 5 ? 2 : 1)], 10); } }
   else { const n = 4; for (let i = 0; i < n; i++) { const y = 4.4 + i * 1.75, r = 6 - i * 1.25; CN(mul(at(x, y * h, z), ang(0, rot + i * .5, 0)), [r * w, 2.9 * h, r * w], PINHO[i], 10); CN(mul(at(x, (y - .35) * h, z), ang(0, rot + i * .5 + .4, 0)), [(r + .5) * w, 1.2 * h, (r + .5) * w], shade(PINHO[i], .8), 10); }
     CN(at(x, 11.4 * h, z), [1.5 * w, 1.8 * h, 1.5 * w], PINHO[3], 10); }
-  col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); COL[COL.length - 1].fino = 1; MAPA.a.push([x, z, k]);
+  col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); for (let k = COL.ult; k < COL.length; k++) COL[k].fino = 1; MAPA.a.push([x, z, k]);
   // caixa da copa: só a câmera bate nela (para não entrar nas folhas)
   const rr = (k == 0 ? 3 : 2.8) * w, yb = (k == 0 ? 3.15 : 3.2) * h, yt = (k == 0 ? 8.3 : 11) * h; COPAS.push({x, z, mn: [x - rr, yb, z - rr], mx: [x + rr, yt, z + rr]});
 }
 function arvoreFolhosa(x, z, s, cor) { arvoreProcedural(x, z, s, cor); const F = 1.9 * s, w = s * ARV_W, h = s * ARV_H;
-  col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); COL[COL.length - 1].fino = 1; MAPA.a.push([x, z, 0]); const rr = 3 * F; COPAS.push({x, z, mn: [x - rr, 4.4 * F, z - rr], mx: [x + rr, 9.2 * F, z + rr]}); }
+  col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); for (let k = COL.ult; k < COL.length; k++) COL[k].fino = 1; MAPA.a.push([x, z, 0]); const rr = 3 * F; COPAS.push({x, z, mn: [x - rr, 4.4 * F, z - rr], mx: [x + rr, 9.2 * F, z + rr]}); }
 // maçãs presas na superfície da copa principal (centro a 4,5 de altura, raio ~2,1)
 function macieira(x, z) { arvore(x, z, 0, .9, '#3a7a2c'); for (let k = 0; k < 7; k++) { const a = srnd() * 6.3, el = -.35 + srnd() * 1.1, R = 2.05; SP2(at(x + Math.cos(a) * Math.cos(el) * 1.25 * R * 1.71, 6.1 * 1.71 + Math.sin(el) * 1.1 * R * 1.71, z + Math.sin(a) * Math.cos(el) * 1.25 * R * 1.71), .75, '#d8202a'); } } // F da copa procedural com tamanho .9
 const arbusto = (x, z, s) => { if (reservado(x, z)) { for (let k = 0; k < 9; k++) srnd(); return; } /* dentro de sobrado/guilda: não desenha, mas gasta os mesmos 9 sorteios */ const fl = hxz(x, z, 3) < .35, cf = ['#ff6a9a', '#ffd23f', '#f4efe0', '#b07aff'][Math.floor(hxz(x, z, 4) * 4)];
@@ -2696,7 +2719,7 @@ function sobradoM(x, z, rot, w, d, n) { const R = mul(at(x, 0, z), ang(0, rot, 0
   for (const [f, c, a0, a1, d] of FILAS) { let a = a0; while (a1 - a >= 5.4) { let w = LARG[Math.floor(hxz(a, c, 7) * 5)]; if (a1 - a - w < 5.4) w = a1 - a; const m = a + w / 2, x = f[1] == 'x' ? c : m, z = f[1] == 'x' ? m : c;
       sobradoM(x, z, ROT[f], w - .12, d, 1 + (hxz(x, z, 8) < .6 ? 1 : 0) + (hxz(x, z, 9) < .15 ? 1 : 0)); a += w; } } }
 // --- Guilda dos Aventureiros: salão grande com balcão de registro, quadro de contratos, mesas longas, lareira e troféus
-function guilda() { const C = predioG('Guilda dos Aventureiros', 'Registro de aventureiros, contratos e ranks', GUILDA_P, 0, 'guilda', {hx: 16, hz: 12, alt: 15, porta: 3, portaAlt: 9, piso: '#7a6450', pedra: '#b8ab94', teto: '#5a2a22', tm: 5, h: 10, forro: '#4a3426', cumeeira: 'x', mapa: '#9a6a3a',
+function guilda() { const C = predioG('Guilda dos Aventureiros', 'Registro de aventureiros, contratos e ranks', ...NPX('guilda', GUILDA_P, 0), 'guilda', {hx: 16, hz: 12, alt: 15, porta: 3, portaAlt: 9, piso: '#7a6450', pedra: '#b8ab94', teto: '#5a2a22', tm: 5, h: 10, forro: '#4a3426', cumeeira: 'x', mapa: '#9a6a3a',
     extra: (C, L) => { const mad = '#3e2616';
       B(L(17.1, .25, 0), [1.6, .5, 9], '#8a8478', 1); B(L(18.3, .12, 0), [1, .25, 10], '#8a8478', 1); // degraus
       for (const s of [-1, 1]) { B(L(16.6, 4.5, s * 3.6), [.6, 9, .8], shade('#b8ab94', .8), 1); B(L(17.05, 10, s * 7.6), [.15, 6.4, 2.6], '#8a1a1a'); B(L(17.12, 10.6, s * 7.6), [.1, 1.3, 1.3], '#d4a537', 6); B(L(17.2, 13.3, s * 7.6), [.3, .2, 3], mad, 3);
@@ -2884,7 +2907,7 @@ function coqueiro(x, z, h, inc, dir) { h *= 1.8; const R = mul(at(x, 0, z), ang(
   for (let k = 0; k < 8; k++) { const t = k / 8 * 6.283 + .3, F1 = mul(mul(topo, ang(0, t, 0)), ang(-1.05, 0, 0)), F2 = mul(TR(F1, 0, 2.8, 0), ang(.75, 0, 0));
     B(TR(F1, 0, 1.4, 0), [1.2, 2.9, .14], k % 2 ? '#3a8a3a' : '#2f7a34', 10); B(TR(F2, 0, 1.5, 0), [1, 3.1, .12], k % 2 ? '#2f7a34' : '#3a8a3a', 10); }
   for (let k = 0; k < 3; k++) SP2(TR(topo, Math.cos(k * 2.1) * .6, -.45, Math.sin(k * 2.1) * .6), .55, '#5a3a1a', 3);
-  col(at(x, 2, z), [1, 4, 1]); COL[COL.length - 1].fino = 1; MAPA.a.push([x, z, 0]); }
+  col(at(x, 2, z), [1, 4, 1]); for (let k = COL.ult; k < COL.length; k++) COL[k].fino = 1; MAPA.a.push([x, z, 0]); }
 // prédio só de fachada (frente para o +z local): paredes claras, enxaimel, janelas acesas e telhado de duas águas
 function predio(x, z, rot, w, d, h, cor, teto, porta) { h *= 1.55; const R = mul(at(x, 0, z), ang(0, rot, 0)), L = (a, b, c) => TR(R, a, b, c), mad = '#3e2616';
   B(L(0, h / 2, 0), [w, h, d], cor, 0); col(L(0, 6, 0), [w, 12, d]);
@@ -3127,14 +3150,14 @@ function esquivar() { if (bloqueado() || P.dash || P.morto || VIT || !gastaVigor
 function beberFrasco() { if (bloqueado()) return; if (!(P.frascos > 0)) return usarPocao(); const s = st(); if (P.hp >= s.hp) { toast('Vida cheia'); return; }
   P.frascos--; P.hp = Math.min(s.hp, P.hp + Math.round(s.hp * .45)); P.anim = {k: 'erguer', t0: now, d: .8}; sfx('heal'); numero([P.x, P.y + 6.5, P.z], `frasco (${P.frascos})`, '#ffb050'); parts([P.x, P.y + 3, P.z], 12, '#ffb050', 3, .8, .3, -3); }
 // fogueiras: descansar cura, recarrega frascos, salva, vira o ponto de volta... e faz os inimigos renascerem
-const FOGUEIRAS = [{id: 'porto', n: 'Fogueira do Porto', x: -22, z: 186}, {id: 'praca', n: 'Fogueira da Praça', x: -30, z: 82}, {id: 'posto', n: 'Fogueira do Posto', x: 73, z: -15, ja: 1},
+const FOGUEIRAS = [{id: 'porto', n: 'Fogueira do Porto', x: -22, z: 186}, {id: 'praca', n: 'Fogueira da Praça', x: -8, z: 60}, {id: 'posto', n: 'Fogueira do Posto', x: 73, z: -15, ja: 1},
   {id: 'covil', n: 'Fogueira do Covil', x: 7, z: -92}, {id: 'fundo', n: 'Fogueira das Profundezas', x: 0, z: -137}, {id: 'ilha', n: 'Fogueira da Ilha', x: -144, z: 272}];
 function fogueira(f) { if (!f.ja) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; SP2(at(f.x + Math.cos(a) * 1.5, .3, f.z + Math.sin(a) * 1.5), [.8, .55, .8], '#6a6670', 1); } for (const a of [0, 1.05, 2.1]) CL(mul(at(f.x, .4, f.z), ang(1.3, a, 0)), [.32, 2.4, .32], '#4a2f18', 3);
     CN(at(f.x, 1, f.z), [1.3, 2, 1.3], '#ff7a1a', 7); luz([f.x, 2, f.z], '#ff9a40', 2.4, 24, .3); brilho([f.x, 1.4, f.z], '#ff7a1a', 4.2, .9, .35); EMIT.fagulha.push([f.x, 1.6, f.z, 1]); EMIT.fumaca.push([f.x, 2.2, f.z, .4]); col(at(f.x, .6, f.z), [2.4, 1.2, 2.4]); }
   B(mul(at(f.x + .3, 1.6, f.z + .2), ang(.15, 0, .1)), [.14, 2.6, .34], '#a8b0bc', 6); B(mul(at(f.x + .26, 2.9, f.z + .18), ang(.15, 0, .1)), [.3, .14, .9], '#5a4a3a', 6); B(mul(at(f.x + .22, 3.4, f.z + .16), ang(.15, 0, .1)), [.18, .8, .18], '#3a2414', 3);
   mapaC(f.x, f.z, 1.6, '#ff8a30'); OBJS.push({k: 'fogueira', x: f.x, z: f.z + 2.4, casa: -1, nome: f.n, ty: 1.6, fg: f, usar: o => descansar(o.fg), rotulo: o => `${ic('fire')} ${P.fogueira == o.fg.id ? 'Descansar' : 'Acender e descansar'} · ${o.fg.n}`}); }
 function descansar(f) { const s = st(), nova = P.fogueira != f.id; P.hp = s.hp; P.rs = s.rs; P.vig = VIG_MAX; P.frascos = P.frascosMax || 3; P.fogueira = f.id; P.buffs = P.buffs.filter(b => b.n != 'Envenenado'); P.anim = {k: 'erguer', t0: now, d: 1};
-  for (let i = 0; i < INIM0; i++) { const e = INIM[i]; if (e.boneco || e.t == 'k' || e.capitao || e.t == 'f') continue; Object.assign(e, {morto: 0, hp: e.mx, x: e.hx, z: e.hz, st: 'idle', al: 0, ef: {}, ergueu: 0, medo: 0, avisou: 0}); }
+  for (let i = 0; i < INIM0; i++) { const e = INIM[i]; if (e.boneco || e.fora || e.t == 'k' || e.capitao || e.t == 'f') continue; Object.assign(e, {morto: 0, hp: e.mx, x: e.hx, z: e.hz, st: 'idle', al: 0, ef: {}, ergueu: 0, medo: 0, avisou: 0}); }
   sfx('santo'); FX.push({k: 'pilar', p: [f.x, 0, f.z], c: hx('#ffb050'), t0: now, d: 1, s: 4}); partidaGravar(); toast(`${ic('fire')} ${nova ? f.n + ' acesa' : 'Você descansou'}`, 'Vida e frascos cheios · jogo salvo · os inimigos voltaram'); }
 // essência: ao morrer, todo o ouro e a XP do nível ficam onde o herói caiu; voltando lá, recupera; morrendo de novo antes, perde
 function largarEssencia() { if (P.eco) log(`${ic('skull')} A essência que você tinha deixado para trás se perdeu para sempre.`); const g = P.gold, x = P.xp;
@@ -3142,7 +3165,52 @@ function largarEssencia() { if (P.eco) log(`${ic('skull')} A essência que você
 function checarEssencia() { const e = P.eco; if (!e || P.morto || Math.hypot(e.x - P.x, e.z - P.z) > 3) return; P.eco = null; P.gold += e.gold; sfx('magic'); parts([e.x, 2, e.z], 24, '#7affb0', 6, 1, .4, -3);
   toast(`${ic('spark')} Essência recuperada!`, `+${e.gold} de ouro e +${e.xp} de XP`); ganharXP(e.xp); }
 function fogueiraAtual() { return FOGUEIRAS.find(f => f.id == P.fogueira); }
-for (const f of FOGUEIRAS) fogueira(f);
+SUP.manter++; for (const f of FOGUEIRAS) fogueira(f); SUP.manter--;
+// ================= monta a cidade nova: limpa o que sobrou da antiga, calça o chão, ergue a muralha, as casas, a praça e as árvores =================
+const PRACA_N = [-18, 49.6], PORTOES = [[-12, -89.9], [0, 172], [-90, 166.6]], RUA_PTS = [];
+for (const r of CIDADE.ruas) { const P0 = r.slice(0, -1); for (let i = 0; i < P0.length - 1; i++) { const [ax, az] = P0[i], [bx, bz] = P0[i + 1], L = Math.hypot(bx - ax, bz - az); for (let d = 0; d < L; d += 2) RUA_PTS.push([ax + (bx - ax) * d / L, az + (bz - az) * d / L]); } }
+const bloqXZ = (x, z, m) => COL.some(c => c.mn[1] < 2.5 && x > c.mn[0] - m && x < c.mx[0] + m && z > c.mn[2] - m && z < c.mx[2] + m);
+const ruaPerto = (x, z) => { let b = null, bd = 1e9; for (const [px, pz] of RUA_PTS) { const d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd && !bloqXZ(px, pz, 1)) { bd = d; b = [px, pz]; } } return b || [x, z]; };
+// leva um ponto da cidade antiga para a nova: perto de um prédio mantido, acompanha o prédio; senão vai para a rua mais próxima
+function realoca(x, z) { if (!SUP.regiao(x, z)) return [x, z]; let b = null, bd = 30, nx, nz;
+  for (const k in NPX.v) { const v = NPX.v[k], d = Math.hypot(x - v.o[0], z - v.o[1]); if (d < bd) { bd = d; b = v; } }
+  if (b) { const to = rad(b.o[2]), tn = rad(b.n[2]), dx = x - b.o[0], dz = z - b.o[1], lx = dx * Math.cos(to) - dz * Math.sin(to), lz = dx * Math.sin(to) + dz * Math.cos(to); nx = b.n[0] + lx * Math.cos(tn) + lz * Math.sin(tn); nz = b.n[1] - lx * Math.sin(tn) + lz * Math.cos(tn); }
+  else { nx = -100 + (x + 130) / 260 * 200; nz = -80 + z / 172 * 245; }
+  if (casaEm(nx, nz) < 0 && (!dentroCidade(nx, nz) || bloqXZ(nx, nz, .9))) [nx, nz] = ruaPerto(nx, nz); return [nx, nz]; }
+{ const fora = (x, z) => SUP.regiao(x, z) && !SUP.casaPerto(x, z), filtra = (A, f) => { let k = 0; for (const a of A) if (!f(a)) A[k++] = a; A.length = k; };
+  filtra(LUZES, l => fora(l.p[0], l.p[2])); filtra(BRILHOS, b => fora(b.p[0], b.p[2])); for (const k in EMIT) filtra(EMIT[k], e => k == 'vaga' ? fora(e[0], e[1]) : fora(e[0], e[2]));
+  filtra(OBJS, o => (o.casa == null || o.casa < 0) && o.k != 'fogueira' && fora(o.x, o.z)); filtra(BAUS, b => b.casa < 0 && fora(b.x, b.z)); filtra(VASC, v => v.casa < 0 && fora(v.x, v.z)); filtra(COPAS, c => fora(c.x, c.z));
+  filtra(MAPA.r, r => SUP.corta((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, Math.max(r[2] - r[0], r[3] - r[1]))); if (MAPA.f) filtra(MAPA.f, r => SUP.corta((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, Math.max(r[2] - r[0], r[3] - r[1])));
+  filtra(MAPA.c, c => SUP.corta(c[0], c[1], c[2] * 2)); filtra(MAPA.l, l => SUP.corta((l[0] + l[2]) / 2, (l[1] + l[3]) / 2, Math.hypot(l[2] - l[0], l[3] - l[1]))); filtra(MAPA.a, a => SUP.corta(a[0], a[1], 1)); if (MAPA.p) filtra(MAPA.p, q => SUP.corta(q[0][0][0], q[0][0][1], 1)); }
+SUP.manter++;
+{ const C = CIDADE.contorno, zs = C.map(p => p[1]), PEDRA = '#a39a8e';
+  for (let z = Math.min(...zs) + 1; z < Math.max(...zs); z += 2) { const xs = []; for (let i = 0, j = C.length - 1; i < C.length; j = i++) { const [xi, zi] = C[i], [xj, zj] = C[j]; if ((zi > z) != (zj > z)) xs.push(xi + (z - zi) / (zj - zi) * (xj - xi)); } xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) B(at((xs[k] + xs[k + 1]) / 2, .04, z), [xs[k + 1] - xs[k] + 1, .1, 2.05], PEDRA, 9); } // calçamento de pedra em toda a cidade
+  mapaP(C.map(p => [p[0], p[1]]), '#8a8278');
+  for (const r of CIDADE.ruas) { const P0 = r.slice(0, -1), lw = r[r.length - 1]; for (let i = 0; i < P0.length - 1; i++) { const [ax, az] = P0[i], [bx, bz] = P0[i + 1], L = Math.hypot(bx - ax, bz - az);
+      B(mul(at((ax + bx) / 2, .1, (az + bz) / 2), ang(0, Math.atan2(bx - ax, bz - az), 0)), [lw, .04, L + lw * .6], '#7f776c', 9); } }
+  // muralha: pedaços de 4 unidades ao longo do contorno, com ameias, torres nos cantos e vãos nos portões
+  for (let i = 0; i < C.length; i++) { const [ax, az] = C[i], [bx, bz] = C[(i + 1) % C.length], L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4));
+    for (let k = 0; k < n; k++) { const u = (k + .5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (PORTOES.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 6)) continue;
+      BS(mul(at(x, 3, z), ang(0, yaw, 0)), [1.8, 6, L / n + .2], '#8a8580', 1); if (k % 2 == 0) B(mul(at(x, 6.6, z), ang(0, yaw, 0)), [2, 1.2, L / n * .5], '#7a7570', 1); MAPA.l.push([x - (bx - ax) / n / 2, z - (bz - az) / n / 2, x + (bx - ax) / n / 2, z + (bz - az) / n / 2]); }
+    if (!PORTOES.some(([gx, gz]) => Math.hypot(gx - ax, gz - az) < 10)) { BS(at(ax, 4.5, az), [3.4, 9, 3.4], '#8a8580', 1); CN(at(ax, 10.4, az), [3.6, 2.8, 3.6], '#5a2a22', 5); } }
+  for (const [gx, gz] of PORTOES) { for (const s of [-1, 1]) { const ox = gz > 100 ? s * 7 : s * 7, oz = 0; BS(at(gx + ox, 5.5, gz + oz), [3.6, 11, 3.6], '#7a7570', 1); CN(at(gx + ox, 12.4, gz + oz), [4, 3, 4], '#5a2a22', 5); luz([gx + ox * .7, 6, gz], '#ffb060', 1.8, 16, .2); B(at(gx + ox * .82, 6, gz), [.5, .8, .5], '#ffd890', 7); } } }
+const naPorta = (x, z) => CASAS.some(C => { if (!SUP.regiao(C.p[0], C.p[2])) return false; const hx = C.hx ? C.hx + .7 : 10, dx = x - C.p[0], dz = z - C.p[2], c = Math.cos(C.th), s = Math.sin(C.th), lx = dx * c - dz * s, lz = dx * s + dz * c; return lx > hx - 1 && lx < hx + 11 && Math.abs(lz) < 3.6; });
+const noPredio = (x, z) => CASAS.some(C => { if (!SUP.regiao(C.p[0], C.p[2])) return false; const dx = x - C.p[0], dz = z - C.p[2], c = Math.cos(C.th), s = Math.sin(C.th), lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) < (C.hx ? C.hx + .7 : 10) + 1 && Math.abs(lz) < (C.hz ? C.hz + .7 : 9) + 1; });
+CIDADE.casas = CIDADE.casas.filter(([x, z, rot, L, D]) => { for (const u of [-.5, -.25, 0, .25, .5]) for (const v of [-.5, -.25, 0, .25, .5]) { const lx = u * L, lz = v * D, wx = x + lx * Math.cos(rot) + lz * Math.sin(rot), wz = z - lx * Math.sin(rot) + lz * Math.cos(rot); if (noPredio(wx, wz)) return false; if (naPorta(x + lx * Math.cos(rot) + lz * Math.sin(rot), z - lx * Math.sin(rot) + lz * Math.cos(rot))) return false; } return true; });
+for (const [x, z, rot, L, D] of CIDADE.casas) sobradoM(x, z, rot, L - .2, D, 1 + (hxz(x, z, 8) < .55 ? 1 : 0) + (hxz(x, z, 9) < .18 ? 1 : 0));
+{ const [px, pz] = PRACA_N; // praça: canteiro em gota com a árvore no meio, bancos, quadro de avisos e postes
+  for (let k = 0; k < 46; k++) { const a = k / 46 * Math.PI * 2, rr = 5.4 * (1 + .38 * Math.cos(a)); B(mul(at(px + Math.cos(a) * rr - 1.6, .35, pz + Math.sin(a) * rr * .85), ang(0, -a, 0)), [.7, .5, .9], '#8a8278', 1); }
+  B(at(px - .4, .12, pz), [8, .12, 6.5], '#4a7a3a', 10); arvore(px - 1, pz, 0, 1.05); col(at(px - 1, 2, pz), [2.2, 4, 2.2]);
+  for (const [dx, dz, r] of [[9, 0, Math.PI / 2], [-12, 2, -Math.PI / 2], [0, 10, 0], [-2, -11, Math.PI]]) { const R0 = mul(at(px + dx, 0, pz + dz), ang(0, r, 0)); B(TR(R0, 0, .9, 0), [3, .25, .9], '#6b4423', 3); B(TR(R0, 0, 1.5, -.4), [3, .9, .15], '#6b4423', 3); col(TR(R0, 0, .8, 0), [3, 1.6, 1]); }
+  { const q = [px - 13, pz - 8]; B(at(q[0], 2.6, q[1]), [3.4, 2.2, .3], '#6b4423', 3); for (const s of [-1, 1]) B(at(q[0] + s * 1.5, 1.6, q[1]), [.25, 3.2, .25], '#4b2d19', 3); for (let k = 0; k < 5; k++) B(at(q[0] - 1.1 + k * .55, 2.7, q[1] + .17), [.4, .55, .05], '#e8dcc0');
+    col(at(q[0], 1.6, q[1]), [3.4, 3.2, .6]); OBJS.push({k: 'quadro', x: q[0], z: q[1] + 1.4, casa: -1, nome: 'o quadro de avisos'}); }
+  for (const [dx, dz] of [[14, -14], [-16, 14], [14, 14], [-16, -14]]) poste(px + dx, pz + dz, 7); mapaC(px, pz, 6, '#4a7a3a'); }
+for (const [x, z] of CIDADE.arvores) if (Math.hypot(x - PRACA_N[0], z - PRACA_N[1]) > 6 && !noPredio(x, z) && !naPorta(x, z)) arvore(x, z, 0, .75 + hxz(x, z, 3) * .4);
+{ let k = 0; for (const r of CIDADE.ruas) { const P0 = r.slice(0, -1), lw = r[r.length - 1]; if (lw < 5.5) continue; for (let i = 0; i < P0.length - 1; i++) { const [ax, az] = P0[i], [bx, bz] = P0[i + 1], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
+      for (let d = 6; d < L; d += 22) { const s = (k++ % 2 ? 1 : -1) * (lw / 2 + .2), x = ax + (bx - ax) * d / L + nx * s, z = az + (bz - az) * d / L + nz * s; if (!bloqXZ(x, z, .4) && dentroCidade(x, z) && !naPorta(x, z) && !noPredio(x, z)) poste(x, z, 7); } } } }
+SUP.manter--; SUP.on = false;
+{ let k = 0; for (const c of COL) { if (c.casa < 0 && !c.parede && naPorta((c.mn[0] + c.mx[0]) / 2, (c.mn[2] + c.mx[2]) / 2)) continue; COL[k++] = c; } COL.length = k; } // nada de fora (enfeites, bebedouros) tapando a porta dos prédios
 MST.fim(); MONTE.fim(); CASAS.forEach(C => { C.fora.fim(); C.corte.fim(); });
 
 function local(C, x, z) { const dx = x - C.p[0], dz = z - C.p[2], c = Math.cos(C.th), s = Math.sin(C.th); return [c * dx - s * dz, s * dx + c * dz]; }
@@ -3151,7 +3219,7 @@ function casaEm(x, z) { for (const C of CASAS) { const r = C.r || 11; if (Math.a
 const naPier = (x, z) => PIERS.find(p => Math.abs(x - p.x) <= p.w / 2 && z >= CAIS_Z - .2 && z <= CAIS_Z + p.L);
 const noMolhe = (x, z) => (Math.abs(x - MOLHE.x) <= MOLHE.w / 2 && z >= CAIS_Z - .2 && z <= MOLHE.z1 + 1) || Math.hypot(x - FAROL.x, z - FAROL.z) <= FAROL.r;
 // mar: além do cais e da praia curva do oeste; o rio corta o leste (pontes passam por cima); ilhas, docas e o promontório do forte são terra
-const agua = (x, z) => {
+const agua = (x, z) => { if (dentroCidade(x, z)) return false; // o lago da cidade antiga deu lugar às ruas da nova
   if (Math.abs(x - RIO.x) < RIO.w / 2 && z > RIO.z0 && z < RIO.z1) return !naPonte(x, z);
   if (z <= CAIS_Z + .3) return false;
   for (const I of ILHAS) if ((x - I.x) * (x - I.x) + (z - I.z) * (z - I.z) <= I.r * I.r) return false;
@@ -4044,12 +4112,12 @@ for (const [id, nome, x, z, ap] of [['kael', 'Kael, o Mercenário', 2.6, .6, {pe
   ['mirela', 'Mirela, a Arqueira', 7.4, 4.4, {pele: '#f6dcc6', cabelo: 'longo', cabeloC: '#e8c070', roupa: 'couro', cor1: '#2a5a3a', cor2: '#6a4a2a', chapeu: 'capuz'}], ['brom', 'Brom, o Anão Viajante', 9.6, 9.9, {pele: '#e7b08a', cabelo: 'careca', barba: 'longa', cabeloC: '#c2410c', fisico: 'forte', altura: 'baixo', cor1: '#6a3a2a', cor2: '#c9a24a'}]])
   { const a = CGU.W(x, 0, z); npc(id, nome, 'aventureiro', a, olhar(a, CGU.W(x, 0, z < 5 ? 2.5 : 8)), CGU.i, ap); }
 // moradores andando pelas ruas (patrulha entre pontos): dão peso de cidade grande
-{ const NOMES_C = ['Ada', 'Beto', 'Carmem', 'Duda', 'Elias', 'Fia', 'Gaspar', 'Hilda', 'Ivo', 'Joana', 'Lino', 'Mafalda', 'Nestor', 'Olga'], ROT_C = [[[-6, 10], [-6, 70], [-6, 118], [-6, 165]], [[6, 165], [6, 118], [6, 70], [6, 10]], [[-120, 92], [-30, 92]], [[30, 92], [120, 92]], [[-15, 84], [15, 102], [15, 84], [-15, 102]],
-    [[-95, 16.5], [-50, 16.5]], [[24, 154], [52, 156]], [[-41, 151], [-14, 151]], [[50, 13.8], [98, 13.8]], [[-4, 30], [4, 58], [-4, 140]], [[-60, 92], [-100, 92]], [[60, 92], [100, 92]], [[-7, 150], [-7, 40]], [[7, 40], [7, 150]]],
+{ const NOMES_C = ['Ada', 'Beto', 'Carmem', 'Duda', 'Elias', 'Fia', 'Gaspar', 'Hilda', 'Ivo', 'Joana', 'Lino', 'Mafalda', 'Nestor', 'Olga'], ROT_C = CIDADE.ruas.slice(0, 14).map(r => { const q = r.slice(0, -1); return q.concat(q.slice(0, -1).reverse()); }),
     PELES = ['#f6dcc6', '#efc8a8', '#e7b08a', '#d29a6e', '#b97a50', '#8a5a3a'], CABS = ['curto', 'longo', 'coque', 'careca', 'curto'], CORES = ['#6a3a2a', '#2a3a5a', '#5a2a3a', '#3a5a3a', '#8a6a3a', '#4a4a5a', '#7a2a2a'];
   ROT_C.forEach((pts, k) => { const r = q => hxz(k, 3.3, q), f = r(1) < .5, ap = {pele: PELES[Math.floor(r(2) * 6)], cabelo: CABS[Math.floor(r(3) * 5)], cabeloC: ['#3a2414', '#1a1214', '#c2410c', '#e8c070', '#8a8a8a'][Math.floor(r(4) * 5)], cor1: CORES[Math.floor(r(5) * 7)], cor2: CORES[Math.floor(r(6) * 7)], fisico: r(7) < .3 ? 'forte' : r(7) > .8 ? 'magro' : undefined};
     if (f) ap.roupa = 'vestido'; else if (r(8) < .3) ap.barba = 'cheia'; if (r(9) < .25) ap.chapeu = 'capuz';
     npc('cid' + k, NOMES_C[k], 'cidadao', [pts[0][0], 0, pts[0][1]], 0, -1, ap, 'patrulha', {pts, pi: 1, vel: 3 + r(10)}); }); }
+for (const n of NPCS) { if (n.casa >= 0 || n.id.startsWith('cid') || !SUP.regiao(n.x, n.z)) continue; const [x, z] = realoca(n.x, n.z); Object.assign(n, {x, z, hx: x, hz: z, y: chao(x, z)}); if (n.pts) n.pts = n.pts.map(q => realoca(q[0], q[1])); } // moradores de rua da cidade antiga
 const NPCI = {}; NPCS.forEach(n => NPCI[n.id] = n); NPCI.aldric.mestre = 'M'; NPCI.celina.mestre = 'C'; NPCI.davi.mestre = 'D'; NPCI.teodoro.mestre = 'K'; NPCI.bruna.mestre = 'R'; NPCI.ondina.mestre = 'T';
 // galinhas: seis no galinheiro e três fujonas
 for (let i = 0; i < 9; i++) { const fuga = i >= 6, hp = fuga ? [[-70, 42], [-150, 100], [14, 106]][i - 6] : [84 + Math.random() * 18, 38 + Math.random() * 12];
@@ -4163,6 +4231,9 @@ const ALI = [];
 // legião hobgoblin no acampamento a leste do rio (entram no fim da lista para não mexer nos índices salvos)
 [['h', -18, -5], ['h', -18, 5], ['h', -5, -11], ['h', -5, 11], ['h', 9, -12], ['h', 9, 12], ['q', -9, -18], ['q', -9, 18], ['q', 2, -19], ['q', 20, 9], ['g', 3, -5], ['g', 4, 6]].forEach(([t, dx, dz]) => gob(t, HC.x + dx, HC.z + dz, {zona: 'hob', yaw: Math.PI / 2, ac: t == 'g' ? 6 : 2}));
 gob('o', HC.x + 10, HC.z, {zona: 'hob', yaw: Math.PI / 2, ac: 0, nome: 'Centurião Varkos', esc: 1});
+// cidade nova: bichos e bonecos vão junto; os goblins de fora ficam guardados (o exterior será refeito; dados completos em exterior/goblins.js)
+for (const a of ANIMAIS.concat(GALINHAS)) { if (!SUP.regiao(a.hx, a.hz)) continue; const [x, z] = realoca(a.hx, a.hz); Object.assign(a, {x, z, hx: x, hz: z}); if (a.casaH) a.casaH = realoca(a.casaH[0], a.casaH[1]); if (Array.isArray(a.fuga) && a.fuga.length == 2 && typeof a.fuga[0] == 'number') a.fuga = realoca(a.fuga[0], a.fuga[1]); }
+for (const e of INIM) { if (e.boneco) { if (SUP.regiao(e.x, e.z)) { const [x, z] = realoca(e.x, e.z); Object.assign(e, {x, z, hx: x, hz: z}); } continue; } if (e.casa >= 0 && e.zona == 'casa') continue; Object.assign(e, {fora: 1, morto: 1, mT: -999, st: 'morto', hp: 0}); }
 const INIM0 = INIM.length; // goblins do mapa (os chamados depois, em batalha, não entram no salvamento)
 
 // ================= estado do jogador =================
@@ -4482,7 +4553,7 @@ function moverPara(e, tx, tz, vel, dt, longe) { const dx = tx - e.x, dz = tz - e
 function atualizarInimigos(dt) {
   for (const e of INIM) {
     if (e.boneco) { e.y = .3; continue; }
-    if (e.morto) { if ((e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)) && now - e.mT > 150 && Math.hypot(P.x - e.hx, P.z - e.hz) > 80) Object.assign(e, {morto: 0, hp: e.mx, x: e.hx, z: e.hz, st: 'idle', al: 0, ef: {}, ergueu: 0, nome: pick(NOMES_G) + (e.elite ? ' ' + e.titulo : ''), medo: 0, avisou: 0}); continue; }
+    if (e.morto) { if (!e.fora && (e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)) && now - e.mT > 150 && Math.hypot(P.x - e.hx, P.z - e.hz) > 80) Object.assign(e, {morto: 0, hp: e.mx, x: e.hx, z: e.hz, st: 'idle', al: 0, ef: {}, ergueu: 0, nome: pick(NOMES_G) + (e.elite ? ' ' + e.titulo : ''), medo: 0, avisou: 0}); continue; }
     const g = GT[e.t], dx = P.x - e.x, dz = P.z - e.z, d = Math.hypot(dx, dz);
     if (d > 170 && e.st == 'idle') { e.mov = 0; continue; }
     if (e.ef.fogo) { if (now >= e.ef.fogo.tick) { e.ef.fogo.tick += .5; danoInimigo(e, 4 + P.nivel * .5, {dot: 1, el: 'fogo', ep: 0}); if (e.morto) continue; } if (now > e.ef.fogo.ate) delete e.ef.fogo; }
@@ -4670,7 +4741,7 @@ function checarZona() {
   const ci = casaEm(P.x, P.z);
   if (ci != P.casaAt) { P.casaAt = ci; if (ci >= 0) { const C = CASAS[ci]; sfx('door'); if (!P.vis['c' + ci]) { P.vis['c' + ci] = 1; toast(`${ic('house')} ${C.nome}`, C.sub); ganharXP(5); log(`Você entrou em <b>${C.nome}</b>. ${C.sub}.`); }
       const dono = NPCS.find(n => n.casa == ci); if (dono && Math.random() < .7) fala(dono, 'casa'); } }
-  const z = naIlhaF(P.x, P.z) ? 'ilha' : Math.hypot(P.x - PROM.x, P.z - PROM.z) < PROM.r + 4 ? 'forte' : P.x > 200 && P.z > 4 ? 'rio' : P.x < -190 && P.z > 4 ? 'praia' : P.z > 172.5 ? 'porto' : P.z > 4 ? (P.x < -130 ? 'fazenda' : P.x > 130 ? 'lago' : 'vila') : Math.hypot(P.x - 70, P.z + 18) < 16 ? 'posto' : Math.hypot(P.x - HC.x, P.z - HC.z) < HC.r + 6 ? 'hob' : zonaC(P.x, P.z) == 0 ? 'floresta' : zonaC(P.x, P.z) == 1 ? 'masmorra' : 'trono';
+  const z = dentroCidade(P.x, P.z) ? 'vila' : naIlhaF(P.x, P.z) ? 'ilha' : Math.hypot(P.x - PROM.x, P.z - PROM.z) < PROM.r + 4 ? 'forte' : P.x > 200 && P.z > 4 ? 'rio' : P.x < -190 && P.z > 4 ? 'praia' : P.z > 172.5 ? 'porto' : P.z > 4 ? (P.x < -130 ? 'fazenda' : P.x > 130 ? 'lago' : 'vila') : Math.hypot(P.x - 70, P.z + 18) < 16 ? 'posto' : Math.hypot(P.x - HC.x, P.z - HC.z) < HC.r + 6 ? 'hob' : zonaC(P.x, P.z) == 0 ? 'floresta' : zonaC(P.x, P.z) == 1 ? 'masmorra' : 'trono';
   if (z != P.zona) { P.zona = z; if (ci < 0) toast(ZN[z][0], ZN[z][1]); const nova = !P.vis[z]; if (nova) { P.vis[z] = 1; ganharXP(8); log(`${ZN[z][0]}: nova área descoberta`); }
     if (z == 'masmorra') { avancarEtapa(5); if (nova) heroiDiz('covil'); } else if (z == 'trono') { avancarEtapa(6); heroiDiz('trono'); } else if (nova && ['floresta', 'porto', 'praia', 'ilha', 'rio', 'forte'].includes(z)) heroiDiz(z); }
 }
@@ -5032,7 +5103,7 @@ QS.push(
   {id: 'porquinhos', n: 'Os porquinhos fujões', de: 'Zé, o Criador de Porcos', d: 'Três leitões fugiram do chiqueiro. Chegue perto deles e eles correm de volta para casa.', alvo: 3, ouro: 25, xp: 45, item: 'carne', oferta: 1, obg: 'Óinc! Quer dizer, obrigado! Tome um pedaço de carne... não é de porco, juro.'});
 Object.assign(QD, {oleiro: 'barro', professora: 'cartilhas', capitao: 'recado', ervas: 'ervas', tratador: 'bichos', tecela: 'la', carpinteiro: 'madeira', mae: 'gato', cartografo: 'mapa', porqueiro: 'porquinhos'});
 // ================= Guilda dos Aventureiros: registro, contratos de caça e rank (F → S) =================
-const GRANK = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], GPTS = [0, 2, 6, 11, 18, 27, 40];
+const GRANK = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], GPTS = [0, 2, 6, 11, 18, 27, 40], CACA_ATIVA = INIM.some(e => !e.fora && !e.boneco && e.zona != 'casa'); // sem goblins no exterior, os contratos de caça ficam para depois
 const GC = [{id: 'gc1', n: 'Batedores na estrada', d: 'Derrote 4 goblins comuns na Floresta Sombria, perto da estrada norte.', alvo: 4, ouro: 30, xp: 50, gp: 2, rk: 0, mata: e => e.t == 'g' && e.zona == 'floresta', onde: [0, -32]},
   {id: 'gc2', n: 'Flechas no mato', d: 'Derrote 3 goblins arqueiros na floresta.', alvo: 3, ouro: 35, xp: 55, gp: 2, rk: 0, mata: e => e.t == 'a' && e.zona == 'floresta', onde: [-42, -52]},
   {id: 'gc3', n: 'Lanças e escudos', d: 'Derrote 3 goblins lanceiros.', alvo: 3, ouro: 40, xp: 60, gp: 2, rk: 1, mata: e => e.t == 'l', onde: [-5, -62]},
@@ -5057,6 +5128,7 @@ function renderGuilda() { const G = P.guilda, prox = G && G.r < GRANK.length - 1
   let h = !G ? '<p class="mu">Só aventureiros registrados pegam contratos. Fale com a Liora no balcão para assinar o livro da guilda.</p>' : GC.map(Q => { const s = P.qs[Q.id], st = s ? s.st : 0, trava = Q.rk > G.r;
     const info = `${Q.d} · ${Q.ouro} ${ic('coin')} · ${Q.gp} pts`, tit = `${ic(st == 3 ? 'star' : 'scroll')} <b>[${GRANK[Q.rk]}]</b> ${esc(Q.n)}`;
     if (st == 3) return `<div class="rum mu">${tit} · concluído</div>`; if (st == 2) return `<div class="rum">${tit} · <b>cumprido!</b> entregue à Liora</div>`; if (st == 1) return `<div class="rum">${tit} · em andamento ${s.n}/${Q.alvo}<br><small>${Q.d}</small></div>`;
+    if (!CACA_ATIVA) return `<button disabled>${tit}<small>em breve: o exterior da cidade está sendo reconstruído</small></button>`;
     return `<button data-a="gAceita" data-i="${Q.id}" ${trava ? 'disabled' : ''}>${tit}<small>${trava ? `pede rank ${GRANK[Q.rk]}` : info}</small></button>`; }).join('');
   const ped = QS.filter(Q => Q.oferta && !P.qs[Q.id]).slice(0, 6).map(Q => `<div class="rum">${ic('quest')} ${esc(Q.n)} · fale com ${esc(Q.de)}</div>`).join('');
   $('#dlg').innerHTML = `<div class="dh">${ic('scroll')}<div><b>Quadro de contratos da guilda</b><q>${G ? `Rank ${rankG()} · ${G.pts} pontos${prox}` : 'Registro obrigatório.'}</q></div></div><div class="db">${h}${ped ? `<p class="mu" style="margin:8px 0 4px">Pedidos da cidade</p>${ped}` : ''}<button data-a="fechar" class="sai">✕ Fechar</button></div>`; }
@@ -5065,7 +5137,7 @@ RUMORES.push({q: 'cartilhas', t: 'Sumiram as cartilhas da escola! Quem achar, de
   {q: 'ervas', t: 'Dona Sálvia, da botica, paga bem por ervas-de-lua da floresta.'}, {q: 'la', t: 'A Tecelã Benta precisa de lã. As ovelhas ficam do lado de fora da muralha oeste.'});
 // achados das missões: só aparecem enquanto a missão está aberta (o que já foi pego fica guardado em P.qs[missão].got)
 const ACHADOS = [[-48, 0, 126, 'cartilhas'], [46, 0, 100, 'cartilhas'], [5, 0, 162, 'cartilhas'], [-8, 0, -22, 'ervas'], [9, 0, -38, 'ervas'], [-13, 0, -61, 'ervas'], [15, 0, -79, 'ervas'], [-7, 0, -94, 'ervas']]
-  .map(([x, y, z, q], i) => ({x, y, z, q, i, nome: q == 'ervas' ? 'a erva-de-lua' : 'a cartilha', ty: 1.2, usar: pegarAchado, rotulo: o => `${ic(o.q == 'ervas' ? 'flower' : 'tome')} Pegar ${o.nome}`}));
+  .map(([x0, y, z0, q], i) => { const [x, z] = q == 'cartilhas' ? realoca(x0, z0) : [x0, z0]; return {x, y, z, q, i, nome: q == 'ervas' ? 'a erva-de-lua' : 'a cartilha', ty: 1.2, usar: pegarAchado, rotulo: o => `${ic(o.q == 'ervas' ? 'flower' : 'tome')} Pegar ${o.nome}`}; });
 const achadoVivo = o => { const e = P.qs[o.q]; return e && e.st == 1 && !(e.got || []).includes(o.i); };
 function pegarAchado(o) { const e = P.qs[o.q], Q = QS.find(q => q.id == o.q); if (!achadoVivo(o)) return; (e.got = e.got || []).push(o.i); e.n = e.got.length; sfx('chest'); parts([o.x, 1.5, o.z], 12, o.q == 'ervas' ? '#7affd0' : '#ffd23f', 4, .6, .2, -3);
   if (e.n >= Q.alvo) { e.st = 2; toast(`${ic('quest')} ${Q.n}`, `Tudo pronto! Volte a falar com ${Q.de}`); } else log(`${ic(o.q == 'ervas' ? 'flower' : 'tome')} Você pegou ${o.nome}. (${e.n}/${Q.alvo})`); }
@@ -5247,7 +5319,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '03/12 · cidade e guilda'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '03/12 · cidade nova (planta do Meshy)'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -5256,7 +5328,7 @@ const PKEY = 'pedravale_partidas_v1', PCAMPOS = ['eco', 'fogueira', 'frascos', '
 function partidasLer() { try { const v = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(v) ? v.filter(s => s && s.id && CLS[s.cls] && s.ap && s.P) : []; } catch (_) { return []; } }
 function partidasGravar(L) { try { localStorage.setItem(PKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
 const chaveXZ = o => Math.round(o.x * 2) + ',' + Math.round(o.z * 2); // baús e móveis são achados pela posição: mudar o mapa não bagunça a partida salva
-const ficaMorto = e => !e.boneco && !(e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)); // os da floresta e os piratas comuns renascem sozinhos
+const ficaMorto = e => !e.boneco && !e.fora && !(e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)); // os da floresta e os piratas comuns renascem sozinhos
 function partidaGravar(aviso) { if ((!jogando && !VIT) || MENU.ativo || P.morto || P.hp <= 0) return false; if (!P.pid) P.pid = Date.now().toString(36) + rnd(100, 999);
   const o = {}; for (const k of PCAMPOS) o[k] = P[k]; const fj = {}, usados = new Set([...P.bag, ...Object.values(P.eq), ...BAUS.flatMap(c => c.loot || [])]); for (const k in IT) if (IT[k].forjado && usados.has(k)) fj[k] = IT[k];
   const s = {id: P.pid, nome: P.nome, cls: P.cls, ap: limpaAp(P.ap), pts: Object.assign({}, P.pts), P: o, fj, forjados: FORJADOS, quando: Date.now(),
@@ -5492,6 +5564,12 @@ const GUIA = {t: 0, pts: null, alvo: null};
 function guiaAlvo() { if (!jogando || CENA || P.morto || pausa) return null; const G = P.guilda, li = NPCI.liora; if (G && G.tut) return null;
   if (G && G.pts >= GPTS[1]) { G.tut = 1; toast(`${ic('spark')} A luz-guia se despede`, 'Você já conhece o caminho, aventureiro'); return null; }
   if (!G || GC.some(Q => P.qs[Q.id] && P.qs[Q.id].st == 2)) return [li.x, li.z];
+  if (!CACA_ATIVA) { const cid = QS.filter(Q => Q.oferta && !Q.guilda); if (cid.some(Q => P.qs[Q.id] && P.qs[Q.id].st == 3)) { G.tut = 1; toast(`${ic('spark')} A luz-guia se despede`, 'Você já conhece a cidade, aventureiro'); return null; }
+    const dono = Q => NPCS.find(n => QD[n.papel] == Q.id), perto = L => L.map(o => [o, Math.hypot(o.x - P.x, o.z - P.z)]).sort((a, b) => a[1] - b[1])[0];
+    const pronta = cid.find(Q => P.qs[Q.id] && P.qs[Q.id].st == 2 && dono(Q)); if (pronta) { const n = dono(pronta); return [n.x, n.z]; }
+    const ach = ACHADOS.filter(o => achadoVivo(o) && dentroCidade(o.x, o.z)); if (ach.length) { const [o] = perto(ach); return [o.x, o.z]; }
+    if (cid.some(Q => P.qs[Q.id] && P.qs[Q.id].st == 1)) return null;
+    const ofer = cid.filter(Q => !P.qs[Q.id] && dono(Q)).map(dono).filter(n => dentroCidade(n.x, n.z)); if (ofer.length) { const [n] = perto(ofer); return [n.x, n.z]; } return null; }
   const em = GC.find(Q => P.qs[Q.id] && P.qs[Q.id].st == 1); if (em) return !em.onde || Math.hypot(P.x - em.onde[0], P.z - em.onde[1]) < 20 ? null : em.onde;
   const q = OBJS.find(o => o.k == 'gquadro'); return q ? [q.x, q.z] : null; }
 function guiaPasso() { const tr = performance.now(); if (tr < GUIA.t) return; GUIA.t = tr + 900; const a = guiaAlvo(); GUIA.alvo = a;
@@ -6106,6 +6184,7 @@ function quadro(t) {
 const PASSOS = [() => { atualizarMineracao(false); renascerNos(); }, atualizarForja, atualizarInimigos, atualizarAliados, atualizarProj, atualizarNuvens, () => { checarZona(); acharInteracao(); }, atualizarNPCs,
   dt => { for (const c of BAUS) c.tampa += ((c.ab ? 1.9 : 0) - c.tampa) * Math.min(1, dt * 6); MOINHO.a += dt * .7; emitir(dt); moverParticulas(dt); }];
 PASSOS.push(guiaPasso);
+{ const [ox, oz] = [PRACA_N[0], PRACA_N[1] + 12]; for (const o of NPCS.concat(ANIMAIS, GALINHAS)) { if ((o.casa != null && o.casa >= 0) || !dentroCidade(o.x, o.z)) continue; const r = caminho(ox, oz, o.x, o.z, 60000); if (r && r.achou) continue; const [x, z] = ruaPerto(o.x, o.z); Object.assign(o, {x, z, hx: x, hz: z}); if (o.pts) o.pts = o.pts.map(q => { const r2 = caminho(ox, oz, q[0], q[1], 60000); return r2 && r2.achou ? q : ruaPerto(q[0], q[1]); }); } }
 
 // ================= vitória e início =================
 function vitoria() { jogando = false; $('#ui').hidden = true; fechar(); const f = $('#fim'); f.hidden = false; const C = CLS[P.cls];
