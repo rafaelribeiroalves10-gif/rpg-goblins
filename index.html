@@ -299,6 +299,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 #mpFala{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 150px);width:min(420px,86vw);padding:6px;pointer-events:auto;z-index:4}#mpFala input{width:100%;padding:9px 10px;border-radius:6px;border:1px solid #5a2a36;background:#0009;color:var(--tx);font:600 15px system-ui;user-select:text;-webkit-user-select:text}
 .tag.mp{color:#9ad8ff}
 #st .bar.vg{height:7px;margin-top:2px}#vgB{background:linear-gradient(#b8f07a,#3a8a2a)}
+#stick.corre{border-color:#b8f07a;box-shadow:0 0 18px #9ae05a99}#stick.corre #nub{background:#b8f07acc}
 #acoes #bEsq{right:150px;bottom:62px;width:50px;height:50px;font-size:11px!important}
 #morteTela{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;font:900 clamp(34px,8vw,72px) var(--ti);color:#b0101a;letter-spacing:.12em;text-shadow:0 0 24px #000,0 4px 0 #000;background:linear-gradient(transparent 35%,#000a 50%,transparent 65%);animation:morteF 2.6s forwards}@keyframes morteF{0%{opacity:0}20%{opacity:1}80%{opacity:1}100%{opacity:0}}
 .tag .nv{font-size:11px;margin-right:2px}.tag.el{color:#ffcf6a}
@@ -4454,8 +4455,10 @@ function moverJogador(dt) {
     if (fim && d < .7) { P.destino = null; P.rota = null; P.mov = 0; } else if (d > 1e-4) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1), pa = Math.min(d, sp * dt); P.x += dx / d * pa; P.z += dz / d * pa; dist = pa;
       if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); P.mov = s.vel * Math.min(1, pa / (sp * dt + 1e-6)); } }
   // terceira pessoa no celular: o analógico aponta a direção (relativa à câmera) e a força define a velocidade
-  else if (jl > .15) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1) * jl, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), dx = fx * joy.y + rx * joy.x, dz = fz * joy.y + rz * joy.x, dl = Math.hypot(dx, dz) || 1;
-    P.x += dx / dl * sp * dt; P.z += dz / dl * sp * dt; dist = sp * dt; P.mov = jl * s.vel; if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); }
+  else if (jl > .15) { const corre = joy.cheioT != null && performance.now() - joy.cheioT > 350 && P.vig > 1 && P.casaAt < 0; if (corre) { P.vig = Math.max(0, P.vig - 16 * dt); P.vigT = now + .5; if (Math.random() < dt * 10) parts([P.x, P.y + .3, P.z], 1, '#b8a888', 2, .5, .4, -1); }
+    if (!!corre != !!P.correndo) { P.correndo = corre ? 1 : 0; stick.classList.toggle('corre', !!corre); }
+    const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1) * jl * (corre ? 1.65 : 1), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), dx = fx * joy.y + rx * joy.x, dz = fz * joy.y + rz * joy.x, dl = Math.hypot(dx, dz) || 1;
+    P.x += dx / dl * sp * dt; P.z += dz / dl * sp * dt; dist = sp * dt; P.mov = jl * s.vel * (corre ? 1.3 : 1); if (!P.anim || P.anim.k == 'tiro' || now - P.anim.t0 > .3) P.yaw = girar(P.yaw, faceDe(dx, dz), dt * 12); }
   // terceira pessoa no teclado: W/S anda para frente e para trás, A/D vira o herói (a câmera vai junto)
   else if (len > .08) { const sp = 14.5 * s.vel * (P.casaAt >= 0 ? .8 : 1); if (Math.abs(ix) > .05) P.yaw -= clamp(ix, -1, 1) * 2.7 * dt;
     if (Math.abs(iz) > .05) { const kv = clamp(iz, -1, 1) * (iz > 0 ? 1 : .6), fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); P.x += fx * sp * kv * dt; P.z += fz * sp * kv * dt; dist = sp * Math.abs(kv) * dt; P.mov = Math.abs(kv) * s.vel; } else P.mov = 0; } else P.mov = 0;
@@ -4931,8 +4934,8 @@ const stick = $('#stick'), nub = $('#nub');
 const DEDOS = new Map(); let pinca = null;
 const STICK_R = 50;
 function joyComeca(e) { joy = {id: e.pointerId, cx: e.clientX, cy: e.clientY, x: 0, y: 0}; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.style.display = 'block'; nub.style.transform = ''; }
-function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; } joy.x = dx / STICK_R; joy.y = -dy / STICK_R; nub.style.transform = `translate(${dx}px,${dy}px)`; }
-function joySolta() { joy = null; stick.style.display = 'none'; nub.style.transform = ''; }
+function joyMove(e) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; } joy.x = dx / STICK_R; joy.y = -dy / STICK_R; nub.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.hypot(joy.x, joy.y); if (m >= .95) { if (joy.cheioT == null) joy.cheioT = performance.now(); } else if (m < .85) joy.cheioT = null; } // segurar na borda = correr
+function joySolta() { joy = null; stick.style.display = 'none'; nub.style.transform = ''; stick.classList.remove('corre'); P.correndo = 0; }
 cv.addEventListener('pointerdown', e => { actx();
   if (e.pointerType != 'mouse' && jogando && !MENU.ativo && !pausa && !joy && e.clientX < innerWidth * .45) { joyComeca(e); return; } // celular: analógico na metade esquerda
   if (!jogando || MENU.ativo) { drag = {id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), pv: 1}; return; }
@@ -5020,7 +5023,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · mapa livre'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · corrida'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -5256,7 +5259,7 @@ function comecar(sv) { const M = MENU; P.nome = (M.nome || 'Herói').trim() || '
   toast(ZN.porto[0], `Bem-vindo, ${esc(P.nome)}!`); log(`Você desembarcou no <b>Porto de Pedravale</b> com a Capitã Marina. Converse com as pessoas para descobrir o que aconteceu com a cidade.`);
   { const M = NPCI.marina; M.say = `Ei, ${P.nome}! Venha cá antes de sumir no cais!`; M.ate = now + 7; M.proxFala = now + 14; } agendar(2.2, () => heroiDiz('porto'));
   for (const n of NPCS) n.proxFala = now + 2 + Math.random() * 8;
-  const c = $('#upcard'); c.innerHTML = `<h3>${ic('hand')} Como jogar</h3><p><b>Arraste o dedo no lado esquerdo</b>: aparece o analógico para andar.<br><b>Toque num inimigo</b> e o herói corre e ataca.<br><b>Toque numa pessoa</b> para conversar: escolha o que seu herói diz e descubra a história e as missões. Páginas novas vão para <b>Status → História</b>.<br><b>Toque num baú</b> para abrir.<br><b>Arraste no lado direito</b> para girar a câmera · <b>dois dedos</b> aproximam.<br>Recolha <b>pedras, galhos e minério</b>, forje armas com o <b>Gunnar</b> e aprenda habilidades com o <b>mestre da sua classe</b>.</p><em>toque para fechar</em>`; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => c.hidden = true, 9000); }
+  const c = $('#upcard'); c.innerHTML = `<h3>${ic('hand')} Como jogar</h3><p><b>Arraste o dedo no lado esquerdo</b>: aparece o analógico para andar. Empurre até a borda e segure para <b>correr</b> (gasta vigor).<br><b>Toque num inimigo</b> e o herói corre e ataca.<br><b>Toque numa pessoa</b> para conversar: escolha o que seu herói diz e descubra a história e as missões. Páginas novas vão para <b>Status → História</b>.<br><b>Toque num baú</b> para abrir.<br><b>Arraste no lado direito</b> para girar a câmera · <b>dois dedos</b> aproximam.<br>Recolha <b>pedras, galhos e minério</b>, forje armas com o <b>Gunnar</b> e aprenda habilidades com o <b>mestre da sua classe</b>.</p><em>toque para fechar</em>`; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => c.hidden = true, 9000); }
 // ================= baixar o jogo =================
 let DLNS = null, DLSTATE = window.claude && typeof window.claude.use == 'function' ? 'espera' : 'local';
 if (DLSTATE == 'espera') window.claude.use('downloads').then(ns => { DLNS = ns; DLSTATE = ns ? 'ok' : 'nao'; if (MENU.ativo) renderMenu(); }).catch(() => { DLSTATE = 'nao'; if (MENU.ativo) renderMenu(); });
