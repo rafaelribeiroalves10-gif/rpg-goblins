@@ -1172,8 +1172,12 @@ const GT = {
   b: {n: 'Goblin Bruto', hp: 170, dano: 18, vel: 8, alc: 3.8, cd: 2.2, sc: 1.35, tun: '#4a4a5a', pele: '#4f8a3a', xp: 36, d: 'Lento e fortíssimo. Avisa antes do golpe.'},
   f: {n: 'Goblin Ladrão', hp: 80, dano: 7, vel: 12, alc: 2.6, cd: 1, sc: .95, tun: '#2a2a2e', pele: '#7fae62', xp: 30, d: 'Rouba ouro e se esconde em casas vazias.'},
   k: {n: 'Rei Goblin', hp: 900, dano: 16, vel: 9, alc: 4.4, cd: 1.6, sc: 1.65, tun: '#8a1522', pele: '#5a9a40', xp: 225, d: 'O tirano de Pedravale. Convoca a guarda quando ferido.'},
+  h: {n: 'Hobgoblin Legionário', hp: 150, dano: 13, vel: 8.5, alc: 3.4, cd: 1.5, sc: 1.4, tun: '#7a1e1e', pele: '#c8642e', xp: 38, hob: 1, escudo: 1, d: 'Primo grande e disciplinado dos goblins. Escudo e gládio: bloqueia golpes de frente, ataque pelos lados ou logo depois do golpe dele.'},
+  q: {n: 'Hobgoblin Besteiro', hp: 110, dano: 12, vel: 8, alc: 32, cd: 2.4, sc: 1.35, tun: '#5a2a1a', pele: '#b85a2a', dist: 18, xp: 34, hob: 1, d: 'Virotes pesados de besta. Recarrega devagar: chegue perto nessa hora.'},
+  o: {n: 'Hobgoblin Centurião', hp: 320, dano: 20, vel: 8.5, alc: 4.6, cd: 2, sc: 1.6, tun: '#8a1522', pele: '#a8461e', xp: 80, hob: 1, d: 'Comanda a tropa: o grito de guerra fortalece os hobgoblins por perto e a alabarda gira em círculo.'},
   e: {n: 'Esqueleto', hp: 50, dano: 7, vel: 11, alc: 3, cd: 1.1, sc: 1, tun: '#e8e0d0', pele: '#e8e0d0', xp: 0, d: ''}};
 const NOMES_G = ['Grubnik', 'Snaga', 'Zurk', 'Nibbo', 'Krog', 'Ratz', 'Gizmo', 'Fuzzle', 'Mug', 'Skrit', 'Bolg', 'Yark', 'Nub', 'Gruk', 'Zibzab', 'Pustu', 'Tarlo', 'Vrek', 'Lumpa', 'Skab', 'Borrú', 'Fedô', 'Ziza', 'Tonho', 'Mixa', 'Crocão', 'Pulga', 'Ranho'];
+const NOMES_H = ['Varok', 'Drask', 'Kurgan', 'Thrak', 'Mazgul', 'Hrothar', 'Zorvan', 'Krull', 'Brakka', 'Ulgar', 'Rakthos', 'Gorza'];
 const RANKS = [['SSS', 90], ['SS', 70], ['S', 52], ['A', 36], ['B', 22], ['C', 10], ['D', 1]];
 
 // ================= aparência do herói =================
@@ -2466,7 +2470,7 @@ function arvoreProcedural(x, z, s, cor) { const F = 1.9 * s; let sd = Math.floor
     SP2(mul(at(...P(Math.cos(a) * raio, y, Math.sin(a) * raio)), ang((r() - .5) * .8, r() * 6.28, 0)), [e * F * (.9 + r() * .35), e * F * (.75 + r() * .3), e * F * (.9 + r() * .35)], cores[Math.floor(r() * 5)], 10); }
   for (const pt0 of pontas) { const e = (.55 + r() * .55) * 2; SP2(at(...P(pt0[0] + (r() - .5) * 1.15, pt0[1] + (r() - .25) * .8, pt0[2] + (r() - .5) * 1.15)), [e * F, e * F * .85, e * F], cores[Math.floor(r() * 5)], 10); }
   for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = .7 + r() * 1.1; CN(mul(at(...P(Math.cos(a) * d, .19, Math.sin(a) * d)), ang((r() - .5) * .45, 0, (r() - .5) * .45)), [.24 * F, .42 * F, .24 * F], '#668d43', 10); } }
-function arvore(x, z, k, s, cor) { if (k == 0) return arvoreFolhosa(x, z, s, cor); const h = s * ARV_H, w = s * ARV_W, v = Math.floor(hxz(x, z, 1) * 3), rot = hxz(x, z, 2) * 6.28, casca = k == 0 ? '#5a3a20' : '#4a2f18';
+function arvore(x, z, k, s, cor) { if (Math.hypot(x - 280, z + 40) < 28) return; /* clareira do acampamento hobgoblin (HC) */ if (k == 0) return arvoreFolhosa(x, z, s, cor); const h = s * ARV_H, w = s * ARV_W, v = Math.floor(hxz(x, z, 1) * 3), rot = hxz(x, z, 2) * 6.28, casca = k == 0 ? '#5a3a20' : '#4a2f18';
   B(mul(at(x, 1.1 * h, z), ang(0, rot, 0)), [1.35 * w, 2.2 * h, 1.35 * w], casca, 3); B(mul(at(x, 3.3 * h, z), ang(.04, rot, -.03)), [1.05 * w, 2.4 * h, 1.05 * w], shade(casca, 1.08), 3);
   for (let r = 0; r < 3; r++) { const a = rot + r * 2.1; B(mul(at(x + Math.cos(a) * .7 * w, .3 * h, z + Math.sin(a) * .7 * w), ang(0, -a, .5)), [.9 * w, .5 * h, .5 * w], shade(casca, .85), 3); }
   if (k == 0) { const c = cor ? [shade(cor, .82), cor, shade(cor, 1.25)] : FOLHAS;
@@ -2534,6 +2538,30 @@ for (const [x, z] of [[-50, -56], [24, -20]]) { CL(mul(at(x, .9, z), ang(0, .4, 
 for (const [x, z] of [[-20, -80], [30, -65]]) { S(at(x, 1, z), [2.6, 2, 2.6], '#2e5a26', 10); S(at(x + .8, 1.2, z + .3), [2, 1.8, 2], '#3a6a2a', 10); for (let k = 0; k < 8; k++) SP2(at(x + (srnd() - .5) * 2.2, .8 + srnd() * 1.4, z + (srnd() - .2) * 1.6), .3, '#d42a4a'); col(at(x, 1, z), [2.8, 2, 2.6]); vasc([x, 2.8, z], 'o arbusto de frutas', ['carne', 'pomo']); }
 for (const [x, z, h] of [[38, -30, 5], [46, -30, 4], [42, -40, 6], [48, -36, 3.5]]) { B(at(x, h / 2, z), [1.6, h, 1.2], '#6a6670', 1); col(at(x, h / 2, z), [1.6, h, 1.2]); }
 B(mul(at(12, .8, -50), ang(0, .3, .25)), [3.6, 1.2, 2.2], '#6a4a2a', 3); col(at(12, .8, -50), [3.8, 1.6, 2.6]); CL(mul(at(10.5, .7, -49), ang(Math.PI / 2, 0, .4)), [1.8, .3, 1.8], '#4b2d19', 3);
+// acampamento dos hobgoblins (a leste do rio, depois da ponte do norte): paliçada de estacas, torres no portão, barracas, fogueira e a tenda do centurião (sem srnd(), para nada mais mudar de lugar)
+const HC = {x: 280, z: -40, r: 24};
+{ const {x: hx0, z: hz0, r} = HC, MAD = '#5a3a1e';
+  CL(at(hx0, .03, hz0), [r * 2 - 1, .06, r * 2 - 1], '#6a5a3e', 0); mapaC(hx0, hz0, r, '#6a5a3e');
+  for (let i = 0, n = Math.round(Math.PI * 2 * r / 1.25); i < n; i++) { const a = i / n * Math.PI * 2, x = hx0 + Math.cos(a) * r, z = hz0 + Math.sin(a) * r; if (Math.abs(difA(a, Math.PI)) < .3) continue; const h = 4 + (i % 3) * .4;
+    CL(at(x, h / 2, z), [.75, h, .75], i % 2 ? MAD : '#4a2f18', 3); CN(at(x, h + .4, z), [.75, .8, .75], '#3a2414', 3); col(at(x, h / 2, z), [1.3, h, 1.3]); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; if (Math.abs(difA(a, Math.PI)) < .35) continue; B(mul(at(hx0 + Math.cos(a) * (r - .2), 2.6, hz0 + Math.sin(a) * (r - .2)), ang(0, -a, 0)), [.25, .25, 6.4], '#3a2414', 3); }
+  for (const s2 of [-1, 1]) { const tx = hx0 - r - .5, tz = hz0 + s2 * 4.4; // torres do portão
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) CL(at(tx + dx * 1.2, 4.5, tz + dz * 1.2), [.5, 9, .5], MAD, 3); col(at(tx, 4.5, tz), [3, 9, 3]);
+    B(at(tx, 8.2, tz), [3.4, .3, 3.4], '#4a2f18', 3); for (const [dx, dz, w, d] of [[0, -1.6, 3.4, .2], [0, 1.6, 3.4, .2], [-1.6, 0, .2, 3.4], [1.6, 0, .2, 3.4]]) B(at(tx + dx, 8.9, tz + dz), [w, 1.2, d], MAD, 3);
+    CN(at(tx, 11, tz), [4.4, 2.6, 4.4], '#7a2a1e', 0); B(at(tx - 1.8, 7, tz), [.1, 2.4, 1.4], '#8a1a1a'); S(at(tx - 1.86, 7.2, tz), [.05, .6, .6], '#d4a537', 6);
+    luz([tx - 2.2, 6, tz], '#ff9a40', 2, 18, .25); brilho([tx - 2.2, 6, tz], '#ff8a2a', 2.2, .7, .3); }
+  CN(at(hx0, 1, hz0), [1.6, 2.2, 1.6], '#ff7a1a', 7); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; S(at(hx0 + Math.cos(a) * 1.8, .3, hz0 + Math.sin(a) * 1.8), [.8, .5, .8], '#6a6670'); }
+  luz([hx0, 2.4, hz0], '#ff9a40', 3, 30, .3); brilho([hx0, 1.5, hz0], '#ff7a1a', 5, .9, .35); EMIT.fagulha.push([hx0, 1.8, hz0, 1]); EMIT.fumaca.push([hx0, 2.6, hz0, .7]); col(at(hx0, 1, hz0), [3, 2, 3]);
+  for (const [dx, dz, yaw] of [[-6, -15, .2], [6, -16, -.3], [-6, 15, -.2], [6, 16, .3]]) { const x = hx0 + dx, z = hz0 + dz; // barracas da tropa
+    CN(mul(at(x, 2.6, z), ang(0, yaw + .785, 0)), [6, 5.2, 6], dx < 0 ? '#7a2a1e' : '#5a3a2a', 0); col(at(x, 2.2, z), [4.2, 4.4, 4.2]); B(at(x, 5.6, z), [.2, 1.4, .2], '#4a2f18'); B(at(x + .5, 6, z), [1, .6, .05], '#8a1a1a'); }
+  vasc([hx0 - 6, 4, hz0 - 15], 'a barraca hobgoblin', ['pocao', 'carne']); vasc([hx0 + 6, 4, hz0 + 16], 'a barraca dos besteiros', ['frasco', 'pao']);
+  { const x = hx0 + 15, z = hz0; CN(mul(at(x, 3.4, z), ang(0, .785, 0)), [9, 6.8, 9], '#8a1522', 0); col(at(x, 3, z), [6.4, 6, 6.4]); for (const s2 of [-1, 1]) CL(at(x - 4.6, 2, z + s2 * 1.6), [.3, 4, .3], '#c9a24a', 6); // tenda do centurião
+    CL(at(x - 6.5, 4, z + 5), [.25, 8, .25], '#3a2414', 3); B(at(x - 6.5, 6.6, z + 5.9), [.1, 2.6, 1.6], '#8a1522'); S(at(x - 6.56, 6.9, z + 5.9), [.06, .8, .8], '#d4a537', 6); B(at(x - 6.5, 8.1, z + 5), [.15, .25, 2], '#d4a537', 6); bau(x - 5.4, z - 3, Math.PI / 2, 2); }
+  for (const [dx, dz] of [[-12, -4], [-12, 4]]) { const x = hx0 + dx, z = hz0 + dz; B(at(x, 1.6, z), [.3, .3, 3.2], '#4a2f18', 3); for (const s2 of [-1, 1]) B(at(x, .8, z + s2 * 1.5), [.3, 1.6, .3], '#4a2f18', 3); // estantes de lanças
+    for (let i = 0; i < 4; i++) { CL(mul(at(x + .1, 2.2, z - 1.2 + i * .8), ang(0, 0, .12)), [.12, 4.4, .12], '#5a3a1e', 3); CN(at(x + .35, 4.6, z - 1.2 + i * .8), [.2, .6, .2], '#aeb6c0', 6); } col(at(x, 1.6, z), [1, 3.2, 3.4]); }
+  for (const [dx, dz] of [[4, -8], [5.4, -7.2], [4.6, 8.4], [-2, 9]]) { B(at(hx0 + dx, .7, hz0 + dz), [1.4, 1.4, 1.4], '#7a5a32', 3); col(at(hx0 + dx, .7, hz0 + dz), [1.4, 1.4, 1.4]); }
+  for (const [dx, dz] of [[8, 10], [9.2, 9]]) { CL(at(hx0 + dx, .8, hz0 + dz), [1.3, 1.6, 1.3], '#6a4a2a', 3); col(at(hx0 + dx, .8, hz0 + dz), [1.3, 1.6, 1.3]); }
+  for (const dz of [-9, 9]) { const x = hx0 - 4, z = hz0 + dz; CL(at(x, 1.5, z), [.3, 3, .3], '#4a2f18', 3); B(at(x, 2.6, z), [2.2, .25, .25], '#4a2f18', 3); S(at(x, 3.4, z), [.9, .9, .9], '#c8a870'); B(at(x, 2.3, z), [1.3, 1.6, .8], '#a88a5a'); col(at(x, 1.5, z), [1.2, 3, 1.2]); } } // bonecos de treino
 // outros acampamentos goblin na floresta
 for (const [x, z] of [[-95, -28], [-110, -72], [96, -58]]) { CN(at(x, 1, z), [1.2, 1.6, 1.2], '#ff7a1a', 7); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28; SP2(at(x + Math.cos(a) * 1.3, .3, z + Math.sin(a) * 1.3), [.7, .5, .7], '#6a6670'); }
   luz([x, 2, z], '#ff9a40', 2.2, 22, .3); brilho([x, 1.3, z], '#ff7a1a', 3.6, .9, .35); EMIT.fagulha.push([x, 1.4, z, .7]); CN(mul(at(x + 5, 2.5, z - 3), ang(0, .5, 0)), [4.6, 5, 4.6], '#6a5a3a', 0); col(at(x + 5, 2, z - 3), [3, 4, 3]); vasc([x + 5, 4, z - 3], 'a barraca', ['pocao', 'carne', 'frasco']); }
@@ -3486,43 +3514,63 @@ function escudoDesenho(cf, it, fl) { const A = (c, s, cor, m) => caixa(c, s, cor
 
 // ================= goblins com joelhos, cotovelos, orelhas que balançam e acessórios =================
 function goblinDesenho(e) {
-  const g = GT[e.t], fant = e.aliado, k = g.sc * (e.esc || 1), sd = e.seed || 0;
-  const pele = fant ? '#9a8ac8' : e.pele || g.pele, tun = fant ? '#3a2a5a' : e.tun || g.tun, olho = fant ? '#d0a0ff' : '#ffe14a';
+  const g = GT[e.t], fant = e.aliado, k = g.sc * (e.esc || 1), sd = e.seed || 0, hob = g.hob, LL = hob ? 1.3 : 1;
+  const vr = n => ((Math.sin(sd * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1, vc = Math.floor(vr(3) * 3); // variações fixas de cada goblin (cabeça, corpo, pintura, cabelo)
+  const pele0 = fant ? '#9a8ac8' : e.pele || g.pele, pele = fant || hob || e.t == 'k' ? pele0 : mix(pele0, ['#9ab04a', '#5a8a5a', '#7a9a3a', '#6aa84f'][Math.floor(vr(9) * 4)], .35), tun0 = fant ? '#3a2a5a' : e.tun || g.tun, tun = vr(8) < .35 && !hob ? shade(tun0, .72) : tun0, olho = fant ? '#d0a0ff' : hob ? '#ffb02e' : '#ffe14a';
   const fl = e.flc && now - e.hitT < .14 ? e.flc.map(v => v * .6 * (1 - (now - e.hitT) / .14)) : (fant ? [.08, .04, .14] : null);
-  let tilt = 0, afunda = 0; if (e.morto) { const q = Math.min(1, (now - e.mT) / .5); tilt = easeOut(q) * rad(86); afunda = Math.max(0, now - e.mT - 1.6) * 1.4; } else { const th = now - e.hitT; if (th < .6) tilt = Math.sin(th * 24) * .15 * Math.exp(-th * 5); }
-  const mv = e.morto ? 0 : e.mov, ph = e.walk, s = Math.sin(ph), c = Math.cos(ph);
-  const base = mul(mul(mul(at(e.x, e.y - afunda, e.z), ang(0, e.yaw, 0)), ang(tilt, 0, 0)), ESCF), TT = (x, y, z) => T(x * k, y * k, z * k);
+  let tilt = 0, afunda = 0; if (e.morto) { const q = Math.min(1, (now - e.mT) / .5); tilt = easeOut(q) * rad(86) * (vr(1) < .4 ? -1 : 1); afunda = Math.max(0, now - e.mT - 1.6) * 1.4; } else { const th = now - e.hitT; if (th < .6) tilt = Math.sin(th * 24) * .15 * Math.exp(-th * 5); }
+  const mv = e.morto ? 0 : e.mov, ph = e.walk, s = Math.sin(ph), c = Math.cos(ph), th0 = now - e.hitT, recuo = !e.morto && th0 < .5 ? .4 * Math.exp(-th0 * 7) : 0;
+  const tg0 = now - e.golpeT, spin = e.gv == 2 && tg0 < .45 ? easeOut(tg0 / .45) * Math.PI * 2 : 0; // centurião gira com a alabarda
+  const base = mul(mul(mul(at(e.x, e.y - afunda, e.z), ang(0, e.yaw + spin, 0)), ang(tilt, 0, 0)), ESCF), TT = (x, y, z) => T(x * k, y * k, z * k);
   const A = (cf, sz, cor, m) => caixa(cf, [sz[0] * k, sz[1] * k, sz[2] * k], cor, m || 0, fl), Bl = (cf, r, cor, m) => bolaP(cf, typeof r == 'number' ? [r * k, r * k, r * k] : [r[0] * k, r[1] * k, r[2] * k], cor, m || 0, fl), Cn = (cf, sz, cor, m) => cone(cf, [sz[0] * k, sz[1] * k, sz[2] * k], cor, m || 0, fl);
-  const prep = e.st == 'prep', bob = (Math.abs(c) - .5) * .22 * mv - (prep ? .2 : 0);
-  const H = mul(base, TT(0, 1.6 + bob, 0));
-  for (const sd2 of [-1, 1]) { const th = sd2 * s * .75 * mv + (prep ? (sd2 < 0 ? .35 : -.2) : 0), kn = -(Math.max(0, sd2 * c) * 1.2 + .15) * Math.max(mv, prep ? .5 : .15) - (prep ? .3 : 0);
-    const p = mul(mul(H, TT(sd2 * .45, 0, 0)), ang(th, 0, sd2 * .06)); A(mul(p, TT(0, -.4, 0)), [.66, .82, .66], shade(tun, .7));
-    const j = mul(mul(p, TT(0, -.78, 0)), ang(kn, 0, 0)); A(mul(j, TT(0, -.38, 0)), [.5, .78, .5], pele); const f = mul(mul(j, TT(0, -.76, 0)), ang(-(th + kn) * .7, 0, 0));
-    A(mul(f, TT(0, -.1, -.22)), [.78, .3, 1.1], '#2f2a22'); for (const x of [-.2, .2]) A(mul(f, TT(x, -.12, -.82)), [.2, .2, .26], pele); }
-  const lean = .22 + (prep ? .22 : 0) + mv * .12 + (e.medo ? .2 : 0), Sp = mul(H, ang(-lean, -s * .16 * mv + (prep ? .35 : 0), 0));
-  A(mul(Sp, TT(0, .85, 0)), [1.7, 1.6, 1.15], tun); A(mul(Sp, TT(0, .1, 0)), [1.8, .3, 1.22], '#3a2414'); A(mul(Sp, TT(0, .1, -.62)), [.35, .3, .05], '#c9a24a', 6);
+  const prep = e.st == 'prep', guarda = e.al && !e.morto && !prep && mv < .2 && !g.dist && !e.medo ? 1 : 0, corre = e.st == 'caca' && mv > .8 ? 1 : 0; // guarda: postura de luta parada, quicando
+  const bob = (Math.abs(c) - .5) * .22 * mv * (1 + corre * .5) - (prep ? .2 : 0) - guarda * (.28 + .07 * Math.sin(now * 6 + sd));
+  const H = mul(base, TT(0, 1.6 * LL + bob, 0));
+  for (const sd2 of [-1, 1]) { const th = sd2 * s * .75 * mv * (1 + corre * .25) + (prep ? (sd2 < 0 ? .35 : -.2) : 0) + guarda * (sd2 < 0 ? .3 : -.15), kn = -(Math.max(0, sd2 * c) * 1.2 + .15) * Math.max(mv, prep ? .5 : .15) - (prep ? .3 : 0) - guarda * .55;
+    const p = mul(mul(H, TT(sd2 * .45, 0, 0)), ang(th, 0, sd2 * (.06 + guarda * .1))); A(mul(p, TT(0, -.4 * LL, 0)), [.66, .82 * LL, .66], shade(tun, .7));
+    const j = mul(mul(p, TT(0, -.78 * LL, 0)), ang(kn, 0, 0)); A(mul(j, TT(0, -.38 * LL, 0)), [.5, .78 * LL, .5], pele); if (hob) A(mul(j, TT(0, -.36 * LL, -.06)), [.6, .7 * LL, .5], '#5a5e66', 6);
+    const f = mul(mul(j, TT(0, -.76 * LL, 0)), ang(-(th + kn) * .7, 0, 0));
+    A(mul(f, TT(0, -.1, -.22)), [.78, .3, 1.1], hob ? '#3a2a1e' : '#2f2a22'); if (!hob) for (const x of [-.2, .2]) A(mul(f, TT(x, -.12, -.82)), [.2, .2, .26], pele); }
+  const gorda = !hob && vr(2) < .22, magra = !hob && vr(2) > .82, resp = 1 + .045 * Math.sin(now * 2.3 + sd) * (e.morto ? 0 : 1); // respiração
+  const lean = .22 + (prep ? .22 : 0) + mv * .12 + corre * .14 + (e.medo ? .2 : 0) + guarda * .12 - recuo - (hob ? .1 : 0), Sp = mul(H, ang(-lean, -s * .16 * mv + (prep ? (e.gv == 1 ? .6 : .35) : 0) - (e.gv == 1 && tg0 < .3 ? .5 * (1 - tg0 / .3) : 0), 0));
+  A(mul(Sp, TT(0, .85, 0)), [magra ? 1.45 : 1.7, 1.6 * resp, 1.15], tun); A(mul(Sp, TT(0, .1, 0)), [1.8, .3, 1.22], '#3a2414'); A(mul(Sp, TT(0, .1, -.62)), [.35, .3, .05], '#c9a24a', 6);
+  if (gorda) Bl(mul(Sp, TT(0, .45, -.42)), [1.55 * resp, 1.25, 1], shade(pele, .95));
+  if (hob) { A(mul(Sp, TT(0, .95, -.02)), [1.86, 1.35 * resp, 1.3], '#4a4e58', 6); for (const y of [.45, .8, 1.15]) A(mul(Sp, TT(0, y, -.67)), [1.7, .08, .05], '#2a2c32', 6); A(mul(Sp, TT(0, 1.05, -.67)), [.5, .5, .05], '#c9a24a', 6); // couraça segmentada
+    for (const s2 of [-1, 1]) { Bl(mul(Sp, TT(s2 * 1.05, 1.55, 0)), [.85, .55, .85], '#5a5e66', 6); A(mul(Sp, TT(s2 * 1.1, 1.3, 0)), [.7, .12, .75], '#8a1a1a'); }
+    for (let i = 0; i < 7; i++) { const a = (i / 7 - .5) * 2.4; A(mul(Sp, TT(Math.sin(a) * .85, -.25, -Math.cos(a) * .55)), [.32, .55, .08], i % 2 ? '#8a1a1a' : '#6a4a2a'); } } // pteruges
   A(mul(H, TT(0, -.45, -.6)), [.75, .8, .08], '#6b4423'); A(mul(H, TT(0, -.45, .6)), [.75, .7, .08], '#6b4423');
   if (e.t == 'b' || e.t == 'k') Bl(mul(Sp, TT(0, .55, -.42)), [1.65, 1.35, 1], e.t == 'k' ? '#f4efe6' : shade(pele, .92));
   if (e.ac & 1) A(mul(Sp, TT(-.95, 1.55, 0)), [.78, .42, .98], '#5a3a22'); if (e.ac & 2) { A(mul(Sp, TT(.7, -.05, -.4)), [.42, .45, .35], '#7a5a32'); A(mul(Sp, TT(.7, .2, -.4)), [.44, .1, .37], '#3a2414'); }
   if (e.ac & 4) for (let i = 0; i < 5; i++) A(mul(mul(Sp, TT(-.5 + i * .25, 1.45, -.6)), ang(0, 0, (i - 2) * .2)), [.1, .22, .08], '#f0ead8');
-  const hy = e.st == 'idle' ? .45 * Math.sin(now * .7 + sd) : 0, hd = mul(mul(Sp, TT(0, 1.72, -.1)), ang(lean * .7 + (e.morto ? 0 : -.05), hy, 0));
-  A(mul(hd, TT(0, .55, 0)), [1.6, 1.3, 1.4], pele); A(mul(hd, TT(0, .05, -.05)), [1.4, .3, 1.3], shade(pele, .9));
-  const ea = .35 + .12 * Math.sin(now * 3 + sd) + (now - e.hitT < .5 ? .4 * Math.exp(-(now - e.hitT) * 6) : 0) + (e.medo ? -.3 : 0);
-  for (const s2 of [-1, 1]) { const eb = mul(mul(hd, TT(s2 * .8, .7, .05)), ang(0, s2 * -.2, s2 * ea)); A(mul(eb, TT(s2 * .5, 0, 0)), [1.15, .36, .3], pele); A(mul(eb, TT(s2 * .45, 0, -.15)), [.85, .2, .06], fant ? '#6a5a9a' : '#c87a7a');
+  const olhaP = e.al && !e.morto ? clamp(difA(e.yaw + spin, faceDe(P.x - e.x, P.z - e.z)), -.8, .8) : 0; // vira a cabeça para o herói
+  const hy = e.st == 'idle' && !e.al ? .45 * Math.sin(now * .7 + sd) : olhaP, hd = mul(mul(Sp, TT(0, 1.72, -.1)), ang(lean * .7 + (e.morto ? 0 : -.05) + recuo * .6, hy, 0));
+  const hw = vc == 1 ? 1.14 : vc == 2 ? .9 : 1; A(mul(hd, TT(0, .55, 0)), [1.6 * hw, 1.3 * (vc == 2 ? 1.12 : 1), 1.4], pele); A(mul(hd, TT(0, .05, -.05)), [1.4 * hw, .3, 1.3], shade(pele, .9));
+  const ea = (.35 + .12 * Math.sin(now * 3 + sd) + (now - e.hitT < .5 ? .4 * Math.exp(-(now - e.hitT) * 6) : 0) + (e.medo ? -.3 : 0)) * (hob ? .35 : 1), el0 = hob ? .55 : vc == 1 ? 1.4 : 1.15;
+  for (const s2 of [-1, 1]) { const eb = mul(mul(hd, TT(s2 * .8 * hw, .7, .05)), ang(0, s2 * -.2, s2 * ea)); A(mul(eb, TT(s2 * el0 * .43, 0, 0)), [el0, .36, .3], pele); if (!hob) A(mul(eb, TT(s2 * .45, 0, -.15)), [.85, .2, .06], fant ? '#6a5a9a' : '#c87a7a');
     if (e.ac & 8 && s2 > 0) Bl(mul(eb, TT(s2 * .4, -.25, 0)), .2, '#ffd23f', 6);
     A(mul(hd, TT(s2 * .36, .72, -.71)), [.36, .28, .05], olho, 7); A(mul(hd, TT(s2 * .34, .7, -.745)), [.13, .2, .04], '#111111');
     A(mul(mul(hd, TT(s2 * .38, .93, -.72)), ang(0, 0, s2 * (e.al ? -.4 : -.1))), [.46, .12, .08], shade(pele, .55)); }
-  A(mul(mul(hd, TT(0, .48, -.85)), ang(.35, 0, 0)), [.3, .58, .4], shade(pele, .85)); Bl(mul(hd, TT(0, .25, -1)), .26, shade(pele, .82));
+  if (hob) { A(mul(hd, TT(0, .45, -.74)), [.55, .3, .2], shade(pele, .8)); for (const s2 of [-1, 1]) Cn(mul(hd, TT(s2 * .3, .2, -.72)), [.12, .26, .1], '#fffbe8'); A(mul(hd, TT(0, 1.12, .25)), [.5, .45, .5], '#1a1214'); Cn(mul(hd, TT(0, 1.5, .3)), [.35, .4, .35], '#1a1214'); }
+  else if (vc == 2) { A(mul(mul(hd, TT(0, .48, -1)), ang(.55, 0, 0)), [.24, .5, .9], shade(pele, .85)); Bl(mul(hd, TT(0, .12, -1.4)), .2, shade(pele, .78)); }
+  else { A(mul(mul(hd, TT(0, .48, -.85)), ang(.35, 0, 0)), [.3, .58, .4], shade(pele, .85)); Bl(mul(hd, TT(0, .25, -1)), .26, shade(pele, .82)); }
+  if (!hob && !fant) { if (vr(5) < .35) { const pc = vr(5) < .17 ? '#a01818' : '#e8e0d0'; for (const s2 of [-1, 1]) for (const dy of [0, .14]) A(mul(hd, TT(s2 * .42, .5 - dy, -.715)), [.36, .06, .03], pc); }
+    if (vr(6) < .1 && !e.pirata) { A(mul(hd, TT(-.36, .72, -.75)), [.44, .38, .05], '#0a0a0c'); A(mul(hd, TT(0, .92, -.73)), [1.5, .06, .04], '#0a0a0c'); }
+    if (vr(7) < .3) for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * 2.2; A(mul(Sp, TT(Math.sin(a) * .7, 1.5 - Math.cos(a) * .12, -Math.cos(a) * .62)), [.1, .22, .08], i % 2 ? '#f0ead8' : '#c9a24a'); } // colar de dentes
+    if (vr(11) < .15) A(mul(hd, TT(0, .16, -1.12)), [.22, .14, .05], '#ffd23f', 6);
+    if (vr(4) < .3 && 'gmx'.includes(e.t) && !(e.ac & 48) && !e.pirata) for (let i = 0; i < 5; i++) A(mul(hd, TT(0, 1.3 + Math.sin(i / 4 * Math.PI) * .12, .45 - i * .22)), [.22, .4, .2], '#2a1a14'); // moicano
+    else if (vr(4) > .75 && !(e.ac & 16)) for (const s2 of [-1, 1]) A(mul(hd, TT(s2 * .78 * hw, 1.05, .1)), [.12, .3, .5], '#3a2a1e'); }
   const boca = e.ate > now ? .1 + .08 * Math.abs(Math.sin(now * 14)) : (prep ? .14 : .08); A(mul(hd, TT(0, .12, -.71)), [.85, boca + .02, .05], '#3a1a1a'); for (const s2 of [-1, 1]) Cn(mul(mul(hd, TT(s2 * .25, .08, -.73)), ang(Math.PI, 0, 0)), [.12, .22, .1], '#fffbe8');
   Bl(mul(hd, TT(.42, .98, -.66)), .14, shade(pele, .7)); if (e.ac & 16) A(mul(hd, TT(0, 1.05, 0)), [1.66, .25, 1.46], '#e8dcc0');
   // braços com cotovelo
-  let ra = .35 + s * .45 * mv, re = .5, la = -s * .45 * mv + .2, le = .5;
-  if (prep) { const q = clamp(1 - (e.tm - now) / e.prepD, 0, 1); ra = lerp(.4, 2.9, ease(q)); re = .7; la = .9; le = 1; } else { const tg = now - e.golpeT; if (tg < .3) { ra = lerp(2.9, .1, easeOut(tg / .3)); re = .1; } }
+  let ra = .35 + s * .45 * mv * (1 + corre * .4), re = .5, la = -s * .45 * mv * (1 + corre * .4) + .2, le = .5, rz = 0;
+  if (guarda) { ra = .9 + .08 * Math.sin(now * 6 + sd); re = 1.2; la = .7; le = 1.1; }
+  if (prep) { const q = clamp(1 - (e.tm - now) / e.prepD, 0, 1); if (e.gv == 1) { ra = .35; rz = lerp(.2, 1.5, ease(q)); re = .4; } else { ra = lerp(.4, 2.9, ease(q)); re = .7; } la = .9; le = 1; } else { const tg = now - e.golpeT; if (tg < .3) { const u = easeOut(tg / .3); if (e.gv == 1) { ra = lerp(.35, 1.7, u); rz = lerp(1.5, -.25, u); re = .2; } else { ra = lerp(2.9, .1, u); re = .1; } } }
+  if (g.escudo && !e.morto && (guarda || now - (e.bloqT || -9) < .5 || e.st == 'caca')) { la = 1.35; le = .35; } // legionário anda de escudo erguido
   if (g.dist && e.al && !e.morto) { la = 1.45; le = 0; ra = 1.4; re = e.t == 'a' ? 2.3 : .5; }
   if (e.gestoT > now) { ra = 2.5 + .35 * Math.sin(now * 16); re = .9; }
   if (e.medo) { ra = 2.7; la = 2.7; re = le = .3; }
   if (e.morto) { ra = 2.6; la = 2.4; re = le = .3; }
-  const braco = (s2, a, el) => { const p = mul(mul(Sp, TT(s2 * 1.1, 1.45, 0)), ang(a, 0, s2 * .12)); A(mul(p, TT(0, -.42, 0)), [.55, .84, .55], pele); const j = mul(mul(p, TT(0, -.8, 0)), ang(el, 0, 0)); A(mul(j, TT(0, -.36, 0)), [.5, .74, .5], pele);
+  const braco = (s2, a, el) => { const p = mul(mul(Sp, TT(s2 * 1.1, 1.45, 0)), ang(a, 0, s2 * .12 + (s2 > 0 ? rz : 0))); A(mul(p, TT(0, -.42, 0)), [.55, .84, .55], pele); const j = mul(mul(p, TT(0, -.8, 0)), ang(el, 0, 0)); A(mul(j, TT(0, -.36, 0)), [.5, .74, .5], pele);
     const h = mul(j, TT(0, -.74, 0)); A(mul(h, TT(0, -.1, 0)), [.52, .3, .5], shade(pele, .9)); for (const x of [-.16, 0, .16]) A(mul(h, TT(x, -.32, -.08)), [.1, .3, .1], '#2a2a1a'); return mul(mul(h, TT(0, -.25, 0)), ang(-Math.PI / 2, 0, 0)); };
   const be = braco(-1, la, le), grip = braco(1, ra, re), tr = Sp;
   switch (e.t) {
@@ -3537,6 +3585,14 @@ function goblinDesenho(e) {
     case 'b': A(mul(hd, TT(0, 1.15, 0)), [1.75, .6, 1.55], '#5a5f66', 6); for (const s2 of [-1, 1]) { Cn(mul(mul(hd, TT(s2 * .95, 1.5, 0)), ang(0, 0, -s2 * .6)), [.4, .9, .4], '#e9e3d0'); Bl(mul(tr, TT(s2 * 1.05, 1.6, 0)), .9, '#5a5f66', 6); }
       A(mul(grip, TT(0, 1.1, 0)), [.5, 2.2, .5], '#5a3a1e'); for (let q = 0; q < 4; q++) A(mul(grip, TT((q % 2 ? 1 : -1) * .3, 1.4 + q * .25, 0)), [.25, .12, .12], '#bbbbbb', 6); A(mul(tr, TT(0, 1.2, -.6)), [.6, .6, .05], '#8a1522'); break;
     case 'f': A(mul(hd, TT(0, .55, -.72)), [1.62, .3, .06], '#141014'); A(mul(hd, TT(0, 1.2, .1)), [1.5, .4, 1.4], '#2a2a2e'); A(mul(grip, TT(0, .5, 0)), [.12, 1, .3], '#d5d9de', 6); Bl(mul(be, TT(0, .1, .3)), [.9, 1, .9], '#a87a3a'); A(mul(be, TT(0, .4, .3)), [.5, .1, .5], '#ffd23f', 6); break;
+    case 'h': A(mul(hd, TT(0, 1.2, 0)), [1.75, .6, 1.6], '#5a5e66', 6); for (const s2 of [-1, 1]) A(mul(hd, TT(s2 * .82, .7, -.2)), [.12, .7, .8], '#5a5e66', 6); A(mul(hd, TT(0, 1.68, 0)), [.25, .5, 1.7], '#b02020'); A(mul(hd, TT(0, 1.2, -.82)), [1.6, .14, .1], '#c9a24a', 6);
+      A(mul(grip, TT(0, 1.35, 0)), [.16, 1.9, .4], '#c8ccd4', 6); A(mul(grip, TT(0, 2.35, 0)), [.12, .3, .26], '#c8ccd4', 6); A(mul(grip, TT(0, .4, 0)), [.7, .14, .22], '#c9a24a', 6); Bl(mul(grip, TT(0, -.05, 0)), .2, '#c9a24a', 6);
+      { const sh = mul(be, TT(0, .35, .38)); A(sh, [.24, 2.7, 1.9], '#8a1a1a'); A(sh, [.28, 2.8, .14], '#c9a24a', 6); A(sh, [.28, .14, 1.95], '#c9a24a', 6); for (const y of [-1.33, 1.33]) A(mul(sh, TT(0, y, 0)), [.28, .12, 1.95], '#c9a24a', 6); Bl(mul(sh, TT(.18, 0, 0)), [.35, .5, .5], '#d4a537', 6); } break;
+    case 'q': A(mul(hd, TT(0, .95, 0)), [1.66, .22, 1.46], '#8a1a1a'); A(mul(grip, TT(0, .9, 0)), [.3, 2.3, .35], '#5a3a1e'); A(mul(grip, TT(0, 1.95, 0)), [2.5, .2, .22], '#3a2a1a'); for (const s2 of [-1, 1]) A(mul(grip, TT(s2 * 1.25, 1.75, 0)), [.12, .4, .12], '#5a5e66', 6); A(mul(grip, TT(0, 1.6, .05)), [2.4, .04, .04], '#eeeeee');
+      if (now - e.golpeT > .8) A(mul(grip, TT(0, 1.5, .2)), [.1, 1.4, .1], '#c9a24a'); A(mul(tr, TT(.5, 1.1, .68)), [.5, 1.3, .5], '#5a3a1e'); for (let i = 0; i < 4; i++) A(mul(tr, TT(.38 + i * .09, 1.85, .68)), [.07, .4, .07], '#3a2a1a'); break;
+    case 'o': A(mul(hd, TT(0, 1.2, 0)), [1.8, .65, 1.65], '#c9a24a', 6); A(mul(hd, TT(0, 1.72, 0)), [2, .55, .26], '#b02020'); for (const s2 of [-1, 1]) A(mul(hd, TT(s2 * .84, .7, -.2)), [.12, .75, .8], '#c9a24a', 6);
+      A(mul(mul(tr, TT(0, -.2, .72)), ang(-.12 - mv * .35, 0, 0)), [2.2, 3.6, .14], '#8a1522'); A(mul(tr, TT(0, 1.55, .5)), [2.1, .3, .4], '#c9a24a', 6);
+      A(mul(grip, TT(0, 1.7, 0)), [.22, 5.4, .22], '#3a2414'); A(mul(grip, TT(.5, 3.7, 0)), [.95, 1.1, .12], '#aeb6c0', 6); A(mul(grip, TT(-.35, 3.75, 0)), [.5, .25, .1], '#aeb6c0', 6); Cn(mul(grip, TT(0, 4.6, 0)), [.3, .9, .3], '#aeb6c0', 6); A(mul(grip, TT(0, 3.2, 0)), [.3, .25, .3], '#8a1522'); break;
     case 'k': A(mul(hd, TT(0, 1.4, 0)), [1.4, .42, 1.3], '#f2c23c', 6); for (let q = 0; q < 5; q++) { const a = q / 5 * Math.PI * 2; Cn(mul(hd, TT(Math.sin(a) * .55, 1.8, Math.cos(a) * .5)), [.3, .6, .3], '#f2c23c', 6); } A(mul(hd, TT(0, 1.4, -.66)), [.25, .25, .05], '#e0112b', 7);
       A(mul(mul(tr, TT(0, -.3, .7)), ang(-.1 - mv * .3, 0, 0)), [2.2, 3.4, .15], '#8a1522'); A(mul(tr, TT(0, 1.55, 0)), [2.1, .45, 1.4], '#f4efe6'); for (let i = 0; i < 5; i++) A(mul(tr, TT(-.8 + i * .4, 1.55, -.72)), [.12, .3, .05], '#141014');
       A(mul(grip, TT(0, 1.2, 0)), [.2, 2.6, .2], '#d4a537', 6); Bl(mul(grip, TT(0, 2.6, 0)), .6, '#e0112b', 7); for (const s2 of [-1, 1]) A(mul(be, TT(s2 * .15, .15, 0)), [.1, .1, .1], '#ffd23f', 6); break;
@@ -4000,17 +4056,17 @@ function bichoDesenho(a) { const b = mul(mul(at(a.x, a.y, a.z), ang(0, a.yaw, 0)
 // O sorteio usa o índice do goblin (hashI), então todos os jogadores de uma sala veem os mesmos níveis.
 const TITULOS_E = ['o Feroz', 'o Brutal', 'Olho-Rubro', 'o Sombrio', 'Dente-Quebrado', 'o Terrível', 'Mão-de-Ferro', 'o Implacável'];
 const hashI = (i, s) => { let h = Math.imul((i + 1) ^ Math.imul(s, 0x9e3779b9), 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-function faixaNivel(e) { if (e.t == 'k') return [15, 15]; if (e.zona == 'casa') return [4, 4]; if (e.capitao) return [10, 10]; if (e.zona == 'ilha') return [6, 8]; if (e.zona == 'castelo') return e.z < -140 ? [11, 13] : [8, 10];
+function faixaNivel(e) { if (e.t == 'k') return [15, 15]; if (e.zona == 'casa') return [4, 4]; if (e.capitao) return [10, 10]; if (e.zona == 'ilha') return [6, 8]; if (e.zona == 'hob') return e.t == 'o' ? [12, 12] : [9, 11]; if (e.zona == 'castelo') return e.z < -140 ? [11, 13] : [8, 10];
   if (Math.abs(e.x) > 200) return [7, 9]; const b = 1 + Math.floor(clamp(-e.z / 22, 0, 4)) + (Math.abs(e.x) > 70 ? 1 : 0); return [b, b + 1]; }
 function nivelar(e) { if (e.boneco || !GT[e.t] || e.t == 'e' || e.t == 'd') return; const i = INIM.length - 1, [a, b] = faixaNivel(e); let nv = a + Math.floor(hashI(i, 1) * (b - a + 1)) + (e.t == 'b' ? 1 : 0);
-  if (!e.capitao && e.t != 'k' && e.t != 'f' && ['floresta', 'castelo', 'ilha'].includes(e.zona) && hashI(i, 2) < .12) { e.elite = 1; e.titulo = TITULOS_E[Math.floor(hashI(i, 3) * TITULOS_E.length)]; nv += 2; e.nome += ' ' + e.titulo; e.esc *= 1.15; }
+  if (!e.capitao && e.t != 'k' && e.t != 'f' && ['floresta', 'castelo', 'ilha', 'hob'].includes(e.zona) && e.t != 'o' && hashI(i, 2) < .12) { e.elite = 1; e.titulo = TITULOS_E[Math.floor(hashI(i, 3) * TITULOS_E.length)]; nv += 2; e.nome += ' ' + e.titulo; e.esc *= 1.15; }
   e.nv = Math.min(nv, MAXL); const k = e.t == 'k' ? 0 : e.nv - 3; e.fd = (e.t == 'k' ? 1.4 : 1.5) * (1 + .12 * k) * (e.elite ? 1.3 : 1); e.hp = e.mx = Math.round(e.mx * (e.t == 'k' ? 1.6 : 1.3) * (1 + .12 * k) * (e.elite ? 1.8 : 1)); } // dificuldade Soulslike // o Rei mantém os números dele (já é a luta final)
 // XP pelo nível e pela diferença para o herói: bem mais fraco quase não ensina nada; mais forte dá bônus
 function xpDe(e) { const g = GT[e.t]; if (!e.nv) return g.xp; const k = e.t == 'k' ? 0 : e.nv - 3, dif = e.nv - P.nivel, gap = dif <= -6 ? .25 : dif <= -3 ? .6 : 1 + clamp(dif, 0, 5) * .08; return Math.max(1, Math.round(g.xp * (1 + .1 * k) * (e.elite ? 2 : 1) * gap)); }
 const ouroNv = e => e.nv ? (1 + .08 * Math.max(0, e.nv - 3)) * (e.elite ? 2 : 1) : 1;
 const corNivel = nv => { const d = nv - P.nivel; return d <= -5 ? '#9a9a9a' : d <= -2 ? '#7fe08a' : d <= 1 ? '#f4efe0' : d <= 3 ? '#ffd23f' : d <= 6 ? '#ff9a3a' : '#ff4a4a'; };
 function gob(t, x, z, extra) { const d = GT[t]; const e = {t, x, z, y: chao(x, z), hx: x, hz: z, yaw: Math.PI, hp: d.hp, mx: d.hp, st: 'idle', tm: 0, cd: 0, al: 0, walk: 0, mov: 0, hitT: -9, morto: 0, mT: 0, ef: {}, say: '', ate: 0, los: 0, losT: Math.random() * .3, wTo: null, wT: 0, golpeT: -9, vx: 0, vz: 0, vistoT: 0, prepD: .35,
-  seed: Math.random() * 10, nome: pick(NOMES_G), ac: rnd(0, 63), zona: z < -100 && Math.abs(x) < 52 ? 'castelo' : 'floresta', casa: -1, esc: .9 + Math.random() * .18, pele: shade(d.pele, .88 + Math.random() * .22), gestoT: 0, medo: 0, falaT: 0}; Object.assign(e, extra || {}); INIM.push(e); nivelar(e); return e; }
+  seed: Math.random() * 10, nome: pick(d.hob ? NOMES_H : NOMES_G), ac: rnd(0, 63), zona: z < -100 && Math.abs(x) < 52 ? 'castelo' : 'floresta', casa: -1, esc: .9 + Math.random() * .18, pele: shade(d.pele, .88 + Math.random() * .22), gestoT: 0, medo: 0, falaT: 0}; Object.assign(e, extra || {}); INIM.push(e); nivelar(e); return e; }
 [['g', -34, -44], ['a', -42, -52], ['g', -30, -54], ['x', -40, -40], ['g', 4, -30], ['l', -5, -62], ['a', 10, -72], ['g', 36, -26], ['m', 44, -34], ['l', -8, -92], ['a', 9, -90],
  ['g', -86, -26], ['g', -96, -36], ['a', -102, -22], ['l', -106, -66], ['g', -116, -74], ['x', -104, -80], ['b', 96, -54], ['g', 90, -50], ['g', 104, -64], ['a', 80, -88], ['m', 72, -80], ['g', -70, -86], ['l', -62, -80],
  ['g', -20, -115], ['g', 20, -118], ['l', 0, -125], ['m', -30, -130], ['x', 30, -128], ['b', 0, -112], ['a', 40, -110], ['g', -44, -110], ['l', 44, -120],
@@ -4025,6 +4081,9 @@ const REI = INIM.find(e => e.t == 'k'); REI.nome = 'Grumbar'; REI.esc = 1;
 { const p = CX.W(-2, 0, -2); gob('f', p[0], p[2], {casa: CX.i, zona: 'casa', yaw: yawFrente(CX)}); }
 for (const [x, z] of BONECOS) gob('d', x, z, {boneco: 1, yaw: 0, zona: 'vila', nome: 'Boneco'});
 const ALI = [];
+// legião hobgoblin no acampamento a leste do rio (entram no fim da lista para não mexer nos índices salvos)
+[['h', -18, -5], ['h', -18, 5], ['h', -5, -11], ['h', -5, 11], ['h', 9, -12], ['h', 9, 12], ['q', -9, -18], ['q', -9, 18], ['q', 2, -19], ['q', 20, 9], ['g', 3, -5], ['g', 4, 6]].forEach(([t, dx, dz]) => gob(t, HC.x + dx, HC.z + dz, {zona: 'hob', yaw: Math.PI / 2, ac: t == 'g' ? 6 : 2}));
+gob('o', HC.x + 10, HC.z, {zona: 'hob', yaw: Math.PI / 2, ac: 0, nome: 'Centurião Varkos', esc: 1});
 const INIM0 = INIM.length; // goblins do mapa (os chamados depois, em batalha, não entram no salvamento)
 
 // ================= estado do jogador =================
@@ -4082,7 +4141,11 @@ function curar(n, sil) { const s = st(), a = Math.min(Math.round(n), s.hp - P.hp
 function rsGanha(n) { P.rs = Math.min(st().rs, P.rs + n); }
 
 // ================= falas =================
+const HOBF = {see: ['Formação! Inimigo à vista!', 'Escudos ao alto!', 'Um batedor da vila. Capturem-no.', 'Pela legião!', 'Você entrou no nosso acampamento, verme.'], chase: ['Mantenham a linha!', 'Não quebrem a formação!', 'Cerquem pelo flanco!', 'Avancem, passo a passo!', 'Disciplina vence força!'],
+  idle: ['Afie a lâmina, soldado.', 'O centurião quer o acampamento limpo.', 'Goblins comuns... uma vergonha para a raça.', 'Turno da guarda: sem dormir.', 'Marchamos ao amanhecer.', 'Esse escudo pesa mais que um goblin.'], gossip: ['Ouviu? O rei goblin quer nossa ajuda.', 'Grumbar paga em ouro, mas paga pouco.', 'Dizem que a vila tem um herói.'], resp: ['Silêncio na fileira.', 'Hmpf. Verdade.', 'O centurião decide.'],
+  lost: ['Recuar para a posição!', 'Sumiu. Voltem à formação.'], hit: ['Pague o pedágio!', 'Mais um golpe e você cai.'], pfraco: ['Está cansado, batedor?', 'Renda-se!'], heal: [], wind: ['Golpe de alabarda!'], call: ['Legião, comigo!', 'ÀS ARMAS!']};
 function falasDe(o, k) {
+  if (GT[o.t] && GT[o.t].hob) return HOBF[k] && HOBF[k].length ? HOBF[k] : HOBF.idle;
   if (o.papel) return (VL[o.papel] && VL[o.papel][k]) || VL.base[k] || VL.base.idle;
   if (o.t == 'k') return KS[k] || SP[k] || SP.idle;
   let L = (SPT[o.t] && SPT[o.t][k] || []).concat(o.t == 'e' ? [] : SP[k] || []); if ((k == 'see' || k == 'chase') && o.t != 'e' && Math.random() < .35) L = SPC[P.cls]; return L.length ? L : SP.idle; }
@@ -4094,6 +4157,7 @@ const naIlhaF = (x, z) => Math.hypot(x - ILHAS[0].x, z - ILHAS[0].z) < ILHAS[0].
 const seguro = (x, z) => (z > 4 && !naIlhaF(x, z)) || Math.hypot(x - 70, z + 18) < 16;
 function danoInimigo(e, dano, o) {
   o = o || {}; if (e.morto) return; let d = ataqueRaca(e, dano, o); if (o.el == 'sagrado') d *= 1.2; if (e.ef.marca > now) d *= 1.35; d = Math.max(1, Math.round(d));
+  if (GT[e.t] && GT[e.t].escudo && !o.dot && !e.morto && e.st != 'prep' && now - e.golpeT > .5 && Math.abs(difA(e.yaw, faceDe(P.x - e.x, P.z - e.z))) < 1.1) { d = Math.max(1, Math.round(d * .3)); e.bloqT = now; numero([e.x, e.y + 7 * GT[e.t].sc, e.z], 'bloqueou', '#9ad0ff'); parts([e.x - Math.sin(e.yaw) * 2.5, e.y + 3.5, e.z - Math.cos(e.yaw) * 2.5], 8, '#ffe0a0', 9, .3, .3, 10); }
   e.hitT = now; e.flc = o.dot ? hx('#ff5a10') : o.crit ? hx('#ffe14a') : hx('#ffffff');
   const alt = e.y + 4.8 * GT[e.t].sc * (e.esc || 1);
   numero([e.x + (Math.random() - .5), alt, e.z], o.crit ? d + '!' : d, o.dot ? (o.el == 'veneno' ? '#8aff8a' : '#ffb070') : o.crit ? '#ffe14a' : o.fonte == 'A' ? '#d0a0ff' : '#ffffff', o.crit);
@@ -4121,11 +4185,11 @@ function alertar(e) { if (e.al || e.morto || e.boneco) return; e.al = 1; e.st = 
   let n = 0; for (const o of INIM) if (o != e && !o.morto && !o.al && !o.boneco && o.casa == e.casa && Math.hypot(o.x - e.x, o.z - e.z) < 16) { o.al = 1; o.st = 'caca'; o.vistoT = now; if (!n && Math.random() < .5) fala(o, 'call'); n++; } }
 function matar(e, fonte) { if (MP.on && fonte != 'grupo') mpMorte(e);
   const g = GT[e.t]; e.morto = 1; e.mT = now; e.st = 'morto'; P.kills++; P.killsT[e.t] = (P.killsT[e.t] || 0) + 1; fala(e, 'die'); sfx('hit'); e.ate = now + 2;
-  const ouro = Math.round(rnd(2, 8) * (e.t == 'b' ? 2 : 1) * (e.t == 'k' ? 10 : 1) * (e.t == 'f' ? 4 : 1) * ouroNv(e)); P.gold += ouro; ganharXP(xpDe(e));
+  const ouro = Math.round(rnd(2, 8) * (e.t == 'b' ? 2 : 1) * (e.t == 'k' ? 10 : 1) * (e.t == 'f' ? 4 : 1) * (GT[e.t].hob ? (e.t == 'o' ? 6 : 2) : 1) * ouroNv(e)); P.gold += ouro; ganharXP(xpDe(e));
   log(`${ic('skull')} <b>${esc(e.nome)}</b>, ${g.n}${e.nv ? ' nv ' + e.nv : ''}, derrotado! +${ouro} ${ic('coin')}`);
   if (Math.random() < (e.t == 'b' ? .8 : .4)) give(genCo(), `${e.nome} deixou cair`);
   if (Math.random() < (e.t == 'b' ? .75 : e.t == 'k' ? 1 : .3)) ganharMat('couro', e.t == 'b' ? 2 : 1, [e.x, e.y + 5, e.z]); if (e.t == 'k') { ganharMat('mitril', 3); ganharMat(pick(Object.keys(GEMAS)), 2); }
-  if ((e.t == 'b' || e.t == 'k' || e.t == 'f') && Math.random() < (e.t == 'k' ? 1 : .5)) give(e.t == 'k' ? genEq(0, 2) : genEq(3), 'Espólio');
+  if ((e.t == 'b' || e.t == 'k' || e.t == 'f' || e.t == 'h' || e.t == 'o') && Math.random() < (e.t == 'k' || e.t == 'o' ? 1 : .5)) give(e.t == 'k' ? genEq(0, 2) : genEq(3), 'Espólio'); if (GT[e.t].hob && Math.random() < .6) ganharMat('ferro', e.t == 'o' ? 3 : 1, [e.x, e.y + 5, e.z]);
   if (e.elite) { give(genEq(3), 'Espólio de elite'); ganharMat(pick(['ferro', 'couro', 'madeira']), 2, [e.x, e.y + 5, e.z]); toast(`${ic('star')} Elite derrotado!`, `${esc(e.nome)} deixou um espólio`); }
   FX.push({k: 'boom', p: [e.x, e.y + 2, e.z], c: hx('#ffffff'), t0: now, d: .4, s: 5}); parts([e.x, e.y + 2, e.z], 12, e.pele || g.pele, 8, .7, .5, 22);
   if (P.cls == 'N') rsGanha(1); if (P.cls == 'W') { P.esc = Math.max(P.esc, 6 + P.nivel * 2); numero([P.x, P.y + 7, P.z], '◈ pacto', '#c08cff'); } if (P.cls == 'B' || P.cls == 'K') rsGanha(1);
@@ -4369,10 +4433,11 @@ function atualizarInimigos(dt) {
         if (g.dist && !alvoA) { if (!mesma) mv = moverPara(e, rx, rz, vel, dt); else { if (d < g.dist * .55) { mv = moverPara(e, P.x, P.z, vel * .8, dt, true); e.yaw = faceDe(dx, dz); } else if (d > g.alc * .85 || !e.los) mv = moverPara(e, P.x, P.z, vel, dt); else e.yaw = girar(e.yaw, faceDe(dx, dz), dt * 8); }
           if (mesma && d <= g.alc && e.los && now >= e.cd) { e.st = 'prep'; e.prepD = .45; e.tm = now + .45; } }
         else { if (!mesma || dd > g.alc * .8) mv = moverPara(e, rx, rz, vel, dt); else e.yaw = faceDe(tx - e.x, tz - e.z);
-          if (mesma && dd <= g.alc && now >= e.cd) { e.st = 'prep'; e.slam = 0; e.prepD = e.t == 'b' ? .9 : e.t == 'k' ? .6 : .35; e.alvoA = alvoA;
+          if (mesma && dd <= g.alc && now >= e.cd) { e.st = 'prep'; e.slam = 0; e.gv = (e.gv || 0) ^ 1; e.prepD = e.t == 'b' ? .9 : e.t == 'k' ? .6 : e.t == 'o' ? .75 : e.t == 'h' ? .45 : .35; e.alvoA = alvoA; if (e.t == 'o') { e.gv = 2; fala(e, 'wind'); }
             if (e.t == 'b') fala(e, 'wind'); if (e.t == 'k' && Math.random() < .35) { e.slam = 1; e.prepD = 1; fala(e, 'wind'); } e.tm = now + e.prepD; } }
         if (now > e.falaT) { e.falaT = now + 5 + Math.random() * 8; fala(e, P.hp < st().hp * .3 ? 'pfraco' : 'chase'); }
         if (e.t == 'x' && now > (e.curaT || 0)) { const al = INIM.find(o => o != e && !o.morto && !o.boneco && o.hp < o.mx * .7 && Math.hypot(o.x - e.x, o.z - e.z) < 15); if (al) { e.curaT = now + 5; al.hp = Math.min(al.mx, al.hp + 15); fala(e, 'heal'); FX.push({k: 'anel', p: [al.x, .3, al.z], c: hx('#7fe08a'), t0: now, d: .7, s: 5}); numero([al.x, al.y + 4.5, al.z], '+15', '#7fe08a'); } }
+        if (e.t == 'o' && !e.grito) { e.grito = 1; fala(e, 'call'); sfx('boom'); FX.push({k: 'anel', p: [e.x, .3, e.z], c: hx('#ff8a3a'), t0: now, d: .9, s: 22}); for (const o of INIM) if (o != e && !o.morto && GT[o.t].hob && Math.hypot(o.x - e.x, o.z - e.z) < 30) { o.fd = (o.fd || 1) * 1.25; alertar(o); FX.push({k: 'anel', p: [o.x, .3, o.z], c: hx('#ff8a3a'), t0: now, d: .7, s: 5}); } log('O Centurião dá o grito de guerra: os hobgoblins por perto ficam mais fortes (+25% de dano)!'); }
         if (e.t == 'k' && !e.convocou && e.hp < e.mx * .5) { e.convocou = 1; e.furia = 1; fala(e, 'call'); sfx('boom'); gob('l', e.x - 6, e.z + 4, {zona: 'castelo'}); gob('b', e.x + 6, e.z + 4, {zona: 'castelo'}); for (const o of INIM.slice(-2)) { o.al = 1; o.st = 'caca'; o.vistoT = now; FX.push({k: 'anel', p: [o.x, .3, o.z], c: hx('#ffd23f'), t0: now, d: .8, s: 6}); }
           toast(`${ic('crown')} Fúria do Rei!`, 'Ele convoca a guarda real'); log('O Rei Goblin convoca a guarda real e entra em fúria (+40% de dano)!'); }
       }
@@ -4397,6 +4462,8 @@ function atacarJogador(e, d) {
   const origem = pt(mul(at(e.x, e.y + 3 * g.sc, e.z), ang(0, e.yaw, 0)), [0, 0, -1.2]);
   if ((e.t == 'a' || e.t == 'x') && !A) { const ddx = P.x - origem[0], ddz = P.z - origem[2], q = Math.hypot(ddx, ddz) || 1, vel = e.t == 'a' ? 55 : 32;
     PROJ.push({tipo: e.t == 'a' ? 'flecha' : 'orbe', dono: 'E', e, p: origem, v: [ddx / q * vel, 0, ddz / q * vel], yaw: faceDe(ddx, ddz), tam: e.t == 'a' ? [.2, .2, 2] : [1, 1, 1], cor: e.t == 'a' ? '#c9a24a' : '#b07aff', dano: g.dano * fd, fim: now + 1.4}); sfx(e.t == 'a' ? 'arco' : 'magic'); return; }
+  if (e.t == 'q' && !A) { const ddx = P.x - origem[0], ddz = P.z - origem[2], q = Math.hypot(ddx, ddz) || 1; PROJ.push({tipo: 'flecha', dono: 'E', e, p: origem, v: [ddx / q * 62, 0, ddz / q * 62], yaw: faceDe(ddx, ddz), tam: [.28, .28, 2.4], cor: '#5a3a1e', dano: g.dano * fd, fim: now + 1.4}); sfx('arco'); return; }
+  if (e.t == 'o') { FX.push({k: 'anel', p: [e.x, .35, e.z], c: hx('#ff8a3a'), t0: now, d: .5, s: 2 * (g.alc + 1.5)}); sfx('swing'); cam.treme = now + .15; if (d < g.alc + 1.5) acerta(g.dano * 1.2); return; }
   if (e.t == 'm' && !A) { PROJ.push({tipo: 'bomba', dono: 'E', e, p: origem, a: origem, alvo: [P.x, 0, P.z], t0: now, dur: 1, dano: g.dano * fd, cor: '#1a1a1a', fim: now + 1, raio: 4.5}); return; }
   if (e.t == 'k' && e.slam) { FX.push({k: 'anel', p: [e.x, .35, e.z], c: hx('#ff5a3a'), t0: now, d: .6, s: 15}); sfx('boom'); cam.treme = now + .35; parts([e.x, 1, e.z], 20, '#8a6a4a', 12, .6, .6, 20); if (d < 7.5) acerta(g.dano * 1.6); return; }
   if (e.t == 'b') { FX.push({k: 'anel', p: pt(mul(at(e.x, .35, e.z), ang(0, e.yaw, 0)), [0, 0, -2.5]), c: hx('#ff5a3a'), t0: now, d: .45, s: 7}); sfx('boom'); cam.treme = now + .2; if (d < g.alc + 1.4 && frente) acerta(g.dano * 1.7); return; }
@@ -4517,13 +4584,13 @@ function moverJogador(dt) {
 function rotaJogador(tx, tz) { return seguirRota(P, tx, tz, .8, 45000, P.alvoAtk ? 2 : .5); }
 function marcarToque(x, z, c) { P.marca = {x, z, t0: now, c: hx(c)}; }
 const ZN = {porto: [`${ic('ancora')} Porto de Pedravale`, 'Navios, gaivotas e histórias do mar'], vila: [`${ic('house')} Cidade de Pedravale`, 'Converse com as pessoas: elas sabem a história e as missões'], fazenda: [`${ic('bread')} Fazenda do Joaquim`, 'Campos de trigo e o moinho'], lago: [`${ic('fish')} Lago e pomar`, 'Maçãs e peixes, longe dos goblins'],
-  floresta: [`${ic('tree')} Floresta Sombria`, 'Cuidado com os goblins batedores'], posto: [`${ic('bow')} Posto da Caçadora`, 'Zona segura no meio da floresta'], masmorra: [`${ic('caverna')} Covil Goblin`, 'A caverna do Monte Cinzento'], trono: [`${ic('crown')} Salão do Trono`, 'Escavado pelos anões, tomado por Grumbar'],
+  floresta: [`${ic('tree')} Floresta Sombria`, 'Cuidado com os goblins batedores'], posto: [`${ic('bow')} Posto da Caçadora`, 'Zona segura no meio da floresta'], hob: [`${ic('shield')} Acampamento Hobgoblin`, 'A legião do Centurião Varkos. Muito perigoso antes do nível 9'], masmorra: [`${ic('caverna')} Covil Goblin`, 'A caverna do Monte Cinzento'], trono: [`${ic('crown')} Salão do Trono`, 'Escavado pelos anões, tomado por Grumbar'],
   praia: [`${ic('fish')} Costa dos Coqueiros`, 'Praia, canaviais e a vila dos pescadores'], ilha: [`${ic('skull')} Ilha do Forte`, 'Ruínas tomadas pelos piratas de Dentefino'], rio: [`${ic('house')} Bairro do Rio`, 'O Templo das Marés, o mercado e o estaleiro'], forte: [`${ic('shield')} Forte da Barra`, 'Os canhões que guardam a entrada da baía']};
 function checarZona() {
   const ci = casaEm(P.x, P.z);
   if (ci != P.casaAt) { P.casaAt = ci; if (ci >= 0) { const C = CASAS[ci]; sfx('door'); if (!P.vis['c' + ci]) { P.vis['c' + ci] = 1; toast(`${ic('house')} ${C.nome}`, C.sub); ganharXP(5); log(`Você entrou em <b>${C.nome}</b>. ${C.sub}.`); }
       const dono = NPCS.find(n => n.casa == ci); if (dono && Math.random() < .7) fala(dono, 'casa'); } }
-  const z = naIlhaF(P.x, P.z) ? 'ilha' : Math.hypot(P.x - PROM.x, P.z - PROM.z) < PROM.r + 4 ? 'forte' : P.x > 200 && P.z > 4 ? 'rio' : P.x < -190 && P.z > 4 ? 'praia' : P.z > 172.5 ? 'porto' : P.z > 4 ? (P.x < -130 ? 'fazenda' : P.x > 130 ? 'lago' : 'vila') : Math.hypot(P.x - 70, P.z + 18) < 16 ? 'posto' : zonaC(P.x, P.z) == 0 ? 'floresta' : zonaC(P.x, P.z) == 1 ? 'masmorra' : 'trono';
+  const z = naIlhaF(P.x, P.z) ? 'ilha' : Math.hypot(P.x - PROM.x, P.z - PROM.z) < PROM.r + 4 ? 'forte' : P.x > 200 && P.z > 4 ? 'rio' : P.x < -190 && P.z > 4 ? 'praia' : P.z > 172.5 ? 'porto' : P.z > 4 ? (P.x < -130 ? 'fazenda' : P.x > 130 ? 'lago' : 'vila') : Math.hypot(P.x - 70, P.z + 18) < 16 ? 'posto' : Math.hypot(P.x - HC.x, P.z - HC.z) < HC.r + 6 ? 'hob' : zonaC(P.x, P.z) == 0 ? 'floresta' : zonaC(P.x, P.z) == 1 ? 'masmorra' : 'trono';
   if (z != P.zona) { P.zona = z; if (ci < 0) toast(ZN[z][0], ZN[z][1]); const nova = !P.vis[z]; if (nova) { P.vis[z] = 1; ganharXP(8); log(`${ZN[z][0]}: nova área descoberta`); }
     if (z == 'masmorra') { avancarEtapa(5); if (nova) heroiDiz('covil'); } else if (z == 'trono') { avancarEtapa(6); heroiDiz('trono'); } else if (nova && ['floresta', 'porto', 'praia', 'ilha', 'rio', 'forte'].includes(z)) heroiDiz(z); }
 }
@@ -5059,7 +5126,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · HUD limpo'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '02/12 · goblins e hobgoblins'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
