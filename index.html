@@ -3431,6 +3431,7 @@ const REI = INIM.find(e => e.t == 'k'); REI.nome = 'Grumbar'; REI.esc = 1;
 { const p = CX.W(-2, 0, -2); gob('f', p[0], p[2], {casa: CX.i, zona: 'casa', yaw: yawFrente(CX)}); }
 for (const [x, z] of BONECOS) gob('d', x, z, {boneco: 1, yaw: 0, zona: 'vila', nome: 'Boneco'});
 const ALI = [];
+const INIM0 = INIM.length; // goblins do mapa (os chamados depois, em batalha, não entram no salvamento)
 
 // ================= estado do jogador =================
 const SPAWN = [0, 238];
@@ -4398,6 +4399,26 @@ const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: n
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
+// ---------- progresso da partida: salvo sozinho a cada 20 s e ao sair da aba; o menu mostra "Continuar partida" (até 8 partidas)
+const PKEY = 'pedravale_partidas_v1', PCAMPOS = ['x', 'y', 'z', 'yaw', 'nivel', 'xp', 'hp', 'rs', 'gold', 'eq', 'bag', 'arma', 'slots', 'skNv', 'pontosH', 'tal', 'mat', 'minera', 'forja', 'forjaOk', 'dicaForja', 'baus', 'itens', 'vis', 'vistos', 'kills', 'killsT', 'boatos', 'bencao', 'qs', 'hist', 'conv', 'farolOk', 'covilMarcado', 'mortes', 'danoT', 'segredo', 'zona', 'casaAt', 'novo'];
+function partidasLer() { try { const v = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(v) ? v.filter(s => s && s.id && CLS[s.cls] && s.ap && s.P) : []; } catch (_) { return []; } }
+function partidasGravar(L) { try { localStorage.setItem(PKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
+const ficaMorto = e => !e.boneco && !(e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)); // os da floresta e os piratas comuns renascem sozinhos
+function partidaGravar(aviso) { if ((!jogando && !VIT) || MENU.ativo || P.morto || P.hp <= 0) return false; if (!P.pid) P.pid = Date.now().toString(36) + rnd(100, 999);
+  const o = {}; for (const k of PCAMPOS) o[k] = P[k]; const fj = {}; for (const k in IT) if (IT[k].forjado) fj[k] = IT[k];
+  const s = {id: P.pid, nome: P.nome, cls: P.cls, ap: limpaAp(P.ap), pts: Object.assign({}, P.pts), P: o, fj, forjados: FORJADOS, quando: Date.now(),
+    mortos: INIM.slice(0, INIM0).map((e, i) => e.morto && ficaMorto(e) ? i : -1).filter(i => i >= 0), baus: BAUS.map((c, i) => c.ab ? [i, c.loot] : 0).filter(Boolean), vasc: VASC.map((v, i) => v.ok ? i : -1).filter(i => i >= 0)};
+  const L = partidasLer().filter(x => x.id != s.id); L.unshift(s); L.length = Math.min(L.length, 8); const ok = partidasGravar(L);
+  if (aviso) toast(ok ? `${ic('save')} Partida salva` : 'Não deu para salvar aqui', ok ? 'Continue pelo menu inicial' : 'O navegador bloqueou o armazenamento'); return ok; }
+function partidaAplicar(s) { const o = s.P, C = CLS[P.cls]; for (const k in s.fj || {}) IT[k] = s.fj[k]; FORJADOS = Math.max(FORJADOS, s.forjados || 0); P.pid = s.id;
+  for (const k of PCAMPOS) if (o[k] !== undefined) P[k] = o[k];
+  P.bag = (P.bag || []).filter(k => IT[k]); const eq0 = {m: C.m, d: C.dd, t: null, e: C.esc || null}; for (const k in eq0) if (P.eq[k] && !IT[P.eq[k]]) P.eq[k] = eq0[k];
+  for (const i of s.mortos || []) { const e = INIM[i]; if (e && i < INIM0) Object.assign(e, {morto: 1, mT: now - 999, st: 'morto', hp: 0}); }
+  for (const [i, loot] of s.baus || []) { const c = BAUS[i]; if (c) { c.ab = 1; c.tampa = 1.9; c.loot = (loot || []).filter(k => IT[k]); } }
+  for (const i of s.vasc || []) if (VASC[i]) VASC[i].ok = 1;
+  const s0 = st(); P.hp = clamp(P.hp || s0.hp, 1, s0.hp); P.rs = clamp(P.rs || 0, 0, s0.rs); P.vy = 0; cam.yaw = P.yaw; atualizarBotoes(); desenharMini();
+  toast(`${ic('save')} Partida carregada`, `Bem-vindo de volta, ${esc(P.nome)}!`); log(`Você volta à aventura: nível <b>${P.nivel}</b>, ${P.gold} ${ic('coin')}. O jogo salva sozinho a cada 20 segundos.`); }
+setInterval(() => partidaGravar(), 20000); addEventListener('pagehide', () => partidaGravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) partidaGravar(); });
 const limpaAp = ap => { const o = {}; for (const k in AP0) o[k] = ap[k]; return o; };
 const sw = (k, lista, v) => `<div class="sw">${lista.map(c => `<button class="${c == v ? 'on' : ''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
 const op = (k, v) => `<div class="opt">${OPC[k].map(([val, n, sm]) => `<button class="${String(val) == String(v) ? 'on' : ''}" data-a="op" data-k="${k}" data-v="${val}">${n}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
@@ -4441,14 +4462,15 @@ function renderMenu() { const M = MENU, ap = M.ap, C = CLS[M.cls], ed = M.modo =
   $('#pvdica').innerHTML = `<h1>Masmorra do Rei Goblin</h1><div class="ban"><span class="bx">${ic(ed ? 'tesoura' : 'sword')}</span><b>${ed ? 'Alfaiataria da Íris' : 'Criar Personagem'}</b><span class="bx">${ic(ed ? 'shirt' : 'shield')}</span></div><small>${ed ? 'Troque roupas, cores, cabelo e chapéu' : 'Monte seu herói e embarque nesta aventura!'}</small>`;
   const nome = ed ? '' : `<label class="nmL">Nome<input class="nmI" id="nmI" maxlength="16" value="${esc(M.nome)}" aria-label="Nome do herói" placeholder="Nome do herói"></label>`;
   const L = ed ? [] : heroisLer(), herois = L.length ? `<div class="her">${L.map((x, i) => `<div class="h"><button data-a="heroi" data-i="${i}">${ic(CLS[x.cls].ic)}<span>${esc(x.nome)}<small>${CLS[x.cls].n}</small></span></button><button class="del" data-a="del" data-i="${i}" aria-label="Apagar ${esc(x.nome)}">✕</button></div>`).join('')}</div>` : '';
+  const PL = ed ? [] : partidasLer(), partidas = PL.length ? `<div class="rgrp">Continuar partida</div><div class="her">${PL.map((x, i) => `<div class="h"><button data-a="cont" data-i="${i}">${ic(CLS[x.cls].ic)}<span>${esc(x.nome)}<small>${CLS[x.cls].n} · Nível ${x.P.nivel || 1}</small></span></button><button class="del${M.pdel === x.id ? ' on' : ''}" data-a="pdel" data-i="${i}" aria-label="Apagar a partida de ${esc(x.nome)}" title="${M.pdel === x.id ? 'Toque de novo para apagar' : 'Apagar partida'}">${M.pdel === x.id ? '?' : '✕'}</button></div>`).join('')}</div>` : '';
   const sC = secClasse(M, C), sR = secRaca(M); let h = '';
   if (larga) {
-    if (!ed) h += `<section class="pn pn-cls" data-sc="cls">${pnh('sword', 'Classe')}${sC.lista}${herois ? `<div class="rgrp">Meus heróis</div>${herois}` : ''}</section><section class="pn pn-raca" data-sc="raca">${pnh('talk', 'Raça')}${sR.lista}${sR.card}</section>`;
+    if (!ed) h += `<section class="pn pn-cls" data-sc="cls">${partidas}${pnh('sword', 'Classe')}${sC.lista}${herois ? `<div class="rgrp">Meus heróis</div>${herois}` : ''}</section><section class="pn pn-raca" data-sc="raca">${pnh('talk', 'Raça')}${sR.lista}${sR.card}</section>`;
     h += `<section class="pn pn-dir" data-sc="dir">${pnh('body', 'Características do Corpo')}${secCorpo(M)}${pnh('shirt', 'Aparência')}${secApar(M, ed)}</section>`;
     if (!ed) h += `<section class="pn pn-atr" data-sc="atr">${pnh('star', 'Atributos')}${secAtr(M, C)}</section><section class="pn pn-ante" data-sc="ante">${pnh('eye', 'Antevisão')}${nome}${secAnte(M, C)}</section><section class="pn pn-eq" data-sc="eq">${pnh('sword', 'Equipamento Inicial')}${secEquip(M, C)}<div class="ccd">${sC.card}</div></section>`;
   } else {
     h += `${nome}<div class="tabs etabs">${abas.map(([k, n, ico]) => `<button class="${M.aba == k ? 'on' : ''}" data-a="aba" data-v="${k}">${ic(ico)}<span>${n}</span></button>`).join('')}</div><section class="pn on" data-sc="m">`;
-    if (M.aba == 'classe') h += pnh('sword', 'Classe') + sC.lista + sC.card + (herois ? `<div class="rgrp">Meus heróis</div>${herois}` : '');
+    if (M.aba == 'classe') h += partidas + pnh('sword', 'Classe') + sC.lista + sC.card + (herois ? `<div class="rgrp">Meus heróis</div>${herois}` : '');
     else if (M.aba == 'raca') h += pnh('talk', 'Raça') + sR.card + sR.lista;
     else if (M.aba == 'corpo') h += pnh('body', 'Características do Corpo') + secCorpo(M);
     else if (M.aba == 'apar') h += pnh('shirt', 'Aparência') + secApar(M, ed);
@@ -4484,16 +4506,19 @@ $('#menu').addEventListener('click', e => { const b = e.target.closest('button')
     const ok = heroisGravar(L); toast(ok ? `${ic('save')} ${esc(nm)} salvo` : 'Não deu para salvar aqui', ok ? 'Fica em "Meus heróis" neste navegador' : 'O navegador bloqueou o armazenamento'); }
   else if (a == 'heroi') { const x = heroisLer()[+b.dataset.i]; if (x) { M.cls = x.cls; M.ap = apN(x.ap); M.nome = x.nome; M.pts = Object.assign({fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}, x.pts || {}); } }
   else if (a == 'del') { const L = heroisLer(); L.splice(+b.dataset.i, 1); heroisGravar(L); }
+  else if (a == 'cont') { const s = partidasLer()[+b.dataset.i]; if (s) { M.cls = s.cls; M.ap = apN(s.ap); M.nome = s.nome; M.pts = Object.assign({fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}, s.pts || {}); return comecar(s); } }
+  else if (a == 'pdel') { const L = partidasLer(), x = L[+b.dataset.i]; if (x && M.pdel === x.id) { L.splice(+b.dataset.i, 1); partidasGravar(L); M.pdel = null; } else if (x) { M.pdel = x.id; toast('Apagar esta partida?', 'Toque de novo no ? para confirmar'); } }
   else if (a == 'jogar') return comecar(); else if (a == 'cancelar') return fecharEditor(false); else if (a == 'aplicar') return fecharEditor(true); else if (a == 'baixar') return baixarJogo();
   const SC = {}; document.querySelectorAll('#mrol [data-sc]').forEach(el => SC[el.dataset.sc] = el.scrollTop); const y = $('#mrol').scrollTop; renderMenu(); $('#mrol').scrollTop = y; document.querySelectorAll('#mrol [data-sc]').forEach(el => { if (SC[el.dataset.sc] != null && !(a == 'aba')) el.scrollTop = SC[el.dataset.sc]; }); });
 function abrirEditor() { if (!jogando || VIT) return; MENU.ativo = true; MENU.modo = 'editar'; MENU.aba = 'apar'; MENU.ap = apN(limpaAp(P.ap)); renderMenu(); $('#menu').hidden = false; $('#ui').hidden = true; pausa = true; PV.yawA = 0; for (const k in tecla) tecla[k] = false; joy = null; }
 function fecharEditor(ok) { if (ok) { P.ap = apN(limpaAp(MENU.ap)); P.ap.seed = P.seed; toast(`${ic('tesoura')} Visual novo!`, 'A Íris aprovou'); const iris = NPCI.iris; if (Math.hypot(iris.x - P.x, iris.z - P.z) < 20) { iris.say = pick(['Ficou lindo!', 'Que estilo!', 'Agora sim, cara de herói!']); iris.ate = now + 3; } }
   MENU.ativo = false; $('#menu').hidden = true; $('#ui').hidden = false; pausa = false; }
-function comecar() { const M = MENU; P.nome = (M.nome || 'Herói').trim() || 'Herói'; P.cls = M.cls; P.ap = apN(limpaAp(M.ap)); P.ap.seed = P.seed; P.pts = Object.assign({}, M.pts);
+function comecar(sv) { const M = MENU; P.nome = (M.nome || 'Herói').trim() || 'Herói'; P.cls = M.cls; P.ap = apN(limpaAp(M.ap)); P.ap.seed = P.seed; P.pts = Object.assign({}, M.pts);
   const C = CLS[P.cls]; P.eq = {m: C.m, d: C.dd, t: null, e: C.esc || null}; P.bag = ['pocao', 'pocao', 'pocao']; const s = st(); P.hp = s.hp; P.rs = s.rs; P.slots = [0, -1, -1, -1, -1]; P.skCd = SK[P.cls].map(() => 0); P.skNv = SK[P.cls].map((_, i) => i ? 0 : 1); P.pontosH = 0; P.tal = {vigor: 0, foco: 0, precisao: 0, furia: 0}; P.mat = {}; P.eq.e = C.esc || null;
   MENU.ativo = false; $('#menu').hidden = true; $('#pvdica').hidden = true; $('#ui').hidden = false; jogando = true; pausa = false; P.x = SPAWN[0]; P.z = SPAWN[1]; P.yaw = 0; cam.yaw = P.yaw; cam.pitch = .3; cam.dist = 12; atualizarBotoes(); $('#bSom').innerHTML = ic('sound'); $('#bStat').innerHTML = ic('chart'); desenharMini();
   { const rm = racaInfo(P.ap).m; P.pontosH += rm.ptsH || 0; P.implacOk = 1; P.ap._grande = 0; RCD[0] = RCD[1] = 0; for (const k of ['anjo', 'fera', 'casco', 'escorrer', 'aumentar', 'levitar', 'espiao', 'furt']) P[k] = 0; P.ajuste = 0; }
   P.qs = {rei: {st: 1, n: 0, et: 0}}; P.hist = {}; P.conv = {}; P.farolOk = 0; P.covilMarcado = 0; P.say = ''; P.ate = 0;
+  if (sv) return partidaAplicar(sv);
   toast(ZN.porto[0], `Bem-vindo, ${esc(P.nome)}!`); log(`Você desembarcou no <b>Porto de Pedravale</b> com a Capitã Marina. Converse com as pessoas para descobrir o que aconteceu com a cidade.`);
   { const M = NPCI.marina; M.say = `Ei, ${P.nome}! Venha cá antes de sumir no cais!`; M.ate = now + 7; M.proxFala = now + 14; } agendar(2.2, () => heroiDiz('porto'));
   for (const n of NPCS) n.proxFala = now + 2 + Math.random() * 8;
