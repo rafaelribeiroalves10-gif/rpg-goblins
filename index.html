@@ -1974,7 +1974,16 @@ const bauC = (C, lx, lz, yaw, t) => { const p = C.W(lx, 0, lz); bau(p[0], p[2], 
 function bau(x, z, yaw, t, casa) { BAUS.push({x, z, yaw, t, casa: casa == null ? -1 : casa, ab: 0, tampa: 0, loot: [], ouro: 0}); col(mul(at(x, .6, z), ang(0, yaw, 0)), [2.3, 1.2, 1.6], casa); }
 function vasc(p, nome, fav, casa, eq) { VASC.push({x: p[0], y: p[1], z: p[2], nome, fav, casa: casa == null ? -1 : casa, eq: !!eq, ok: 0}); }
 const FLORES = ['#ff5a8a', '#ffd23f', '#f4efe0', '#b04aff', '#ff8a30', '#5ac8ff'];
-function canteiro(x, z, w, d, yaw) { const R = mul(at(x, 0, z), ang(0, yaw || 0, 0)); B(mul(R, T(0, .35, 0)), [w, .5, d], '#4a2f18', 3); B(mul(R, T(0, .62, 0)), [w - .3, .1, d - .3], '#3a2a1a', 8);
+// ================= cidade densa: filas de sobrados medievais (2 a 4 andares) ao longo das ruas =================
+// [frente, eixo fixo, início, fim, fundo]: frente '+x'/'-x'/'+z'/'-z' é para onde a fachada olha; os vãos deixados são as portas das casas antigas, postes e passagens
+const FILAS = [['+x', -17.75, 7, 15, 7.5], ['+x', -17.75, 25, 59, 7.5], ['+x', -17.75, 112, 131, 7.5], ['+x', -17.75, 158, 170, 7.5],
+  ['-x', 16.75, 5, 13, 5.5], ['-x', 17.75, 24, 40, 7.5], ['-x', 17.75, 50, 60, 7.5], ['-x', 17.75, 123, 131, 7.5], ['-x', 17.75, 137, 170, 7.5],
+  ['+z', 80, -52, -36, 7.5], ['+z', 80, -128, -103, 7.5], ['+z', 80, 24, 54, 7.5], ['+z', 80, 74, 82, 7.5], ['+z', 80, 102, 128, 7.5],
+  ['-z', 105.25, -53, -24, 7.5], ['-z', 105.25, -128, -107, 7.5], ['-z', 105.25, 24, 54, 7.5], ['-z', 105.25, 74, 82, 7.5], ['-z', 105.25, 105, 128, 7.5],
+  ['-z', 141, 22, 48, 7.5], ['-z', 166, 22, 52, 7.5], ['+z', 8.75, -100, -45, 7.5], ['-z', 24.75, -100, -45, 7.5], ['+z', 8.75, 46, 100, 7.5]];
+const GUILDA_P = [-62, 0, 152], RESERVA = FILAS.map(([f, c, a0, a1, d]) => f[1] == 'x' ? [c - d / 2 - .6, a0 - .3, c + d / 2 + .6, a1 + .3] : [a0 - .3, c - d / 2 - .6, a1 + .3, c + d / 2 + .6]).concat([[-79, 139, -44, 165]]);
+const reservado = (x, z) => RESERVA.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]);
+function canteiro(x, z, w, d, yaw, fora) { if (!fora && reservado(x, z)) { const a0 = ALVO; ALVO = new Malha(); canteiro(x, z, w, d, yaw, 1); ALVO = a0; return; } /* na área da guilda: gasta os mesmos sorteios sem desenhar */ const R = mul(at(x, 0, z), ang(0, yaw || 0, 0)); B(mul(R, T(0, .35, 0)), [w, .5, d], '#4a2f18', 3); B(mul(R, T(0, .62, 0)), [w - .3, .1, d - .3], '#3a2a1a', 8);
   for (let i = 0; i < w * d * .9; i++) { const p = mul(R, T((srnd() - .5) * (w - .6), .9, (srnd() - .5) * (d - .6))); B(TR(p, 0, -.2, 0), [.08, .5, .08], '#3a8a3a'); SP2(p, .38, spick(FLORES), 0); } }
 function grama(x0, z0, x1, z1, n, cor) { for (let i = 0; i < n; i++) { const x = lerp(x0, x1, srnd()), z = lerp(z0, z1, srnd()), h = .5 + srnd() * .7, a = srnd() * 3; if (!livreG(x, z)) continue;
   for (let k = 0; k < 2; k++) B(mul(at(x + Math.cos(a + k * 2) * .18, .05 + h / 2, z + Math.sin(a + k * 2) * .18), ang((srnd() - .5) * .5, a + k, (srnd() - .5) * .5)), [.12, h, .05], cor || (srnd() < .5 ? '#3a7a3a' : '#2f6a32'), 0); } }
@@ -2474,7 +2483,7 @@ function arvoreProcedural(x, z, s, cor) { const F = 1.9 * s; let sd = Math.floor
     SP2(mul(at(...P(Math.cos(a) * raio, y, Math.sin(a) * raio)), ang((r() - .5) * .8, r() * 6.28, 0)), [e * F * (.9 + r() * .35), e * F * (.75 + r() * .3), e * F * (.9 + r() * .35)], cores[Math.floor(r() * 5)], 10); }
   for (const pt0 of pontas) { const e = (.55 + r() * .55) * 2; SP2(at(...P(pt0[0] + (r() - .5) * 1.15, pt0[1] + (r() - .25) * .8, pt0[2] + (r() - .5) * 1.15)), [e * F, e * F * .85, e * F], cores[Math.floor(r() * 5)], 10); }
   for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = .7 + r() * 1.1; CN(mul(at(...P(Math.cos(a) * d, .19, Math.sin(a) * d)), ang((r() - .5) * .45, 0, (r() - .5) * .45)), [.24 * F, .42 * F, .24 * F], '#668d43', 10); } }
-function arvore(x, z, k, s, cor) { if (Math.hypot(x - 280, z + 40) < 28) return; /* clareira do acampamento hobgoblin (HC) */ if (k == 0) return arvoreFolhosa(x, z, s, cor); const h = s * ARV_H, w = s * ARV_W, v = Math.floor(hxz(x, z, 1) * 3), rot = hxz(x, z, 2) * 6.28, casca = k == 0 ? '#5a3a20' : '#4a2f18';
+function arvore(x, z, k, s, cor) { if (Math.hypot(x - 280, z + 40) < 28 || reservado(x, z)) return; /* clareira do acampamento hobgoblin (HC) */ if (k == 0) return arvoreFolhosa(x, z, s, cor); const h = s * ARV_H, w = s * ARV_W, v = Math.floor(hxz(x, z, 1) * 3), rot = hxz(x, z, 2) * 6.28, casca = k == 0 ? '#5a3a20' : '#4a2f18';
   B(mul(at(x, 1.1 * h, z), ang(0, rot, 0)), [1.35 * w, 2.2 * h, 1.35 * w], casca, 3); B(mul(at(x, 3.3 * h, z), ang(.04, rot, -.03)), [1.05 * w, 2.4 * h, 1.05 * w], shade(casca, 1.08), 3);
   for (let r = 0; r < 3; r++) { const a = rot + r * 2.1; B(mul(at(x + Math.cos(a) * .7 * w, .3 * h, z + Math.sin(a) * .7 * w), ang(0, -a, .5)), [.9 * w, .5 * h, .5 * w], shade(casca, .85), 3); }
   if (k == 0) { const c = cor ? [shade(cor, .82), cor, shade(cor, 1.25)] : FOLHAS;
@@ -2492,11 +2501,11 @@ function arvoreFolhosa(x, z, s, cor) { arvoreProcedural(x, z, s, cor); const F =
   col(at(x, 3 * h, z), [1.3 * w, 6 * h, 1.3 * w]); COL[COL.length - 1].fino = 1; MAPA.a.push([x, z, 0]); const rr = 3 * F; COPAS.push({x, z, mn: [x - rr, 4.4 * F, z - rr], mx: [x + rr, 9.2 * F, z + rr]}); }
 // maçãs presas na superfície da copa principal (centro a 4,5 de altura, raio ~2,1)
 function macieira(x, z) { arvore(x, z, 0, .9, '#3a7a2c'); for (let k = 0; k < 7; k++) { const a = srnd() * 6.3, el = -.35 + srnd() * 1.1, R = 2.05; SP2(at(x + Math.cos(a) * Math.cos(el) * 1.25 * R * 1.71, 6.1 * 1.71 + Math.sin(el) * 1.1 * R * 1.71, z + Math.sin(a) * Math.cos(el) * 1.25 * R * 1.71), .75, '#d8202a'); } } // F da copa procedural com tamanho .9
-const arbusto = (x, z, s) => { const fl = hxz(x, z, 3) < .35, cf = ['#ff6a9a', '#ffd23f', '#f4efe0', '#b07aff'][Math.floor(hxz(x, z, 4) * 4)];
+const arbusto = (x, z, s) => { if (reservado(x, z)) { for (let k = 0; k < 9; k++) srnd(); return; } /* dentro de sobrado/guilda: não desenha, mas gasta os mesmos 9 sorteios */ const fl = hxz(x, z, 3) < .35, cf = ['#ff6a9a', '#ffd23f', '#f4efe0', '#b07aff'][Math.floor(hxz(x, z, 4) * 4)];
   for (let k = 0; k < 3; k++) { const px = x + (srnd() - .5) * 1.4 * s, pz = z + (srnd() - .5) * 1.4 * s, c = srnd() < .5 ? FOLHAS[0] : FOLHAS[1]; SP2(at(px, .7 * s, pz), [1.9 * s, 1.5 * s, 1.9 * s], c, 10); SP2(at(px + .2 * s, 1.15 * s, pz - .1 * s), [1.1 * s, .8 * s, 1.1 * s], FOLHAS[2], 10);
     if (fl) for (let f = 0; f < 3; f++) { const a = hxz(px, pz, f + 5) * 6.28; SP2(at(px + Math.cos(a) * .8 * s, 1 + .35 * s, pz + Math.sin(a) * .8 * s), .32, cf, 0); } }
   for (let t = 0; t < 2; t++) { const a = hxz(x, z, 9 + t) * 6.28, cx = x + Math.cos(a) * 1.8 * s, cz = z + Math.sin(a) * 1.8 * s; for (let f = 0; f < 3; f++) B(mul(at(cx, .18, cz), ang(0, f * 2.1, .25)), [.5, .06, .3], '#4c9a3a', 10); } };
-const ARV_FORA = new Set(['-110,20', '-118,46', '-104,140', '-120,160', '110,140', '122,120', '108,18', '-108,64', '44,6', '-120,128']); // deram lugar às casas novas (o sorteio continua igual)
+const ARV_FORA = new Set(['-38,160', '-110,20', '-118,46', '-104,140', '-120,160', '110,140', '122,120', '108,18', '-108,64', '44,6', '-120,128']); // deram lugar às casas novas (o sorteio continua igual)
 for (const [x, z] of [[-110, 20], [-118, 46], [-104, 140], [-120, 160], [110, 140], [122, 120], [108, 18], [40, 160], [-38, 160], [30, 140], [-108, 64], [118, 60], [-40, 6], [44, 6], [-120, 128]]) { const sc = 1 + srnd() * .3; if (!ARV_FORA.has(x + ',' + z)) arvore(x, z, 0, sc); }
 const pertoCasa = (x, z, m) => CASAS.some(C => { const mm = m + (C.r ? C.r - 11 : 0); return Math.abs(x - C.p[0]) < mm && Math.abs(z - C.p[2]) < mm; });
 const livreG = (x, z) => !(pertoCasa(x, z, 12) || (Math.abs(x) < 13 && z > -1 && z < 174) || (Math.abs(x) < 7 && z < 0) || (Math.abs(x) < 132 && Math.abs(z - 92) < 7.5) || (Math.abs(x) < 23 && z > 75 && z < 111)
@@ -2661,6 +2670,60 @@ SEED = SEED_P;
 const CPT = casa('Capitania do Porto', 'Otávio cuida dos navios e das cartas do mar', [-45, 0, 185], -90, 'capit', {teto: '#c0602a', tm: 13, placa: '#2a5a8a', parede: '#e0d8c8'});
 const CAN = casa('Taverna da Âncora', 'Nádia serve rum, cama e histórias do mar', [45, 0, 185], -90, 'ancora', {teto: '#b8562a', tm: 13, placa: '#1a4a6a', fumaca: 1.2});
 const CGM = casa('Armazém da Guilda', 'Fausto negocia mercadorias de além-mar', [95, 0, 185], -90, 'armaz', {teto: '#c8682e', tm: 13, placa: '#c9a24a', parede: '#c8b898', chamine: 0});
+// sobrado: térreo de pedra (porta e vitrine), andares de enxaimel que avançam sobre a rua, frontão virado para a rua; variações por hxz (não mexe no srnd)
+const REB = ['#e8dcc0', '#d8c8a8', '#f0e4cc', '#c8b898', '#e0d0b8', '#d4c4a0', '#e4cfb0', '#cdbfa6', '#d8b8a0', '#c8c0a8'], TELHA = ['#5a2a22', '#3a3a44', '#6a3a2a', '#4a3a3a', '#7a4a2a', '#3a4a5a', '#5a3a2e'], JAN = ['#2a4a3a', '#5a2a22', '#2a3a5a', '#4a3a2a', '#3a5a5a'], TOLDO = ['#8a2a2a', '#2a5a3a', '#2a3a6a', '#8a6a2a', '#6a2a5a'];
+function sobradoM(x, z, rot, w, d, n) { const R = mul(at(x, 0, z), ang(0, rot, 0)), L = (a, b, c) => TR(R, a, b, c), h = k => hxz(x, z, k), mad = '#3e2616';
+  const reb = REB[Math.floor(h(1) * REB.length)], tel = TELHA[Math.floor(h(2) * TELHA.length)], jan = JAN[Math.floor(h(3) * JAN.length)], pedra = h(4) < .5 ? '#7a746e' : '#8a8078', h0 = 6.2, hf = 5.2;
+  B(L(0, h0 / 2, 0), [w, h0, d], pedra, 1); B(L(0, h0 - .2, 0), [w + .3, .4, d + .3], mad, 3);
+  const px = (h(5) < .5 ? -1 : 1) * w * .24; B(L(px, 2.5, d / 2 + .1), [2.1, 5, .2], '#3a2414', 3); B(L(px, 5.15, d / 2 + .2), [2.6, .3, .4], mad, 3); B(L(px + .65, 2.4, d / 2 + .25), [.15, .15, .15], '#c9a24a', 6);
+  if (w > 6) { const vx = -px * .9, acesa = h(6) < .7; B(L(vx, 2.8, d / 2 + .1), [Math.min(3, w * .36), 2.4, .2], acesa ? '#ffd890' : '#2a2226', acesa ? 7 : 0); B(L(vx, 1.45, d / 2 + .3), [Math.min(3.4, w * .4), .3, .5], mad, 3);
+    if (h(7) < .5) { B(mul(L(vx, 4.6, d / 2 + 1), ang(.45, 0, 0)), [Math.min(3.6, w * .42), .12, 2.2], TOLDO[Math.floor(h(8) * TOLDO.length)], 0); B(L(w / 2 - .3, 5.6, d / 2 + 1), [.15, .15, 1.6], mad, 3); B(L(w / 2 - .3, 4.9, d / 2 + 1.7), [.1, 1.2, 1.3], TOLDO[Math.floor(h(9) * TOLDO.length)], 0); } }
+  let y = h0, fw = w, fd = d;
+  for (let i = 0; i < n; i++) { fw = w + .5 * (i + 1); fd = d + .5 * (i + 1); B(L(0, y + hf / 2, 0), [fw, hf, fd], reb, 0); B(L(0, y + hf - .15, 0), [fw + .15, .3, fd + .15], mad, 3);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) B(L(s * fw / 2, y + hf / 2, t * fd / 2), [.32, hf, .32], mad, 3);
+    const nW = Math.max(1, Math.floor(fw / 3.3)), pW = fw / nW;
+    for (let k = 0; k < nW; k++) { const wx = -fw / 2 + (k + .5) * pW, acesa = h(10 + i * 7 + k) < .5;
+      B(L(wx, y + hf * .55, fd / 2 + .08), [1.3, 2, .15], acesa ? '#ffd890' : '#2a2226', acesa ? 7 : 0); for (const s of [-1, 1]) B(L(wx + s * .95, y + hf * .55, fd / 2 + .1), [.5, 2.1, .1], jan, 3); B(L(wx, y + hf * .55 - 1.15, fd / 2 + .2), [1.7, .2, .35], mad, 3);
+      if (k < nW - 1) for (const s of [-1, 1]) B(mul(L(wx + pW / 2, y + hf / 2, fd / 2 + .06), ang(0, 0, s * .62)), [.22, hf * 1.05, .1], mad, 3);
+      const ab = h(40 + i * 7 + k) < .35; B(L(wx, y + hf * .55, -fd / 2 - .08), [1.2, 1.8, .15], ab ? '#ffd890' : '#2a2226', ab ? 7 : 0); }
+    for (const s of [-1, 1]) { const ab = h(60 + i + s) < .3; B(L(s * (fw / 2 + .08), y + hf * .55, 0), [.15, 1.8, 1.2], ab ? '#ffd890' : '#2a2226', ab ? 7 : 0); }
+    y += hf; }
+  const rh = Math.min(7.5, fw * .8); PR(L(0, y + rh / 2, 0), [fw + .7, rh, fd + .9], tel, 0); PR(L(0, y + rh / 2 - .1, fd / 2 + .47), [fw - .5, rh - .4, .12], reb, 0);
+  { const ab = h(70) < .45; B(L(0, y + rh * .32, fd / 2 + .55), [1, 1.3, .12], ab ? '#ffd890' : '#2a2226', ab ? 7 : 0); }
+  if (h(71) < .6) { const cx = (h(72) < .5 ? -1 : 1) * fw * .22; B(L(cx, y + rh * .75, -fd * .15), [1.1, rh * .9, 1.1], '#6a6670', 1); if (h(73) < .45) EMIT.fumaca.push([...pt(R, [cx, y + rh * 1.25, -fd * .15]), .45]); }
+  col(L(0, 6, 0), [w, 12, d]); const a = pt(R, [-w / 2, 0, -d / 2]), b = pt(R, [w / 2, 0, d / 2]); mapaR(a[0], a[2], b[0], b[2], '#8a5a3a'); }
+{ const ROT = {'+x': Math.PI / 2, '-x': -Math.PI / 2, '+z': 0, '-z': Math.PI}, LARG = [6.5, 7, 7.5, 8, 9];
+  for (const [f, c, a0, a1, d] of FILAS) { let a = a0; while (a1 - a >= 5.4) { let w = LARG[Math.floor(hxz(a, c, 7) * 5)]; if (a1 - a - w < 5.4) w = a1 - a; const m = a + w / 2, x = f[1] == 'x' ? c : m, z = f[1] == 'x' ? m : c;
+      sobradoM(x, z, ROT[f], w - .12, d, 1 + (hxz(x, z, 8) < .6 ? 1 : 0) + (hxz(x, z, 9) < .15 ? 1 : 0)); a += w; } } }
+// --- Guilda dos Aventureiros: salão grande com balcão de registro, quadro de contratos, mesas longas, lareira e troféus
+function guilda() { const C = predioG('Guilda dos Aventureiros', 'Registro de aventureiros, contratos e ranks', GUILDA_P, 0, 'guilda', {hx: 16, hz: 12, alt: 15, porta: 3, portaAlt: 9, piso: '#7a6450', pedra: '#b8ab94', teto: '#5a2a22', tm: 5, h: 10, forro: '#4a3426', cumeeira: 'x', mapa: '#9a6a3a',
+    extra: (C, L) => { const mad = '#3e2616';
+      B(L(17.1, .25, 0), [1.6, .5, 9], '#8a8478', 1); B(L(18.3, .12, 0), [1, .25, 10], '#8a8478', 1); // degraus
+      for (const s of [-1, 1]) { B(L(16.6, 4.5, s * 3.6), [.6, 9, .8], shade('#b8ab94', .8), 1); B(L(17.05, 10, s * 7.6), [.15, 6.4, 2.6], '#8a1a1a'); B(L(17.12, 10.6, s * 7.6), [.1, 1.3, 1.3], '#d4a537', 6); B(L(17.2, 13.3, s * 7.6), [.3, .2, 3], mad, 3);
+        luz(C.W(17.4, 6.5, s * 2.6), '#ffb060', 1.6, 14, .2); B(L(17, 6.5, s * 2.6), [.5, .8, .5], '#ffd890', 7); }
+      B(L(16.75, 11.4, 0), [.4, 2.8, 7.4], '#4a2f18', 3); B(L(16.98, 11.4, 0), [.12, 2.3, 6.8], '#c9a24a', 6); for (const s of [-1, 1]) B(mul(L(17.1, 11.4, 0), ang(s * .62, 0, 0)), [.12, .3, 5], '#d5d9de', 6); B(L(17.16, 11.4, 0), [.15, 1.5, 1.3], '#8a1a1a');
+      for (const z of [-9, -5.5, 5.5, 9]) for (const y of [4.5, 11.2]) { B(L(16.55, y, z), [.2, 2.4, 1.6], '#ffd890', 7); B(L(16.6, y - 1.35, z), [.4, .25, 2], mad, 3); }
+      for (const s of [-1, 1]) for (const x of [-12, -6, 0, 6, 12]) for (const y of [4.5, 11.2]) { B(L(x, y, s * 12.55), [1.6, 2.4, .2], '#ffd890', 7); B(L(x, y - 1.35, s * 12.6), [2, .25, .4], mad, 3); }
+      for (const s of [-1, 1]) B(L(0, 7.8, s * 12.6), [32, .5, .25], mad, 3); B(L(16.6, 7.8, 0), [.25, .5, 24], mad, 3); } });
+  const L = C.L, i = C.i, mad = '#6b4423';
+  B(L(-9.5, 1.3, -3), [1.6, 2.6, 11], '#5a3a22', 3); B(L(-9.5, 2.72, -3), [2.1, .25, 11.4], '#8a5a32', 3); col(L(-9.5, 1.3, -3), [1.6, 2.6, 11], i); // balcão de registro
+  B(L(-9.4, 2.9, -6), [.9, .05, 1.2], '#e8dcc0'); CL(L(-9.3, 3, -.5), [.45, .3, .45], '#c9a24a', 6); B(L(-9.4, 3, -2.5), [.3, .3, .3], '#1a1214');
+  B(L(-15.2, 5, -3), [.8, 8.5, 11], '#4a2f18', 3); for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) B(L(-14.7, 1.8 + r * 2, -8 + k * 1.15), [.5, 1.3, .8], ['#8a1a1a', '#2a4a6a', '#2a5a3a', '#6a4a2a', '#5a2a5a'][(r + k) % 5]);
+  B(L(-1, 5.2, -11.3), [11, 5.6, .3], '#5a3a22', 3); B(L(-1, 8.4, -11.15), [6, .8, .08], '#8a1a1a'); // quadro de contratos
+  for (let k = 0; k < 14; k++) B(L(-5.8 + (k % 7) * 1.6, 6.4 - Math.floor(k / 7) * 2.3, -11.1), [1.2, 1.6, .05], k % 3 ? '#e8dcc0' : '#f4e4b0');
+  for (const tz of [2.5, 8]) { B(L(5, 1.7, tz), [11, .3, 2.4], mad, 3); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(L(5 + sx * 5, .85, tz + sz * .9), [.3, 1.7, .3], '#4a2f18', 3);
+    for (const sz of [-1, 1]) B(L(5, 1, tz + sz * 1.8), [11, .25, .8], '#4a2f18', 3); col(L(5, 1, tz), [11, 2, 4.4], i);
+    for (let k = 0; k < 4; k++) CL(L(1.5 + k * 2.4, 2.1, tz + (k % 2 ? .5 : -.5)), [.35, .5, .35], '#c9a24a', 6); }
+  B(L(-4, 3.5, 11.2), [5.4, 7, 1.4], '#6a6670', 1); B(L(-4, 2, 10.5), [3, 3, .6], '#1a1214'); CN(L(-4, 1.1, 10.4), [1.6, 2, 1], '#ff7a1a', 7); B(L(-4, 7.2, 10.8), [6, .5, 2], '#5a5660', 1); col(L(-4, 3.5, 11.2), [5.4, 7, 1.4], i); // lareira
+  luz(C.W(-4, 2.2, 9.6), '#ff9a40', 2.4, 18, .3); brilho(C.W(-4, 1.6, 10), '#ff7a1a', 3, .8, .3); S(L(-4, 9.4, 11.6), [1.3, 1.1, .9], '#6aa84f'); for (const s of [-1, 1]) B(mul(L(-4 + s * 1.6, 9.4, 11.65), ang(0, 0, s * .5)), [1.2, .3, .2], '#6aa84f'); B(L(-4, 9.4, 11.8), [3.6, 2.6, .15], '#4a2f18', 3);
+  lustre(C, 4, 0, 11); lustre(C, -6, 0, 11);
+  for (const [x, cor] of [[6, '#8a1a1a'], [10, '#2a3a6a'], [14, '#2a5a3a']]) { B(L(x, 9.5, -11.6), [2, 5, .12], cor); B(L(x, 10.5, -11.55), [.9, .9, .1], '#d4a537', 6); }
+  B(L(12, 4.2, -11.5), [5, .3, .3], '#4a2f18', 3); for (let k = 0; k < 4; k++) B(L(10.4 + k * 1.1, 3.6, -11.3), [.15, 2.6, .2], '#d5d9de', 6);
+  for (const [x, z] of [[13.6, -9.6], [12.2, -10], [13.8, 9.8]]) { CL(L(x, 1, z), [1.4, 2, 1.4], '#6a4a2a', 3); col(L(x, 1, z), [1.4, 2, 1.4], i); }
+  B(L(6, .27, 0), [14, .04, 4], '#7a2a2a', 3); B(L(6, .28, 0), [12.6, .04, 2.8], '#a83a2a', 3);
+  { const q = C.W(-1, 0, -9); OBJS.push({k: 'gquadro', x: q[0], z: q[2], casa: i, nome: 'o quadro de contratos', ty: 4.5, usar: () => abrirGuilda(), rotulo: () => `${ic('scroll')} Ver o quadro de contratos`}); }
+  return C; }
+const CGU = guilda();
 // Capitania: mesa de cartas, timão na parede, maquete de navio, estante de diários de bordo
 mesa(CPT, 1.5, 0, 'a mesa de cartas náuticas', ['tonico', 'frasco']); pc(CPT, 1.4, 2.68, 0, [3.2, .05, 2.2], '#e8dcb0'); for (let k = 0; k < 5; k++) pc(CPT, .4 + k * .5, 2.72, -.4 + (k % 2) * .6, [.3, .03, .3], '#3a6a9a');
 pc(CPT, -7.2, 1.2, -1.5, [.6, 2.4, .6], '#4b2d19', 3, 1); { const R = mul(CPT.L(-7.2, 3, -1.5), ang(0, 0, Math.PI / 2)); CL(R, [2.4, .25, 2.4], '#6b4423', 3); for (let k = 0; k < 8; k++) B(mul(R, ang(0, k * .785, 0)), [.18, .22, 3.3], '#6b4423', 3); CL(R, [.7, .35, .7], '#d4a537', 6); }
@@ -3975,6 +4038,18 @@ npc('marcos', 'Marcos, o Mensageiro', 'mensageiro', [9, 0, 30], 0, -1, {pele: '#
   {pts: [[-9, 30], [-9, 86], [-60, 86], [-118, 86], [-118, 40], [-100, 40], [-118, 40], [-118, 86], [-60, 86], [-9, 86], [-9, 160], [9, 160], [9, 100], [60, 100], [98, 132], [99, 166], [98, 132], [60, 100], [9, 100], [9, 30]], pi: 0, vel: 5.5});
 npc('gaspar', 'Gaspar, o Acendedor', 'acendedor', [-40, 0, 84], 0, -1, {pele: '#d29a6e', cabelo: 'curto', cabeloC: '#5a3a1e', barba: 'bigode', roupa: 'sobretudo', cor1: '#2a2a3a', cor2: '#d4a537', chapeu: 'tricornio', mao: 'cajadoP'}, 'patrulha',
   {pts: [[-26, 84], [-120, 84], [-120, 100], [-26, 100], [26, 100], [120, 100], [120, 84], [26, 84]], pi: 0, vel: 3});
+{ const a = CGU.W(-12, 0, -3); npc('liora', 'Liora, a Recepcionista', 'aventura', a, olhar(a, CGU.W(0, 0, -3)), CGU.i, {pele: '#f6dcc6', cabelo: 'coque', cabeloC: '#c2410c', roupa: 'vestido', cor1: '#2a3a6a', cor2: '#f4efe0', av: '#f4efe0'}); }
+{ const a = CGU.W(-2, 0, 7.6); npc('dorian', 'Dorian, Mestre da Guilda', 'mguilda', a, olhar(a, CGU.W(6, 0, 0)), CGU.i, {pele: '#d29a6e', cabelo: 'curto', cabeloC: '#8a8a8a', barba: 'cheia', fisico: 'forte', roupa: 'couro', cor1: '#5a2a22', cor2: '#c9a24a', av: '#5a3a22'}); }
+for (const [id, nome, x, z, ap] of [['kael', 'Kael, o Mercenário', 2.6, .6, {pele: '#b97a50', cabelo: 'curto', cabeloC: '#1a1214', barba: 'cheia', fisico: 'musculoso', roupa: 'couro', cor1: '#3a3a44', cor2: '#8a8a8a'}],
+  ['mirela', 'Mirela, a Arqueira', 7.4, 4.4, {pele: '#f6dcc6', cabelo: 'longo', cabeloC: '#e8c070', roupa: 'couro', cor1: '#2a5a3a', cor2: '#6a4a2a', chapeu: 'capuz'}], ['brom', 'Brom, o Anão Viajante', 9.6, 9.9, {pele: '#e7b08a', cabelo: 'careca', barba: 'longa', cabeloC: '#c2410c', fisico: 'forte', altura: 'baixo', cor1: '#6a3a2a', cor2: '#c9a24a'}]])
+  { const a = CGU.W(x, 0, z); npc(id, nome, 'aventureiro', a, olhar(a, CGU.W(x, 0, z < 5 ? 2.5 : 8)), CGU.i, ap); }
+// moradores andando pelas ruas (patrulha entre pontos): dão peso de cidade grande
+{ const NOMES_C = ['Ada', 'Beto', 'Carmem', 'Duda', 'Elias', 'Fia', 'Gaspar', 'Hilda', 'Ivo', 'Joana', 'Lino', 'Mafalda', 'Nestor', 'Olga'], ROT_C = [[[-6, 10], [-6, 70], [-6, 118], [-6, 165]], [[6, 165], [6, 118], [6, 70], [6, 10]], [[-120, 92], [-30, 92]], [[30, 92], [120, 92]], [[-15, 84], [15, 102], [15, 84], [-15, 102]],
+    [[-95, 16.5], [-50, 16.5]], [[24, 154], [52, 156]], [[-41, 151], [-14, 151]], [[50, 13.8], [98, 13.8]], [[-4, 30], [4, 58], [-4, 140]], [[-60, 92], [-100, 92]], [[60, 92], [100, 92]], [[-7, 150], [-7, 40]], [[7, 40], [7, 150]]],
+    PELES = ['#f6dcc6', '#efc8a8', '#e7b08a', '#d29a6e', '#b97a50', '#8a5a3a'], CABS = ['curto', 'longo', 'coque', 'careca', 'curto'], CORES = ['#6a3a2a', '#2a3a5a', '#5a2a3a', '#3a5a3a', '#8a6a3a', '#4a4a5a', '#7a2a2a'];
+  ROT_C.forEach((pts, k) => { const r = q => hxz(k, 3.3, q), f = r(1) < .5, ap = {pele: PELES[Math.floor(r(2) * 6)], cabelo: CABS[Math.floor(r(3) * 5)], cabeloC: ['#3a2414', '#1a1214', '#c2410c', '#e8c070', '#8a8a8a'][Math.floor(r(4) * 5)], cor1: CORES[Math.floor(r(5) * 7)], cor2: CORES[Math.floor(r(6) * 7)], fisico: r(7) < .3 ? 'forte' : r(7) > .8 ? 'magro' : undefined};
+    if (f) ap.roupa = 'vestido'; else if (r(8) < .3) ap.barba = 'cheia'; if (r(9) < .25) ap.chapeu = 'capuz';
+    npc('cid' + k, NOMES_C[k], 'cidadao', [pts[0][0], 0, pts[0][1]], 0, -1, ap, 'patrulha', {pts, pi: 1, vel: 3 + r(10)}); }); }
 const NPCI = {}; NPCS.forEach(n => NPCI[n.id] = n); NPCI.aldric.mestre = 'M'; NPCI.celina.mestre = 'C'; NPCI.davi.mestre = 'D'; NPCI.teodoro.mestre = 'K'; NPCI.bruna.mestre = 'R'; NPCI.ondina.mestre = 'T';
 // galinhas: seis no galinheiro e três fujonas
 for (let i = 0; i < 9; i++) { const fuga = i >= 6, hp = fuga ? [[-70, 42], [-150, 100], [14, 106]][i - 6] : [84 + Math.random() * 18, 38 + Math.random() * 12];
@@ -4190,7 +4265,7 @@ function alertar(e) { if (e.al || e.morto || e.boneco) return; e.al = 1; e.st = 
 function matar(e, fonte) { if (MP.on && fonte != 'grupo') mpMorte(e);
   const g = GT[e.t]; e.morto = 1; e.mT = now; e.st = 'morto'; P.kills++; P.killsT[e.t] = (P.killsT[e.t] || 0) + 1; fala(e, 'die'); sfx('hit'); e.ate = now + 2;
   const ouro = Math.round(rnd(2, 8) * (e.t == 'b' ? 2 : 1) * (e.t == 'k' ? 10 : 1) * (e.t == 'f' ? 4 : 1) * (GT[e.t].hob ? (e.t == 'o' ? 6 : 2) : 1) * ouroNv(e)); P.gold += ouro; ganharXP(xpDe(e));
-  log(`${ic('skull')} <b>${esc(e.nome)}</b>, ${g.n}${e.nv ? ' nv ' + e.nv : ''}, derrotado! +${ouro} ${ic('coin')}`);
+  log(`${ic('skull')} <b>${esc(e.nome)}</b>, ${g.n}${e.nv ? ' nv ' + e.nv : ''}, derrotado! +${ouro} ${ic('coin')}`); guildaMata(e);
   if (Math.random() < (e.t == 'b' ? .8 : .4)) give(genCo(), `${e.nome} deixou cair`);
   if (Math.random() < (e.t == 'b' ? .75 : e.t == 'k' ? 1 : .3)) ganharMat('couro', e.t == 'b' ? 2 : 1, [e.x, e.y + 5, e.z]); if (e.t == 'k') { ganharMat('mitril', 3); ganharMat(pick(Object.keys(GEMAS)), 2); }
   if ((e.t == 'b' || e.t == 'k' || e.t == 'f' || e.t == 'h' || e.t == 'o') && Math.random() < (e.t == 'k' || e.t == 'o' ? 1 : .5)) give(e.t == 'k' ? genEq(0, 2) : genEq(3), 'Espólio'); if (GT[e.t].hob && Math.random() < .6) ganharMat('ferro', e.t == 'o' ? 3 : 1, [e.x, e.y + 5, e.z]);
@@ -4923,7 +4998,12 @@ const SHOPF = {merc: () => ['pocao', 'pocaoG', 'carne', 'pao', 'tonico', 'elixir
 Object.assign(SHOPF, {ervas: () => ['pocao', 'pocaoG', 'tonico', 'elixir', 'frasco'], carpinteiro: () => ['pao', 'hidromel'], oleiro: () => ['frasco', 'pocao']});
 const VENDE = ['merc', 'ferr', 'cacadora', 'alfaiate', 'biblio', 'guilda', 'ervas'];
 const PAPEL = Object.assign(PAPEL_X, {barqueiro: 'Barqueiro', comandante: 'Capitã do Forte da Barra', soldado: 'Soldado do forte', monge: 'Guardião do Templo das Marés', carpinteira: 'Mestre do estaleiro', merc: 'Mercador', ferr: 'Ferreiro', tav: 'Taberneira', anc: 'Ancião', guarda: 'Guarda da vila', camp: 'Florista', freira: 'Freira da igreja', alfaiate: 'Costureira', padeiro: 'Padeiro', pastor: 'Pastor', biblio: 'Bibliotecária', fazendeiro: 'Fazendeiro', cacadora: 'Caçadora', bardo: 'Trovador', crianca: 'Criança', vendedora: 'Fruteira', peixeiro: 'Peixeiro', bebado: 'Freguês da taverna', tritao: 'Pescador homem-peixe', mestreG: 'Mestre guerreiro', mestreS: 'Sensei samurai', mestreA: 'Mestra arqueira', mestreL: 'Mestre ladino', mestreN: 'Mestre necromante', capita: 'Capitã da Gaivota de Prata', portuario: 'Mestre do Porto', marujo: 'Marinheiro', estivador: 'Estivadora', guilda: 'Guilda Mercante'});
-const ICP = Object.assign(ICP_X, {barqueiro: 'fish', comandante: 'shield', soldado: 'shield', monge: 'sun', carpinteira: 'hammer', merc: 'bag', ferr: 'sword', tav: 'potionY', anc: 'scroll', guarda: 'shield', camp: 'flower', freira: 'cross', alfaiate: 'tesoura', padeiro: 'bread', pastor: 'heartG', biblio: 'tome', fazendeiro: 'bread', cacadora: 'bow', bardo: 'lute', crianca: 'star', vendedora: 'apple', peixeiro: 'fish', bebado: 'potionY', tritao: 'fish', mestreG: 'sword', mestreS: 'katana', mestreA: 'bow', mestreL: 'dagger', mestreN: 'scythe', capita: 'ancora', portuario: 'ancora', marujo: 'fish', estivador: 'chest', guilda: 'coin'});
+Object.assign(PAPEL, {aventura: 'Recepcionista da Guilda', mguilda: 'Mestre da Guilda dos Aventureiros', aventureiro: 'Aventureiro', cidadao: 'Morador de Pedravale'});
+Object.assign(VL, {aventura: {idle: ['Próximo! Contratos novos no quadro.', 'Assine aqui, por favor.', 'A guilda paga em dia, prometo.'], fr: ['Bem-vindo à Guilda dos Aventureiros, {nome}!', 'Veio pegar um contrato, {classe}?']},
+  mguilda: {idle: ['Rank se conquista, não se compra.', 'Já fui rank S. Hoje, sou rank cadeira.', 'Cuidado com os hobgoblins do leste.'], fr: ['Mais um corajoso, hein? Fale com a Liora no balcão.', 'Suba de rank e as portas se abrem, {nome}.']},
+  aventureiro: {idle: ['Outra rodada!', 'Ouvi dizer que tem um elite perto da estrada.', 'Meu escudo já viu dias melhores.', 'Rank E... um dia chego no S.'], fr: ['Novato? Pegue um contrato fácil primeiro.', 'Opa, colega de guilda!']},
+  cidadao: {idle: ['Que movimento hoje na cidade!', 'O pão do Hugo acabou de sair.', 'Dizem que a guilda está contratando.', 'Cuidado com a carroça!', 'Esse frio vem do Monte Cinzento.', 'Viu o preço do sal no porto?'], fr: ['Bom dia, {nome}!', 'Aventureiro, é? A guilda fica no sudoeste.', 'Olá!']}});
+const ICP = Object.assign(ICP_X, {aventura: 'scroll', mguilda: 'shield', aventureiro: 'sword', cidadao: 'talk', barqueiro: 'fish', comandante: 'shield', soldado: 'shield', monge: 'sun', carpinteira: 'hammer', merc: 'bag', ferr: 'sword', tav: 'potionY', anc: 'scroll', guarda: 'shield', camp: 'flower', freira: 'cross', alfaiate: 'tesoura', padeiro: 'bread', pastor: 'heartG', biblio: 'tome', fazendeiro: 'bread', cacadora: 'bow', bardo: 'lute', crianca: 'star', vendedora: 'apple', peixeiro: 'fish', bebado: 'potionY', tritao: 'fish', mestreG: 'sword', mestreS: 'katana', mestreA: 'bow', mestreL: 'dagger', mestreN: 'scythe', capita: 'ancora', portuario: 'ancora', marujo: 'fish', estivador: 'chest', guilda: 'coin'});
 Object.assign(PAPEL, {oleiro: 'Oleiro', professora: 'Professora da escola', capitao: 'Capitão da Guarda', ervas: 'Ervanária da botica', tratador: 'Tratador de cavalos', tecela: 'Tecelã', carpinteiro: 'Carpinteiro', mae: 'Mãe de cinco', cartografo: 'Cartógrafo', contador: 'Contador de histórias', porqueiro: 'Criador de porcos', aprendiz: 'Aprendiz de ferreiro', novica: 'Noviça da igreja', vizinha: 'Vizinha', lenhador: 'Lenhador', mensageiro: 'Mensageiro', acendedor: 'Acendedor de lampiões'});
 Object.assign(ICP, {oleiro: 'house', professora: 'tome', capitao: 'shield', ervas: 'flower', tratador: 'hand', tecela: 'tesoura', carpinteiro: 'hammer', mae: 'heartG', cartografo: 'map', contador: 'tome', porqueiro: 'meat', aprendiz: 'anvil', novica: 'cross', vizinha: 'talk', lenhador: 'axe', mensageiro: 'scroll', acendedor: 'fire'});
 const HISTORIAS_J = ['Quando eu era menino, o rio subiu tanto que os peixes nadavam na praça. O Hugo, o avô do padeiro, pescou um bagre dentro do forno! Juro pela minha barba.',
@@ -4951,6 +5031,35 @@ QS.push(
     pronto: () => contaVis() >= 6, prog: contaVis},
   {id: 'porquinhos', n: 'Os porquinhos fujões', de: 'Zé, o Criador de Porcos', d: 'Três leitões fugiram do chiqueiro. Chegue perto deles e eles correm de volta para casa.', alvo: 3, ouro: 25, xp: 45, item: 'carne', oferta: 1, obg: 'Óinc! Quer dizer, obrigado! Tome um pedaço de carne... não é de porco, juro.'});
 Object.assign(QD, {oleiro: 'barro', professora: 'cartilhas', capitao: 'recado', ervas: 'ervas', tratador: 'bichos', tecela: 'la', carpinteiro: 'madeira', mae: 'gato', cartografo: 'mapa', porqueiro: 'porquinhos'});
+// ================= Guilda dos Aventureiros: registro, contratos de caça e rank (F → S) =================
+const GRANK = ['F', 'E', 'D', 'C', 'B', 'A', 'S'], GPTS = [0, 2, 6, 11, 18, 27, 40];
+const GC = [{id: 'gc1', n: 'Batedores na estrada', d: 'Derrote 4 goblins comuns na Floresta Sombria, perto da estrada norte.', alvo: 4, ouro: 30, xp: 50, gp: 2, rk: 0, mata: e => e.t == 'g' && e.zona == 'floresta', onde: [0, -32]},
+  {id: 'gc2', n: 'Flechas no mato', d: 'Derrote 3 goblins arqueiros na floresta.', alvo: 3, ouro: 35, xp: 55, gp: 2, rk: 0, mata: e => e.t == 'a' && e.zona == 'floresta', onde: [-42, -52]},
+  {id: 'gc3', n: 'Lanças e escudos', d: 'Derrote 3 goblins lanceiros.', alvo: 3, ouro: 40, xp: 60, gp: 2, rk: 1, mata: e => e.t == 'l', onde: [-5, -62]},
+  {id: 'gc4', n: 'O xamã da clareira', d: 'Derrote 2 goblins xamãs: eles curam os outros, ataque primeiro.', alvo: 2, ouro: 45, xp: 70, gp: 3, rk: 1, mata: e => e.t == 'x', onde: [-40, -40]},
+  {id: 'gc5', n: 'Caça ao Bruto', d: 'Derrote um Goblin Bruto. Ele avisa antes do golpe: esquive.', alvo: 1, ouro: 60, xp: 90, gp: 3, rk: 2, mata: e => e.t == 'b', onde: [96, -54]},
+  {id: 'gc6', n: 'Elite à solta', d: 'Derrote um inimigo elite (com ★ no nome).', alvo: 1, ouro: 70, xp: 100, gp: 4, rk: 2, mata: e => e.elite},
+  {id: 'gc7', n: 'Os piratas de Dentefino', d: 'Derrote 4 piratas goblins na Ilha do Forte. O barqueiro Jacinto leva você até lá.', alvo: 4, ouro: 80, xp: 120, gp: 4, rk: 3, mata: e => e.pirata, onde: [-75, 244]},
+  {id: 'gc8', n: 'A legião do leste', d: 'Derrote 4 hobgoblins no acampamento a leste do rio.', alvo: 4, ouro: 110, xp: 160, gp: 5, rk: 3, mata: e => GT[e.t].hob, onde: [HC.x - 30, HC.z]},
+  {id: 'gc9', n: 'A cabeça do Centurião', d: 'Derrote o Centurião Varkos, chefe da legião hobgoblin.', alvo: 1, ouro: 200, xp: 260, gp: 8, rk: 4, mata: e => e.t == 'o', onde: [HC.x - 30, HC.z]},
+  {id: 'gc10', n: 'O Rei Goblin', d: 'Derrote Grumbar no salão do trono do covil.', alvo: 1, ouro: 300, xp: 0, gp: 12, rk: 5, mata: e => e.t == 'k', onde: [0, -100]}];
+for (const Q of GC) Object.assign(Q, {de: 'Guilda dos Aventureiros', guilda: 1}); QS.push(...GC);
+const rankG = () => P.guilda ? GRANK[P.guilda.r] : '-';
+function registrarGuilda() { if (P.guilda) return; P.guilda = {r: 0, pts: 0, tut: 0}; sfx('chest'); ganharXP(10); toast(`${ic('scroll')} Aventureiro registrado!`, 'Membro da Guilda dos Aventureiros · Rank F'); log(`${ic('scroll')} Você assinou o livro da guilda: agora é <b>aventureiro rank F</b>. Pegue um contrato no quadro.`); }
+function guildaMata(e) { if (!P.guilda || e.boneco) return; for (const Q of GC) { const s = P.qs[Q.id]; if (!s || s.st != 1 || !Q.mata(e)) continue; s.n = Math.min(Q.alvo, s.n + 1);
+    if (s.n >= Q.alvo) { s.st = 2; toast(`${ic('scroll')} Contrato cumprido`, `${Q.n}: volte à Guilda para receber`); } else log(`${ic('scroll')} ${Q.n}: ${s.n}/${Q.alvo}`); } }
+function entregarContratos() { let n = 0, ouro0 = P.gold; for (const Q of GC) { const s = P.qs[Q.id]; if (!s || s.st != 2) continue; recompensa(Q); P.guilda.pts += Q.gp; n++; }
+  const r0 = P.guilda.r; while (P.guilda.r < GRANK.length - 1 && P.guilda.pts >= GPTS[P.guilda.r + 1]) P.guilda.r++;
+  if (P.guilda.r > r0) { const b = 20 * P.guilda.r; P.gold += b; sfx('santo'); toast(`${ic('star')} Subiu para o rank ${rankG()}!`, `Bônus da guilda: +${b} moedas · contratos novos no quadro`); }
+  return n ? `Contrato${n > 1 ? 's' : ''} conferido${n > 1 ? 's' : ''}! Você recebeu ${P.gold - ouro0} moedas e ${n > 1 ? 'os pontos' : 'pontos'} de guilda.` : 'Nada para entregar ainda.'; }
+function abrirGuilda() { DLG = {gquadro: 1, nome: 'Quadro de contratos'}; renderDlg(); mostrar('dlg'); }
+function renderGuilda() { const G = P.guilda, prox = G && G.r < GRANK.length - 1 ? ` · ${GPTS[G.r + 1] - G.pts} pontos para o rank ${GRANK[G.r + 1]}` : '';
+  let h = !G ? '<p class="mu">Só aventureiros registrados pegam contratos. Fale com a Liora no balcão para assinar o livro da guilda.</p>' : GC.map(Q => { const s = P.qs[Q.id], st = s ? s.st : 0, trava = Q.rk > G.r;
+    const info = `${Q.d} · ${Q.ouro} ${ic('coin')} · ${Q.gp} pts`, tit = `${ic(st == 3 ? 'star' : 'scroll')} <b>[${GRANK[Q.rk]}]</b> ${esc(Q.n)}`;
+    if (st == 3) return `<div class="rum mu">${tit} · concluído</div>`; if (st == 2) return `<div class="rum">${tit} · <b>cumprido!</b> entregue à Liora</div>`; if (st == 1) return `<div class="rum">${tit} · em andamento ${s.n}/${Q.alvo}<br><small>${Q.d}</small></div>`;
+    return `<button data-a="gAceita" data-i="${Q.id}" ${trava ? 'disabled' : ''}>${tit}<small>${trava ? `pede rank ${GRANK[Q.rk]}` : info}</small></button>`; }).join('');
+  const ped = QS.filter(Q => Q.oferta && !P.qs[Q.id]).slice(0, 6).map(Q => `<div class="rum">${ic('quest')} ${esc(Q.n)} · fale com ${esc(Q.de)}</div>`).join('');
+  $('#dlg').innerHTML = `<div class="dh">${ic('scroll')}<div><b>Quadro de contratos da guilda</b><q>${G ? `Rank ${rankG()} · ${G.pts} pontos${prox}` : 'Registro obrigatório.'}</q></div></div><div class="db">${h}${ped ? `<p class="mu" style="margin:8px 0 4px">Pedidos da cidade</p>${ped}` : ''}<button data-a="fechar" class="sai">✕ Fechar</button></div>`; }
 RUMORES.push({q: 'cartilhas', t: 'Sumiram as cartilhas da escola! Quem achar, devolva à Professora Clara.'}, {q: 'gato', t: 'Procura-se: gato listrado, atende por Bigode. Falar com Dona Helena.'},
   {q: 'porquinhos', t: 'Três leitões à solta. Recompensa com o Zé, ao lado do chiqueiro.'}, {q: 'madeira', t: 'Carpintaria do Otto precisa de madeira para o telhado da escola.'},
   {q: 'ervas', t: 'Dona Sálvia, da botica, paga bem por ervas-de-lua da floresta.'}, {q: 'la', t: 'A Tecelã Benta precisa de lã. As ovelhas ficam do lado de fora da muralha oeste.'});
@@ -4968,6 +5077,7 @@ function abrirQuadro() { DLG = {quadro: 1, nome: 'Quadro de avisos'}; renderDlg(
 function renderDlg(msg) { const n = DLG; if (!n) return; const Bt = (k, t, sm, dis, i) => `<button ${dis ? 'disabled' : ''} data-a="${k}" data-i="${i || ''}">${t}<small>${sm}</small></button>`; let body = '';
   if (n.quadro) { const r = RUMORES.filter(x => !P.qs[x.q]).map(x => `<div class="rum">${ic('scroll')} ${esc(x.t)}</div>`).join('') || '<p class="mu">Nenhum rumor novo. Converse com as pessoas: a cidade sempre tem algo a contar.</p>';
     $('#dlg').innerHTML = `<div class="dh">${ic('scroll')}<div><b>Mural de rumores da praça</b><q>Bilhetes pregados por gente que precisa de ajuda. Procure as pessoas e converse com elas.</q></div></div><div class="cv">${r}</div><div class="ops"><button data-a="fechar" class="sai">✕ Fechar</button></div>`; return; }
+  if (n.gquadro) return renderGuilda();
   if (n.placa) return;
   if (VT == 'conv' && DIAL[n.id]) return renderConversa(n);
   if (VT == 'buy') body = SHOPF[n.papel]().map(id => { const it = IT[id], p = precoP(id), ok = podeUsar(id); return Bt('compra', `${ic(icoItem(id))} <span class="r${it.r}">${esc(it.n)}</span> · ${p} ${ic('coin')}`, bonusTxt(it) + (ok ? '' : ' · outra classe'), P.gold < p, id); }).join('') + Bt('volta', '↩ Voltar', 'outras opções');
@@ -4978,6 +5088,8 @@ function renderDlg(msg) { const n = DLG; if (!n) return; const Bt = (k, t, sm, d
       if (s == 0) { if (Q.oferta) body += Bt('qver', `${ic('quest')} Missão: ${Q.n}`, 'ouvir o pedido'); } else if (s == 1 && qid == 'tomo') body += Bt('qentrega', `${ic('tome')} Entregar Tomo Antigo`, P.bag.includes('tomo') ? 'você tem um' : 'você não tem nenhum', !P.bag.includes('tomo'));
       else if (s == 1) body += Bt('qver', `${ic('quest')} ${Q.n}`, Q.alvo > 1 ? `progresso ${e.n}/${Q.alvo}` : 'em andamento', 0); else if (s == 2 || s == 4) body += Bt('qentrega', `${ic('gift')} Entregar a missão`, 'receber a recompensa'); }
     for (const Q of QS) if (Q.para == n.id && P.qs[Q.id] && P.qs[Q.id].st == 1) body += Bt('carta', `${ic('scroll')} Entregar a carta`, `de ${Q.de}`, 0, Q.id);
+    if (n.papel == 'aventura') body += !P.guilda ? Bt('gReg', `${ic('scroll')} Registrar-me como aventureiro`, 'assinar o livro da guilda · grátis') : Bt('gQuad', `${ic('scroll')} Ver contratos`, `rank ${rankG()} · ${P.guilda.pts} pontos`) + Bt('gEnt', `${ic('gift')} Entregar contratos`, GC.filter(Q => P.qs[Q.id] && P.qs[Q.id].st == 2).length + ' cumprido(s)', !GC.some(Q => P.qs[Q.id] && P.qs[Q.id].st == 2));
+    if (n.papel == 'mguilda') body += Bt('gRank', `${ic('star')} Como funcionam os ranks?`, P.guilda ? `você é rank ${rankG()}` : 'registre-se com a Liora');
     if (n.papel == 'contador') body += Bt('historia', `${ic('tome')} Ouvir uma história`, 'o Velho Jonas adora contar');
     if (n.mestre) body += Bt('mestre', `${ic('treeS')} Aprender habilidades`, n.mestre == P.cls ? `${P.pontosH} ponto${P.pontosH == 1 ? '' : 's'} de habilidade` : `só ensina ${CLS[n.mestre].n.toLowerCase()}`);
     if (n.papel == 'ferr') body += P.forjaOk ? Bt('forjar', `${ic('anvil')} Forjar na bigorna`, `Forjaria nível ${P.forja.nv}`) + Bt('mats', `${ic('oreF')} Comprar materiais`, 'ferro, madeira, couro e pedra') : Bt('aprendeF', `${ic('anvil')} Aprender a forjar`, 'o Gunnar ensina e dá materiais');
@@ -4995,7 +5107,11 @@ function renderDlg(msg) { const n = DLG; if (!n) return; const Bt = (k, t, sm, d
   $('#dlg').innerHTML = `<div class="dh">${ic(ICP[n.papel] || 'talk')}<div><b>${esc(n.nome)} · ${PAPEL[n.papel] || ''}</b><q>${esc(msg || n.say || '...')}</q></div></div><div class="db">${body}</div>`; }
 function recompensa(Q) { if (Q.ouro) { P.gold += Q.ouro; sfx('coin'); } if (Q.xp) ganharXP(Q.xp); if (Q.item) give(Q.item, 'Recompensa'); if (Q.eq) give(genEq(2), 'Recompensa'); P.qs[Q.id].st = 3; toast(`${ic('star')} Missão concluída!`, Q.n); }
 $('#dlg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a, id = b.dataset.i, n = DLG; if (!n) return; sfx('ui');
-  if (a == 'fechar') return fechar(); if (a == 'conv') return abrirConversa(n); if (a == 'op') return escolher(n, +id); if (a == 'loja') { VT = 'buy'; return renderDlg('Fique à vontade!'); } if (a == 'vender') { VT = 'sell'; return renderDlg('O que você tem aí?'); } if (a == 'volta') { VT = ''; return renderDlg(); }
+  if (a == 'fechar') return fechar(); if (a == 'conv') return abrirConversa(n);
+  if (a == 'gReg') { registrarGuilda(); return renderDlg(`Pronto, ${P.nome}! Seu nome está no livro. Rank F, todo mundo começa assim. Os contratos ficam no quadro ali atrás: comece pelos fáceis.`); }
+  if (a == 'gQuad') return abrirGuilda(); if (a == 'gEnt') return renderDlg(entregarContratos());
+  if (a == 'gRank') return renderDlg(`São sete ranks: F, E, D, C, B, A e S. Cada contrato cumprido dá pontos; com pontos suficientes você sobe e contratos mais perigosos se abrem. ${P.guilda ? `Você tem ${P.guilda.pts} pontos, rank ${rankG()}.` : 'Primeiro, assine o livro com a Liora.'}`);
+  if (a == 'gAceita') { const Q = GC.find(q => q.id == id); if (!Q || !P.guilda || Q.rk > P.guilda.r || P.qs[id]) return; P.qs[id] = {st: 1, n: 0}; sfx('chest'); toast(`${ic('scroll')} Contrato aceito`, Q.n); return renderGuilda(); } if (a == 'op') return escolher(n, +id); if (a == 'loja') { VT = 'buy'; return renderDlg('Fique à vontade!'); } if (a == 'vender') { VT = 'sell'; return renderDlg('O que você tem aí?'); } if (a == 'volta') { VT = ''; return renderDlg(); }
   if (a == 'compra') { const p = precoP(id); if (P.gold < p) return; P.gold -= p; sfx('coin'); give(id, 'Comprou'); return renderDlg('Ótima escolha!'); }
   if (a == 'vende') { const i = P.bag.indexOf(id); if (i < 0) return; P.bag.splice(i, 1); const p = Math.floor(PRECO(id) / 2); P.gold += p; sfx('coin'); log(`Vendeu ${esc(IT[id].n)} por ${p} ${ic('coin')}.`); return renderDlg('Negócio fechado.'); }
   const qid = QD[n.papel], Q = qid && QS.find(q => q.id == qid);
@@ -5131,12 +5247,12 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '02/12 · cena de abertura'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '03/12 · cidade e guilda'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
 // ---------- progresso da partida: salvo sozinho a cada 20 s e ao sair da aba; o menu mostra "Continuar partida" (até 8 partidas)
-const PKEY = 'pedravale_partidas_v1', PCAMPOS = ['eco', 'fogueira', 'frascos', 'frascosMax', 'portao', 'x', 'y', 'z', 'yaw', 'nivel', 'xp', 'hp', 'rs', 'gold', 'eq', 'bag', 'arma', 'slots', 'skNv', 'pontosH', 'tal', 'mat', 'minera', 'forja', 'forjaOk', 'dicaForja', 'baus', 'itens', 'vis', 'vistos', 'kills', 'killsT', 'boatos', 'bencao', 'qs', 'hist', 'conv', 'farolOk', 'covilMarcado', 'mortes', 'danoT', 'segredo', 'zona', 'casaAt', 'novo'];
+const PKEY = 'pedravale_partidas_v1', PCAMPOS = ['eco', 'fogueira', 'frascos', 'frascosMax', 'portao', 'x', 'y', 'z', 'yaw', 'nivel', 'xp', 'hp', 'rs', 'gold', 'eq', 'bag', 'arma', 'slots', 'skNv', 'pontosH', 'tal', 'mat', 'minera', 'forja', 'forjaOk', 'dicaForja', 'baus', 'itens', 'vis', 'vistos', 'kills', 'killsT', 'boatos', 'bencao', 'qs', 'hist', 'conv', 'farolOk', 'covilMarcado', 'mortes', 'danoT', 'segredo', 'zona', 'casaAt', 'novo', 'guilda'];
 function partidasLer() { try { const v = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(v) ? v.filter(s => s && s.id && CLS[s.cls] && s.ap && s.P) : []; } catch (_) { return []; } }
 function partidasGravar(L) { try { localStorage.setItem(PKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
 const chaveXZ = o => Math.round(o.x * 2) + ',' + Math.round(o.z * 2); // baús e móveis são achados pela posição: mudar o mapa não bagunça a partida salva
@@ -5362,14 +5478,28 @@ function comecar(sv) { const M = MENU; P.nome = (M.nome || 'Herói').trim() || '
   const C = CLS[P.cls]; P.eq = {m: C.m, d: C.dd, t: null, e: C.esc || null}; P.bag = ['pocao', 'pocao', 'pocao']; const s = st(); P.hp = s.hp; P.rs = s.rs; P.slots = [0, -1, -1, -1, -1]; P.skCd = SK[P.cls].map(() => 0); P.skNv = SK[P.cls].map((_, i) => i ? 0 : 1); P.pontosH = 0; P.tal = {vigor: 0, foco: 0, precisao: 0, furia: 0}; P.mat = {}; P.eq.e = C.esc || null;
   MENU.ativo = false; $('#menu').hidden = true; $('#pvdica').hidden = true; $('#ui').hidden = false; jogando = true; pausa = false; P.x = SPAWN[0]; P.z = SPAWN[1]; P.yaw = 0; cam.yaw = P.yaw; cam.pitch = .3; cam.dist = 12; atualizarBotoes(); $('#bSom').innerHTML = ic('sound'); $('#bStat').innerHTML = ic('chart'); desenharMini();
   { const rm = racaInfo(P.ap).m; P.pontosH += rm.ptsH || 0; P.implacOk = 1; P.ap._grande = 0; RCD[0] = RCD[1] = 0; for (const k of ['anjo', 'fera', 'casco', 'escorrer', 'aumentar', 'levitar', 'espiao', 'furt']) P[k] = 0; P.ajuste = 0; }
-  P.qs = {rei: {st: 1, n: 0, et: 0}}; P.hist = {}; P.conv = {}; P.frascos = P.frascosMax = 3; P.vig = VIG_MAX; P.eco = null; P.fogueira = null; P.portao = 0; P.farolOk = 0; P.covilMarcado = 0; P.say = ''; P.ate = 0;
+  P.qs = {rei: {st: 1, n: 0, et: 0}}; P.hist = {}; P.conv = {}; P.frascos = P.frascosMax = 3; P.vig = VIG_MAX; P.eco = null; P.fogueira = null; P.portao = 0; P.farolOk = 0; P.covilMarcado = 0; P.say = ''; P.ate = 0; P.guilda = null;
   if (sv) return partidaAplicar(sv);
   for (const n of NPCS) n.proxFala = now + 2 + Math.random() * 8;
   iniciarCena(); }
 function introPorto() {
-  toast(ZN.porto[0], `Bem-vindo, ${esc(P.nome)}!`); log(`Você desembarcou no <b>Porto de Pedravale</b> com a Capitã Marina. Converse com as pessoas para descobrir o que aconteceu com a cidade.`);
+  toast(ZN.porto[0], `Bem-vindo, ${esc(P.nome)}!`); log(`Você desembarcou no <b>Porto de Pedravale</b> com a Capitã Marina. Converse com as pessoas para descobrir o que aconteceu com a cidade. Uma luz suave mostra o caminho até a <b>Guilda dos Aventureiros</b>.`);
   { const M = NPCI.marina; M.say = `Ei, ${P.nome}! Venha cá antes de sumir no cais!`; M.ate = now + 7; M.proxFala = now + 14; }
   const c = $('#upcard'); c.innerHTML = `<h3>${ic('hand')} Como jogar</h3><p><b>Arraste o dedo no lado esquerdo</b>: aparece o analógico para andar. Empurre até a borda e segure para <b>correr</b> (gasta vigor).<br><b>Toque num inimigo</b> e o herói corre e ataca.<br><b>Toque numa pessoa</b> para conversar: escolha o que seu herói diz e descubra a história e as missões. Páginas novas vão para <b>Status → História</b>.<br><b>Toque num baú</b> para abrir.<br><b>Arraste no lado direito</b> para girar a câmera · <b>dois dedos</b> aproximam.<br>Recolha <b>pedras, galhos e minério</b>, forje armas com o <b>Gunnar</b> e aprenda habilidades com o <b>mestre da sua classe</b>.</p><em>toque para fechar</em>`; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => c.hidden = true, 9000); }
+// ================= tutorial: luzes-guia suaves até a próxima tarefa da guilda =================
+// sem setas nem textos grandes: orbes dourados flutuam pelo caminho (A* do NAV) até a Guilda, o quadro de contratos ou a região do contrato; somem no rank E
+const GUIA = {t: 0, pts: null, alvo: null};
+function guiaAlvo() { if (!jogando || CENA || P.morto || pausa) return null; const G = P.guilda, li = NPCI.liora; if (G && G.tut) return null;
+  if (G && G.pts >= GPTS[1]) { G.tut = 1; toast(`${ic('spark')} A luz-guia se despede`, 'Você já conhece o caminho, aventureiro'); return null; }
+  if (!G || GC.some(Q => P.qs[Q.id] && P.qs[Q.id].st == 2)) return [li.x, li.z];
+  const em = GC.find(Q => P.qs[Q.id] && P.qs[Q.id].st == 1); if (em) return !em.onde || Math.hypot(P.x - em.onde[0], P.z - em.onde[1]) < 20 ? null : em.onde;
+  const q = OBJS.find(o => o.k == 'gquadro'); return q ? [q.x, q.z] : null; }
+function guiaPasso() { const tr = performance.now(); if (tr < GUIA.t) return; GUIA.t = tr + 900; const a = guiaAlvo(); GUIA.alvo = a;
+  if (!a || Math.hypot(P.x - a[0], P.z - a[1]) < 4) { GUIA.pts = null; return; } const r = caminho(P.x, P.z, a[0], a[1], 20000); GUIA.pts = r && r.pts.length ? [[P.x, P.z], ...r.pts] : [[P.x, P.z], a]; }
+function guiaDesenho() { const L = GUIA.pts; if (!L || L.length < 2 || !jogando || CENA) return; L[0] = [P.x, P.z]; let d0 = 3, acc = 0, n = 0;
+  for (let i = 1; i < L.length && n < 9; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], seg = Math.hypot(bx - ax, bz - az) || 1e-6; while (d0 <= acc + seg && n < 9) { const u = (d0 - acc) / seg, x = lerp(ax, bx, u), z = lerp(az, bz, u), fase = now * 2.2 - n * .6;
+      BRF.push([[x, chao(x, z) + 1.4 + .25 * Math.sin(fase), z], hx('#ffe6a0'), 1.2, (.2 + .08 * Math.sin(fase)) * (1 - n / 11)]); n++; d0 += 3.2; } acc += seg; }
+  const a = GUIA.alvo; if (a && Math.hypot(P.x - a[0], P.z - a[1]) < 70) BRF.push([[a[0], chao(a[0], a[1]) + 2.6 + .3 * Math.sin(now * 2), a[1]], hx('#ffe6a0'), 3.2, .22 + .07 * Math.sin(now * 3)]); }
 // ================= cena de abertura: o herói pula do navio para o cais, olha a cidade e fala =================
 let CENA = null; const CENA_A = [13.6, 1.3, 243], CENA_B = [2.2, 238], CENA_FIM = 8.6;
 const CENA_K = [[0, [-12, 6, 236], [9, 2.5, 241]], [2, [-10, 5.5, 236.5], [4, 2.5, 239]], [2.7, [5.6, 4.4, 227.5], [2.2, 4, 238]], [4.3, [5.2, 4.7, 227.8], [2.2, 4.3, 238]], [5.3, [3, 6.5, 245], [0, 5, 190]], [CENA_FIM, [2.2, 9, 249.5], [0, 7, 160]]]; // [tempo, olho, alvo]
@@ -5735,7 +5865,7 @@ function desenhar(dt) {
   if (lam && !prev) { const mid = lerp3(lam.base, lam.tip, .5), ca = hx(lam.aura); LP.set(mid, 45); LC2.set([ca[0] * 1.6, ca[1] * 1.6, ca[2] * 1.6, 10], 60); }
   const ativo = jogando || prev;
   for (const n of NPCS) if (visivel(n.x, n.z, 95)) { const z = pose(n, now); humano(n, n.ap, mul(mul(at(n.x, n.y, n.z), ang(0, n.yaw, 0)), ESCF), z, null); SOMB.push([n.x, n.y, n.z, 1.6 * (ALT[n.ap.altura] || 1) * ESC_P]); }
-  for (const e of INIM) { if (e.morto && now - e.mT > 3.2) continue; if (!visivel(e.x, e.z, 140)) continue; if (e.boneco) bonecoDesenho(e); else { goblinDesenho(e); if (!e.morto) SOMB.push([e.x, e.y, e.z, 1.5 * GT[e.t].sc * ESC_P]); if (e.elite && !e.morto) BRF.push([[e.x, e.y + 2.6 * GT[e.t].sc * (e.esc || 1), e.z], hx('#ffb030'), 4.5, .28 + .08 * Math.sin(now * 4)]); } }
+  for (const e of INIM) { if (e.morto && now - e.mT > 3.2) continue; if (!visivel(e.x, e.z, 140)) continue; if (e.boneco) bonecoDesenho(e); else { goblinDesenho(e); if (!e.morto) SOMB.push([e.x, e.y, e.z, 1.5 * GT[e.t].sc * ESC_P]); if (e.elite && !e.morto) BRF.push([[e.x, e.y + 2.6 * GT[e.t].sc * (e.esc || 1), e.z], hx('#ffb030'), 4.5, .28 + .08 * Math.sin(now * 4)]); } } guiaDesenho();
   for (const a of ALI) { if (!visivel(a.x, a.z, 120)) continue; if (a.kind && ALIX[a.kind]) ALIX[a.kind](a); else if (a.gob) goblinDesenho(a); else esqueletoDesenho(a); if (!a.morto) SOMB.push([a.x, a.y, a.z, 1.4 * ESC_P]); }
   for (const g of GALINHAS) if (visivel(g.x, g.z, 70)) { galinhaDesenho(g); SOMB.push([g.x, g.y, g.z, .7 * ESC_P]); }
   for (const a of ANIMAIS) if (visivel(a.x, a.z, 80)) { bichoDesenho(a); SOMB.push([a.x, a.y, a.z, BICHO[a.t].sombra * ESC_P]); }
@@ -5975,6 +6105,7 @@ function quadro(t) {
 }
 const PASSOS = [() => { atualizarMineracao(false); renascerNos(); }, atualizarForja, atualizarInimigos, atualizarAliados, atualizarProj, atualizarNuvens, () => { checarZona(); acharInteracao(); }, atualizarNPCs,
   dt => { for (const c of BAUS) c.tampa += ((c.ab ? 1.9 : 0) - c.tampa) * Math.min(1, dt * 6); MOINHO.a += dt * .7; emitir(dt); moverParticulas(dt); }];
+PASSOS.push(guiaPasso);
 
 // ================= vitória e início =================
 function vitoria() { jogando = false; $('#ui').hidden = true; fechar(); const f = $('#fim'); f.hidden = false; const C = CLS[P.cls];
