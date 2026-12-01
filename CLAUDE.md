@@ -5,6 +5,7 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.500 linhas, ~850 KB). Idio
 ## Como rodar
 - Link para o usuário testar (repositório público, sempre a última versão enviada da branch de trabalho): https://raw.githack.com/rafaelribeiroalves10-gif/rpg-goblins/claude/rpg-3d-game-analysis-gwyxsv/index.html (também no README). Só atualiza depois do `git push`.
 - A cada atualização do jogo, mude a constante `VERSAO` (aparece no menu, embaixo de "Criar Personagem"), faça commit e push, e diga ao usuário a versão nova.
+- Atalho/ícone: `manifest.json` + `icone-192.png`, `icone-512.png`, `icone-512-mascara.png` (Android) e `icone-180.png` (iPhone), ligados no `<head>` (e repetidos em `FONTE()`). Sem service worker de propósito: o ícone sempre abre a versão mais nova.
 - Servidor local: `python3 -m http.server 8000` e abrir http://localhost:8000
 - Recarregar a página (F5) depois de cada mudança.
 - Erros: ver o console do navegador (F12).

@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Masmorra do Rei Goblin — Pedravale</title>
+<meta name="theme-color" content="#140a10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Masmorra">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style id="estilo">
@@ -553,7 +561,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 // ================= cópia do próprio jogo (para o botão de baixar) =================
 const JOGO_HTML = document.getElementById('jogo').outerHTML, ESTILO = document.getElementById('estilo').outerHTML;
 const SCRIPT_TXT = document.currentScript ? document.currentScript.textContent : '';
-const FONTE = () => '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">\n<title>Masmorra do Rei Goblin — Pedravale</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">\n' + ESTILO + '\n</head>\n<body>\n' + JOGO_HTML + '\n<script>' + SCRIPT_TXT + '<\/script>\n</body>\n</html>\n';
+const FONTE = () => '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">\n<title>Masmorra do Rei Goblin — Pedravale</title>\n<meta name="theme-color" content="#140a10">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Masmorra">\n<link rel="manifest" href="manifest.json">\n<link rel="icon" type="image/png" href="icone-192.png">\n<link rel="apple-touch-icon" href="icone-180.png">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">\n' + ESTILO + '\n</head>\n<body>\n' + JOGO_HTML + '\n<script>' + SCRIPT_TXT + '<\/script>\n</body>\n</html>\n';
 const $ = s => document.querySelector(s);
 const cv = $('#c');
 const gl = cv.getContext('webgl', {antialias: true, alpha: false, stencil: true, powerPreference: 'high-performance'});
@@ -4799,7 +4807,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · cidade viva'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · ícone do jogo'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
