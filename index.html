@@ -158,6 +158,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 #pvdica{position:fixed;z-index:7;left:0;width:calc(100% - var(--pw));top:calc(var(--st) + 12px);text-align:center;pointer-events:none}
 #pvdica h1{font:700 clamp(26px,4vw,40px)/1.05 var(--px);margin:0;color:#f2d6cc;text-shadow:0 3px 0 #3a0a14,3px 3px 0 #000,0 0 22px #d4485e77}
 #pvdica small{display:inline-block;margin-top:6px;font-size:12px;color:var(--mu);background:#0a0d1899;border-radius:10px;padding:3px 10px}
+#pvdica small.ver{display:block;width:max-content;margin:4px auto 0;font-size:10px;opacity:.75;padding:1px 8px}
 .mt h2{font:700 20px var(--px);margin:0 0 4px;color:#f2d6cc}.mt p{margin:0 0 10px;font-size:13px;color:var(--mu)}
 .cls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cc{padding:8px 2px 7px;border-radius:5px;border:2px solid #050203!important;background:linear-gradient(#2a1820,#170c12)!important;box-shadow:inset 0 0 0 1px #6a4a2a;text-align:center;font:600 11px var(--px);min-height:64px}
@@ -4798,6 +4799,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
+const VERSAO = '01/12 · cidade viva'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -4865,7 +4867,7 @@ function secEquip(M, C) { const slot = (ico, nome, cls) => `<div class="eqs ${cl
 function renderMenu() { const M = MENU, ap = M.ap, C = CLS[M.cls], ed = M.modo == 'editar', larga = telaLarga();
   const abas = ed ? ABAS_E.filter(a => a[0] == 'corpo' || a[0] == 'apar') : ABAS_E; if (M.aba == 'roupa') M.aba = 'apar'; if (M.aba == 'pontos') M.aba = 'atr'; if (!abas.some(a => a[0] == M.aba)) M.aba = abas[0][0];
   const men = $('#menu'); men.classList.toggle('larga', larga); men.classList.toggle('ed', ed); $('#pvdica').classList.toggle('larga', larga);
-  $('#pvdica').innerHTML = `<h1>Masmorra do Rei Goblin</h1><div class="ban"><span class="bx">${ic(ed ? 'tesoura' : 'sword')}</span><b>${ed ? 'Alfaiataria da Íris' : 'Criar Personagem'}</b><span class="bx">${ic(ed ? 'shirt' : 'shield')}</span></div><small>${ed ? 'Troque roupas, cores, cabelo e chapéu' : 'Monte seu herói e embarque nesta aventura!'}</small>`;
+  $('#pvdica').innerHTML = `<h1>Masmorra do Rei Goblin</h1><div class="ban"><span class="bx">${ic(ed ? 'tesoura' : 'sword')}</span><b>${ed ? 'Alfaiataria da Íris' : 'Criar Personagem'}</b><span class="bx">${ic(ed ? 'shirt' : 'shield')}</span></div><small>${ed ? 'Troque roupas, cores, cabelo e chapéu' : 'Monte seu herói e embarque nesta aventura!'}</small>${ed ? '' : `<small class="ver">versão ${VERSAO}</small>`}`;
   const nome = ed ? '' : `<label class="nmL">Nome<input class="nmI" id="nmI" maxlength="16" value="${esc(M.nome)}" aria-label="Nome do herói" placeholder="Nome do herói"></label>`;
   const L = ed ? [] : heroisLer(), herois = L.length ? `<div class="her">${L.map((x, i) => `<div class="h"><button data-a="heroi" data-i="${i}">${ic(CLS[x.cls].ic)}<span>${esc(x.nome)}<small>${CLS[x.cls].n}</small></span></button><button class="del" data-a="del" data-i="${i}" aria-label="Apagar ${esc(x.nome)}">✕</button></div>`).join('')}</div>` : '';
   const PL = ed ? [] : partidasLer(), partidas = PL.length ? `<div class="rgrp">Continuar partida</div><div class="her">${PL.map((x, i) => `<div class="h"><button data-a="cont" data-i="${i}">${ic(CLS[x.cls].ic)}<span>${esc(x.nome)}<small>${CLS[x.cls].n} · Nível ${x.P.nivel || 1}</small></span></button><button class="del${M.pdel === x.id ? ' on' : ''}" data-a="pdel" data-i="${i}" aria-label="Apagar a partida de ${esc(x.nome)}" title="${M.pdel === x.id ? 'Toque de novo para apagar' : 'Apagar partida'}">${M.pdel === x.id ? '?' : '✕'}</button></div>`).join('')}</div>` : '';
