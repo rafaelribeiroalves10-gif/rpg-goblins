@@ -2980,8 +2980,9 @@ const MISS_CIDADE = ['ladrao', 'galinhas', 'tomo', 'farol', 'barro', 'cartilhas'
 const cidadeFeitas = () => MISS_CIDADE.filter(id => P.qs[id] && P.qs[id].st == 3).length;
 function portaoAberto() { if (P.portao) return true; if (cidadeFeitas() >= PORTAO_N) { P.portao = 1; if (jogando && P.qs.rei) { toast(`${ic('castle')} O portão norte foi aberto!`, 'O Capitão Bráulio confia em você. A Floresta Sombria espera.'); sfx('lvl'); const g = NPCI.rodrigo; g.say = `Pode passar, ${P.nome}. Que a sorte te acompanhe.`; g.ate = now + 5; } return true; } return false; }
 let avisoPortaoT = 0;
-function segurarPortao() { if (portaoAberto() || P.z >= 1.5 || P.morto) return; P.z = 1.5; P.destino = null; P.alvoAtk = null;
-  if (now > avisoPortaoT) { avisoPortaoT = now + 4; const g = NPCI.rodrigo; g.say = `Alto! Ninguém sai antes de ajudar Pedravale. (${cidadeFeitas()}/${PORTAO_N} missões)`; g.ate = now + 4; toast(`${ic('shield')} Portão norte fechado`, `Ajude a cidade: ${cidadeFeitas()}/${PORTAO_N} missões. Fale com os moradores e veja o quadro de avisos.`); } }
+const NIVEL_COVIL = 8; // o mapa todo é livre; só o covil goblin (masmorra e salão do trono) pede este nível
+function segurarPortao() { if (P.nivel >= NIVEL_COVIL || P.morto || P.z > -100 || Math.abs(P.x) > 52) return; P.z = -100; P.destino = null; P.alvoAtk = null;
+  if (now > avisoPortaoT) { avisoPortaoT = now + 4; P.say = 'Uma força me empurra para trás... ainda não sou forte o bastante.'; P.ate = now + 3.5; toast(`${ic('skull')} O covil rejeita você`, `Chegue ao nível ${NIVEL_COVIL} para entrar (você está no ${P.nivel}).`); } }
 // vigor: atacar e rolar gastam; recupera depois de um instante parado de lutar
 const VIG_MAX = 100;
 function gastaVigor(c) { if (P.vig <= 0) { if (now > (P.vigAviso || 0)) { P.vigAviso = now + 1; numero([P.x, P.y + 6.5, P.z], 'sem vigor', '#9ae05a'); } return false; } P.vig = Math.max(0, P.vig - c); P.vigT = now + .75; return true; }
@@ -5019,7 +5020,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · soulslike'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · mapa livre'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -5782,7 +5783,7 @@ function desenharMini() { const cx = bx(P.x) - 110 * MZ, cz = bz(P.z) - 117 * MZ
 function seta(g, x, z, a, r) { g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - Math.sin(a) * r, z - Math.cos(a) * r); g.lineTo(x - Math.sin(a + 2.5) * r * .67, z - Math.cos(a + 2.5) * r * .67); g.lineTo(x - Math.sin(a - 2.5) * r * .67, z - Math.cos(a - 2.5) * r * .67); g.closePath(); g.stroke(); g.fill(); }
 // rastreador de missão no HUD: a etapa da missão principal ou a primeira missão secundária em andamento
 function missaoHud() { const q = P.qs.rei, cur = t => t.length > 74 ? t.slice(0, 72).replace(/\s+\S*$/, '') + '…' : t;
-  if (q && q.st != 3 && (q.et || 0) >= 3 && !portaoAberto()) return {t: 'Capítulo 1 · Ajude Pedravale', n: 'O portão norte está fechado', o: 'Complete missões dos moradores (veja o quadro de avisos da praça) para a guarda abrir o portão.', p: `${cidadeFeitas()}/${PORTAO_N}`};
+  if (q && q.st != 3 && (q.et || 0) >= 4 && P.nivel < NIVEL_COVIL) return {t: 'Missão Principal', n: 'Fique mais forte', o: `O covil goblin só deixa entrar quem chegar ao nível ${NIVEL_COVIL}. Faça missões, cace na floresta e na ilha.`, p: `nv ${P.nivel}/${NIVEL_COVIL}`};
   if (q && q.st != 3) { const et = Math.min(ETAPAS.length - 1, q.et || 0); return {t: 'Missão Principal', n: 'O Rei Goblin', o: ETAPAS[et][0], p: `${et + 1}/${ETAPAS.length}`}; }
   for (const Q of QS) { if (Q.id == 'rei') continue; if (Q.prog) qAtualiza(Q); const e = P.qs[Q.id]; if (e && (e.st == 1 || e.st == 2 || e.st == 4)) return {t: 'Missão', n: Q.n, o: e.st == 2 ? `Volte e fale com ${Q.de}` : cur(Q.d), p: e.st == 2 ? '✓' : Q.alvo > 1 ? `${e.n || 0}/${Q.alvo}` : '0/1'}; }
   return {t: 'Missões', n: q && q.st == 3 ? 'Pedravale está a salvo!' : 'Explore Pedravale', o: 'Converse com as pessoas para descobrir novas tarefas.', p: '', feito: 1}; }
