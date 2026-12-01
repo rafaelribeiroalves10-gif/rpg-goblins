@@ -711,7 +711,9 @@ const AU = {on: true, ctx: null};
 function actx() { try { if (!AU.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AU.ctx = new C(); AU.mg = AU.ctx.createGain(); AU.mg.gain.value = .6; AU.mg.connect(AU.ctx.destination); } if (AU.ctx.state == 'suspended') AU.ctx.resume(); return AU.ctx; } catch (_) { return null; } }
 function tone(f, d, ty, v, f2, dl) { const c = actx(); if (!c) return; const t = c.currentTime + (dl || 0), o = c.createOscillator(), g = c.createGain(); o.type = ty || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(AU.mg); o.start(t); o.stop(t + d + .05); }
 function nz(d, v, fq, dl, hp) { const c = actx(); if (!c) return; if (!AU.nb) { const b = c.createBuffer(1, c.sampleRate, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; AU.nb = b; } const t = c.currentTime + (dl || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = AU.nb; f.type = hp ? 'highpass' : 'lowpass'; f.frequency.value = fq || 2000; g.gain.setValueAtTime(v || .2, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(AU.mg); s.start(t, Math.random() * .5); s.stop(t + d + .05); }
-const SFX = {hit: () => { nz(.12, .35, 1600); tone(150, .12, 'square', .1, 60); }, crit: () => { nz(.16, .4, 2400); tone(220, .16, 'square', .12, 70); tone(880, .1, 'square', .05, 0, .02); }, swing: () => nz(.16, .18, 3500, 0, 1), gun: () => { nz(.25, .45, 2000); tone(110, .15, 'square', .16, 40); },
+const SFX = {sino: () => { [[392, 0], [330, .7], [262, 1.4]].forEach(([f, d]) => { tone(f, 2.4, 'sine', .22, 0, d); tone(f * 2.01, 1.4, 'triangle', .05, 0, d); tone(f * 3, .6, 'sine', .03, 0, d); }); },
+  latido: () => { tone(420, .09, 'square', .07, 220); tone(380, .1, 'square', .07, 200, .14); }, miau: () => tone(700, .45, 'triangle', .07, 1100), mu: () => tone(140, .9, 'sawtooth', .06, 110), oinc: () => { nz(.15, .12, 900); tone(260, .15, 'square', .05, 180); }, bee: () => tone(520, .5, 'triangle', .07, 480), quac: () => tone(560, .14, 'square', .06, 300), relincho: () => tone(600, .7, 'sawtooth', .05, 900), asas: () => nz(.35, .12, 2600, 0, 1), coracao: () => { tone(660, .12, 'sine', .08); tone(880, .18, 'sine', .07, 0, .1); },
+  hit: () => { nz(.12, .35, 1600); tone(150, .12, 'square', .1, 60); }, crit: () => { nz(.16, .4, 2400); tone(220, .16, 'square', .12, 70); tone(880, .1, 'square', .05, 0, .02); }, swing: () => nz(.16, .18, 3500, 0, 1), gun: () => { nz(.25, .45, 2000); tone(110, .15, 'square', .16, 40); },
   arco: () => { tone(320, .08, 'triangle', .1, 180); nz(.12, .12, 4000, 0, 1); }, faca: () => nz(.1, .16, 5000, 0, 1),
   magic: () => { tone(500, .3, 'sine', .1, 1300); tone(760, .35, 'triangle', .06, 1700, .06); }, sombra: () => { tone(180, .4, 'sawtooth', .07, 60); tone(240, .4, 'sine', .08, 90, .05); },
   santo: () => [0, .07, .14].forEach((t, i) => tone(660 * [1, 1.26, 1.5][i], .4, 'sine', .07, 0, t)), raio: () => { nz(.3, .4, 6000, 0, 1); tone(90, .2, 'square', .1, 40); },
@@ -1078,7 +1080,7 @@ const MAXL = 15, need = lv => 30 + lv * 18;
 const ARV = [[0], [1, 2], [3, 4], [5], [6]], PRE = {1: [0], 2: [0], 3: [1], 4: [2], 5: [3, 4], 6: [5]}, MAXH = 5;
 const TAL = {vigor: {n: 'Vigor', ic: 'heart', d: '+8% de vida máxima por nível.'}, foco: {n: 'Foco', ic: 'orb', d: '+2 de recurso máximo por nível.'}, precisao: {n: 'Precisão', ic: 'target', d: '+3% de chance de crítico por nível.'}, furia: {n: 'Fúria', ic: 'fire', d: '+5% de dano por nível.'}};
 const MESTRES = {G: {id: 'baldur', onde: 'no campo de treino, ao lado da Forja'}, S: {id: 'hiroshi', onde: 'no dojo ao sul, perto do lago'}, A: {id: 'lis', onde: 'no campo de tiro ao sul da vila'}, M: {id: 'aldric', onde: 'na Casa do Ancião'},
-  L: {id: 'sombra', onde: 'no beco atrás da Taverna'}, C: {id: 'celina', onde: 'na Capela da Luz'}, N: {id: 'mortimer', onde: 'no cemitério'}};
+  L: {id: 'sombra', onde: 'no beco atrás da Taverna'}, C: {id: 'celina', onde: 'na Igreja de Pedravale'}, N: {id: 'mortimer', onde: 'no cemitério'}};
 // materiais, metais, gemas e receitas da forja
 const MAT = {pedra: {n: 'Pedra', ic: 'rock'}, madeira: {n: 'Madeira', ic: 'wood'}, couro: {n: 'Couro', ic: 'leather'}, ferro: {n: 'Minério de Ferro', ic: 'oreF'}, prata: {n: 'Minério de Prata', ic: 'oreP'}, mitril: {n: 'Mitril', ic: 'oreM'},
   rubi: {n: 'Rubi', ic: 'gemR'}, safira: {n: 'Safira', ic: 'gemS'}, topazio: {n: 'Topázio', ic: 'gemT'}, esmeralda: {n: 'Esmeralda', ic: 'gemE'}};
@@ -1162,7 +1164,7 @@ const VL = {base: {idle: ['Bom dia, aventureiro!', 'Que noite bonita em Pedraval
     fr: ['Bem-vindo, {nome}!', 'Precisa de algo, {classe}?', 'Boa sorte na masmorra, {nome}!', 'Volte inteiro, viu?', 'Olá, {nome}!'],
     info: ['A masmorra fica depois da floresta, ao norte.', 'O Rei Goblin fica no salão do trono, no fundo do castelo.', 'Os goblins andam em bando na floresta.', 'A Caçadora Bruna montou um posto na floresta, a leste da estrada.'],
     bau: ['Ei, isso é meu!', 'Opa! Fica à vontade... eu acho.', 'Cuidado aí, que isso é de família!'],
-    ferido: ['{nome}, você está ferido! Vá à capela da Irmã Celina.', 'Nossa, quanto sangue! Toma cuidado!', 'Descanse na taverna, {nome}.'],
+    ferido: ['{nome}, você está ferido! Vá à igreja da Irmã Celina.', 'Nossa, quanto sangue! Toma cuidado!', 'Descanse na taverna, {nome}.'],
     nivel: ['Uau, você está mais forte, {nome}!', 'Senti daqui! Você subiu de nível?', 'Isso é que é treino!'],
     arma: ['Ei, cuidado com isso!', 'Guarda essa arma, por favor!', 'Quase acertou meu nariz!', 'Na vila não, {nome}!'],
     casa: ['Entre, a casa é sua!', 'Fique à vontade, {nome}.', 'Limpe os pés, por favor!'],
@@ -1173,7 +1175,7 @@ const VL = {base: {idle: ['Bom dia, aventureiro!', 'Que noite bonita em Pedraval
   anc: {idle: ['Nos meus tempos, goblin tinha educação...', 'A profecia fala de um herói como você.', 'Hmm, hmm...', 'Minhas costas doem quando vai chover.'], fr: ['Aproxime-se, jovem {classe}.', 'Ah, {nome}. Eu esperava por você.'], bau: ['Hmm. Use com sabedoria.', 'Esse baú esperava por você.']},
   guarda: {idle: ['Ninguém passa sem ser visto.', 'Tudo calmo no portão.', 'Os goblins andam ousados...', 'Mais um turno da noite...', 'Alto lá! ...Ah, é você.'], fr: ['A floresta começa além do portão norte, {nome}. Cuidado lá fora.', 'Às ordens, {classe}.']},
   camp: {idle: ['Tô colhendo flores pra praça.', 'Que linda noite!', 'Ouvi uivos ontem à noite...', '♪ Lá-lá-lá ♪', 'As margaridas estão lindas.'], fr: ['Olá! Você é o {classe} de que falam?', 'Oi, {nome}! Quer uma flor?']},
-  freira: {idle: ['Que a luz proteja Pedravale.', 'Os sinos tocam ao amanhecer.', 'Rezo pelos que foram à floresta.', 'Silêncio, por favor... estou orando.'], fr: ['A paz esteja com você, {nome}.', 'Ferido, {classe}? A capela cura.'], bau: ['As oferendas são para quem precisa... pode levar.']},
+  freira: {idle: ['Que a luz proteja Pedravale.', 'Os sinos tocam ao amanhecer.', 'Rezo pelos que foram à floresta.', 'Silêncio, por favor... estou orando.'], fr: ['A paz esteja com você, {nome}.', 'Ferido, {classe}? A igreja cura.'], bau: ['As oferendas são para quem precisa... pode levar.']},
   alfaiate: {idle: ['Esse veludo ficaria lindo em você.', 'Linha, agulha e paciência.', 'Moda de herói é capa longa, ouviu?', 'Quem inventou o trapo não tinha estilo.'], fr: ['{nome}! Vamos renovar esse visual?', 'Hmm, um {classe}... tenho ideias!'], bau: ['Cuidado com os tecidos!']},
   padeiro: {idle: ['Pão quentinho saindo!', 'O segredo é o mel da Lia.', 'Cheirinho bom, né?', 'Acordo antes do galo.'], fr: ['Um pãozinho pra viagem, {nome}?', 'Herói de barriga vazia não vence rei!'], bau: ['Ei, a farinha não!']},
   pastor: {idle: ['Minhas galinhas fugiram de novo...', 'Có-có-có! Volta aqui, Penosa!', 'Ovos fresquinhos amanhã.', 'O lobo uivou perto do muro ontem.'], fr: ['Ô {nome}, você viu minhas galinhas?', 'Bom te ver, {classe}.'], bau: ['Pode pegar, mas não assusta as galinhas!']},
@@ -1424,7 +1426,7 @@ const DIAL = {
     fundo: {t: 'Ninguém sabe. Se algum dia você entrar naquelas cavernas e achar escrita rúnica, leia. Ou copie, ou decore, qualquer coisa. Seria a primeira palavra dos anões que alguém traz de volta em dois séculos.', op: [{h: 'Vou ficar atento.', ir: 'ini'}]},
     tomo: {t: 'Procuro, sim! Um Tomo Antigo, de capa de couro, desses que aparecem em baús e estantes velhas. Há vários perdidos pela cidade e pelo covil. Traga um, e eu te dou um anel que pertenceu a um mago da cidade. Ele não vai sentir falta, está morto.', op: [{h: 'Vou procurar um tomo.', ir: 'ini', q: 'tomo'}, {h: 'Talvez depois.', ir: 'ini'}]}},
   celina: {
-    ini: {t: 'Que a Luz te guarde, viajante. A capela está aberta a todos, de qualquer povo. Se estiver ferido, posso cuidar de você.',
+    ini: {t: 'Que a Luz te guarde, viajante. A igreja está aberta a todos, de qualquer povo. Se estiver ferido, posso cuidar de você.',
       op: [{h: 'Fale do sino da capela.', ir: 'sino'}, {h: 'A Luz protege a cidade dos goblins?', ir: 'luz'}, {h: 'Obrigado, irmã.', ir: 'fim'}]},
     sino: {t: 'O sino toca para casamentos e para ataques. Na Noite das Tochas eu toquei até as mãos sangrarem. Foi por isso que quase todos chegaram vivos à praça. Quase todos. Ainda rezo pelos que não chegaram, e pelo Tobias, do farol.', op: [{h: 'Você salvou muita gente.', ir: 'ini', lore: 'sino'}]},
     luz: {t: () => 'A Luz não segura espadas, criança. Ela segura as mãos de quem segura. ' + (P.cls == 'C' ? 'Vejo que você também serve a ela. Então sabe: nossa força é ficar de pé quando os outros caem.' : 'Mas um coração corajoso já é meio caminho andado.'), op: [{h: 'Vou lembrar disso.', ir: 'ini'}]}},
@@ -2004,16 +2006,117 @@ function estante(C, x, z, nome, livros, fav) { pc(C, x, 3.5, z, [6, 7, 1.2], '#4
 function vela(C, x, y, z) { pcl(C, x, y + .35, z, [.22, .7, .22], '#f5ecd0'); pc(C, x, y + .82, z, [.14, .24, .14], '#ffc060', 7); brilho(C.W(x, y + .9, z), '#ffc060', 1.2, .8, .3); }
 function cadeira(C, x, z, r, cor) { const R = mul(C.L(x, 0, z), ang(0, r || 0, 0)); B(mul(R, T(0, 1.2, 0)), [1.3, .2, 1.3], cor || '#6b4423', 3); B(mul(R, T(0, 2.1, .6)), [1.3, 1.8, .2], cor || '#6b4423', 3); for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) B(mul(R, T(a, .6, b)), [.16, 1.2, .16], '#4b2d19', 3); }
 const yawFrente = C => -Math.PI / 2 + C.th, yawLado = C => C.th;
+// --- prédios grandes (igreja, ferraria; predioG para não confundir com o predio() do Bairro do Rio): mesmo jeito das casas (porta no +x local, paredes que seguram a câmera), mas com o tamanho que quiser
+function predioG(nome, sub, pos, rot, tipo, E) {
+  E = Object.assign({hx: 14, hz: 11, alt: 14, t: 1, porta: 2.6, portaAlt: 8, piso: '#8a8478', pedra: '#cfc6b4', pmat: 1, teto: '#2a2f4a', tm: 5, h: 9, forro: '#4a3426', cumeeira: 'x'}, E || {});
+  const th = rad(rot), cf = mul(at(...pos), ang(0, th, 0)), i = CASAS.length, {hx, hz, alt, t, porta} = E;
+  const C = {nome, sub, cf, th, i, tipo, fora: new Malha(), corte: new Malha(), p: pos, E, hx: hx - .7, hz: hz - .7, r: Math.max(hx, hz) + 2};
+  C.L = (x, y, z) => mul(cf, T(x, y, z)); C.W = (x, y, z) => pt(cf, [x, y, z]); CASAS.push(C); const L = C.L;
+  ALVO = MST; B(L(0, .15, 0), [2 * hx, .2, 2 * hz], E.piso, 3);
+  ALVO = C.fora; const pd = E.pedra, pm = E.pmat;
+  const paredes = (a, y0) => { const y = y0 + a / 2;
+    B(L(-hx, y, 0), [t, a, 2 * hz + t], pd, pm); for (const s of [-1, 1]) B(L(0, y, s * hz), [2 * hx + t, a, t], pd, pm);
+    for (const s of [-1, 1]) B(L(hx, y, s * (hz + porta) / 2), [t, a, hz - porta], pd, pm); };
+  paredes(alt, 0); B(L(hx, (E.portaAlt + alt) / 2, 0), [t, alt - E.portaAlt, 2 * porta], pd, pm);
+  for (const x of [-hx, hx]) for (const z of [-hz, hz]) B(L(x, alt / 2, z), [t + .5, alt, t + .5], shade(pd, .85), pm);
+  const anel = (y, a, o, cor, porta0) => { B(L(-hx, y, 0), [t + 2 * o, a, 2 * hz + t + 2 * o], cor, pm); for (const s of [-1, 1]) { B(L(0, y, s * hz), [2 * hx + t + 2 * o, a, t + 2 * o], cor, pm); if (porta0) B(L(hx, y, s * (hz + porta) / 2), [t + 2 * o, a, hz - porta], cor, pm); } if (!porta0) B(L(hx, y, 0), [t + 2 * o, a, 2 * hz + t + 2 * o], cor, pm); };
+  anel(.5, 1, .18, shade(pd, .7), 1); anel(alt - .3, .6, .22, shade(pd, .8), 0); // rodapé de pedra e cornija: só uma faixa junto às paredes
+  B(L(0, alt + .25, 0), [2 * hx + t, .5, 2 * hz + t], E.forro, 3);
+  // telhado de duas águas: cumeeira no eixo x (frontão triangular na fachada) ou no eixo z
+  const h = E.h, ry = alt + .5;
+  if (E.cumeeira == 'x') { const w = hz + t / 2, a = Math.atan2(h, w), sl = Math.hypot(w, h) + 1.4;
+    PR(mul(L(0, ry + h / 2, 0), ang(0, Math.PI / 2, 0)), [2 * hz + t, h, 2 * hx + t], E.parede || pd, 0);
+    for (const s of [-1, 1]) B(mul(L(0, ry + h / 2 + .35, s * w / 2), ang(s * a, 0, 0)), [2 * hx + t + 2.4, .8, sl], E.teto, E.tm); B(L(0, ry + h + .5, 0), [2 * hx + t + 2.6, .7, .8], '#3e2616', 3); }
+  else { const w = hx + t / 2, a = Math.atan2(h, w), sl = Math.hypot(w, h) + 1.4;
+    PR(L(0, ry + h / 2, 0), [2 * hx + t, h, 2 * hz + t], E.parede || pd, 0);
+    for (const s of [-1, 1]) B(mul(L(s * w / 2, ry + h / 2 + .35, 0), ang(0, 0, -s * a)), [sl, .8, 2 * hz + t + 2.4], E.teto, E.tm); B(L(0, ry + h + .5, 0), [.8, .7, 2 * hz + t + 2.6], '#3e2616', 3); }
+  if (E.extra) E.extra(C, L);
+  ALVO = MST;
+  const wall = (x, y, z, s) => { col(L(x, y, z), s, i); COL[COL.length - 1].parede = 1; };
+  wall(-hx, alt / 2, 0, [t, alt, 2 * hz + t]); for (const s of [-1, 1]) { wall(0, alt / 2, s * hz, [2 * hx + t, alt, t]); wall(hx, alt / 2, s * (hz + porta) / 2, [t, alt, hz - porta]); }
+  wall(hx, (E.portaAlt + alt) / 2, 0, [t, alt - E.portaAlt, 2 * porta]);
+  const a = C.W(-hx, 0, -hz), b = C.W(hx, 0, hz); mapaR(a[0], a[2], b[0], b[2], E.mapa || '#7a4a32'); C.mapa = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2]; C.porta = C.W(hx + 3, 0, 0);
+  return C;
+}
+// vitral: painel colorido que atravessa a parede (aparece por dentro e por fora)
+function vitral(C, x, z, y, w, hh, eixo, cores) { const L = C.L, n = 3, m = 4;
+  for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const c = cores[(a + b * 2) % cores.length], dy = y - hh / 2 + (b + .5) * hh / m, du = -w / 2 + (a + .5) * w / n;
+    B(eixo == 'z' ? L(x + du, dy, z) : L(x, dy, z + du), eixo == 'z' ? [w / n - .1, hh / m - .1, 1.25] : [1.25, hh / m - .1, w / n - .1], c, 7); }
+  B(eixo == 'z' ? L(x, y + hh / 2 + .5, z) : L(x, y + hh / 2 + .5, z), eixo == 'z' ? [w * .7, 1, 1.3] : [1.3, 1, w * .7], cores[0], 7);
+  B(eixo == 'z' ? L(x, y - hh / 2 - .25, z) : L(x, y - hh / 2 - .25, z), eixo == 'z' ? [w + .6, .4, 1.6] : [1.6, .4, w + .6], '#a89e8a', 1); }
+function estatua(C, x, z, r, manto, y0) { y0 = y0 || 0; const R = mul(C.L(x, y0, z), ang(0, r || 0, 0)); B(mul(R, T(0, .9, 0)), [1.6, 1.8, 1.6], '#b8b0a0', 1); CN(mul(R, T(0, 3.4, 0)), [1.5, 3.4, 1.5], manto || '#e8e4dc', 1);
+  B(mul(R, T(0, 4.2, 0)), [.9, 1.2, .7], manto || '#e8e4dc', 1); S(mul(R, T(0, 5.3, 0)), [.75, .85, .75], '#e8e4dc', 1); CL(mul(mul(R, T(0, 5.95, .1)), ang(Math.PI / 2, 0, 0)), [1.3, .08, 1.3], '#ffd23f', 7); col(mul(R, T(0, 1, 0)), [1.6, 2, 1.6], C.i); }
+function lustre(C, x, z, y) { const L = C.L; B(L(x, (y + C.E.alt) / 2, z), [.12, C.E.alt - y, .12], '#2a2623', 6); CL(L(x, y, z), [3.4, .2, 3.4], '#3a3330', 6); CL(L(x, y, z), [2.9, .24, 2.9], '#c9a24a', 6);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, px = x + Math.cos(a) * 1.5, pz = z + Math.sin(a) * 1.5; CL(L(px, y + .45, pz), [.2, .6, .2], '#f5ecd0'); B(L(px, y + .85, pz), [.13, .22, .13], '#ffc060', 7); }
+  luz(C.W(x, y, z), '#ffc070', 1.6, 20, .1); brilho(C.W(x, y + .8, z), '#ffc060', 3.2, .7, .15); }
+// --- Igreja de Pedravale: nave com colunas, bancos, altar elevado, vitrais, rosácea, órgão, capelas laterais e a torre do sino
+function igreja() {
+  const VIT = [['#c83a5a', '#3a7aff', '#ffd23f', '#5ac85a'], ['#3a7aff', '#ffd23f', '#c83a5a', '#c08cff'], ['#ffd23f', '#5ac85a', '#3a7aff', '#ff8a3a']];
+  const C = predioG('Igreja de Pedravale', 'Irmã Celina cura, abençoa e toca o sino', [-64, 0, 69], -90, 'cap', {hx: 14, hz: 11, alt: 16, porta: 2.8, portaAlt: 9.5, piso: '#9a9286', pedra: '#d4ccba', parede: '#d4ccba', teto: '#2a3050', h: 10, forro: '#4a3426', mapa: '#8a8290',
+    extra: (C, L) => { const {hx, hz, alt} = C.E;
+      // contrafortes e vitrais das laterais
+      for (const s of [-1, 1]) { for (const x of [-11, -5.5, 0, 5.5, 11]) { B(L(x, 5.5, s * (hz + 1)), [1.4, 11, 1.4], '#bdb4a2', 1); B(mul(L(x, 11.6, s * (hz + .7)), ang(s * .6, 0, 0)), [1.4, 2.6, 1], '#a89e8a', 1); }
+        for (const [k, x] of [-8.2, -2.7, 2.7, 8.2].entries()) vitral(C, x, s * hz, 9, 2.6, 7, 'z', VIT[k % 3]); }
+      // fachada: rosácea, porta em arco, degraus, lampiões, nicho com estátua
+      const fx = hx + .55; CL(mul(L(fx - .05, 13, 0), ang(0, 0, Math.PI / 2)), [6.8, .3, 6.8], '#8a8070', 1); CL(mul(L(fx, 13, 0), ang(0, 0, Math.PI / 2)), [5.8, .3, 5.8], '#1a1430', 0);
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; B(mul(L(fx + .1, 13 + Math.sin(a) * 2.2, Math.cos(a) * 2.2), ang(a, 0, 0)), [.25, .62, .7], ['#c83a5a', '#3a7aff', '#ffd23f', '#5ac85a'][k % 4], 7); }
+      for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * Math.PI * 2; B(mul(L(fx + .12, 13 + Math.sin(a) * 1.15, Math.cos(a) * 1.15), ang(a, 0, 0)), [.25, .5, .9], k % 2 ? '#c08cff' : '#3a7aff', 7); }
+      CL(mul(L(fx + .15, 13, 0), ang(0, 0, Math.PI / 2)), [1, .3, 1], '#ffd23f', 7); brilho(C.W(fx + .6, 13, 0), '#ffd8a0', 3, .35);
+      for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; B(mul(L(fx, 9.5 + Math.sin(a) * 1.6, Math.cos(a) * 3.3), ang(a - Math.PI / 2, 0, 0)), [.5, .6, 1.4], '#a89e8a', 1); }
+      for (const s of [-1, 1]) { B(L(fx, 4.75, s * 3.4), [.7, 9.5, .8], '#a89e8a', 1); B(L(hx - .68, 4.75, s * 4.2), [.25, 9.3, 2.8], '#5a3418', 3); for (const y of [2, 7.4]) B(L(hx - .82, y, s * 4.2), [.08, .25, 2.7], '#2a2623', 6);
+        B(L(fx + .1, 7, s * 6), [.6, 1.2, .6], '#ffb050', 7); B(L(fx + .1, 7.9, s * 6), [.8, .2, .8], '#1a1618', 6); luz(C.W(fx + 1.2, 7, s * 6), '#ffb050', 1.3, 15, .12); brilho(C.W(fx + .5, 7, s * 6), '#ffb050', 2.2, .7, .1); }
+      for (let k = 0; k < 3; k++) { const hh = .15 + (2 - k) * .15; B(L(hx + 1 + k * .9, hh / 2, 0), [1, hh, 8.6 - k * 1.2], '#a89e8a', 1); }
+      CL(mul(L(fx, 19.6, 0), ang(0, 0, Math.PI / 2)), [2.6, .3, 2.6], '#8a8070', 1); CL(mul(L(fx + .08, 19.6, 0), ang(0, 0, Math.PI / 2)), [1.9, .3, 1.9], '#ffd27a', 7); for (const r of [0, Math.PI / 2]) B(mul(L(fx + .2, 19.6, 0), ang(r, 0, 0)), [.2, 1.9, .2], '#5a4a3a', 1);
+      B(L(hx + .7, alt + 10.6, 0), [.4, 3, .4], '#d4a537', 6); B(L(hx + .7, alt + 11.4, 0), [.4, .4, 1.8], '#d4a537', 6);
+      // torre do sino (lado leste, perto da fachada)
+      const tz = -(hz + 3.6), tx = hx - 4.2, TH = 30; B(L(tx, TH / 2, tz), [7, TH, 7], '#c8c0ae', 1); for (const y of [8, 16, 24]) B(L(tx, y, tz), [7.4, .5, 7.4], '#a89e8a', 1);
+      for (const y of [6, 14]) for (const [dx, dz] of [[3.55, 0], [0, -3.55]]) B(L(tx + dx, y, tz + dz), dx ? [.3, 2.4, 1] : [1, 2.4, .3], '#2a3a6a', 7);
+      for (const [dx, dz] of [[3.55, 0], [-3.55, 0], [0, 3.55], [0, -3.55]]) B(L(tx + dx, TH - 3.6, tz + dz), dx ? [.3, 4.4, 3.4] : [3.4, 4.4, .3], '#1a1418', 0);
+      CN(L(tx, TH - 3.2, tz), [2.6, 3, 2.6], '#c9a24a', 6); S(L(tx, TH - 4.6, tz), .5, '#8a6a2a', 6);
+      B(L(tx, TH + .4, tz), [8, .8, 8], '#a89e8a', 1); CN(L(tx, TH + 7.5, tz), [8, 13.5, 8], '#2a3050', 5); B(L(tx, TH + 15.4, tz), [.45, 3.4, .45], '#d4a537', 6); B(L(tx, TH + 16.2, tz), [.45, .45, 2], '#d4a537', 6);
+      CL(mul(L(tx + 3.6, 20.5, tz), ang(0, 0, Math.PI / 2)), [3.4, .3, 3.4], '#f4efe0', 0); CL(mul(L(tx + 3.75, 20.5, tz), ang(0, 0, Math.PI / 2)), [3.8, .2, 3.8], '#c9a24a', 6);
+      B(mul(L(tx + 3.95, 21.2, tz), ang(.4, 0, 0)), [.12, 1.4, .18], '#1a1418'); B(mul(L(tx + 3.95, 20.5, tz + .5), ang(-1.4, 0, 0)), [.12, 1, .16], '#1a1418');
+      luz(C.W(tx, TH - 4, tz), '#ffd27a', .9, 14, 0); brilho(C.W(tx + 3.8, 20.5, tz), '#fff3c0', 2.6, .35);
+      ALVO = MST; col(L(tx, TH / 2, tz), [7, TH, 7], -1); const a = C.W(tx - 3.5, 0, tz - 3.5), b = C.W(tx + 3.5, 0, tz + 3.5); mapaR(a[0], a[2], b[0], b[2], '#8a8290');
+      { const p = C.W(tx + 4.6, 0, tz + 1.2); B(L(tx + 3.7, 4, tz + 1.2), [.15, 8, .15], '#d8c8a0'); B(L(tx + 3.8, 1.4, tz + 1.2), [.35, .9, .35], '#c9a24a', 6); OBJS.push({k: 'sino', x: p[0], z: p[2], casa: -1, nome: 'a corda do sino', ty: 1.6, usar: tocarSino, rotulo: () => `${ic('sound')} Tocar o sino`}); }
+      ALVO = C.fora; } });
+  const L = C.L, {hx, hz, alt} = C.E;
+  // piso de lajotas, tapete vermelho, colunas e vigas do forro
+  for (let x = -hx + 1; x < hx; x += 2) for (let z = -hz + 1; z < hz; z += 2) if ((x + z) % 4 == 0) B(L(x, .27, z), [1.9, .04, 1.9], '#867e72', 1);
+  B(L(1.5, .3, 0), [23, .05, 3.2], '#8a1522', 11); B(L(1.5, .29, 0), [23.4, .04, 3.6], '#d4a537', 6);
+  for (const s of [-1, 1]) for (const x of [-7.5, -2, 3.5, 9]) { pcl(C, x, alt / 2, s * 6, [1.4, alt, 1.4], '#c8c0ae', 1, 1); pc(C, x, .5, s * 6, [2, 1, 2], '#a89e8a', 1); pc(C, x, alt - .6, s * 6, [2.2, 1.2, 2.2], '#a89e8a', 1); }
+  for (let x = -12; x <= 12; x += 3) pc(C, x, alt - .5, 0, [.7, .9, 2 * hz], '#3e2616', 3); for (const s of [-1, 1]) pc(C, 0, alt - 1.1, s * 6, [2 * hx, .8, .8], '#3e2616', 3);
+  // bancos (duas fileiras) entre o tapete e as colunas
+  for (const x of [-4.6, -1.4, 1.8, 5, 8.2, 11.2]) for (const s of [-1, 1]) { const zc = s * 3.5; pc(C, x, 1, zc, [1.1, .25, 3], '#6b4423', 3, 1); pc(C, x + .5, 1.85, zc, [.2, 1.5, 3], '#5a3a22', 3); for (const dz of [-1.3, 1.3]) pc(C, x, .5, zc + dz, [1, 1, .25], '#4b2d19', 3); pc(C, x - .6, .45, zc, [.4, .3, 2.8], '#7a1a2a', 11); }
+  // presbitério: degraus, altar, cruz dourada, castiçais, sacrário
+  pc(C, -11.8, .2, 0, [4.4, .4, 2 * hz - 1], '#b8b0a0', 1); pc(C, -9.3, .1, 0, [1, .2, 2 * hz - 3], '#c8c0ae', 1); pc(C, -11.8, .42, 0, [4.2, .05, 8], '#8a1522', 11);
+  pc(C, -11.6, 1.9, 0, [2.2, 2.6, 6.4], '#f4efe0', 0, 1); pc(C, -11.6, 3.25, 0, [2.5, .15, 6.8], '#d4a537', 6); pc(C, -10.48, 1.9, 0, [.06, 1.6, 4.4], '#8a1522', 11); pc(C, -10.45, 1.9, 0, [.07, .5, .5], '#ffd23f', 7);
+  pc(C, -13.3, 8.5, 0, [.4, 9, .9], '#d4a537', 6); pc(C, -13.3, 10.6, 0, [.4, .9, 5], '#d4a537', 6); brilho(C.W(-12.8, 10, 0), '#ffe08a', 5, .4);
+  pc(C, -13.1, 3.6, 0, [1, 1.6, 1.4], '#c9a24a', 6); for (const z of [-2.4, -1.2, 1.2, 2.4]) vela(C, -11.6, 3.32, z);
+  for (const s of [-1, 1]) { pcl(C, -9.6, 1.7, s * 4.4, [.3, 3, .3], '#c9a24a', 6); pcl(C, -9.6, 3.3, s * 4.4, [.8, .2, .8], '#c9a24a', 6); vela(C, -9.6, 3.4, s * 4.4); }
+  luz(C.W(-9.5, 4, 0), '#ffc060', 2.2, 20, .18);
+  // órgão de tubos (lado oeste) e estátuas dos santos (lado leste)
+  pc(C, -8.5, 2, hz - 1.6, [5, 4, 2.2], '#5a3418', 3, 1); pc(C, -8.5, 4.1, hz - 1.6, [5.2, .3, 2.4], '#3e2616', 3);
+  for (let k = 0; k < 9; k++) { const hh = 3 + Math.sin(k / 8 * Math.PI) * 4; pcl(C, -10.6 + k * .52, 4.2 + hh / 2, hz - 1.9, [.42, hh, .42], k % 2 ? '#c8ccd2' : '#d4a537', 6); }
+  pc(C, -8.5, 2.6, hz - 2.8, [3.6, .3, 1], '#f4efe0'); for (let k = 0; k < 8; k++) pc(C, -10 + k * .43, 2.78, hz - 2.85, [.2, .08, .8], k % 3 == 1 ? '#141014' : '#f4efe0'); cadeira(C, -8.5, hz - 4.3, 0, '#5a3418');
+  vasc(C.W(-8.5, 3.6, hz - 2.5), 'o órgão', ['tomo', 'tonico'], C.i);
+  estatua(C, -8.5, -hz + 1.8, 0, '#e8e4dc'); estatua(C, -2, -hz + 1.8, 0, '#d8e0f0'); estatua(C, 5, -hz + 1.8, 0, '#f0e0d0');
+  // velas votivas (acender uma custa 1 moeda e dá uma bênção), pia batismal, confessionário, caixa de esmolas
+  { const vx = 9.5, vz = -hz + 2; pc(C, vx, 1.2, vz, [3.6, 2.4, 1.6], '#3e2616', 3, 1); for (let a = 0; a < 3; a++) for (let k = 0; k < 7; k++) { const px = vx - 1.5 + k * .5, py = 2.5 + a * .45, pz = vz - .4 + a * .35; pcl(C, px, py, pz, [.16, .3, .16], '#f5ecd0'); if ((k + a) % 3) pc(C, px, py + .25, pz, [.1, .16, .1], '#ffc060', 7); }
+    brilho(C.W(vx, 3.2, vz), '#ffc060', 2.6, .8, .3); luz(C.W(vx, 3.5, vz + 1), '#ffb050', 1.2, 12, .25); const p = C.W(vx, 0, vz + 1.6); OBJS.push({k: 'velas', x: p[0], z: p[2], casa: C.i, nome: 'as velas votivas', ty: 3, usar: acenderVela, rotulo: () => `${ic('fire')} Acender uma vela · 1 ${ic('coin')}`}); }
+  pcl(C, 10.5, .8, hz - 2.4, [1.2, 1.6, 1.2], '#b8b0a0', 1, 1); pcl(C, 10.5, 1.75, hz - 2.4, [2.6, .5, 2.6], '#c8c0ae', 1); pcl(C, 10.5, 2.02, hz - 2.4, [2.1, .06, 2.1], '#5ab8ff', 12); brilho(C.W(10.5, 2.3, hz - 2.4), '#9ad8ff', 1.6, .35);
+  pc(C, 3, 4, hz - 1.4, [4.4, 8, 2.2], '#4a2f18', 3, 1); for (const dz of [-1.4, 0, 1.4]) pc(C, 3 + dz, 3.4, hz - 2.55, [1.2, 6, .1], dz ? '#7a1a2a' : '#3e2616', dz ? 11 : 3); PR(L(3, 8.8, hz - 1.4), [4.8, 1.6, 2.6], '#3e2616', 3);
+  pc(C, 12.4, .9, 4.6, [1.2, 1.8, 1.2], '#5a3a22', 3, 1); pc(C, 12.4, 1.85, 4.6, [1.3, .1, 1.3], '#c9a24a', 6); vasc(C.W(12.4, 2.6, 4.6), 'a caixa de esmolas', ['pocao', 'pomo'], C.i);
+  vasc(C.W(-11.6, 3.8, 0), 'o altar', ['pocao', 'tonico'], C.i); bauC(C, -12.6, -hz + 2.4, yawFrente(C) + Math.PI / 2, 1);
+  lustre(C, -3, 0, 11); lustre(C, 6, 0, 11); luz(C.W(1, 8, 0), '#ffe0b0', 1, 26, 0);
+  return C;
+}
 
 const CM = casa('Mercado de Pedravale', 'Bento vende poções e comida', [-32, 0, 65], 0, 'merc', {teto: '#2a2a32', placa: '#2a6a2a'});
 const CT = casa('Taverna do Javali', 'Marta oferece cama e hidromel', [-32, 0, 20], 0, 'tav', {teto: '#5a2a22', placa: '#8a2a22', fumaca: 1.3});
 const CA = casa('Casa do Ancião', 'Aldric conhece a missão', [32, 0, 65], 180, 'anc', {teto: '#3a3a5a', placa: '#5a2a8a'});
 const CF2 = casa('Forja do Gunnar', 'Armas para a jornada', [32, 0, 20], 180, 'ferr', {teto: '#242428', placa: '#3a3a40', parede: '#b8a888', fumaca: 2});
-const CC = casa('Capela da Luz', 'Irmã Celina cura e abençoa', [-64, 0, 70], -90, 'cap', {teto: '#2a2a44', placa: '#d4a537', parede: '#e8e0d0', fumaca: 0, chamine: 0, tapete: '#8a1522',
-  extra: (C, L) => { for (const z of [-5.6, 5.6]) B(L(9.68, 5.8, z), [1.05, 2.4, 1.6], z < 0 ? '#c83a5a' : '#3a7aff', 7); B(L(10.7, 15.6, 0), [.3, 3.2, 3.2], '#ffd23f', 7); brilho(C.W(11, 15.6, 0), '#ffd23f', 3, .5);
-    ALVO = MST; const X = -13.4; B(L(X, 17, 0), [6, 34, 6], '#7a7680', 1); B(L(X, 34.4, 0), [6.8, .8, 6.8], '#5a5660', 1); CN(L(X, 40, 0), [7.4, 11, 7.4], '#2a2a44', 5); B(L(X, 47.5, 0), [.5, 4, .5], '#d4a537', 6); B(L(X, 48.2, 0), [2.4, .5, .5], '#d4a537', 6);
-    S(L(X, 30, 0), [2.2, 2.4, 2.2], '#c9a24a', 6); for (const z of [-3.05, 3.05]) B(L(X, 30, z), [3, 4, .2], '#141018', 0); for (const x of [X - 3.05, X + 3.05]) B(L(x, 30, 0), [.2, 4, 3], '#141018', 0);
-    for (const y of [8, 20]) for (const z of [-3.05, 3.05]) B(L(X, y, z), [1, 2.6, .2], '#ffd890', 7); col(L(X, 17, 0), [6, 34, 6], -1); const a = C.W(X - 3, 0, -3), b = C.W(X + 3, 0, 3); mapaR(a[0], a[2], b[0], b[2], '#7a7680'); ALVO = C.fora; }});
+const CC = igreja(); // a antiga Capela da Luz virou a Igreja de Pedravale (maior, com torre do sino)
 const CI = casa('Alfaiataria da Íris', 'Mude seu visual e suas roupas', [-92, 0, 70], -90, 'alf', {teto: '#5a2a6a', tm: 13, placa: '#ff5ab0', parede: '#e8d0e0', tapete: '#5a2a8a'});
 const CP = casa('Padaria do Hugo', 'Pães, carnes e doces', [64, 0, 70], -90, 'pad', {teto: '#9a4a2a', placa: '#d8a020', parede: '#f0e0c0', fumaca: 1.6});
 const CO = casa('Casa do Pastor Tomé', 'Um galinheiro bagunçado ao lado', [92, 0, 70], -90, 'tom', {teto: '#6a5a2a', tm: 13, placa: '#6a8a2a'});
@@ -2046,12 +2149,6 @@ pc(CF2, 1, 3, -8.3, [7, 5, 1], '#4a2f18', 3, 1); for (let k = 0; k < 4; k++) { p
 VASC.push({x: CF2.W(1, 3.5, -7.6)[0], y: 5.2, z: CF2.W(1, 3.5, -7.6)[2], nome: 'o suporte de armas', fav: null, casa: CF2.i, eq: true, ok: 0});
 barril(CF2, -6.5, 6.8, 'o barril de água', null); pc(CF2, 4, 1.3, 6.9, [4, 2.6, 2], '#6b4423', 3, 1); pc(CF2, 3.2, 2.75, 6.9, [1.4, .2, .4], '#3a3d44', 6);
 vasc(CF2.W(4, 3.4, 6.9), 'a bancada', ['frasco', 'pocao'], CF2.i); bauC(CF2, -7.6, -6.4, yawFrente(CF2), 1);
-// Capela
-for (const x of [-2, 1, 4, 7]) for (const s of [-1, 1]) { pc(CC, x, 1, s * 5, [1.2, .25, 5.4], '#6b4423', 3, 1); pc(CC, x + .55, 1.8, s * 5, [.2, 1.6, 5.4], '#5a3a22', 3); for (const dz of [-2.4, 2.4]) pc(CC, x, .5, s * 5 + dz, [1, 1, .25], '#4b2d19', 3); }
-pc(CC, -7.5, 1.2, 0, [2.2, 2.4, 5.4], '#e8e0d0', 0, 1); pc(CC, -7.5, 2.45, 0, [2.4, .1, 5.6], '#d4a537', 6); pc(CC, -9.1, 4.2, 0, [.2, 4.4, .6], '#d4a537', 6); pc(CC, -9.1, 5.2, 0, [.2, .6, 2.6], '#d4a537', 6);
-for (const z of [-1.8, 0, 1.8]) vela(CC, -7.5, 2.5, z); luz(CC.W(-6.5, 3.6, 0), '#ffc060', 2, 18, .2);
-for (const [z, c] of [[-4.2, '#c83a5a'], [4.2, '#3a7aff']]) pc(CC, -9.15, 2.2, z, [.12, 1.7, 1.3], c, 7); for (const [x, c] of [[-4, '#ffd23f'], [3, '#5ac85a']]) { pc(CC, x, 2.2, -8.15, [1.3, 1.7, .12], c, 7); pc(CC, x, 2.2, 8.15, [1.3, 1.7, .12], c == '#ffd23f' ? '#c83a5a' : '#3a7aff', 7); }
-vasc(CC.W(-7.5, 3.4, 0), 'o altar', ['pocao', 'tonico'], CC.i); pc(CC, 8.5, .9, -7.6, [1.2, 1.8, 1.2], '#5a3a22', 3, 1); vasc(CC.W(8.5, 2.4, -7.6), 'a caixa de esmolas', ['pocao', 'pomo'], CC.i); bauC(CC, -7.6, -6.4, yawFrente(CC), 1);
 // Alfaiataria
 for (const [z, cor, c2] of [[-6, '#a3141c', '#d4a537'], [-3, '#2a4a8a', '#c8ccd2'], [3.4, '#5a2a8a', '#ff5ab0']]) { pcl(CI, -7.2, .1, z, [1.4, .2, 1.4], '#3a2a22', 3); pc(CI, -7.2, 1.6, z, [.2, 3, .2], '#3a2a22', 3); pc(CI, -7.2, 3.9, z, [1.9, 2.2, 1.1], cor, 0); pc(CI, -7.2, 3.9, z, [1.95, .3, 1.15], c2, 6); psp(CI, -7.2, 5.4, z, .9, '#d8c8a8'); col(CI.L(-7.2, 2.5, z), [1.6, 5, 1.6], CI.i); }
 pc(CI, 1.5, 1.5, -8.3, [8, 3, 1], '#4a2f18', 3, 1); for (let k = 0; k < 7; k++) CL(mul(CI.L(-1.8 + k * 1.05, 3.42, -8.3), ang(0, 0, Math.PI / 2)), [.8, .95, .8], spick(['#a3141c', '#2a4a8a', '#5a2a8a', '#2a5a2a', '#d4a537', '#efe6c8', '#ff5ab0']), 11); vasc(CI.W(1.5, 3.6, -8), 'os rolos de tecido', ['tonico', 'pocao'], CI.i);
@@ -2141,7 +2238,7 @@ function arvore(x, z, k, s, cor) { const h = s * ARV_H, w = s * ARV_W;
 function macieira(x, z) { arvore(x, z, 0, .9, '#3a7a2c'); for (let k = 0; k < 7; k++) { const a = srnd() * 6.3, el = -.35 + srnd() * 1.1, R = 2.05; SP2(at(x + Math.cos(a) * Math.cos(el) * R * ARV_W, 5.4 * .9 * ARV_H + Math.sin(el) * R * ARV_W, z + Math.sin(a) * Math.cos(el) * R * ARV_W), .6, '#d8202a'); } }
 const arbusto = (x, z, s) => { for (let k = 0; k < 3; k++) SP2(at(x + (srnd() - .5) * 1.4 * s, .7 * s, z + (srnd() - .5) * 1.4 * s), 1.8 * s, srnd() < .5 ? '#2d5a23' : '#37692a', 10); };
 for (const [x, z] of [[-110, 20], [-118, 46], [-104, 140], [-120, 160], [110, 140], [122, 120], [108, 18], [40, 160], [-38, 160], [30, 140], [-108, 64], [118, 60], [-40, 6], [44, 6], [-120, 128]]) arvore(x, z, 0, 1 + srnd() * .3);
-const pertoCasa = (x, z, m) => CASAS.some(C => Math.abs(x - C.p[0]) < m && Math.abs(z - C.p[2]) < m);
+const pertoCasa = (x, z, m) => CASAS.some(C => { const mm = m + (C.r ? C.r - 11 : 0); return Math.abs(x - C.p[0]) < mm && Math.abs(z - C.p[2]) < mm; });
 const livreG = (x, z) => !(pertoCasa(x, z, 12) || (Math.abs(x) < 13 && z > -1 && z < 174) || (Math.abs(x) < 7 && z < 0) || (Math.abs(x) < 132 && Math.abs(z - 92) < 7.5) || (Math.abs(x) < 23 && z > 75 && z < 111)
   || Math.hypot(x - 62, z - 150) < 12 || Math.hypot(x - 158, z - 58) < 16.5 || Math.abs(z) < 2 || Math.abs(z - 172) < 2 || (Math.abs(Math.abs(x) - 130) < 2 && z > 0 && z < 172) || Math.hypot(x + 18, z - 150) < 3 || Math.hypot(x - 70, z + 18) < 3);
 for (let k = 0; k < 60; k++) { const x = (srnd() - .5) * 250, z = 4 + srnd() * 165; if (!livreG(x, z) || pertoCasa(x, z, 14)) continue; arbusto(x, z, .6 + srnd() * .5); }
@@ -2636,7 +2733,7 @@ MST.fim();
 MST.fim(); MONTE.fim(); CASAS.forEach(C => { C.fora.fim(); C.corte.fim(); });
 
 function local(C, x, z) { const dx = x - C.p[0], dz = z - C.p[2], c = Math.cos(C.th), s = Math.sin(C.th); return [c * dx - s * dz, s * dx + c * dz]; }
-function casaEm(x, z) { for (const C of CASAS) { if (Math.abs(x - C.p[0]) > 11 || Math.abs(z - C.p[2]) > 11) continue; const l = local(C, x, z); if (Math.abs(l[0]) < 9.3 && Math.abs(l[1]) < 8.3) return C.i; } return -1; }
+function casaEm(x, z) { for (const C of CASAS) { const r = C.r || 11; if (Math.abs(x - C.p[0]) > r || Math.abs(z - C.p[2]) > r) continue; const l = local(C, x, z); if (Math.abs(l[0]) < (C.hx || 9.3) && Math.abs(l[1]) < (C.hz || 8.3)) return C.i; } return -1; }
 // porto: cais, píeres, molhe e a plataforma do farol; agua() diz onde é mar (ninguém anda ali)
 const naPier = (x, z) => PIERS.find(p => Math.abs(x - p.x) <= p.w / 2 && z >= CAIS_Z - .2 && z <= CAIS_Z + p.L);
 const noMolhe = (x, z) => (Math.abs(x - MOLHE.x) <= MOLHE.w / 2 && z >= CAIS_Z - .2 && z <= MOLHE.z1 + 1) || Math.hypot(x - FAROL.x, z - FAROL.z) <= FAROL.r;
@@ -3363,7 +3460,7 @@ npc('bento', 'Bento, o Mercador', 'merc', CM.W(-.2, 0, -3), yawFrente(CM), CM.i,
 npc('marta', 'Marta, a Taberneira', 'tav', CT.W(-6.4, 0, -3), yawFrente(CT), CT.i, {pele: '#f6dcc6', cabelo: 'coque', cabeloC: '#c2410c', roupa: 'vestido', cor1: '#8a2a3a', cor2: '#f4efe0', av: '#f4efe0', mao: 'caneca', acao: 'limpar'});
 npc('aldric', 'Ancião Aldric', 'anc', CA.W(-2, 0, 1.5), yawFrente(CA), CA.i, {cabelo: 'longo', cabeloC: '#d8d8e0', barba: 'longa', roupa: 'manto', cor1: '#5a2a8a', cor2: '#d4a537', chapeu: 'mago', mao: 'cajadoP', acao: 'curvado', altura: 'baixo', fisico: 'magro'});
 { const a = CF2.W(-1.4, 0, 2.6); npc('gunnar', 'Gunnar, o Ferreiro', 'ferr', a, olhar(a, CF2.W(-3, 0, 2.6)), CF2.i, {pele: '#d29a6e', cabelo: 'careca', barba: 'cheia', cabeloC: '#5a3a1e', fisico: 'musculoso', roupa: 'couro', cor1: '#4a3a2a', cor2: '#8a8a8a', av: '#5a3a22', mao: 'martelo', acao: 'martelar'}); }
-{ const a = CC.W(-5, 0, 0); npc('celina', 'Irmã Celina', 'freira', a, olhar(a, CC.W(-7.5, 0, 0)), CC.i, {pele: '#f6dcc6', cabelo: 'longo', cabeloC: '#3a2414', roupa: 'batina', cor1: '#2a2a3a', cor2: '#f4efe0', chapeu: 'capuz', capa: 0, acao: 'rezar'}); }
+{ const a = CC.W(-8.2, 0, 1.4); npc('celina', 'Irmã Celina', 'freira', a, olhar(a, CC.W(-11.6, 0, 0)), CC.i, {pele: '#f6dcc6', cabelo: 'longo', cabeloC: '#3a2414', roupa: 'batina', cor1: '#2a2a3a', cor2: '#f4efe0', chapeu: 'capuz', capa: 0, acao: 'rezar'}); }
 npc('iris', 'Íris, a Costureira', 'alfaiate', CI.W(-2.5, 0, 0), yawFrente(CI), CI.i, {pele: '#efc8a8', cabelo: 'rabo', cabeloC: '#8a1a4a', roupa: 'vestido', cor1: '#5a2a8a', cor2: '#ff5ab0', mao: 'tesoura'}, 'vagar', {r: 3, vel: 3});
 npc('hugo', 'Hugo, o Padeiro', 'padeiro', CP.W(-1, 0, -3.5), yawFrente(CP), CP.i, {pele: '#f6dcc6', cabelo: 'curto', cabeloC: '#e8d08a', barba: 'bigode', fisico: 'forte', cor1: '#f4efe0', cor2: '#d4a537', av: '#f4efe0', chapeu: 'toque', mao: 'pao'});
 npc('tome', 'Pastor Tomé', 'pastor', [88, 0, 57], 0, -1, {pele: '#b97a50', cabelo: 'cachos', barba: 'curta', cor1: '#3a6a2a', chapeu: 'palha', mao: 'cajadoP'}, 'vagar', {r: 4, vel: 3});
@@ -3550,9 +3647,9 @@ function golpearJogador(dano, e, el) {
   if (P.hp <= 0 && !implacavel()) morrer();
 }
 function morrer() {
-  if (P.morto) return; P.morto = 1; P.mortes++; toast(`${ic('skull')} Você caiu...`, 'A Irmã Celina cuida de você na capela'); combo.pts = 0; P.anim = null; P.dash = null;
-  setTimeout(() => { P.morto = 0; const s = st(); P.hp = s.hp; P.rs = s.rs; const p = CC.W(15, 0, 0); P.x = p[0]; P.z = p[2]; P.y = .4; P.vy = 0; P.buffs = []; P.esc = 0; P.forma = 0; descansoRaca(); const perdeu = Math.floor(P.gold / 3); P.gold -= perdeu; P.yaw = 0;
-    log(`Você acorda na Capela da Luz. Um terço do ouro (${perdeu} ${ic('coin')}) ficou pelo caminho.`); for (const e of INIM) if (!e.morto && e.st != 'idle') { e.st = 'volta'; e.al = 0; } fala(NPCI.celina, 'ferido'); }, 1600);
+  if (P.morto) return; P.morto = 1; P.mortes++; toast(`${ic('skull')} Você caiu...`, 'A Irmã Celina cuida de você na igreja'); combo.pts = 0; P.anim = null; P.dash = null;
+  setTimeout(() => { P.morto = 0; const s = st(); P.hp = s.hp; P.rs = s.rs; const p = CC.W(CC.E.hx + 4, 0, 0); P.x = p[0]; P.z = p[2]; P.y = .4; P.vy = 0; P.buffs = []; P.esc = 0; P.forma = 0; descansoRaca(); const perdeu = Math.floor(P.gold / 3); P.gold -= perdeu; P.yaw = 0;
+    log(`Você acorda na Igreja de Pedravale. Um terço do ouro (${perdeu} ${ic('coin')}) ficou pelo caminho.`); for (const e of INIM) if (!e.morto && e.st != 'idle') { e.st = 'volta'; e.al = 0; } fala(NPCI.celina, 'ferido'); }, 1600);
 }
 const rootP = () => mul(T(P.x, P.y, P.z), ang(0, P.yaw, 0));
 const camF = () => [-Math.sin(cam.yaw), -Math.cos(cam.yaw)];
@@ -3936,7 +4033,14 @@ function acharInteracao() {
   if (P.casaAt < 0) { for (const c of COLETA) if (!c.ok && Math.abs(c.x - P.x) < 5 && Math.abs(c.z - P.z) < 5) cand(c, Math.hypot(c.x - P.x, c.z - P.z), 3.6, 'coleta'); for (const m of MINAS) if (!m.ok && Math.abs(m.x - P.x) < 6 && Math.abs(m.z - P.z) < 6) cand(m, Math.hypot(m.x - P.x, m.z - P.z), 4.4, 'mina'); }
   ALVO_I = best;
 }
-function usar() { if (bloqueado() || !ALVO_I) return; const {o, k} = ALVO_I; if (k == 'bau') abrirBau(o); else if (k == 'vasc') vasculhar(o); else if (k == 'quadro') abrirQuadro(); else if (k == 'coleta') coletar(o); else if (k == 'mina') minerar(o); else if (k == 'bigorna') abrirForja(); else if (k == 'placa') lerPlaca(o); else if (k == 'farol') usarFarol(); else if (k == 'balsa') usarBalsa(o); else abrirNPC(o); }
+function usar() { if (bloqueado() || !ALVO_I) return; const {o, k} = ALVO_I; if (k == 'bau') abrirBau(o); else if (k == 'vasc') vasculhar(o); else if (k == 'quadro') abrirQuadro(); else if (k == 'coleta') coletar(o); else if (k == 'mina') minerar(o); else if (k == 'bigorna') abrirForja(); else if (k == 'placa') lerPlaca(o); else if (k == 'farol') usarFarol(); else if (k == 'balsa') usarBalsa(o); else if (o.usar) o.usar(o); else abrirNPC(o); }
+// interações da cidade: o sino da igreja e as velas votivas
+function tocarSino(o) { if (now < (P.sinoT || 0)) { numero([o.x, 5, o.z], 'o sino ainda balança', '#ffd27a'); return; } P.sinoT = now + 20; sfx('sino'); P.anim = {k: 'acenar', t0: now, d: .6};
+  for (const n of NPCS) if (Math.hypot(n.x - P.x, n.z - P.z) < 70 && Math.random() < .6) { n.say = pick(['O sino!', 'Ding, dong! Que bonito.', 'Alguém vai se casar?', 'É ataque? Não... é só o herói.', 'Ah, o som do sino de Pedravale!', 'A Irmã Celina vai gostar.']); n.ate = now + 3.5; }
+  if (typeof espantarPombos == 'function') espantarPombos(o.x, o.z, 90); if (!P.hist.sino) { desbloquear('sino'); ganharXP(5); } toast(`${ic('sound')} Dong... dong... dong...`, 'O sino da igreja ecoa pela cidade'); }
+function acenderVela(o) { if (P.gold < 1) { toast(`${ic('fire')} Falta 1 moeda`, 'Cada vela custa uma moeda'); return; } P.gold -= 1; sfx('santo'); P.buffs = P.buffs.filter(b => b.n != 'Luz da vela');
+  P.buffs.push({n: 'Luz da vela', ic: 'fire', ate: now + 180, regen: 1.5, red: .04}); numero([P.x, P.y + 6, P.z], '+ bênção', '#ffd27a'); parts([o.x, 3, o.z], 10, '#ffc060', 3, .8, .25, -2);
+  toast(`${ic('fire')} Você acendeu uma vela`, 'Luz da vela: um pouco de proteção e recuperação por 3 min'); }
 function reagirDono(casa) { const n = NPCS.find(q => q.casa == casa && casa >= 0); if (n) fala(n, 'bau'); }
 function abrirBau(c) {
   P.yaw = faceDe(c.x - P.x, c.z - P.z);
@@ -4238,7 +4342,7 @@ const SHOPF = {merc: () => ['pocao', 'pocaoG', 'carne', 'pao', 'tonico', 'elixir
   ferr: () => EQS.filter(k => IT[k].s == 'm' && IT[k].r <= 1 && podeUsar(k)).slice(0, 4).concat(EQS.filter(k => IT[k].s == 'd' && IT[k].r <= 1 && podeUsar(k)).slice(0, 2), ['anelF']),
   cacadora: () => EQS.filter(k => IT[k].s == 'd' && IT[k].r <= 1 && podeUsar(k)).slice(0, 3).concat(['tonico', 'pocao', 'frasco'])};
 const VENDE = ['merc', 'ferr', 'cacadora', 'alfaiate', 'biblio', 'guilda'];
-const PAPEL = Object.assign(PAPEL_X, {barqueiro: 'Barqueiro', comandante: 'Capitã do Forte da Barra', soldado: 'Soldado do forte', monge: 'Guardião do Templo das Marés', carpinteira: 'Mestre do estaleiro', merc: 'Mercador', ferr: 'Ferreiro', tav: 'Taberneira', anc: 'Ancião', guarda: 'Guarda da vila', camp: 'Florista', freira: 'Freira da capela', alfaiate: 'Costureira', padeiro: 'Padeiro', pastor: 'Pastor', biblio: 'Bibliotecária', fazendeiro: 'Fazendeiro', cacadora: 'Caçadora', bardo: 'Trovador', crianca: 'Criança', vendedora: 'Fruteira', peixeiro: 'Peixeiro', bebado: 'Freguês da taverna', tritao: 'Pescador homem-peixe', mestreG: 'Mestre guerreiro', mestreS: 'Sensei samurai', mestreA: 'Mestra arqueira', mestreL: 'Mestre ladino', mestreN: 'Mestre necromante', capita: 'Capitã da Gaivota de Prata', portuario: 'Mestre do Porto', marujo: 'Marinheiro', estivador: 'Estivadora', guilda: 'Guilda Mercante'});
+const PAPEL = Object.assign(PAPEL_X, {barqueiro: 'Barqueiro', comandante: 'Capitã do Forte da Barra', soldado: 'Soldado do forte', monge: 'Guardião do Templo das Marés', carpinteira: 'Mestre do estaleiro', merc: 'Mercador', ferr: 'Ferreiro', tav: 'Taberneira', anc: 'Ancião', guarda: 'Guarda da vila', camp: 'Florista', freira: 'Freira da igreja', alfaiate: 'Costureira', padeiro: 'Padeiro', pastor: 'Pastor', biblio: 'Bibliotecária', fazendeiro: 'Fazendeiro', cacadora: 'Caçadora', bardo: 'Trovador', crianca: 'Criança', vendedora: 'Fruteira', peixeiro: 'Peixeiro', bebado: 'Freguês da taverna', tritao: 'Pescador homem-peixe', mestreG: 'Mestre guerreiro', mestreS: 'Sensei samurai', mestreA: 'Mestra arqueira', mestreL: 'Mestre ladino', mestreN: 'Mestre necromante', capita: 'Capitã da Gaivota de Prata', portuario: 'Mestre do Porto', marujo: 'Marinheiro', estivador: 'Estivadora', guilda: 'Guilda Mercante'});
 const ICP = Object.assign(ICP_X, {barqueiro: 'fish', comandante: 'shield', soldado: 'shield', monge: 'sun', carpinteira: 'hammer', merc: 'bag', ferr: 'sword', tav: 'potionY', anc: 'scroll', guarda: 'shield', camp: 'flower', freira: 'cross', alfaiate: 'tesoura', padeiro: 'bread', pastor: 'heartG', biblio: 'tome', fazendeiro: 'bread', cacadora: 'bow', bardo: 'lute', crianca: 'star', vendedora: 'apple', peixeiro: 'fish', bebado: 'potionY', tritao: 'fish', mestreG: 'sword', mestreS: 'katana', mestreA: 'bow', mestreL: 'dagger', mestreN: 'scythe', capita: 'ancora', portuario: 'ancora', marujo: 'fish', estivador: 'chest', guilda: 'coin'});
 const QD = {cacadora: 'cacada', fazendeiro: 'ladrao', pastor: 'galinhas', biblio: 'tomo', portuario: 'farol', tritao: 'concha', comandante: 'piratas'};
 function abrirNPC(n) { DLG = n; VT = ''; n.yaw = faceDe(P.x - n.x, P.z - n.z); P.yaw = faceDe(n.x - P.x, n.z - P.z); fala(n, 'fr');
@@ -4340,7 +4444,7 @@ function tocar(sx, sy) { if (bloqueado() || P.dash || FG.ativo) return; let best
   for (const n of NPCS) if (n.casa == P.casaAt && Math.hypot(n.x - P.x, n.z - P.z) < 60) { teste(n, n.y + 3.5, 'npc', 50); teste(n, n.y + 1, 'npc', 36); }
   for (const c of BAUS) if (c.casa == P.casaAt && (!c.ab || c.loot.length) && Math.hypot(c.x - P.x, c.z - P.z) < 60) teste(c, 1.2, 'bau', 46);
   for (const v of VASC) if (!v.ok && v.casa == P.casaAt && Math.hypot(v.x - P.x, v.z - P.z) < 50) teste(v, v.y, 'vasc', 40);
-  for (const o of OBJS) if (o.casa == P.casaAt && Math.hypot(o.x - P.x, o.z - P.z) < 50) teste(o, o.k == 'bigorna' ? 1.6 : 3, o.k, 46);
+  for (const o of OBJS) if (o.casa == P.casaAt && Math.hypot(o.x - P.x, o.z - P.z) < 50) teste(o, o.ty || (o.k == 'bigorna' ? 1.6 : 3), o.k, 46);
   if (P.casaAt < 0) { for (const c of COLETA) if (!c.ok && Math.hypot(c.x - P.x, c.z - P.z) < 50) teste(c, .6, 'coleta', 42); for (const m of MINAS) if (!m.ok && Math.hypot(m.x - P.x, m.z - P.z) < 60) teste(m, 1.4, 'mina', 52); }
   P.rota = null; P.preso = 0; P.refez = 0;
   if (best) { if (best.k == 'ini') { P.alvoAtk = best.o; P.alvoUso = null; marcarToque(best.o.x, best.o.z, '#ff3a3a'); } else { P.alvoUso = best; P.alvoAtk = null; P.destino = [best.o.x, best.o.z]; marcarToque(best.o.x, best.o.z, '#ffd23f'); } sfx('pop'); return; }
@@ -4403,19 +4507,21 @@ function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); 
 const PKEY = 'pedravale_partidas_v1', PCAMPOS = ['x', 'y', 'z', 'yaw', 'nivel', 'xp', 'hp', 'rs', 'gold', 'eq', 'bag', 'arma', 'slots', 'skNv', 'pontosH', 'tal', 'mat', 'minera', 'forja', 'forjaOk', 'dicaForja', 'baus', 'itens', 'vis', 'vistos', 'kills', 'killsT', 'boatos', 'bencao', 'qs', 'hist', 'conv', 'farolOk', 'covilMarcado', 'mortes', 'danoT', 'segredo', 'zona', 'casaAt', 'novo'];
 function partidasLer() { try { const v = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(v) ? v.filter(s => s && s.id && CLS[s.cls] && s.ap && s.P) : []; } catch (_) { return []; } }
 function partidasGravar(L) { try { localStorage.setItem(PKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
+const chaveXZ = o => Math.round(o.x * 2) + ',' + Math.round(o.z * 2); // baús e móveis são achados pela posição: mudar o mapa não bagunça a partida salva
 const ficaMorto = e => !e.boneco && !(e.zona == 'floresta' || (e.zona == 'ilha' && !e.capitao)); // os da floresta e os piratas comuns renascem sozinhos
 function partidaGravar(aviso) { if ((!jogando && !VIT) || MENU.ativo || P.morto || P.hp <= 0) return false; if (!P.pid) P.pid = Date.now().toString(36) + rnd(100, 999);
   const o = {}; for (const k of PCAMPOS) o[k] = P[k]; const fj = {}; for (const k in IT) if (IT[k].forjado) fj[k] = IT[k];
   const s = {id: P.pid, nome: P.nome, cls: P.cls, ap: limpaAp(P.ap), pts: Object.assign({}, P.pts), P: o, fj, forjados: FORJADOS, quando: Date.now(),
-    mortos: INIM.slice(0, INIM0).map((e, i) => e.morto && ficaMorto(e) ? i : -1).filter(i => i >= 0), baus: BAUS.map((c, i) => c.ab ? [i, c.loot] : 0).filter(Boolean), vasc: VASC.map((v, i) => v.ok ? i : -1).filter(i => i >= 0)};
+    mortos: INIM.slice(0, INIM0).map((e, i) => e.morto && ficaMorto(e) ? i : -1).filter(i => i >= 0), bausK: BAUS.filter(c => c.ab).map(c => [chaveXZ(c), c.loot]), vascK: VASC.filter(v => v.ok).map(chaveXZ)};
   const L = partidasLer().filter(x => x.id != s.id); L.unshift(s); L.length = Math.min(L.length, 8); const ok = partidasGravar(L);
   if (aviso) toast(ok ? `${ic('save')} Partida salva` : 'Não deu para salvar aqui', ok ? 'Continue pelo menu inicial' : 'O navegador bloqueou o armazenamento'); return ok; }
 function partidaAplicar(s) { const o = s.P, C = CLS[P.cls]; for (const k in s.fj || {}) IT[k] = s.fj[k]; FORJADOS = Math.max(FORJADOS, s.forjados || 0); P.pid = s.id;
   for (const k of PCAMPOS) if (o[k] !== undefined) P[k] = o[k];
   P.bag = (P.bag || []).filter(k => IT[k]); const eq0 = {m: C.m, d: C.dd, t: null, e: C.esc || null}; for (const k in eq0) if (P.eq[k] && !IT[P.eq[k]]) P.eq[k] = eq0[k];
   for (const i of s.mortos || []) { const e = INIM[i]; if (e && i < INIM0) Object.assign(e, {morto: 1, mT: now - 999, st: 'morto', hp: 0}); }
-  for (const [i, loot] of s.baus || []) { const c = BAUS[i]; if (c) { c.ab = 1; c.tampa = 1.9; c.loot = (loot || []).filter(k => IT[k]); } }
-  for (const i of s.vasc || []) if (VASC[i]) VASC[i].ok = 1;
+  const abre = (c, loot) => { if (c) { c.ab = 1; c.tampa = 1.9; c.loot = (loot || []).filter(k => IT[k]); } };
+  { const M = new Map(BAUS.map(c => [chaveXZ(c), c])); for (const [k, loot] of s.bausK || []) abre(M.get(k), loot); } // (partidas do primeiro formato, por índice, não restauram baús: o mapa mudou)
+  { const M = new Map(VASC.map(v => [chaveXZ(v), v])); for (const k of s.vascK || []) { const v = M.get(k); if (v) v.ok = 1; } }
   const s0 = st(); P.hp = clamp(P.hp || s0.hp, 1, s0.hp); P.rs = clamp(P.rs || 0, 0, s0.rs); P.vy = 0; cam.yaw = P.yaw; atualizarBotoes(); desenharMini();
   toast(`${ic('save')} Partida carregada`, `Bem-vindo de volta, ${esc(P.nome)}!`); log(`Você volta à aventura: nível <b>${P.nivel}</b>, ${P.gold} ${ic('coin')}. O jogo salva sozinho a cada 20 segundos.`); }
 setInterval(() => partidaGravar(), 20000); addEventListener('pagehide', () => partidaGravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) partidaGravar(); });
@@ -4959,7 +5065,7 @@ function hud() { if (jogando) hudRaca();
   SKB.forEach(b => { const i = P.slots[+b.dataset.s], h = habs()[i]; if (!h) return; const cd = Math.max(0, P.skCd[i] - now), off = !sabe(i) || P.rs < h[4] * (1 - Math.min(.3, s.it * .02)) - .01;
     const c = cd > 0 ? cd / h[5] : 0; if (b._c !== c) { b._c = c; b.style.setProperty('--c', c); } const tx = !sabe(i) ? '🔒' : cd > 0 ? String(Math.ceil(cd)) : ''; if (b._tx !== tx) { const bb = b.querySelector('b'); if (bb) { b._tx = tx; bb.textContent = tx; } } if (b._off !== off) { b._off = off; b.classList.toggle('off', off); } });
   const np = P.bag.filter(k => IT[k].cura).length, bp = $('#bPoc'); if (bp._n !== np) { bp._n = np; bp.innerHTML = `${ic("potion")}<em>${np}</em><small>Usar</small>`; bp.classList.toggle('vazio', !np); }
-  const bu = $('#bUsar'), A = ALVO_I, txt = A ? (A.k == 'bau' ? `${ic(A.o.t >= 2 ? 'chestR' : 'chest')} ${A.o.ab ? 'Ver baú' : 'Abrir baú'}` : A.k == 'vasc' ? `${ic('spark')} Vasculhar ${A.o.nome}` : A.k == 'quadro' ? `${ic('scroll')} Ler o quadro` : A.k == 'coleta' ? `${ic(MAT[A.o.k].ic)} Recolher ${MAT[A.o.k].n.toLowerCase()}` : A.k == 'mina' ? `${ic('pickaxe')} Minerar ${MAT[A.o.k].n.replace('Minério de ', '').toLowerCase()}` : A.k == 'bigorna' ? `${ic('anvil')} Forjar na bigorna` : A.k == 'placa' ? `${ic('tome')} Ler ${A.o.nome}` : A.k == 'farol' ? `${ic('star')} ${P.farolOk ? 'O farol brilha' : 'Consertar o farol'}` : A.k == 'balsa' ? `${ic('fish')} Barco para ${A.o.para}` : `${ic('talk')} Falar com ${A.o.nome.split(',')[0]}`) + '<kbd>E</kbd>' : '';
+  const bu = $('#bUsar'), A = ALVO_I, txt = A ? (A.k == 'bau' ? `${ic(A.o.t >= 2 ? 'chestR' : 'chest')} ${A.o.ab ? 'Ver baú' : 'Abrir baú'}` : A.k == 'vasc' ? `${ic('spark')} Vasculhar ${A.o.nome}` : A.k == 'quadro' ? `${ic('scroll')} Ler o quadro` : A.k == 'coleta' ? `${ic(MAT[A.o.k].ic)} Recolher ${MAT[A.o.k].n.toLowerCase()}` : A.k == 'mina' ? `${ic('pickaxe')} Minerar ${MAT[A.o.k].n.replace('Minério de ', '').toLowerCase()}` : A.k == 'bigorna' ? `${ic('anvil')} Forjar na bigorna` : A.k == 'placa' ? `${ic('tome')} Ler ${A.o.nome}` : A.k == 'farol' ? `${ic('star')} ${P.farolOk ? 'O farol brilha' : 'Consertar o farol'}` : A.k == 'balsa' ? `${ic('fish')} Barco para ${A.o.para}` : A.o.rotulo ? A.o.rotulo(A.o) : `${ic('talk')} Falar com ${A.o.nome.split(',')[0]}`) + '<kbd>E</kbd>' : '';
   if (bu._t !== txt) { bu._t = txt; bu.innerHTML = txt; } const esc2 = !txt || pausa; if (bu.hidden !== esc2) bu.hidden = esc2;
   const bs = $('#boss'), at2 = REI.al && !REI.morto; if (bs.hidden == at2) bs.hidden = !at2; if (at2) { $('#bossB').style.width = 100 * REI.hp / REI.mx + '%'; $('#bossT').textContent = `${Math.ceil(REI.hp)}/${REI.mx}${REI.furia ? ' · fúria' : ''}`; }
   const dot = n => n ? `<span class="dot">${n}</span>` : '', pronta = Object.values(P.qs).some(q => q && q.st == 2) ? '!' : '';
