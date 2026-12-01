@@ -3060,7 +3060,7 @@ function esquivar() { if (bloqueado() || P.dash || P.morto || VIT || !gastaVigor
 function beberFrasco() { if (bloqueado()) return; if (!(P.frascos > 0)) return usarPocao(); const s = st(); if (P.hp >= s.hp) { toast('Vida cheia'); return; }
   P.frascos--; P.hp = Math.min(s.hp, P.hp + Math.round(s.hp * .45)); P.anim = {k: 'erguer', t0: now, d: .8}; sfx('heal'); numero([P.x, P.y + 6.5, P.z], `frasco (${P.frascos})`, '#ffb050'); parts([P.x, P.y + 3, P.z], 12, '#ffb050', 3, .8, .3, -3); }
 // fogueiras: descansar cura, recarrega frascos, salva, vira o ponto de volta... e faz os inimigos renascerem
-const FOGUEIRAS = [{id: 'porto', n: 'Fogueira do Porto', x: -22, z: 186}, {id: 'praca', n: 'Fogueira da Praça', x: 0, z: 79}, {id: 'posto', n: 'Fogueira do Posto', x: 73, z: -15, ja: 1},
+const FOGUEIRAS = [{id: 'porto', n: 'Fogueira do Porto', x: -22, z: 186}, {id: 'praca', n: 'Fogueira da Praça', x: -30, z: 82}, {id: 'posto', n: 'Fogueira do Posto', x: 73, z: -15, ja: 1},
   {id: 'covil', n: 'Fogueira do Covil', x: 7, z: -92}, {id: 'fundo', n: 'Fogueira das Profundezas', x: 0, z: -137}, {id: 'ilha', n: 'Fogueira da Ilha', x: -144, z: 272}];
 function fogueira(f) { if (!f.ja) { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; SP2(at(f.x + Math.cos(a) * 1.5, .3, f.z + Math.sin(a) * 1.5), [.8, .55, .8], '#6a6670', 1); } for (const a of [0, 1.05, 2.1]) CL(mul(at(f.x, .4, f.z), ang(1.3, a, 0)), [.32, 2.4, .32], '#4a2f18', 3);
     CN(at(f.x, 1, f.z), [1.3, 2, 1.3], '#ff7a1a', 7); luz([f.x, 2, f.z], '#ff9a40', 2.4, 24, .3); brilho([f.x, 1.4, f.z], '#ff7a1a', 4.2, .9, .35); EMIT.fagulha.push([f.x, 1.6, f.z, 1]); EMIT.fumaca.push([f.x, 2.2, f.z, .4]); col(at(f.x, .6, f.z), [2.4, 1.2, 2.4]); }
@@ -5126,7 +5126,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '02/12 · goblins e hobgoblins'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '02/12 · fogueira fora do caminho'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
