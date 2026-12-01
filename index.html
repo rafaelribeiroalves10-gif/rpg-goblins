@@ -289,6 +289,12 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 #rank{top:calc(var(--st) + 430px);right:calc(var(--sr) + 10px);width:84px}
 #boss{top:calc(var(--st) + 200px)}
 #dica{bottom:calc(var(--sb) + 76px)}
+#mp .mpl{display:flex;flex-direction:column;gap:4px}
+.mpj{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:#ffffff0d}.mpj.eu{background:#c9a24a22}.mpj b{font:700 13px var(--px);color:#9ad8ff}.mpj.eu b{color:#ffd23f}.mpj span{margin-left:auto;font-size:12px;color:var(--mu)}
+.mpc{max-height:150px;overflow:auto;padding:6px 8px;border-radius:6px;background:#0005;font-size:13px}.mpc p{margin:2px 0}.mpc b{color:#9ad8ff}.mpc .eu b{color:#ffd23f}
+.mpf{display:flex;gap:6px;margin-top:6px}.mpf .nmI{flex:1;font-size:14px;padding:8px 10px}.mpb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}.mpL{margin-top:10px}
+#mpFala{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 150px);width:min(420px,86vw);padding:6px;pointer-events:auto;z-index:4}#mpFala input{width:100%;padding:9px 10px;border-radius:6px;border:1px solid #5a2a36;background:#0009;color:var(--tx);font:600 15px system-ui;user-select:text;-webkit-user-select:text}
+.tag.mp{color:#9ad8ff}
 #mapa{position:fixed;inset:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);z-index:6;padding:10px;display:flex;flex-direction:column}
 #mapa .mh{display:flex;align-items:center;gap:8px;margin-bottom:8px}#mapa .mh h3{margin:0;font:700 18px var(--px);color:#ffd23f}#mapa .mh .x{margin-left:auto;width:40px;height:40px;font:700 18px var(--px)}
 #mapa .mc{flex:1;position:relative;overflow:hidden;background:#0b0810;border:2px solid #050203;box-shadow:inset 0 0 0 1px #c9a24a88;touch-action:none}
@@ -524,6 +530,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
     <button id="bInv" class="mb" aria-label="Inventário (I)" title="Inventário"></button>
     <button id="bHab" class="mb" aria-label="Herói: atributos, habilidades e diário (C)" title="Herói"></button>
     <button id="bMapa" class="mb" aria-label="Mapa (M)" title="Mapa"></button>
+    <button id="bMp" class="mb" aria-label="Jogar com amigos" title="Amigos"></button>
     <button id="bSom" class="mb" aria-label="Som" title="Som"></button>
     <button id="bMis" class="mb" aria-label="Missões" hidden></button>
     <button id="bHist" class="mb" aria-label="Diário" hidden></button>
@@ -532,6 +539,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
   <div id="rank" hidden><div id="rankL">D</div><div id="rankP">0 pts</div><div class="tempo"><i id="rankT"></i></div></div>
   <div id="toast"><b id="toastB"></b><small id="toastS"></small></div>
   <div id="stick"><div id="nub"></div></div>
+  <form id="mpFala" class="p" hidden><input id="mpTxt" maxlength="120" placeholder="Fale com o grupo e aperte Enter" autocomplete="off"></form>
   <div id="dica">W/S anda · A/D vira · arraste vira o herói · clique ou J ataca · K tiro · Q e 1–5 habilidades · E usar · R poção · I mochila · C status · M mapa</div>
   <div id="acoes">
     <button id="bUsar" hidden></button>
@@ -549,6 +557,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd23f;outline-offse
 <div id="forja" class="p" hidden></div>
 <div id="loot" hidden></div>
 <div id="inv" class="p ov" hidden></div>
+<div id="mp" class="p ov" hidden></div>
 <div id="stp" class="p ov" hidden></div>
 <div id="pvdica"><h1>Masmorra do Rei Goblin</h1><small>arraste para girar o herói</small></div>
 <div id="menu"><div id="mrol"></div><div id="mrod"></div></div>
@@ -3862,7 +3871,7 @@ function danoInimigo(e, dano, o) {
   const alt = e.y + 4.8 * GT[e.t].sc * (e.esc || 1);
   numero([e.x + (Math.random() - .5), alt, e.z], o.crit ? d + '!' : d, o.dot ? (o.el == 'veneno' ? '#8aff8a' : '#ffb070') : o.crit ? '#ffe14a' : o.fonte == 'A' ? '#d0a0ff' : '#ffffff', o.crit);
   if (e.boneco) { e.hp = Math.max(1, e.hp - d); if (e.hp < 50) e.hp = e.mx; if (!o.dot) sfx(o.crit ? 'crit' : 'hit'); P.danoT += d; return; }
-  const c = Math.min(e.hp, d); e.hp -= c; P.danoT += c;
+  const c = Math.min(e.hp, d); e.hp -= c; P.danoT += c; if (MP.on && c > 0) mpGolpe(e, c);
   if (c > 0 && !o.dot && o.fonte != 'A') registrarHitCombo(c);
   if (o.roubo) curar(c * o.roubo, c * o.roubo < 3);
   if (o.el == 'sombra' && !o.dot) curar(c * .15, true);
@@ -3883,7 +3892,7 @@ function aplicarEl(e, el) {
 function alertar(e) { if (e.al || e.morto || e.boneco) return; e.al = 1; e.st = 'caca'; e.vistoT = now; fala(e, 'see');
   if (e.t == 'k') { sfx('boom'); toast(`${ic('crown')} Rei Goblin Grumbar`, 'Derrube-o para libertar Pedravale'); }
   let n = 0; for (const o of INIM) if (o != e && !o.morto && !o.al && !o.boneco && o.casa == e.casa && Math.hypot(o.x - e.x, o.z - e.z) < 16) { o.al = 1; o.st = 'caca'; o.vistoT = now; if (!n && Math.random() < .5) fala(o, 'call'); n++; } }
-function matar(e, fonte) {
+function matar(e, fonte) { if (MP.on && fonte != 'grupo') mpMorte(e);
   const g = GT[e.t]; e.morto = 1; e.mT = now; e.st = 'morto'; P.kills++; P.killsT[e.t] = (P.killsT[e.t] || 0) + 1; fala(e, 'die'); sfx('hit'); e.ate = now + 2;
   const ouro = rnd(2, 8) * (e.t == 'b' ? 2 : 1) * (e.t == 'k' ? 10 : 1) * (e.t == 'f' ? 4 : 1); P.gold += ouro; ganharXP(g.xp);
   log(`${ic('skull')} <b>${esc(e.nome)}</b>, ${g.n}, derrotado! +${ouro} ${ic('coin')}`);
@@ -4523,7 +4532,7 @@ function surtoSelvagem(o, base, s) { P.anim = {k: 'erguer', t0: now, d: .5}; con
   else { P.buffs = P.buffs.filter(b => b.n != 'Pétalas mágicas'); P.buffs.push({n: 'Pétalas mágicas', ic: 'flower', ate: now + 10, atk: .25, regen: 3, aura: '#ff9ad8'}); notas(16); } }
 // ================= painéis: baú, mochila, status, conversa =================
 let LC = null, DLG = null, VT = '', isel = null, STAB = 'atr', MESTRE = null, SELH = null;
-const OVS = ['loot', 'inv', 'dlg', 'stp', 'mapa'];
+const OVS = ['loot', 'inv', 'dlg', 'stp', 'mapa', 'mp'];
 function soltarDedos() { DEDOS.clear(); pinca = null; drag = null; }
 function mostrar(id) { for (const k of OVS) $('#' + k).hidden = k != id; pausa = true; joy = null; soltarDedos(); $('#stick').style.display = 'none'; segura.atk = segura.tiro = false; for (const k in tecla) tecla[k] = false; }
 function fechar() { for (const k of OVS) $('#' + k).hidden = true; pausa = MENU.ativo; LC = null; DLG = null; isel = null; MESTRE = null; soltarDedos(); for (const k in tecla) tecla[k] = false; if (CARTAO_PEND && !MENU.ativo) { const [h, ms] = CARTAO_PEND; CARTAO_PEND = null; mostrarCartao(h, ms); } }
@@ -4715,6 +4724,7 @@ addEventListener('keydown', e => { if (e.target && e.target.tagName == 'INPUT') 
   if (k == 'i') { if (!$('#inv').hidden) fechar(); else if (!pausa && !VIT) { renderInv(); mostrar('inv'); } return; }
   if (k == 'c') { if (!$('#stp').hidden) fechar(); else if (!pausa) abrirStatus(); return; }
   if (k == 'm') { if (!$('#mapa').hidden) fechar(); else if (!pausa) abrirMapa(); return; }
+  if (k == 'enter' && MP.on && !pausa) { abrirFala(); e.preventDefault(); return; }
   if (pausa) return; tecla[k] = true;
   if (k == 'q') usarHab(0); else if (k >= '1' && k <= '5') usarHab(+k - 1); else if (k == 'e') usar(); else if (k == 'r') usarPocao(); else if (k == 'j') atacar(); else if (k == 'k') atirar(); else if (k == 'f') usarRaca(0); else if (k == 'g') usarRaca(1);
   else if (k == ' ') { pular(); e.preventDefault(); } });
@@ -4807,7 +4817,7 @@ function retratoHeroi(ap) { const key = [ap.raca, ap.sub, ap.pele, ap.cabelo, ap
 // ================= criador de personagem e roupas =================
 const MENU = {ativo: true, modo: 'novo', aba: 'classe', cls: 'G', ap: apN(CLS.G.ap), nome: 'Herói', pts: {fo: 0, de: 0, con: 0, it: 0, sab: 0, car: 0}};
 const PV = {x: 0, y: .4, z: 130, yaw: Math.PI, yawA: 0, walk: 0, mov: 0, anim: null, capA: .12, seed: 2, look: 0, demoT: 2, demo: 0};
-const VERSAO = '01/12 · ícone do jogo'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
+const VERSAO = '01/12 · multijogador'; // mude a cada atualização: aparece no menu, para saber se o navegador já pegou a versão nova
 const HKEY = 'pedravale_herois_v1';
 function heroisLer() { try { const v = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(v) ? v.filter(h => h && CLS[h.cls] && h.ap) : []; } catch (_) { return []; } }
 function heroisGravar(L) { try { localStorage.setItem(HKEY, JSON.stringify(L)); return true; } catch (_) { return false; } }
@@ -4835,6 +4845,110 @@ function partidaAplicar(s) { const o = s.P, C = CLS[P.cls]; for (const k in s.fj
   const s0 = st(); P.hp = clamp(P.hp || s0.hp, 1, s0.hp); P.rs = clamp(P.rs || 0, 0, s0.rs); P.vy = 0; cam.yaw = P.yaw; atualizarBotoes(); desenharMini();
   toast(`${ic('save')} Partida carregada`, `Bem-vindo de volta, ${esc(P.nome)}!`); log(`Você volta à aventura: nível <b>${P.nivel}</b>, ${P.gold} ${ic('coin')}. O jogo salva sozinho a cada 20 segundos.`); }
 setInterval(() => partidaGravar(), 20000); addEventListener('pagehide', () => partidaGravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) partidaGravar(); });
+// ================= multijogador: salas por WebSocket (o servidor fica em server/servidor.js) =================
+// cada jogador simula o próprio mundo; o servidor só repassa posição, aparência, animações, conversa e os golpes nos goblins de quem está na mesma sala
+const MPKEY = 'pedravale_mp_v1', SERVIDOR_PADRAO = ''; // endereço do servidor online (ex.: 'masmorra-rei-goblin.onrender.com'); vazio = só o que o jogador digitar, ou o próprio site quando ele for o servidor
+const MP = {ws: null, id: null, sala: '', on: false, querendo: false, outros: new Map(), chat: [], envT: 0, keep: 0, visT: 0, ult: '', ultVis: '', ultAnim: null, tent: 0, auto: null, site: '', estado: '', cfg: {}};
+try { MP.cfg = JSON.parse(localStorage.getItem(MPKEY) || '{}') || {}; } catch (_) { MP.cfg = {}; }
+const mpGravarCfg = () => { try { localStorage.setItem(MPKEY, JSON.stringify(MP.cfg)); } catch (_) {} };
+const mpLocal = h => /^(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+function mpUrl(u) { u = (u || '').trim(); if (!u) return ''; u = u.replace(/^http/, 'ws'); if (!/^wss?:\/\//.test(u)) u = (mpLocal(u) ? 'ws://' : 'wss://') + u; u = u.replace(/\/+$/, ''); return /\/ws$/.test(u) ? u : u + '/ws'; }
+const mpServidor = () => MP.cfg.srv || SERVIDOR_PADRAO || MP.site;
+// o próprio site é o servidor? (quando o jogo é aberto pelo endereço do servidor, a página vem com a marca mp-servidor)
+if (document.querySelector('meta[name="mp-servidor"]')) MP.site = location.host; // o servidor marca a página que ele mesmo entrega
+{ const q = new URLSearchParams(location.search); if (q.get('sala')) MP.auto = {sala: q.get('sala'), srv: q.get('srv') || ''}; } // link de convite: entra na sala sozinho quando a partida começar
+const mpEnviar = o => { if (MP.ws && MP.ws.readyState == 1) try { MP.ws.send(JSON.stringify(o)); } catch (_) {} };
+function mpEu() { const s = st(), def = {}; for (const k of ['m', 'd', 'e']) { const it = IT[P.eq[k]]; if (it && it.forjado) def[k] = it; }
+  return {nome: P.nome, cls: P.cls, nivel: P.nivel, ap: limpaAp(P.ap), eq: {m: P.eq.m, d: P.eq.d, e: P.eq.e}, def, arma: P.arma, x: P.x, y: P.y, z: P.z, yaw: P.yaw, hp: Math.round(P.hp), mhp: s.hp, casa: P.casaAt, zona: P.zona}; }
+function mpConectar(srv, sala) { const url = mpUrl(srv); sala = String(sala || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (!url) { toast(`${ic('hand')} Falta o servidor`, 'Escreva o endereço do servidor do multijogador'); return; } if (!sala) { toast(`${ic('hand')} Falta a sala`, 'Escolha um código, por exemplo GOBL'); return; }
+  if (MP.ws) { const w = MP.ws; MP.ws = null; try { w.close(); } catch (_) {} } mpLimpar();
+  MP.cfg.srv = srv; MP.cfg.sala = sala; mpGravarCfg(); MP.sala = sala; MP.querendo = true; MP.estado = MP.estado == 'acordando' ? 'acordando' : 'conectando';
+  let ws; try { ws = new WebSocket(url); } catch (_) { MP.estado = ''; MP.querendo = false; toast(`${ic('hand')} Endereço inválido`, url); mpRender(); return; } MP.ws = ws; mpRender();
+  ws.onopen = () => { MP.tent = 0; ws.send(JSON.stringify({t: 'entrar', sala, j: mpEu()})); };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } try { mpMsg(m); } catch (err) { falhou('multijogador', err); } };
+  ws.onclose = () => { if (MP.ws != ws) return; const era = MP.on; MP.ws = null; MP.on = false; mpLimpar();
+    if (MP.querendo && MP.tent < 6) { MP.tent++; MP.estado = 'acordando'; if (era) toast(`${ic('hand')} Conexão caiu`, 'Tentando voltar para a sala...'); else if (MP.tent == 1) toast(`${ic('hand')} Chamando o servidor...`, 'Servidor gratuito pode levar até 1 minuto para acordar');
+      setTimeout(() => { if (MP.querendo && !MP.ws) mpConectar(srv, sala); }, era ? 2500 : 9000); }
+    else { if (MP.querendo) toast(`${ic('hand')} Não deu para entrar`, 'Confira o endereço do servidor e se ele está ligado'); MP.querendo = false; MP.estado = ''; }
+    mpRender(); }; }
+function mpSair() { MP.querendo = false; MP.estado = ''; const w = MP.ws; MP.ws = null; MP.on = false; if (w) try { w.close(); } catch (_) {} mpLimpar(); mpRender(); }
+function mpLimpar() { for (const o of MP.outros.values()) { if (o.tag) o.tag.remove(); if (o.bub) o.bub.remove(); } MP.outros.clear(); }
+addEventListener('pagehide', () => { if (MP.ws) try { MP.ws.close(); } catch (_) {} });
+// jogador remoto: só aceita aparência e itens que este jogo conhece (outra versão do jogo não quebra o desenho)
+function mpVisual(o, j) { o.nome = String(j.nome || 'Herói').slice(0, 16); o.cls = CLS[j.cls] ? j.cls : 'G'; o.nivel = +j.nivel || 1; const ap = {};
+  for (const k in AP0) { const v = j.ap && j.ap[k]; if (typeof v == 'string' || typeof v == 'number') ap[k] = v; } if (!RACAS[ap.raca]) { ap.raca = 'humano'; ap.sub = ''; } o.ap = apN(ap); o.ap.seed = o.seed;
+  const C = CLS[o.cls], pad = {m: C.m, d: C.dd, e: C.esc || null}; o.eq = {};
+  for (const k of ['m', 'd', 'e']) { const id = j.eq && j.eq[k], d = j.def && j.def[k];
+    if (d && typeof d == 'object' && ['m', 'd', 'e'].includes(d.s)) { const nid = 'mp' + o.id + k; IT[nid] = {n: String(d.n || '').slice(0, 40), s: d.s, k: String(d.k || ''), r: +d.r || 0, forjado: 1, cor: d.cor, aura: d.aura, el: d.el || 0, dano: +d.dano || 1, cd: +d.cd || 1, tam: +d.tam || 0, ca: +d.ca || 0, hp: +d.hp || 0}; o.eq[k] = nid; }
+    else o.eq[k] = IT[id] && (k != 'e' || IT[id].s == 'e') ? id : pad[k]; }
+  if (!IT[o.eq.m] || IT[o.eq.m].s != 'm') o.eq.m = pad.m; if (!IT[o.eq.d] || IT[o.eq.d].s != 'd') o.eq.d = pad.d; o.arma = j.arma == 'd' ? 'd' : 'm'; }
+function mpAdd(j) { let o = MP.outros.get(j.id); if (!o) { o = {id: j.id, x: j.x, y: j.y || .4, z: j.z, yaw: j.yaw || 0, walk: 0, mov: 0, tmov: 0, look: 0, seed: (+j.id || 1) * 7.31 % 10, air: 0, hurtT: -9, capA: .1, anim: null, say: '', ate: 0};
+    MP.outros.set(j.id, o); } Object.assign(o, {tx: j.x, ty: j.y || .4, tz: j.z, tyaw: j.yaw || 0, hp: j.hp, mhp: j.mhp, casa: j.casa, zona: j.zona}); mpVisual(o, j); return o; }
+function mpMsg(m) { const o = m.id != null ? MP.outros.get(m.id) : null;
+  if (m.t == 'bemvindo') { MP.id = m.id; MP.on = true; MP.estado = ''; MP.sala = m.sala; mpLimpar(); for (const j of m.jogadores) mpAdd(j); MP.ultVis = ''; MP.ult = '';
+    toast(`${ic('hand')} Sala ${m.sala}`, m.jogadores.length ? `${m.jogadores.length} amigo${m.jogadores.length > 1 ? 's' : ''} aqui: ${m.jogadores.map(j => j.nome).join(', ')}` : 'Você é o primeiro. Convide os amigos!'); log(`${ic('hand')} Você entrou na sala <b>${esc(m.sala)}</b>.`); sfx('magic'); }
+  else if (m.t == 'entrou') { const n = mpAdd(m.j); toast(`${ic('hand')} ${esc(n.nome)} entrou`, `${CLS[n.cls].n}, nível ${n.nivel}`); log(`${ic('hand')} <b>${esc(n.nome)}</b> entrou na sala.`); sfx('pop'); }
+  else if (m.t == 'saiu') { if (o) { log(`${ic('hand')} <b>${esc(o.nome)}</b> saiu da sala.`); if (o.tag) o.tag.remove(); if (o.bub) o.bub.remove(); MP.outros.delete(m.id); } }
+  else if (m.t == 'erro') { toast(`${ic('hand')} Sala`, m.msg); MP.querendo = false; MP.estado = ''; }
+  else if (!o) return;
+  else if (m.t == 'pos') Object.assign(o, {tx: m.x, ty: m.y, tz: m.z, tyaw: m.yaw, tmov: m.mov, hp: m.hp, mhp: m.mhp, casa: m.casa, zona: m.zona, arma: m.arma == 'd' ? 'd' : 'm'});
+  else if (m.t == 'visual') mpVisual(o, m.j);
+  else if (m.t == 'anim' && m.a && typeof m.a.k == 'string') o.anim = Object.assign({}, m.a, {t0: now});
+  else if (m.t == 'emote') { o.anim = {k: 'acenar', t0: now, d: .8}; o.say = '👋'; o.ate = now + 2.5; }
+  else if (m.t == 'chat') { o.say = m.txt; o.ate = now + Math.max(4, m.txt.length * .08); mpChat(o.nome, m.txt, 0); sfx('pop'); }
+  else if (m.t == 'acerto') { const e = INIM[m.i]; if (m.i < INIM0 && e && !e.morto && !e.boneco) { const d = Math.max(0, Math.min(+m.d || 0, 9999)); e.hp = Math.max(1, e.hp - d); e.hitT = now; e.flc = hx('#9ad8ff');
+      if (Math.hypot(e.x - P.x, e.z - P.z) < 60) numero([e.x, e.y + 4.8 * GT[e.t].sc, e.z], d, '#9ad8ff'); } }
+  else if (m.t == 'morte') { const e = INIM[m.i]; if (m.i < INIM0 && e && !e.morto && !e.boneco) { if (e.t == 'k') matar(e, 'grupo'); else morteRemota(e, o); } } }
+function mpChat(nome, txt, eu) { MP.chat.push({nome, txt, eu}); if (MP.chat.length > 30) MP.chat.shift(); log(`${ic('talk')} <b>${esc(nome)}:</b> ${esc(txt)}`); if (!$('#mp').hidden) mpRender(); }
+function mpFalar(txt) { txt = String(txt || '').trim().slice(0, 120); if (!txt || !MP.on) return; mpEnviar({t: 'chat', txt}); P.say = txt; P.ate = now + Math.max(4, txt.length * .08); mpChat(P.nome, txt, 1); }
+// goblin derrotado por um amigo: cai aqui também; quem estiver perto ganha metade da XP
+function morteRemota(e, o) { const g = GT[e.t]; e.morto = 1; e.mT = now; e.st = 'morto'; e.hp = 0; fala(e, 'die'); e.ate = now + 2; parts([e.x, e.y + 2, e.z], 10, e.pele || g.pele, 8, .7, .5, 22);
+  if (Math.hypot(e.x - P.x, e.z - P.z) < 70 && e.casa == P.casaAt && !P.morto) { const xp = Math.max(1, Math.round(g.xp * .5)); ganharXP(xp); numero([P.x, P.y + 6.5, P.z], `+${xp} XP do grupo`, '#9ad8ff'); }
+  log(`${ic('skull')} <b>${esc(o ? o.nome : 'Um amigo')}</b> derrotou ${esc(e.nome)}, ${g.n}.`); }
+const mpGolpe = (e, d) => { const i = INIM.indexOf(e); if (i >= 0 && i < INIM0) mpEnviar({t: 'acerto', i, d: Math.round(d)}); };
+const mpMorte = e => { const i = INIM.indexOf(e); if (i >= 0 && i < INIM0) mpEnviar({t: 'morte', i}); };
+// a cada quadro: entra pelo convite, suaviza o movimento dos amigos e manda o seu (10 vezes por segundo, só quando muda)
+function mpTick(dt) {
+  if (MP.auto && jogando && !MP.ws && !MP.querendo) { const a = MP.auto; MP.auto = null; mpConectar(a.srv || mpServidor(), a.sala); }
+  for (const o of MP.outros.values()) { const k = Math.min(1, dt * 10), d = Math.hypot(o.tx - o.x, o.tz - o.z); if (d > 40) { o.x = o.tx; o.z = o.tz; o.y = o.ty; } else { const ax = o.x, az = o.z; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.walk += Math.hypot(o.x - ax, o.z - az) * .5; }
+    o.y += (o.ty - o.y) * k; o.yaw = girar(o.yaw, o.tyaw, dt * 12); o.mov = lerp(o.mov, o.tmov || 0, Math.min(1, dt * 8)); o.capA = lerp(o.capA, .12 + o.mov * .6, Math.min(1, dt * 5)); }
+  if (!MP.on || !jogando) return;
+  MP.envT -= dt; MP.keep -= dt; if (MP.envT <= 0) { MP.envT = .1; const r = v => Math.round(v * 20) / 20, s = [r(P.x), r(P.y), r(P.z), r(P.yaw), r(P.mov), P.arma, P.casaAt, Math.round(P.hp)].join();
+    if (s != MP.ult || MP.keep <= 0) { MP.ult = s; MP.keep = 2; mpEnviar({t: 'pos', x: P.x, y: P.y, z: P.z, yaw: P.yaw, mov: P.mov, hp: Math.round(P.hp), mhp: st().hp, casa: P.casaAt, arma: P.arma, zona: P.zona}); } }
+  if (P.anim && P.anim !== MP.ultAnim) { MP.ultAnim = P.anim; try { const a = JSON.parse(JSON.stringify(P.anim)); delete a.t0; mpEnviar({t: 'anim', a}); } catch (_) {} }
+  MP.visT -= dt; if (MP.visT <= 0) { MP.visT = 1; const eu = mpEu(), v = JSON.stringify([eu.nome, eu.cls, eu.nivel, eu.ap, eu.eq]); if (v != MP.ultVis) { if (MP.ultVis) mpEnviar({t: 'visual', j: eu}); MP.ultVis = v; } } }
+// painel "Jogar com amigos"
+function mpConvite() { const srv = mpServidor(), u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('sala', MP.sala); if (srv && srv != MP.site && srv != location.host) u.searchParams.set('srv', srv); return u.toString(); }
+function mpRender() { if ($('#mp').hidden && !MP.forcar) return; const srv = mpServidor() || '', sala = MP.sala || MP.cfg.sala || '';
+  let h = `<div class="hd"><h2>${ic('hand')} Jogar com amigos</h2><button class="x" data-a="fechar" aria-label="Fechar">✕</button></div><div class="bd">`;
+  if (MP.on) { const lin = (n, c, nv, z, eu) => `<div class="mpj${eu ? ' eu' : ''}">${ic(CLS[c].ic)}<b>${esc(n)}</b><span>${CLS[c].n} · nível ${nv}${z ? ' · ' + esc((ZN[z] || [z])[0].replace(/<[^>]+>/g, '').trim()) : ''}</span></div>`;
+    h += `<div class="sec">Sala ${esc(MP.sala)} · ${MP.outros.size + 1} de 8</div><div class="mpl">${lin(P.nome, P.cls, P.nivel, P.zona, 1)}${[...MP.outros.values()].map(o => lin(o.nome, o.cls, o.nivel, o.zona, 0)).join('')}</div>`;
+    h += `<div class="sec">Conversa</div><div class="mpc">${MP.chat.slice(-8).map(c => `<p${c.eu ? ' class="eu"' : ''}><b>${esc(c.nome)}:</b> ${esc(c.txt)}</p>`).join('') || '<p class="mu">Ninguém falou ainda. No computador, aperte Enter durante o jogo para falar.</p>'}</div>`;
+    h += `<form class="mpf" data-f="fala"><input class="nmI" id="mpTxtP" maxlength="120" placeholder="Escreva para o grupo" autocomplete="off"><button class="bt" type="submit">Enviar</button></form>`;
+    h += `<div class="mpb"><button class="bt" data-a="mpConvite">${ic('scroll')} Convidar<small>link que já entra na sala</small></button><button class="bt" data-a="mpAcenar">${ic('hand')} Acenar<small>todos veem</small></button><button class="bt" data-a="mpSair">✕ Sair da sala<small>continua jogando sozinho</small></button></div>`; }
+  else { h += `<p class="mu">Na mesma sala, todos se veem pela cidade, conversam e lutam juntos: goblin que um derrota cai para todos e quem está perto ganha metade da XP. Cada um continua com o próprio herói e o próprio progresso salvo.</p>`;
+    h += `<label class="nmL mpL">Servidor<input class="nmI" id="mpSrv" value="${esc(srv)}" placeholder="ex.: masmorra-rei-goblin.onrender.com" autocomplete="off" spellcheck="false"></label><label class="nmL mpL">Sala<input class="nmI" id="mpSala" value="${esc(sala)}" maxlength="8" placeholder="ex.: GOBL" autocomplete="off" spellcheck="false"></label>`;
+    if (!srv) h += `<p class="mu">Ainda sem servidor: rode <b>node server/servidor.js</b> num computador (todos na mesma rede Wi-Fi abrem o endereço que ele mostrar) ou publique o servidor no Render (passo a passo no README).</p>`;
+    h += `<div class="mpb"><button class="bt" data-a="mpEntrar"${MP.ws ? ' disabled' : ''}>${ic('advance')} ${MP.ws ? 'Conectando...' : 'Entrar na sala'}<small>${MP.estado == 'acordando' ? 'acordando o servidor...' : 'todos usam o mesmo código'}</small></button><button class="bt" data-a="mpNova">${ic('dice')} Sala nova<small>sorteia um código</small></button>${MP.querendo ? `<button class="bt" data-a="mpSair">✕ Cancelar<small>parar de tentar</small></button>` : ''}</div>`; }
+  $('#mp').innerHTML = h + '</div>'; }
+function abrirMp() { if (MENU.ativo) return; MP.forcar = 1; mpRender(); MP.forcar = 0; mostrar('mp'); }
+$('#bMp').addEventListener('click', abrirMp);
+$('#mp').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const a = b.dataset.a; if (!a) return; sfx('ui');
+  if (a == 'fechar') return fechar();
+  if (a == 'mpNova') { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 4; i++) c += L[Math.floor(Math.random() * L.length)]; const i = $('#mpSala'); if (i) i.value = c; MP.cfg.sala = c; return; }
+  if (a == 'mpEntrar') { MP.tent = 0; MP.estado = ''; return mpConectar(($('#mpSrv') || {}).value || '', ($('#mpSala') || {}).value || ''); }
+  if (a == 'mpSair') { mpSair(); toast(`${ic('hand')} Você saiu da sala`, 'Seu progresso continua salvo'); return; }
+  if (a == 'mpAcenar') { P.anim = {k: 'acenar', t0: now, d: .8}; MP.ultAnim = P.anim; mpEnviar({t: 'emote'}); P.say = '👋'; P.ate = now + 2.5; return fechar(); }
+  if (a == 'mpConvite') { const u = mpConvite(), txt = `Vem jogar comigo a Masmorra do Rei Goblin! Sala ${MP.sala}:`;
+    if (navigator.share) navigator.share({title: 'Masmorra do Rei Goblin', text: txt, url: u}).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast(`${ic('scroll')} Convite copiado`, 'Cole no WhatsApp ou onde quiser'), () => prompt('Copie o convite:', u)); else prompt('Copie o convite:', u); } });
+$('#mp').addEventListener('submit', e => { e.preventDefault(); const i = $('#mpTxtP'); if (i) { mpFalar(i.value); i.value = ''; i.focus(); } });
+// fala rápida: Enter durante o jogo abre a caixinha de texto
+function abrirFala() { const f = $('#mpFala'), i = $('#mpTxt'); f.hidden = false; i.value = ''; MP.falaT = performance.now(); for (const k in tecla) tecla[k] = false; i.focus(); }
+$('#mpFala').addEventListener('submit', e => { e.preventDefault(); const i = $('#mpTxt'); if (!i.value.trim() && performance.now() - (MP.falaT || 0) < 400) return; mpFalar(i.value); i.blur(); $('#mpFala').hidden = true; }); // o Enter que abriu a caixa não fecha ela vazia
+$('#mpTxt').addEventListener('keydown', e => { if (e.key == 'Escape') { e.target.blur(); $('#mpFala').hidden = true; } });
+$('#mpTxt').addEventListener('blur', () => setTimeout(() => { $('#mpFala').hidden = true; }, 100));
 const limpaAp = ap => { const o = {}; for (const k in AP0) o[k] = ap[k]; return o; };
 const sw = (k, lista, v) => `<div class="sw">${lista.map(c => `<button class="${c == v ? 'on' : ''}" style="background:${c}" data-a="sw" data-k="${k}" data-v="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
 const op = (k, v) => `<div class="opt">${OPC[k].map(([val, n, sm]) => `<button class="${String(val) == String(v) ? 'on' : ''}" data-a="op" data-k="${k}" data-v="${val}">${n}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`;
@@ -5238,7 +5352,8 @@ function desenhar(dt) {
   else if (jogando) { const fl = now < P.inv && !P.dash ? hx('#401010') : null, vis = (!(P.furt > now) || Math.sin(now * 30) > .6) && !cam.perto;
     let eqm = P.eq.m, eqd = P.eq.d, esc = P.eq.e, arma = P.arma, fer = P.ferramenta;
     if (FG.ativo && FG.fase == 'pronto' && FG.item) { const it = IT[FG.item]; fer = null; if (it.s == 'm') { eqm = FG.item; arma = 'm'; } else if (it.s == 'd') { eqd = FG.item; arma = 'd'; } else esc = FG.item; }
-    if (vis) { const h0 = GEO.map(G => G.n); lam = desenharHeroi(P, P.ap, P.cls, eqm, eqd, arma, P.yaw, now, fl, esc, fer); FAIXA_H = GEO.map((G, i) => [h0[i], G.n]); } if (window.__GAL) try { for (const G of window.__GAL) desenharHeroi(G, G.ap, G.cls || 'L', CLS[G.cls || 'L'].m, CLS[G.cls || 'L'].dd, 'm', G.yaw, now, 0, null, null); } catch (err) { falhou('galeria', err); } SOMB.push([P.x, P.y, P.z, 1.8 * ESC_P]); }
+    if (vis) { const h0 = GEO.map(G => G.n); lam = desenharHeroi(P, P.ap, P.cls, eqm, eqd, arma, P.yaw, now, fl, esc, fer); FAIXA_H = GEO.map((G, i) => [h0[i], G.n]); } if (window.__GAL) try { for (const G of window.__GAL) desenharHeroi(G, G.ap, G.cls || 'L', CLS[G.cls || 'L'].m, CLS[G.cls || 'L'].dd, 'm', G.yaw, now, 0, null, null); } catch (err) { falhou('galeria', err); } SOMB.push([P.x, P.y, P.z, 1.8 * ESC_P]);
+    for (const o of MP.outros.values()) if (visivel(o.x, o.z, 140)) try { desenharHeroi(o, o.ap, o.cls, o.eq.m, o.eq.d, o.arma, o.yaw, now, null, o.eq.e, null); SOMB.push([o.x, o.y, o.z, 1.8 * ESC_P]); } catch (err) { falhou('amigo', err); } }
   if (lam && !prev) { const mid = lerp3(lam.base, lam.tip, .5), ca = hx(lam.aura); LP.set(mid, 45); LC2.set([ca[0] * 1.6, ca[1] * 1.6, ca[2] * 1.6, 10], 60); }
   const ativo = jogando || prev;
   for (const n of NPCS) if (visivel(n.x, n.z, 95)) { const z = pose(n, now); humano(n, n.ap, mul(mul(at(n.x, n.y, n.z), ang(0, n.yaw, 0)), ESCF), z, null); SOMB.push([n.x, n.y, n.z, 1.6 * (ALT[n.ap.altura] || 1) * ESC_P]); }
@@ -5357,13 +5472,14 @@ function hudRaca() { const I = RI(); for (let i = 0; i < 2; i++) { const b = $('
     const r = Math.max(0, RCD[i] - now), c = r > 0 ? (r / A.cd).toFixed(2) : '0'; if (b._c !== c) { b._c = c; b.style.setProperty('--c', c); b.querySelector('em').textContent = r > 0 ? Math.ceil(r) : ''; b.classList.toggle('off', r > 0); } } }
 function hud() { if (jogando) hudRaca();
   if (!VP) return; const vivo = jogando && !pausa;
-  const quem = INIM.filter(e => !e.morto && e.ate > now && (e.casa < 0 || e.casa == P.casaAt)).concat(NPCS.filter(n => n.ate > now && n.casa == P.casaAt), ALI.filter(a => a.ate > now && a.say), P.ate > now && P.say && jogando ? [P] : []);
+  const quem = INIM.filter(e => !e.morto && e.ate > now && (e.casa < 0 || e.casa == P.casaAt)).concat(NPCS.filter(n => n.ate > now && n.casa == P.casaAt), ALI.filter(a => a.ate > now && a.say), P.ate > now && P.say && jogando ? [P] : [], [...MP.outros.values()].filter(o => o.ate > now && o.say));
   const FALAM = new Set(quem.map(o => [o, Math.hypot(o.x - P.x, o.z - P.z)]).filter(a => a[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]));
   const balao = (o, h, nome, cls) => { if (FALAM.has(o) && vivo) { const s = tela([o.x, h, o.z]); if (s && s[2] < 70) { const el = elDe(o, 'bub', 'bub'); if (el._s !== o.say) { el._s = o.say; el.className = 'bub ' + cls; el.innerHTML = `<b>${esc(nome)}</b>${esc(o.say)}`; } el.style.display = ''; el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; return true; } } esconde(o, 'bub'); return false; };
   for (const e of INIM) { const g = GT[e.t], h = e.y + 5.6 * g.sc * (e.esc || 1) * ESC_P + .6, falou = (!e.morto || now - e.mT < 2) && balao(e, h, e.t == 'k' ? 'Rei Grumbar' : `${e.nome} · ${g.n}`, e.t == 'k' ? 'k' : '');
     if (!e.morto && !falou && vivo && e.t != 'k' && (e.al || e.hp < e.mx || e.boneco) && (e.casa < 0 || e.casa == P.casaAt)) { const s = tela([e.x, h - .4, e.z]); if (s && s[2] < (e.boneco ? 22 : 45)) { const el = elDe(e, 'tag', 'tag'); if (!el._i) { el.innerHTML = `${esc(e.boneco ? g.n : e.nome)}<div class="hb"><i></i></div>`; el._i = el.querySelector('i'); } el._i.style.width = Math.max(0, 100 * e.hp / e.mx) + '%'; el.style.display = ''; el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; } else esconde(e, 'tag'); } else esconde(e, 'tag'); }
   for (const n of NPCS) { const k = ALT[n.ap.altura] || 1, falou = balao(n, n.y + 7.2 * k * ESC_P, n.nome, n.papel == 'crianca' ? 'u' : 'v'); if (!falou && vivo && n.casa == P.casaAt && DLG !== n) { const s = tela([n.x, n.y + 6.9 * k * ESC_P, n.z]), mq = marcaQ(n); if (s && (s[2] < 18 || (mq && s[2] < 60))) { const el = elDe(n, 'tag', 'tag'), tx = mq + n.nome.split(',')[0]; if (el._t !== tx) { el._t = tx; el.textContent = tx; } el.style.display = ''; el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; } else esconde(n, 'tag'); } else esconde(n, 'tag'); }
   for (const a of ALI) balao(a, a.y + 6.4 * ESC_P, a.nome, 'u'); if (jogando) balao(P, P.y + 7.6 * (ALT[P.ap.altura] || 1) * ESC_P, P.nome, 'h');
+  for (const o of MP.outros.values()) { const h = o.y + 7.6 * (ALT[o.ap.altura] || 1) * ESC_P; if (!balao(o, h, o.nome, 'h') && vivo) { const s = tela([o.x, h - .3, o.z]); if (s && s[2] < 90) { const el = elDe(o, 'tag', 'tag mp'), tx = `${o.nome} · ${CLS[o.cls].n} ${o.nivel}`; if (el._t !== tx) { el._t = tx; el.textContent = tx; } el.style.display = ''; el.style.left = s[0] + 'px'; el.style.top = s[1] + 'px'; } else esconde(o, 'tag'); } else esconde(o, 'tag'); }
   for (let i = NUMS.length - 1; i >= 0; i--) { const n = NUMS[i], t = now - n.t; if (!n.el) { n.el = document.createElement('div'); n.el.className = 'num'; n.el.textContent = n.v; n.el.style.color = n.c; if (n.big) n.el.style.fontSize = '30px'; else if (typeof n.v == 'string' && n.v.length > 4) n.el.style.fontSize = '15px'; ROT.appendChild(n.el); }
     if (t > .9 || t < 0) { n.el.remove(); NUMS.splice(i, 1); continue; } const s = tela([n.p[0], n.p[1] + t * 2.4, n.p[2]]); if (!s) { n.el.style.display = 'none'; continue; } n.el.style.display = ''; n.el.style.left = s[0] + 'px'; n.el.style.top = s[1] + 'px'; n.el.style.opacity = 1 - t / .9; n.el.style.transform = `translate(-50%,-50%) scale(${n.big ? 1 + Math.max(0, .3 - t) : 1})`; }
   if (!jogando) return;
@@ -5384,7 +5500,7 @@ function hud() { if (jogando) hudRaca();
   const bs = $('#boss'), at2 = REI.al && !REI.morto; if (bs.hidden == at2) bs.hidden = !at2; if (at2) { $('#bossB').style.width = 100 * REI.hp / REI.mx + '%'; $('#bossT').textContent = `${Math.ceil(REI.hp)}/${REI.mx}${REI.furia ? ' · fúria' : ''}`; }
   const dot = n => n ? `<span class="dot">${n}</span>` : '', pronta = Object.values(P.qs).some(q => q && q.st == 2) ? '!' : '';
   const bt = (sel, ico, rot, n) => { const el = $(sel), h = ic(ico) + (rot ? `<span>${rot}</span>` : '') + dot(n); if (el._d !== h) { el._d = h; el.innerHTML = h; } };
-  bt('#bInv', 'chest', '', P.novo); bt('#bMapa', 'map', '', 0); bt('#bHab', 'star', '', (P.livres + P.pontosH) || pronta);
+  bt('#bInv', 'chest', '', P.novo); bt('#bMapa', 'map', '', 0); bt('#bMp', 'hand', '', MP.outros.size); bt('#bHab', 'star', '', (P.livres + P.pontosH) || pronta);
   if (toastT && performance.now() > toastT) { $('#toast').style.opacity = 0; toastT = 0; }
 }
 // ================= minimapa (centrado no herói) =================
@@ -5404,7 +5520,7 @@ function desenharMini() { const cx = bx(P.x) - 110 * MZ, cz = bz(P.z) - 117 * MZ
   const dot = (x, z, c, s) => { const px = X(x), pz = Z(z); if (px < -4 || pz < -4 || px > 224 || pz > 238) return; mx.fillStyle = c; mx.fillRect(px - s / 2, pz - s / 2, s, s); };
   const viz = 45 * Math.max(1, MZ);
   for (const c of BAUS) if ((!c.ab || c.loot.length) && (P.boatos || Math.hypot(c.x - P.x, c.z - P.z) < viz)) { c.visto = 1; dot(c.x, c.z, '#ffd23f', 6); }
-  for (const n of NPCS) dot(n.x, n.z, marcaQ(n) ? '#ffe14a' : '#ff9ac2', marcaQ(n) ? 7 : 5);
+  for (const n of NPCS) dot(n.x, n.z, marcaQ(n) ? '#ffe14a' : '#ff9ac2', marcaQ(n) ? 7 : 5); for (const o of MP.outros.values()) dot(o.x, o.z, '#5ac8ff', 8);
   for (const e of INIM) if (!e.morto && !e.boneco && (e.casa < 0 || P.casaAt == e.casa || P.espiao > now) && (e.al || P.espiao > now || Math.hypot(e.x - P.x, e.z - P.z) < (RM().tele || 50))) dot(e.x, e.z, e.t == 'k' ? '#ff9a2a' : '#e0414a', e.t == 'k' ? 9 : 5);
   for (const a of ALI) if (!a.morto) dot(a.x, a.z, '#c08cff', 5);
   for (const m of MINAS) if (!m.ok && Math.abs(m.x - P.x) < 60 * MZ && Math.abs(m.z - P.z) < 60 * MZ) dot(m.x, m.z, MINC[m.k], 5);
@@ -5454,6 +5570,7 @@ function falhou(onde, err) { const m = onde + ': ' + (err && err.message || err)
 function quadro(t) {
   requestAnimationFrame(quadro);
   const dtr = Math.min(.05, Math.max(0, (t - ultimo) / 1000)); ultimo = t; tpv += dtr;
+  try { mpTick(dtr); } catch (err) { falhou('multijogador', err); }
   // pausa sem nenhum painel aberto (não devia acontecer): destrava sozinho
   if (pausa && jogando && !MENU.ativo && !VIT && OVEL.every(e => e.hidden)) { pausa = false; soltarDedos(); }
   let dt = 0;

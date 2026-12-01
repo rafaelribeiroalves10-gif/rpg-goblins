@@ -1,6 +1,6 @@
 # Masmorra do Rei Goblin — Pedravale
 
-Jogo de RPG 3D em um único arquivo: `index.html` (~5.500 linhas, ~850 KB). Idioma do jogo e dos comentários: português (pt-BR). Sempre responda em português.
+Jogo de RPG 3D em um único arquivo: `index.html` (~5.600 linhas, ~870 KB). Idioma do jogo e dos comentários: português (pt-BR). Sempre responda em português.
 
 ## Como rodar
 - Link para o usuário testar (repositório público, sempre a última versão enviada da branch de trabalho): https://raw.githack.com/rafaelribeiroalves10-gif/rpg-goblins/claude/rpg-3d-game-analysis-gwyxsv/index.html (também no README). Só atualiza depois do `git push`.
@@ -33,7 +33,12 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.500 linhas, ~850 KB). Idio
   - Progresso da partida: chave `pedravale_partidas_v1` (`partidasLer`/`partidasGravar`/`partidaGravar`/`partidaAplicar`, até 8, cada uma com id `P.pid`). Salva sozinho a cada 20 s e ao sair/esconder a aba; o menu mostra "Continuar partida". Guarda os campos de `P` listados em `PCAMPOS`, as armas forjadas (`IT` com `forjado`), `FORJADOS`, baús abertos e móveis vasculhados (pela posição, `chaveXZ`) e goblins mortos que não renascem (só os índices `< INIM0`). Ao criar um campo novo de progresso em `P`, acrescente-o em `PCAMPOS`.
 - Auto-cópia: no início do script, `JOGO_HTML`, `ESTILO` e `SCRIPT_TXT` guardam uma cópia do próprio jogo para o botão de baixar (`FONTE()` remonta o HTML, repetindo o `<head>` à mão). Se mexer no `<head>`, no `#estilo`, no `#jogo` ou no script, mantenha `FONTE()` coerente.
 - Downloads: usa `window.claude.use('downloads')` só se existir (ambiente de artefatos do Claude). Fora dele cai no modo `local` automaticamente. Não remover esse fallback.
-- Multiplayer: este arquivo NÃO tem multiplayer (não há WebSocket nem servidor). Se for pedido, precisa de um servidor Node com WebSocket, em uma pasta `server/` separada.
+- Multijogador (salas):
+  - Servidor: `server/servidor.js` (Node 18+, sem dependências, WebSocket escrito à mão). Entrega só os arquivos do jogo (lista `PUBLICOS`), põe `<meta name="mp-servidor">` no index.html que entrega, e repassa mensagens entre quem está na mesma sala (máx. 8). Rodar: `node server/servidor.js` (porta 8080 ou `PORT`). Publicação: `render.yaml` (Render, plano gratuito) e `package.json` (`npm start`).
+  - Cliente (seção `// ================= multijogador` no index.html): objeto `MP`, `mpConectar`, `mpMsg`, `mpTick` (chamado no `quadro()`, mesmo em pausa), painel `#mp` (botão `#bMp`), fala rápida `#mpFala` (Enter). `SERVIDOR_PADRAO` = endereço do servidor online (vazio até o usuário publicar). Convite: `?sala=XXXX&srv=...` entra sozinho quando a partida começa. Configuração salva em `pedravale_mp_v1`.
+  - Cada jogador simula o próprio mundo. O que vai para a sala: posição, aparência e equipamento (armas forjadas vão como definição), animações (`P.anim`), conversa, aceno, dano (`mpGolpe` em `danoInimigo`) e morte de goblins (`mpMorte` em `matar`), só para índices `< INIM0`. Morte vinda de amigo usa `morteRemota` (metade da XP para quem está perto); o Rei Goblin usa `matar(e, 'grupo')`.
+  - Não sincroniza ainda: posição/IA dos goblins (cada um vê os seus andando), baús, missões, animais.
+  - Testar: servidor local + duas abas/contextos do navegador na mesma sala.
 - Passagens secretas: NÃO existem no arquivo atual (nenhum código para isso).
 
 ## Regras de trabalho
