@@ -1,0 +1,11 @@
+{
+  "name": "masmorra-do-rei-goblin",
+  "private": true,
+  "description": "RPG 3D em um único arquivo, com servidor de multijogador (salas por WebSocket).",
+  "scripts": {
+    "start": "node server/servidor.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

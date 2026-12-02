@@ -1,0 +1,12 @@
+# Publicação do servidor do multijogador no Render (plano gratuito).
+# No Render: New > Blueprint > escolha este repositório. O endereço que ele der já abre o jogo com o multijogador ligado.
+services:
+  - type: web
+    name: masmorra-rei-goblin
+    runtime: node
+    plan: free
+    branch: claude/rpg-3d-game-analysis-gwyxsv
+    buildCommand: npm install
+    startCommand: node server/servidor.js
+    healthCheckPath: /saude
+    autoDeploy: true
