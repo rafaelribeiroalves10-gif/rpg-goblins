@@ -1,0 +1,20 @@
+{
+  "name": "MasmorraDoReiGoblin",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Lighting": {
+      "$properties": { "ClockTime": 17.6, "Brightness": 2 }
+    }
+  }
+}

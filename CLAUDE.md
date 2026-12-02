@@ -64,6 +64,11 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.600 linhas, ~870 KB). Idio
   - Testar: servidor local + duas abas/contextos do navegador na mesma sala.
 - Passagens secretas: NÃO existem no arquivo atual (nenhum código para isso).
 
+## Versão Roblox (pasta `roblox/`)
+- Projeto Rojo (`roblox/default.project.json`), Luau `--!strict`. Ver `roblox/README.md` (como sincronizar com o Studio e o que já existe).
+- `src/shared` (Config, Types, Net = lista única de remotes, Util/Niveis), `src/server/init.server.luau` (único Script; carrega Systems em duas fases: PlayerData, Stats, Mundo, Goblins, Combate), `src/client/init.client.luau` (único LocalScript; Controllers HUD, Efeitos, Controles).
+- Combate e recompensas sempre decididos no servidor; o cliente só pede (Atacar, Esquivar). Não há acesso direto ao Roblox Studio a partir da sessão na nuvem: o usuário sincroniza com o Rojo.
+
 ## Regras de trabalho
 1. Antes de editar, leia a parte do código que será alterada (use busca por nome de função, o arquivo é grande).
 2. Faça mudanças pequenas e localizadas; não reescreva o arquivo inteiro.
