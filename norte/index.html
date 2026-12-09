@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lâmina do Norte</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&display=swap" rel="stylesheet">
+<style id="estilo">
+:root{--gelo:#d6e4ef;--neve:#eef4fa;--sangue:#8c1c13;--brasa:#e8742a;--tinta:#0b0f14;--vidro:rgba(10,14,20,.62);--borda:rgba(214,228,239,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:Cinzel,Georgia,serif;color:var(--gelo);user-select:none;-webkit-user-select:none;touch-action:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#mapa{position:absolute;top:14px;right:14px;width:150px;height:150px;border-radius:50%;border:2px solid var(--borda);box-shadow:0 0 0 4px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.4);background:#1a2028}
+#norteN{position:absolute;top:6px;right:82px;font-size:12px;font-weight:700;color:var(--neve);text-shadow:0 1px 3px #000}
+#dica{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;background:var(--vidro);border:1px solid var(--borda);border-radius:4px;font-size:15px;letter-spacing:.06em;opacity:0;transition:opacity .2s;white-space:nowrap}
+#dica b{display:inline-block;min-width:22px;padding:1px 6px;margin-right:8px;border:1px solid var(--gelo);border-radius:3px;text-align:center}
+#aviso{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:18px;letter-spacing:.12em;color:var(--neve);text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}
+#rodape{position:absolute;left:14px;bottom:12px;font-size:11px;letter-spacing:.1em;opacity:.65;text-shadow:0 1px 3px #000}
+#titulo{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(10,14,20,.45),rgba(10,14,20,.88));z-index:5;text-align:center;padding:20px}
+#titulo h1{font-size:clamp(34px,7vw,74px);font-weight:900;letter-spacing:.14em;color:var(--neve);text-shadow:0 0 30px rgba(140,28,19,.6),0 4px 10px #000}
+#titulo h1 span{color:var(--sangue)}
+#titulo .sub{font-size:13px;letter-spacing:.35em;opacity:.7}
+#titulo .bts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#titulo button{font-family:inherit;font-size:16px;letter-spacing:.15em;padding:12px 26px;background:rgba(140,28,19,.25);color:var(--neve);border:1px solid rgba(214,228,239,.45);border-radius:3px;cursor:pointer;transition:background .15s}
+#titulo button:hover{background:rgba(140,28,19,.6)}
+#titulo .ctl{font-size:12px;line-height:1.9;opacity:.75;letter-spacing:.06em}
+#titulo .ctl b{color:var(--neve)}
+#toque{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}
+#toque.on{display:block}
+#joy{position:absolute;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid var(--borda);background:rgba(10,14,20,.25)}
+#joyP{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(214,228,239,.35)}
+.btT{position:absolute;width:64px;height:64px;border-radius:50%;border:2px solid var(--borda);background:rgba(10,14,20,.4);color:var(--neve);font-family:inherit;font-size:12px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+.btT.ativo{background:rgba(140,28,19,.55)}
+</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="jogo">
+ <div id="hud">
+  <canvas id="mapa" width="150" height="150"></canvas><div id="norteN">▲</div>
+  <div id="dica"></div>
+  <div id="aviso"></div>
+  <div id="rodape">FATIA 1 · EXPLORAÇÃO</div>
+ </div>
+ <div id="toque"><div id="joy"><div id="joyP"></div></div>
+  <button class="btT" id="tCorre" style="right:110px;bottom:40px">CORRER</button>
+  <button class="btT" id="tEsq" style="right:30px;bottom:90px">ESQUIVA</button>
+  <button class="btT" id="tE" style="right:30px;bottom:170px">E</button>
+ </div>
+ <div id="titulo">
+  <h1>LÂMINA DO <span>NORTE</span></h1>
+  <div class="sub">O NORTE TERMINA O SERVIÇO</div>
+  <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
+  <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
+ </div>
+</div>
+<script>
+'use strict';
+// =====================================================================
+// LÂMINA DO NORTE — Fatia 1: vale gelado, riacho, pinheiros, minério, forja,
+// cova, personagem em terceira pessoa, câmera com colisão. WebGL puro.
+// =====================================================================
+const $ = id => document.getElementById(id);
+const cv = $('tela'), gl = cv.getContext('webgl', {antialias: true});
+if (!gl) { document.body.innerHTML = '<p style="color:#fff;padding:20px;font-family:sans-serif">Seu navegador não suporta WebGL.</p>'; throw new Error('sem webgl'); }
+
+// ================= utilidades =================
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const difA = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hs(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vn(x, z) { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz); return lerp(lerp(hs(ix, iz), hs(ix + 1, iz), ux), lerp(hs(ix, iz + 1), hs(ix + 1, iz + 1), ux), uz); }
+function fbm(x, z) { let s = 0, a = 1, f = 1, t = 0; for (let i = 0; i < 4; i++) { s += vn(x * f, z * f) * a; t += a; a *= .5; f *= 2.03; } return s / t; }
+
+// ================= matrizes (coluna-maior, como o WebGL espera) =================
+const T4 = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+const S4 = (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
+const RY4 = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; };
+const RX4 = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; };
+function mul4(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
+function olhar(e, c) {
+  let f = [c[0] - e[0], c[1] - e[1], c[2] - e[2]]; const fl = Math.hypot(...f); f = f.map(v => v / fl);
+  let s = [-f[2], 0, f[0]]; const sl = Math.hypot(s[0], s[2]) || 1; s = [s[0] / sl, 0, s[2] / sl];
+  const u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -d(s, e), -d(u, e), d(f, e), 1];
+}
+const ID4 = T4(0, 0, 0);
+
+// ================= terreno =================
+const MUNDO = 170, RIO_L = 3.2;
+const rioX = z => 8 * Math.sin(z * .025) + 5 * Math.sin(z * .061 + 1);
+const baseY = z => -z * .05;            // o vale desce para o sul (z+): rio abaixo
+const aguaY = z => baseY(z) - .5;
+const PLANOS = [];                      // áreas aplainadas {x,z,r,h}
+function alturaCrua(x, z) {
+  const d = Math.abs(x - rioX(z));
+  let h = baseY(z) + (fbm(x * .02, z * .02) - .5) * 9 * Math.min(1, d / 25) + Math.max(0, d - 8) * .09 + fbm(x * .11, z * .11) * .6;
+  h -= (1 - sstep(RIO_L - 1.2, RIO_L + 2.2, d)) * 1.5;
+  const m = Math.max(Math.abs(x), Math.abs(z)); if (m > 145) h += Math.pow((m - 145) * .55, 1.7);
+  return h;
+}
+function altura(x, z) { let h = alturaCrua(x, z); for (const p of PLANOS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 6) h = lerp(p.h, h, sstep(p.r, p.r + 6, d)); } return h; }
+const naAgua = (x, z) => altura(x, z) < aguaY(z) - .15;
+
+// pontos importantes do mundo
+const SZ = -128, SX = rioX(-128) - 5;   // onde o sem-nome acorda
+const CZ = -88, CX = rioX(-88) - 30;    // a cova das pegadas
+const FZ = 100, FX = rioX(100) + 17;    // a forja, rio abaixo
+PLANOS.push({x: FX - 2, z: FZ, r: 9, h: alturaCrua(FX - 2, FZ)}, {x: CX + 1, z: CZ, r: 3.5, h: alturaCrua(CX + 1, CZ)});
+const FY = altura(FX, FZ), CY = altura(CX + 1, CZ);
+
+// colisões: círculos (COL), caixas (CAIXAS) e pontos de interação (INTER)
+const COL = [], CAIXAS = [], INTER = [];
+const livre = (x, z, r) => { if (Math.abs(x - rioX(z)) < RIO_L + 2.5) return false; if (Math.hypot(x - FX, z - FZ) < 17 || Math.hypot(x - CX, z - CZ) < 11 || Math.hypot(x - SX, z - SZ) < 6) return false; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < r + c.r + .6) return false; return true; };
+
+// ================= construção da geometria =================
+// cada vértice: posição(3) normal(3) cor(3) material(1). Material: 1 normal, 2 brilha (fogo), 3 água, 5 sombra
+let GV = [];
+function tri(a, b, c, cor, m, ref) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  if (ref) { const qx = (a[0] + b[0] + c[0]) / 3 - ref[0], qy = (a[1] + b[1] + c[1]) / 3 - ref[1], qz = (a[2] + b[2] + c[2]) / 3 - ref[2]; if (nx * qx + ny * qy + nz * qz < 0) { nx = -nx; ny = -ny; nz = -nz; } }
+  else if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+  for (const p of [a, b, c]) GV.push(p[0], p[1], p[2], nx, ny, nz, cor[0], cor[1], cor[2], m || 1);
+}
+const quad = (a, b, c, d, cor, m, ref) => { tri(a, b, c, cor, m, ref); tri(a, c, d, cor, m, ref); };
+function caixa(x, y, z, sx, sy, sz, ry, cor, m) {
+  const c = Math.cos(ry), s = Math.sin(ry), P = [];
+  for (let i = 0; i < 8; i++) { const lx = (i & 1 ? .5 : -.5) * sx, ly = (i & 2 ? .5 : -.5) * sy, lz = (i & 4 ? .5 : -.5) * sz; P.push([x + c * lx + s * lz, y + ly, z - s * lx + c * lz]); }
+  const ref = [x, y, z]; for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) quad(P[f[0]], P[f[1]], P[f[2]], P[f[3]], cor, m, ref);
+}
+function cone(x, y, z, r0, r1, h, n, cor, ix, iz, m) { // tronco de cone inclinado (ix, iz por metro de altura)
+  const ref = [x + ix * h * .4, y + h * .35, z + iz * h * .4];
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832;
+    const b0 = [x + Math.cos(a0) * r0, y, z + Math.sin(a0) * r0], b1 = [x + Math.cos(a1) * r0, y, z + Math.sin(a1) * r0];
+    const t0 = [x + ix * h + Math.cos(a0) * r1, y + h, z + iz * h + Math.sin(a0) * r1], t1 = [x + ix * h + Math.cos(a1) * r1, y + h, z + iz * h + Math.sin(a1) * r1];
+    if (r1 > .001) quad(b0, b1, t1, t0, cor, m, ref); else tri(b0, b1, t0, cor, m, ref);
+    tri([x, y, z], b0, b1, cor, m, ref);
+  }
+}
+const ICO = (() => { const t = (1 + Math.sqrt(5)) / 2, v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(c => c / l); });
+  return {v, f: [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]}; })();
+function pedra(x, y, z, r, sy, cor, R, neve) {
+  const P = ICO.v.map(p => { const k = r * (.72 + R() * .5); return [x + p[0] * k, y + p[1] * k * sy, z + p[2] * k]; }), ref = [x, y, z];
+  for (const f of ICO.f) { const a = P[f[0]], b = P[f[1]], c = P[f[2]], v = .85 + R() * .3, topo = (a[1] + b[1] + c[1]) / 3 - y > r * sy * .4;
+    tri(a, b, c, neve && topo ? [.86, .9, .96] : [cor[0] * v, cor[1] * v, cor[2] * v], 1, ref); }
+}
+const COR = {neve: [.86, .9, .97], rocha: [.36, .38, .42], cascalho: [.24, .25, .27], pinho: [.1, .19, .16], tronco: [.24, .16, .11], pedraF: [.44, .42, .4], madeira: [.33, .23, .15], madeiraE: [.22, .15, .1], ferro: [.17, .17, .19], brasa: [1.0, .42, .1], minerio: [.66, .17, .09], fibra: [.62, .5, .3], pegada: [.5, .56, .7]};
+
+function terreno() {
+  const S = 2, N = MUNDO, W = N * 2 / S + 1, H = new Float32Array(W * W);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = altura(-N + i * S, -N + j * S);
+  for (let j = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const x = -N + i * S, z = -N + j * S;
+    const a = [x, H[j * W + i], z], b = [x + S, H[j * W + i + 1], z], c = [x + S, H[(j + 1) * W + i + 1], z + S], d = [x, H[(j + 1) * W + i], z + S];
+    for (const t of [[a, b, c], [a, c, d]]) {
+      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3, cz = (t[0][2] + t[1][2] + t[2][2]) / 3;
+      const ux = t[1][0] - t[0][0], uy = t[1][1] - t[0][1], uz = t[1][2] - t[0][2], vx = t[2][0] - t[0][0], vy = t[2][1] - t[0][1], vz = t[2][2] - t[0][2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, k = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+      const dr = Math.abs(cx - rioX(cz)), v = hs(Math.floor(cx * .6), Math.floor(cz * .6));
+      const f = .92 + v * .08; let cor = [COR.neve[0] * f, COR.neve[1] * f, COR.neve[2] * (f * .97 + .03)];
+      if (k < .8) cor = COR.rocha.map(q => q * (.85 + v * .3));
+      const mg = cy < aguaY(cz) + .1 ? 1 : 1 - sstep(RIO_L + .3, RIO_L + 2.6 + v, dr); // margem: cascalho molhado virando neve
+      if (mg > 0) cor = cor.map((q, i) => lerp(q, COR.cascalho[i] * (.8 + v * .35), mg));
+      tri(t[0], t[1], t[2], cor, 1);
+    }
+  }
+  for (let z = -N; z < N; z += 2) { const x0 = rioX(z), x1 = rioX(z + 2), y0 = aguaY(z), y1 = aguaY(z + 2), w = RIO_L + .9; quad([x0 - w, y0, z], [x0 + w, y0, z], [x1 + w, y1, z + 2], [x1 - w, y1, z + 2], [.08, .16, .21], 3); }
+}
+
+function pinheiro(x, z, s, R) {
+  const y = altura(x, z) - .25, ix = (R() - .5) * .14, iz = (R() - .5) * .14;
+  cone(x, y, z, .24 * s, .12 * s, 2.2 * s, 6, COR.tronco, ix, iz);
+  const n = 3 + (R() * 2 | 0);
+  for (let i = 0; i < n; i++) {
+    const t = i / n, yy = y + (1.4 + t * 3.8) * s, rr = (2.2 - t * 1.55) * s * (.85 + R() * .3), hh = (2.5 - t * .9) * s, ox = x + ix * (yy - y), oz = z + iz * (yy - y), v = .75 + R() * .45;
+    cone(ox, yy, oz, rr, 0, hh, 7, [COR.pinho[0] * v, COR.pinho[1] * v, COR.pinho[2] * v], ix, iz);
+    cone(ox + ix * hh * .45, yy + hh * .45, oz + iz * hh * .45, rr * .6, 0, hh * .58, 7, COR.neve, ix, iz);
+  }
+  COL.push({x, z, r: .45 * s});
+}
+function veio(x, z, R) { // rocha com veios de minério de ferro
+  const y = altura(x, z), r = 1 + R() * .5;
+  pedra(x, y + r * .3, z, r, .75, [.32, .3, .3], R, true);
+  for (let i = 0; i < 5; i++) { const a = R() * 6.28, h = y + r * (.1 + R() * .5); caixa(x + Math.cos(a) * r * .72, h, z + Math.sin(a) * r * .72, .5 + R() * .4, .14, .22, a + 1.57, COR.minerio.map(q => q * (.8 + R() * .4))); }
+  COL.push({x, z, r: r * 1.05}); INTER.push({x, z, r: r + 1.5, nome: 'Veio de ferro bruto'});
+}
+function arbusto(x, z, R) { // fibras secas
+  const y = altura(x, z);
+  for (let i = 0; i < 9; i++) { const a = R() * 6.28, d = R() * .35, h = .6 + R() * .7, ix = Math.cos(a) * .35, iz = Math.sin(a) * .35; cone(x + Math.cos(a) * d, y - .05, z + Math.sin(a) * d, .05, .01, h, 3, COR.fibra.map(q => q * (.8 + R() * .4)), ix, iz); }
+  INTER.push({x, z, r: 1.6, nome: 'Fibras secas'});
+}
+function tronco(x, z, R) { // tronco caído
+  const y = altura(x, z), a = R() * 3.14, L = 3 + R() * 2;
+  caixa(x, y + .25, z, .5, .5, L, a, COR.tronco.map(q => q * 1.2));
+  caixa(x, y + .52, z, .4, .06, L * .9, a, COR.neve);
+  const dx = Math.sin(a) * L * .3, dz = Math.cos(a) * L * .3;
+  COL.push({x: x + dx, z: z + dz, r: .4}, {x, z, r: .4}, {x: x - dx, z: z - dz, r: .4}); INTER.push({x, z, r: 2.2, nome: 'Tronco caído'});
+}
+
+function muro(x0, z0, x1, z1, y, h, R) { // parede de pedras assentadas em fiadas
+  const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, fi = Math.round(h / .45);
+  for (let f = 0; f < fi; f++) { let p = f % 2 ? -.45 : 0; const fh = h / fi;
+    while (p < L) { const w = Math.min(.7 + R() * .5, L - Math.max(p, 0)), s = Math.max(p, 0), c = s + w / 2, v = .8 + R() * .35;
+      if (w > .05) caixa(x0 + ux * c, y + fh * (f + .5), z0 + uz * c, .55, fh * .96, w * .97, a, COR.pedraF.map(q => q * v)); p += w + (p < 0 ? .45 : 0); } }
+  const pad = .3; CAIXAS.push({x0: Math.min(x0, x1) - pad, x1: Math.max(x0, x1) + pad, z0: Math.min(z0, z1) - pad, z1: Math.max(z0, z1) + pad, y0: y - 1, y1: y + h});
+}
+function forja(R) {
+  const x0 = FX - 4.5, x1 = FX + 4.5, z0 = FZ - 3.5, z1 = FZ + 3.5, y = FY - .1, h = 3.2;
+  muro(x1, z0, x1, z1, y, h, R); muro(x0, z0, x1, z0, y, h, R); muro(x0, z1, x1, z1, y, h, R);
+  muro(x0, z0, x0, FZ - 1.2, y, h, R); muro(x0, FZ + 1.2, x0, z1, y, h, R);   // porta voltada para o rio
+  caixa(x0, y + h - .3, FZ, .6, .6, 2.6, 0, COR.madeiraE);                     // verga
+  caixa(FX, y + .02, FZ, 9, .08, 7, 0, [.2, .18, .17]);                       // piso de terra batida
+  // telhado de duas águas, cumeeira ao longo de x
+  const yb = y + h, yt = y + h + 2, ze = 4.3;
+  for (const sg of [-1, 1]) {
+    const a = [x0 - .7, yb - .2, FZ + sg * ze], b = [x1 + .7, yb - .2, FZ + sg * ze], c = [x1 + .7, yt, FZ], d = [x0 - .7, yt, FZ];
+    quad(a, b, c, d, COR.madeiraE, 1, [FX, yb - 2, FZ]);
+    const o = .14; quad([a[0], a[1] + o, a[2] - sg * .2], [b[0], b[1] + o, b[2] - sg * .2], [c[0], c[1] + o, c[2]], [d[0], d[1] + o, d[2]], COR.neve, 1, [FX, yb - 2, FZ]);
+    for (let i = 0; i < 6; i++) { const t = (i + .5) / 6; caixa(lerp(x0 - .7, x1 + .7, t), lerp(yb - .2, yt, .5) - .12, FZ + sg * ze * .5, .12, .12, ze * 1.15, 0, COR.madeira); }
+  }
+  for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, FZ - 3.6], [xe, yb, FZ + 3.6], [xe, yt - .1, FZ], COR.madeira, 1, [FX, yb, FZ]);
+  CAIXAS.push({x0: x0 - .8, x1: x1 + .8, z0: z0 - .9, z1: z1 + .9, y0: yb - .4, y1: yt + .4, soCam: true});
+  // fornalha, chaminé e brasas
+  caixa(FX + 3.4, y + .55, FZ + 1.6, 1.5, 1.1, 1.8, 0, COR.pedraF.map(q => q * .8));
+  caixa(FX + 3.4, y + 1.12, FZ + 1.6, 1.1, .12, 1.3, 0, COR.brasa, 2);
+  caixa(FX + 3.7, y + 3.8, FZ + 1.6, 1.1, 5.2, 1.1, 0, COR.pedraF.map(q => q * .7));
+  CAIXAS.push({x0: FX + 2.6, x1: FX + 4.6, z0: FZ + .6, z1: FZ + 2.6, y0: y - 1, y1: y + 6.5});
+  caixa(FX + 1.2, y + .45, FZ - 2.4, 2.4, .9, 1, 0, COR.madeira);           // bancada
+  caixa(FX + .7, y + .95, FZ - 2.4, .8, .1, .3, .3, COR.ferro);
+  CAIXAS.push({x0: FX - .1, x1: FX + 2.5, z0: FZ - 3, z1: FZ - 1.8, y0: y - 1, y1: y + 1});
+  cone(FX + 2.5, y, FZ + 2.6, .45, .45, .8, 8, COR.madeira);                // barril de têmpera
+  cone(FX + 2.5, y + .78, FZ + 2.6, .4, .4, .03, 8, [.05, .1, .13], 0, 0, 3);
+  // do lado de fora: bigorna, braseiro e lenha
+  const ax = FX - 6.4, az = FZ + 1.2, ay = altura(ax, az);
+  cone(ax, ay - .1, az, .38, .34, .72, 8, COR.tronco);
+  caixa(ax, ay + .72, az, .22, .2, .36, 0, COR.ferro); caixa(ax, ay + .9, az, .36, .18, .8, 0, COR.ferro); caixa(ax, ay + .9, az + .5, .2, .12, .3, 0, COR.ferro);
+  COL.push({x: ax, z: az, r: .5});
+  const bx = FX - 6.4, bz = FZ - 1.8, by = altura(bx, bz);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; pedra(bx + Math.cos(a) * .55, by + .15, bz + Math.sin(a) * .55, .22, .9, [.3, .3, .32], R); }
+  caixa(bx, by + .18, bz, .7, .14, .7, .4, COR.brasa, 2);
+  COL.push({x: bx, z: bz, r: .8});
+  for (let i = 0; i < 9; i++) caixa(FX - 2 + (i % 3) * .1, y + .2 + Math.floor(i / 3) * .3, FZ - 4.05, .28, .28, 2.2, 1.57, COR.tronco.map(q => q * (.9 + R() * .3)));
+  CAIXAS.push({x0: FX - 3.2, x1: FX - .8, z0: FZ - 4.5, z1: FZ - 3.6, y0: y - 1, y1: y + 1});
+}
+function cova(R) { // a cova na encosta, com a boca voltada para o rio
+  const y = CY;
+  pedra(CX - 5, y + 1.5, CZ, 6.5, .75, COR.rocha, R, true);
+  pedra(CX - 1.5, y + 1, CZ - 4.2, 3.4, .9, COR.rocha, R, true);
+  pedra(CX - 1.5, y + 1, CZ + 4.2, 3.4, .9, COR.rocha, R, true);
+  pedra(CX - 1.8, y + 4.3, CZ, 3.2, .55, COR.rocha, R, true);
+  quad([CX - .6, y - .3, CZ - 2.2], [CX - .6, y - .3, CZ + 2.2], [CX - .6, y + 3.3, CZ + 1.6], [CX - .6, y + 3.3, CZ - 1.6], [.01, .01, .015], 2, [CX + 3, y + 1, CZ]);
+  quad([CX - .6, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ + 2.1], [CX - .6, y + .02, CZ + 2.1], [.15, .15, .17], 1);
+  for (let i = 0; i < 6; i++) caixa(CX + 1 + R() * 2.5, y + .06, CZ - 1.5 + R() * 3, .5 + R() * .3, .07, .08, R() * 3, [.82, .78, .7]); // ossos
+  COL.push({x: CX - 5, z: CZ, r: 6}, {x: CX - 1.5, z: CZ - 4.2, r: 3}, {x: CX - 1.5, z: CZ + 4.2, r: 3}, {x: CX - 1.8, z: CZ, r: 1.5});
+  INTER.push({x: CX + .3, z: CZ, r: 3, nome: 'Cova escura'});
+}
+function pegadas() { // pegadas grandes demais para um homem, do início até a cova
+  let x = SX + 1.5, z = SZ + 2, lado = 1; const tx = CX + 1.4, tz = CZ;
+  for (let i = 0; i < 400; i++) {
+    const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz); if (d < 1.6) break;
+    const a = Math.atan2(dx, dz) + Math.sin(i * .37) * .25, fx = Math.sin(a), fz = Math.cos(a);
+    x += fx * 1.5; z += fz * 1.5; lado = -lado;
+    const px = x + fz * .5 * lado, pz = z - fx * .5 * lado; if (naAgua(px, pz)) continue;
+    const y = altura(px, pz) + .05, P = (u, v) => [px + fx * u + fz * v, y, pz + fz * u - fx * v];
+    quad(P(-.38, -.2), P(-.38, .2), P(.38, .22), P(.38, -.22), COR.pegada, 1);
+    for (const v of [-.18, 0, .18]) quad(P(.42, v - .04), P(.42, v + .04), P(.62, v + .02), P(.62, v - .02), COR.pegada.map(q => q * .8), 1);
+  }
+}
+
+function montarMundo() {
+  const R = rng(7331);
+  terreno(); forja(R); cova(R); pegadas();
+  // veios de minério perto do riacho, na região do início
+  for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
+  // pedregulhos dentro do riacho
+  for (let i = 0; i < 30; i++) { const z = -160 + R() * 320, x = rioX(z) + (R() - .5) * RIO_L * 1.6, r = .5 + R() * .7; pedra(x, aguaY(z) - .1, z, r, .7, [.3, .31, .33], R, true); COL.push({x, z, r: r * .8}); }
+  // pinheiros tortos
+  for (let i = 0; i < 1400; i++) { const x = (R() - .5) * 2 * (MUNDO - 15), z = (R() - .5) * 2 * (MUNDO - 15), s = .8 + R() * .7; if (livre(x, z, 1.2 * s)) pinheiro(x, z, s, R); }
+  for (let i = 0; i < 160; i++) { const x = (R() - .5) * 300, z = (R() - .5) * 300, r = .5 + R() * 1.6; if (!livre(x, z, r)) continue; pedra(x, altura(x, z) + r * .2, z, r, .7, COR.rocha, R, true); COL.push({x, z, r: r * .85}); }
+  for (let i = 0, n = 0; i < 300 && n < 26; i++) { const x = SX + (R() - .5) * 90, z = -150 + R() * 110; if (livre(x, z, .8)) { arbusto(x, z, R); n++; } }
+  for (let i = 0, n = 0; i < 200 && n < 10; i++) { const x = SX + (R() - .5) * 80, z = -150 + R() * 120; if (livre(x, z, 3)) { tronco(x, z, R); n++; } }
+  const v = new Float32Array(GV); GV = []; return v;
+}
+function malhaCubo() { GV = []; caixa(0, 0, 0, 1, 1, 1, 0, [1, 1, 1]); const v = new Float32Array(GV); GV = []; return v; }
+function malhaDisco() { GV = []; for (let i = 0; i < 14; i++) { const a0 = i / 14 * 6.2832, a1 = (i + 1) / 14 * 6.2832; tri([0, 0, 0], [Math.cos(a0), 0, Math.sin(a0)], [Math.cos(a1), 0, Math.sin(a1)], [0, 0, 0], 5); } const v = new Float32Array(GV); GV = []; return v; }
+
+// ================= shaders =================
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, 'precision mediump float;\n' + fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const cu = {}; p.u = n => cu[n] !== undefined ? cu[n] : (cu[n] = gl.getUniformLocation(p, n)); return p;
+}
+const PM = prog(`attribute vec3 aP,aN;attribute vec4 aC;uniform mat4 uP,uV,uM;varying vec3 vW,vN;varying vec4 vC;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=(uM*vec4(aN,0.)).xyz;vC=aC;gl_Position=uP*uV*w;}`,
+`varying vec3 vW,vN;varying vec4 vC;uniform vec3 uEye,uSol,uFog,uLP[2],uLC[2],uTint;uniform float uFogD,uT,uEm;
+void main(){float m=vC.a;vec3 c=vC.rgb*uTint;
+ if(m>4.5){gl_FragColor=vec4(0.,0.,0.,.32);return;}
+ if(m>1.5&&m<2.5||uEm>.5){c*=1.1+.15*sin(uT*9.+vW.x*3.);}
+ else{vec3 n=normalize(vN);float hemi=n.y*.5+.5;vec3 L=mix(vec3(.17,.19,.25),vec3(.52,.58,.68),hemi)+vec3(.8,.76,.72)*max(dot(n,uSol),0.);
+  for(int i=0;i<2;i++){vec3 d=uLP[i]-vW;float r=length(d);L+=uLC[i]*(max(dot(n,d/r),0.)*.85+.15)/(1.+r*r*.09);}
+  c*=L;
+  if(m>2.5&&m<3.5){vec3 v=normalize(uEye-vW);float f=pow(1.-max(v.y,0.),3.);float w=sin(vW.z*1.4-uT*3.2+sin(vW.x*2.3+uT))*.5+.5;c=mix(c,uFog*.85,f*.65)+vec3(.05,.07,.09)*w*w;}}
+ float d=length(uEye-vW);float fg=1.-exp(-pow(d*uFogD,1.35));
+ gl_FragColor=vec4(mix(c,uFog,fg),1.);}`);
+// neve caindo ao redor da câmera
+const PN = prog(`attribute vec3 aP;uniform mat4 uP,uV;uniform vec3 uCam;uniform float uT,uEsc;varying float vA;
+void main(){vec3 p=aP;p.y-=uT*(1.1+fract(aP.x*7.31)*.9);p.x+=uT*1.5+sin(uT*.7+aP.z)*.7;p.z+=uT*.5;
+ p=mod(p-uCam+30.,60.)-30.+uCam;vec4 v=uV*vec4(p,1.);gl_Position=uP*v;float d=max(-v.z,.1);gl_PointSize=clamp(70.*uEsc/d,1.,8.*uEsc);vA=clamp(1.-d/30.,0.,1.)*.9;}`,
+`varying float vA;void main(){float a=smoothstep(.5,.15,length(gl_PointCoord-.5))*vA;gl_FragColor=vec4(.93,.96,1.,a);}`);
+// emissor genérico: fumaça da chaminé, brasas do braseiro
+const PF = prog(`attribute vec3 aP;uniform mat4 uP,uV;uniform vec3 uOrig,uVento;uniform float uT,uVida,uSobe,uEsp,uTam,uEsc;varying float vA;
+void main(){float l=fract(uT/uVida+aP.x);vec3 p=uOrig+vec3((aP.y-.5)*uEsp*(.3+l),l*uSobe*uVida,(aP.z-.5)*uEsp*(.3+l))+uVento*l*l*uVida;
+ vec4 v=uV*vec4(p,1.);gl_Position=uP*v;gl_PointSize=uTam*(.4+l)*uEsc*40./max(-v.z,.5);vA=sin(l*3.1416);}`,
+`varying float vA;uniform vec3 uCor;uniform float uAlfa;void main(){float a=smoothstep(.5,.1,length(gl_PointCoord-.5))*vA*uAlfa;gl_FragColor=vec4(uCor,a);}`);
+
+function buf(dados) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW); b.n = dados.length / 10; return b; }
+const MUNDO_V = montarMundo(), BM = buf(MUNDO_V), BC = buf(malhaCubo()), BD = buf(malhaDisco());
+const BN = (() => { const R = rng(9), a = new Float32Array(2200 * 3); for (let i = 0; i < a.length; i++) a[i] = R() * 60; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); b.n = 2200; return b; })();
+const BP = (() => { const R = rng(3), a = new Float32Array(90 * 3); for (let i = 0; i < a.length; i++) a[i] = R(); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); b.n = 90; return b; })();
+const aP = gl.getAttribLocation(PM, 'aP'), aN = gl.getAttribLocation(PM, 'aN'), aC = gl.getAttribLocation(PM, 'aC');
+function ligar(b) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 40, 0); gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 40, 12); gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 40, 24); }
+
+// ================= personagens (blocos articulados) =================
+function parte(B, px, py, pz, rx, ox, oy, oz, sx, sy, sz, cor, em) {
+  let M = mul4(B, T4(px, py, pz)); if (rx) M = mul4(M, RX4(rx)); M = mul4(mul4(M, T4(ox, oy, oz)), S4(sx, sy, sz));
+  gl.uniformMatrix4fv(PM.u('uM'), false, M); gl.uniform3fv(PM.u('uTint'), cor); gl.uniform1f(PM.u('uEm'), em ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, BC.n);
+}
+const CORES_J = {calca: [.17, .16, .16], bota: [.12, .1, .09], tunica: [.33, .29, .25], cinto: [.2, .14, .1], manga: [.3, .26, .22], pele: [.72, .58, .48], cabelo: [.06, .055, .055], faixa: [.5, .1, .08]};
+const CORES_F = {calca: [.2, .17, .14], bota: [.1, .08, .07], tunica: [.42, .36, .3], cinto: [.15, .1, .07], manga: [.62, .47, .38], pele: [.62, .47, .38], cabelo: [.3, .27, .25], faixa: [.28, .19, .11]};
+function boneco(x, y, z, a, o) {
+  let B = mul4(T4(x, y, z), RY4(a)); if (o.esc) B = mul4(B, S4(o.esc, o.esc, o.esc));
+  if (o.rola) B = mul4(mul4(mul4(B, T4(0, .8, 0)), RX4(o.rola)), T4(0, -.8, 0));
+  const C = o.cores, s = Math.sin(o.fase) * o.amp, b = Math.abs(Math.cos(o.fase)) * o.amp * .07 + Math.sin(o.t * 1.8) * .008;
+  for (const sg of [-1, 1]) { parte(B, .13 * sg, .86 + b, 0, s * sg, 0, -.4, 0, .22, .8, .26, C.calca); parte(B, .13 * sg, .86 + b, 0, s * sg, 0, -.8, .04, .25, .14, .34, C.bota); }
+  parte(B, 0, 1.2 + b, 0, 0, 0, 0, 0, .56, .66, .32, C.tunica);
+  parte(B, 0, .92 + b, 0, 0, 0, 0, 0, .6, .12, .36, C.cinto);
+  const bE = o.bracoE !== undefined ? o.bracoE : -s * .85, bD = o.bracoD !== undefined ? o.bracoD : s * .85;
+  parte(B, -.37, 1.47 + b, 0, bE, 0, -.3, 0, .17, .6, .19, C.manga); parte(B, -.37, 1.47 + b, 0, bE, 0, -.66, 0, .15, .15, .15, C.pele);
+  parte(B, .37, 1.47 + b, 0, bD, 0, -.3, 0, .17, .6, .19, C.manga); parte(B, .37, 1.47 + b, 0, bD, 0, -.66, 0, .15, .15, .15, C.pele);
+  if (o.martelo) { parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .2, .05, .05, .45, COR.madeira); parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .44, .13, .13, .2, COR.ferro); parte(B, -.37, 1.47 + b, 0, bE, 0, -.66, .25, .04, .04, .5, COR.ferro); }
+  if (o.avental) parte(B, 0, 1.0 + b, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
+  parte(B, 0, 1.73 + b, 0, 0, 0, 0, 0, .3, .32, .3, C.pele);
+  parte(B, 0, 1.87 + b, -.02, 0, 0, 0, 0, .32, .09, .33, C.cabelo); parte(B, 0, 1.76 + b, -.14, 0, 0, 0, 0, .32, .26, .06, C.cabelo);
+  for (const sg of [-1, 1]) parte(B, .07 * sg, 1.75 + b, .151, 0, 0, 0, 0, .05, .035, .01, [.04, .04, .04]);
+  if (!o.avental) { parte(B, 0, 1.53 + b, 0, 0, 0, 0, 0, .4, .1, .36, C.faixa); parte(B, .1, 1.53 + b, -.18, .35 + Math.sin(o.t * 7) * .12 + o.amp * .5, 0, -.24, 0, .1, .48, .03, C.faixa); }
+}
+function sombra(x, y, z, r) { gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, y + .04, z), S4(r, 1, r))); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BD.n); }
+
+// ================= estado =================
+const CHAVE = 'norte_salvo_v1';
+const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0};
+const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
+const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
+const FAISCAS = [];
+let jogando = false, tempo = 0;
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 1, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v === 1 && isFinite(s.x)) { J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); return true; } } catch (_) {} return false; }
+
+// ================= colisão =================
+function colidir(p, r) {
+  for (const c of COL) { const dx = p.x - c.x, dz = p.z - c.z, d = dx * dx + dz * dz, m = r + c.r; if (d < m * m && d > 1e-8) { const l = Math.sqrt(d); p.x = c.x + dx / l * m; p.z = c.z + dz / l * m; } }
+  for (const b of CAIXAS) { if (b.soCam) continue; if (p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r) {
+    const e = [p.x - (b.x0 - r), (b.x1 + r) - p.x, p.z - (b.z0 - r), (b.z1 + r) - p.z], m = Math.min(...e);
+    if (m === e[0]) p.x = b.x0 - r; else if (m === e[1]) p.x = b.x1 + r; else if (m === e[2]) p.z = b.z0 - r; else p.z = b.z1 + r; } }
+  const L = MUNDO - 10; p.x = clamp(p.x, -L, L); p.z = clamp(p.z, -L, L);
+}
+function camBloqueada(x, y, z) {
+  if (y < altura(x, z) + .3) return true;
+  for (const b of CAIXAS) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
+  return false;
+}
+
+// ================= entrada =================
+const K = {}, TQ = {jx: 0, jz: 0, corre: false};
+addEventListener('keydown', e => { K[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); });
+addEventListener('keyup', e => { K[e.code] = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = false; });
+let arrasto = null;
+cv.addEventListener('mousedown', e => { if (!jogando) return; if (document.pointerLockElement !== cv && cv.requestPointerLock) cv.requestPointerLock(); arrasto = {x: e.clientX, y: e.clientY}; });
+addEventListener('mouseup', () => { arrasto = null; });
+addEventListener('mousemove', e => {
+  if (!jogando) return;
+  let dx = 0, dy = 0;
+  if (document.pointerLockElement === cv) { dx = e.movementX; dy = e.movementY; } else if (arrasto) { dx = e.clientX - arrasto.x; dy = e.clientY - arrasto.y; arrasto = {x: e.clientX, y: e.clientY}; }
+  CAM.yaw -= dx * .0028; CAM.pitch = clamp(CAM.pitch + dy * .0028, -.25, 1.25);
+});
+cv.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + Math.sign(e.deltaY) * .6, 2.2, 10); e.preventDefault(); }, {passive: false});
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE) pausar(); });
+
+// toque: joystick à esquerda, arrastar à direita gira a câmera
+const TOQUE = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+if (TOQUE) {
+  $('toque').classList.add('on');
+  let jid = null, cid = null, j0 = null, c0 = null; const joyP = $('joyP');
+  addEventListener('touchstart', e => { if (!jogando) return; for (const t of e.changedTouches) { if (t.target.classList && t.target.classList.contains('btT')) continue;
+    if (t.clientX < innerWidth * .45 && jid === null) { jid = t.identifier; j0 = {x: t.clientX, y: t.clientY}; } else if (cid === null) { cid = t.identifier; c0 = {x: t.clientX, y: t.clientY}; } } }, {passive: true});
+  addEventListener('touchmove', e => { for (const t of e.changedTouches) {
+    if (t.identifier === jid) { let dx = (t.clientX - j0.x) / 50, dy = (t.clientY - j0.y) / 50; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } TQ.jx = dx; TQ.jz = dy; joyP.style.transform = `translate(${dx * 40}px,${dy * 40}px)`; }
+    if (t.identifier === cid) { CAM.yaw -= (t.clientX - c0.x) * .005; CAM.pitch = clamp(CAM.pitch + (t.clientY - c0.y) * .005, -.25, 1.25); c0 = {x: t.clientX, y: t.clientY}; } } }, {passive: true});
+  addEventListener('touchend', e => { for (const t of e.changedTouches) { if (t.identifier === jid) { jid = null; TQ.jx = TQ.jz = 0; joyP.style.transform = ''; } if (t.identifier === cid) cid = null; } });
+  $('tCorre').addEventListener('touchstart', e => { e.preventDefault(); TQ.corre = !TQ.corre; $('tCorre').classList.toggle('ativo', TQ.corre); });
+  $('tEsq').addEventListener('touchstart', e => { e.preventDefault(); K.Space = true; setTimeout(() => K.Space = false, 80); });
+  $('tE').addEventListener('touchstart', e => { e.preventDefault(); interagir(); });
+}
+
+// ================= HUD =================
+let avisoT = 0, interPerto = null;
+function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = 2.2; }
+function interagir() { if (interPerto) aviso('Ainda não dá. Falta uma ferramenta.'); }
+const MAPA = (() => { // mapa estático do vale, 1 px por metro
+  const N = MUNDO * 2, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const wx = i - MUNDO, wz = j - MUNDO, h = altura(wx, wz), k = (j * N + i) * 4, agua = Math.abs(wx - rioX(wz)) < RIO_L + .5;
+    const lum = clamp(150 + (h - baseY(wz)) * 9 + (altura(wx + 1, wz) - h) * -60, 60, 235);
+    if (agua) { img.data[k] = 40; img.data[k + 1] = 70; img.data[k + 2] = 95; } else { img.data[k] = lum * .82; img.data[k + 1] = lum * .87; img.data[k + 2] = lum * .95; } img.data[k + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  x.fillStyle = 'rgba(25,45,38,.55)'; for (const c2 of COL) if (c2.r < .8 && c2.r > .3) x.fillRect(c2.x + MUNDO - 1, c2.z + MUNDO - 1, 2, 2);
+  x.fillStyle = '#3a2b20'; x.fillRect(FX - 4.5 + MUNDO, FZ - 3.5 + MUNDO, 9, 7); x.fillStyle = '#e8742a'; x.beginPath(); x.arc(FX + MUNDO, FZ + MUNDO, 2.4, 0, 6.3); x.fill();
+  x.fillStyle = '#05070a'; x.beginPath(); x.arc(CX + MUNDO - 1, CZ + MUNDO, 3, 0, 6.3); x.fill();
+  return c;
+})();
+const mctx = $('mapa').getContext('2d');
+function desenharMapa() {
+  const W = 150, esc = 1.25; mctx.save(); mctx.clearRect(0, 0, W, W); mctx.beginPath(); mctx.arc(W / 2, W / 2, W / 2, 0, 6.3); mctx.clip();
+  mctx.translate(W / 2, W / 2); mctx.rotate(CAM.yaw); mctx.scale(esc, esc); mctx.translate(-(J.x + MUNDO), -(J.z + MUNDO));
+  mctx.drawImage(MAPA, 0, 0);
+  mctx.translate(J.x + MUNDO, J.z + MUNDO); mctx.rotate(Math.PI - J.a); mctx.fillStyle = '#eef4fa'; mctx.strokeStyle = '#8c1c13'; mctx.lineWidth = 1;
+  mctx.beginPath(); mctx.moveTo(0, -5); mctx.lineTo(3.5, 4); mctx.lineTo(0, 2); mctx.lineTo(-3.5, 4); mctx.closePath(); mctx.fill(); mctx.stroke();
+  mctx.restore();
+  $('norteN').style.transform = `rotate(${CAM.yaw}rad)`; // o ▲ aponta para o norte (z-)
+}
+
+// ================= áudio (vento, água, martelo) =================
+const AU = {ctx: null};
+function iniciarAudio() {
+  if (AU.ctx) { AU.ctx.resume(); return; }
+  try { const C = new (window.AudioContext || window.webkitAudioContext)(); AU.ctx = C;
+    const nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ruido = (tipo, f, q) => { const s = C.createBufferSource(); s.buffer = nb; s.loop = true; const fl = C.createBiquadFilter(); fl.type = tipo; fl.frequency.value = f; fl.Q.value = q; const g = C.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(C.destination); s.start(); return g; };
+    AU.vento = ruido('lowpass', 420, .7); AU.agua = ruido('bandpass', 1400, .6);
+  } catch (_) { AU.ctx = null; }
+}
+function clang(vol) {
+  const C = AU.ctx; if (!C || vol < .01) return; const t = C.currentTime;
+  for (const [f, tp, g] of [[1250, 'square', .05], [2480, 'triangle', .04], [3700, 'sine', .02]]) { const o = C.createOscillator(), a = C.createGain(); o.type = tp; o.frequency.value = f; a.gain.setValueAtTime(g * vol, t); a.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(a).connect(C.destination); o.start(t); o.stop(t + .4); }
+}
+
+// ================= atualização =================
+function atualizar(dt) {
+  tempo += dt; J.t += dt;
+  // movimento relativo à câmera
+  let ix = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0), iz = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0);
+  if (TQ.jx || TQ.jz) { ix = TQ.jx; iz = -TQ.jz; }
+  const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw), rx = Math.cos(CAM.yaw), rz = -Math.sin(CAM.yaw);
+  let mx = fx * iz + rx * ix, mz = fz * iz + rz * ix; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+  const agua = naAgua(J.x, J.z), corre = (K.ShiftLeft || K.ShiftRight || TQ.corre) && ml > .1;
+  let vel = (corre ? 7.2 : 3.8) * (agua ? .55 : 1);
+  J.esqCd = Math.max(0, J.esqCd - dt);
+  if (K.Space && J.esq <= 0 && J.esqCd <= 0) { J.esq = .42; J.esqCd = .85; J.ea = ml > .1 ? Math.atan2(mx, mz) : J.a; K.Space = false; }
+  let dx, dz;
+  if (J.esq > 0) { J.esq -= dt; const k = 10 * (agua ? .6 : 1); dx = Math.sin(J.ea) * k * dt; dz = Math.cos(J.ea) * k * dt; J.a = J.ea; }
+  else { J.vx = lerp(J.vx, mx * vel, Math.min(1, dt * 10)); J.vz = lerp(J.vz, mz * vel, Math.min(1, dt * 10)); dx = J.vx * dt; dz = J.vz * dt; if (ml > .1) J.a += difA(J.a, Math.atan2(mx, mz)) * Math.min(1, dt * 12); }
+  // não sobe encosta íngreme demais
+  const h0 = altura(J.x, J.z), passo = Math.hypot(dx, dz);
+  if (passo > 0) { const p = {x: J.x + dx, z: J.z + dz}; if ((altura(p.x, p.z) - h0) / passo > 1.1) { const px = {x: J.x + dx, z: J.z}, pz = {x: J.x, z: J.z + dz}; if ((altura(px.x, px.z) - h0) / (Math.abs(dx) || 1) <= 1.1) p.z = J.z; else if ((altura(pz.x, pz.z) - h0) / (Math.abs(dz) || 1) <= 1.1) p.x = J.x; else { p.x = J.x; p.z = J.z; } }
+    colidir(p, .38); J.x = p.x; J.z = p.z; }
+  J.y = lerp(J.y, altura(J.x, J.z), Math.min(1, dt * 14));
+  const sp = J.esq > 0 ? 0 : Math.hypot(J.vx, J.vz); J.fase += sp * dt * 2.3; J.amp = lerp(J.amp, clamp(sp / 7, 0, 1) * .75, Math.min(1, dt * 8));
+
+  // ferreiro martelando
+  const fc = FERREIRO; const cAnt = fc.ciclo; fc.ciclo = (fc.ciclo + dt / 1.25) % 1;
+  if (cAnt < .78 && fc.ciclo >= .78) { const d = Math.hypot(J.x - FX, J.z - FZ); clang(clamp(1 - d / 70, 0, 1) ** 2 * 1.4);
+    const ax = FX - 6.4, az = FZ + 1.2, ay = altura(ax, az) + 1.02; for (let i = 0; i < 9; i++) FAISCAS.push({x: ax, y: ay, z: az, vx: (Math.random() - .5) * 4, vy: 1.5 + Math.random() * 2.5, vz: (Math.random() - .5) * 4, t: .35 + Math.random() * .3}); }
+  for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= 12 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); }
+
+  // câmera: segue o personagem e encolhe quando algo fica no caminho
+  const al = CAM.alvo; al[0] = lerp(al[0], J.x, Math.min(1, dt * 12)); al[1] = lerp(al[1], J.y + 1.55, Math.min(1, dt * 10)); al[2] = lerp(al[2], J.z, Math.min(1, dt * 12));
+  const ox = Math.sin(CAM.yaw) * Math.cos(CAM.pitch), oy = Math.sin(CAM.pitch), oz = Math.cos(CAM.yaw) * Math.cos(CAM.pitch);
+  let livreD = CAM.dist; for (let i = 1; i <= 20; i++) { const t = CAM.dist * i / 20; if (camBloqueada(al[0] + ox * t, al[1] + oy * t, al[2] + oz * t)) { livreD = Math.max(.6, t - .35); break; } }
+  CAM.d = livreD < CAM.d ? livreD : lerp(CAM.d, livreD, Math.min(1, dt * 3));
+  CAM.olho = [al[0] + ox * CAM.d, al[1] + oy * CAM.d, al[2] + oz * CAM.d];
+
+  // interação mais próxima
+  interPerto = null; let best = 1e9; for (const it of INTER) { const d = Math.hypot(J.x - it.x, J.z - it.z); if (d < it.r && d < best) { best = d; interPerto = it; } }
+  if (!interPerto && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) interPerto = {nome: 'Ferreiro'};
+  const di = $('dica'); if (interPerto) { di.innerHTML = '<b>E</b>' + interPerto.nome; di.style.opacity = 1; } else di.style.opacity = 0;
+  if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) $('aviso').style.opacity = 0; }
+
+  // som ambiente
+  if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = .05 + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
+}
+
+// ================= desenho =================
+const FOG = [.63, .69, .76], SOL = (() => { const v = [-.45, .5, -.35], l = Math.hypot(...v); return v.map(c => c / l); })();
+function desenhar() {
+  const dpr = Math.min(devicePixelRatio || 1, 1.6), W = innerWidth * dpr | 0, H = innerHeight * dpr | 0;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  gl.viewport(0, 0, W, H); gl.clearColor(FOG[0], FOG[1], FOG[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  const P = persp(1.05, W / H, .1, 400), V = olhar(CAM.olho, CAM.alvo), esc = H / 800;
+  gl.useProgram(PM);
+  gl.uniformMatrix4fv(PM.u('uP'), false, P); gl.uniformMatrix4fv(PM.u('uV'), false, V);
+  gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), SOL); gl.uniform3fv(PM.u('uFog'), FOG); gl.uniform1f(PM.u('uFogD'), .0115); gl.uniform1f(PM.u('uT'), tempo);
+  const fl = .85 + Math.sin(tempo * 13) * .08 + Math.sin(tempo * 7.3) * .07, bat = FAISCAS.length ? 1.25 : 1;
+  gl.uniform3fv(PM.u('uLP'), [FX + 3.3, FY + 1.7, FZ + 1.6, FX - 6.4, FY + 1.1, FZ - 1.6]);
+  gl.uniform3fv(PM.u('uLC'), [2.2 * fl, 1.0 * fl, .35 * fl, 1.9 * fl * bat, .85 * fl * bat, .3 * fl]);
+  ligar(BM); gl.uniformMatrix4fv(PM.u('uM'), false, ID4); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BM.n);
+  // personagens
+  ligar(BC);
+  const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
+  boneco(J.x, J.y, J.z, J.a, {fase: J.fase, amp: J.amp, t: J.t, rola, cores: CORES_J});
+  const fc = FERREIRO, c = fc.ciclo, braco = c < .7 ? lerp(-.75, -2.7, sstep(0, .7, c)) : lerp(-2.7, -.75, sstep(.7, .78, c));
+  boneco(fc.x, altura(fc.x, fc.z), fc.z, fc.a, {fase: 0, amp: 0, t: tempo, esc: 1.15, cores: CORES_F, bracoD: braco, bracoE: -1.0, martelo: true, avental: true});
+  for (const f of FAISCAS) parte(ID4, f.x, f.y, f.z, 0, 0, 0, 0, .05, .05, .05, [1.3, .7, .25], true);
+  // sombras de contato
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); ligar(BD);
+  sombra(J.x, altura(J.x, J.z), J.z, .55); sombra(fc.x, altura(fc.x, fc.z), fc.z, .65);
+  // partículas
+  gl.disableVertexAttribArray(aN); gl.disableVertexAttribArray(aC);
+  gl.useProgram(PF); gl.uniformMatrix4fv(PF.u('uP'), false, P); gl.uniformMatrix4fv(PF.u('uV'), false, V); gl.uniform1f(PF.u('uT'), tempo); gl.uniform1f(PF.u('uEsc'), esc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, BP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+  const emite = (o, vento, vida, sobe, espal, tam, cor, alfa, n) => { gl.uniform3fv(PF.u('uOrig'), o); gl.uniform3fv(PF.u('uVento'), vento); gl.uniform1f(PF.u('uVida'), vida); gl.uniform1f(PF.u('uSobe'), sobe); gl.uniform1f(PF.u('uEsp'), espal); gl.uniform1f(PF.u('uTam'), tam); gl.uniform3fv(PF.u('uCor'), cor); gl.uniform1f(PF.u('uAlfa'), alfa); gl.drawArrays(gl.POINTS, 0, n); };
+  emite([FX + 3.7, FY + 6.5, FZ + 1.6], [.5, 0, .25], 7, 1.1, 2.5, 3.2, [.36, .36, .38], .32, 90);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  emite([FX - 6.4, FY + .4, FZ - 1.8], [.2, 0, .1], 1.6, 1.2, .9, .35, [1, .5, .15], .9, 40);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(PN); gl.uniformMatrix4fv(PN.u('uP'), false, P); gl.uniformMatrix4fv(PN.u('uV'), false, V); gl.uniform3fv(PN.u('uCam'), CAM.olho); gl.uniform1f(PN.u('uT'), tempo); gl.uniform1f(PN.u('uEsc'), esc);
+  gl.bindBuffer(gl.ARRAY_BUFFER, BN); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, BN.n);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+}
+
+// ================= laço principal e menu =================
+let ultimo = performance.now(), salvarT = 0;
+function quadro(agora) {
+  const dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
+  if (jogando) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
+  desenhar(); desenharMapa(); requestAnimationFrame(quadro);
+}
+function atualizarCamParada() { const al = CAM.alvo; al[0] = J.x; al[1] = J.y + 1.55; al[2] = J.z; const ox = Math.sin(CAM.yaw) * Math.cos(CAM.pitch), oy = Math.sin(CAM.pitch), oz = Math.cos(CAM.yaw) * Math.cos(CAM.pitch); CAM.olho = [al[0] + ox * CAM.d, al[1] + oy * CAM.d, al[2] + oz * CAM.d]; }
+function comecar(novo) {
+  if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28; }
+  $('titulo').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
+  if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
+}
+function pausar() { jogando = false; salvar(); $('titulo').style.display = 'flex'; $('btCont').style.display = ''; $('btNovo').textContent = 'RECOMEÇAR'; for (const k in K) K[k] = false; }
+$('btNovo').onclick = () => comecar(true);
+$('btCont').onclick = () => comecar(false);
+if (carregar()) $('btCont').style.display = '';
+addEventListener('beforeunload', () => { if (jogando) salvar(); });
+atualizarCamParada(); requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
