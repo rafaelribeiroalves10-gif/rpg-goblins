@@ -4,26 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Lâmina do Norte</title>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
 <style id="estilo">
-:root{--gelo:#d6e4ef;--neve:#eef4fa;--sangue:#8c1c13;--brasa:#e8742a;--tinta:#0b0f14;--vidro:rgba(10,14,20,.62);--borda:rgba(214,228,239,.22)}
+:root{--laca:#a3221a;--ouro:#c9a24a;--papel:#e9e0cc;--gelo:#d6e4ef;--neve:#eef4fa;--sangue:#8c1c13;--brasa:#e8742a;--tinta:#0b0f14;--vidro:rgba(10,14,20,.62);--borda:rgba(214,228,239,.22)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:Cinzel,Georgia,serif;color:var(--gelo);user-select:none;-webkit-user-select:none;touch-action:none}
 #tela{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none}
-#mapa{position:absolute;top:14px;right:14px;width:150px;height:150px;border-radius:50%;border:2px solid var(--borda);box-shadow:0 0 0 4px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.4);background:#1a2028}
+#mapa{position:absolute;top:14px;right:14px;width:150px;height:150px;border-radius:50%;border:3px solid var(--ouro);box-shadow:0 0 0 5px var(--laca),0 0 0 7px rgba(0,0,0,.6),0 6px 20px rgba(0,0,0,.4);background:#1a2028}
 #norteN{position:absolute;top:6px;right:82px;font-size:12px;font-weight:700;color:var(--neve);text-shadow:0 1px 3px #000}
-#dica{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:8px 16px;background:var(--vidro);border:1px solid var(--borda);border-radius:4px;font-size:15px;letter-spacing:.06em;opacity:0;transition:opacity .2s;white-space:nowrap}
-#dica b{display:inline-block;min-width:22px;padding:1px 6px;margin-right:8px;border:1px solid var(--gelo);border-radius:3px;text-align:center}
-#aviso{position:absolute;left:50%;top:14%;transform:translateX(-50%);font-size:18px;letter-spacing:.12em;color:var(--neve);text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}
+#dica{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:9px 22px;background:linear-gradient(90deg,transparent,rgba(16,12,10,.82) 12%,rgba(16,12,10,.82) 88%,transparent);border-top:1px solid var(--ouro);border-bottom:1px solid var(--ouro);font-size:15px;letter-spacing:.06em;opacity:0;transition:opacity .2s;white-space:nowrap}
+#dica b{display:inline-block;min-width:24px;padding:1px 6px;margin-right:10px;background:var(--laca);color:var(--papel);border-radius:2px;text-align:center}
+#aviso{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:6px 26px;background:linear-gradient(90deg,transparent,rgba(16,12,10,.7) 15%,rgba(16,12,10,.7) 85%,transparent);font-size:18px;letter-spacing:.12em;color:var(--neve);text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s}
 #rodape{position:absolute;left:14px;bottom:12px;font-size:11px;letter-spacing:.1em;opacity:.65;text-shadow:0 1px 3px #000}
-#titulo{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(10,14,20,.45),rgba(10,14,20,.88));z-index:5;text-align:center;padding:20px}
-#titulo h1{font-size:clamp(34px,7vw,74px);font-weight:900;letter-spacing:.14em;color:var(--neve);text-shadow:0 0 30px rgba(140,28,19,.6),0 4px 10px #000}
-#titulo h1 span{color:var(--sangue)}
+#titulo{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,rgba(12,12,14,.35),rgba(8,8,10,.9));z-index:5;text-align:center;padding:20px}
+#titulo .marca{display:flex;align-items:center;gap:18px}
+#titulo .han{font-family:"Ma Shan Zheng",serif;font-size:clamp(80px,16vw,170px);line-height:1;color:var(--papel);text-shadow:0 0 40px rgba(0,0,0,.8),4px 6px 0 rgba(0,0,0,.35)}
+#titulo .selo{font-family:"Ma Shan Zheng",serif;font-size:clamp(26px,4vw,40px);line-height:1.05;width:1.3em;padding:.12em;background:var(--laca);color:var(--papel);border-radius:4px;writing-mode:vertical-rl;box-shadow:inset 0 0 0 3px rgba(233,224,204,.5);transform:rotate(-4deg)}
+#titulo h1{font-size:clamp(20px,3.4vw,34px);font-weight:700;letter-spacing:.32em;color:var(--papel);text-shadow:0 3px 8px #000}
+#titulo h1 span{color:#d0412f}
 #titulo .sub{font-size:13px;letter-spacing:.35em;opacity:.7}
 #titulo .bts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#titulo button{font-family:inherit;font-size:16px;letter-spacing:.15em;padding:12px 26px;background:rgba(140,28,19,.25);color:var(--neve);border:1px solid rgba(214,228,239,.45);border-radius:3px;cursor:pointer;transition:background .15s}
-#titulo button:hover{background:rgba(140,28,19,.6)}
+#titulo button{font-family:inherit;font-size:16px;letter-spacing:.15em;padding:12px 30px;background:rgba(163,34,26,.3);color:var(--papel);border:1px solid var(--ouro);border-left:4px solid var(--ouro);border-right:4px solid var(--ouro);border-radius:0;cursor:pointer;transition:background .15s}
+#titulo button:hover{background:rgba(163,34,26,.75)}
 #titulo .ctl{font-size:12px;line-height:1.9;opacity:.75;letter-spacing:.06em}
 #titulo .ctl b{color:var(--neve)}
 #toque{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}
@@ -41,7 +44,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
   <canvas id="mapa" width="150" height="150"></canvas><div id="norteN">▲</div>
   <div id="dica"></div>
   <div id="aviso"></div>
-  <div id="rodape">FATIA 1 · EXPLORAÇÃO</div>
+  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第一章</span> · EXPLORAÇÃO</div>
  </div>
  <div id="toque"><div id="joy"><div id="joyP"></div></div>
   <button class="btT" id="tCorre" style="right:110px;bottom:40px">CORRER</button>
@@ -49,6 +52,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
   <button class="btT" id="tE" style="right:30px;bottom:170px">E</button>
  </div>
  <div id="titulo">
+  <div class="marca"><div class="han">北刃</div><div class="selo">北冥</div></div>
   <h1>LÂMINA DO <span>NORTE</span></h1>
   <div class="sub">O NORTE TERMINA O SERVIÇO</div>
   <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
@@ -114,7 +118,7 @@ const FY = altura(FX, FZ), CY = altura(CX + 1, CZ);
 
 // colisões: círculos (COL), caixas (CAIXAS) e pontos de interação (INTER)
 const COL = [], CAIXAS = [], INTER = [];
-const livre = (x, z, r) => { if (Math.abs(x - rioX(z)) < RIO_L + 2.5) return false; if (Math.hypot(x - FX, z - FZ) < 17 || Math.hypot(x - CX, z - CZ) < 11 || Math.hypot(x - SX, z - SZ) < 6) return false; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < r + c.r + .6) return false; return true; };
+const livre = (x, z, r) => { if (Math.abs(x - rioX(z)) < RIO_L + 2.5) return false; if (Math.hypot(x - FX, z - FZ) < 17 || Math.hypot(x - FX + 14, z - FZ) < 6 || Math.hypot(x - CX, z - CZ) < 11 || Math.hypot(x - SX, z - SZ) < 6) return false; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < r + c.r + .6) return false; return true; };
 
 // ================= construção da geometria =================
 // cada vértice: posição(3) normal(3) cor(3) material(1). Material: 1 normal, 2 brilha (fogo), 3 água, 5 sombra
@@ -149,7 +153,7 @@ function pedra(x, y, z, r, sy, cor, R, neve) {
   for (const f of ICO.f) { const a = P[f[0]], b = P[f[1]], c = P[f[2]], v = .85 + R() * .3, topo = (a[1] + b[1] + c[1]) / 3 - y > r * sy * .4;
     tri(a, b, c, neve && topo ? [.86, .9, .96] : [cor[0] * v, cor[1] * v, cor[2] * v], 1, ref); }
 }
-const COR = {neve: [.86, .9, .97], rocha: [.36, .38, .42], cascalho: [.24, .25, .27], pinho: [.1, .19, .16], tronco: [.24, .16, .11], pedraF: [.44, .42, .4], madeira: [.33, .23, .15], madeiraE: [.22, .15, .1], ferro: [.17, .17, .19], brasa: [1.0, .42, .1], minerio: [.66, .17, .09], fibra: [.62, .5, .3], pegada: [.5, .56, .7]};
+const COR = {neve: [.86, .9, .97], rocha: [.36, .38, .42], cascalho: [.24, .25, .27], pinho: [.1, .19, .16], tronco: [.24, .16, .11], pedraF: [.44, .42, .4], madeira: [.33, .23, .15], madeiraE: [.22, .15, .1], ferro: [.17, .17, .19], brasa: [1.0, .42, .1], minerio: [.66, .17, .09], fibra: [.62, .5, .3], pegada: [.5, .56, .7], telha: [.19, .21, .25], laca: [.58, .11, .08], ouro: [.82, .64, .28], gesso: [.84, .82, .77], preto: [.06, .06, .07], lanterna: [1.15, .22, .1]};
 
 function terreno() {
   const S = 2, N = MUNDO, W = N * 2 / S + 1, H = new Float32Array(W * W);
@@ -209,27 +213,70 @@ function muro(x0, z0, x1, z1, y, h, R) { // parede de pedras assentadas em fiada
       if (w > .05) caixa(x0 + ux * c, y + fh * (f + .5), z0 + uz * c, .55, fh * .96, w * .97, a, COR.pedraF.map(q => q * v)); p += w + (p < 0 ? .45 : 0); } }
   const pad = .3; CAIXAS.push({x0: Math.min(x0, x1) - pad, x1: Math.max(x0, x1) + pad, z0: Math.min(z0, z1) - pad, z1: Math.max(z0, z1) + pad, y0: y - 1, y1: y + h});
 }
+function telhado(cx, yb, cz, L, ze, alt, ry) { // telhado chinês: águas côncavas, telhas escuras, pontas das beiradas levantadas
+  const c = Math.cos(ry), s = Math.sin(ry), yt = yb + alt, P = (lx, ly, lz) => [cx + c * lx + s * lz, ly, cz - s * lx + c * lz], ref = [cx, yb - alt * 2, cz], NU = 12, NV = 6;
+  const tel = (u, v, sg, o) => { const k = Math.abs(u * 2 - 1); return P((u - .5) * L * (1 + .08 * k ** 3 * (1 - v)), yb + alt * Math.pow(v, 1.8) + Math.pow(k, 5) * alt * .45 * (1 - v) + o, sg * ze * (1 - v)); };
+  for (const sg of [-1, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+    const u0 = i / NU, u1 = (i + 1) / NU, v0 = j / NV, v1 = (j + 1) / NV;
+    quad(tel(u0, v0, sg, 0), tel(u1, v0, sg, 0), tel(u1, v1, sg, 0), tel(u0, v1, sg, 0), COR.telha.map(q => q * (i % 2 ? 1 : .8)), 1, ref);
+    if (j >= 3 || j === 2 && hs(i * 3.1 + sg, cx) > .45) quad(tel(u0, v0, sg, .07), tel(u1, v0, sg, .07), tel(u1, v1, sg, .07), tel(u0, v1, sg, .07), COR.neve, 1, ref);
+  }
+  const cr = P(0, yt + .1, 0); caixa(cr[0], cr[1], cr[2], L * .9, .28, .34, ry, COR.telha.map(q => q * .7));
+  for (const sx of [-1, 1]) { const e = P(sx * L * .45, yt, 0); cone(e[0], e[1], e[2], .17, .02, .8, 5, COR.telha.map(q => q * .7), c * sx * .7, -s * sx * .7); }
+}
+function painel(x0, z0, x1, z1, y, h) { // parede de gesso branco com moldura de madeira escura
+  const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ux = (x1 - x0) / L, uz = (z1 - z0) / L;
+  caixa(cx, y + h / 2, cz, .4, h, L, a, COR.gesso);
+  caixa(cx, y + h - .08, cz, .5, .16, L + .1, a, COR.madeiraE); caixa(cx, y + .07, cz, .5, .14, L, a, COR.madeiraE);
+  const n = Math.max(1, Math.round(L / 1.8)); for (let i = 0; i <= n; i++) { const t = i / n * L; caixa(x0 + ux * t, y + h / 2, z0 + uz * t, .5, h, .16, a, COR.madeiraE); }
+  CAIXAS.push({x0: Math.min(x0, x1) - .3, x1: Math.max(x0, x1) + .3, z0: Math.min(z0, z1) - .3, z1: Math.max(z0, z1) + .3, y0: y - 1, y1: y + h});
+}
+function lanterna(x, y, z) { // lanterna vermelha pendurada
+  caixa(x, y + .62, z, .02, .5, .02, 0, COR.preto);
+  caixa(x, y + .36, z, .2, .05, .2, 0, COR.preto); cone(x, y - .2, z, .2, .2, .55, 8, COR.lanterna, 0, 0, 2); caixa(x, y - .24, z, .2, .05, .2, 0, COR.preto);
+}
+function lampiao(x, z) { // lampião de pedra, com luz fraca
+  const y = altura(x, z), pd = COR.pedraF.map(q => q * .8);
+  caixa(x, y + .15, z, .6, .3, .6, 0, pd); caixa(x, y + .7, z, .22, .8, .22, 0, pd); caixa(x, y + 1.15, z, .5, .1, .5, 0, pd);
+  caixa(x, y + 1.42, z, .34, .42, .34, 0, [1, .55, .2], 2); cone(x, y + 1.62, z, .48, 0, .45, 4, pd); COL.push({x, z, r: .4});
+}
+function portal(gx, gz) { // paifang: portal de pilares vermelhos
+  const gy = altura(gx, gz);
+  for (const sz of [-1, 1]) { const pz = gz + sz * 2.3; caixa(gx, gy + .3, pz, .7, .7, .7, 0, COR.pedraF); cone(gx, gy, pz, .21, .18, 4.4, 8, COR.laca); COL.push({x: gx, z: pz, r: .4}); }
+  caixa(gx, gy + 3.45, gz, .26, .3, 5.4, 0, COR.laca); caixa(gx, gy + 4.15, gz, .3, .32, 6.3, 0, COR.laca);
+  caixa(gx, gy + 3.8, gz, .1, .55, 1.3, 0, COR.ouro); caixa(gx, gy + 3.8, gz, .14, .45, 1.15, 0, COR.preto);
+  for (const sx of [-1, 1]) caixa(gx + sx * .08, gy + 3.8, gz, .02, .32, .12, 0, COR.ouro);
+  telhado(gx, gy + 4.3, gz, 7, 1.05, .75, Math.PI / 2);
+}
+function estela(x, z, a) { // estela de pedra gasta, sobre uma base
+  const y = altura(x, z), pd = [.34, .35, .37];
+  caixa(x, y + .2, z, 1.4, .4, .9, a, pd); caixa(x, y + 1.5, z, 1.0, 2.3, .3, a, pd.map(q => q * 1.1)); caixa(x, y + 2.75, z, 1.25, .22, .5, a, COR.telha); caixa(x, y + 2.9, z, 1.1, .08, .42, a, COR.neve);
+  COL.push({x, z, r: .75});
+}
 function forja(R) {
   const x0 = FX - 4.5, x1 = FX + 4.5, z0 = FZ - 3.5, z1 = FZ + 3.5, y = FY - .1, h = 3.2;
-  muro(x1, z0, x1, z1, y, h, R); muro(x0, z0, x1, z0, y, h, R); muro(x0, z1, x1, z1, y, h, R);
-  muro(x0, z0, x0, FZ - 1.2, y, h, R); muro(x0, FZ + 1.2, x0, z1, y, h, R);   // porta voltada para o rio
-  caixa(x0, y + h - .3, FZ, .6, .6, 2.6, 0, COR.madeiraE);                     // verga
-  caixa(FX, y + .02, FZ, 9, .08, 7, 0, [.2, .18, .17]);                       // piso de terra batida
-  // telhado de duas águas, cumeeira ao longo de x
-  const yb = y + h, yt = y + h + 2, ze = 4.3;
-  for (const sg of [-1, 1]) {
-    const a = [x0 - .7, yb - .2, FZ + sg * ze], b = [x1 + .7, yb - .2, FZ + sg * ze], c = [x1 + .7, yt, FZ], d = [x0 - .7, yt, FZ];
-    quad(a, b, c, d, COR.madeiraE, 1, [FX, yb - 2, FZ]);
-    const o = .14; quad([a[0], a[1] + o, a[2] - sg * .2], [b[0], b[1] + o, b[2] - sg * .2], [c[0], c[1] + o, c[2]], [d[0], d[1] + o, d[2]], COR.neve, 1, [FX, yb - 2, FZ]);
-    for (let i = 0; i < 6; i++) { const t = (i + .5) / 6; caixa(lerp(x0 - .7, x1 + .7, t), lerp(yb - .2, yt, .5) - .12, FZ + sg * ze * .5, .12, .12, ze * 1.15, 0, COR.madeira); }
-  }
-  for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, FZ - 3.6], [xe, yb, FZ + 3.6], [xe, yt - .1, FZ], COR.madeira, 1, [FX, yb, FZ]);
-  CAIXAS.push({x0: x0 - .8, x1: x1 + .8, z0: z0 - .9, z1: z1 + .9, y0: yb - .4, y1: yt + .4, soCam: true});
+  const hb = 1.35; // base de pedra, gesso branco em cima
+  for (const [a, b, c, d] of [[x1, z0, x1, z1], [x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, FZ - 1.2], [x0, FZ + 1.2, x0, z1]]) { muro(a, b, c, d, y, hb, R); painel(a, b, c, d, y + hb, h - hb); }
+  caixa(x0, y + h - .3, FZ, .6, .6, 2.6, 0, COR.laca);                         // verga laqueada
+  caixa(x0 - .34, y + h + .2, FZ, .1, .62, 1.7, 0, COR.ouro); caixa(x0 - .38, y + h + .2, FZ, .1, .52, 1.55, 0, COR.preto); // placa sobre a porta
+  for (let i = 0; i < 3; i++) caixa(x0 - .44, y + h + .2, FZ - .45 + i * .45, .02, .3, .14, 0, COR.ouro);
+  caixa(FX - .8, y - .05, FZ, 11, .3, 8.2, 0, COR.pedraF.map(q => q * .75));   // plataforma de pedra
+  caixa(FX, y + .12, FZ, 9, .08, 7, 0, [.2, .18, .17]);                       // piso de terra batida
+  // varanda: pilares vermelhos, viga e lanternas
+  for (const pz of [-3.6, -1.7, 1.7, 3.6]) { cone(x0 - 1.1, y, FZ + pz, .16, .15, h + .25, 8, COR.laca); COL.push({x: x0 - 1.1, z: FZ + pz, r: .25}); }
+  for (const pz of [-3.6, 3.6]) cone(x1 + .05, y, FZ + pz, .17, .16, h + .2, 8, COR.laca);
+  caixa(x0 - 1.1, y + h + .1, FZ, .26, .3, 7.6, 0, COR.laca); caixa(x0 - .6, y + h + .1, FZ - 3.6, 1.1, .2, .2, 0, COR.laca); caixa(x0 - .6, y + h + .1, FZ + 3.6, 1.1, .2, .2, 0, COR.laca);
+  lanterna(x0 - 1.1, y + h - .75, FZ - 2.6); lanterna(x0 - 1.1, y + h - .75, FZ + 2.6);
+  // telhado chinês de duas águas, cumeeira ao longo de x
+  const yb = y + h - .25, alt = 2.3, yt = yb + alt;
+  telhado(FX - .4, yb, FZ, 12.4, 5.1, alt, 0);
+  for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, FZ - 3.6], [xe, yb, FZ + 3.6], [xe, yt - .3, FZ], COR.gesso, 1, [FX, yb, FZ]);
+  CAIXAS.push({x0: x0 - 2, x1: x1 + 1.6, z0: z0 - 1.6, z1: z1 + 1.6, y0: yb - .4, y1: yt + .5, soCam: true});
   // fornalha, chaminé e brasas
   caixa(FX + 3.4, y + .55, FZ + 1.6, 1.5, 1.1, 1.8, 0, COR.pedraF.map(q => q * .8));
   caixa(FX + 3.4, y + 1.12, FZ + 1.6, 1.1, .12, 1.3, 0, COR.brasa, 2);
-  caixa(FX + 3.7, y + 3.8, FZ + 1.6, 1.1, 5.2, 1.1, 0, COR.pedraF.map(q => q * .7));
-  CAIXAS.push({x0: FX + 2.6, x1: FX + 4.6, z0: FZ + .6, z1: FZ + 2.6, y0: y - 1, y1: y + 6.5});
+  caixa(FX + 3.7, y + 4.1, FZ + 1.6, 1.1, 5.8, 1.1, 0, COR.pedraF.map(q => q * .7)); caixa(FX + 3.7, y + 7.05, FZ + 1.6, 1.5, .15, 1.5, 0, COR.telha);
+  CAIXAS.push({x0: FX + 2.6, x1: FX + 4.6, z0: FZ + .6, z1: FZ + 2.6, y0: y - 1, y1: y + 7.2});
   caixa(FX + 1.2, y + .45, FZ - 2.4, 2.4, .9, 1, 0, COR.madeira);           // bancada
   caixa(FX + .7, y + .95, FZ - 2.4, .8, .1, .3, .3, COR.ferro);
   CAIXAS.push({x0: FX - .1, x1: FX + 2.5, z0: FZ - 3, z1: FZ - 1.8, y0: y - 1, y1: y + 1});
@@ -275,6 +322,7 @@ function pegadas() { // pegadas grandes demais para um homem, do início até a 
 function montarMundo() {
   const R = rng(7331);
   terreno(); forja(R); cova(R); pegadas();
+  portal(FX - 14, FZ); lampiao(FX - 14, FZ - 3.6); lampiao(FX - 14, FZ + 3.6); estela(SX - 3.5, SZ + 6, .5);
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
   // pedregulhos dentro do riacho
@@ -331,24 +379,27 @@ function parte(B, px, py, pz, rx, ox, oy, oz, sx, sy, sz, cor, em) {
   let M = mul4(B, T4(px, py, pz)); if (rx) M = mul4(M, RX4(rx)); M = mul4(mul4(M, T4(ox, oy, oz)), S4(sx, sy, sz));
   gl.uniformMatrix4fv(PM.u('uM'), false, M); gl.uniform3fv(PM.u('uTint'), cor); gl.uniform1f(PM.u('uEm'), em ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, BC.n);
 }
-const CORES_J = {calca: [.17, .16, .16], bota: [.12, .1, .09], tunica: [.33, .29, .25], cinto: [.2, .14, .1], manga: [.3, .26, .22], pele: [.72, .58, .48], cabelo: [.06, .055, .055], faixa: [.5, .1, .08]};
-const CORES_F = {calca: [.2, .17, .14], bota: [.1, .08, .07], tunica: [.42, .36, .3], cinto: [.15, .1, .07], manga: [.62, .47, .38], pele: [.62, .47, .38], cabelo: [.3, .27, .25], faixa: [.28, .19, .11]};
+const CORES_J = {calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: [.22, .24, .28], gola: [.72, .7, .64], cinto: [.5, .1, .08], manga: [.22, .24, .28], pele: [.72, .58, .48], cabelo: [.05, .045, .045], faixa: [.55, .09, .07]};
+const CORES_F = {calca: [.2, .17, .14], bota: [.1, .08, .07], tunica: [.3, .27, .24], gola: [.45, .4, .34], cinto: [.15, .1, .07], manga: [.62, .47, .38], pele: [.62, .47, .38], cabelo: [.12, .1, .1], faixa: [.28, .19, .11]};
 function boneco(x, y, z, a, o) {
   let B = mul4(T4(x, y, z), RY4(a)); if (o.esc) B = mul4(B, S4(o.esc, o.esc, o.esc));
   if (o.rola) B = mul4(mul4(mul4(B, T4(0, .8, 0)), RX4(o.rola)), T4(0, -.8, 0));
   const C = o.cores, s = Math.sin(o.fase) * o.amp, b = Math.abs(Math.cos(o.fase)) * o.amp * .07 + Math.sin(o.t * 1.8) * .008;
   for (const sg of [-1, 1]) { parte(B, .13 * sg, .86 + b, 0, s * sg, 0, -.4, 0, .22, .8, .26, C.calca); parte(B, .13 * sg, .86 + b, 0, s * sg, 0, -.8, .04, .25, .14, .34, C.bota); }
   parte(B, 0, 1.2 + b, 0, 0, 0, 0, 0, .56, .66, .32, C.tunica);
-  parte(B, 0, .92 + b, 0, 0, 0, 0, 0, .6, .12, .36, C.cinto);
+  for (const sg of [-1, 1]) parte(B, .14 * sg, .9 + b, 0, s * sg * .5, 0, -.2, 0, .3, .42, .36, C.tunica);  // saia do hanfu, abre com a passada
+  parte(B, .07, 1.33 + b, .162, 0, 0, 0, 0, .13, .4, .01, C.gola); parte(B, -.05, 1.47 + b, .163, 0, 0, 0, 0, .1, .12, .01, C.gola); // gola cruzada
+  parte(B, 0, .95 + b, 0, 0, 0, 0, 0, .6, .14, .36, C.cinto);
   const bE = o.bracoE !== undefined ? o.bracoE : -s * .85, bD = o.bracoD !== undefined ? o.bracoD : s * .85;
-  parte(B, -.37, 1.47 + b, 0, bE, 0, -.3, 0, .17, .6, .19, C.manga); parte(B, -.37, 1.47 + b, 0, bE, 0, -.66, 0, .15, .15, .15, C.pele);
-  parte(B, .37, 1.47 + b, 0, bD, 0, -.3, 0, .17, .6, .19, C.manga); parte(B, .37, 1.47 + b, 0, bD, 0, -.66, 0, .15, .15, .15, C.pele);
+  for (const [sx, br] of [[-1, bE], [1, bD]]) { parte(B, .37 * sx, 1.47 + b, 0, br, 0, -.28, 0, .17, .56, .19, C.manga); parte(B, .37 * sx, 1.47 + b, 0, br, 0, -.52, 0, .25, .2, .27, C.manga); parte(B, .37 * sx, 1.47 + b, 0, br, 0, -.68, 0, .14, .14, .14, C.pele); } // mangas largas
   if (o.martelo) { parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .2, .05, .05, .45, COR.madeira); parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .44, .13, .13, .2, COR.ferro); parte(B, -.37, 1.47 + b, 0, bE, 0, -.66, .25, .04, .04, .5, COR.ferro); }
   if (o.avental) parte(B, 0, 1.0 + b, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
   parte(B, 0, 1.73 + b, 0, 0, 0, 0, 0, .3, .32, .3, C.pele);
   parte(B, 0, 1.87 + b, -.02, 0, 0, 0, 0, .32, .09, .33, C.cabelo); parte(B, 0, 1.76 + b, -.14, 0, 0, 0, 0, .32, .26, .06, C.cabelo);
+  parte(B, 0, 1.98 + b, -.03, 0, 0, 0, 0, .14, .13, .14, C.cabelo); parte(B, 0, 1.94 + b, -.03, 0, 0, 0, 0, .16, .04, .16, o.avental ? COR.madeira : COR.ouro); // coque
+  if (!o.avental) parte(B, 0, 1.62 + b, -.16, .25 + o.amp * .6 + Math.sin(o.t * 3) * .05, 0, -.28, 0, .14, .6, .04, C.cabelo); // rabo de cavalo
   for (const sg of [-1, 1]) parte(B, .07 * sg, 1.75 + b, .151, 0, 0, 0, 0, .05, .035, .01, [.04, .04, .04]);
-  if (!o.avental) { parte(B, 0, 1.53 + b, 0, 0, 0, 0, 0, .4, .1, .36, C.faixa); parte(B, .1, 1.53 + b, -.18, .35 + Math.sin(o.t * 7) * .12 + o.amp * .5, 0, -.24, 0, .1, .48, .03, C.faixa); }
+  if (!o.avental) { parte(B, 0, 1.83 + b, 0, 0, 0, 0, 0, .33, .05, .33, C.faixa); for (const sx of [-1, 1]) parte(B, .05 * sx, 1.83 + b, -.17, .5 + Math.sin(o.t * 7 + sx) * .15 + o.amp * .7, 0, -.26, 0, .06, .52, .02, C.faixa); } // fita vermelha na testa
 }
 function sombra(x, y, z, r) { gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, y + .04, z), S4(r, 1, r))); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BD.n); }
 
@@ -524,7 +575,7 @@ function desenhar() {
   gl.useProgram(PF); gl.uniformMatrix4fv(PF.u('uP'), false, P); gl.uniformMatrix4fv(PF.u('uV'), false, V); gl.uniform1f(PF.u('uT'), tempo); gl.uniform1f(PF.u('uEsc'), esc);
   gl.bindBuffer(gl.ARRAY_BUFFER, BP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
   const emite = (o, vento, vida, sobe, espal, tam, cor, alfa, n) => { gl.uniform3fv(PF.u('uOrig'), o); gl.uniform3fv(PF.u('uVento'), vento); gl.uniform1f(PF.u('uVida'), vida); gl.uniform1f(PF.u('uSobe'), sobe); gl.uniform1f(PF.u('uEsp'), espal); gl.uniform1f(PF.u('uTam'), tam); gl.uniform3fv(PF.u('uCor'), cor); gl.uniform1f(PF.u('uAlfa'), alfa); gl.drawArrays(gl.POINTS, 0, n); };
-  emite([FX + 3.7, FY + 6.5, FZ + 1.6], [.5, 0, .25], 7, 1.1, 2.5, 3.2, [.36, .36, .38], .32, 90);
+  emite([FX + 3.7, FY + 7.3, FZ + 1.6], [.5, 0, .25], 7, 1.1, 2.5, 3.2, [.36, .36, .38], .32, 90);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   emite([FX - 6.4, FY + .4, FZ - 1.8], [.2, 0, .1], 1.6, 1.2, .9, .35, [1, .5, .15], .9, 40);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

@@ -27,7 +27,7 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.000 linhas, ~770 KB). Idio
 7. Mantenha o código em português, no mesmo estilo (compacto, uma função por linha quando já for assim).
 
 ## Segundo jogo: Lâmina do Norte (`norte/index.html`)
-- RPG 3D de mundo aberto em terceira pessoa, sem narrador, Murim gelado. Arquivo único, WebGL puro, separado da Masmorra (não mexer no `index.html` da raiz por causa dele).
+- RPG 3D de mundo aberto em terceira pessoa, sem narrador, Murim gelado, todo em estilo chinês (telhados curvos `telhado()`, pilares de laca, lanternas, portal `portal()`, hanfu). Arquivo único, WebGL puro, separado da Masmorra (não mexer no `index.html` da raiz por causa dele).
 - Abrir em http://localhost:8000/norte/
 - Salvamento: `localStorage`, chave `norte_salvo_v1` (`salvar`/`carregar`).
 - Mundo: `altura(x,z)` (terreno), `rioX(z)` (curso do riacho), `PLANOS` (áreas aplainadas), colisões `COL` (círculos) e `CAIXAS` (paredes; `soCam` só bloqueia a câmera), interações `INTER`.
