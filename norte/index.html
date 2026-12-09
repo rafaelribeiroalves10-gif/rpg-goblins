@@ -1092,8 +1092,8 @@ let ultimo = performance.now(), salvarT = 0;
 function quadro(agora) {
   let dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
   if (parar > 0) { parar -= dt; dt *= .08; } // pausa curta no impacto
-  if (criando) { tempo += dt; J.t += dt; animarPrevia(dt); atualizarCamCriacao(dt); }
   if (TOQUE) { const vt = jogando && !criando ? '' : 'none'; if ($('toque').style.display !== vt) $('toque').style.display = vt; }
+  if (criando) { tempo += dt; J.t += dt; animarPrevia(dt); atualizarCamCriacao(dt); }
   else if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
   desenhar(); desenharMapa(); requestAnimationFrame(quadro);
 }
