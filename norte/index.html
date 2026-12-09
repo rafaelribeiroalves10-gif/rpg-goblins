@@ -61,21 +61,36 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #inv .bt,#invDesc .bt{font-family:inherit;font-size:13px;letter-spacing:.12em;padding:9px 16px;background:rgba(163,34,26,.35);color:var(--papel);border:1px solid var(--ouro);cursor:pointer;white-space:nowrap}
 #inv .bt:hover{background:rgba(163,34,26,.75)}#inv .bt small{opacity:.75;margin-left:6px}
 #dor{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.75));opacity:0}
-#criar{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at center,rgba(12,12,14,.55),rgba(8,8,10,.94));z-index:6;padding:20px;overflow:auto}
-#criar .han2{font-family:"Ma Shan Zheng",serif;font-size:70px;line-height:1;color:var(--papel)}
-#criar h2{font-size:22px;letter-spacing:.4em;color:var(--papel);margin-top:-6px}
-#criar label{font-size:12px;letter-spacing:.25em;display:flex;flex-direction:column;align-items:center;gap:6px}
-#criar input{font-family:inherit;font-size:18px;text-align:center;letter-spacing:.12em;width:280px;padding:8px;background:rgba(10,8,8,.7);color:var(--papel);border:1px solid var(--ouro);outline:none}
-#criar .rot{font-size:12px;letter-spacing:.25em;text-align:center;margin-bottom:8px;opacity:.8}
-#criar .ops{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#criar .op{font-family:inherit;width:122px;padding:10px 6px;background:rgba(10,8,8,.55);color:var(--papel);border:1px solid rgba(201,162,74,.35);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
-#criar .op b{font-family:"Ma Shan Zheng",serif;font-size:30px;font-weight:400;line-height:1}
-#criar .op span{font-size:12px;letter-spacing:.08em}
-#criar .op small{font-size:9px;opacity:.7;letter-spacing:.04em;font-family:Georgia,serif}
-#criar .op.sel{background:rgba(163,34,26,.6);border-color:var(--ouro)}
-#criar .bts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#criar button.bt{font-family:inherit;font-size:15px;letter-spacing:.15em;padding:11px 24px;background:rgba(163,34,26,.3);color:var(--papel);border:1px solid var(--ouro);border-left:4px solid var(--ouro);border-right:4px solid var(--ouro);cursor:pointer}
+#criar{position:fixed;inset:0;display:none;z-index:6;background:linear-gradient(90deg,rgba(8,8,10,.94) 0,rgba(8,8,10,.82) 430px,rgba(8,8,10,0) 62%);cursor:grab}
+#painelC{width:min(450px,100%);height:100%;overflow:auto;padding:22px 24px 26px;display:flex;flex-direction:column;gap:12px;cursor:auto}
+#criar .cabC{display:flex;align-items:center;gap:14px}
+#criar .han2{font-family:"Ma Shan Zheng",serif;font-size:58px;line-height:1;color:var(--papel)}
+#criar h2{font-size:21px;letter-spacing:.34em;color:var(--papel)}
+#criar .sub2{font-family:Georgia,serif;font-size:13px;opacity:.7;margin-top:2px}
+#criar .lbl{font-size:12px;letter-spacing:.22em;display:flex;flex-direction:column;gap:6px}
+#criar input{font-family:inherit;font-size:17px;letter-spacing:.1em;width:100%;padding:9px 12px;background:rgba(10,8,8,.7);color:var(--papel);border:1px solid var(--ouro);outline:none}
+#criar .rot{font-size:12px;letter-spacing:.24em;opacity:.85;margin-top:4px;border-bottom:1px solid rgba(201,162,74,.35);padding-bottom:5px}
+#criar .fams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#criar .fam{font-family:inherit;padding:8px 4px 7px;background:rgba(10,8,8,.55);color:var(--papel);border:1px solid rgba(201,162,74,.3);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:68px}
+#criar .fam b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:26px;line-height:1}
+#criar .fam span{font-size:12px;letter-spacing:.1em}
+#criar .fam.sel{background:rgba(163,34,26,.6);border-color:var(--ouro)}
+#famDesc{font-family:Georgia,serif;font-size:13px;line-height:1.5;opacity:.9;min-height:38px}
+#famStats{display:grid;grid-template-columns:86px minmax(0,1fr);gap:5px 10px;align-items:center;font-size:11px;letter-spacing:.1em}
+#famStats .bs{height:7px;background:rgba(10,8,8,.7);border:1px solid rgba(201,162,74,.4);position:relative}
+#famStats .bs i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#7d140d,#c23224);transition:width .25s}
+#opApar{display:flex;flex-direction:column;gap:6px}
+#opApar .lin{display:grid;grid-template-columns:86px 36px minmax(0,1fr) 36px;align-items:center;gap:8px;font-size:11px;letter-spacing:.1em}
+#opApar button{font-family:inherit;height:32px;background:rgba(10,8,8,.6);color:var(--papel);border:1px solid rgba(201,162,74,.45);cursor:pointer;font-size:14px}
+#opApar button:hover{background:rgba(163,34,26,.6)}
+#opApar .val{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;letter-spacing:.06em;color:var(--papel)}
+#opApar .sw{width:14px;height:14px;border:1px solid rgba(233,224,204,.6);flex:none}
+#criar .bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+#criar button.bt{font-family:inherit;font-size:14px;letter-spacing:.14em;padding:11px 16px;background:rgba(163,34,26,.3);color:var(--papel);border:1px solid var(--ouro);border-left:4px solid var(--ouro);border-right:4px solid var(--ouro);cursor:pointer;flex:1 1 auto}
 #criar button.bt:hover{background:rgba(163,34,26,.75)}
+#criar .nota{font-family:Georgia,serif;font-size:12px;opacity:.6;text-align:center}
+#giraDica{position:absolute;right:24px;bottom:20px;font-size:11px;letter-spacing:.2em;opacity:.6;pointer-events:none}
+@media(max-width:760px){#criar{background:linear-gradient(0deg,rgba(8,8,10,.95) 0,rgba(8,8,10,.85) 56%,rgba(8,8,10,0) 70%)}#painelC{position:absolute;bottom:0;height:58%;width:100%}#giraDica{top:16px;bottom:auto}}
 #toque{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}
 #toque.on{display:block}
 #joy{position:absolute;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;border:2px solid var(--borda);background:rgba(10,14,20,.25)}
@@ -116,12 +131,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
  </div>
  <div id="inv"><div class="cab"><span class="han3">行囊</span>INVENTÁRIO<button id="invFecha">✕</button></div><div id="invGrade"></div><div id="invDesc"></div>
   <div><button class="bt" id="btFogo">ACENDER FOGUEIRA <small>3 木 · 1 麻</small></button></div></div>
- <div id="criar">
-  <div class="han2">醒</div><h2>DESPERTAR</h2>
-  <label>NOME<input id="inNome" maxlength="16" placeholder="vazio = Sem-nome" autocomplete="off"></label>
-  <div><div class="rot">O CORPO AINDA LEMBRA DE…</div><div class="ops" id="opFoco"></div></div>
-  <div><div class="rot">AS MÃOS PEDEM…</div><div class="ops" id="opEstilo"></div></div>
-  <div class="bts"><button class="bt" id="btDesp">DESPERTAR</button><button class="bt" id="btAleat">COMEÇAR DIRETO</button><button class="bt" id="btVolta">VOLTAR</button></div>
+ <div id="criar"><div id="painelC">
+  <div class="cabC"><span class="han2">醒</span><div><h2>DESPERTAR</h2><div class="sub2">O sangue lembra o que a cabeça esqueceu.</div></div></div>
+  <label class="lbl">NOME<input id="inNome" maxlength="14" placeholder="vazio = Sem-nome" autocomplete="off"></label>
+  <div class="rot">FAMÍLIA</div><div class="fams" id="opFam"></div>
+  <div id="famDesc"></div><div id="famStats"></div>
+  <div class="rot">APARÊNCIA</div><div id="opApar"></div>
+  <div class="bts"><button class="bt" id="btDesp">DESPERTAR</button><button class="bt" id="btAleat">ALEATÓRIO</button><button class="bt" id="btVolta">VOLTAR</button></div>
+  <div class="nota">Seita e estilo de luta, só o caminho vai dizer.</div>
+ </div><div id="giraDica">ARRASTE PARA GIRAR</div>
  </div>
 </div>
 <script>
@@ -456,7 +474,6 @@ function parte(B, px, py, pz, rx, ox, oy, oz, sx, sy, sz, cor, em) {
   let M = mul4(B, T4(px, py, pz)); if (rx) M = mul4(M, RX4(rx)); M = mul4(mul4(M, T4(ox, oy, oz)), S4(sx, sy, sz));
   gl.uniformMatrix4fv(PM.u('uM'), false, M); gl.uniform3fv(PM.u('uTint'), cor); gl.uniform1f(PM.u('uEm'), em ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, BC.n);
 }
-const CORES_J = {calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: [.22, .24, .28], gola: [.72, .7, .64], cinto: [.5, .1, .08], manga: [.22, .24, .28], pele: [.72, .58, .48], cabelo: [.05, .045, .045], faixa: [.55, .09, .07]};
 const CORES_F = {calca: [.2, .17, .14], bota: [.1, .08, .07], tunica: [.3, .27, .24], gola: [.45, .4, .34], cinto: [.15, .1, .07], manga: [.62, .47, .38], pele: [.62, .47, .38], cabelo: [.12, .1, .1], faixa: [.28, .19, .11]};
 function boneco(x, y, z, a, o) {
   let B = mul4(T4(x, y, z), RY4(a)); if (o.esc) B = mul4(B, S4(o.esc, o.esc, o.esc));
@@ -474,11 +491,14 @@ function boneco(x, y, z, a, o) {
   if (o.martelo) { parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .2, .05, .05, .45, COR.madeira); parte(B, .37, 1.47 + b, 0, bD, 0, -.66, .44, .13, .13, .2, COR.ferro); parte(B, -.37, 1.47 + b, 0, bE, 0, -.66, .25, .04, .04, .5, COR.ferro); }
   if (o.avental) parte(B, 0, 1.0 + b, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
   parte(B, 0, 1.73 + b, 0, 0, 0, 0, 0, .3, .32, .3, C.pele);
-  parte(B, 0, 1.87 + b, -.02, 0, 0, 0, 0, .32, .09, .33, C.cabelo); parte(B, 0, 1.76 + b, -.14, 0, 0, 0, 0, .32, .26, .06, C.cabelo);
-  parte(B, 0, 1.98 + b, -.03, 0, 0, 0, 0, .14, .13, .14, C.cabelo); parte(B, 0, 1.94 + b, -.03, 0, 0, 0, 0, .16, .04, .16, o.avental ? COR.madeira : COR.ouro); // coque
-  if (!o.avental) parte(B, 0, 1.62 + b, -.16, .25 + o.amp * .6 + Math.sin(o.t * 3) * .05, 0, -.28, 0, .14, .6, .04, C.cabelo); // rabo de cavalo
+  const pent = o.penteado || (o.avental ? 'coque' : 'rabo');
+  parte(B, 0, 1.87 + b, -.02, 0, 0, 0, 0, .32, .09, .33, C.cabelo); if (pent !== 'curto') parte(B, 0, 1.76 + b, -.14, 0, 0, 0, 0, .32, .26, .06, C.cabelo);
+  if (pent === 'coque' || pent === 'rabo') { parte(B, 0, 1.98 + b, -.03, 0, 0, 0, 0, .14, .13, .14, C.cabelo); parte(B, 0, 1.94 + b, -.03, 0, 0, 0, 0, .16, .04, .16, o.avental ? COR.madeira : COR.ouro); } // coque
+  if (pent === 'rabo') parte(B, 0, 1.62 + b, -.16, .25 + o.amp * .6 + Math.sin(o.t * 3) * .05, 0, -.28, 0, .14, .6, .04, C.cabelo); // rabo de cavalo
+  if (pent === 'solto') { parte(B, 0, 1.84 + b, -.16, .08 + o.amp * .35 + Math.sin(o.t * 2) * .03, 0, -.32, 0, .34, .66, .05, C.cabelo); for (const sx of [-1, 1]) parte(B, .16 * sx, 1.72 + b, .03, 0, 0, 0, 0, .04, .3, .13, C.cabelo); } // cabelo solto
+  if (o.marca === 1) parte(B, -.07, 1.75 + b, .153, 0, 0, 0, 0, .02, .16, .01, [.5, .16, .13]); else if (o.marca === 2) parte(B, .04, 1.62 + b, .152, 0, 0, 0, 0, .11, .02, .01, [.5, .16, .13]); // cicatrizes
   for (const sg of [-1, 1]) parte(B, .07 * sg, 1.75 + b, .151, 0, 0, 0, 0, .05, .035, .01, [.04, .04, .04]);
-  if (!o.avental) { parte(B, 0, 1.83 + b, 0, 0, 0, 0, 0, .33, .05, .33, C.faixa); for (const sx of [-1, 1]) parte(B, .05 * sx, 1.83 + b, -.17, .5 + Math.sin(o.t * 7 + sx) * .15 + o.amp * .7, 0, -.26, 0, .06, .52, .02, C.faixa); } // fita vermelha na testa
+  if (!o.avental && o.faixa !== false) { parte(B, 0, 1.83 + b, 0, 0, 0, 0, 0, .33, .05, .33, C.faixa); for (const sx of [-1, 1]) parte(B, .05 * sx, 1.83 + b, -.17, .5 + Math.sin(o.t * 7 + sx) * .15 + o.amp * .7, 0, -.26, 0, .06, .52, .02, C.faixa); } // fita vermelha na testa
 }
 function sombra(x, y, z, r) { gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, y + .04, z), S4(r, 1, r))); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BD.n); }
 
@@ -494,9 +514,34 @@ let jogando = false, tempo = 0;
 function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 2, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
 function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && (s.v === 1 || s.v === 2) && isFinite(s.x)) { J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; return true; } } catch (_) {} return false; }
 
-// ================= perfil: nome, foco, estilo desejado e família secreta =================
-const FOCOS = {forca: {n: 'Força', c: '力', d: 'golpes mais pesados'}, agil: {n: 'Agilidade', c: '速', d: 'mais veloz, esquiva curta'}, qi: {n: 'Qi Interno', c: '气', d: 'fôlego volta rápido'}, vigor: {n: 'Vigor', c: '体', d: 'aguenta mais'}};
-const ESTILOS = {espada: {n: 'Espada', c: '剑', d: 'reta, equilibrada'}, dao: {n: 'Lâmina curva', c: '刀', d: 'cortes brutais'}, punhos: {n: 'Manoplas', c: '拳', d: 'osso contra osso'}, nada: {n: 'Descobrir', c: '？', d: 'o mundo decide'}};
+// ================= perfil: nome, família (define os atributos) e aparência =================
+// seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
+const FAMILIAS = {
+  namgung: {n: 'Namgung', c: '南宫', d: 'Clã da espada do sul. Sangue orgulhoso, golpes que cortam fundo.', roupa: 3, s: {vida: 100, dano: 1.22, vel: 1, esq: 1, fol: 26, frio: 1}},
+  peng: {n: 'Peng', c: '彭', d: 'Família de Hebei. Ossos grossos, braços pesados, paciência curta.', roupa: 6, s: {vida: 130, dano: 1.15, vel: .94, esq: 1.1, fol: 22, frio: .9}},
+  moyong: {n: 'Moyong', c: '慕容', d: 'Passos leves e elegância fria. Ninguém os acerta duas vezes.', roupa: 2, s: {vida: 90, dano: 1, vel: 1.14, esq: .62, fol: 28, frio: 1}},
+  tang: {n: 'Tang', c: '唐', d: 'Clã de Sichuan, de venenos e armas escondidas. Respiração treinada desde o berço.', roupa: 5, s: {vida: 95, dano: 1.05, vel: 1.05, esq: .9, fol: 40, frio: 1.05}},
+  jegal: {n: 'Jegal', c: '诸葛', d: 'Estrategistas. Corpo frágil, fôlego longo e fome pequena.', roupa: 7, s: {vida: 88, dano: .95, vel: 1.02, esq: .85, fol: 46, frio: 1, fome: .65}},
+  baek: {n: 'Baek', c: '白', d: 'Linhagem esquecida do extremo Norte. O frio mal os toca.', roupa: 0, s: {vida: 112, dano: 1.05, vel: 1, esq: 1, fol: 24, frio: .5}}
+};
+const APAR_OPC = {
+  pele: {n: 'PELE', ops: [['Média', [.72, .58, .48]], ['Clara', [.82, .68, .57]], ['Pálida', [.88, .8, .74]], ['Morena', [.58, .43, .33]], ['Escura', [.42, .3, .22]]]},
+  cabelo: {n: 'CABELO', ops: [['Preto', [.05, .045, .045]], ['Castanho', [.24, .14, .08]], ['Grisalho', [.46, .46, .48]], ['Branco', [.88, .88, .9]], ['Ruivo', [.42, .12, .06]]]},
+  penteado: {n: 'PENTEADO', ops: [['Rabo alto', 'rabo'], ['Coque', 'coque'], ['Solto', 'solto'], ['Curto', 'curto']]},
+  roupa: {n: 'ROUPA', ops: [['Cinza-azulado', [.22, .24, .28]], ['Preto', [.08, .08, .09]], ['Branco', [.78, .78, .76]], ['Azul', [.12, .2, .4]], ['Vinho', [.38, .08, .08]], ['Verde', [.12, .25, .18]], ['Marrom', [.33, .22, .14]], ['Roxo', [.25, .14, .32]]]},
+  faixa: {n: 'FAIXA', ops: [['Vermelha', [.55, .09, .07]], ['Preta', [.06, .06, .06]], ['Branca', [.86, .86, .83]], ['Dourada', [.76, .58, .22]], ['Azul', [.15, .28, .56]], ['Nenhuma', null]]},
+  altura: {n: 'ALTURA', ops: [['Médio', 1], ['Baixo', .93], ['Alto', 1.07]]},
+  marca: {n: 'MARCA', ops: [['Nenhuma', 0], ['Cicatriz no olho', 1], ['Cicatriz no queixo', 2]]}
+};
+const APAR_PADRAO = {pele: 0, cabelo: 0, penteado: 0, roupa: 0, faixa: 0, altura: 0, marca: 0};
+function coresDoPerfil(P) {
+  const A = Object.assign({}, APAR_PADRAO, P && P.apar || {}), op = k => APAR_OPC[k].ops[clamp(A[k] | 0, 0, APAR_OPC[k].ops.length - 1)][1];
+  const roupa = op('roupa'), fx = op('faixa'), clara = roupa[0] + roupa[1] + roupa[2] > 1.5;
+  return {cores: {calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: roupa, gola: clara ? [.2, .2, .23] : [.72, .7, .64], cinto: fx || roupa.map(v => v * .55), manga: roupa, pele: op('pele'), cabelo: op('cabelo'), faixa: fx || roupa},
+    faixa: !!fx, penteado: op('penteado'), esc: op('altura'), marca: op('marca')};
+}
+const PADRAO_S = {vida: 100, dano: 1, vel: 1, esq: 1, fol: 25, frio: 1, fome: 1};
+const nomeCompleto = P => { const F = P && FAMILIAS[P.familia]; return ((F ? F.n + ' ' : '') + (P && P.nome || 'Sem-nome')).toUpperCase(); };
 function cair(msg) { if (J.est !== 'ok') return; J.vida = 0; J.est = 'caido'; J.caidoT = 3.2; J.atk = null; J.bloq = false; J.coleta = null; aviso(msg); }
 
 // ================= itens, coleta, fogueira, calor e fome =================
@@ -550,11 +595,11 @@ function atualizarSobrevivencia(dt, agua, corre) {
   for (const o of INTER) if (o.volta > 0) { o.volta -= dt; if (o.volta <= 0) o.cargas = o.max; }
   for (let i = FOGOS.length - 1; i >= 0; i--) { FOGOS[i].t -= dt; if (FOGOS[i].t <= 0) FOGOS.splice(i, 1); }
   if (J.est !== 'ok') return;
-  const kc = calorAqui(J.x, J.z); let dc = -.55;
-  if (agua) dc = -4; else if (corre) dc *= .6;
+  const kc = calorAqui(J.x, J.z); let dc = -.55 * J.frioM;
+  if (agua) dc = -4 * J.frioM; else if (corre) dc *= .6;
   if (abrigado(J.x, J.z)) dc = 1.5;
   if (kc > 0) dc = Math.max(dc, 3 + 9 * kc);
-  J.calor = clamp(J.calor + dc * dt, 0, 100); J.fome = clamp(J.fome - .2 * dt, 0, 100);
+  J.calor = clamp(J.calor + dc * dt, 0, 100); J.fome = clamp(J.fome - .2 * J.fomeM * dt, 0, 100);
   if (J.calor < 25) J.vida -= (J.calor <= 0 ? 4 : 1.2) * dt;
   if (J.fome <= 0) J.vida -= .5 * dt;
   if (J.vida <= 0) cair(J.calor < 25 ? 'O FRIO VENCEU' : 'A FOME VENCEU');
@@ -574,14 +619,11 @@ function abrirInv(v) {
 }
 $('invFecha').onclick = () => abrirInv(false);
 $('btFogo').onclick = () => { abrirInv(false); acenderFogueira(); };
-const FAMILIAS = ['orfao', 'seita', 'ferreiro', 'renegado', 'mercenario', 'proscrito']; // nunca mostrada: se revela aos poucos
 function aplicarPerfil() {
-  const P = J.perfil || {foco: 'vigor', familia: 'orfao'};
-  J.vidaMax = Math.round(100 * (P.foco === 'vigor' ? 1.3 : 1) * (P.familia === 'proscrito' ? 1.1 : 1));
-  J.danoM = (P.foco === 'forca' ? 1.3 : 1) * (P.familia === 'mercenario' ? 1.1 : 1);
-  J.velM = P.foco === 'agil' ? 1.12 : 1; J.esqM = P.foco === 'agil' ? .65 : 1; J.folRegen = P.foco === 'qi' ? 40 : 25;
-  J.vida = Math.min(J.vida, J.vidaMax);
-  $('nomeTxt').textContent = (P.nome || 'Sem-nome').toUpperCase();
+  const P = J.perfil || {}, F = FAMILIAS[P.familia], S = Object.assign({}, PADRAO_S, F ? F.s : {});
+  J.vidaMax = S.vida; J.danoM = S.dano; J.velM = S.vel; J.esqM = S.esq; J.folRegen = S.fol; J.frioM = S.frio; J.fomeM = S.fome;
+  J.vida = Math.min(J.vida, J.vidaMax); J.visual = coresDoPerfil(P);
+  $('nomeTxt').textContent = nomeCompleto(P); document.querySelector('#nomeJ .selo2').textContent = F ? F.c[0] : '北';
 }
 
 // ================= inimigos =================
@@ -899,6 +941,7 @@ function desenhar() {
   const LZ = [[FX + 3.3, FY + 1.7, FZ + 1.6, 2.2, 1.0, .35], [FX - 6.4, FY + 1.1, FZ - 1.6, 1.9 * bat, .85 * bat, .3], [BX, altura(BX, BZ) + 1, BZ, 1.8, .8, .28]];
   for (const g of FOGOS) { const k = Math.min(1, g.t / 20); LZ.push([g.x, altura(g.x, g.z) + 1, g.z, 1.9 * k, .85 * k, .3 * k]); }
   LZ.sort((a, b) => Math.hypot(a[0] - J.x, a[2] - J.z) - Math.hypot(b[0] - J.x, b[2] - J.z));
+  if (criando) LZ.unshift([J.x + Math.sin(giro + .3) * 2.2, J.y + 2.3, J.z + Math.cos(giro + .3) * 2.2, 1.5, 1.35, 1.2]); // luz de vitrine
   gl.uniform3fv(PM.u('uLP'), [LZ[0][0], LZ[0][1], LZ[0][2], LZ[1][0], LZ[1][1], LZ[1][2]]);
   gl.uniform3fv(PM.u('uLC'), [LZ[0][3] * fl, LZ[0][4] * fl, LZ[0][5] * fl, LZ[1][3] * fl, LZ[1][4] * fl, LZ[1][5] * fl]);
   ligar(BM); gl.uniformMatrix4fv(PM.u('uM'), false, ID4); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BM.n);
@@ -911,7 +954,7 @@ function desenhar() {
   else if (J.bloq) bE = bD = -2.15;
   else if (J.coleta) { const w = Math.sin(J.coleta.t * 11); if (J.coleta.it.tipo === 'minerio' || J.coleta.it.tipo === 'madeira') { bD = -1.5 + w * .75; bE = -1.0; } else bE = bD = -1.15 + w * .25; }
   else if (J.guarda > .3 && J.amp < .5 && J.esq <= 0) bE = bD = lerp(-.1, -1.0, J.guarda);
-  boneco(J.x, J.y, J.z, J.a, {fase: J.fase, amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola, cores: J.dor > .35 ? brilho(CORES_J, .5) : CORES_J, bracoE: bE, bracoD: bD, queda: J.est === 'caido' ? 1.5 : 0});
+  boneco(J.x, J.y, J.z, J.a, {fase: J.fase, amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola, cores: J.dor > .35 ? brilho(J.visual.cores, .5) : J.visual.cores, esc: J.visual.esc, penteado: J.visual.penteado, faixa: J.visual.faixa, marca: J.visual.marca, bracoE: bE, bracoD: bD, queda: J.est === 'caido' ? 1.5 : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -945,8 +988,15 @@ let ultimo = performance.now(), salvarT = 0;
 function quadro(agora) {
   let dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
   if (parar > 0) { parar -= dt; dt *= .08; } // pausa curta no impacto
-  if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
+  if (criando) { tempo += dt; J.t += dt; atualizarCamCriacao(dt); }
+  else if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
   desenhar(); desenharMapa(); requestAnimationFrame(quadro);
+}
+let criando = false, giro = 0, giroArr = null;
+function atualizarCamCriacao() { // personagem de frente, deslocado para a direita da tela (ou para cima no celular)
+  const larga = innerWidth > 760, yaw = giro + (larga ? .3 : 0), d = larga ? 3.2 : 3.9, p = .1, rx = Math.cos(yaw), rz = -Math.sin(yaw), sh = larga ? -.9 : 0, al = CAM.alvo;
+  J.a = 0; J.amp = 0; al[0] = J.x + rx * sh; al[1] = J.y + (larga ? 1.05 : .45); al[2] = J.z + rz * sh;
+  CAM.olho = [al[0] + Math.sin(yaw) * Math.cos(p) * d, al[1] + Math.sin(p) * d, al[2] + Math.cos(yaw) * Math.cos(p) * d];
 }
 function atualizarCamParada() { const al = CAM.alvo; al[0] = J.x; al[1] = J.y + 1.55; al[2] = J.z; const ox = Math.sin(CAM.yaw) * Math.cos(CAM.pitch), oy = Math.sin(CAM.pitch), oz = Math.cos(CAM.yaw) * Math.cos(CAM.pitch); CAM.olho = [al[0] + ox * CAM.d, al[1] + oy * CAM.d, al[2] + oz * CAM.d]; }
 function renascer() { // acorda de novo à beira do riacho
@@ -960,20 +1010,35 @@ function comecar(novo, perfil) {
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
 }
 function pausar() { jogando = false; salvar(); $('titulo').style.display = 'flex'; $('btCont').style.display = ''; $('btNovo').textContent = 'RECOMEÇAR'; for (const k in K) K[k] = false; }
-// tela de criação
-const CRIA = {foco: 'forca', estilo: 'nada'};
-function montarOps(id, lista, chave) {
-  const el = $(id); el.innerHTML = '';
-  for (const k in lista) { const b = document.createElement('button'); b.className = 'op' + (CRIA[chave] === k ? ' sel' : ''); b.innerHTML = `<b>${lista[k].c}</b><span>${lista[k].n}</span><small>${lista[k].d}</small>`;
-    b.onclick = () => { CRIA[chave] = k; montarOps(id, lista, chave); }; el.appendChild(b); }
+// tela de criação: família, aparência e personagem girando ao vivo
+const CRIA = {familia: 'namgung', apar: Object.assign({}, APAR_PADRAO, {roupa: FAMILIAS.namgung.roupa})};
+const STATS_V = [['VIDA', S => (S.vida - 70) / 70], ['FORÇA', S => (S.dano - .85) / .45], ['AGILIDADE', S => (S.vel - .88) / .32 * .7 + (1.15 - S.esq) / .6 * .3], ['FÔLEGO', S => (S.fol - 15) / 35], ['FRIO', S => (1.25 - S.frio) / .8]];
+function atualizarPrevia() { J.visual = coresDoPerfil({apar: CRIA.apar}); }
+function montarCriacao() {
+  $('opFam').innerHTML = Object.keys(FAMILIAS).map(k => `<button class="fam${CRIA.familia === k ? ' sel' : ''}" data-f="${k}"><b>${FAMILIAS[k].c}</b><span>${FAMILIAS[k].n}</span></button>`).join('');
+  for (const b of $('opFam').children) b.onclick = () => { CRIA.familia = b.dataset.f; CRIA.apar.roupa = FAMILIAS[CRIA.familia].roupa; montarCriacao(); };
+  const F = FAMILIAS[CRIA.familia], S = Object.assign({}, PADRAO_S, F.s);
+  $('famDesc').textContent = F.d;
+  $('famStats').innerHTML = STATS_V.map(([n, f]) => `<span>${n}</span><div class="bs"><i style="width:${Math.round(clamp(f(S), .06, 1) * 100)}%"></i></div>`).join('');
+  $('opApar').innerHTML = Object.keys(APAR_OPC).map(k => { const O = APAR_OPC[k], [nome, v] = O.ops[CRIA.apar[k]], sw = Array.isArray(v) ? `<span class="sw" style="background:rgb(${v.map(c => Math.round(Math.min(1, c * 1.15) * 255)).join(',')})"></span>` : '';
+    return `<div class="lin"><span>${O.n}</span><button data-k="${k}" data-d="-1" aria-label="anterior">◀</button><div class="val">${sw}${nome}</div><button data-k="${k}" data-d="1" aria-label="próximo">▶</button></div>`; }).join('');
+  for (const b of $('opApar').querySelectorAll('button')) b.onclick = () => { const k = b.dataset.k, n = APAR_OPC[k].ops.length; CRIA.apar[k] = (CRIA.apar[k] + +b.dataset.d + n) % n; montarCriacao(); };
+  atualizarPrevia();
 }
-function abrirCriacao() { $('titulo').style.display = 'none'; $('criar').style.display = 'flex'; montarOps('opFoco', FOCOS, 'foco'); montarOps('opEstilo', ESTILOS, 'estilo'); }
-const sortearFamilia = () => FAMILIAS[Math.random() * FAMILIAS.length | 0];
-$('btDesp').onclick = () => comecar(true, {nome: $('inNome').value.trim().slice(0, 16), foco: CRIA.foco, estilo: CRIA.estilo, familia: sortearFamilia()});
-$('btAleat').onclick = () => { const f = Object.keys(FOCOS); comecar(true, {nome: '', foco: f[Math.random() * f.length | 0], estilo: 'nada', familia: sortearFamilia()}); };
-$('btVolta').onclick = () => { $('criar').style.display = 'none'; $('titulo').style.display = 'flex'; };
+function abrirCriacao() {
+  criando = true; giro = 0; $('titulo').style.display = 'none'; $('hud').style.display = 'none'; $('criar').style.display = 'block';
+  J.x = SX; J.z = SZ; J.y = altura(SX, SZ); J.est = 'ok'; montarCriacao();
+}
+function fecharCriacao() { criando = false; $('criar').style.display = 'none'; $('hud').style.display = ''; }
+$('criar').addEventListener('pointerdown', e => { if (!$('painelC').contains(e.target)) giroArr = e.clientX; });
+addEventListener('pointermove', e => { if (giroArr !== null) { giro -= (e.clientX - giroArr) * .012; giroArr = e.clientX; } });
+addEventListener('pointerup', () => { giroArr = null; });
+$('btDesp').onclick = () => { fecharCriacao(); comecar(true, {nome: $('inNome').value.trim().slice(0, 14), familia: CRIA.familia, apar: Object.assign({}, CRIA.apar)}); };
+$('btAleat').onclick = () => { const fs = Object.keys(FAMILIAS); CRIA.familia = fs[Math.random() * fs.length | 0]; for (const k in APAR_OPC) CRIA.apar[k] = Math.random() * APAR_OPC[k].ops.length | 0; CRIA.apar.marca = Math.random() < .7 ? 0 : CRIA.apar.marca; montarCriacao(); };
+$('btVolta').onclick = () => { fecharCriacao(); if (!carregar()) { J.x = SX; J.z = SZ; } aplicarPerfil(); $('titulo').style.display = 'flex'; };
 $('btNovo').onclick = abrirCriacao;
 $('btCont').onclick = () => J.perfil ? comecar(false) : abrirCriacao();
+aplicarPerfil();
 if (carregar()) $('btCont').style.display = '';
 atualizarBarra();
 addEventListener('beforeunload', () => { if (jogando) salvar(); });
