@@ -32,4 +32,5 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.000 linhas, ~770 KB). Idio
 - Salvamento: `localStorage`, chave `norte_salvo_v1` (`salvar`/`carregar`).
 - Mundo: `altura(x,z)` (terreno), `rioX(z)` (curso do riacho), `PLANOS` (áreas aplainadas), colisões `COL` (círculos) e `CAIXAS` (paredes; `soCam` só bloqueia a câmera), interações `INTER`.
 - Geometria estática montada uma vez em `montarMundo()` com `tri`/`quad`/`caixa`/`cone`/`pedra`; personagens com `boneco()` + `parte()`.
-- Desenvolvimento em fatias: 1 cenário/câmera (feita), 2 personalização/combate básico, 3 coleta/inventário/calor, 4 forja/estilo verdadeiro, 5 Corpo de Qi/família, 6 cavernas/seitas/reputação.
+- Combate: `GOLPES` (soco/empurrão), `atacar`, `acertarGolpe`, `ferirJogador`; inimigos em `INIM` com tipos em `TIPOS` (lobo, bandido) e máquina de estados em `atualizarInimigos`. Perfil em `J.perfil` (nome, foco, estilo, família secreta) aplicado por `aplicarPerfil`.
+- Desenvolvimento em fatias: 1 cenário/câmera (feita), 2 personalização/combate básico (feita), 3 coleta/inventário/calor, 4 forja/estilo verdadeiro, 5 Corpo de Qi/família, 6 cavernas/seitas/reputação.
