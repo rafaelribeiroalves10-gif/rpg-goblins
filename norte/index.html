@@ -36,6 +36,29 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 .barra i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(#c23224,#7d140d);transition:width .12s}
 .barra.fol{height:6px}.barra.fol i{background:linear-gradient(#e2c06a,#9c7a2c)}
 #estiloTxt{font-size:10px;letter-spacing:.14em;opacity:.75;margin-top:5px;text-shadow:0 1px 3px #000}
+#gelo{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(200,225,245,.85));opacity:0;transition:opacity .5s}
+.mini{display:flex;align-items:center;gap:6px}.mini span{font-family:"Ma Shan Zheng",serif;font-size:15px;width:16px;color:var(--papel);text-shadow:0 1px 3px #000}.mini .barra{flex:1;height:6px}
+.barra.cal i{background:linear-gradient(#e8f2ff,#7fa6c8)}.barra.fom i{background:linear-gradient(#c9a26a,#7a5a2c)}
+#barraR{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px}
+#barraR div{width:52px;height:52px;background:rgba(14,10,9,.7);border:1px solid rgba(201,162,74,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--papel)}
+#barraR b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:22px;line-height:1}
+#ganhos{position:absolute;right:18px;top:190px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#ganhos div{padding:3px 12px;background:linear-gradient(90deg,transparent,rgba(16,12,10,.8) 25%);font-size:13px;letter-spacing:.06em;color:var(--papel);transition:opacity .6s}
+#dica i{display:block;height:3px;margin-top:6px;background:var(--ouro);width:0}
+#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);display:none;flex-direction:column;gap:12px;padding:18px 20px;background:linear-gradient(rgba(20,15,12,.95),rgba(12,9,8,.96));border:1px solid var(--ouro);box-shadow:0 0 0 4px rgba(163,34,26,.6),0 20px 60px rgba(0,0,0,.7);z-index:7}
+#inv .cab{display:flex;align-items:center;gap:12px;font-size:15px;letter-spacing:.3em;color:var(--papel)}
+#inv .cab .han3{font-family:"Ma Shan Zheng",serif;font-size:30px;letter-spacing:0;color:#d0412f}
+#inv .cab button{margin-left:auto;font-family:inherit;background:none;border:1px solid var(--ouro);color:var(--papel);width:30px;height:30px;cursor:pointer}
+#invGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;min-height:84px}
+#invGrade button{font-family:inherit;height:78px;background:rgba(40,30,24,.6);border:1px solid rgba(201,162,74,.35);color:var(--papel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+#invGrade button b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:30px;line-height:1}
+#invGrade button small{font-size:9px;letter-spacing:.03em;opacity:.8}
+#invGrade button em{position:absolute;right:5px;top:3px;font-style:normal;font-size:12px;color:var(--ouro)}
+#invGrade button.sel{background:rgba(163,34,26,.55);border-color:var(--ouro)}
+#invVazio{grid-column:1/-1;align-self:center;text-align:center;font-size:12px;opacity:.6;letter-spacing:.1em}
+#invDesc{min-height:54px;font-family:Georgia,serif;font-size:13px;line-height:1.5;color:var(--papel);opacity:.9;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#inv .bt,#invDesc .bt{font-family:inherit;font-size:13px;letter-spacing:.12em;padding:9px 16px;background:rgba(163,34,26,.35);color:var(--papel);border:1px solid var(--ouro);cursor:pointer;white-space:nowrap}
+#inv .bt:hover{background:rgba(163,34,26,.75)}#inv .bt small{opacity:.75;margin-left:6px}
 #dor{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.75));opacity:0}
 #criar{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at center,rgba(12,12,14,.55),rgba(8,8,10,.94));z-index:6;padding:20px;overflow:auto}
 #criar .han2{font-family:"Ma Shan Zheng",serif;font-size:70px;line-height:1;color:var(--papel)}
@@ -66,10 +89,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
  <div id="hud">
   <canvas id="mapa" width="150" height="150"></canvas><div id="norteN">▲</div>
   <div id="dor"></div>
-  <div id="status"><div id="nomeJ"><span class="selo2">北</span><span id="nomeTxt">SEM-NOME</span></div><div class="barra"><i id="bVida"></i></div><div class="barra fol"><i id="bFol"></i></div><div id="estiloTxt">ESTILO BÁSICO DE SOBREVIVÊNCIA</div></div>
+  <div id="status"><div id="nomeJ"><span class="selo2">北</span><span id="nomeTxt">SEM-NOME</span></div><div class="barra"><i id="bVida"></i></div><div class="barra fol"><i id="bFol"></i></div><div class="mini"><span>温</span><div class="barra cal"><i id="bCal"></i></div></div><div class="mini"><span>食</span><div class="barra fom"><i id="bFom"></i></div></div><div id="estiloTxt">ESTILO BÁSICO DE SOBREVIVÊNCIA</div></div>
+  <div id="gelo"></div>
   <div id="dica"></div>
+  <div id="barraR"></div>
+  <div id="ganhos"></div>
   <div id="aviso"></div>
-  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第二章</span> · COMBATE</div>
+  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第三章</span> · SOBREVIVÊNCIA</div>
  </div>
  <div id="toque"><div id="joy"><div id="joyP"></div></div>
   <button class="btT" id="tSoco" style="right:30px;bottom:30px;width:76px;height:76px">SOCO</button>
@@ -78,14 +104,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
   <button class="btT" id="tEsq" style="right:104px;bottom:100px">ESQUIVA</button>
   <button class="btT" id="tCorre" style="right:190px;bottom:24px">CORRER</button>
   <button class="btT" id="tE" style="right:24px;bottom:196px">E</button>
+  <button class="btT" id="tInv" style="left:24px;top:200px;font-family:'Ma Shan Zheng';font-size:24px">囊</button>
  </div>
  <div id="titulo">
   <div class="marca"><div class="han">北刃</div><div class="selo">北冥</div></div>
   <h1>LÂMINA DO <span>NORTE</span></h1>
   <div class="sub">O NORTE TERMINA O SERVIÇO</div>
   <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
-  <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir<br><b>Clique</b> soco · <b>F</b> empurrão · <b>Botão direito</b> bloquear · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
+  <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir<br><b>Clique</b> soco · <b>F</b> empurrão · <b>Botão direito</b> bloquear<br><b>I</b> inventário · <b>G</b> fogueira · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
  </div>
+ <div id="inv"><div class="cab"><span class="han3">行囊</span>INVENTÁRIO<button id="invFecha">✕</button></div><div id="invGrade"></div><div id="invDesc"></div>
+  <div><button class="bt" id="btFogo">ACENDER FOGUEIRA <small>3 木 · 1 麻</small></button></div></div>
  <div id="criar">
   <div class="han2">醒</div><h2>DESPERTAR</h2>
   <label>NOME<input id="inNome" maxlength="16" placeholder="vazio = Sem-nome" autocomplete="off"></label>
@@ -228,19 +257,19 @@ function veio(x, z, R) { // rocha com veios de minério de ferro
   const y = altura(x, z), r = 1 + R() * .5;
   pedra(x, y + r * .3, z, r, .75, [.32, .3, .3], R, true);
   for (let i = 0; i < 5; i++) { const a = R() * 6.28, h = y + r * (.1 + R() * .5); caixa(x + Math.cos(a) * r * .72, h, z + Math.sin(a) * r * .72, .5 + R() * .4, .14, .22, a + 1.57, COR.minerio.map(q => q * (.8 + R() * .4))); }
-  COL.push({x, z, r: r * 1.05}); INTER.push({x, z, r: r + 1.5, nome: 'Veio de ferro bruto'});
+  COL.push({x, z, r: r * 1.05}); INTER.push({x, z, r: r + 1.5, nome: 'Minerar ferro', tipo: 'minerio', cargas: 3, max: 3, volta: 0});
 }
 function arbusto(x, z, R) { // fibras secas
   const y = altura(x, z);
   for (let i = 0; i < 9; i++) { const a = R() * 6.28, d = R() * .35, h = .6 + R() * .7, ix = Math.cos(a) * .35, iz = Math.sin(a) * .35; cone(x + Math.cos(a) * d, y - .05, z + Math.sin(a) * d, .05, .01, h, 3, COR.fibra.map(q => q * (.8 + R() * .4)), ix, iz); }
-  INTER.push({x, z, r: 1.6, nome: 'Fibras secas'});
+  INTER.push({x, z, r: 1.6, nome: 'Colher fibras', tipo: 'fibra', cargas: 2, max: 2, volta: 0});
 }
 function tronco(x, z, R) { // tronco caído
   const y = altura(x, z), a = R() * 3.14, L = 3 + R() * 2;
   caixa(x, y + .25, z, .5, .5, L, a, COR.tronco.map(q => q * 1.2));
   caixa(x, y + .52, z, .4, .06, L * .9, a, COR.neve);
   const dx = Math.sin(a) * L * .3, dz = Math.cos(a) * L * .3;
-  COL.push({x: x + dx, z: z + dz, r: .4}, {x, z, r: .4}, {x: x - dx, z: z - dz, r: .4}); INTER.push({x, z, r: 2.2, nome: 'Tronco caído'});
+  COL.push({x: x + dx, z: z + dz, r: .4}, {x, z, r: .4}, {x: x - dx, z: z - dz, r: .4}); INTER.push({x, z, r: 2.2, nome: 'Cortar madeira', tipo: 'madeira', cargas: 3, max: 3, volta: 0});
 }
 
 function muro(x0, z0, x1, z1, y, h, R) { // parede de pedras assentadas em fiadas
@@ -351,7 +380,7 @@ function cova(R) { // a cova na encosta, com a boca voltada para o rio
   quad([CX - .6, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ + 2.1], [CX - .6, y + .02, CZ + 2.1], [.15, .15, .17], 1);
   for (let i = 0; i < 6; i++) caixa(CX + 1 + R() * 2.5, y + .06, CZ - 1.5 + R() * 3, .5 + R() * .3, .07, .08, R() * 3, [.82, .78, .7]); // ossos
   COL.push({x: CX - 5, z: CZ, r: 6}, {x: CX - 1.5, z: CZ - 4.2, r: 3}, {x: CX - 1.5, z: CZ + 4.2, r: 3}, {x: CX - 1.8, z: CZ, r: 1.5});
-  INTER.push({x: CX + .3, z: CZ, r: 3, nome: 'Cova escura'});
+  INTER.push({x: CX + .3, z: CZ, r: 3, nome: 'Cova escura', tipo: 'cova'});
 }
 function pegadas() { // pegadas grandes demais para um homem, do início até a cova
   let x = SX + 1.5, z = SZ + 2, lado = 1; const tx = CX + 1.4, tz = CZ;
@@ -455,17 +484,95 @@ function sombra(x, y, z, r) { gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, 
 // ================= estado =================
 const CHAVE = 'norte_salvo_v1';
 const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0,
-  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25};
+  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null};
+let INV = {};
 const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
 const FAISCAS = [];
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 2, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && (s.v === 1 || s.v === 2) && isFinite(s.x)) { J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 2, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && (s.v === 1 || s.v === 2) && isFinite(s.x)) { J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, foco, estilo desejado e família secreta =================
 const FOCOS = {forca: {n: 'Força', c: '力', d: 'golpes mais pesados'}, agil: {n: 'Agilidade', c: '速', d: 'mais veloz, esquiva curta'}, qi: {n: 'Qi Interno', c: '气', d: 'fôlego volta rápido'}, vigor: {n: 'Vigor', c: '体', d: 'aguenta mais'}};
 const ESTILOS = {espada: {n: 'Espada', c: '剑', d: 'reta, equilibrada'}, dao: {n: 'Lâmina curva', c: '刀', d: 'cortes brutais'}, punhos: {n: 'Manoplas', c: '拳', d: 'osso contra osso'}, nada: {n: 'Descobrir', c: '？', d: 'o mundo decide'}};
+function cair(msg) { if (J.est !== 'ok') return; J.vida = 0; J.est = 'caido'; J.caidoT = 3.2; J.atk = null; J.bloq = false; J.coleta = null; aviso(msg); }
+
+// ================= itens, coleta, fogueira, calor e fome =================
+const ITENS = {
+  minerio: {n: 'Minério de ferro', c: '铁', d: 'Pedra vermelha e pesada. O ferreiro sabe o que fazer com isso.'},
+  pedra: {n: 'Pedra lascada', c: '石', d: 'Afiada o bastante para cortar fibra e couro.'},
+  fibra: {n: 'Fibras secas', c: '麻', d: 'Viram corda, amarração e isca de fogo.'},
+  madeira: {n: 'Madeira', c: '木', d: 'Lenha para o fogo, cabo para uma arma.'},
+  carne: {n: 'Carne crua', c: '肉', d: 'Engana a fome, mas não muito.', usar: 'COMER'},
+  assada: {n: 'Carne assada', c: '炙', d: 'Quente e gordurosa. Enche a barriga e esquenta.', usar: 'COMER'},
+  pele: {n: 'Pele de lobo', c: '皮', d: 'Grossa e fedida. Um dia vira proteção contra o frio.'},
+  moedas: {n: 'Moedas de cobre', c: '钱', d: 'Furadas no meio, presas num cordão sujo.'}
+};
+const DUR = {minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
+const FOGOS = [];
+function mostrarGanho(txt) { const g = $('ganhos'), d = document.createElement('div'); d.textContent = txt; g.appendChild(d); setTimeout(() => d.style.opacity = 0, 2200); setTimeout(() => d.remove(), 2900); }
+function ganhar(k, n) { if (n <= 0) return; INV[k] = (INV[k] || 0) + n; mostrarGanho(`+${n} ${ITENS[k].n}`); atualizarBarra(); }
+function atualizarBarra() { $('barraR').innerHTML = [['minerio'], ['fibra'], ['madeira'], ['carne', 'assada']].map(ks => `<div><b>${ITENS[ks[ks.length - 1]].c}</b>${ks.reduce((t, k) => t + (INV[k] || 0), 0)}</div>`).join(''); if (invAberto) desenharInv(); }
+const FONTES = () => { const f = [[FX + 3.4, FZ + 1.6, 6], [FX - 6.4, FZ - 1.8, 4.5], [BX, BZ, 4.5]]; for (const g of FOGOS) f.push([g.x, g.z, 4.5]); return f; };
+function calorAqui(x, z) { let k = 0; for (const [fx, fz, r] of FONTES()) { const d = Math.hypot(x - fx, z - fz); if (d < r) k = Math.max(k, 1 - d / r); } return k; }
+const abrigado = (x, z) => x > FX - 4.5 && x < FX + 4.5 && z > FZ - 3.5 && z < FZ + 3.5;
+function acenderFogueira() {
+  if (J.est !== 'ok') return;
+  if ((INV.madeira || 0) < 3 || (INV.fibra || 0) < 1) { aviso('Precisa de 3 madeira e 1 fibra'); return; }
+  const x = J.x + Math.sin(J.a) * 1.4, z = J.z + Math.cos(J.a) * 1.4; if (naAgua(x, z)) { aviso('Aqui não pega fogo'); return; }
+  INV.madeira -= 3; INV.fibra -= 1; FOGOS.push({x, z, t: 150}); if (FOGOS.length > 3) FOGOS.shift(); atualizarBarra(); somFogo();
+}
+function comer(k) {
+  if (!INV[k]) return; INV[k]--;
+  if (k === 'assada') { J.fome = Math.min(100, J.fome + 40); J.vida = Math.min(J.vidaMax, J.vida + 12); J.calor = Math.min(100, J.calor + 6); }
+  else { J.fome = Math.min(100, J.fome + 15); J.vida = Math.max(1, J.vida - 3); }
+  somComer(); atualizarBarra();
+}
+function acharInteracao() {
+  let it = null, best = 1e9;
+  for (const o of INTER) { const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
+  for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
+  if ((INV.carne || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Assar carne', x: fx, z: fz, r: 3}; } }
+  if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: 'Ferreiro', x: FX - 6.4, z: FZ, r: 4};
+  return it;
+}
+function concluirColeta(it) {
+  if (it.tipo === 'minerio') { ganhar('minerio', 1 + (Math.random() < .4 ? 1 : 0)); if (Math.random() < .35) ganhar('pedra', 1); }
+  else if (it.tipo === 'fibra') ganhar('fibra', 2);
+  else if (it.tipo === 'madeira') ganhar('madeira', 2);
+  else if (it.tipo === 'saque') { it.e.saque = true; if (it.e.tipo === 'lobo') { ganhar('carne', 1); if (Math.random() < .6) ganhar('pele', 1); } else ganhar('moedas', 2 + (Math.random() * 4 | 0)); }
+  else if (it.tipo === 'assar') { const n = INV.carne || 0; INV.carne = 0; ganhar('assada', n); }
+  if (it.cargas !== undefined) { it.cargas--; if (it.cargas <= 0) it.volta = 150; }
+}
+function atualizarSobrevivencia(dt, agua, corre) {
+  for (const o of INTER) if (o.volta > 0) { o.volta -= dt; if (o.volta <= 0) o.cargas = o.max; }
+  for (let i = FOGOS.length - 1; i >= 0; i--) { FOGOS[i].t -= dt; if (FOGOS[i].t <= 0) FOGOS.splice(i, 1); }
+  if (J.est !== 'ok') return;
+  const kc = calorAqui(J.x, J.z); let dc = -.55;
+  if (agua) dc = -4; else if (corre) dc *= .6;
+  if (abrigado(J.x, J.z)) dc = 1.5;
+  if (kc > 0) dc = Math.max(dc, 3 + 9 * kc);
+  J.calor = clamp(J.calor + dc * dt, 0, 100); J.fome = clamp(J.fome - .2 * dt, 0, 100);
+  if (J.calor < 25) J.vida -= (J.calor <= 0 ? 4 : 1.2) * dt;
+  if (J.fome <= 0) J.vida -= .5 * dt;
+  if (J.vida <= 0) cair(J.calor < 25 ? 'O FRIO VENCEU' : 'A FOME VENCEU');
+}
+// inventário
+let invAberto = false, invSel = null;
+function desenharInv() {
+  const g = $('invGrade'); g.innerHTML = ''; const ks = Object.keys(ITENS).filter(k => INV[k] > 0);
+  if (!ks.length) g.innerHTML = '<div id="invVazio">MÃOS VAZIAS. O NORTE NÃO DÁ NADA DE GRAÇA.</div>';
+  for (const k of ks) { const b = document.createElement('button'); b.className = invSel === k ? 'sel' : ''; b.innerHTML = `<em>${INV[k]}</em><b>${ITENS[k].c}</b><small>${ITENS[k].n}</small>`; b.onclick = () => { invSel = k; desenharInv(); }; g.appendChild(b); }
+  const d = $('invDesc'); if (invSel && INV[invSel] > 0) { const I = ITENS[invSel]; d.innerHTML = `<span><b style="font-family:Cinzel">${I.n}</b><br>${I.d}</span>` + (I.usar ? `<button class="bt" id="btUsar">${I.usar}</button>` : ''); if (I.usar) $('btUsar').onclick = () => comer(invSel); } else d.innerHTML = '<span style="opacity:.6">Escolha um item.</span>';
+}
+function abrirInv(v) {
+  if (v && (!jogando || J.est !== 'ok')) return;
+  invAberto = v; $('inv').style.display = v ? 'flex' : 'none'; for (const k in K) K[k] = false; mouseBloq = false;
+  if (v) { desenharInv(); if (document.exitPointerLock) document.exitPointerLock(); } else if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
+}
+$('invFecha').onclick = () => abrirInv(false);
+$('btFogo').onclick = () => { abrirInv(false); acenderFogueira(); };
 const FAMILIAS = ['orfao', 'seita', 'ferreiro', 'renegado', 'mercenario', 'proscrito']; // nunca mostrada: se revela aos poucos
 function aplicarPerfil() {
   const P = J.perfil || {foco: 'vigor', familia: 'orfao'};
@@ -483,7 +590,7 @@ const TIPOS = {
 };
 const INIM = [];
 function criarInimigo(tipo, x, z) { INIM.push({tipo, T: TIPOS[tipo], x, z, y: altura(x, z), a: Math.random() * 6.28, vida: TIPOS[tipo].vida, casa: {x, z}, est: 'vaga', t: Math.random() * 3, alvo: null, kx: 0, kz: 0, flash: 0, fase: 0, amp: 0, cd: 0, golpeou: false, morteT: 0, tom: .85 + Math.random() * .3}); }
-function reviver(e) { Object.assign(e, {x: e.casa.x, z: e.casa.z, y: altura(e.casa.x, e.casa.z), vida: e.T.vida, est: 'vaga', t: 1, kx: 0, kz: 0, morteT: 0, flash: 0}); }
+function reviver(e) { Object.assign(e, {x: e.casa.x, z: e.casa.z, y: altura(e.casa.x, e.casa.z), vida: e.T.vida, est: 'vaga', t: 1, kx: 0, kz: 0, morteT: 0, flash: 0, saque: false}); }
 for (const [x, z] of [[rioX(-62) - 20, -62], [rioX(-60) - 22, -59]]) criarInimigo('lobo', x, z);
 for (const [x, z] of [[rioX(-25) + 22, -25], [rioX(-23) + 24, -22], [rioX(-27) + 20, -27]]) criarInimigo('lobo', x, z);
 criarInimigo('bandido', BX - 1.2, BZ + 1.4); criarInimigo('bandido', BX + 1.4, BZ - 1);
@@ -522,7 +629,7 @@ function ferirJogador(dano, e) {
   if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4) { J.folego = Math.max(0, J.folego - dano * 2.4); J.folegoT = .8; dano *= .2; somBloqueio(); J.kx = dx / l * 3; J.kz = dz / l * 3; if (J.folego <= 0) J.bloq = false; }
   else { somDor(); J.dor = .5; J.kx = dx / l * 6; J.kz = dz / l * 6; J.atk = null; CAM.treme = Math.max(CAM.treme, .25); }
   J.vida -= dano;
-  if (J.vida <= 0) { J.vida = 0; J.est = 'caido'; J.caidoT = 3.2; J.atk = null; J.bloq = false; aviso('VOCÊ CAIU'); }
+  if (J.vida <= 0) cair('VOCÊ CAIU');
 }
 function atualizarInimigos(dt) {
   const vivo = J.est === 'ok'; let perto = false;
@@ -615,7 +722,7 @@ function camBloqueada(x, y, z) {
 
 // ================= entrada =================
 const K = {}, TQ = {jx: 0, jz: 0, corre: false, bloq: false};
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); });
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
 let arrasto = null;
@@ -630,7 +737,7 @@ addEventListener('mousemove', e => {
   CAM.yaw -= dx * .0028; CAM.pitch = clamp(CAM.pitch + dy * .0028, -.25, 1.25);
 });
 cv.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + Math.sign(e.deltaY) * .6, 2.2, 10); e.preventDefault(); }, {passive: false});
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE) pausar(); });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE && !invAberto) pausar(); });
 
 // toque: joystick à esquerda, arrastar à direita gira a câmera
 const TOQUE = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -646,6 +753,7 @@ if (TOQUE) {
   $('tCorre').addEventListener('touchstart', e => { e.preventDefault(); TQ.corre = !TQ.corre; $('tCorre').classList.toggle('ativo', TQ.corre); });
   $('tEsq').addEventListener('touchstart', e => { e.preventDefault(); K.Space = true; setTimeout(() => K.Space = false, 80); });
   $('tE').addEventListener('touchstart', e => { e.preventDefault(); interagir(); });
+  $('tInv').addEventListener('touchstart', e => { e.preventDefault(); abrirInv(!invAberto); });
   $('tSoco').addEventListener('touchstart', e => { e.preventDefault(); atacar('soco'); });
   $('tEmp').addEventListener('touchstart', e => { e.preventDefault(); atacar('empurrao'); });
   $('tBloq').addEventListener('touchstart', e => { e.preventDefault(); TQ.bloq = true; }); $('tBloq').addEventListener('touchend', e => { e.preventDefault(); TQ.bloq = false; });
@@ -654,7 +762,13 @@ if (TOQUE) {
 // ================= HUD =================
 let avisoT = 0, interPerto = null;
 function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = 2.2; }
-function interagir() { if (interPerto) aviso('Ainda não dá. Falta uma ferramenta.'); }
+function interagir() {
+  const it = interPerto; if (!it || J.est !== 'ok' || J.coleta || J.atk) return;
+  if (it.tipo === 'cova') { aviso('Escuro demais. Algo respira lá dentro'); return; }
+  if (it.tipo === 'ferreiro') { aviso('"Sem minério, sem conversa."'); return; }
+  if (it.cargas !== undefined && it.cargas <= 0) { aviso('Esgotado por enquanto'); return; }
+  J.coleta = {it, t: 0, dur: DUR[it.tipo], som: 0};
+}
 const MAPA = (() => { // mapa estático do vale, 1 px por metro
   const N = MUNDO * 2, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const wx = i - MUNDO, wz = j - MUNDO, h = altura(wx, wz), k = (j * N + i) * 4, agua = Math.abs(wx - rioX(wz)) < RIO_L + .5;
@@ -696,6 +810,9 @@ const somBloqueio = () => { tom(680, 420, .2, 'triangle', .12); chiado(.08, .2, 
 const somDor = () => { tom(220, 110, .22, 'sawtooth', .07); chiado(.12, .2, 700, 400, 1); };
 const somFolego = () => chiado(.35, .08, 900, 500, .7);
 const somRosnado = () => { tom(85, 70, .55, 'sawtooth', .07); tom(90, 75, .5, 'square', .03, .05); };
+const somColeta = t => t === 'minerio' ? (tom(1700, 1100, .09, 'square', .05), chiado(.06, .15, 3000, 2000, 2)) : t === 'madeira' ? tom(210, 120, .12, 'sine', .3) : t === 'assar' ? chiado(.35, .06, 5000, 4000, .5) : chiado(.15, .08, 2800, 1800, 1);
+const somFogo = () => { chiado(.8, .15, 400, 1800, .6); tom(120, 80, .4, 'sine', .15); };
+const somComer = () => { chiado(.1, .1, 1200, 800, 1); chiado(.1, .1, 1000, 700, 1); };
 const somMorte = e => e.tipo === 'lobo' ? tom(700, 300, .5, 'triangle', .1) : tom(180, 90, .4, 'sawtooth', .08);
 function clang(vol) {
   const C = AU.ctx; if (!C || vol < .01) return; const t = C.currentTime;
@@ -713,11 +830,11 @@ function atualizar(dt) {
   if (J.est === 'caido') { mx = mz = 0; J.caidoT -= dt; if (J.caidoT <= 0) renascer(); }
   const agua = naAgua(J.x, J.z);
   // fôlego, bloqueio e golpes
-  J.folegoT = Math.max(0, J.folegoT - dt); if (J.folegoT <= 0) J.folego = Math.min(100, J.folego + J.folRegen * dt);
+  J.folegoT = Math.max(0, J.folegoT - dt); if (J.folegoT <= 0) J.folego = Math.min(100, J.folego + J.folRegen * (J.fome < 20 ? .5 : 1) * dt);
   J.bloq = J.est === 'ok' && (mouseBloq || TQ.bloq) && !J.atk && J.esq <= 0 && J.folego > 4;
   if (J.atk) { const A = J.atk; A.t += dt; if (!A.feito && A.t >= A.G.hit) { A.feito = true; acertarGolpe(); } if (A.t >= A.G.dur) J.atk = null; }
   const corre = (K.ShiftLeft || K.ShiftRight || TQ.corre) && ml > .1 && !J.bloq && !J.atk;
-  let vel = (corre ? 7.2 : 3.8) * (agua ? .55 : 1) * J.velM * (J.bloq ? .4 : J.atk ? .3 : 1);
+  let vel = (corre ? 7.2 : 3.8) * (agua ? .55 : 1) * J.velM * (J.bloq ? .4 : J.atk ? .3 : 1) * (J.calor < 25 ? .85 : 1);
   J.esqCd = Math.max(0, J.esqCd - dt);
   if (K.Space && J.est === 'ok' && J.esq <= 0 && J.esqCd <= 0 && !J.atk && J.folego >= 10) { J.esq = .42; J.esqCd = .85 * J.esqM; J.folego -= 15; J.folegoT = .5; J.ea = ml > .1 ? Math.atan2(mx, mz) : J.a; K.Space = false; }
   let dx, dz;
@@ -727,6 +844,11 @@ function atualizar(dt) {
     if (J.atk && J.atk.t > J.atk.G.hit * .5 && J.atk.t < J.atk.G.hit + .05) { dx += Math.sin(J.a) * 2.2 * dt; dz += Math.cos(J.a) * 2.2 * dt; } }
   dx += J.kx * dt; dz += J.kz * dt; const am = Math.max(0, 1 - dt * 7); J.kx *= am; J.kz *= am;
   J.dor = Math.max(0, J.dor - dt);
+  if (J.calor < 25) { J.vx *= .985; J.vz *= .985; }
+  if (J.coleta) { const C = J.coleta; // coletando: parado, olhando para o alvo
+    if (ml > .1 || J.atk || J.est !== 'ok' || J.esq > 0 || Math.hypot(J.x - C.it.x, J.z - C.it.z) > C.it.r + .6) J.coleta = null;
+    else { C.t += dt; C.som -= dt; J.a += difA(J.a, Math.atan2(C.it.x - J.x, C.it.z - J.z)) * Math.min(1, dt * 10); if (C.som <= 0) { C.som = .4; somColeta(C.it.tipo); } if (C.t >= C.dur) { J.coleta = null; concluirColeta(C.it); } } }
+  atualizarSobrevivencia(dt, agua, corre);
   // não sobe encosta íngreme demais
   const h0 = altura(J.x, J.z), passo = Math.hypot(dx, dz);
   if (passo > 0) { const p = {x: J.x + dx, z: J.z + dz}; if ((altura(p.x, p.z) - h0) / passo > 1.1) { const px = {x: J.x + dx, z: J.z}, pz = {x: J.x, z: J.z + dz}; if ((altura(px.x, px.z) - h0) / (Math.abs(dx) || 1) <= 1.1) p.z = J.z; else if ((altura(pz.x, pz.z) - h0) / (Math.abs(dz) || 1) <= 1.1) p.x = J.x; else { p.x = J.x; p.z = J.z; } }
@@ -750,11 +872,12 @@ function atualizar(dt) {
   CAM.olho = [al[0] + ox * CAM.d + (Math.random() - .5) * tr, al[1] + oy * CAM.d + (Math.random() - .5) * tr, al[2] + oz * CAM.d + (Math.random() - .5) * tr];
 
   // interação mais próxima
-  interPerto = null; let best = 1e9; for (const it of INTER) { const d = Math.hypot(J.x - it.x, J.z - it.z); if (d < it.r && d < best) { best = d; interPerto = it; } }
-  if (!interPerto && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) interPerto = {nome: 'Ferreiro'};
-  const di = $('dica'); if (interPerto) { di.innerHTML = '<b>E</b>' + interPerto.nome; di.style.opacity = 1; } else di.style.opacity = 0;
+  interPerto = J.est === 'ok' ? (J.coleta ? J.coleta.it : acharInteracao()) : null;
+  const di = $('dica');
+  if (interPerto) { const esg = interPerto.cargas !== undefined && interPerto.cargas <= 0, txt = '<b>E</b>' + interPerto.nome + (esg ? ' <span style="opacity:.55">· esgotado</span>' : '') + (J.coleta ? `<i style="width:${J.coleta.t / J.coleta.dur * 100}%"></i>` : '');
+    if (di.innerHTML !== txt) di.innerHTML = txt; di.style.opacity = 1; } else di.style.opacity = 0;
   if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) $('aviso').style.opacity = 0; }
-  $('bVida').style.width = (J.vida / J.vidaMax * 100) + '%'; $('bFol').style.width = J.folego + '%'; $('dor').style.opacity = Math.min(1, J.dor * 1.6 + (J.vida / J.vidaMax < .3 ? .25 + Math.sin(tempo * 5) * .1 : 0));
+  $('bVida').style.width = (J.vida / J.vidaMax * 100) + '%'; $('bFol').style.width = J.folego + '%'; $('bCal').style.width = J.calor + '%'; $('bFom').style.width = J.fome + '%'; $('gelo').style.opacity = J.calor < 30 ? Math.min(.9, (30 - J.calor) / 30) : 0; $('dor').style.opacity = Math.min(1, J.dor * 1.6 + (J.vida / J.vidaMax < .3 ? .25 + Math.sin(tempo * 5) * .1 : 0));
 
   // som ambiente
   if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = .05 + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
@@ -771,8 +894,12 @@ function desenhar() {
   gl.uniformMatrix4fv(PM.u('uP'), false, P); gl.uniformMatrix4fv(PM.u('uV'), false, V);
   gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), SOL); gl.uniform3fv(PM.u('uFog'), FOG); gl.uniform1f(PM.u('uFogD'), .0115); gl.uniform1f(PM.u('uT'), tempo);
   const fl = .85 + Math.sin(tempo * 13) * .08 + Math.sin(tempo * 7.3) * .07, bat = FAISCAS.length ? 1.25 : 1;
-  gl.uniform3fv(PM.u('uLP'), [FX + 3.3, FY + 1.7, FZ + 1.6, FX - 6.4, FY + 1.1, FZ - 1.6]);
-  gl.uniform3fv(PM.u('uLC'), [2.2 * fl, 1.0 * fl, .35 * fl, 1.9 * fl * bat, .85 * fl * bat, .3 * fl]);
+  // as duas luzes de fogo mais perto do personagem
+  const LZ = [[FX + 3.3, FY + 1.7, FZ + 1.6, 2.2, 1.0, .35], [FX - 6.4, FY + 1.1, FZ - 1.6, 1.9 * bat, .85 * bat, .3], [BX, altura(BX, BZ) + 1, BZ, 1.8, .8, .28]];
+  for (const g of FOGOS) { const k = Math.min(1, g.t / 20); LZ.push([g.x, altura(g.x, g.z) + 1, g.z, 1.9 * k, .85 * k, .3 * k]); }
+  LZ.sort((a, b) => Math.hypot(a[0] - J.x, a[2] - J.z) - Math.hypot(b[0] - J.x, b[2] - J.z));
+  gl.uniform3fv(PM.u('uLP'), [LZ[0][0], LZ[0][1], LZ[0][2], LZ[1][0], LZ[1][1], LZ[1][2]]);
+  gl.uniform3fv(PM.u('uLC'), [LZ[0][3] * fl, LZ[0][4] * fl, LZ[0][5] * fl, LZ[1][3] * fl, LZ[1][4] * fl, LZ[1][5] * fl]);
   ligar(BM); gl.uniformMatrix4fv(PM.u('uM'), false, ID4); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BM.n);
   // personagens
   ligar(BC);
@@ -781,8 +908,12 @@ function desenhar() {
   if (J.atk) { const {t, G, tipo, lado} = J.atk, c = t < G.hit ? sstep(0, G.hit, t) : 1 - sstep(G.hit + .06, G.dur, t);
     if (tipo === 'soco') { const so = lerp(-.95, -1.65, c); if (lado) { bD = so; bE = -1.05; } else { bE = so; bD = -1.05; } } else bE = bD = lerp(-.5, -1.55, c); }
   else if (J.bloq) bE = bD = -2.15;
+  else if (J.coleta) { const w = Math.sin(J.coleta.t * 11); if (J.coleta.it.tipo === 'minerio' || J.coleta.it.tipo === 'madeira') { bD = -1.5 + w * .75; bE = -1.0; } else bE = bD = -1.15 + w * .25; }
   else if (J.guarda > .3 && J.amp < .5 && J.esq <= 0) bE = bD = lerp(-.1, -1.0, J.guarda);
   boneco(J.x, J.y, J.z, J.a, {fase: J.fase, amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola, cores: J.dor > .35 ? brilho(CORES_J, .5) : CORES_J, bracoE: bE, bracoD: bD, queda: J.est === 'caido' ? 1.5 : 0});
+  for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
+    for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
+    for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
   for (const e of INIM) { if (e.est === 'morto' && e.morteT > 11) continue; if (Math.hypot(e.x - CAM.olho[0], e.z - CAM.olho[2]) > 120) continue; if (e.tipo === 'lobo') desenharLobo(e); else desenharBandido(e); }
   for (const e of INIM) if (e.est !== 'morto' && e.vida < e.T.vida && Math.hypot(e.x - J.x, e.z - J.z) < 25) barraVida(e);
   const fc = FERREIRO, c = fc.ciclo, braco = c < .7 ? lerp(-.75, -2.7, sstep(0, .7, c)) : lerp(-2.7, -.75, sstep(.7, .78, c));
@@ -801,6 +932,7 @@ function desenhar() {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
   emite([FX - 6.4, FY + .4, FZ - 1.8], [.2, 0, .1], 1.6, 1.2, .9, .35, [1, .5, .15], .9, 40);
   emite([BX, altura(BX, BZ) + .3, BZ], [.3, 0, .1], 1.8, 1.3, .9, .4, [1, .5, .15], .9, 50);
+  for (const g of FOGOS) emite([g.x, altura(g.x, g.z) + .3, g.z], [.3, 0, .1], 1.6, 1.2, .7, .35, [1, .5, .15], Math.min(1, g.t / 20), 40);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(PN); gl.uniformMatrix4fv(PN.u('uP'), false, P); gl.uniformMatrix4fv(PN.u('uV'), false, V); gl.uniform3fv(PN.u('uCam'), CAM.olho); gl.uniform1f(PN.u('uT'), tempo); gl.uniform1f(PN.u('uEsc'), esc);
   gl.bindBuffer(gl.ARRAY_BUFFER, BN); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, BN.n);
@@ -812,17 +944,17 @@ let ultimo = performance.now(), salvarT = 0;
 function quadro(agora) {
   let dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
   if (parar > 0) { parar -= dt; dt *= .08; } // pausa curta no impacto
-  if (jogando) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
+  if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
   desenhar(); desenharMapa(); requestAnimationFrame(quadro);
 }
 function atualizarCamParada() { const al = CAM.alvo; al[0] = J.x; al[1] = J.y + 1.55; al[2] = J.z; const ox = Math.sin(CAM.yaw) * Math.cos(CAM.pitch), oy = Math.sin(CAM.pitch), oz = Math.cos(CAM.yaw) * Math.cos(CAM.pitch); CAM.olho = [al[0] + ox * CAM.d, al[1] + oy * CAM.d, al[2] + oz * CAM.d]; }
 function renascer() { // acorda de novo à beira do riacho
-  J.est = 'ok'; J.x = SX; J.z = SZ; J.y = altura(SX, SZ); J.a = 0; J.vida = J.vidaMax; J.folego = 100; J.dor = 0; J.kx = J.kz = 0; CAM.yaw = Math.PI;
+  J.est = 'ok'; J.x = SX; J.z = SZ; J.y = altura(SX, SZ); J.a = 0; J.vida = J.vidaMax; J.folego = 100; J.dor = 0; J.kx = J.kz = 0; CAM.yaw = Math.PI; J.calor = 70; J.fome = Math.max(J.fome, 40); J.coleta = null;
   for (const e of INIM) if (e.est !== 'morto') { e.est = 'volta'; }
 }
 function comecar(novo, perfil) {
   if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28;
-    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; for (const e of INIM) reviver(e); salvar(); }
+    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
 }
@@ -842,6 +974,7 @@ $('btVolta').onclick = () => { $('criar').style.display = 'none'; $('titulo').st
 $('btNovo').onclick = abrirCriacao;
 $('btCont').onclick = () => J.perfil ? comecar(false) : abrirCriacao();
 if (carregar()) $('btCont').style.display = '';
+atualizarBarra();
 addEventListener('beforeunload', () => { if (jogando) salvar(); });
 atualizarCamParada(); requestAnimationFrame(quadro);
 </script>
