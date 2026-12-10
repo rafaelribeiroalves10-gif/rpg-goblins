@@ -40,6 +40,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #gelo{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(200,225,245,.85));opacity:0;transition:opacity .5s}
 .mini{display:flex;align-items:center;gap:6px}.mini span{font-family:"Ma Shan Zheng",serif;font-size:15px;width:16px;color:var(--papel);text-shadow:0 1px 3px #000}.mini .barra{flex:1;height:6px}
 .barra.cal i{background:linear-gradient(#e8f2ff,#7fa6c8)}.barra.fom i{background:linear-gradient(#c9a26a,#7a5a2c)}
+#forja{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);display:none;flex-direction:column;gap:14px;align-items:center;padding:20px;background:linear-gradient(rgba(26,14,10,.95),rgba(12,8,7,.97));border:1px solid var(--ouro);box-shadow:0 0 0 4px rgba(163,34,26,.6),0 0 60px rgba(255,120,40,.25);z-index:6;color:var(--papel);text-align:center}
+#forja .cabF{font-size:14px;letter-spacing:.22em;display:flex;align-items:center;gap:12px}#forja .cabF b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:38px;color:var(--ouro)}
+#fBarra{position:relative;width:100%;height:34px;background:linear-gradient(90deg,#2a1410,#5a2414 50%,#2a1410);border:1px solid rgba(201,162,74,.6)}
+#fZona{position:absolute;top:0;bottom:0;background:rgba(201,162,74,.45);border-left:2px solid var(--ouro);border-right:2px solid var(--ouro)}
+#fZona::after{content:"";position:absolute;left:32%;right:32%;top:0;bottom:0;background:rgba(255,230,160,.55)}
+#fMarca{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 10px #ffb060}
+#fGolpes{font-size:22px;letter-spacing:.3em;min-height:28px;font-family:"Ma Shan Zheng",serif}
+#fBater{font-family:inherit;font-size:16px;letter-spacing:.2em;padding:14px 42px;background:radial-gradient(circle at 50% 30%,rgba(196,48,34,.95),rgba(108,18,12,.95));color:var(--papel);border:1px solid var(--ouro);cursor:pointer;touch-action:manipulation}
+#fBater b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:24px;margin-right:8px}
+#forja .nota{font-size:11px;opacity:.65;letter-spacing:.06em}
+#cartaz{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;opacity:0;transition:opacity 1.2s;z-index:5;background:radial-gradient(rgba(0,0,0,.55),transparent 70%)}
+#cartaz b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:min(140px,32vw);color:var(--ouro);line-height:1;text-shadow:0 0 30px rgba(163,34,26,.9)}
+#cartaz span{font-size:18px;letter-spacing:.35em;color:var(--papel);text-shadow:0 2px 8px #000}#cartaz em{font-style:normal;font-size:12px;letter-spacing:.2em;opacity:.75}
 #barraR{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px}
 #barraR div{width:52px;height:52px;background:rgba(14,10,9,.7);border:1px solid rgba(201,162,74,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--papel)}
 #barraR b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:22px;line-height:1}
@@ -134,7 +147,7 @@ body.toque #dica,body.toque #rodape{display:none}
   <div id="barraR"></div>
   <div id="ganhos"></div>
   <div id="aviso"></div>
-  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第三章</span> · SOBREVIVÊNCIA</div>
+  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第四章</span> · A PRIMEIRA LÂMINA</div>
  </div>
  <div id="toque"><div id="joyDica">ARRASTE<br>PARA ANDAR</div><div id="joy"><div id="joyP"></div></div>
   <button class="btT grande" id="tSoco" style="right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom))"><b>拳</b><span>SOCO</span></button>
@@ -142,6 +155,7 @@ body.toque #dica,body.toque #rodape{display:none}
   <button class="btT" id="tEsq" style="right:calc(108px + env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom))"><b>闪</b><span>ESQUIVA</span></button>
   <button class="btT" id="tBloq" style="right:calc(18px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom))"><b>挡</b><span>BLOQ</span></button>
   <button class="btT acao" id="tE" style="right:calc(18px + env(safe-area-inset-right));bottom:calc(200px + env(safe-area-inset-bottom))"><b>取</b><span id="tEtxt">PEGAR</span></button>
+  <button class="btT" id="tTec" style="display:none;right:calc(196px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))"><b>技</b><span>TÉCNICA</span></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
   <button class="btT peq" id="tInv" style="left:12px;top:168px"><b>囊</b></button>
   <button class="btT peq" id="tPausa" style="right:122px;top:12px"><b>停</b></button>
@@ -153,6 +167,8 @@ body.toque #dica,body.toque #rodape{display:none}
   <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
   <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir<br><b>Clique</b> soco · <b>F</b> empurrão · <b>Botão direito</b> bloquear<br><b>I</b> inventário · <b>G</b> fogueira · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
  </div>
+ <div id="forja"><div class="cabF"><b>鍛</b>FORJAR A PRIMEIRA LÂMINA</div><div id="fBarra"><i id="fZona"></i><i id="fMarca"></i></div><div id="fGolpes"></div><button id="fBater"><b>锤</b>BATER</button><div class="nota">Bata quando a marca passar na zona dourada · E / Espaço / clique</div></div>
+ <div id="cartaz"><b id="cartazC">劍</b><span id="cartazT"></span><em id="cartazS"></em></div>
  <div id="inv"><div class="cab"><span class="han3">行囊</span>INVENTÁRIO<button id="invFecha">✕</button></div><div id="invGrade"></div><div id="invDesc"></div>
   <div><button class="bt" id="btFogo">ACENDER FOGUEIRA <small>3 木 · 1 麻</small></button></div></div>
  <div id="criar"><div id="painelC">
@@ -361,7 +377,7 @@ function portal(gx, gz) { // paifang: portal de pilares vermelhos
 function estela(x, z, a) { // estela de pedra gasta, sobre uma base
   const y = altura(x, z), pd = [.34, .35, .37];
   caixa(x, y + .2, z, 1.4, .4, .9, a, pd); caixa(x, y + 1.5, z, 1.0, 2.3, .3, a, pd.map(q => q * 1.1)); caixa(x, y + 2.75, z, 1.25, .22, .5, a, COR.telha); caixa(x, y + 2.9, z, 1.1, .08, .42, a, COR.neve);
-  COL.push({x, z, r: .75});
+  COL.push({x, z, r: .75}); INTER.push({x, z, r: 2.6, nome: 'Estela antiga', tipo: 'estela'});
 }
 function acampamento(x, z, R) { // fogueira, barraca e estandarte rasgado dos bandidos
   const y = altura(x, z);
@@ -372,6 +388,7 @@ function acampamento(x, z, R) { // fogueira, barraca e estandarte rasgado dos ba
   COL.push({x: x - 1.9, z, r: .45}, {x: x + .3, z: z - 1.9, r: .45}, {x, z, r: .9});
   cone(x - 2.6, y, z + 2.6, .06, .05, 3.2, 5, COR.madeira); caixa(x - 2.6, y + 2.5, z + 2.95, .04, 1.1, .7, 0, [.28, .06, .05]); COL.push({x: x - 2.6, z: z + 2.6, r: .2});
   for (let i = 0; i < 3; i++) caixa(x + 2 + i * .5, y + .25, z - 1.2, .4, .5, .4, R(), COR.madeira); // caixotes roubados
+  caixa(x + 2.5, y + .56, z - 1.2, .5, .1, .16, .2, [.86, .8, .64]); caixa(x + 2.5, y + .56, z - 1.2, .08, .13, .19, .2, [.5, .1, .08]); INTER.push({x: x + 2.5, z: z - 1.2, r: 1.9, nome: 'Pergaminho rasgado', tipo: 'pergaminho'}); // manual de espada roubado
 }
 function forja(R) {
   const x0 = FX - 4.5, x1 = FX + 4.5, z0 = FZ - 3.5, z1 = FZ + 3.5, y = FY - .1, h = 3.2;
@@ -536,6 +553,7 @@ function boneco(x, y, z, a, o) {
     const M = mul4(E, T4(0, -.35, 0)); parte(M, 0, 0, 0, 0, 0, 0, 0, .12, .13, .13, C.pele); maos.push(M);
   }
   if (o.porrete) { parte(maos[1], 0, 0, 0, 0, 0, 0, .3, .07, .07, .75, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .62, .13, .13, .22, COR.madeiraE); }
+  if (o.espada) { const S = mul4(maos[1], RX4(.7)), aco = [.8, .82, .87]; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, .24, .06, .06, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); }
   if (o.martelo) { parte(maos[1], 0, 0, 0, 0, 0, 0, .2, .05, .05, .45, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .44, .13, .13, .2, COR.ferro); parte(maos[0], 0, 0, 0, 0, 0, 0, .25, .04, .04, .5, COR.ferro); }
   // cabeça
   const Hc = mul4(mul4(T, T4(0, .81, 0)), RX4(P.cab)), escuro = [.04, .04, .04];
@@ -570,14 +588,14 @@ function sombra(x, y, z, r) { gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, 
 // ================= estado =================
 const CHAVE = 'norte_salvo_v1';
 const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0,
-  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null};
+  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: 0};
 let INV = {};
 const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
 const FAISCAS = [];
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 2, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && (s.v === 1 || s.v === 2) && isFinite(s.x)) { J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, família (define os atributos) e aparência =================
 // seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
@@ -625,7 +643,7 @@ const ITENS = {
   pele: {n: 'Pele de lobo', c: '皮', d: 'Grossa e fedida. Um dia vira proteção contra o frio.'},
   moedas: {n: 'Moedas de cobre', c: '钱', d: 'Furadas no meio, presas num cordão sujo.'}
 };
-const DUR = {minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
+const DUR = {estela: 4, pergaminho: 2.5, minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
 const FOGOS = [];
 function mostrarGanho(txt) { const g = $('ganhos'), d = document.createElement('div'); d.textContent = txt; g.appendChild(d); setTimeout(() => d.style.opacity = 0, 2200); setTimeout(() => d.remove(), 2900); }
 function ganhar(k, n) { if (n <= 0) return; INV[k] = (INV[k] || 0) + n; mostrarGanho(`+${n} ${ITENS[k].n}`); atualizarBarra(); }
@@ -650,11 +668,13 @@ function acharInteracao() {
   for (const o of INTER) { const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
   for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
   if ((INV.carne || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Assar carne', x: fx, z: fz, r: 3}; } }
-  if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: 'Ferreiro', x: FX - 6.4, z: FZ, r: 4};
+  if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: J.arma ? 'Ferreiro' : 'Forjar lâmina', x: FX - 6.4, z: FZ, r: 4};
   return it;
 }
 function concluirColeta(it) {
   if (it.tipo === 'minerio') { ganhar('minerio', 1 + (Math.random() < .4 ? 1 : 0)); if (Math.random() < .35) ganhar('pedra', 1); }
+  else if (it.tipo === 'estela') aprenderEstilo('vento');
+  else if (it.tipo === 'pergaminho') aprenderEstilo('montanha');
   else if (it.tipo === 'fibra') ganhar('fibra', 2);
   else if (it.tipo === 'madeira') ganhar('madeira', 2);
   else if (it.tipo === 'saque') { it.e.saque = true; if (it.e.tipo === 'lobo') { ganhar('carne', 1); if (Math.random() < .6) ganhar('pele', 1); } else ganhar('moedas', 2 + (Math.random() * 4 | 0)); }
@@ -709,17 +729,72 @@ for (const [x, z] of [[rioX(-25) + 22, -25], [rioX(-23) + 24, -22], [rioX(-27) +
 criarInimigo('bandido', BX - 1.2, BZ + 1.4); criarInimigo('bandido', BX + 1.4, BZ - 1);
 const GOLPES = {
   soco: {dur: .36, hit: .14, alc: 1.6, arco: 1.2, dano: 8, folego: 7, empurra: 3, tonto: .3},
-  empurrao: {dur: .6, hit: .28, alc: 1.9, arco: 1.5, dano: 5, folego: 20, empurra: 10, tonto: .95}
+  empurrao: {dur: .6, hit: .28, alc: 1.9, arco: 1.5, dano: 5, folego: 20, empurra: 10, tonto: .95},
+  corte: {dur: .44, hit: .2, alc: 2.4, arco: 2.1, dano: 1, folego: 9, empurra: 4, tonto: .35, arma: 1},     // dano = multiplicador da lâmina
+  rajada: {dur: .62, hit: .34, alc: 2.7, arco: 1.6, dano: 1.8, folego: 30, empurra: 7, tonto: .8, arma: 1},
+  tremor: {dur: .9, hit: .55, alc: 3.5, arco: 6.4, dano: 1.45, folego: 36, empurra: 12, tonto: 1.4, arma: 1}
 };
+// estilos verdadeiros: cada um muda o corte e dá uma técnica (Q)
+const ESTILOS = {
+  vento: {n: 'LÂMINA DO VENTO NORTE', c: '北風劍', d: 'Cortes curtos e rápidos. Técnica: Rajada (avança cortando)', mod: {dur: .78, dano: .92, fol: .8, emp: 1, ton: 0}, esp: 'rajada'},
+  montanha: {n: 'ESPADA DA MONTANHA PESADA', c: '重山劍', d: 'Golpes lentos que quebram a guarda. Técnica: Tremor (golpe ao redor)', mod: {dur: 1.22, dano: 1.35, fol: 1.2, emp: 1.8, ton: .25}, esp: 'tremor'}
+};
+function golpeDe(tipo) {
+  if (tipo === 'especial') { if (!J.arma || !J.estilo) return null; tipo = ESTILOS[J.estilo].esp; }
+  else if (tipo === 'soco' && J.arma) tipo = 'corte';
+  const G = Object.assign({}, GOLPES[tipo]);
+  if (G.arma) { G.dano *= J.arma.dano; const E = J.estilo && ESTILOS[J.estilo];
+    if (E && tipo === 'corte') { const m = E.mod; G.dur *= m.dur; G.hit *= m.dur; G.dano *= m.dano; G.folego *= m.fol; G.empurra *= m.emp; G.tonto += m.ton; } }
+  return {tipo, G};
+}
+function atualizarArma() {
+  const E = J.estilo && ESTILOS[J.estilo];
+  $('estiloTxt').textContent = E ? E.c + ' · ' + E.n : J.arma ? 'LÂMINA ' + J.arma.nome.toUpperCase() + ' · SEM ESTILO' : 'ESTILO BÁSICO DE SOBREVIVÊNCIA';
+  $('tSoco').innerHTML = J.arma ? '<b>劍</b><span>CORTE</span>' : '<b>拳</b><span>SOCO</span>'; $('tTec').style.display = E ? '' : 'none';
+}
+function cartaz(c, t, sub) { $('cartazC').textContent = c; $('cartazT').textContent = t; $('cartazS').textContent = sub || ''; $('cartaz').style.opacity = 1; clearTimeout(cartaz.t); cartaz.t = setTimeout(() => $('cartaz').style.opacity = 0, 3600); }
+function aprenderEstilo(k) {
+  if (J.estilo === k) { aviso('Você já conhece esses movimentos'); return; }
+  if (J.estilo) { aviso('Seu corpo já segue ' + ESTILOS[J.estilo].c); return; }
+  J.estilo = k; atualizarArma(); cartaz(ESTILOS[k].c, ESTILOS[k].n, ESTILOS[k].d); tom(330, 660, 1.4, 'sine', .08); tom(495, 990, 1.6, 'triangle', .05, .25); salvar();
+}
+// forja: 5 batidas no ritmo; a precisão define a qualidade da lâmina
+const CUSTO_LAMINA = {minerio: 4, madeira: 2, pele: 1};
+const FORJA = {on: false, t: 0, pos: 0, zc: .5, vel: 2.2, pts: []};
+function abrirForja() {
+  const falta = Object.keys(CUSTO_LAMINA).filter(k => (INV[k] || 0) < CUSTO_LAMINA[k]).map(k => `${CUSTO_LAMINA[k] - (INV[k] || 0)} ${ITENS[k].n.toLowerCase()}`);
+  if (falta.length) { aviso('"Traga ' + falta.join(', ') + '."'); return; }
+  Object.assign(FORJA, {on: true, t: Math.random() * 3, vel: 2.2, pts: [], zc: .25 + Math.random() * .5}); for (const k in K) K[k] = false; mouseBloq = false;
+  $('forja').style.display = 'flex'; $('fGolpes').textContent = '○○○○○'; posZona(); if (document.exitPointerLock) document.exitPointerLock();
+}
+const posZona = () => { $('fZona').style.left = (FORJA.zc - .09) * 100 + '%'; $('fZona').style.width = '18%'; };
+function atualizarForja(dt) { FORJA.t += dt; FORJA.pos = (Math.sin(FORJA.t * FORJA.vel) + 1) / 2; $('fMarca').style.left = FORJA.pos * 100 + '%'; }
+function baterForja() {
+  if (!FORJA.on || FORJA.pts.length >= 5) return;
+  const d = Math.abs(FORJA.pos - FORJA.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; FORJA.pts.push(p);
+  clang(p ? 1.2 : .5); if (p === 2) tom(880, 1320, .25, 'sine', .06);
+  $('fGolpes').textContent = FORJA.pts.map(v => v === 2 ? '◆' : v ? '●' : '✕').join('') + '○○○○○'.slice(FORJA.pts.length);
+  FORJA.vel += .45; FORJA.zc = .2 + Math.random() * .6; posZona();
+  if (FORJA.pts.length === 5) setTimeout(terminarForja, 600);
+}
+function terminarForja() {
+  const q = FORJA.pts.reduce((a, b) => a + b, 0) / 10, nome = q >= .9 ? 'Obra-prima' : q >= .6 ? 'Afiada' : q >= .3 ? 'Firme' : 'Rústica';
+  for (const k in CUSTO_LAMINA) INV[k] -= CUSTO_LAMINA[k];
+  J.arma = {nome, q, dano: Math.round(13 + q * 11)}; FORJA.on = false; $('forja').style.display = 'none'; atualizarBarra(); atualizarArma();
+  cartaz('劍', 'A PRIMEIRA LÂMINA', `Lâmina ${nome} · dano ${J.arma.dano}`); tom(220, 440, 1.8, 'sine', .08); tom(330, 660, 2, 'triangle', .05, .3);
+  if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock(); salvar();
+}
+$('fBater').addEventListener('click', baterForja);
 let parar = 0;
 function atacar(tipo) {
   if (!jogando || J.est !== 'ok' || J.esq > 0 || J.atk) return;
-  const G = GOLPES[tipo]; if (J.folego < G.folego * .5) { somFolego(); return; }
+  const g = golpeDe(tipo); if (!g) return; tipo = g.tipo; const G = g.G; if (J.folego < G.folego * .5) { somFolego(); return; }
+  if (tipo === 'corte') { J.combo3 = tempo - J.ultAtk < .9 ? (J.combo3 + 1) % 3 : 0; J.ultAtk = tempo; }
   J.folego -= G.folego; J.folegoT = .7; J.bloq = false;
   let a = Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw)), best = 3.2; // mira: frente da câmera, ou o inimigo mais perto à frente
   for (const e of INIM) { if (e.est === 'morto') continue; const d = Math.hypot(e.x - J.x, e.z - J.z), ae = Math.atan2(e.x - J.x, e.z - J.z); if (d < best && Math.abs(difA(a, ae)) < 1.1) { best = d; J.mira = ae; } }
   J.a = best < 3.2 ? J.mira : a;
-  J.atk = {tipo, G, t: 0, feito: false, lado: tipo === 'soco' ? (J.combo = 1 - J.combo) : 0};
+  J.atk = {tipo, G, t: 0, feito: false, lado: tipo === 'soco' ? (J.combo = 1 - J.combo) : tipo === 'corte' ? J.combo3 : 0};
   somVento(tipo === 'soco' ? 1 : .7);
 }
 function acertarGolpe() {
@@ -734,6 +809,8 @@ function acertarGolpe() {
     if (e.est === 'vaga' || e.est === 'volta') e.est = 'tonto';
     if (e.vida <= 0) { e.est = 'morto'; e.morteT = 0; e.vida = 0; somMorte(e); }
   }
+  if (acertou && G.arma) { clang(.45); CAM.treme = Math.max(CAM.treme, tipo === 'corte' ? .1 : .4); parar = tipo === 'corte' ? .06 : .14; }
+  if (tipo === 'tremor') { CAM.treme = Math.max(CAM.treme, .45); somImpacto(1.6); }
   if (acertou) { somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
 }
 function ferirJogador(dano, e) {
@@ -797,6 +874,11 @@ function poseJogador() {
     if (tipo === 'soco') { const L = lado ? 'D' : 'E', O = lado ? 'E' : 'D', A = {ag: -.08, lean: .18, tw: (lado ? -.55 : .55) * c, cab: -.12};
       A['o' + L] = lerp(-1.1, -1.55, c); A['cot' + L] = lerp(-1.8, -.06, c); A['a' + L] = .1; A['o' + O] = -1.15; A['cot' + O] = -1.8; A['a' + O] = .3;
       A['c' + O] = -.45; A['j' + O] = .45; A['c' + L] = .35; A['j' + L] = .12; P = mistura(P, A, Math.max(k, .85)); }
+    else if (tipo === 'corte') { const v = lado === 2, s0 = lado === 1 ? -1 : 1;
+      P = mistura(P, v ? {ag: -.1 - .12 * c, lean: lerp(-.12, .38, c), tw: 0, cab: -.1, oD: lerp(-3.0, -.7, c), aD: .08, cotD: lerp(-.6, -.1, c), oE: -.9, cotE: -1.4, aE: .3, cE: -.5, jE: .5, cD: .35, jD: .15}
+        : {ag: -.1, lean: .16, tw: lerp(.65, -.6, c) * s0, cab: -.1, oD: -1.45, aD: lerp(1.25, -.45, c) * s0 + (s0 < 0 ? .7 : 0), cotD: -.25, oE: -.85, cotE: -1.4, aE: .3, cE: -.42, jE: .42, cD: .32, jD: .12}, Math.max(k, .85)); }
+    else if (tipo === 'rajada') P = mistura(P, {ag: -.2, lean: .1 + .4 * c, tw: lerp(.7, -.4, c), cab: -.15, oD: lerp(-1.9, -1.5, c), aD: lerp(1.4, -.3, c), cotD: lerp(-1.2, -.05, c), oE: -.4, cotE: -1.2, aE: .6, cE: -1.0, jE: .7, cD: .5, jD: .3}, Math.max(k, .85));
+    else if (tipo === 'tremor') P = mistura(P, {ag: lerp(.02, -.38, c), lean: lerp(-.25, .5, c), tw: 0, cab: -.1, oD: lerp(-3.1, -.6, c), oE: lerp(-3.1, -.6, c), aD: .15, aE: .15, cotD: lerp(-.5, -.1, c), cotE: lerp(-.5, -.1, c), cE: -.7, jE: lerp(.3, 1.1, c), cD: .4, jD: lerp(.2, .9, c)}, Math.max(k, .85));
     else P = mistura(P, {ag: -.15, lean: .1 + .32 * c, tw: 0, cab: -.2, oE: lerp(-1.2, -1.5, c), oD: lerp(-1.2, -1.5, c), cotE: lerp(-1.9, -.12, c), cotD: lerp(-1.9, -.12, c), aE: .18, aD: .18, cE: -.62, jE: .62, cD: .45, jD: .2}, Math.max(k, .85)); }
   if (J.bloqK > .01) P = mistura(P, {ag: -.1, lean: .12, tw: .1, oE: -1.7, oD: -1.6, cotE: -2.1, cotD: -2.0, aE: .45, aD: .4, cE: -.2, jE: .35, cD: .15, jD: .35, cab: .05}, J.bloqK);
   if (J.colK > .01) { const C = J.coleta, w = Math.sin((C ? C.t : 0) * 11), bate = C && (C.it.tipo === 'minerio' || C.it.tipo === 'madeira');
@@ -868,12 +950,12 @@ function camBloqueada(x, y, z) {
 
 // ================= entrada =================
 const K = {}, TQ = {jx: 0, jz: 0, corre: false, correJ: false, bloq: false, camT: 0};
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; K[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (FORJA.on) { if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) baterForja(); e.preventDefault(); return; } K[e.code] = true; if (e.code === 'KeyQ' && !e.repeat) atacar('especial'); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
 let arrasto = null;
 let mouseBloq = false;
-cv.addEventListener('mousedown', e => { if (!jogando) return; const trava = document.pointerLockElement === cv; if (!trava && cv.requestPointerLock) cv.requestPointerLock(); arrasto = {x: e.clientX, y: e.clientY}; if (e.button === 0 && trava) atacar('soco'); if (e.button === 2) mouseBloq = true; });
+cv.addEventListener('mousedown', e => { if (!jogando) return; if (FORJA.on) { baterForja(); return; } const trava = document.pointerLockElement === cv; if (!trava && cv.requestPointerLock) cv.requestPointerLock(); arrasto = {x: e.clientX, y: e.clientY}; if (e.button === 0 && trava) atacar('soco'); if (e.button === 2) mouseBloq = true; });
 addEventListener('mouseup', e => { arrasto = null; if (e.button === 2) mouseBloq = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
@@ -883,7 +965,7 @@ addEventListener('mousemove', e => {
   CAM.yaw -= dx * .0028; CAM.pitch = clamp(CAM.pitch + dy * .0028, -.25, 1.25);
 });
 cv.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + Math.sign(e.deltaY) * .6, 2.2, 10); e.preventDefault(); }, {passive: false});
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE && !invAberto) pausar(); });
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE && !invAberto && !FORJA.on) pausar(); });
 
 // toque: joystick à esquerda, arrastar à direita gira a câmera
 const TOQUE = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -901,7 +983,7 @@ if (TOQUE) {
   addEventListener('touchend', solta); addEventListener('touchcancel', solta);
   const bt = (id, ini, fim) => { const b = $(id); b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('ativo'); ini(); }, {passive: false});
     const f = e => { e.preventDefault(); b.classList.remove('ativo'); if (fim) fim(); }; b.addEventListener('touchend', f); b.addEventListener('touchcancel', f); };
-  bt('tSoco', () => atacar('soco')); bt('tEmp', () => atacar('empurrao'));
+  bt('tSoco', () => atacar('soco')); bt('tTec', () => atacar('especial')); bt('tEmp', () => atacar('empurrao'));
   bt('tEsq', () => { K.Space = true; setTimeout(() => K.Space = false, 90); });
   bt('tBloq', () => TQ.bloq = true, () => TQ.bloq = false);
   bt('tE', () => interagir()); bt('tFogo', () => acenderFogueira()); bt('tInv', () => abrirInv(!invAberto)); bt('tPausa', () => pausar());
@@ -914,7 +996,10 @@ function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.opacity
 function interagir() {
   const it = interPerto; if (!it || J.est !== 'ok' || J.coleta || J.atk) return;
   if (it.tipo === 'cova') { aviso('Escuro demais. Algo respira lá dentro'); return; }
-  if (it.tipo === 'ferreiro') { aviso('"Sem minério, sem conversa."'); return; }
+  if (it.tipo === 'ferreiro') { if (J.arma) aviso('"Cuide bem dessa lâmina."'); else abrirForja(); return; }
+  if (it.tipo === 'estela' && !J.arma) { aviso('Marcas de lâmina na pedra. Sem lâmina, não dizem nada'); return; }
+  if (it.tipo === 'pergaminho') { if (INIM.some(e => e.tipo === 'bandido' && e.est !== 'morto')) { aviso('Os bandidos guardam o pergaminho'); return; } if (!J.arma) { aviso('Golpes de espada. Sem lâmina, inútil'); return; } }
+  if ((it.tipo === 'estela' || it.tipo === 'pergaminho') && J.estilo) { aprenderEstilo(it.tipo === 'estela' ? 'vento' : 'montanha'); return; }
   if (it.cargas !== undefined && it.cargas <= 0) { aviso('Esgotado por enquanto'); return; }
   J.coleta = {it, t: 0, dur: DUR[it.tipo], som: 0};
 }
@@ -991,6 +1076,7 @@ function atualizar(dt) {
   if (J.esq > 0) { J.esq -= dt; const k = 10 * (agua ? .6 : 1); dx = Math.sin(J.ea) * k * dt; dz = Math.cos(J.ea) * k * dt; J.a = J.ea; }
   else { J.vx = lerp(J.vx, mx * vel, Math.min(1, dt * 10)); J.vz = lerp(J.vz, mz * vel, Math.min(1, dt * 10)); dx = J.vx * dt; dz = J.vz * dt; if (ml > .1 && !J.atk && !J.bloq) J.a += difA(J.a, Math.atan2(mx, mz)) * Math.min(1, dt * 12);
     if (J.bloq) J.a += difA(J.a, Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw))) * Math.min(1, dt * 10);
+    if (J.atk && J.atk.tipo === 'rajada' && J.atk.t > .12 && J.atk.t < J.atk.G.hit + .08) { dx += Math.sin(J.a) * 10 * dt; dz += Math.cos(J.a) * 10 * dt; }
     if (J.atk && J.atk.t > J.atk.G.hit * .5 && J.atk.t < J.atk.G.hit + .05) { dx += Math.sin(J.a) * 2.2 * dt; dz += Math.cos(J.a) * 2.2 * dt; } }
   dx += J.kx * dt; dz += J.kz * dt; const am = Math.max(0, 1 - dt * 7); J.kx *= am; J.kz *= am;
   J.dor = Math.max(0, J.dor - dt);
@@ -1057,7 +1143,7 @@ function desenhar() {
   ligar(BC);
   const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
   const VJ = J.visual;
-  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, queda: J.est === 'caido' ? 1.5 : 0});
+  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, queda: J.est === 'caido' ? 1.5 : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -1094,6 +1180,7 @@ function quadro(agora) {
   if (parar > 0) { parar -= dt; dt *= .08; } // pausa curta no impacto
   if (TOQUE) { const vt = jogando && !criando ? '' : 'none'; if ($('toque').style.display !== vt) $('toque').style.display = vt; }
   if (criando) { tempo += dt; J.t += dt; animarPrevia(dt); atualizarCamCriacao(dt); }
+  else if (FORJA.on) { atualizarForja(dt); tempo += dt; J.t += dt; }
   else if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
   desenhar(); desenharMapa(); requestAnimationFrame(quadro);
 }
@@ -1118,7 +1205,7 @@ function renascer() { // acorda de novo à beira do riacho
 }
 function comecar(novo, perfil) {
   if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28;
-    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
+    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
 }
