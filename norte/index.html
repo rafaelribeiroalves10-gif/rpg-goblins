@@ -48,6 +48,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #fZona{position:absolute;top:0;bottom:0;background:rgba(201,162,74,.45);border-left:2px solid var(--ouro);border-right:2px solid var(--ouro)}
 #fZona::after{content:"";position:absolute;left:32%;right:32%;top:0;bottom:0;background:rgba(255,230,160,.55)}
 #fMarca{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 10px #ffb060}
+#fTipos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:560px}#fTipos button{font-family:inherit;flex:1 1 110px;background:rgba(40,30,24,.7);border:1px solid rgba(201,162,74,.35);color:var(--papel);padding:6px;cursor:pointer;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}#fTipos button b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:24px;line-height:1}#fTipos button small{font-size:8px;opacity:.7;line-height:1.2}#fTipos button.sel{border-color:#d0412f;background:rgba(108,18,12,.7)}#fTipos button:disabled{opacity:.35}
 #fGolpes{font-size:22px;letter-spacing:.3em;min-height:28px;font-family:"Ma Shan Zheng",serif}
 #fBater{font-family:inherit;font-size:16px;letter-spacing:.2em;padding:14px 42px;background:radial-gradient(circle at 50% 30%,rgba(196,48,34,.95),rgba(108,18,12,.95));color:var(--papel);border:1px solid var(--ouro);cursor:pointer;touch-action:manipulation}
 #fBater b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:24px;margin-right:8px}
@@ -188,7 +189,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
   <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir<br><b>Clique</b> soco · <b>F</b> empurrão · <b>Botão direito</b> bloquear<br><b>I</b> inventário · <b>G</b> fogueira · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
  </div>
- <div id="forja"><div class="cabF"><b>鍛</b>FORJAR A PRIMEIRA LÂMINA</div><div id="fBarra"><i id="fZona"></i><i id="fMarca"></i></div><div id="fGolpes"></div><button id="fBater"><b>锤</b>BATER</button><div class="nota">Bata quando a marca passar na zona dourada · E / Espaço / clique</div></div>
+ <div id="forja"><div class="cabF"><b>鍛</b>FORJAR UMA ARMA</div><div id="fBarra"><i id="fZona"></i><i id="fMarca"></i></div><div id="fTipos"></div><div id="fGolpes"></div><button id="fBater"><b>锤</b>BATER</button><div class="nota">Bata quando a marca passar na zona dourada · E / Espaço / clique</div></div>
  <div id="cartaz"><b id="cartazC">劍</b><span id="cartazT"></span><em id="cartazS"></em></div>
  <div id="loja"><div class="cab"><span class="han3" id="lojaHan">市</span><span id="lojaTit">MERCADOR</span><span id="lojaMoedas"></span><button id="lojaFecha">✕</button></div><div class="cols"><div><h4>COMPRAR</h4><div id="lojaC"></div></div><div><h4>VENDER</h4><div id="lojaV"></div></div></div></div>
  <div id="inv"><div class="cab"><span class="han3">行囊</span>INVENTÁRIO<button id="invFecha">✕</button></div><div id="invGrade"></div><div id="invDesc"></div>
@@ -264,6 +265,7 @@ const FZ = 100, FX = rioX(100) + 17;    // a forja, rio abaixo
 const BZ = 12, BX = rioX(12) + 15;      // acampamento de bandidos no meio do vale
 const VZ = 55, VX = rioX(55) - 30;      // vilarejo de Hanseol, margem oeste
 PLANOS.push({x: FX - 2, z: FZ, r: 9, h: alturaCrua(FX - 2, FZ)}, {x: CX + 1, z: CZ, r: 3.5, h: alturaCrua(CX + 1, CZ)}, {x: BX, z: BZ, r: 5, h: alturaCrua(BX, BZ)}, {x: VX, z: VZ, r: 17, h: alturaCrua(VX, VZ)});
+const LX = VX - 6, LZ = VZ + 30; PLANOS.push({x: LX, z: LZ, r: 10, h: alturaCrua(LX, LZ)}); // Pavilhão da Lua Fria
 const FY = altura(FX, FZ), CY = altura(CX + 1, CZ);
 
 // colisões: círculos (COL), caixas (CAIXAS) e pontos de interação (INTER)
@@ -540,6 +542,20 @@ function vilarejo(R) {
   caixa(VX, y + .25, VZ, .8, .16, .8, .4, COR.brasa, 2); COL.push({x: VX, z: VZ, r: 1});
   portal(VX + 17, VZ); lampiao(VX + 17, VZ - 3.6); lampiao(VX + 17, VZ + 3.6); lampiao(VX - 4, VZ - 4); lampiao(VX + 4, VZ + 1);
 }
+function pavilhaoLua(R) { // Pavilhão da Lua Fria: terraço de pedra, pilares azul-noite, espelho de lua
+  const y = altura(LX, LZ), az = [.12, .17, .36];
+  caixa(LX, y - .3, LZ, 11, 1, 9, 0, COR.pedraF.map(q => q * .8)); caixa(LX, y + .22, LZ, 10.4, .06, 8.4, 0, [.5, .5, .54]);
+  for (let i = 0; i < 3; i++) caixa(LX + 5.9 + i * .4, y - .05 - i * .17, LZ, .4, .3, 3, 0, COR.pedraF.map(q => q * .9)); // escadaria
+  for (const [dx, dz] of [[-4, -3.4], [4, -3.4], [-4, 3.4], [4, 3.4], [0, -3.4], [0, 3.4]]) { cone(LX + dx, y + .2, LZ + dz, .18, .17, 3.3, 10, az); caixa(LX + dx, y + .5, LZ + dz, .44, .1, .44, 0, COR.ouro); COL.push({x: LX + dx, z: LZ + dz, r: .28, h: y + 3.5}); }
+  for (const dz of [-3.4, 3.4]) caixa(LX, y + 3.5, LZ + dz, 8.6, .26, .26, 0, az); for (const dx of [-4, 4]) caixa(LX + dx, y + 3.5, LZ, .26, .26, 7, 0, az);
+  telhado(LX, y + 3.55, LZ, 11, 5.2, 2.1, 0); for (const xe of [LX - 4.2, LX + 4.2]) tri([xe, y + 3.6, LZ - 3.4], [xe, y + 3.6, LZ + 3.4], [xe, y + 5.3, LZ], COR.gesso, 1, [LX, y + 3.6, LZ]);
+  cone(LX - 1, y + .25, LZ, 1.5, 1.5, .08, 20, [.55, .72, 1.05], 0, 0, 2); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; caixa(LX - 1 + Math.cos(a) * 1.62, y + .3, LZ + Math.sin(a) * 1.62, .28, .14, .5, -a, COR.pedraF); } // espelho de lua
+  COL.push({x: LX - 1, z: LZ, r: 1.7});
+  for (const dz of [-2.2, 2.2]) { caixa(LX - 3.2, y + 1.2, LZ + dz, .3, 2, .9, 0, COR.madeiraE); caixa(LX - 3.2, y + 1.7, LZ + dz, .34, .5, .5, 0, [.86, .84, .78]); } // estantes de pergaminhos
+  lanterna(LX + 4, y + 2.9, LZ - 2.2); lanterna(LX + 4, y + 2.9, LZ + 2.2);
+  portal(LX + 10, LZ); lampiao(LX + 10, LZ - 3.6); lampiao(LX + 10, LZ + 3.6);
+  CAIXAS.push({x0: LX - 5.6, x1: LX + 5.6, z0: LZ - 4.6, z1: LZ + 4.6, y0: y + 3.3, y1: y + 6, soCam: true});
+}
 function figurasVila() {
   const pele = [.72, .58, .48], rb = c => ({calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: c, gola: [.75, .72, .65], cinto: c.map(v => v * .5), manga: c, pele, cabelo: [.06, .05, .05], faixa: c});
   NPCS.push({x: VX + 2, z: VZ + 6, a: Math.PI, tipo: 'loja', nome: 'Mercador', o: {cores: rb([.45, .32, .12]), penteado: 'coque', barba: 1, faixa: false}},
@@ -549,7 +565,8 @@ function figurasVila() {
 }
 function figurasSeitas() {
   NPCS.push({x: FX - 18, z: FZ + 1.5, a: -Math.PI / 2, tipo: 'seitaN', nome: 'Ancião do Mar do Norte', o: {cores: {calca: [.78, .78, .76], bota: [.1, .1, .1], tunica: [.86, .86, .83], gola: [.18, .24, .42], cinto: [.18, .24, .42], manga: [.86, .86, .83], pele: [.74, .6, .5], cabelo: [.88, .88, .9], faixa: [.18, .24, .42]}, penteado: 'coque', barba: 2, faixa: false, olhos: 2}},
-    {x: CX + 7, z: CZ + 6, a: Math.PI, tipo: 'seitaL', nome: 'Encapuzado do Lobo Sangrento', o: {cores: {calca: [.08, .07, .07], bota: [.06, .06, .06], tunica: [.13, .1, .1], gola: [.5, .08, .06], cinto: [.5, .08, .06], manga: [.13, .1, .1], pele: [.6, .46, .38], cabelo: [.05, .05, .05], faixa: [.5, .08, .06]}, penteado: 'curto', acessorio: 3, olhos: 3, faixa: false}});
+    {x: CX + 7, z: CZ + 6, a: Math.PI, tipo: 'seitaL', nome: 'Encapuzado do Lobo Sangrento', o: {cores: {calca: [.08, .07, .07], bota: [.06, .06, .06], tunica: [.13, .1, .1], gola: [.5, .08, .06], cinto: [.5, .08, .06], manga: [.13, .1, .1], pele: [.6, .46, .38], cabelo: [.05, .05, .05], faixa: [.5, .08, .06]}, penteado: 'curto', acessorio: 3, olhos: 3, faixa: false}},
+    {x: LX + 1.2, z: LZ, a: Math.PI / 2, tipo: 'seitaLua', nome: 'Mestra do Pavilhão da Lua Fria', o: {cores: {calca: [.1, .12, .24], bota: [.08, .08, .1], tunica: [.8, .82, .88], gola: [.12, .17, .36], cinto: [.12, .17, .36], manga: [.8, .82, .88], pele: [.84, .72, .62], cabelo: [.07, .07, .1], faixa: [.12, .17, .36]}, penteado: 'solto', olhos: 1, faixa: false, capa: [.12, .15, .32], espada: 'sabre'}});
   for (const n of NPCS) { if (n.anda) continue; COL.push({x: n.x, z: n.z, r: .5}); INTER.push({x: n.x, z: n.z, r: 2.6, nome: n.nome, tipo: n.tipo}); }
 }
 function pegadas() { // pegadas grandes demais para um homem, do início até a cova
@@ -567,7 +584,7 @@ function pegadas() { // pegadas grandes demais para um homem, do início até a 
 
 function montarMundo() {
   const R = rng(7331);
-  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); figurasVila(); figurasSeitas(); pegadas();
+  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); pavilhaoLua(R); figurasVila(); figurasSeitas(); pegadas();
   portal(FX - 14, FZ); lampiao(FX - 14, FZ - 3.6); lampiao(FX - 14, FZ + 3.6); estela(SX - 3.5, SZ + 6, .5); acampamento(BX, BZ, R);
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
@@ -646,6 +663,8 @@ function boneco(x, y, z, a, o) {
     const L = mul4(mul4(H, T4(.12 * sx * w, -.02, 0)), RX4(cx)); parte(L, 0, 0, 0, 0, 0, -.21, 0, .21 * w, .45, .25, C.calca);
     const K2 = mul4(mul4(L, T4(0, -.43, 0)), RX4(jx)); parte(K2, 0, 0, 0, 0, 0, -.17, 0, .19, .36, .22, C.calca);
     parte(K2, 0, 0, 0, 0, 0, -.32, .01, .21, .18, .24, C.bota); parte(K2, 0, 0, 0, 0, 0, -.42, .07, .21, .08, .33, C.bota); parte(K2, 0, 0, 0, 0, 0, -.235, .005, .24, .05, .27, C.bota.map(v => v * 1.6 + .05)); parte(K2, 0, 0, 0, 0, 0, -.085, .11, .15, .12, .03, C.calca.map(v => v * .8)); // cano da bota e joelheira
+    if (o.bandagem === 2) for (const yy of [-.07, -.13, -.19]) parte(K2, 0, 0, 0, 0, 0, yy, .005, .2, .035, .23, [.86, .84, .79]);
+    if (o.botaE) { parte(K2, 0, 0, 0, 0, 0, -.2, .005, .225, .2, .255, C.bota.map(v => v * 1.4 + .03)); for (const yy of [-.14, -.24]) parte(K2, 0, 0, 0, 0, 0, yy, .005, .235, .025, .265, [.3, .2, .12]); }
     parte(H, .14 * sx * w, -.02, 0, cx * .62, 0, -.23, 0, .3 * w, .48, .36, C.tunica); // aba do hanfu
     parte(H, .14 * sx * w, -.02, 0, cx * .62, 0, -.465, 0, .31 * w, .03, .37, C.gola); // barra bordada
   }
@@ -657,17 +676,30 @@ function boneco(x, y, z, a, o) {
   parte(TW, 0, .56, -.02, 0, 0, 0, 0, .3, .1, .3, C.gola); parte(TW, 0, .3, -.158, 0, 0, 0, 0, .3, .36, .01, C.tunica.map(v => v * .85)); for (const sx of [-1, 1]) parte(TW, .29 * sx, .3, 0, 0, 0, 0, 0, .01, .42, .25, C.tunica.map(v => v * .92)); // gola alta, costas e laterais
   if (o.avental) parte(TW, 0, .06, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
   if (o.acessorio === 1) { parte(T, 0, .56, -.17, .12 - P.lean * .5 + (o.amp || 0) * .4, 0, -.34, 0, .66 * w, .72, .06, [.42, .36, .3]); parte(TW, 0, .6, 0, 0, 0, 0, 0, .68, .17, .42, [.52, .46, .4]); } // manto de pele
+  if (o.capa) { const ba = .1 - P.lean * .6 + (o.amp || 0) * .55 + Math.sin(t * 2.2) * .03, Cp = mul4(mul4(T, T4(0, .6, -.2)), RX4(ba)), cb = o.capa.map(v => v * .82); // capa com a barra rasgada
+    parte(Cp, 0, 0, 0, 0, 0, -.42, 0, .66 * w, .84, .04, o.capa); for (let i = -2; i <= 2; i++) { const l = .1 + hs(i, 3) * .18; parte(Cp, i * .13 * w, -.84, 0, 0, 0, -l / 2, 0, .11 * w, l, .035, cb); }
+    parte(TW, 0, .6, -.04, 0, 0, 0, 0, .6, .1, .38, cb); }
   parte(T, 0, .63, 0, 0, 0, 0, 0, .13, .1, .13, C.pele); // pescoço
+  if (o.cachecol) { parte(T, 0, .64, 0, 0, 0, 0, 0, .3, .12, .3, o.cachecol); parte(T, .09, .62, -.14, .35 + (o.amp || 0) * .9 + Math.sin(t * 5) * .1, 0, -.22, 0, .1, .44, .03, o.cachecol); parte(T, -.03, .62, -.15, .25 + (o.amp || 0) * .7 + Math.sin(t * 4 + 1) * .08, 0, -.17, 0, .09, .34, .03, o.cachecol.map(v => v * .85)); }
   // braços: ombro, cotovelo, mão (e o que estiver nela)
   const maos = [];
   for (const [sx, ox, ax, ct] of [[-1, P.oE, P.aE, P.cotE], [1, P.oD, P.aD, P.cotD]]) {
     const A = mul4(mul4(mul4(T, T4(.36 * sx * w, .54, 0)), RZ4(ax * sx)), RX4(ox)); parte(A, 0, 0, 0, 0, 0, -.15, 0, .17, .32, .19, C.manga);
     parte(A, 0, 0, 0, 0, 0, .02, 0, .22, .12, .23, C.manga.map(v => v * .9)); // ombro
+    if (o.ombreira) { const oc = o.ombreira === 2 ? COR.ferro : [.24, .15, .1]; parte(A, 0, 0, 0, 0, 0, .08, 0, .3, .1, .31, oc); parte(A, 0, 0, 0, 0, 0, .01, 0, .31, .05, .32, o.ombreira === 2 ? COR.ouro : oc.map(v => v * .7)); if (o.ombreira === 2) { parte(A, 0, 0, 0, 0, 0, -.06, 0, .29, .07, .3, oc); parte(A, .12 * sx, 0, 0, 0, 0, .1, 0, .04, .08, .1, COR.ouro); } }
     const E = mul4(mul4(A, T4(0, -.3, 0)), RX4(ct)); parte(E, 0, 0, 0, 0, 0, -.09, 0, .15, .2, .17, C.manga); parte(E, 0, 0, 0, 0, 0, -.22, 0, .25, .17, .27, C.manga); parte(E, 0, 0, 0, 0, 0, -.31, 0, .26, .03, .28, C.gola); parte(E, 0, 0, 0, 0, 0, -.27, -.02, .22, .1, .2, C.pele.map(v => v * .7)); // punho bordado
+    if (o.bandagem) for (const yy of [-.12, -.17, -.22]) parte(E, 0, 0, 0, 0, 0, yy, 0, .262, .035, .282, [.86, .84, .79]);
+    if (o.bracal) { parte(E, 0, 0, 0, 0, 0, -.18, 0, .275, .15, .295, COR.ferro); for (const yy of [-.11, -.25]) parte(E, 0, 0, 0, 0, 0, yy, 0, .28, .025, .3, COR.ouro); }
     const M = mul4(E, T4(0, -.35, 0)); parte(M, 0, 0, 0, 0, 0, 0, 0, .12, .13, .13, C.pele); parte(M, .065 * sx, .02, .04, 0, 0, 0, 0, .04, .07, .05, C.pele); parte(M, 0, -.07, .02, 0, 0, 0, 0, .11, .05, .1, C.pele.map(v => v * .95)); maos.push(M); // polegar e dedos
   }
   if (o.porrete) { parte(maos[1], 0, 0, 0, 0, 0, 0, .3, .07, .07, .75, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .62, .13, .13, .22, COR.madeiraE); }
-  if (o.espada) { const S = mul4(maos[1], RX4(.7)), aco = [.8, .82, .87]; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, .24, .06, .06, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); if (o.jog) PONTA = [S[0] * 0 + S[8] * 1.05 + S[12], S[9] * 1.05 + S[13], S[10] * 1.05 + S[14]]; }
+  if (o.espada) { const tp = o.espada === true ? 'espada' : o.espada, aco = [.8, .82, .87], pt = (S, k) => [S[8] * k + S[12], S[9] * k + S[13], S[10] * k + S[14]];
+    if (tp === 'lanca') { const S = mul4(maos[1], RX4(1.0)); parte(S, 0, 0, 0, 0, 0, 0, .35, .05, .05, 2.3, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, 1.38, .08, .08, .07, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, 1.6, .03, .1, .38, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.82, .02, .05, .08, aco); parte(S, 0, 0, 1.36, .5 + Math.sin(t * 6) * .2, 0, -.12, 0, .05, .24, .05, [.6, .08, .06]); parte(S, 0, 0, 0, 0, 0, 0, -.78, .07, .07, .06, COR.ferro); if (o.jog) PONTA = pt(S, 1.85); }
+    else if (tp === 'adagas') { for (const mh of [maos[1], maos[0]]) { const S = mul4(mh, RX4(.7)); parte(S, 0, 0, 0, 0, 0, 0, .02, .045, .045, .16, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .11, .15, .04, .04, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .32, .028, .07, .4, aco); parte(S, 0, 0, 0, 0, 0, 0, .55, .02, .035, .06, aco); } if (o.jog) PONTA = pt(mul4(maos[1], RX4(.7)), .56); }
+    else { const S = mul4(maos[1], RX4(.7)), sab = tp === 'sabre'; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, sab ? .15 : .24, .06, sab ? .15 : .06, COR.ouro);
+      if (sab) { parte(S, 0, 0, 0, 0, 0, 0, .52, .03, .1, .7, aco); parte(S, 0, 0, .86, -.22, 0, 0, .2, .03, .12, .42, aco); parte(S, 0, 0, 0, 0, 0, -.045, .52, .032, .02, .7, [.5, .52, .56]); }
+      else { parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); }
+      if (o.jog) PONTA = pt(S, sab ? 1.2 : 1.05); } }
   if (o.tocha) { parte(maos[0], 0, 0, 0, 0, 0, 0, .15, .05, .05, .4, COR.tronco); const fl = .8 + Math.sin(t * 15) * .2; parte(maos[0], 0, .05 * fl, .38, 0, 0, 0, 0, .13, .2 * fl, .13, [1.5, .9, .35], true); }
   if (o.martelo) { parte(maos[1], 0, 0, 0, 0, 0, 0, .2, .05, .05, .45, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .44, .13, .13, .2, COR.ferro); parte(maos[0], 0, 0, 0, 0, 0, 0, .25, .04, .04, .5, COR.ferro); }
   // cabeça
@@ -695,6 +727,8 @@ function boneco(x, y, z, a, o) {
   if (pent === 'coque' || pent === 'rabo') { parte(Hc, 0, .25, -.03, 0, 0, 0, 0, .14, .13, .14, C.cabelo); parte(Hc, 0, .21, -.03, 0, 0, 0, 0, .16, .04, .16, o.avental ? COR.madeira : COR.ouro); }
   if (pent === 'rabo') parte(Hc, 0, -.11, -.16, .25 + (o.amp || 0) * .6 + Math.sin(t * 3) * .05, 0, -.28, 0, .14, .6, .04, C.cabelo);
   if (pent === 'baixo') parte(Hc, 0, -.08, -.17, .12 + (o.amp || 0) * .5 + Math.sin(t * 2.5) * .04, 0, -.24, 0, .1, .5, .05, C.cabelo);
+  if (pent === 'selvagem') { parte(Hc, 0, .03, -.15, 0, 0, 0, 0, .36, .34, .08, C.cabelo); for (let i = 0; i < 7; i++) parte(Hc, (i - 3) * .055, .17, .03 - Math.abs(i - 3) * .035, -.55 + Math.abs(i - 3) * .12, 0, .05, 0, .07, .15, .08, C.cabelo);
+    for (const sx of [-1, 1]) parte(Hc, .165 * sx, -.05, .02, 0, 0, 0, 0, .05, .34, .17, C.cabelo); parte(Hc, 0, -.12, -.19, .18 + (o.amp || 0) * .5 + Math.sin(t * 3) * .05, 0, -.22, 0, .32, .48, .05, C.cabelo); parte(Hc, 0, .08, .155, 0, 0, 0, 0, .22, .06, .02, C.cabelo); }
   if (pent === 'solto') { parte(Hc, 0, .11, -.16, .08 + (o.amp || 0) * .35 + Math.sin(t * 2) * .03, 0, -.32, 0, .34, .66, .05, C.cabelo); for (const sx of [-1, 1]) parte(Hc, .16 * sx, -.01, .03, 0, 0, 0, 0, .04, .3, .13, C.cabelo); }
   if (!o.avental && o.faixa !== false && o.acessorio !== 2) { parte(Hc, 0, .1, 0, 0, 0, 0, 0, .33, .05, .33, C.faixa); for (const sx of [-1, 1]) parte(Hc, .05 * sx, .1, -.17, .5 + Math.sin(t * 7 + sx) * .15 + (o.amp || 0) * .7, 0, -.26, 0, .06, .52, .02, C.faixa); }
   if (o.acessorio === 2) for (const r of [0, .785]) { const Ch = mul4(Hc, RY4(r)); parte(Ch, 0, .2, 0, 0, 0, 0, 0, .9, .035, .9, [.7, .58, .34]); parte(Ch, 0, .25, 0, 0, 0, 0, 0, .6, .06, .6, [.66, .54, .32]); parte(Ch, 0, .31, 0, 0, 0, 0, 0, .3, .07, .3, [.62, .5, .3]); } // chapéu de palha
@@ -704,14 +738,14 @@ function sombra(x, y, z, r) { if (CAM.olho[2] > 300) return; gl.uniformMatrix4fv
 // ================= estado =================
 const CHAVE = 'norte_salvo_v1';
 const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0,
-  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
+  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0, lua: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, equip: {}, equipT: [], bloqM: 1, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
 let INV = {};
 const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
 const FAISCAS = [];
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, seita: J.seita, alfaMorto: J.alfaMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = s.rep || {norte: 0, lobo: 0}; J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; if (J.alfaMorto) { const a = INIM.find(e => e.unico); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, equip: J.equip, equipT: J.equipT, seita: J.seita, alfaMorto: J.alfaMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = Object.assign({norte: 0, lobo: 0, lua: 0}, s.rep || {}); J.equip = s.equip || {}; J.equipT = s.equipT || []; J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; if (J.alfaMorto) { const a = INIM.find(e => e.unico); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, família (define os atributos) e aparência =================
 // seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
@@ -728,21 +762,25 @@ const APAR_OPC = { // índices antigos mantidos para não quebrar saves; opçõe
   olhos: {n: 'OLHAR', aba: 'rosto', ops: [['Calmo', 0], ['Estreito', 1], ['Cansado', 2], ['Feroz', 3]]},
   barba: {n: 'BARBA', aba: 'rosto', ops: [['Nenhuma', 0], ['Bigode', 1], ['Cavanhaque', 2], ['Rala', 3]]},
   marca: {n: 'MARCA', aba: 'rosto', ops: [['Nenhuma', 0], ['Cicatriz no olho', 1], ['Cicatriz no queixo', 2]]},
-  penteado: {n: 'PENTEADO', aba: 'cabelo', ops: [['Rabo alto', 'rabo'], ['Coque', 'coque'], ['Solto', 'solto'], ['Curto', 'curto'], ['Rabo baixo', 'baixo'], ['Raspado', 'raspado']]},
+  penteado: {n: 'PENTEADO', aba: 'cabelo', ops: [['Rabo alto', 'rabo'], ['Coque', 'coque'], ['Solto', 'solto'], ['Curto', 'curto'], ['Rabo baixo', 'baixo'], ['Raspado', 'raspado'], ['Selvagem', 'selvagem']]},
   cabelo: {n: 'COR DO CABELO', aba: 'cabelo', cor: 1, ops: [['Preto', [.05, .045, .045]], ['Castanho', [.24, .14, .08]], ['Grisalho', [.46, .46, .48]], ['Branco', [.88, .88, .9]], ['Ruivo', [.42, .12, .06]], ['Azul-noite', [.07, .09, .2]], ['Prateado', [.68, .7, .76]]]},
   faixa: {n: 'FAIXA', aba: 'cabelo', cor: 1, ops: [['Vermelha', [.55, .09, .07]], ['Preta', [.06, .06, .06]], ['Branca', [.86, .86, .83]], ['Dourada', [.76, .58, .22]], ['Azul', [.15, .28, .56]], ['Nenhuma', null], ['Verde', [.14, .38, .24]]]},
   roupa: {n: 'ROBE', aba: 'roupa', cor: 1, ops: [['Cinza-azulado', [.22, .24, .28]], ['Preto', [.08, .08, .09]], ['Branco', [.78, .78, .76]], ['Azul', [.12, .2, .4]], ['Vinho', [.38, .08, .08]], ['Verde', [.12, .25, .18]], ['Marrom', [.33, .22, .14]], ['Roxo', [.25, .14, .32]], ['Carmesim', [.55, .1, .08]], ['Ocre', [.52, .38, .16]]]},
   calca: {n: 'CALÇA', aba: 'roupa', cor: 1, ops: [['Carvão', [.15, .15, .16]], ['Preta', [.06, .06, .07]], ['Cinza', [.4, .4, .42]], ['Marrom', [.26, .18, .12]], ['Branca', [.75, .74, .7]], ['Azul-escura', [.1, .13, .24]]]},
   acessorio: {n: 'ACESSÓRIO', aba: 'roupa', ops: [['Nenhum', 0], ['Manto de pele', 1], ['Chapéu de palha', 2], ['Máscara de pano', 3]]},
   altura: {n: 'ALTURA', aba: 'corpo', ops: [['Médio', 1], ['Baixo', .93], ['Alto', 1.07]]},
-  corpo: {n: 'CONSTITUIÇÃO', aba: 'corpo', ops: [['Médio', 1], ['Magro', .9], ['Forte', 1.13]]}
+  corpo: {n: 'CONSTITUIÇÃO', aba: 'corpo', ops: [['Médio', 1], ['Magro', .9], ['Forte', 1.13]]},
+  capa: {n: 'CAPA', aba: 'roupa', cor: 1, ops: [['Nenhuma', null], ['Negra rasgada', [.07, .06, .07]], ['Carmesim', [.4, .06, .06]], ['Branca de pele', [.82, .8, .76]], ['Azul-noite', [.08, .1, .2]]]},
+  cachecol: {n: 'CACHECOL', aba: 'roupa', cor: 1, ops: [['Nenhum', null], ['Vinho', [.4, .07, .08]], ['Branco', [.85, .84, .8]], ['Preto', [.07, .07, .08]]]},
+  ombreira: {n: 'OMBREIRA', aba: 'roupa', ops: [['Nenhuma', 0], ['Couro', 1], ['Ferro dourado', 2]]},
+  bandagem: {n: 'BANDAGENS', aba: 'roupa', ops: [['Nenhuma', 0], ['Antebraços', 1], ['Braços e pernas', 2]]}
 };
-const APAR_PADRAO = {pele: 0, olhos: 0, barba: 0, marca: 0, penteado: 0, cabelo: 0, faixa: 0, roupa: 0, calca: 0, acessorio: 0, altura: 0, corpo: 0};
+const APAR_PADRAO = {pele: 0, olhos: 0, barba: 0, marca: 0, penteado: 0, cabelo: 0, faixa: 0, roupa: 0, calca: 0, acessorio: 0, altura: 0, corpo: 0, capa: 0, cachecol: 0, ombreira: 0, bandagem: 0};
 function coresDoPerfil(P) {
   const A = Object.assign({}, APAR_PADRAO, P && P.apar || {}), op = k => APAR_OPC[k].ops[clamp(A[k] | 0, 0, APAR_OPC[k].ops.length - 1)][1];
   const roupa = op('roupa'), fx = op('faixa'), clara = roupa[0] + roupa[1] + roupa[2] > 1.5;
   return {cores: {calca: op('calca'), bota: [.09, .08, .08], tunica: roupa, gola: clara ? [.2, .2, .23] : [.72, .7, .64], cinto: fx || roupa.map(v => v * .55), manga: roupa, pele: op('pele'), cabelo: op('cabelo'), faixa: fx || roupa},
-    faixa: !!fx, penteado: op('penteado'), esc: op('altura'), marca: op('marca'), olhos: op('olhos'), barba: op('barba'), acessorio: op('acessorio'), corpo: op('corpo')};
+    faixa: !!fx, penteado: op('penteado'), esc: op('altura'), marca: op('marca'), olhos: op('olhos'), barba: op('barba'), acessorio: op('acessorio'), corpo: op('corpo'), capa: op('capa'), cachecol: op('cachecol'), ombreira: op('ombreira'), bandagem: op('bandagem')};
 }
 const PADRAO_S = {vida: 100, dano: 1, vel: 1, esq: 1, fol: 25, frio: 1, fome: 1};
 const nomeCompleto = P => { const F = P && FAMILIAS[P.familia]; return ((F ? F.n + ' ' : '') + (P && P.nome || 'Sem-nome')).toUpperCase(); };
@@ -811,7 +849,7 @@ function comer(k) {
 function acharInteracao() {
   let it = null, best = 1e9;
   for (const o of INTER) { const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
-  for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.chefe ? 'Revistar ' + (e.chefe === 'norte' ? 'o emissário' : 'Cheon') : e.var === 'alfa' ? 'Esfolar o alfa' : e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
+  for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.chefe ? 'Revistar ' + (e.chefe === 'norte' ? 'o emissário' : e.chefe === 'sombra' ? 'o assassino' : 'Cheon') : e.var === 'alfa' ? 'Esfolar o alfa' : e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
   if ((INV.carne || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Assar carne', x: fx, z: fz, r: 3}; } }
   if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: J.arma ? 'Ferreiro' : 'Forjar lâmina', x: FX - 6.4, z: FZ, r: 4};
   return it;
@@ -844,9 +882,11 @@ function atualizarSobrevivencia(dt, agua, corre) {
 let invAberto = false, invSel = null;
 function desenharInv() {
   const g = $('invGrade'); g.innerHTML = ''; const ks = Object.keys(ITENS).filter(k => INV[k] > 0);
-  if (!ks.length) g.innerHTML = '<div id="invVazio">MÃOS VAZIAS. O NORTE NÃO DÁ NADA DE GRAÇA.</div>';
+  if (!ks.length && !J.equipT.length) g.innerHTML = '<div id="invVazio">MÃOS VAZIAS. O NORTE NÃO DÁ NADA DE GRAÇA.</div>';
   for (const k of ks) { const b = document.createElement('button'); b.className = invSel === k ? 'sel' : ''; b.innerHTML = `<em>${INV[k]}</em><b>${ITENS[k].c}</b><small>${ITENS[k].n}</small>`; b.onclick = () => { invSel = k; desenharInv(); }; g.appendChild(b); }
-  const d = $('invDesc'); if (invSel && INV[invSel] > 0) { const I = ITENS[invSel]; d.innerHTML = `<span><b style="font-family:Cinzel">${I.n}</b><br>${I.d}</span>` + (I.usar ? `<button class="bt" id="btUsar">${I.usar}</button>` : ''); if (I.usar) $('btUsar').onclick = () => comer(invSel); } else d.innerHTML = '<span style="opacity:.6">Escolha um item.</span>';
+  for (const k of J.equipT) { const E = EQUIP[k], usa = J.equip[E.slot] === k, b = document.createElement('button'); b.className = invSel === k ? 'sel' : ''; if (usa) b.style.borderColor = '#d0412f'; b.innerHTML = `<em>${usa ? '装' : ''}</em><b>${E.c}</b><small>${E.n}</small>`; b.onclick = () => { invSel = k; desenharInv(); }; g.appendChild(b); }
+  const d = $('invDesc'); if (EQUIP[invSel] && J.equipT.includes(invSel)) { const E = EQUIP[invSel], usa = J.equip[E.slot] === invSel; d.innerHTML = `<span><b style="font-family:Cinzel">${E.n}</b><br>${E.d}</span><button class="bt" id="btUsar">${usa ? 'TIRAR' : 'VESTIR'}</button>`; $('btUsar').onclick = () => { equipar(invSel); desenharInv(); }; }
+  else if (invSel && INV[invSel] > 0) { const I = ITENS[invSel]; d.innerHTML = `<span><b style="font-family:Cinzel">${I.n}</b><br>${I.d}</span>` + (I.usar ? `<button class="bt" id="btUsar">${I.usar}</button>` : ''); if (I.usar) $('btUsar').onclick = () => comer(invSel); } else d.innerHTML = '<span style="opacity:.6">Escolha um item.</span>';
 }
 function abrirInv(v) {
   if (v && (!jogando || J.est !== 'ok')) return;
@@ -882,12 +922,13 @@ function ganharQi(n) {
 }
 function matar(e) { e.est = 'morto'; e.morteT = 0; e.vida = 0; somMorte(e); ganharQi(e.var === 'alfa' ? 80 : e.var === 'gelo' ? 16 : e.tipo === 'lobo' ? 10 : 25);
   progressoMissao(e);
-  if (e.chefe) { const nort = e.chefe === 'norte'; mudarRep('norte', nort ? -20 : 20); mudarRep('lobo', nort ? 20 : -20); ganharQi(60); cartaz(nort ? '北冥' : '血狼', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
+  if (e.chefe === 'sombra') { mudarRep('lua', 20); ganharQi(60); cartaz('無影', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
+  else if (e.chefe) { const nort = e.chefe === 'norte'; mudarRep('norte', nort ? -20 : 20); mudarRep('lobo', nort ? 20 : -20); ganharQi(60); cartaz(nort ? '北冥' : '血狼', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
   else if (e.tipo === 'bandido') { mudarRep('norte', 8); mudarRep('lobo', -6); } else mudarRep('norte', e.var === 'alfa' ? 15 : 2);
   if (e.var === 'alfa') { J.alfaMorto = true; cartaz('狼王', 'O ALFA DA COVA CAIU', 'Revire o corpo'); salvar(); } }
 function mudarRep(k, n) { J.rep[k] = clamp(J.rep[k] + n, -100, 100); atualizarSeitaTxt(); }
-const SEITAS = {norte: {c: '北冥劍派', n: 'SEITA DA ESPADA DO MAR DO NORTE', d: 'Discípulo externo · +12% de dano'}, lobo: {c: '血狼幫', n: 'GANGUE DO LOBO SANGRENTO', d: 'Irmão de sangue · bandidos não atacam · +10% velocidade'}};
-function atualizarSeitaTxt() { $('seitaTxt').textContent = (J.seita ? SEITAS[J.seita].c : 'SEM SEITA') + ` · 正 ${J.rep.norte} · 邪 ${J.rep.lobo}`; }
+const SEITAS = {norte: {c: '北冥劍派', n: 'SEITA DA ESPADA DO MAR DO NORTE', d: 'Discípulo externo · +12% de dano'}, lobo: {c: '血狼幫', n: 'GANGUE DO LOBO SANGRENTO', d: 'Irmão de sangue · bandidos não atacam · +10% velocidade'}, lua: {c: '寒月閣', n: 'PAVILHÃO DA LUA FRIA', d: 'Discípulo errante · esquiva mais ágil, frio -10% · ensina a Lâmina da Lua Fria'}};
+function atualizarSeitaTxt() { $('seitaTxt').textContent = (J.seita ? SEITAS[J.seita].c : 'SEM SEITA') + ` · 正 ${J.rep.norte} · 邪 ${J.rep.lobo}` + (J.rep.lua ? ` · 月 ${J.rep.lua}` : ''); }
 // missões das seitas: 3 tarefas, a última é um chefe rival; cumprir tudo vira discípulo interno
 const MISSOES = {
   norte: [{d: 'Cace 3 lobos do vale', tipo: 'matar', alvo: e => e.tipo === 'lobo' && !e.var, qt: 3, rec: {moedas: 12}},
@@ -895,10 +936,14 @@ const MISSOES = {
     {d: 'Derrote Cheon, o Lobo Rubro, no acampamento', tipo: 'chefe', chefe: 'lobo', qt: 1, rec: {moedas: 30}}],
   lobo: [{d: 'Traga 3 peles de lobo', tipo: 'entregar', item: 'pele', qt: 3, rec: {moedas: 12}},
     {d: 'Mate 2 lobos de gelo da cova', tipo: 'matar', alvo: e => e.var === 'gelo', qt: 2, rec: {elixir: 2, moedas: 8}},
-    {d: 'Derrote o Emissário do Mar do Norte, perto da forja', tipo: 'chefe', chefe: 'norte', qt: 1, rec: {moedas: 30}}]
+    {d: 'Derrote o Emissário do Mar do Norte, perto da forja', tipo: 'chefe', chefe: 'norte', qt: 1, rec: {moedas: 30}}],
+  lua: [{d: 'Cace 3 lobos sob a lua (à noite)', tipo: 'matar', alvo: e => e.tipo === 'lobo' && CLIMA.dia < .5, qt: 3, rec: {moedas: 12}},
+    {d: 'Traga 4 minérios de ferro para o espelho', tipo: 'entregar', item: 'minerio', qt: 4, rec: {elixir: 2, moedas: 8}},
+    {d: 'Derrote a Lâmina Sem Rastro, perto da estela', tipo: 'chefe', chefe: 'sombra', qt: 1, rec: {moedas: 30}}]
 };
 const CHEFES = {
   lobo: {nome: 'CHEON, O LOBO RUBRO', x: () => BX - 1, z: () => BZ + 2.5, espada: false, cores: {calca: [.1, .08, .08], bota: [.05, .05, .05], tunica: [.45, .06, .05], gola: [.08, .08, .08], cinto: [.06, .06, .06], manga: [.45, .06, .05], pele: [.62, .47, .38], cabelo: [.05, .05, .05], faixa: [.7, .1, .06]}, o: {barba: 1, olhos: 3, penteado: 'solto', marca: 1}},
+  sombra: {nome: 'LÂMINA SEM RASTRO', x: () => SX + 7, z: () => SZ + 14, espada: 'adagas', cores: {calca: [.06, .06, .07], bota: [.05, .05, .05], tunica: [.08, .08, .09], gola: [.4, .07, .08], cinto: [.4, .07, .08], manga: [.08, .08, .09], pele: [.7, .58, .5], cabelo: [.04, .04, .05], faixa: [.4, .07, .08]}, o: {olhos: 3, penteado: 'selvagem', capa: [.07, .06, .07], cachecol: [.4, .07, .08], bandagem: 2, marca: 1}},
   norte: {nome: 'EMISSÁRIO DO MAR DO NORTE', x: () => FX - 22, z: () => FZ + 1, espada: true, cores: {calca: [.8, .8, .78], bota: [.1, .1, .12], tunica: [.88, .88, .86], gola: [.16, .24, .5], cinto: [.16, .24, .5], manga: [.88, .88, .86], pele: [.76, .62, .52], cabelo: [.06, .06, .08], faixa: [.16, .24, .5]}, o: {olhos: 1, penteado: 'rabo'}}
 };
 function criarChefe(k) {
@@ -915,22 +960,28 @@ function missaoSeita() { // conversa com a própria seita: entrega, recompensa, 
   if (M) { if (M.tipo === 'entregar') { const n = Math.min(INV[M.item] || 0, M.qt - mi.cont); if (n > 0) { INV[M.item] -= n; mi.cont += n; atualizarBarra(); } }
     if (mi.cont < M.qt) { aviso(`"${M.d}." (${mi.cont}/${M.qt})`); return; }
     for (const k in M.rec) ganhar(k, M.rec[k]); mudarRep(S, 10); mi.n++; mi.cont = 0; mi.ativa = false;
-    if (mi.n >= MISSOES[S].length) { J.rank = 'interno'; aplicarPerfil(); J.vida = J.vidaMax; cartaz('內門', 'DISCÍPULO INTERNO', SEITAS[S].c + ' · +10% de dano · +20 de vida'); salvar(); return; }
+    if (mi.n >= MISSOES[S].length) { J.rank = 'interno'; if (S === 'lua') setTimeout(() => aprenderEstilo('sombra', true), 4200); aplicarPerfil(); J.vida = J.vidaMax; cartaz('內門', 'DISCÍPULO INTERNO', SEITAS[S].c + ' · +10% de dano · +20 de vida'); salvar(); return; }
     aviso('"Bom trabalho."'); salvar(); return; }
-  if (mi.n >= MISSOES[S].length) { aviso(S === 'norte' ? '"Discípulo interno. O norte conta com você."' : '"Irmão de sangue. O vale é nosso."'); return; }
+  if (mi.n >= MISSOES[S].length) { aviso(S === 'norte' ? '"Discípulo interno. O norte conta com você."' : S === 'lua' ? '"A lua não tem pressa. Nem você deveria ter."' : '"Irmão de sangue. O vale é nosso."'); return; }
   const N = MISSOES[S][mi.n]; mi.ativa = true; mi.cont = 0; if (N.tipo === 'chefe') criarChefe(N.chefe);
   cartaz('任務', 'MISSÃO ' + ['I', 'II', 'III'][mi.n], N.d); salvar();
 }
 function entrarSeita(k) { J.seita = k; aplicarPerfil(); const S = SEITAS[k]; cartaz(S.c, S.n, S.d); tom(262, 524, 1.6, 'sine', .08); tom(392, 784, 1.8, 'triangle', .05, .3); salvar(); }
 function falarSeita(tipo) {
+  if (tipo === 'seitaLua') {
+    if (J.seita && J.seita !== 'lua') { aviso('"Você já jurou a outra bandeira. A lua não divide discípulos."'); return; }
+    if (J.seita === 'lua') { if (J.rank === 'interno' && J.estilo !== 'sombra') { aprenderEstilo('sombra', true); return; } missaoSeita(); return; }
+    const falta = []; if (!J.arma) falta.push('uma arma forjada'); if (J.qiNv < 1) falta.push('Qi desperto'); if ((INV.moedas || 0) < 15) falta.push('15 moedas de oferenda');
+    if (falta.length) { aviso('"O Pavilhão aceita errantes. Traga ' + falta.join(', ') + '."'); return; }
+    INV.moedas -= 15; atualizarBarra(); entrarSeita('lua'); mudarRep('lua', 20); setTimeout(() => aprenderEstilo('lua', true), 4200); return; }
   if (tipo === 'seitaN') {
-    if (J.seita === 'lobo') { aviso('"Fora daqui, cão do Lobo Sangrento."'); return; }
+    if (J.seita && J.seita !== 'norte') { aviso('"Fora daqui, cão do Lobo Sangrento."'); return; }
     if (INV.nucleo > 0) { INV.nucleo--; mudarRep('norte', 25); atualizarBarra(); aviso('"Um núcleo de alfa... O Mar do Norte não esquece." (正 +25)'); salvar(); return; }
     if (J.seita === 'norte') { missaoSeita(); return; }
     const falta = []; if (J.rep.norte < 25) falta.push(`reputação ${J.rep.norte}/25`); if (!J.arma) falta.push('uma lâmina'); if (J.qiNv < 1) falta.push('Qi desperto');
     if (falta.length) { aviso('"Prove seu valor: ' + falta.join(', ') + '."'); return; }
     entrarSeita('norte'); mudarRep('lobo', -30); return; }
-  if (J.seita === 'norte') { aviso('"Hm. Um cachorrinho do Mar do Norte."'); return; }
+  if (J.seita === 'norte' || J.seita === 'lua') { aviso(J.seita === 'norte' ? '"Hm. Um cachorrinho do Mar do Norte."' : '"Poeta da lua... some daqui."'); return; }
   if (J.seita === 'lobo') { missaoSeita(); return; }
   if (J.rep.lobo >= 30 && J.qiNv >= 1) { entrarSeita('lobo'); mudarRep('norte', -30); return; }
   if ((INV.moedas || 0) >= 10) { INV.moedas -= 10; mudarRep('lobo', 15); mudarRep('norte', -5); atualizarBarra(); aviso('"Tributo aceito." (邪 +15)'); salvar(); return; }
@@ -962,7 +1013,9 @@ function aplicarPerfil() {
   const nv = J.qiNv || 0, tr = traco(P.familia);
   J.vidaMax = S.vida + 12 * nv; J.danoM = S.dano * (1 + .08 * nv); J.velM = S.vel * (1 + .02 * nv); J.esqM = S.esq * (tr === 'moyong' ? .6 : 1); J.folRegen = (S.fol + 4 * nv) * (tr === 'jegal' ? 1.4 : 1); J.frioM = S.frio * (1 - .06 * nv) * (tr === 'baek' ? .6 : 1); J.fomeM = S.fome;
   if (J.manto) J.frioM *= .7;
+  J.bloqM = 1; for (const sl in (J.equip || {})) { const E = EQUIP[J.equip[sl]]; if (!E) continue; const f = E.ef; if (f.vida) J.vidaMax += f.vida; if (f.dano) J.danoM *= f.dano; if (f.vel) J.velM *= f.vel; if (f.frio) J.frioM *= f.frio; if (f.fol) J.folRegen *= f.fol; if (f.bloq) J.bloqM *= f.bloq; }
   if (J.rank === 'interno') { J.danoM *= 1.1; J.vidaMax += 20; }
+  if (J.seita === 'lua') { J.esqM *= .75; J.frioM *= .9; }
   if (J.seita === 'norte') J.danoM *= 1.12; if (J.seita === 'lobo') { J.velM *= 1.1; J.fomeM *= .8; }
   if ($('seitaTxt')) atualizarSeitaTxt();
   if ($('reinoTxt')) $('reinoTxt').textContent = QI_NIV[nv].c + ' · ' + QI_NIV[nv].n + (tr ? ' · ' + TRACOS[tr].c : '');
@@ -993,43 +1046,54 @@ const GOLPES = {
   tremor: {dur: .9, hit: .55, alc: 3.5, arco: 6.4, dano: 1.45, folego: 36, empurra: 12, tonto: 1.4, arma: 1, quebra: 1},
   chute: {dur: .55, hit: .24, alc: 2.0, arco: 1.4, dano: 13, folego: 12, empurra: 9, tonto: .8, fim: 1},                 // final do combo sem arma
   corteDuplo: {dur: .5, hit: .13, hits: [.13, .29], alc: 2.6, arco: 2.3, dano: .95, folego: 13, empurra: 5, tonto: .5, arma: 1, fim: 1}, // final do Vento Norte
+  meiaLua: {dur: .72, hit: .35, hits: [.2, .36, .52], alc: 3.1, arco: 6.4, dano: .85, folego: 30, empurra: 8, tonto: .6, arma: 1},           // técnica da Lua Fria: giro completo
+  luaCheia: {dur: .6, hit: .3, alc: 3.0, arco: 4.4, dano: 1.5, folego: 16, empurra: 9, tonto: .7, arma: 1, fim: 1},                  // final da Lua Fria
+  sombraT: {dur: .55, hit: .3, hits: [.22, .36], alc: 2.5, arco: 2.6, dano: 1.4, folego: 26, empurra: 3, tonto: .9, arma: 1},       // técnica da Sombra: atravessa cortando
   golpeMontanha: {dur: .8, hit: .45, alc: 2.9, arco: 2.6, dano: 2.0, folego: 18, empurra: 12, tonto: 1.3, arma: 1, quebra: 1, fim: 1}  // final da Montanha
 };
 const MAESTRIA = [['+10% de dano no seu estilo', 15], ['Técnica gasta 30% menos fôlego', 30], ['O golpe final do combo fica 50% mais forte', 50]];
 // estilos verdadeiros: cada um muda o corte e dá uma técnica (Q)
 const ESTILOS = {
   vento: {n: 'LÂMINA DO VENTO NORTE', c: '北風劍', d: 'Cortes curtos e rápidos. Técnica: Rajada (avança cortando)', mod: {dur: .78, dano: .92, fol: .8, emp: 1, ton: 0}, esp: 'rajada'},
-  montanha: {n: 'ESPADA DA MONTANHA PESADA', c: '重山劍', d: 'Golpes lentos que quebram a guarda. Técnica: Tremor (golpe ao redor)', mod: {dur: 1.22, dano: 1.35, fol: 1.2, emp: 1.8, ton: .25}, esp: 'tremor'}
+  montanha: {n: 'ESPADA DA MONTANHA PESADA', c: '重山劍', d: 'Golpes lentos que quebram a guarda. Técnica: Tremor (golpe ao redor)', mod: {dur: 1.22, dano: 1.35, fol: 1.2, emp: 1.8, ton: .25}, esp: 'tremor', fim: 'golpeMontanha'},
+  lua: {n: 'LÂMINA DA LUA FRIA', c: '寒月劍', d: 'Arcos largos que pegam vários. Técnica: Meia-Lua (giro completo)', mod: {dur: 1.0, dano: 1.02, fol: 1, emp: 1.2, ton: .1, arco: 1.6}, esp: 'meiaLua', fim: 'luaCheia'},
+  sombra: {n: 'PASSO DA SOMBRA SEM RASTRO', c: '無影步', d: 'Cortes velozes e traiçoeiros. Técnica: Sombra (atravessa o inimigo, intocável)', mod: {dur: .7, dano: .88, fol: .75, emp: .6, ton: 0}, esp: 'sombraT', fim: 'corteDuplo'}
 };
+ESTILOS.vento.fim = 'corteDuplo';
+// tipos de arma: escolhidos na forja
+const ARMAS = {espada: {n: 'Espada reta', c: '劍', d: 'Equilibrada', alc: 1, dur: 1, dano: 1}, sabre: {n: 'Sabre', c: '刀', d: 'Curvo e pesado: +18% dano, mais lento', alc: 1.05, dur: 1.12, dano: 1.18},
+  lanca: {n: 'Lança', c: '槍', d: 'Alcance enorme, arco estreito', alc: 1.5, dur: 1.08, dano: .94, arco: .6}, adagas: {n: 'Adagas duplas', c: '匕', d: 'Curtas e rapidíssimas: cada corte acerta 2 vezes', alc: .75, dur: .68, dano: .66, duplo: 1}};
 function golpeDe(tipo, fim) {
   if (tipo === 'especial') { if (!J.arma || !J.estilo) return null; tipo = ESTILOS[J.estilo].esp; }
-  else if (tipo === 'soco' && fim) tipo = !J.arma ? 'chute' : J.estilo === 'vento' ? 'corteDuplo' : J.estilo === 'montanha' ? 'golpeMontanha' : 'corte';
+  else if (tipo === 'soco' && fim) tipo = !J.arma ? 'chute' : J.estilo ? ESTILOS[J.estilo].fim : 'corte';
   else if (tipo === 'soco' && J.arma) tipo = 'corte';
   const G = Object.assign({}, GOLPES[tipo]), m = J.maestria || 0;
   if (G.arma) { G.dano *= J.arma.dano; const E = J.estilo && ESTILOS[J.estilo];
-    if (E && tipo === 'corte') { const M = E.mod; G.dur *= M.dur; G.hit *= M.dur; G.dano *= M.dano; G.folego *= M.fol; G.empurra *= M.emp; G.tonto += M.ton; } }
-  G.dano *= 1 + .1 * m; if (m >= 2 && (tipo === 'rajada' || tipo === 'tremor')) G.folego *= .7; if (m >= 3 && G.fim) G.dano *= 1.5;
+    if (E && tipo === 'corte') { const M = E.mod; G.dur *= M.dur; G.hit *= M.dur; G.dano *= M.dano; G.folego *= M.fol; G.empurra *= M.emp; G.tonto += M.ton; if (M.arco) G.arco *= M.arco; }
+    const A = ARMAS[J.arma.tipo] || ARMAS.espada; G.alc *= A.alc; G.dur *= A.dur; G.hit *= A.dur; G.dano *= A.dano; if (A.arco) G.arco *= A.arco; if (G.hits) G.hits = G.hits.map(h => h * A.dur); else if (A.duplo) G.hits = [G.hit, Math.min(G.hit + .09, G.dur - .02)]; }
+  G.dano *= 1 + .1 * m; if (m >= 2 && J.estilo && tipo === ESTILOS[J.estilo].esp) G.folego *= .7; if (m >= 3 && G.fim) G.dano *= 1.5;
   return {tipo, G};
 }
 function atualizarArma() {
   const E = J.estilo && ESTILOS[J.estilo];
-  $('estiloTxt').textContent = (J.maestria ? '武' + ['', 'I', 'II', 'III'][J.maestria] + ' · ' : '') + (E ? E.c + ' · ' + E.n : J.arma ? 'LÂMINA ' + J.arma.nome.toUpperCase() + ' · SEM ESTILO' : 'ESTILO BÁSICO DE SOBREVIVÊNCIA');
-  $('tSoco').innerHTML = J.arma ? '<b>劍</b><span>CORTE</span>' : '<b>拳</b><span>SOCO</span>'; $('tTec').style.display = E ? '' : 'none';
+  $('estiloTxt').textContent = (J.maestria ? '武' + ['', 'I', 'II', 'III'][J.maestria] + ' · ' : '') + (E ? E.c + ' · ' + E.n : J.arma ? (ARMAS[J.arma.tipo] || ARMAS.espada).n.toUpperCase() + ' ' + J.arma.nome.toUpperCase() + ' · SEM ESTILO' : 'ESTILO BÁSICO DE SOBREVIVÊNCIA');
+  $('tSoco').innerHTML = J.arma ? `<b>${(ARMAS[J.arma.tipo] || ARMAS.espada).c}</b><span>CORTE</span>` : '<b>拳</b><span>SOCO</span>'; $('tTec').style.display = E ? '' : 'none';
 }
 function cartaz(c, t, sub) { $('cartazC').textContent = c; $('cartazT').textContent = t; $('cartazS').textContent = sub || ''; $('cartaz').style.opacity = 1; clearTimeout(cartaz.t); cartaz.t = setTimeout(() => $('cartaz').style.opacity = 0, 3600); }
-function aprenderEstilo(k) {
+function aprenderEstilo(k, troca) {
   if (J.estilo === k) { aviso('Você já conhece esses movimentos'); return; }
-  if (J.estilo) { aviso('Seu corpo já segue ' + ESTILOS[J.estilo].c); return; }
+  if (J.estilo && !troca) { aviso('Seu corpo já segue ' + ESTILOS[J.estilo].c); return; }
   J.estilo = k; atualizarArma(); cartaz(ESTILOS[k].c, ESTILOS[k].n, ESTILOS[k].d); tom(330, 660, 1.4, 'sine', .08); tom(495, 990, 1.6, 'triangle', .05, .25); salvar();
 }
 // forja: 5 batidas no ritmo; a precisão define a qualidade da lâmina
 const CUSTO_LAMINA = {minerio: 4, madeira: 2, pele: 1};
-const FORJA = {on: false, t: 0, pos: 0, zc: .5, vel: 2.2, pts: []};
+const FORJA = {on: false, t: 0, pos: 0, zc: .5, vel: 2.2, pts: [], tipo: 'espada'};
+function tiposForja() { $('fTipos').innerHTML = Object.keys(ARMAS).map(k => `<button data-t="${k}" class="${FORJA.tipo === k ? 'sel' : ''}" ${FORJA.pts.length ? 'disabled' : ''}><b>${ARMAS[k].c}</b>${ARMAS[k].n}<small>${ARMAS[k].d}</small></button>`).join(''); for (const b of $('fTipos').children) b.onclick = e => { e.stopPropagation(); FORJA.tipo = b.dataset.t; tiposForja(); }; }
 function abrirForja() {
   const falta = Object.keys(CUSTO_LAMINA).filter(k => (INV[k] || 0) < CUSTO_LAMINA[k]).map(k => `${CUSTO_LAMINA[k] - (INV[k] || 0)} ${ITENS[k].n.toLowerCase()}`);
   if (falta.length) { aviso('"Traga ' + falta.join(', ') + '."'); return; }
   Object.assign(FORJA, {on: true, t: Math.random() * 3, vel: 2.2, pts: [], zc: .25 + Math.random() * .5}); for (const k in K) K[k] = false; mouseBloq = false;
-  $('forja').style.display = 'flex'; $('fGolpes').textContent = '○○○○○'; posZona(); if (document.exitPointerLock) document.exitPointerLock();
+  $('forja').style.display = 'flex'; $('fGolpes').textContent = '○○○○○'; posZona(); tiposForja(); if (document.exitPointerLock) document.exitPointerLock();
 }
 const posZona = () => { $('fZona').style.left = (FORJA.zc - .09) * 100 + '%'; $('fZona').style.width = '18%'; };
 function atualizarForja(dt) { FORJA.t += dt; FORJA.pos = (Math.sin(FORJA.t * FORJA.vel) + 1) / 2; $('fMarca').style.left = FORJA.pos * 100 + '%'; }
@@ -1038,14 +1102,14 @@ function baterForja() {
   const d = Math.abs(FORJA.pos - FORJA.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; FORJA.pts.push(p);
   clang(p ? 1.2 : .5); if (p === 2) tom(880, 1320, .25, 'sine', .06);
   $('fGolpes').textContent = FORJA.pts.map(v => v === 2 ? '◆' : v ? '●' : '✕').join('') + '○○○○○'.slice(FORJA.pts.length);
-  FORJA.vel += .45; FORJA.zc = .2 + Math.random() * .6; posZona();
+  FORJA.vel += .45; FORJA.zc = .2 + Math.random() * .6; posZona(); if (FORJA.pts.length === 1) tiposForja();
   if (FORJA.pts.length === 5) setTimeout(terminarForja, 600);
 }
 function terminarForja() {
   const q = FORJA.pts.reduce((a, b) => a + b, 0) / 10, nome = q >= .9 ? 'Obra-prima' : q >= .6 ? 'Afiada' : q >= .3 ? 'Firme' : 'Rústica';
   for (const k in CUSTO_LAMINA) INV[k] -= CUSTO_LAMINA[k];
-  J.arma = {nome, q, dano: Math.round(13 + q * 11)}; FORJA.on = false; $('forja').style.display = 'none'; atualizarBarra(); atualizarArma();
-  cartaz('劍', 'A PRIMEIRA LÂMINA', `Lâmina ${nome} · dano ${J.arma.dano}`); tom(220, 440, 1.8, 'sine', .08); tom(330, 660, 2, 'triangle', .05, .3);
+  const A = ARMAS[FORJA.tipo]; J.arma = {nome, q, dano: Math.round(13 + q * 11), tipo: FORJA.tipo}; FORJA.on = false; $('forja').style.display = 'none'; atualizarBarra(); atualizarArma();
+  cartaz(A.c, A.n.toUpperCase() + ' FORJADA', `${A.n} ${nome} · dano ${J.arma.dano}`); tom(220, 440, 1.8, 'sine', .08); tom(330, 660, 2, 'triangle', .05, .3);
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock(); salvar();
 }
 $('fBater').addEventListener('click', baterForja);
@@ -1092,11 +1156,12 @@ function acertarGolpe() {
   if (acertou) { somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
 }
 function ferirJogador(dano, e) {
+  if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t < .45) return; // intocável no Passo da Sombra
   if (J.est !== 'ok' || J.esq > .08) return;          // rolando: o golpe passa
   const dx = J.x - e.x, dz = J.z - e.z, l = Math.hypot(dx, dz) || 1;
   if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4 && tempo - J.bloqIni < (J.estilo === 'montanha' ? .35 : .22)) { // defesa perfeita
     e.est = 'tonto'; e.t = 1.3; e.flash = .6; parar = .2; clang(1); somBloqueio(); CAM.treme = Math.max(CAM.treme, .2); respingo(J.x + Math.sin(J.a) * .6, J.y + 1.3, J.z + Math.cos(J.a) * .6, [1.4, 1.1, .6], 14, 4); numero(J.x, J.y + 2.2, J.z, 'DEFESA PERFEITA', 'forte'); J.folego = Math.min(100, J.folego + 10); return; }
-  if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4) { J.folego = Math.max(0, J.folego - dano * 2.4 * (J.estilo === 'montanha' ? .55 : 1)); J.folegoT = .8; dano *= .2; somBloqueio(); J.kx = dx / l * 3; J.kz = dz / l * 3; if (J.folego <= 0) J.bloq = false; }
+  if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4) { J.folego = Math.max(0, J.folego - dano * 2.4 * (J.estilo === 'montanha' ? .55 : 1) * J.bloqM); J.folegoT = .8; dano *= .2 * J.bloqM; somBloqueio(); J.kx = dx / l * 3; J.kz = dz / l * 3; if (J.folego <= 0) J.bloq = false; }
   else { somDor(); J.dor = .5; try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {} J.kx = dx / l * 6; J.kz = dz / l * 6; J.atk = null; CAM.treme = Math.max(CAM.treme, .25); }
   J.vida -= dano; numero(J.x, J.y + 2, J.z, '-' + Math.round(dano), 'dor');
   if (J.vida <= 0) cair('VOCÊ CAIU');
@@ -1112,7 +1177,7 @@ function atualizarInimigos(dt) {
     let mx = 0, mz = 0, v = 0;
     switch (e.est) {
       case 'vaga':
-        if (vivo && d < T.visao * (e.tipo === 'lobo' && CLIMA.dia < .5 ? 1.4 : 1) * (1 - CLIMA.nev * .3) && !(e.tipo === 'bandido' && J.seita === 'lobo' && !e.provocado && e.chefe !== 'norte')) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
+        if (vivo && d < T.visao * (e.tipo === 'lobo' && CLIMA.dia < .5 ? 1.4 : 1) * (1 - CLIMA.nev * .3) && !(e.tipo === 'bandido' && J.seita === 'lobo' && !e.provocado && (!e.chefe || e.chefe === 'lobo'))) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
         if (e.t <= 0) { e.t = 2 + Math.random() * 3; const a = Math.random() * 6.28, r = Math.random() * 6; e.alvo = {x: e.casa.x + Math.cos(a) * r, z: e.casa.z + Math.sin(a) * r}; }
         if (e.alvo) { const ax = e.alvo.x - e.x, az = e.alvo.z - e.z, l = Math.hypot(ax, az); if (l > .5) { mx = ax / l; mz = az / l; v = T.vel * .3; } }
         break;
@@ -1157,13 +1222,13 @@ function poseJogador() {
     if (tipo === 'soco') { const L = lado ? 'D' : 'E', O = lado ? 'E' : 'D', A = {ag: -.08, lean: .18, tw: (lado ? -.55 : .55) * c, cab: -.12};
       A['o' + L] = lerp(-1.1, -1.55, c); A['cot' + L] = lerp(-1.8, -.06, c); A['a' + L] = .1; A['o' + O] = -1.15; A['cot' + O] = -1.8; A['a' + O] = .3;
       A['c' + O] = -.45; A['j' + O] = .45; A['c' + L] = .35; A['j' + L] = .12; P = mistura(P, A, Math.max(k, .85)); }
-    else if (tipo === 'corte') { const v = lado === 2, s0 = lado === 1 ? -1 : 1;
+    else if (tipo === 'corte' || tipo === 'luaCheia') { const v = lado === 2 && tipo === 'corte', s0 = lado === 1 ? -1 : 1;
       P = mistura(P, v ? {ag: -.1 - .12 * c, lean: lerp(-.12, .38, c), tw: 0, cab: -.1, oD: lerp(-3.0, -.7, c), aD: .08, cotD: lerp(-.6, -.1, c), oE: -.9, cotE: -1.4, aE: .3, cE: -.5, jE: .5, cD: .35, jD: .15}
         : {ag: -.1, lean: .16, tw: lerp(.65, -.6, c) * s0, cab: -.1, oD: -1.45, aD: lerp(1.25, -.45, c) * s0 + (s0 < 0 ? .7 : 0), cotD: -.25, oE: -.85, cotE: -1.4, aE: .3, cE: -.42, jE: .42, cD: .32, jD: .12}, Math.max(k, .85)); }
     else if (tipo === 'chute') P = mistura(P, {ag: -.04, lean: lerp(.05, -.28, c), tw: -.2, cab: -.05, cD: lerp(.3, -1.75, c), jD: lerp(1.2, .1, c), cE: .12, jE: .25, oE: -1.1, cotE: -1.7, aE: .4, oD: -.6, cotD: -1.4, aD: .5}, Math.max(k, .9));
     else if (tipo === 'corteDuplo') { const c1 = sstep(.02, .13, t), c2 = sstep(.17, .29, t);
       P = mistura(P, {ag: -.14, lean: .22, tw: lerp(lerp(.65, -.6, c1), .6, c2), cab: -.1, oD: -1.45, aD: lerp(lerp(1.25, -.45, c1), 1.3, c2), cotD: -.2, oE: -.7, cotE: -1.3, aE: .4, cE: -.7, jE: .5, cD: .4, jD: .2}, Math.max(k, .9)); }
-    else if (tipo === 'rajada') P = mistura(P, {ag: -.2, lean: .1 + .4 * c, tw: lerp(.7, -.4, c), cab: -.15, oD: lerp(-1.9, -1.5, c), aD: lerp(1.4, -.3, c), cotD: lerp(-1.2, -.05, c), oE: -.4, cotE: -1.2, aE: .6, cE: -1.0, jE: .7, cD: .5, jD: .3}, Math.max(k, .85));
+    else if (tipo === 'rajada' || tipo === 'meiaLua' || tipo === 'sombraT') P = mistura(P, {ag: -.2, lean: .1 + .4 * c, tw: lerp(.7, -.4, c), cab: -.15, oD: lerp(-1.9, -1.5, c), aD: lerp(1.4, -.3, c), cotD: lerp(-1.2, -.05, c), oE: -.4, cotE: -1.2, aE: .6, cE: -1.0, jE: .7, cD: .5, jD: .3}, Math.max(k, .85));
     else if (tipo === 'tremor' || tipo === 'golpeMontanha') P = mistura(P, {ag: lerp(.02, -.38, c), lean: lerp(-.25, .5, c), tw: 0, cab: -.1, oD: lerp(-3.1, -.6, c), oE: lerp(-3.1, -.6, c), aD: .15, aE: .15, cotD: lerp(-.5, -.1, c), cotE: lerp(-.5, -.1, c), cE: -.7, jE: lerp(.3, 1.1, c), cD: .4, jD: lerp(.2, .9, c)}, Math.max(k, .85));
     else P = mistura(P, {ag: -.15, lean: .1 + .32 * c, tw: 0, cab: -.2, oE: lerp(-1.2, -1.5, c), oD: lerp(-1.2, -1.5, c), cotE: lerp(-1.9, -.12, c), cotD: lerp(-1.9, -.12, c), aE: .18, aD: .18, cE: -.62, jE: .62, cD: .45, jD: .2}, Math.max(k, .85)); }
   if (J.bloqK > .01) P = mistura(P, {ag: -.1, lean: .12, tw: .1, oE: -1.7, oD: -1.6, cotE: -2.1, cotD: -2.0, aE: .45, aD: .4, cE: -.2, jE: .35, cD: .15, jD: .35, cab: .05}, J.bloqK);
@@ -1225,7 +1290,7 @@ function desenharTreino(e) { // boneco de palha num poste
 }
 function desenharBandido(e) {
   const y = e.est === 'morto' ? e.y - Math.max(0, e.morteT - 6) * .15 : e.y;
-  boneco(e.x, y, e.z, e.a, {pose: poseBandido(e), amp: e.amp, t: J.t + e.tom * 5, cores: brilho(e.cores || CORES_B, e.flash), porrete: !e.espada, espada: !!e.espada, esc: e.esc, queda: e.est === 'morto' ? 1.5 * sstep(.15, .7, e.morteT) : 0, ...(e.o || {})});
+  boneco(e.x, y, e.z, e.a, {pose: poseBandido(e), amp: e.amp, t: J.t + e.tom * 5, cores: brilho(e.cores || CORES_B, e.flash), porrete: !e.espada, espada: e.espada || false, esc: e.esc, queda: e.est === 'morto' ? 1.5 * sstep(.15, .7, e.morteT) : 0, ...(e.o || {})});
 }
 function barraVida(e) {
   const B = mul4(T4(e.x, e.y + (e.tipo === 'lobo' ? 1.35 * (e.esc || 1) : 2.3), e.z), RY4(CAM.yaw)), f = clamp(e.vida / e.T.vida, 0, 1);
@@ -1298,7 +1363,7 @@ function interagir() {
   const it = interPerto; if (!it || J.est !== 'ok' || J.coleta || J.atk) return;
   if (it.tipo === 'cova') { entrarCova(); return; }
   if (it.tipo === 'saida') { sairCova(); return; }
-  if (it.tipo === 'seitaN' || it.tipo === 'seitaL') { falarSeita(it.tipo); return; }
+  if (it.tipo === 'seitaN' || it.tipo === 'seitaL' || it.tipo === 'seitaLua') { falarSeita(it.tipo); return; }
   if (it.tipo === 'loja') { abrirLoja(true); return; }
   if (it.tipo === 'estalagem') { if ((INV.moedas || 0) < 5) { aviso('"Um quarto quente: 5 moedas."'); return; } INV.moedas -= 5; J.vida = J.vidaMax; J.calor = 100; J.fome = Math.min(100, J.fome + 40); J.folego = 100; atualizarBarra(); cartaz('宿', 'DESCANSO', 'Vida, calor e fome restaurados'); salvar(); return; }
   if (it.tipo === 'mestre') { const m = J.maestria || 0; if (m >= 3) { aviso('"Não tenho mais nada a te ensinar."'); return; } const [d, c] = MAESTRIA[m];
@@ -1306,7 +1371,7 @@ function interagir() {
     if ((INV.moedas || 0) < c) { aviso(`"Maestria ${['I', 'II', 'III'][m]}: ${d}. ${c} moedas."`); return; }
     INV.moedas -= c; J.maestria++; atualizarBarra(); atualizarArma(); cartaz('武', 'MAESTRIA ' + ['I', 'II', 'III'][m], d); tom(262, 524, 1.4, 'sine', .07); salvar(); return; }
   if (it.tipo === 'bau') { if (J.bau) aviso('Vazio'); else { J.bau = true; ganhar('moedas', 15); ganhar('minerio', 3); salvar(); } return; }
-  if (it.tipo === 'ferreiro') { if (J.arma) aviso('"Cuide bem dessa lâmina."'); else abrirForja(); return; }
+  if (it.tipo === 'ferreiro') { abrirForja(); return; }
   if (it.tipo === 'estela' && !J.arma) { aviso('Marcas de lâmina na pedra. Sem lâmina, não dizem nada'); return; }
   if (it.tipo === 'pergaminho') { if (INIM.some(e => e.tipo === 'bandido' && e.est !== 'morto')) { aviso('Os bandidos guardam o pergaminho'); return; } if (!J.arma) { aviso('Golpes de espada. Sem lâmina, inútil'); return; } }
   if ((it.tipo === 'estela' || it.tipo === 'pergaminho') && J.estilo) { aprenderEstilo(it.tipo === 'estela' ? 'vento' : 'montanha'); return; }
@@ -1398,6 +1463,7 @@ function atualizar(dt) {
   else { J.vx = lerp(J.vx, mx * vel, Math.min(1, dt * 10)); J.vz = lerp(J.vz, mz * vel, Math.min(1, dt * 10)); dx = J.vx * dt; dz = J.vz * dt; if (ml > .1 && !J.atk && !J.bloq) J.a += difA(J.a, Math.atan2(mx, mz)) * Math.min(1, dt * 12);
     if (J.bloq) J.a += difA(J.a, Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw))) * Math.min(1, dt * 10);
     if (J.atk && J.atk.tipo === 'rajada' && J.atk.t > .12 && J.atk.t < J.atk.G.hit + .08) { dx += Math.sin(J.a) * 10 * dt; dz += Math.cos(J.a) * 10 * dt; }
+    if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t > .05 && J.atk.t < .42) { dx += Math.sin(J.a) * 15 * dt; dz += Math.cos(J.a) * 15 * dt; }
     if (J.atk && J.atk.t > J.atk.G.hit * .5 && J.atk.t < J.atk.G.hit + .05) { dx += Math.sin(J.a) * 2.2 * dt; dz += Math.cos(J.a) * 2.2 * dt; } }
   dx += J.kx * dt; dz += J.kz * dt; const am = Math.max(0, 1 - dt * 7); J.kx *= am; J.kz *= am;
   J.dor = Math.max(0, J.dor - dt);
@@ -1498,7 +1564,8 @@ function desenhar() {
   ligar(BC);
   const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
   const VJ = J.visual;
-  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
+  const EQV = criando ? {} : J.equip;
+  boneco(J.x, J.y, J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, espada: J.arma ? (J.arma.tipo || true) : false, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -1566,7 +1633,7 @@ function renascer() { // acorda de novo à beira do riacho
 }
 function comecar(novo, perfil) {
   if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28;
-    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0}; J.seita = null; J.alfaMorto = false; J.bau = false; J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
+    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0, lua: 0}; J.equip = {}; J.equipT = []; J.seita = null; J.alfaMorto = false; J.bau = false; J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
   if (novo) { mostrarTutorial(); setTimeout(() => { if ($('tut').style.display === 'flex') fecharTut(); }, 20000); }
@@ -1580,16 +1647,28 @@ function mostrarTutorial() {
 const fecharTut = () => { $('tut').style.display = 'none'; try { localStorage.setItem('norte_tut', '1'); } catch (_) {} if (!TOQUE && jogando && cv.requestPointerLock) cv.requestPointerLock(); };
 $('tutOk').addEventListener('click', fecharTut); $('tutOk').addEventListener('touchend', e => { e.preventDefault(); fecharTut(); });
 // loja do mercador: compra e venda com moedas
-const LOJA_C = [['assada', 3], ['elixir', 6], ['pilula', 12], ['tocha', 2], ['manto', 20], ['afiar', 15]], LOJA_V = [['pele', 3], ['carne', 1], ['minerio', 1], ['pedra', 1]];
+// equipamentos: vestidos no personagem (aparecem no modelo) e mudam os atributos
+const EQUIP = {
+  capaV: {slot: 'capa', n: 'Capa de viajante', c: '披', d: 'Capa negra de barra rasgada · frio -15%', cor: [.07, .06, .07], ef: {frio: .85}},
+  capaR: {slot: 'capa', n: 'Capa carmesim', c: '紅', d: 'Tecido de guerra tingido · +6% de dano', cor: [.42, .06, .06], ef: {dano: 1.06}},
+  capaB: {slot: 'capa', n: 'Capa branca de pele', c: '雪', d: 'Pele de lobo de gelo · frio -25%, +10 de vida', cor: [.84, .82, .78], ef: {frio: .75, vida: 10}},
+  ombroC: {slot: 'ombro', n: 'Ombreiras de couro', c: '肩', d: '+15 de vida', v: 1, ef: {vida: 15}},
+  ombroF: {slot: 'ombro', n: 'Ombreiras de ferro dourado', c: '甲', d: '+35 de vida · -4% de velocidade', v: 2, ef: {vida: 35, vel: .96}},
+  bandagem: {slot: 'braco', n: 'Bandagens de luta', c: '帶', d: 'Braços enfaixados · fôlego volta 15% mais rápido', ef: {fol: 1.15}},
+  bracoF: {slot: 'braco', n: 'Braçadeiras de ferro', c: '腕', d: 'O bloqueio segura muito mais (dano e fôlego -40%)', ef: {bloq: .6}},
+  botas: {slot: 'bota', n: 'Botas de viagem', c: '靴', d: 'Couro com amarras · +6% de velocidade', ef: {vel: 1.06}}
+};
+function equipar(k) { const E = EQUIP[k]; J.equip[E.slot] = J.equip[E.slot] === k ? null : k; aplicarPerfil(); tom(700, 1050, .12, 'triangle', .05); salvar(); }
+const LOJA_C = [['assada', 3], ['elixir', 6], ['pilula', 12], ['tocha', 2], ['manto', 20], ['afiar', 15], ['bandagem', 8], ['botas', 14], ['ombroC', 16], ['capaV', 18], ['bracoF', 24], ['capaR', 28], ['ombroF', 38], ['capaB', 45]], LOJA_V = [['pele', 3], ['carne', 1], ['minerio', 1], ['pedra', 1]];
 const EXTRA = {manto: {n: 'Manto de pele', c: '裘', d: 'O frio morde 30% menos'}, afiar: {n: 'Afiar a lâmina', c: '磨', d: '+2 de dano (até 3 vezes)'}};
 function abrirLoja(v) { invAberto = v; $('loja').style.display = v ? 'flex' : 'none'; for (const k in K) K[k] = false; mouseBloq = false; if (v) { desenharLoja(); if (document.exitPointerLock) document.exitPointerLock(); } else if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock(); }
 function desenharLoja() {
   const mo = INV.moedas || 0; $('lojaMoedas').textContent = '钱 ' + mo;
-  const pode = k => k === 'manto' ? !J.manto : k === 'afiar' ? !!J.arma && (J.arma.afiada || 0) < 3 : true;
-  $('lojaC').innerHTML = LOJA_C.map(([k, p]) => { const I = ITENS[k] || EXTRA[k]; return `<div class="it"><b>${I.c}</b><span>${I.n}<small>${I.d}</small></span><button data-c="${k}" ${mo < p || !pode(k) ? 'disabled' : ''}>${p} 钱</button></div>`; }).join('');
+  const pode = k => EQUIP[k] ? !J.equipT.includes(k) : k === 'manto' ? !J.manto : k === 'afiar' ? !!J.arma && (J.arma.afiada || 0) < 3 : true;
+  $('lojaC').innerHTML = LOJA_C.map(([k, p]) => { const I = ITENS[k] || EXTRA[k] || EQUIP[k]; return `<div class="it"><b>${I.c}</b><span>${I.n}<small>${I.d}</small></span><button data-c="${k}" ${mo < p || !pode(k) ? 'disabled' : ''}>${p} 钱</button></div>`; }).join('');
   $('lojaV').innerHTML = LOJA_V.map(([k, p]) => `<div class="it"><b>${ITENS[k].c}</b><span>${ITENS[k].n}<small>tem ${INV[k] || 0}</small></span><button data-v="${k}" ${INV[k] ? '' : 'disabled'}>+${p} 钱</button></div>`).join('');
   for (const b of $('loja').querySelectorAll('button[data-c]')) b.onclick = () => { const k = b.dataset.c, p = LOJA_C.find(x => x[0] === k)[1]; if ((INV.moedas || 0) < p) return; INV.moedas -= p;
-    if (k === 'manto') { J.manto = true; aplicarPerfil(); } else if (k === 'afiar') { J.arma.afiada = (J.arma.afiada || 0) + 1; J.arma.dano += 2; atualizarArma(); } else INV[k] = (INV[k] || 0) + 1;
+    if (EQUIP[k]) { J.equipT.push(k); if (J.equip[EQUIP[k].slot] !== k) equipar(k); mostrarGanho('装 ' + EQUIP[k].n); } else if (k === 'manto') { J.manto = true; aplicarPerfil(); } else if (k === 'afiar') { J.arma.afiada = (J.arma.afiada || 0) + 1; J.arma.dano += 2; atualizarArma(); } else INV[k] = (INV[k] || 0) + 1;
     tom(1200, 1600, .12, 'sine', .05); atualizarBarra(); desenharLoja(); salvar(); };
   for (const b of $('loja').querySelectorAll('button[data-v]')) b.onclick = () => { const k = b.dataset.v; if (!INV[k]) return; INV[k]--; INV.moedas = (INV.moedas || 0) + LOJA_V.find(x => x[0] === k)[1]; tom(900, 1300, .1, 'sine', .05); atualizarBarra(); desenharLoja(); salvar(); };
 }
