@@ -272,11 +272,12 @@ const BZ = 12, BX = rioX(12) + 15;      // acampamento de bandidos no meio do va
 const VZ = 55, VX = rioX(55) - 30;      // vilarejo de Hanseol, margem oeste
 PLANOS.push({x: FX - 2, z: FZ, r: 9, h: alturaCrua(FX - 2, FZ)}, {x: CX + 1, z: CZ, r: 3.5, h: alturaCrua(CX + 1, CZ)}, {x: BX, z: BZ, r: 5, h: alturaCrua(BX, BZ)}, {x: VX, z: VZ, r: 17, h: alturaCrua(VX, VZ)});
 const LX = VX - 6, LZ = VZ + 30; PLANOS.push({x: LX, z: LZ, r: 10, h: alturaCrua(LX, LZ)}); // Pavilhão da Lua Fria
+for (const [dx, dz, r] of [[-28, 0, 24], [-27, 18, 10], [-28, -19, 10]]) PLANOS.push({x: VX + dx, z: VZ + dz, r, h: alturaCrua(VX, VZ)}); // bairros novos de Hanseol
 const FY = altura(FX, FZ), CY = altura(CX + 1, CZ);
 
 // colisões: círculos (COL), caixas (CAIXAS) e pontos de interação (INTER)
 const COL = [], CAIXAS = [], INTER = [];
-const livre = (x, z, r) => { if (Math.abs(x - rioX(z)) < RIO_L + 2.5) return false; if (Math.hypot(x - FX, z - FZ) < 17 || Math.hypot(x - FX + 14, z - FZ) < 6 || Math.hypot(x - BX, z - BZ) < 10 || Math.hypot(x - CX, z - CZ) < 11 || Math.hypot(x - SX, z - SZ) < 6 || Math.hypot(x - VX, z - VZ) < 23) return false; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < r + c.r + .6) return false; return true; };
+const livre = (x, z, r) => { if (Math.abs(x - rioX(z)) < RIO_L + 2.5) return false; if (Math.hypot(x - FX, z - FZ) < 17 || Math.hypot(x - FX + 14, z - FZ) < 6 || Math.hypot(x - BX, z - BZ) < 10 || Math.hypot(x - CX, z - CZ) < 11 || Math.hypot(x - SX, z - SZ) < 6 || Math.hypot(x - VX, z - VZ) < 23 || (x > VX - 58 && x < VX && Math.abs(z - VZ) < 30)) return false; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < r + c.r + .6) return false; return true; };
 
 // ================= construção da geometria =================
 // cada vértice: posição(3) normal(3) cor(3) material(1). Material: 1 normal, 2 brilha (fogo), 3 água, 5 sombra
@@ -295,6 +296,7 @@ function caixa(x, y, z, sx, sy, sz, ry, cor, m) {
   const ref = [x, y, z]; for (const f of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) quad(P[f[0]], P[f[1]], P[f[2]], P[f[3]], cor, m, ref);
 }
 function cone(x, y, z, r0, r1, h, n, cor, ix, iz, m) { // tronco de cone inclinado (ix, iz por metro de altura)
+  ix = ix || 0; iz = iz || 0;
   const ref = [x + ix * h * .4, y + h * .35, z + iz * h * .4];
   for (let i = 0; i < n; i++) {
     const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832;
@@ -420,7 +422,10 @@ function portal(gx, gz) { // paifang: portal de pilares vermelhos
     caixa(gx, (ch + gy + .6) / 2, pz, .8, gy + .6 - ch, .8, 0, COR.pedraF); caixa(gx, gy + .66, pz, .6, .12, .6, 0, COR.pedraF.map(q => q * .85)); // base de pedra enterrada
     cone(gx, gy + .7, pz, .21, .19, 3.7, 10, COR.laca); caixa(gx, gy + 1.1, pz, .48, .06, .48, 0, COR.ouro);
     for (const sx of [-1, 1]) caixa(gx + sx * .45, gy + .9, pz, .5, .45, .14, 0, COR.pedraF.map(q => q * .9)); // escoras
+    for (const sx of [-1, 1]) { const bx = gx + sx * 1.35, by = altura(bx, pz) - .2; cone(bx, by, pz, .1, .09, gy + 2.3 - by, 6, COR.laca.map(q => q * .8), -sx * 1.2 / (gy + 2.3 - by), 0); caixa(bx, by + .25, pz, .34, .3, .34, 0, COR.pedraF); COL.push({x: bx, z: pz, r: .22}); } // escoras diagonais (戗柱)
+    caixa(gx, gy + 2.3, pz, .5, .1, .5, 0, COR.ouro);
     COL.push({x: gx, z: pz, r: .45, h: gy + 4.6}); }
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) caixa(gx + sx * .3, gy + 3.25, gz + sz * 2.3, .2, .5, .5, 0, COR.madeiraE); // mísulas que seguram a viga no pilar
   caixa(gx, gy + 3.45, gz, .26, .3, 5.4, 0, COR.laca); caixa(gx, gy + 4.15, gz, .3, .32, 6.3, 0, COR.laca);
   caixa(gx, gy + 2.9, gz, .2, .16, 4.4, 0, COR.laca); for (let i = -2; i <= 2; i++) caixa(gx, gy + 3.12, gz + i * .85, .18, .3, .1, 0, COR.ouro); // viga baixa e mísulas
   for (const sx of [-1, 1]) caixa(gx + sx * .16, gy + 4.15, gz, .02, .06, 6.2, 0, COR.ouro);
@@ -563,6 +568,46 @@ function vilarejo(R) {
   caixa(VX, y + .25, VZ, .8, .16, .8, .4, COR.brasa, 2); COL.push({x: VX, z: VZ, r: 1});
   portal(VX + 17, VZ); lampiao(VX + 17, VZ - 3.6); lampiao(VX + 17, VZ + 3.6); lampiao(VX - 4, VZ - 4); lampiao(VX + 4, VZ + 1);
 }
+function barraca(x, z, a, cor, R) { // barraca de feira com toldo e mercadorias
+  const y = altura(x, z), c = Math.cos(a), s = Math.sin(a), P = (u, v) => [x + c * u + s * v, z - s * u + c * v];
+  caixa(x, y + .45, z, 2.4, .9, .9, a, COR.madeira); COL.push({x, z, r: 1.1});
+  for (const [u, v] of [[-1.2, -.5], [1.2, -.5], [-1.2, 1.3], [1.2, 1.3]]) { const q = P(u, v); cone(q[0], y, q[1], .06, .06, 2.4, 5, COR.madeira); }
+  const t = P(0, .4); caixa(t[0], y + 2.45, t[1], 2.9, .1, 2.3, a, cor); caixa(t[0], y + 2.52, t[1], 2.7, .06, 2.1, a, COR.neve);
+  for (let i = 0; i < 5; i++) { const q = P(-.9 + i * .45, -.1); caixa(q[0], y + .98, q[1], .3, .16 + R() * .2, .3, R(), [[.7, .5, .2], [.5, .15, .1], [.3, .5, .3], [.8, .8, .7], [.6, .4, .3]][(i + (R() * 5 | 0)) % 5]); }
+}
+function varal(x, z, L) { // postes com uma fileira de lanternas atravessando a rua
+  const y = altura(x, z);
+  for (const sz of [-1, 1]) { cone(x, y - .1, z + sz * L / 2, .09, .08, 3.7, 6, COR.madeiraE); COL.push({x, z: z + sz * L / 2, r: .15}); }
+  caixa(x, y + 3.45, z, .03, .03, L, 0, COR.preto); for (let i = -2; i <= 2; i++) lanterna(x, y + 2.85 - Math.abs(i) * -.06, z + i * L / 6);
+}
+function cidade(R) { // Hanseol crescida: rua principal para o oeste, casas, casa de chá, feira, poço e portão oeste
+  const y = altura(VX, VZ), pd = [.42, .4, .38];
+  caixa(VX - 27, y + .03, VZ, 40, .05, 5, 0, pd); for (let i = 0; i < 26; i++) caixa(VX - 8 - i * 1.55, y + .06, VZ + (i % 2 ? 2.3 : -2.3), 1.3, .04, .5, 0, pd.map(q => q * .85)); // rua de pedra
+  for (const [dx, dz, w, d, pt] of [[-21, 9, 7, 5, 'z-'], [-30, 9, 6, 5, 'z-'], [-39, 9, 6, 5, 'z-'], [-34, -9, 6, 5, 'z+'], [-42, -11, 6, 5, 'z+'], [-20, 20, 6, 5, 'z-'], [-31, 20, 7, 5, 'z-'], [-23, -20, 6, 5, 'z+'], [-34, -20, 6, 5, 'z+']]) casa(VX + dx, VZ + dz, w, d, pt, R);
+  // casa de chá: maior, com estandartes e lanternas
+  const tx = VX - 23, tz = VZ - 9.5; casa(tx, tz, 10, 7, 'z+', R);
+  for (const sx of [-3.2, 3.2]) { const yy = altura(tx + sx, tz + 4.6); cone(tx + sx, yy, tz + 4.6, .05, .05, 4.2, 5, COR.madeiraE); caixa(tx + sx, yy + 3, tz + 4.75, .5, 1.9, .04, 0, [.62, .1, .07]); caixa(tx + sx, yy + 3, tz + 4.78, .3, 1.5, .02, 0, COR.ouro); COL.push({x: tx + sx, z: tz + 4.6, r: .12}); }
+  caixa(tx, altura(tx, tz) + 3.1, tz + 3.55, 2.4, .6, .1, 0, COR.preto); caixa(tx, altura(tx, tz) + 3.1, tz + 3.6, 2.1, .4, .02, 0, COR.ouro); // placa 茶館
+  // poço no meio da feira
+  const wx = VX - 46, wz = VZ, wy = altura(wx, wz);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; caixa(wx + Math.cos(a) * .85, wy + .4, wz + Math.sin(a) * .85, .5, .8, .55, -a, COR.pedraF.map(q => q * (.8 + (i % 3) * .08))); }
+  caixa(wx, wy + .2, wz, 1.3, .1, 1.3, 0, [.08, .1, .14], 3); for (const sz of [-1, 1]) cone(wx, wy + .8, wz + sz * .9, .07, .07, 1.5, 5, COR.madeiraE); caixa(wx, wy + 2.3, wz, .1, .1, 2, 0, COR.madeiraE); cone(wx, wy + 2.35, wz, 1.3, 0, .6, 4, COR.telha); COL.push({x: wx, z: wz, r: 1.1, h: wy + 1});
+  // feira em volta do poço
+  const cores = [[.6, .12, .08], [.15, .3, .5], [.55, .45, .15], [.25, .4, .2]]; let i = 0;
+  for (const [dx, dz, a] of [[-42.5, 4.5, Math.PI], [-49.5, 4.5, Math.PI], [-42.5, -4.5, 0], [-49.5, -4.5, 0]]) barraca(VX + dx, VZ + dz, a, cores[i++], R);
+  for (const dx of [-15, -26.5, -35]) varal(VX + dx, VZ, 10);
+  for (const dx of [-17, -28, -37]) for (const sz of [-1, 1]) lampiao(VX + dx, VZ + sz * 3.4);
+  // carroças, barris e lenha empilhada pelas ruas
+  for (const [dx, dz] of [[-16, 14], [-36, -14], [-26, 14.5], [-45, 13]]) { const x = VX + dx, z = VZ + dz, yy = altura(x, z); for (let k = 0; k < 3; k++) cone(x + k * .7, yy, z, .3, .3, .8, 8, [.36, .25, .15]); caixa(x + .7, yy + .82, z, 2, .06, .65, 0, COR.neve); COL.push({x: x + .7, z, r: 1.2}); }
+  for (const [dx, dz] of [[-12, -14], [-44, 14], [-29, -15]]) { const x = VX + dx, z = VZ + dz, yy = altura(x, z); for (let k = 0; k < 9; k++) caixa(x + (k % 3) * .3 - .3, yy + .15 + (k / 3 | 0) * .26, z, .26, .26, 1.4, 0, COR.tronco.map(q => q * (.9 + (k % 2) * .15))); caixa(x, yy + .82, z, 1, .06, 1.4, 0, COR.neve); COL.push({x, z, r: .8}); }
+  // portão oeste, com guardas
+  portal(VX - 54, VZ); lampiao(VX - 54, VZ - 3.6); lampiao(VX - 54, VZ + 3.6);
+  // torre do tambor no bairro norte
+  const bx = VX - 40, bz = VZ + 20, by = altura(bx, bz); caixa(bx, by + 1.2, bz, 4, 2.4, 4, 0, COR.pedraF.map(q => q * .8));
+  for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) cone(bx + dx, by + 2.4, bz + dz, .14, .13, 2.4, 8, COR.laca);
+  cone(bx, by + 3.1, bz - .2, .7, .7, .9, 12, [.55, .12, .08], 0, 0); caixa(bx, by + 3.55, bz - .2, 1.5, .04, 1.5, 0, [.8, .7, .5]); telhado(bx, by + 4.8, bz, 5, 2.6, 1.4, 0); COL.push({x: bx, z: bz, r: 2.6, h: by + 6});
+  CAIXAS.push({x0: bx - 2.6, x1: bx + 2.6, z0: bz - 2.6, z1: bz + 2.6, y0: by + 4.4, y1: by + 6.4, soCam: true});
+}
 function pavilhaoLua(R) { // Pavilhão da Lua Fria: terraço de pedra, pilares azul-noite, espelho de lua
   const y = altura(LX, LZ), az = [.12, .17, .36];
   caixa(LX, y - .3, LZ, 11, 1, 9, 0, COR.pedraF.map(q => q * .8)); caixa(LX, y + .22, LZ, 10.4, .06, 8.4, 0, [.5, .5, .54]);
@@ -617,11 +662,30 @@ function figurasVila() {
     {x: VX + 9, z: VZ - 9.4, a: 0, tipo: 'mestre', nome: 'Mestre Seo', o: {cores: Object.assign(rb([.12, .12, .14]), {cabelo: [.7, .7, .72], gola: [.6, .1, .08]}), penteado: 'coque', barba: 3, faixa: false, olhos: 1}});
   for (let i = 0; i < 4; i++) NPCS.push({x: VX + (i - 1.5) * 3, z: VZ - 2 + i, a: 0, anda: true, fase: 0, alvo: null, t: i, o: {cores: rb([[.3, .3, .35], [.35, .25, .15], [.25, .3, .22], [.4, .38, .34]][i]), penteado: ['curto', 'coque', 'baixo', 'curto'][i], faixa: i === 2, barba: i === 3 ? 3 : 0, acessorio: i === 0 ? 2 : 0}});
 }
+const FALAS = {
+  guarda: ['"Portão oeste. Lobos rondam à noite, cuidado."', '"Hanseol cresceu desde que a forja voltou a bater."', '"Bandidos não passam por aqui. Não enquanto eu estiver de pé."'],
+  vendedor: ['"Nabos congelados, mas ainda doces!"', '"Pele de lobo curtida aqui, a melhor do norte."', '"Chá das montanhas, aquece até a alma."', '"Fitas e grampos de jade, coisa fina."'],
+  cha: ['"Senta, forasteiro. O chá de pinho tá quente."', '"Dizem que o Pavilhão da Lua aceita quem tem paciência."', '"Um homem de espada sem seita é presa fácil no Desfiladeiro."'],
+  aldeao: ['"O Mestre Seo era o melhor espadachim do vale, sabia?"', '"Já ouviu o tambor da torre? Só toca quando vem nevasca."', '"Meu irmão sumiu perto da cova das pegadas..."', '"O mercador da praça cobra caro, mas tem de tudo."', '"Dizem que o Guardião das Mil Lâminas nunca dormiu."', '"Neve de novo. Sempre neve."'],
+  crianca: ['"Você é um guerreiro?! Me ensina um golpe!"', '"Eu vi um lobo branco ENORME ontem!"', '"Pega eu se for capaz!"']};
+function figurasCidade() { // moradores da cidade nova: guardas, feirantes, clientes do chá e gente andando
+  const pele = [[.72, .58, .48], [.66, .52, .42], [.78, .64, .54]], rb = (c, k) => ({calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: c, gola: [.75, .72, .65], cinto: c.map(v => v * .5), manga: c, pele: pele[k % 3], cabelo: [.06, .05, .05], faixa: c});
+  const guarda = {calca: [.12, .12, .14], bota: [.06, .06, .06], tunica: [.45, .1, .08], gola: [.15, .15, .15], cinto: [.1, .1, .1], manga: [.45, .1, .08], pele: pele[1], cabelo: [.05, .05, .05], faixa: [.1, .1, .1]};
+  for (const [dx, dz, a] of [[-55.5, -2.6, -Math.PI / 2], [-55.5, 2.6, -Math.PI / 2], [18.5, -2.6, Math.PI / 2], [18.5, 2.6, Math.PI / 2]]) NPCS.push({x: VX + dx, z: VZ + dz, a, tipo: 'aldeao', nome: 'Guarda de Hanseol', fala: FALAS.guarda, o: {cores: guarda, penteado: 'curto', espada: 'lanca', ombreira: 1, bracal: true, faixa: false}});
+  const vend = [[-42.5, 5.6, Math.PI, [.4, .3, .15]], [-49.5, 5.6, Math.PI, [.25, .3, .4]], [-42.5, -5.6, 0, [.45, .2, .2]], [-49.5, -5.6, 0, [.3, .35, .25]]];
+  vend.forEach(([dx, dz, a, c], k) => NPCS.push({x: VX + dx, z: VZ + dz, a, tipo: 'aldeao', nome: 'Feirante', fala: [FALAS.vendedor[k]], o: {cores: rb(c, k), penteado: ['coque', 'solto', 'baixo', 'curto'][k], barba: k === 3 ? 1 : 0, faixa: false, acessorio: k === 1 ? 2 : 0}}));
+  NPCS.push({x: VX - 23, z: VZ - 7.2, a: 0, tipo: 'aldeao', nome: 'Dona da Casa de Chá', fala: FALAS.cha, o: {cores: Object.assign(rb([.55, .3, .4], 2), {cabelo: [.12, .08, .06]}), penteado: 'solto', faixa: false}});
+  NPCS.push({x: VX - 40, z: VZ + 17.4, a: 0, tipo: 'aldeao', nome: 'Tamborileiro', fala: ['"O tambor avisa a nevasca. E os bandidos."'], o: {cores: rb([.2, .2, .25], 0), penteado: 'coque', barba: 2, faixa: true}});
+  const cor = [[.3, .3, .35], [.35, .25, .15], [.25, .3, .22], [.4, .38, .34], [.5, .2, .2], [.2, .25, .4], [.45, .4, .25], [.3, .2, .3], [.22, .22, .22], [.5, .45, .4], [.35, .15, .1], [.2, .35, .35], [.55, .5, .45], [.3, .3, .2]];
+  const zonas = [[-27, 0, 20, 2], [-27, 0, 20, 2], [-27, 0, 20, 2], [-46, 0, 5, 3], [-46, 0, 5, 3], [-46, 0, 5, 3], [-27, 14, 12, 2.5], [-28, -15, 12, 2.5], [-23, -3.5, 5, 1], [-15, 0, 8, 2], [-35, 0, 10, 2], [-27, 14, 12, 2.5], [-46, 0, 5, 3], [-20, 0, 10, 2]];
+  for (let i = 0; i < 14; i++) { const z = zonas[i], kid = i >= 11; NPCS.push({x: VX + z[0] + (Math.random() - .5) * z[2], z: VZ + z[1], a: 0, anda: true, fase: 0, alvo: null, t: i * .4, zona: z, vel: kid ? 2.2 : 1.1 + (i % 3) * .2,
+    o: {cores: rb(cor[i], i), penteado: ['curto', 'coque', 'baixo', 'curto', 'solto', 'coque', 'selvagem'][i % 7], faixa: i % 4 === 2, barba: !kid && i % 5 === 3 ? 3 : 0, acessorio: i % 6 === 0 ? 2 : 0, esc: kid ? .62 : .95 + (i % 3) * .04, cachecol: i % 4 === 1 ? [.6, .15, .1] : 0, capa: i % 5 === 4 ? [.3, .25, .2] : 0}}); }
+}
 function figurasSeitas() {
   NPCS.push({x: FX - 18, z: FZ + 1.5, a: -Math.PI / 2, tipo: 'seitaN', nome: 'Ancião do Mar do Norte', o: {cores: {calca: [.78, .78, .76], bota: [.1, .1, .1], tunica: [.86, .86, .83], gola: [.18, .24, .42], cinto: [.18, .24, .42], manga: [.86, .86, .83], pele: [.74, .6, .5], cabelo: [.88, .88, .9], faixa: [.18, .24, .42]}, penteado: 'coque', barba: 2, faixa: false, olhos: 2}},
     {x: CX + 7, z: CZ + 6, a: Math.PI, tipo: 'seitaL', nome: 'Encapuzado do Lobo Sangrento', o: {cores: {calca: [.08, .07, .07], bota: [.06, .06, .06], tunica: [.13, .1, .1], gola: [.5, .08, .06], cinto: [.5, .08, .06], manga: [.13, .1, .1], pele: [.6, .46, .38], cabelo: [.05, .05, .05], faixa: [.5, .08, .06]}, penteado: 'curto', acessorio: 3, olhos: 3, faixa: false}},
     {x: LX + 1.2, z: LZ, a: Math.PI / 2, tipo: 'seitaLua', nome: 'Mestra do Pavilhão da Lua Fria', o: {cores: {calca: [.1, .12, .24], bota: [.08, .08, .1], tunica: [.8, .82, .88], gola: [.12, .17, .36], cinto: [.12, .17, .36], manga: [.8, .82, .88], pele: [.84, .72, .62], cabelo: [.07, .07, .1], faixa: [.12, .17, .36]}, penteado: 'solto', olhos: 1, faixa: false, capa: [.12, .15, .32], espada: 'sabre'}});
-  for (const n of NPCS) { if (n.anda) continue; COL.push({x: n.x, z: n.z, r: .5}); INTER.push({x: n.x, z: n.z, r: 2.6, nome: n.nome, tipo: n.tipo}); }
+  for (const n of NPCS) { if (n.anda) continue; COL.push({x: n.x, z: n.z, r: .5}); INTER.push({x: n.x, z: n.z, r: 2.6, nome: n.tipo === 'aldeao' ? 'Falar · ' + n.nome : n.nome, tipo: n.tipo, fala: n.fala}); }
 }
 function pegadas() { // pegadas grandes demais para um homem, do início até a cova
   let x = SX + 1.5, z = SZ + 2, lado = 1; const tx = CX + 1.4, tz = CZ;
@@ -638,7 +702,7 @@ function pegadas() { // pegadas grandes demais para um homem, do início até a 
 
 function montarMundo() {
   const R = rng(7331);
-  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); casaPontos(); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasSeitas(); pegadas();
+  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); cidade(R); casaPontos(); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasCidade(); figurasSeitas(); pegadas();
   portal(FX - 14, FZ); lampiao(FX - 14, FZ - 3.6); lampiao(FX - 14, FZ + 3.6); estela(SX - 3.5, SZ + 6, .5); acampamento(BX, BZ, R);
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
@@ -1478,7 +1542,7 @@ if (TOQUE) {
 
 // ================= HUD =================
 let avisoT = 0, interPerto = null;
-function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = 2.2; }
+function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = Math.max(2.2, txt.length / 20); }
 function interagir() {
   const it = interPerto; if (!it || J.est !== 'ok' || J.coleta || J.atk) return;
   if (it.tipo === 'cova') { entrarCova(); return; }
@@ -1490,6 +1554,7 @@ function interagir() {
   if (it.tipo === 'cama') { const noite = CLIMA.dia < .5; if (noite) CLIMA.hora = 7; J.vida = J.vidaMax; J.calor = 100; J.folego = 100; J.fome = Math.max(0, J.fome - 10); atualizarBarra(); cartaz('眠', noite ? 'DORMIU ATÉ O AMANHECER' : 'DESCANSO', 'Vida, calor e fôlego restaurados'); salvar(); return; }
   if (it.tipo === 'bauCasa') { abrirLoja(true, 'bau'); return; }
   if (it.tipo === 'estante') { const a = J.arma; J.arma = J.casa.arma2; J.casa.arma2 = a; atualizarArma(); aviso(J.arma ? 'Pegou ' + (ARMAS[J.arma.tipo] || ARMAS.espada).n + (a ? ', guardou a outra' : '') : 'Arma guardada na estante'); salvar(); return; }
+  if (it.tipo === 'aldeao') { const f = it.fala || ['"..."']; aviso(it.nome.replace('Falar · ', '') + ': ' + f[Math.random() * f.length | 0]); return; }
   if (it.tipo === 'armeiro') { abrirLoja(true, 'armeiro'); return; }
   if (it.tipo === 'estalagem') { if ((INV.moedas || 0) < 5) { aviso('"Um quarto quente: 5 moedas."'); return; } INV.moedas -= 5; J.vida = J.vidaMax; J.calor = 100; J.fome = Math.min(100, J.fome + 40); J.folego = 100; atualizarBarra(); cartaz('宿', 'DESCANSO', 'Vida, calor e fome restaurados'); salvar(); return; }
   if (it.tipo === 'mestre') { const m = J.maestria || 0; if (m >= 3) { aviso('"Não tenho mais nada a te ensinar."'); return; } const [d, c] = MAESTRIA[m];
@@ -1834,8 +1899,8 @@ function desenharLoja() {
 $('lojaFecha').onclick = () => abrirLoja(false);
 function atualizarVila(dt) { // aldeões passeando pela praça
   for (const n of NPCS) { if (!n.anda) continue; n.t -= dt;
-    if (n.t <= 0 || !n.alvo) { n.t = 3 + Math.random() * 5; n.alvo = Math.random() < .3 ? null : {x: VX + (Math.random() - .5) * 18, z: VZ + (Math.random() - .5) * 10}; }
-    let v = 0; if (n.alvo) { const dx = n.alvo.x - n.x, dz = n.alvo.z - n.z, d = Math.hypot(dx, dz); if (d > .4) { v = 1.4; n.a += difA(n.a, Math.atan2(dx, dz)) * Math.min(1, dt * 5); const p = {x: n.x + Math.sin(n.a) * v * dt, z: n.z + Math.cos(n.a) * v * dt}; colidir(p, .35); n.x = p.x; n.z = p.z; } else n.alvo = null; }
+    if (n.t <= 0 || !n.alvo) { const Z = n.zona; n.t = 3 + Math.random() * 5; n.alvo = Math.random() < .3 ? null : Z ? {x: VX + Z[0] + (Math.random() - .5) * 2 * Z[2], z: VZ + Z[1] + (Math.random() - .5) * 2 * Z[3]} : {x: VX + (Math.random() - .5) * 18, z: VZ + (Math.random() - .5) * 10}; }
+    let v = 0; if (n.alvo) { const dx = n.alvo.x - n.x, dz = n.alvo.z - n.z, d = Math.hypot(dx, dz); if (d > .4) { v = n.vel || 1.4; n.a += difA(n.a, Math.atan2(dx, dz)) * Math.min(1, dt * 5); const p = {x: n.x + Math.sin(n.a) * v * dt, z: n.z + Math.cos(n.a) * v * dt}; colidir(p, .35); n.x = p.x; n.z = p.z; } else n.alvo = null; }
     n.fase += v * dt * 2.3; n.amp = lerp(n.amp || 0, v ? .4 : 0, Math.min(1, dt * 6)); }
 }
 function pausar() { jogando = false; salvar(); $('titulo').style.display = 'flex'; $('btCont').style.display = ''; $('btNovo').textContent = 'RECOMEÇAR'; for (const k in K) K[k] = false; }
