@@ -145,6 +145,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 .btT.acao.on{display:flex}
 .btT.fraco{opacity:.45}
 body.toque #dica,body.toque #rodape{display:none}
+@media(min-width:761px){body.toque #hora{right:auto;left:50%;transform:translateX(-50%);top:8px;text-align:center}body.toque #objetivo{right:auto;left:50%;transform:translateX(-50%);top:24px;text-align:center;max-width:min(300px,34vw);font-size:10px}
+body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));transform:none;bottom:12px;top:auto;gap:4px}body.toque #barraR div{width:42px;height:42px;font-size:9px}body.toque #barraR b{font-size:17px}}
 @media(max-width:760px){#status{width:180px;left:12px;top:10px}#nomeJ{font-size:12px}#nomeJ .selo2{width:24px;height:24px;font-size:16px}#estiloTxt{display:none}
  #mapa{width:100px;height:100px;top:10px;right:10px}#norteN{right:55px;top:2px}
  #tut{bottom:auto;top:13%;font-size:11px;padding:10px 12px}#tut .ln{gap:4px 10px}#tut button span{display:none}
@@ -172,7 +174,7 @@ body.toque #dica,body.toque #rodape{display:none}
   <button class="btT" id="tEmp" style="right:calc(120px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))"><b>推</b><span>EMPURRA</span></button>
   <button class="btT" id="tEsq" style="right:calc(108px + env(safe-area-inset-right));bottom:calc(110px + env(safe-area-inset-bottom))"><b>闪</b><span>ESQUIVA</span></button>
   <button class="btT" id="tBloq" style="right:calc(18px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom))"><b>挡</b><span>BLOQ</span></button>
-  <button class="btT acao" id="tE" style="right:calc(18px + env(safe-area-inset-right));bottom:calc(200px + env(safe-area-inset-bottom))"><b>取</b><span id="tEtxt">PEGAR</span></button>
+  <button class="btT acao" id="tE" style="right:calc(186px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))"><b>取</b><span id="tEtxt">PEGAR</span></button>
   <button class="btT" id="tTec" style="display:none;right:calc(196px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))"><b>技</b><span>TÉCNICA</span></button>
   <button class="btT peq" id="tMed" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>坐</b></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
@@ -346,7 +348,7 @@ function veio(x, z, R) { // rocha com veios de minério de ferro
   const y = altura(x, z), r = 1 + R() * .5;
   pedra(x, y + r * .3, z, r, .75, [.32, .3, .3], R, true);
   for (let i = 0; i < 5; i++) { const a = R() * 6.28, h = y + r * (.1 + R() * .5); caixa(x + Math.cos(a) * r * .72, h, z + Math.sin(a) * r * .72, .5 + R() * .4, .14, .22, a + 1.57, COR.minerio.map(q => q * (.8 + R() * .4))); }
-  COL.push({x, z, r: r * 1.05}); INTER.push({x, z, r: r + 1.5, nome: 'Minerar ferro', tipo: 'minerio', cargas: 3, max: 3, volta: 0});
+  COL.push({x, z, r: r * 1.08, h: y + r * 1.1}); INTER.push({x, z, r: r + 1.5, nome: 'Minerar ferro', tipo: 'minerio', cargas: 3, max: 3, volta: 0});
 }
 function arbusto(x, z, R) { // fibras secas
   const y = altura(x, z);
@@ -393,12 +395,18 @@ function lanterna(x, y, z) { // lanterna vermelha pendurada
 function lampiao(x, z) { // lampião de pedra, com luz fraca
   const y = altura(x, z), pd = COR.pedraF.map(q => q * .8);
   caixa(x, y + .15, z, .6, .3, .6, 0, pd); caixa(x, y + .7, z, .22, .8, .22, 0, pd); caixa(x, y + 1.15, z, .5, .1, .5, 0, pd);
-  caixa(x, y + 1.42, z, .34, .42, .34, 0, [1, .55, .2], 2); cone(x, y + 1.62, z, .48, 0, .45, 4, pd); COL.push({x, z, r: .4});
+  caixa(x, y + 1.42, z, .34, .42, .34, 0, [1, .55, .2], 2); cone(x, y + 1.62, z, .48, 0, .45, 4, pd); COL.push({x, z, r: .4, h: y + 2});
 }
 function portal(gx, gz) { // paifang: portal de pilares vermelhos
-  const gy = altura(gx, gz);
-  for (const sz of [-1, 1]) { const pz = gz + sz * 2.3; caixa(gx, gy + .3, pz, .7, .7, .7, 0, COR.pedraF); cone(gx, gy, pz, .21, .18, 4.4, 8, COR.laca); COL.push({x: gx, z: pz, r: .4}); }
+  const gy = Math.max(altura(gx, gz - 2.3), altura(gx, gz + 2.3), altura(gx, gz));
+  for (const sz of [-1, 1]) { const pz = gz + sz * 2.3, ch = altura(gx, pz) - .5;
+    caixa(gx, (ch + gy + .6) / 2, pz, .8, gy + .6 - ch, .8, 0, COR.pedraF); caixa(gx, gy + .66, pz, .6, .12, .6, 0, COR.pedraF.map(q => q * .85)); // base de pedra enterrada
+    cone(gx, gy + .7, pz, .21, .19, 3.7, 10, COR.laca); caixa(gx, gy + 1.1, pz, .48, .06, .48, 0, COR.ouro);
+    for (const sx of [-1, 1]) caixa(gx + sx * .45, gy + .9, pz, .5, .45, .14, 0, COR.pedraF.map(q => q * .9)); // escoras
+    COL.push({x: gx, z: pz, r: .45, h: gy + 4.6}); }
   caixa(gx, gy + 3.45, gz, .26, .3, 5.4, 0, COR.laca); caixa(gx, gy + 4.15, gz, .3, .32, 6.3, 0, COR.laca);
+  caixa(gx, gy + 2.9, gz, .2, .16, 4.4, 0, COR.laca); for (let i = -2; i <= 2; i++) caixa(gx, gy + 3.12, gz + i * .85, .18, .3, .1, 0, COR.ouro); // viga baixa e mísulas
+  for (const sx of [-1, 1]) caixa(gx + sx * .16, gy + 4.15, gz, .02, .06, 6.2, 0, COR.ouro);
   caixa(gx, gy + 3.8, gz, .1, .55, 1.3, 0, COR.ouro); caixa(gx, gy + 3.8, gz, .14, .45, 1.15, 0, COR.preto);
   for (const sx of [-1, 1]) caixa(gx + sx * .08, gy + 3.8, gz, .02, .32, .12, 0, COR.ouro);
   telhado(gx, gy + 4.3, gz, 7, 1.05, .75, Math.PI / 2);
@@ -429,7 +437,7 @@ function forja(R) {
   caixa(FX - .8, y - .05, FZ, 11, .3, 8.2, 0, COR.pedraF.map(q => q * .75));   // plataforma de pedra
   caixa(FX, y + .12, FZ, 9, .08, 7, 0, [.2, .18, .17]);                       // piso de terra batida
   // varanda: pilares vermelhos, viga e lanternas
-  for (const pz of [-3.6, -1.7, 1.7, 3.6]) { cone(x0 - 1.1, y, FZ + pz, .16, .15, h + .25, 8, COR.laca); COL.push({x: x0 - 1.1, z: FZ + pz, r: .25}); }
+  for (const pz of [-3.6, -1.7, 1.7, 3.6]) { cone(x0 - 1.1, y, FZ + pz, .16, .15, h + .25, 8, COR.laca); COL.push({x: x0 - 1.1, z: FZ + pz, r: .25, h: y + h}); }
   for (const pz of [-3.6, 3.6]) cone(x1 + .05, y, FZ + pz, .17, .16, h + .2, 8, COR.laca);
   caixa(x0 - 1.1, y + h + .1, FZ, .26, .3, 7.6, 0, COR.laca); caixa(x0 - .6, y + h + .1, FZ - 3.6, 1.1, .2, .2, 0, COR.laca); caixa(x0 - .6, y + h + .1, FZ + 3.6, 1.1, .2, .2, 0, COR.laca);
   lanterna(x0 - 1.1, y + h - .75, FZ - 2.6); lanterna(x0 - 1.1, y + h - .75, FZ + 2.6);
@@ -462,24 +470,27 @@ function forja(R) {
 }
 function cova(R) { // a cova na encosta, com a boca voltada para o rio
   const y = CY;
-  pedra(CX - 5, y + 1.5, CZ, 6.5, .75, COR.rocha, R, true);
-  pedra(CX - 1.5, y + 1, CZ - 4.2, 3.4, .9, COR.rocha, R, true);
-  pedra(CX - 1.5, y + 1, CZ + 4.2, 3.4, .9, COR.rocha, R, true);
-  pedra(CX - 1.8, y + 4.3, CZ, 3.2, .55, COR.rocha, R, true);
-  quad([CX - .6, y - .3, CZ - 2.2], [CX - .6, y - .3, CZ + 2.2], [CX - .6, y + 3.3, CZ + 1.6], [CX - .6, y + 3.3, CZ - 1.6], [.01, .01, .015], 2, [CX + 3, y + 1, CZ]);
-  quad([CX - .6, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ + 2.1], [CX - .6, y + .02, CZ + 2.1], [.15, .15, .17], 1);
+  pedra(CX - 10.5, y + 1.5, CZ, 6.5, .8, COR.rocha, R, true);                 // morro atrás da boca
+  pedra(CX - 2.6, y + 1, CZ - 5.3, 3.2, .95, COR.rocha, R, true);              // ombros da entrada
+  pedra(CX - 2.6, y + 1, CZ + 5.3, 3.2, .95, COR.rocha, R, true);
+  pedra(CX - 3.4, y + 5.2, CZ, 3.3, .45, COR.rocha, R, true);                  // verga de pedra, alta
+  for (const sz of [-1, 1]) caixa(CX - 3.2, y + 1.9, CZ + sz * 2.6, 1.4, 4.2, 1.2, 0, COR.rocha.map(q => q * .7)); // paredes do túnel
+  caixa(CX - 3.2, y + 4.1, CZ, 1.6, .5, 6.4, 0, COR.rocha.map(q => q * .65));
+  quad([CX - 3.4, y - .3, CZ - 2.1], [CX - 3.4, y - .3, CZ + 2.1], [CX - 3.4, y + 3.85, CZ + 2.1], [CX - 3.4, y + 3.85, CZ - 2.1], [.01, .01, .015], 2, [CX + 3, y + 1, CZ]);
+  quad([CX - 3.4, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ - 2.1], [CX + 1.4, y + .02, CZ + 2.1], [CX - 3.4, y + .02, CZ + 2.1], [.15, .15, .17], 1);
   for (let i = 0; i < 6; i++) caixa(CX + 1 + R() * 2.5, y + .06, CZ - 1.5 + R() * 3, .5 + R() * .3, .07, .08, R() * 3, [.82, .78, .7]); // ossos
-  COL.push({x: CX - 5, z: CZ, r: 6}, {x: CX - 1.5, z: CZ - 4.2, r: 3}, {x: CX - 1.5, z: CZ + 4.2, r: 3}, {x: CX - 1.8, z: CZ, r: 1.5});
-  INTER.push({x: CX + .3, z: CZ, r: 3, nome: 'Entrar na cova', tipo: 'cova'});
+  COL.push({x: CX - 10.5, z: CZ, r: 7, h: y + 7}, {x: CX - 2.6, z: CZ - 5.3, r: 3.4, h: y + 4.5}, {x: CX - 2.6, z: CZ + 5.3, r: 3.4, h: y + 4.5}, {x: CX - 4.6, z: CZ, r: 1.2});
+  CAIXAS.push({x0: CX - 3.9, x1: CX - 2.5, z0: CZ - 3.2, z1: CZ - 2, y0: y - 1, y1: y + 4}, {x0: CX - 3.9, x1: CX - 2.5, z0: CZ + 2, z1: CZ + 3.2, y0: y - 1, y1: y + 4}, {x0: CX - 4, x1: CX - 2.4, z0: CZ - 3.2, z1: CZ + 3.2, y0: y + 3.85, y1: y + 6, soCam: true});
+  INTER.push({x: CX - 1.6, z: CZ, r: 3, nome: 'Entrar na cova', tipo: 'cova'});
 }
 const NPCS = []; // figuras das seitas e do vilarejo
 const ABRIGOS = [{x0: FX - 4.5, x1: FX + 4.5, z0: FZ - 3.5, z1: FZ + 3.5}];
 function cavernaInterior(R) { // entrada (0,404), corredor e a toca do alfa (0,440); chão em y = 0
-  const pd = [.2, .21, .25], parede = (x, z, r) => { pedra(x, r * .6, z, r, 1.5, pd, R); COL.push({x, z, r: r * .85}); };
+  const pd = [.2, .21, .25], parede = (x, z, r) => { pedra(x, r * .6, z, r, 1.5, pd, R); COL.push({x, z, r: r * 1.02}); };
   quad([-16, .02, 396], [16, .02, 396], [16, .02, 456], [-16, .02, 456], [.13, .13, .15], 1, [0, 5, 420]);
-  for (let a = 0; a < 6.28; a += .42) { const x = Math.cos(a) * 7.5, z = 404 + Math.sin(a) * 7.5; if (!(z > 404 && Math.abs(x) < 3.5)) parede(x, z, 2.6); }
-  for (let z = 410; z <= 429; z += 2.4) { parede(-5, z, 2.4); parede(5, z, 2.4); }
-  for (let a = 0; a < 6.28; a += .26) { const x = Math.cos(a) * 13.5, z = 441 + Math.sin(a) * 13.5; if (!(z < 441 && Math.abs(x) < 4)) parede(x, z, 3); }
+  for (let a = 0; a < 6.28; a += .42) { const x = Math.cos(a) * 7.5, z = 404 + Math.sin(a) * 7.5; if (!(z > 404 && Math.abs(x) < 4.6)) parede(x, z, 2.6); }
+  for (let z = 411; z <= 428; z += 2.4) { parede(-6.6, z, 2.4); parede(6.6, z, 2.4); }
+  for (let a = 0; a < 6.28; a += .26) { const x = Math.cos(a) * 13.5, z = 441 + Math.sin(a) * 13.5; if (!(z < 441 && Math.abs(x) < 5)) parede(x, z, 3); }
   for (let i = 0; i < 14; i++) { const a = R() * 6.28, r = 7 + R() * 4, x = Math.cos(a) * r, z = 441 + Math.sin(a) * r, h = .6 + R() * 1.6; caixa(x, h / 2, z, .25, h, .25, R() * 3, [.45, .75, 1.1], 2); caixa(x + .3, h * .3, z + .2, .18, h * .6, .18, R() * 3, [.4, .7, 1.05], 2); } // cristais de gelo
   for (let i = 0; i < 12; i++) caixa(-4 + R() * 8, .06, 436 + R() * 10, .5 + R() * .4, .08, .09, R() * 3, [.82, .78, .7]); // ossos
   caixa(7, .35, 449, 1.1, .7, .7, -.5, COR.madeira); caixa(7, .74, 449, 1.15, .1, .75, -.5, COR.ouro); COL.push({x: 7, z: 449, r: .7}); // baú
@@ -488,13 +499,22 @@ function cavernaInterior(R) { // entrada (0,404), corredor e a toca do alfa (0,4
 }
 function casa(cx, cz, w, d, porta, R) { // casa chinesa: base de pedra, gesso, telhado curvo; porta num dos lados
   const y = altura(cx, cz) - .05, h = 2.8, hb = .9, x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
-  caixa(cx, y - .05, cz, w + 1.4, .3, d + 1.4, 0, COR.pedraF.map(q => q * .75)); caixa(cx, y + .12, cz, w - .3, .06, d - .3, 0, [.3, .22, .15]);
+  const y0 = Math.min(altura(x0 - .7, z0 - .7), altura(x1 + .7, z0 - .7), altura(x0 - .7, z1 + .7), altura(x1 + .7, z1 + .7)) - .4;
+  caixa(cx, (y0 + y + .1) / 2, cz, w + 1.4, y + .1 - y0, d + 1.4, 0, COR.pedraF.map(q => q * .75)); caixa(cx, y + .12, cz, w - .3, .06, d - .3, 0, [.3, .22, .15]);
+  caixa(cx, y + .12, cz, w + 1.5, .06, d + 1.5, 0, COR.pedraF.map(q => q * .6));
   const L = {'z-': [x0, z0, x1, z0], 'z+': [x0, z1, x1, z1], 'x-': [x0, z0, x0, z1], 'x+': [x1, z0, x1, z1]};
   for (const k in L) { const [a, b, c, e] = L[k], vert = a === c, m = vert ? (b + e) / 2 : (a + c) / 2;
     const seg = k !== porta ? [[a, b, c, e]] : vert ? [[a, b, a, m - 1.15], [a, m + 1.15, a, e]] : [[a, b, m - 1.15, b], [m + 1.15, b, c, b]];
     for (const [p, q, r, t] of seg) { muro(p, q, r, t, y, hb, R); painel(p, q, r, t, y + hb, h - hb); }
-    if (k === porta) { caixa(vert ? a : m, y + h - .25, vert ? m : b, vert ? .55 : 2.6, .5, vert ? 2.6 : .55, 0, COR.laca); const ox = k === 'x+' ? .9 : k === 'x-' ? -.9 : 0, oz = k === 'z+' ? .9 : k === 'z-' ? -.9 : 0; lanterna((vert ? a : m) + ox, y + h - .6, (vert ? m : b) + oz); } }
-  const yb = y + h - .2, alt = 1.8; telhado(cx, yb, cz, w + 2.2, d / 2 + 1.1, alt, 0);
+    if (k !== porta) { const ox = k === 'x+' ? .22 : k === 'x-' ? -.22 : 0, oz = k === 'z+' ? .22 : k === 'z-' ? -.22 : 0, L2 = vert ? e - b : c - a, nj = L2 > 5 ? 2 : 1; // janelas de treliça
+      for (let i = 0; i < nj; i++) { const t = (i + 1) / (nj + 1), jx = vert ? a + ox : a + (c - a) * t + ox, jz = vert ? b + (e - b) * t + oz : b + oz, sx = vert ? .06 : 1.1, sz = vert ? 1.1 : .06;
+        caixa(jx, y + 1.85, jz, sx, .9, sz, 0, [.1, .07, .05]); caixa(jx, y + 1.85, jz, vert ? .1 : 1.25, 1.04, vert ? 1.25 : .1, 0, COR.madeiraE);
+        for (let g = -1; g <= 1; g++) { caixa(jx + (vert ? 0 : g * .28), y + 1.85, jz + (vert ? g * .28 : 0), vert ? .1 : .04, .9, vert ? .04 : .1, 0, COR.madeira); caixa(jx, y + 1.85 + g * .22, jz, vert ? .1 : 1.1, .04, vert ? 1.1 : .1, 0, COR.madeira); } } }
+    if (k === porta) { caixa(vert ? a : m, y + h - .25, vert ? m : b, vert ? .55 : 2.6, .5, vert ? 2.6 : .55, 0, COR.laca); const ox = k === 'x+' ? .9 : k === 'x-' ? -.9 : 0, oz = k === 'z+' ? .9 : k === 'z-' ? -.9 : 0; lanterna((vert ? a : m) + ox, y + h - .6, (vert ? m : b) + oz);
+      for (const sd of [-1, 1]) caixa((vert ? a : m + sd * .55) + ox * .1, y + 1.1, (vert ? m + sd * .55 : b) + oz * .1, vert ? .08 : 1, 2, vert ? 1 : .08, 0, COR.madeiraE); // folhas da porta, entreabertas
+      caixa((vert ? a : m) + ox * .1, y + 1.1, (vert ? m : b) + oz * .1, vert ? .04 : .3, 2, vert ? .3 : .04, 0, [.05, .04, .03]);
+      caixa((vert ? a : m) + ox * 1.1, y + .05, (vert ? m : b) + oz * 1.1, vert ? .7 : 2.2, .2, vert ? 2.2 : .7, 0, COR.pedraF.map(q => q * .9)); } } // degrau
+  const yb = y + h - .2, alt = 1.8; telhado(cx, yb, cz, w + 2.4, d / 2 + 1.3, alt, 0); for (const zz of [z0 - .25, z1 + .25]) caixa(cx, yb - .05, zz, w + .4, .18, .18, 0, COR.laca);
   for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, z0], [xe, yb, z1], [xe, yb + alt - .3, cz], COR.gesso, 1, [cx, yb, cz]);
   CAIXAS.push({x0: x0 - 1.4, x1: x1 + 1.4, z0: z0 - 1.4, z1: z1 + 1.4, y0: yb - .4, y1: yb + alt + .5, soCam: true});
   ABRIGOS.push({x0, x1, z0, z1});
@@ -506,7 +526,7 @@ function vilarejo(R) {
   // pavilhão do mestre e bonecos de treino
   const px = VX + 9, pz = VZ - 8, py = altura(px, pz);
   caixa(px, py + .1, pz, 7.4, .4, 6.4, 0, COR.pedraF.map(q => q * .8));
-  for (const [dx, dz] of [[-3, -2.6], [3, -2.6], [-3, 2.6], [3, 2.6]]) { cone(px + dx, py + .3, pz + dz, .17, .16, 3, 8, COR.laca); COL.push({x: px + dx, z: pz + dz, r: .25}); }
+  for (const [dx, dz] of [[-3, -2.6], [3, -2.6], [-3, 2.6], [3, 2.6]]) { cone(px + dx, py + .3, pz + dz, .17, .16, 3, 8, COR.laca); COL.push({x: px + dx, z: pz + dz, r: .25, h: py + 3.3}); }
   caixa(px, py + 3.3, pz, 6.6, .25, .25, 0, COR.laca); telhado(px, py + 3.2, pz, 8.4, 4, 1.6, 0); CAIXAS.push({x0: px - 4.4, x1: px + 4.4, z0: pz - 4, z1: pz + 4, y0: py + 2.8, y1: py + 5.2, soCam: true});
   caixa(px, py + 2.2, pz - 2.62, .08, .9, 1.8, Math.PI / 2, [.86, .82, .7]); caixa(px, py + 2.2, pz - 2.66, .02, .6, 1.4, Math.PI / 2, [.1, .1, .1]); // pergaminho pendurado
   // barraca do mercador
@@ -552,10 +572,10 @@ function montarMundo() {
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
   // pedregulhos dentro do riacho
-  for (let i = 0; i < 30; i++) { const z = -160 + R() * 320, x = rioX(z) + (R() - .5) * RIO_L * 1.6, r = .5 + R() * .7; pedra(x, aguaY(z) - .1, z, r, .7, [.3, .31, .33], R, true); COL.push({x, z, r: r * .8}); }
+  for (let i = 0; i < 30; i++) { const z = -160 + R() * 320, x = rioX(z) + (R() - .5) * RIO_L * 1.6, r = .5 + R() * .7; pedra(x, aguaY(z) - .1, z, r, .7, [.3, .31, .33], R, true); COL.push({x, z, r: r * .98, h: aguaY(z) + r * .7}); }
   // pinheiros tortos
   for (let i = 0; i < 1400; i++) { const x = (R() - .5) * 2 * (MUNDO - 15), z = (R() - .5) * 2 * (MUNDO - 15), s = .8 + R() * .7; if (livre(x, z, 1.2 * s)) pinheiro(x, z, s, R); }
-  for (let i = 0; i < 160; i++) { const x = (R() - .5) * 300, z = (R() - .5) * 300, r = .5 + R() * 1.6; if (!livre(x, z, r)) continue; pedra(x, altura(x, z) + r * .2, z, r, .7, COR.rocha, R, true); COL.push({x, z, r: r * .85}); }
+  for (let i = 0; i < 160; i++) { const x = (R() - .5) * 300, z = (R() - .5) * 300, r = .5 + R() * 1.6; if (!livre(x, z, r)) continue; pedra(x, altura(x, z) + r * .2, z, r, .7, COR.rocha, R, true); COL.push({x, z, r: r * 1.02, h: altura(x, z) + r}); }
   for (let i = 0, n = 0; i < 300 && n < 26; i++) { const x = SX + (R() - .5) * 90, z = -150 + R() * 110; if (livre(x, z, .8)) { arbusto(x, z, R); n++; } }
   for (let i = 0, n = 0; i < 200 && n < 10; i++) { const x = SX + (R() - .5) * 80, z = -150 + R() * 120; if (livre(x, z, 3)) { tronco(x, z, R); n++; } }
   const v = new Float32Array(GV); GV = []; return v;
@@ -1223,7 +1243,8 @@ function colidir(p, r) {
 }
 function camBloqueada(x, y, z) {
   if (y < altura(x, z) + .3) return true;
-  if (z > 300) for (const c of COL) if (c.z > 300 && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r * 1.05) ** 2) return true;
+  if (z > 300) { for (const c of COL) if (c.z > 300 && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r * 1.25) ** 2) return true; }
+  else for (const c of COL) if (c.h && y < c.h + .25 && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r * 1.12 + .2) ** 2) return true; // pedras, pilares e lampiões
   for (const b of CAIXAS) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
   return false;
 }
@@ -1462,7 +1483,7 @@ function desenhar() {
   const P = persp(1.05, W / H, .1, 400), V = olhar(CAM.olho, CAM.alvo), esc = H / 800;
   gl.useProgram(PM);
   gl.uniformMatrix4fv(PM.u('uP'), false, P); gl.uniformMatrix4fv(PM.u('uV'), false, V);
-  gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), CLIMA.sol); gl.uniform3fv(PM.u('uFog'), FG); gl.uniform1f(PM.u('uFogD'), dentro ? .05 : .0115 + CLIMA.nev * .03); gl.uniform1f(PM.u('uDia'), dentro ? .1 : criando ? 1 : CLIMA.dia * (1 - CLIMA.nev * .3)); gl.uniform1f(PM.u('uT'), tempo);
+  gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), CLIMA.sol); gl.uniform3fv(PM.u('uFog'), FG); gl.uniform1f(PM.u('uFogD'), dentro ? .035 : .0115 + CLIMA.nev * .03); gl.uniform1f(PM.u('uDia'), dentro ? .22 : criando ? 1 : CLIMA.dia * (1 - CLIMA.nev * .3)); gl.uniform1f(PM.u('uT'), tempo);
   const fl = .85 + Math.sin(tempo * 13) * .08 + Math.sin(tempo * 7.3) * .07, bat = FAISCAS.length ? 1.25 : 1;
   // as duas luzes de fogo mais perto do personagem
   const LZ = [[FX + 3.3, FY + 1.7, FZ + 1.6, 2.2, 1.0, .35], [FX - 6.4, FY + 1.1, FZ - 1.6, 1.9 * bat, .85 * bat, .3], [BX, altura(BX, BZ) + 1, BZ, 1.8, .8, .28], [VX, altura(VX, VZ) + 1, VZ, 1.9, .85, .3]];
