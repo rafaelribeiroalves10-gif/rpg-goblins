@@ -77,6 +77,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #invDesc{min-height:54px;font-family:Georgia,serif;font-size:13px;line-height:1.5;color:var(--papel);opacity:.9;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #inv .bt,#invDesc .bt{font-family:inherit;font-size:13px;letter-spacing:.12em;padding:9px 16px;background:rgba(163,34,26,.35);color:var(--papel);border:1px solid var(--ouro);cursor:pointer;white-space:nowrap}
 #inv .bt:hover{background:rgba(163,34,26,.75)}#inv .bt small{opacity:.75;margin-left:6px}
+#morte{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse at center,rgba(20,0,0,.35),rgba(40,0,0,.9));z-index:4}
+#morte b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:min(160px,36vw);line-height:1;color:#b8261b;text-shadow:0 0 40px rgba(0,0,0,.9)}#morte span{font-size:20px;letter-spacing:.4em;color:var(--papel)}#morte em{font-style:normal;font-size:11px;letter-spacing:.25em;opacity:.6}
 #dor{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.75));opacity:0}
 #criar{position:fixed;inset:0;display:none;z-index:6;background:linear-gradient(90deg,rgba(8,8,10,.94) 0,rgba(8,8,10,.82) 430px,rgba(8,8,10,0) 62%);cursor:grab}
 #painelC{width:min(450px,100%);height:100%;overflow:auto;padding:22px 24px 26px;display:flex;flex-direction:column;gap:12px;cursor:auto}
@@ -144,7 +146,7 @@ body.toque #dica,body.toque #rodape{display:none}
 <div id="jogo">
  <div id="hud">
   <canvas id="mapa" width="150" height="150"></canvas><div id="norteN">▲</div>
-  <div id="dor"></div>
+  <div id="dor"></div><div id="morte"><b>倒</b><span id="morteMsg"></span><em id="morteT"></em></div>
   <div id="status"><div id="nomeJ"><span class="selo2">北</span><span id="nomeTxt">SEM-NOME</span></div><div class="barra"><i id="bVida"></i></div><div class="barra fol"><i id="bFol"></i></div><div class="mini"><span>温</span><div class="barra cal"><i id="bCal"></i></div></div><div class="mini"><span>食</span><div class="barra fom"><i id="bFom"></i></div></div><div class="mini"><span>气</span><div class="barra qi" id="bQiB"><i id="bQi"></i></div></div><div id="reinoTxt"></div><div id="seitaTxt"></div><div id="estiloTxt">ESTILO BÁSICO DE SOBREVIVÊNCIA</div></div>
   <div id="gelo"></div>
   <div id="dica"></div>
@@ -656,7 +658,7 @@ function coresDoPerfil(P) {
 }
 const PADRAO_S = {vida: 100, dano: 1, vel: 1, esq: 1, fol: 25, frio: 1, fome: 1};
 const nomeCompleto = P => { const F = P && FAMILIAS[P.familia]; return ((F ? F.n + ' ' : '') + (P && P.nome || 'Sem-nome')).toUpperCase(); };
-function cair(msg) { if (J.est !== 'ok') return; J.vida = 0; J.est = 'caido'; J.caidoT = 3.2; J.atk = null; J.bloq = false; J.coleta = null; aviso(msg); }
+function cair(msg) { if (J.est !== 'ok') return; J.vida = 0; J.est = 'caido'; J.caidoT = 3.2; J.atk = null; J.bloq = false; J.coleta = null; J.medita = null; $('cartaz').style.opacity = 0; $('morteMsg').textContent = msg; tom(110, 55, 2.2, 'sine', .1); tom(165, 82, 2.4, 'triangle', .05, .1); }
 
 // ================= itens, coleta, fogueira, calor e fome =================
 const ITENS = {
@@ -848,7 +850,7 @@ for (const [x, z] of [[rioX(-62) - 20, -62], [rioX(-60) - 22, -59]]) criarInimig
 for (const [x, z] of [[rioX(-25) + 22, -25], [rioX(-23) + 24, -22], [rioX(-27) + 20, -27]]) criarInimigo('lobo', x, z);
 criarInimigo('bandido', BX - 1.2, BZ + 1.4); criarInimigo('bandido', BX + 1.4, BZ - 1);
 for (const [x, z] of [[-1.5, 416], [1.8, 424], [-5, 436], [5, 438]]) { criarInimigo('lobo', x, z); const e = INIM[INIM.length - 1]; e.var = 'gelo'; e.tint = [.75, .9, 1.25]; e.T = Object.assign({}, TIPOS.lobo, {vida: 44, dano: 12, visao: 13}); e.vida = e.T.vida; }
-criarInimigo('lobo', 0, 446); Object.assign(INIM[INIM.length - 1], {var: 'alfa', unico: true, esc: 1.75, tint: [.5, .42, .42], T: Object.assign({}, TIPOS.lobo, {vida: 230, r: .95, vel: 5.2, visao: 17, alcance: 2.4, prep: .75, dano: 21, cd: 1.5}), vida: 230});
+criarInimigo('lobo', 0, 446); Object.assign(INIM[INIM.length - 1], {var: 'alfa', unico: true, esc: 1.75, tint: [.5, .42, .42], T: Object.assign({}, TIPOS.lobo, {vida: 190, r: .95, vel: 5.2, visao: 17, alcance: 2.4, prep: .75, dano: 21, cd: 1.5}), vida: 190});
 const GOLPES = {
   soco: {dur: .36, hit: .14, alc: 1.6, arco: 1.2, dano: 8, folego: 7, empurra: 3, tonto: .3},
   empurrao: {dur: .6, hit: .28, alc: 1.9, arco: 1.5, dano: 5, folego: 20, empurra: 10, tonto: .95},
@@ -926,14 +928,18 @@ function acertarGolpe() {
     const dx = e.x - J.x, dz = e.z - J.z, d = Math.hypot(dx, dz);
     if (d > G.alc + e.T.r || Math.abs(difA(J.a, Math.atan2(dx, dz))) > G.arco / 2) continue;
     let dano = G.dano * J.danoM; const tr = traco((J.perfil || {}).familia);
+    if (e.var === 'alfa' && e.est === 'tonto') dano *= 1.7; // janela de punição
+    if (e.tipo === 'bandido' && (e.est === 'persegue' || e.est === 'recua' || e.est === 'prepara') && tipo !== 'empurrao' && tipo !== 'tremor' && Math.abs(difA(e.a, Math.atan2(-dx, -dz))) < 1 && Math.random() < .35) { // bandido apara com o porrete
+      e.bloqT = .45; e.cd = Math.min(e.cd, .25); clang(.6); respingo(e.x, e.y + 1.2, e.z, [1.4, 1, .5], 8, 3); numero(e.x, e.y + 2, e.z, 'APARADO'); J.kx -= Math.sin(J.a) * 3; J.kz -= Math.cos(J.a) * 3; acertou = true; continue; }
     if (tr === 'peng' && tipo === 'empurrao') { dano *= 3; }
     if (tr === 'namgung' && Math.random() < .22) { dano *= 1.35; e.t = Math.max(e.t, 1); tom(1800, 200, .25, 'sawtooth', .06); for (let i = 0; i < 8; i++) FAISCAS.push({x: e.x, y: e.y + .8, z: e.z, vx: (Math.random() - .5) * 6, vy: Math.random() * 5, vz: (Math.random() - .5) * 6, t: .3}); }
     if (tr === 'tang') e.veneno = 5;
     acertou = true; e.vida -= dano; e.flash = 1; e.provocado = true;
     const hy = e.y + (e.tipo === 'lobo' ? .7 * (e.esc || 1) : 1.2); numero(e.x, hy + .5, e.z, Math.round(dano), dano >= 30 ? 'forte' : ''); respingo(e.x, hy, e.z, e.var === 'gelo' ? [.6, .85, 1.2] : [.5, .04, .03], G.arma ? 10 : 6, 4); if (tr === 'tang') respingo(e.x, hy, e.z, [.3, .9, .2], 4, 2);
     const l = d || 1, ep = G.empurra * (tr === 'peng' && tipo === 'empurrao' ? 1.6 : 1); e.kx = dx / l * ep; e.kz = dz / l * ep;
-    if (e.tipo === 'lobo' || tipo === 'empurrao' || e.est !== 'prepara') { e.est = 'tonto'; e.t = G.tonto; }
-    if (e.est === 'vaga' || e.est === 'volta') e.est = 'tonto';
+    if (e.var === 'alfa') { if (tipo === 'empurrao' || tipo === 'tremor') { e.est = 'tonto'; e.t = 1.6; numero(e.x, e.y + 2.6, e.z, 'ABERTO!', 'forte'); } }
+    else if (e.tipo === 'lobo' || tipo === 'empurrao' || e.est !== 'prepara') { e.est = 'tonto'; e.t = G.tonto; }
+    if ((e.est === 'vaga' || e.est === 'volta') && e.var !== 'alfa') e.est = 'tonto'; else if (e.var === 'alfa' && e.est !== 'tonto') { e.est = 'persegue'; e.flash = .5; }
     if (e.vida <= 0) matar(e);
   }
   if (acertou && G.arma) { clang(.45); CAM.treme = Math.max(CAM.treme, tipo === 'corte' ? .1 : .4); parar = tipo === 'corte' ? .06 : .14; }
@@ -951,7 +957,7 @@ function ferirJogador(dano, e) {
 function atualizarInimigos(dt) {
   const vivo = J.est === 'ok'; let perto = false;
   for (const e of INIM) {
-    const T = e.T; e.flash = Math.max(0, e.flash - dt * 5); e.cd = Math.max(0, e.cd - dt); e.t -= dt;
+    const T = e.T; e.flash = Math.max(0, e.flash - dt * 5); e.bloqT = Math.max(0, (e.bloqT || 0) - dt); e.esqT = Math.max(0, (e.esqT || 0) - dt); e.cd = Math.max(0, e.cd - dt); e.t -= dt;
     if (e.est === 'morto') { e.morteT += dt; if (e.morteT > 80 && !e.unico && Math.hypot(J.x - e.casa.x, J.z - e.casa.z) > 45) reviver(e); continue; }
     if (e.veneno > 0) { e.veneno -= dt; e.vida -= 3 * dt; if (Math.random() < dt * 4) e.flash = Math.max(e.flash, .3); if (e.vida <= 0) { matar(e); continue; } }
     const dx = J.x - e.x, dz = J.z - e.z, d = Math.hypot(dx, dz) || 1e-4;
@@ -965,6 +971,7 @@ function atualizarInimigos(dt) {
       case 'persegue':
         if (!vivo || d > T.visao * 1.8 || Math.hypot(e.x - e.casa.x, e.z - e.casa.z) > 45) { e.est = 'volta'; break; }
         if (d < T.alcance + .35 && e.cd <= 0) { e.est = 'prepara'; e.t = T.prep; break; }
+        if (e.tipo === 'bandido' && J.atk && J.atk.t < .06 && d < 3 && !(e.esqT > 0) && Math.random() < .3) { const sd = Math.random() < .5 ? 1 : -1; e.kx = -dz / d * 8 * sd; e.kz = dx / d * 8 * sd; e.esqT = 1.2; somVento(.5); }
         if (e.cd > 0 && d < 3.2) { mx = -dz / d; mz = dx / d; v = T.vel * .35; } // rodeia enquanto espera
         else { mx = dx / d; mz = dz / d; v = d < T.alcance ? 0 : T.vel; }
         break;
@@ -1023,7 +1030,8 @@ function poseBandido(e) {
   P = mistura(P, {oD: -.55, cotD: -.5, aD: .15}, 1);
   if (e.est === 'prepara') { const c = sstep(0, e.T.prep, e.T.prep - e.t); P = mistura(P, {oD: -2.9, cotD: -.5, lean: -.12, tw: .35, oE: -.6, cotE: -.8, cE: -.3, jE: .3, jD: .15}, c); }
   else if (e.est === 'ataca') { const k = sstep(.2, .05, e.t); P = mistura(P, {oD: lerp(-2.9, -.5, k), cotD: lerp(-.5, -.05, k), lean: lerp(-.12, .32, k), tw: lerp(.35, -.4, k), oE: -.4, cotE: -.6, cE: -.45, jE: .4, cD: .3}, 1); }
-  else if (e.est === 'tonto') P = mistura(P, {lean: -.28, cab: -.3, oE: .4, oD: .2, cotE: -.8}, 1);
+  if (e.bloqT > 0) P = mistura(P, {oD: -1.7, cotD: -1.2, aD: -.3, oE: -1.5, cotE: -1.6, aE: .4, lean: -.08, ag: -.08}, Math.min(1, e.bloqT * 5));
+  if (e.est === 'tonto') P = mistura(P, {lean: -.28, cab: -.3, oE: .4, oD: .2, cotE: -.8}, 1);
   else if (e.est === 'morto') P = mistura(P, {oE: -.2, oD: -.2, aE: .9, aD: .9, cotE: -.2, cotD: -.2, cE: -.2, jE: .3, cD: 0, jD: 0, lean: 0, cab: 0}, 1);
   return P;
 }
@@ -1161,6 +1169,16 @@ function desenharMapa() {
 
 // ================= áudio (vento, água, martelo) =================
 const AU = {ctx: null};
+// música: cordas pentatônicas espaçadas (tipo guzheng) e tambor grave quando há combate
+const ESCALA = [146.8, 164.8, 196, 220, 246.9, 293.7, 329.6, 392, 440];
+function musica(dt) {
+  if (!AU.ctx) return; AU.musT = (AU.musT || 2) - dt; AU.tamT = (AU.tamT || 0) - dt;
+  const luta = INIM.some(e => (e.est === 'persegue' || e.est === 'prepara' || e.est === 'ataca') && Math.hypot(e.x - J.x, e.z - J.z) < 20);
+  if (luta && AU.tamT <= 0) { AU.tamT = .85; tom(72, 38, .35, 'sine', .07); if (Math.random() < .4) tom(72, 38, .3, 'sine', .04, .21); }
+  if (AU.musT <= 0) { AU.musT = (luta ? 1.2 : 2.4) + Math.random() * (luta ? 1 : 3.5); const i = Math.random() * ESCALA.length | 0, f = ESCALA[i] * (J.z > 300 ? .5 : 1);
+    tom(f, f * .997, 2.2, 'triangle', .022); tom(f * 2, f * 2, 1.1, 'sine', .008);
+    if (Math.random() < .35) { const f2 = ESCALA[Math.min(ESCALA.length - 1, i + 2)]; tom(f2, f2 * .997, 1.8, 'triangle', .016, .32); } }
+}
 function iniciarAudio() {
   if (AU.ctx) { AU.ctx.resume(); return; }
   try { const C = new (window.AudioContext || window.webkitAudioContext)(); AU.ctx = C;
@@ -1252,6 +1270,8 @@ function atualizar(dt) {
   // interação mais próxima
   interPerto = J.est === 'ok' ? (J.coleta ? J.coleta.it : acharInteracao()) : null;
   if (TOQUE) { const tE = $('tE'); tE.classList.toggle('on', !!interPerto); if (interPerto && $('tEtxt').textContent !== interPerto.nome.toUpperCase()) $('tEtxt').textContent = interPerto.nome.toUpperCase(); $('tEmp').classList.toggle('fraco', J.folego < 10); $('tEsq').classList.toggle('fraco', J.folego < 10 || J.esqCd > 0); }
+  { const m = J.est === 'caido' ? 1 : 0; if ($('morte').style.opacity != m) $('morte').style.opacity = m; if (m) $('morteT').textContent = 'o riacho espera · ' + Math.ceil(Math.max(0, J.caidoT)); }
+  musica(dt);
   if ((J.objT = (J.objT || 0) - dt) <= 0) { J.objT = .5; const ob = objetivoAtual(); if ($('objetivo').dataset.v !== ob) { $('objetivo').dataset.v = ob; $('objetivo').innerHTML = '<b>目標</b>' + ob; } }
   const di = $('dica');
   if (interPerto) { const esg = interPerto.cargas !== undefined && interPerto.cargas <= 0, txt = '<b>E</b>' + interPerto.nome + (esg ? ' <span style="opacity:.55">· esgotado</span>' : '') + (J.coleta ? `<i style="width:${J.coleta.t / J.coleta.dur * 100}%"></i>` : '');
