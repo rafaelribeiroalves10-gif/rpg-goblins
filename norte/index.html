@@ -294,17 +294,23 @@ function cone(x, y, z, r0, r1, h, n, cor, ix, iz, m) { // tronco de cone inclina
     tri([x, y, z], b0, b1, cor, m, ref);
   }
 }
-const ICO = (() => { const t = (1 + Math.sqrt(5)) / 2, v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(c => c / l); });
+const ICO0 = (() => { const t = (1 + Math.sqrt(5)) / 2, v = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(c => c / l); });
   return {v, f: [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]}; })();
+const ICO = (() => { // icosaedro subdividido uma vez: pedras mais redondas e detalhadas
+  const v = ICO0.v.map(p => { const l = Math.hypot(...p); return p.map(c => c / l); }), f = [], meio = {};
+  const m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (meio[k] === undefined) { const p = v[a].map((c, i) => c + v[b][i]), l = Math.hypot(...p); meio[k] = v.length; v.push(p.map(c => c / l)); } return meio[k]; };
+  for (const [a, b, c] of ICO0.f) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); f.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+  const e = Math.hypot(1, (1 + Math.sqrt(5)) / 2); return {v: v.map(p => p.map(c => c * e)), f};
+})();
 function pedra(x, y, z, r, sy, cor, R, neve) {
-  const P = ICO.v.map(p => { const k = r * (.72 + R() * .5); return [x + p[0] * k, y + p[1] * k * sy, z + p[2] * k]; }), ref = [x, y, z];
+  const P = ICO.v.map(p => { const k = r * (.78 + R() * .34); return [x + p[0] * k, y + p[1] * k * sy, z + p[2] * k]; }), ref = [x, y, z];
   for (const f of ICO.f) { const a = P[f[0]], b = P[f[1]], c = P[f[2]], v = .85 + R() * .3, topo = (a[1] + b[1] + c[1]) / 3 - y > r * sy * .4;
     tri(a, b, c, neve && topo ? [.86, .9, .96] : [cor[0] * v, cor[1] * v, cor[2] * v], 1, ref); }
 }
 const COR = {neve: [.86, .9, .97], rocha: [.36, .38, .42], cascalho: [.24, .25, .27], pinho: [.1, .19, .16], tronco: [.24, .16, .11], pedraF: [.44, .42, .4], madeira: [.33, .23, .15], madeiraE: [.22, .15, .1], ferro: [.17, .17, .19], brasa: [1.0, .42, .1], minerio: [.66, .17, .09], fibra: [.62, .5, .3], pegada: [.5, .56, .7], telha: [.19, .21, .25], laca: [.58, .11, .08], ouro: [.82, .64, .28], gesso: [.84, .82, .77], preto: [.06, .06, .07], lanterna: [1.15, .22, .1]};
 
 function terreno() {
-  const S = 2, N = MUNDO, W = N * 2 / S + 1, H = new Float32Array(W * W);
+  const S = 1.7, N = MUNDO, W = Math.round(N * 2 / S) + 1, H = new Float32Array(W * W);
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) H[j * W + i] = altura(-N + i * S, -N + j * S);
   for (let j = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) {
     const x = -N + i * S, z = -N + j * S;
@@ -330,8 +336,9 @@ function pinheiro(x, z, s, R) {
   const n = 3 + (R() * 2 | 0);
   for (let i = 0; i < n; i++) {
     const t = i / n, yy = y + (1.4 + t * 3.8) * s, rr = (2.2 - t * 1.55) * s * (.85 + R() * .3), hh = (2.5 - t * .9) * s, ox = x + ix * (yy - y), oz = z + iz * (yy - y), v = .75 + R() * .45;
-    cone(ox, yy, oz, rr, 0, hh, 7, [COR.pinho[0] * v, COR.pinho[1] * v, COR.pinho[2] * v], ix, iz);
-    cone(ox + ix * hh * .45, yy + hh * .45, oz + iz * hh * .45, rr * .6, 0, hh * .58, 7, COR.neve, ix, iz);
+    cone(ox, yy, oz, rr, 0, hh, 9, [COR.pinho[0] * v, COR.pinho[1] * v, COR.pinho[2] * v], ix, iz);
+    cone(ox, yy - hh * .12, oz, rr * 1.05, rr * .7, hh * .14, 9, [COR.pinho[0] * v * .8, COR.pinho[1] * v * .8, COR.pinho[2] * v * .8], ix, iz); // saia de galhos
+    cone(ox + ix * hh * .45, yy + hh * .45, oz + iz * hh * .45, rr * .6, 0, hh * .58, 9, COR.neve, ix, iz);
   }
   COL.push({x, z, r: .45 * s});
 }
@@ -607,6 +614,7 @@ function poseAndar(fase, amp, t) { // caminhada/corrida e respiração parado
     oE: s * .75 * r + resp * .025, oD: -s * .75 * r - resp * .025, aE: .1 - r * .04 + resp * .01, aD: .1 - r * .04 + resp * .01, cotE: -(.2 + .6 * r), cotD: -(.2 + .6 * r)};
 }
 const mistura = (A, B, k) => { if (k <= 0) return A; k = Math.min(1, k); const o = Object.assign({}, A); for (const n in B) o[n] = lerp(A[n], B[n], k); return o; };
+const pentF = o => (o.penteado || (o.avental ? 'coque' : 'rabo')) !== 'raspado';
 function boneco(x, y, z, a, o) {
   const P = o.pose || poseAndar(o.fase || 0, o.amp || 0, o.t || 0), C = o.cores, w = o.corpo || 1, t = o.t || 0;
   let B = mul4(T4(x, y, z), RY4(a)); if (o.esc) B = mul4(B, S4(o.esc, o.esc, o.esc));
@@ -617,13 +625,16 @@ function boneco(x, y, z, a, o) {
   for (const [sx, cx, jx] of [[-1, P.cE, P.jE], [1, P.cD, P.jD]]) {
     const L = mul4(mul4(H, T4(.12 * sx * w, -.02, 0)), RX4(cx)); parte(L, 0, 0, 0, 0, 0, -.21, 0, .21 * w, .45, .25, C.calca);
     const K2 = mul4(mul4(L, T4(0, -.43, 0)), RX4(jx)); parte(K2, 0, 0, 0, 0, 0, -.17, 0, .19, .36, .22, C.calca);
-    parte(K2, 0, 0, 0, 0, 0, -.32, .01, .21, .18, .24, C.bota); parte(K2, 0, 0, 0, 0, 0, -.42, .07, .21, .08, .33, C.bota);
+    parte(K2, 0, 0, 0, 0, 0, -.32, .01, .21, .18, .24, C.bota); parte(K2, 0, 0, 0, 0, 0, -.42, .07, .21, .08, .33, C.bota); parte(K2, 0, 0, 0, 0, 0, -.235, .005, .24, .05, .27, C.bota.map(v => v * 1.6 + .05)); parte(K2, 0, 0, 0, 0, 0, -.085, .11, .15, .12, .03, C.calca.map(v => v * .8)); // cano da bota e joelheira
     parte(H, .14 * sx * w, -.02, 0, cx * .62, 0, -.23, 0, .3 * w, .48, .36, C.tunica); // aba do hanfu
+    parte(H, .14 * sx * w, -.02, 0, cx * .62, 0, -.465, 0, .31 * w, .03, .37, C.gola); // barra bordada
   }
+  parte(H, 0, -.02, .02, Math.min(P.cE, P.cD) * .5, 0, -.24, .17, .26 * w, .5, .04, C.tunica.map(v => v * .88)); parte(H, 0, -.02, -.02, Math.max(P.cE, P.cD) * .35, 0, -.25, -.17, .5 * w, .52, .04, C.tunica.map(v => v * .9)); // painéis da frente e de trás
   // tronco
-  parte(TW, 0, .03, 0, 0, 0, 0, 0, .6, .14, .36, C.cinto);
+  parte(TW, 0, .03, 0, 0, 0, 0, 0, .6, .14, .36, C.cinto); parte(TW, .12, .03, .19, 0, 0, 0, 0, .1, .1, .04, C.cinto.map(v => v * .8)); parte(T, .12, .0, .2, .15 + (o.amp || 0) * .5 + Math.sin(t * 4) * .05, 0, -.14, 0, .05, .26, .02, C.cinto); parte(T, .17, .0, .2, .2 + (o.amp || 0) * .6 + Math.sin(t * 4 + 1) * .05, 0, -.11, 0, .05, .2, .02, C.cinto); // nó e pontas da faixa
   parte(TW, 0, .3, 0, 0, 0, 0, 0, .54, .5, .31, C.tunica); parte(TW, 0, .51, 0, 0, 0, 0, 0, .62, .14, .33, C.tunica);
   parte(TW, .07, .36, .158, 0, 0, 0, 0, .13, .4, .01, C.gola); parte(TW, -.05, .5, .16, 0, 0, 0, 0, .1, .12, .01, C.gola); // gola cruzada
+  parte(TW, 0, .56, -.02, 0, 0, 0, 0, .3, .1, .3, C.gola); parte(TW, 0, .3, -.158, 0, 0, 0, 0, .3, .36, .01, C.tunica.map(v => v * .85)); for (const sx of [-1, 1]) parte(TW, .29 * sx, .3, 0, 0, 0, 0, 0, .01, .42, .25, C.tunica.map(v => v * .92)); // gola alta, costas e laterais
   if (o.avental) parte(TW, 0, .06, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
   if (o.acessorio === 1) { parte(T, 0, .56, -.17, .12 - P.lean * .5 + (o.amp || 0) * .4, 0, -.34, 0, .66 * w, .72, .06, [.42, .36, .3]); parte(TW, 0, .6, 0, 0, 0, 0, 0, .68, .17, .42, [.52, .46, .4]); } // manto de pele
   parte(T, 0, .63, 0, 0, 0, 0, 0, .13, .1, .13, C.pele); // pescoço
@@ -631,8 +642,9 @@ function boneco(x, y, z, a, o) {
   const maos = [];
   for (const [sx, ox, ax, ct] of [[-1, P.oE, P.aE, P.cotE], [1, P.oD, P.aD, P.cotD]]) {
     const A = mul4(mul4(mul4(T, T4(.36 * sx * w, .54, 0)), RZ4(ax * sx)), RX4(ox)); parte(A, 0, 0, 0, 0, 0, -.15, 0, .17, .32, .19, C.manga);
-    const E = mul4(mul4(A, T4(0, -.3, 0)), RX4(ct)); parte(E, 0, 0, 0, 0, 0, -.09, 0, .15, .2, .17, C.manga); parte(E, 0, 0, 0, 0, 0, -.22, 0, .25, .17, .27, C.manga);
-    const M = mul4(E, T4(0, -.35, 0)); parte(M, 0, 0, 0, 0, 0, 0, 0, .12, .13, .13, C.pele); maos.push(M);
+    parte(A, 0, 0, 0, 0, 0, .02, 0, .22, .12, .23, C.manga.map(v => v * .9)); // ombro
+    const E = mul4(mul4(A, T4(0, -.3, 0)), RX4(ct)); parte(E, 0, 0, 0, 0, 0, -.09, 0, .15, .2, .17, C.manga); parte(E, 0, 0, 0, 0, 0, -.22, 0, .25, .17, .27, C.manga); parte(E, 0, 0, 0, 0, 0, -.31, 0, .26, .03, .28, C.gola); parte(E, 0, 0, 0, 0, 0, -.27, -.02, .22, .1, .2, C.pele.map(v => v * .7)); // punho bordado
+    const M = mul4(E, T4(0, -.35, 0)); parte(M, 0, 0, 0, 0, 0, 0, 0, .12, .13, .13, C.pele); parte(M, .065 * sx, .02, .04, 0, 0, 0, 0, .04, .07, .05, C.pele); parte(M, 0, -.07, .02, 0, 0, 0, 0, .11, .05, .1, C.pele.map(v => v * .95)); maos.push(M); // polegar e dedos
   }
   if (o.porrete) { parte(maos[1], 0, 0, 0, 0, 0, 0, .3, .07, .07, .75, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .62, .13, .13, .22, COR.madeiraE); }
   if (o.espada) { const S = mul4(maos[1], RX4(.7)), aco = [.8, .82, .87]; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, .24, .06, .06, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); if (o.jog) PONTA = [S[0] * 0 + S[8] * 1.05 + S[12], S[9] * 1.05 + S[13], S[10] * 1.05 + S[14]]; }
@@ -656,6 +668,7 @@ function boneco(x, y, z, a, o) {
   if (o.marca === 1) parte(Hc, -.07, .02, .153, 0, 0, 0, 0, .02, .16, .01, [.5, .16, .13]); else if (o.marca === 2) parte(Hc, .04, -.11, .152, 0, 0, 0, 0, .11, .02, .01, [.5, .16, .13]); // cicatrizes
   if (o.acessorio === 3) { parte(Hc, 0, -.075, .156, 0, 0, 0, 0, .31, .15, .02, [.12, .12, .13]); parte(Hc, 0, -.03, -.152, 0, 0, 0, 0, .31, .04, .02, [.12, .12, .13]); } // máscara de pano
   // cabelo
+  if (pentF(o) && o.acessorio !== 2) { parte(Hc, -.08, .11, .152, 0, 0, 0, 0, .1, .06, .02, C.cabelo); parte(Hc, .1, .1, .152, 0, 0, 0, 0, .07, .08, .02, C.cabelo); for (const sx of [-1, 1]) parte(Hc, .14 * sx, .02, .12, 0, 0, 0, 0, .03, .2, .04, C.cabelo); } // franja e costeletas
   const pent = o.penteado || (o.avental ? 'coque' : 'rabo');
   if (pent === 'raspado') parte(Hc, 0, .155, -.01, 0, 0, 0, 0, .31, .03, .31, C.pele.map((v, i) => lerp(v, C.cabelo[i], .5)));
   else { parte(Hc, 0, .14, -.02, 0, 0, 0, 0, .32, .09, .33, C.cabelo); if (pent !== 'curto') parte(Hc, 0, .03, -.14, 0, 0, 0, 0, .32, .26, .06, C.cabelo); }
@@ -1120,7 +1133,7 @@ function poseJogador() {
   J.bloqK = lerp(J.bloqK || 0, J.bloq ? 1 : 0, .3); J.colK = lerp(J.colK || 0, J.coleta ? 1 : 0, .2);
   const g = (J.guarda || 0) * (1 - clamp(J.amp / .5, 0, 1));
   if (g > .01) P = mistura(P, {ag: -.06, lean: .12, tw: .28, oE: -1.15, oD: -1.0, cotE: -1.75, cotD: -1.6, aE: .3, aD: .25, cE: -.25, jE: .3, cD: .2, jD: .25}, g);
-  if (J.atk) { const {t, G, tipo, lado} = J.atk, c = t < G.hit ? sstep(0, G.hit, t) : 1 - sstep(G.hit + .06, G.dur, t), k = sstep(0, .05, t) * (1 - sstep(G.dur - .06, G.dur, t)) * .7 + c * .3;
+  if (J.atk) { const {t, G, tipo, lado} = J.atk, u = t / G.hit, c = t < G.hit ? (u < .45 ? -.3 * Math.sin(u / .45 * Math.PI / 2) : lerp(-.3, 1.12, ((u - .45) / .55) ** 2)) : t < G.hit + .08 ? lerp(1.12, 1, (t - G.hit) / .08) : 1 - sstep(G.hit + .12, G.dur, t), k = sstep(0, .05, t) * (1 - sstep(G.dur - .06, G.dur, t)) * .7 + c * .3;
     if (tipo === 'soco') { const L = lado ? 'D' : 'E', O = lado ? 'E' : 'D', A = {ag: -.08, lean: .18, tw: (lado ? -.55 : .55) * c, cab: -.12};
       A['o' + L] = lerp(-1.1, -1.55, c); A['cot' + L] = lerp(-1.8, -.06, c); A['a' + L] = .1; A['o' + O] = -1.15; A['cot' + O] = -1.8; A['a' + O] = .3;
       A['c' + O] = -.45; A['j' + O] = .45; A['c' + L] = .35; A['j' + L] = .12; P = mistura(P, A, Math.max(k, .85)); }
@@ -1145,35 +1158,41 @@ function poseJogador() {
 }
 function poseBandido(e) {
   let P = poseAndar(e.fase, e.amp, J.t + e.tom * 5);
+  const recua = e.flash > .25 && e.est !== 'morto' ? (e.flash - .25) * 1.35 : 0;
   P = mistura(P, {oD: -.55, cotD: -.5, aD: .15}, 1);
   if (e.est === 'prepara') { const c = sstep(0, e.T.prep, e.T.prep - e.t); P = mistura(P, {oD: -2.9, cotD: -.5, lean: -.12, tw: .35, oE: -.6, cotE: -.8, cE: -.3, jE: .3, jD: .15}, c); }
   else if (e.est === 'ataca') { const k = sstep(.2, .05, e.t); P = mistura(P, {oD: lerp(-2.9, -.5, k), cotD: lerp(-.5, -.05, k), lean: lerp(-.12, .32, k), tw: lerp(.35, -.4, k), oE: -.4, cotE: -.6, cE: -.45, jE: .4, cD: .3}, 1); }
   if (e.bloqT > 0) P = mistura(P, {oD: -1.7, cotD: -1.2, aD: -.3, oE: -1.5, cotE: -1.6, aE: .4, lean: -.08, ag: -.08}, Math.min(1, e.bloqT * 5));
+  if (recua > 0) P = mistura(P, {lean: -.4, cab: -.35, tw: .35, ag: -.08, oE: .35, cotE: -1, aE: .5, cE: .25, jE: .4}, recua); // tranco do golpe
   if (e.est === 'tonto') P = mistura(P, {lean: -.28, cab: -.3, oE: .4, oD: .2, cotE: -.8}, 1);
-  else if (e.est === 'morto') P = mistura(P, {oE: -.2, oD: -.2, aE: .9, aD: .9, cotE: -.2, cotD: -.2, cE: -.2, jE: .3, cD: 0, jD: 0, lean: 0, cab: 0}, 1);
+  else if (e.est === 'morto') P = mistura(P, {oE: -.2, oD: -.2, aE: .9, aD: .9, cotE: -.2, cotD: -.2, cE: -.2, jE: .3, cD: 0, jD: 0, lean: 0, cab: 0, ag: 0}, 1);
+  if (e.est === 'morto' && e.morteT < .5) P = mistura(P, {ag: -.4, jE: 1.6, jD: 1.4, cE: -.9, cD: -.8, lean: .4, cab: .4}, 1 - e.morteT / .5); // joelhos cedem antes de cair
   return P;
 }
 function desenharLobo(e) {
   let B = mul4(T4(e.x, e.y, e.z), RY4(e.a)); if (e.esc) B = mul4(B, S4(e.esc, e.esc, e.esc));
-  if (e.est === 'morto') { B = mul4(mul4(B, T4(0, .22 - Math.max(0, e.morteT - 6) * .15, 0)), RZ4(1.45)); }
+  if (e.est === 'morto') { const q = sstep(0, .45, e.morteT); B = mul4(mul4(B, T4(0, .22 * q - Math.max(0, e.morteT - 6) * .15, 0)), RZ4(1.45 * q)); }
+  if (e.est === 'ataca') B = mul4(B, T4(0, Math.sin(clamp(1 - e.t / .28, 0, 1) * Math.PI) * .38, 0)); // bote
+  if (e.flash > .2 && e.est !== 'morto') B = mul4(B, T4(0, 0, -e.flash * .12));
   const f = e.flash * .8, tn = e.tint || [1, 1, 1], cz = q => [q[0] * e.tom * tn[0] + (1.4 - q[0]) * f, q[1] * e.tom * tn[1] + (1.4 - q[1]) * f, q[2] * e.tom * tn[2] + (1.4 - q[2]) * f];
   const pel = cz([.36, .36, .38]), bar = cz([.6, .6, .62]), esc = cz([.15, .15, .16]), dorso = cz([.27, .27, .29]);
   const am = e.est === 'morto' ? 0 : e.amp, s1 = Math.sin(e.fase) * am, s2 = -s1, c1 = Math.cos(e.fase) * am, bob = Math.abs(Math.cos(e.fase)) * .045 * am;
-  const prep = e.est === 'prepara', ata = e.est === 'ataca', ag = (prep ? -.14 : 0) + bob, pt = prep ? .1 : ata ? -.14 : Math.sin(e.fase * 2) * .03 * am;
+  const prep = e.est === 'prepara', ata = e.est === 'ataca', ag = (prep ? -.14 : 0) + bob, pt = (prep ? .1 : ata ? -.22 : Math.sin(e.fase * 2) * .03 * am) - (e.est !== 'morto' ? e.flash * .35 : 0);
   const Cp = mul4(mul4(B, T4(0, .64 + ag, 0)), RX4(pt));
   parte(Cp, 0, 0, -.05, 0, 0, 0, 0, .4, .4, .66, pel); parte(Cp, 0, .04, .3, 0, 0, 0, 0, .48, .5, .34, pel); parte(Cp, 0, -.02, -.4, 0, 0, 0, 0, .38, .38, .3, pel);
   parte(Cp, 0, -.17, .05, 0, 0, 0, 0, .34, .08, .7, bar); parte(Cp, 0, .19, -.05, 0, 0, 0, 0, .26, .06, .8, dorso);
+  parte(Cp, 0, .12, .36, 0, 0, 0, 0, .56, .4, .26, dorso); parte(Cp, 0, -.12, .42, 0, 0, 0, 0, .4, .2, .22, bar); for (const sx of [-1, 1]) parte(Cp, .2 * sx, .02, .3, 0, 0, 0, 0, .12, .44, .3, pel); // juba
   // pernas em pares diagonais (trote), com articulação
   for (const [sx, fr, sw] of [[-1, 1, s1], [1, 1, s2], [-1, -1, s2], [1, -1, s1]]) {
     const ang = ata ? (fr > 0 ? -.9 : .9) : prep ? (fr > 0 ? -.25 : .45) : sw * .65, dob = ata ? 0 : fr > 0 ? Math.max(0, -c1 * sx) * .9 + (prep ? .4 : .05) : -(Math.max(0, c1 * sx) * .8 + (prep ? .7 : .12));
     const L = mul4(mul4(Cp, T4(.13 * sx, -.08, fr > 0 ? .3 : -.38)), RX4(ang - pt)); parte(L, 0, 0, 0, 0, 0, -.13, 0, fr > 0 ? .12 : .15, .28, fr > 0 ? .13 : .18, fr > 0 ? pel : dorso);
-    const K2 = mul4(mul4(L, T4(0, -.26, 0)), RX4(dob)); parte(K2, 0, 0, 0, 0, 0, -.12, 0, .09, .26, .1, esc); parte(K2, 0, 0, 0, 0, 0, -.26, .03, .11, .05, .15, esc);
+    const K2 = mul4(mul4(L, T4(0, -.26, 0)), RX4(dob)); parte(K2, 0, 0, 0, 0, 0, -.12, 0, .09, .26, .1, esc); parte(K2, 0, 0, 0, 0, 0, -.26, .03, .11, .05, .15, esc); parte(K2, 0, 0, 0, 0, 0, -.25, .1, .13, .04, .05, esc.map(v => v * .7));
   }
   // pescoço e cabeça
   const cabA = prep ? .45 : ata ? -.15 : e.est === 'morto' ? 0 : Math.sin(e.fase) * .06 * am;
   const N = mul4(mul4(Cp, T4(0, .12, .42)), RX4(-.65 + cabA * .5)); parte(N, 0, 0, 0, 0, 0, .1, .04, .26, .3, .24, pel);
   const Hd = mul4(mul4(N, T4(0, .2, .1)), RX4(.65 + cabA * .5)); parte(Hd, 0, 0, 0, 0, 0, 0, .05, .3, .27, .3, pel);
-  parte(Hd, 0, 0, 0, 0, 0, -.04, .27, .15, .13, .24, esc); parte(Hd, 0, 0, 0, 0, 0, -.0, .4, .07, .06, .04, [.03, .03, .03]);
+  parte(Hd, 0, 0, 0, 0, 0, -.04, .27, .15, .13, .24, esc); parte(Hd, 0, 0, 0, 0, 0, .04, .22, .17, .06, .2, pel); for (const sx of [-1, 1]) parte(Hd, .13 * sx, -.06, .05, 0, 0, 0, 0, .06, .16, .22, bar); // bochechas parte(Hd, 0, 0, 0, 0, 0, -.0, .4, .07, .06, .04, [.03, .03, .03]);
   if (prep || ata) parte(Hd, 0, 0, 0, 0, 0, -.12, .27, .12, .03, .2, [.9, .85, .8]); // presas à mostra
   for (const sx of [-1, 1]) { parte(Hd, .085 * sx, .15, -.03, prep ? .5 : 0, 0, .06, 0, .07, .13, .05, pel); parte(Hd, .085 * sx, .04, .2, 0, 0, 0, 0, .04, .03, .01, [1.2, .9, .2], true); }
   // cauda em dois segmentos
@@ -1186,7 +1205,7 @@ function desenharTreino(e) { // boneco de palha num poste
 }
 function desenharBandido(e) {
   const y = e.est === 'morto' ? e.y - Math.max(0, e.morteT - 6) * .15 : e.y;
-  boneco(e.x, y, e.z, e.a, {pose: poseBandido(e), amp: e.amp, t: J.t + e.tom * 5, cores: brilho(e.cores || CORES_B, e.flash), porrete: !e.espada, espada: !!e.espada, esc: e.esc, queda: e.est === 'morto' ? 1.5 : 0, ...(e.o || {})});
+  boneco(e.x, y, e.z, e.a, {pose: poseBandido(e), amp: e.amp, t: J.t + e.tom * 5, cores: brilho(e.cores || CORES_B, e.flash), porrete: !e.espada, espada: !!e.espada, esc: e.esc, queda: e.est === 'morto' ? 1.5 * sstep(.15, .7, e.morteT) : 0, ...(e.o || {})});
 }
 function barraVida(e) {
   const B = mul4(T4(e.x, e.y + (e.tipo === 'lobo' ? 1.35 * (e.esc || 1) : 2.3), e.z), RY4(CAM.yaw)), f = clamp(e.vida / e.T.vida, 0, 1);
@@ -1458,7 +1477,7 @@ function desenhar() {
   ligar(BC);
   const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
   const VJ = J.visual;
-  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 : 0});
+  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
