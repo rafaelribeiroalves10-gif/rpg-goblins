@@ -52,6 +52,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #fGolpes{font-size:22px;letter-spacing:.3em;min-height:28px;font-family:"Ma Shan Zheng",serif}
 #fBater{font-family:inherit;font-size:16px;letter-spacing:.2em;padding:14px 42px;background:radial-gradient(circle at 50% 30%,rgba(196,48,34,.95),rgba(108,18,12,.95));color:var(--papel);border:1px solid var(--ouro);cursor:pointer;touch-action:manipulation}
 #fBater b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:24px;margin-right:8px}
+#fEtapas{display:flex;gap:14px;font-size:11px;letter-spacing:.14em}#fEtapas span{opacity:.35}#fEtapas span.on{opacity:1;color:var(--ouro)}#fEtapas span.ok{opacity:.7;text-decoration:line-through}
+#fLingote{width:60%;height:22px;background:#140b08;border:1px solid rgba(201,162,74,.4);display:flex;align-items:center;justify-content:center}#fLingote i{display:block;width:86%;height:12px;border-radius:2px;transition:background .1s}
 #forja .nota{font-size:11px;opacity:.65;letter-spacing:.06em}
 #cartaz{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;opacity:0;transition:opacity 1.2s;z-index:5;background:radial-gradient(rgba(0,0,0,.55),transparent 70%)}
 #cartaz b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:min(140px,32vw);color:var(--ouro);line-height:1;text-shadow:0 0 30px rgba(163,34,26,.9)}
@@ -189,7 +191,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <div class="bts"><button id="btCont" style="display:none">CONTINUAR</button><button id="btNovo">NOVO JOGO</button></div>
   <div class="ctl"><b>WASD</b> andar · <b>Mouse</b> câmera · <b>Shift</b> correr · <b>Espaço</b> esquiva · <b>E</b> interagir<br><b>Clique</b> soco · <b>F</b> empurrão · <b>Botão direito</b> bloquear<br><b>I</b> inventário · <b>G</b> fogueira · <b>Roda</b> zoom · <b>Esc</b> pausa</div>
  </div>
- <div id="forja"><div class="cabF"><b>鍛</b>FORJAR UMA ARMA</div><div id="fBarra"><i id="fZona"></i><i id="fMarca"></i></div><div id="fTipos"></div><div id="fGolpes"></div><button id="fBater"><b>锤</b>BATER</button><div class="nota">Bata quando a marca passar na zona dourada · E / Espaço / clique</div></div>
+ <div id="forja"><div class="cabF"><b>鍛</b>FORJAR UMA ARMA</div><div id="fEtapas"><span data-e="aquecer">一 AQUECER</span><span data-e="bater">二 MARTELAR</span><span data-e="temperar">三 TEMPERAR</span></div><div id="fLingote"><i></i></div><div id="fBarra"><i id="fZona"></i><i id="fMarca"></i></div><div id="fTipos"></div><div id="fGolpes"></div><button id="fBater"><b>锤</b>BATER</button><div class="nota" id="fNota"></div></div>
  <div id="cartaz"><b id="cartazC">劍</b><span id="cartazT"></span><em id="cartazS"></em></div>
  <div id="loja"><div class="cab"><span class="han3" id="lojaHan">市</span><span id="lojaTit">MERCADOR</span><span id="lojaMoedas"></span><button id="lojaFecha">✕</button></div><div class="cols"><div><h4>COMPRAR</h4><div id="lojaC"></div></div><div><h4>VENDER</h4><div id="lojaV"></div></div></div></div>
  <div id="inv"><div class="cab"><span class="han3">行囊</span>INVENTÁRIO<button id="invFecha">✕</button></div><div id="invGrade"></div><div id="invDesc"></div>
@@ -392,6 +394,7 @@ function telhado(cx, yb, cz, L, ze, alt, ry) { // telhado chinês: águas cônca
     quad(tel(u0, v0, sg, 0), tel(u1, v0, sg, 0), tel(u1, v1, sg, 0), tel(u0, v1, sg, 0), COR.telha.map(q => q * (i % 2 ? 1 : .8)), 1, ref);
     if (j >= 3 || j === 2 && hs(i * 3.1 + sg, cx) > .45) quad(tel(u0, v0, sg, .07), tel(u1, v0, sg, .07), tel(u1, v1, sg, .07), tel(u0, v1, sg, .07), COR.neve, 1, ref);
   }
+  for (const u of [0, 1]) for (let j = 0; j < NV; j++) { const v0 = j / NV, v1 = (j + 1) / NV; quad(tel(u, v0, -1, 0), tel(u, v0, 1, 0), tel(u, v1, 1, 0), tel(u, v1, -1, 0), COR.madeiraE, 1, P((u - .5) * L * 3, yb, 0)); } // empena fechada nas pontas
   const cr = P(0, yt + .1, 0); caixa(cr[0], cr[1], cr[2], L * .9, .28, .34, ry, COR.telha.map(q => q * .7));
   for (const sx of [-1, 1]) { const e = P(sx * L * .45, yt, 0); cone(e[0], e[1], e[2], .17, .02, .8, 5, COR.telha.map(q => q * .7), c * sx * .7, -s * sx * .7); }
 }
@@ -525,9 +528,15 @@ function casa(cx, cz, w, d, porta, R) { // casa chinesa: base de pedra, gesso, t
         caixa(jx, y + 1.85, jz, sx, .9, sz, 0, [.1, .07, .05]); caixa(jx, y + 1.85, jz, vert ? .1 : 1.25, 1.04, vert ? 1.25 : .1, 0, COR.madeiraE);
         for (let g = -1; g <= 1; g++) { caixa(jx + (vert ? 0 : g * .28), y + 1.85, jz + (vert ? g * .28 : 0), vert ? .1 : .04, .9, vert ? .04 : .1, 0, COR.madeira); caixa(jx, y + 1.85 + g * .22, jz, vert ? .1 : 1.1, .04, vert ? 1.1 : .1, 0, COR.madeira); } } }
     if (k === porta) { caixa(vert ? a : m, y + h - .25, vert ? m : b, vert ? .55 : 2.6, .5, vert ? 2.6 : .55, 0, COR.laca); const ox = k === 'x+' ? .9 : k === 'x-' ? -.9 : 0, oz = k === 'z+' ? .9 : k === 'z-' ? -.9 : 0; lanterna((vert ? a : m) + ox, y + h - .6, (vert ? m : b) + oz);
-      for (const sd of [-1, 1]) caixa((vert ? a : m + sd * .55) + ox * .1, y + 1.1, (vert ? m + sd * .55 : b) + oz * .1, vert ? .08 : 1, 2, vert ? 1 : .08, 0, COR.madeiraE); // folhas da porta, entreabertas
-      caixa((vert ? a : m) + ox * .1, y + 1.1, (vert ? m : b) + oz * .1, vert ? .04 : .3, 2, vert ? .3 : .04, 0, [.05, .04, .03]);
+      for (const sd of [-1, 1]) { const ix = -Math.sign(ox) * .55, iz = -Math.sign(oz) * .55; caixa((vert ? a + ix : m + sd * 1.08), y + 1.1, (vert ? m + sd * 1.08 : b + iz), vert ? 1 : .08, 2.1, vert ? .08 : 1, 0, COR.madeiraE); } // folhas da porta abertas para dentro
+      caixa(vert ? a : m, y + 2.5, vert ? m : b, vert ? .4 : 2.3, .6, vert ? 2.3 : .4, 0, COR.gesso); // parede sobre a porta
+      for (const sd of [-1, 1]) cone((vert ? a : m + sd * 1.2) + ox * .05, y, (vert ? m + sd * 1.2 : b) + oz * .05, .12, .11, h, 8, COR.laca); // batentes de laca
       caixa((vert ? a : m) + ox * 1.1, y + .05, (vert ? m : b) + oz * 1.1, vert ? .7 : 2.2, .2, vert ? 2.2 : .7, 0, COR.pedraF.map(q => q * .9)); } } // degrau
+  for (const [px, pz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { cone(px, y - .1, pz, .2, .18, h + .15, 8, COR.laca); caixa(px, y + .15, pz, .5, .3, .5, 0, COR.pedraF); COL.push({x: px, z: pz, r: .3, h: y + h}); } // pilares de sustentação nos cantos
+  const ve = porta[0] === 'x' ? 'x' : 'z', vs = porta[1] === '+' ? 1 : -1; // varanda na frente: pilares sob o beiral
+  for (const t of [-.5, 0, .5]) { const px = ve === 'x' ? (vs > 0 ? x1 : x0) + vs * 1.05 : cx + t * w, pz = ve === 'z' ? (vs > 0 ? z1 : z0) + vs * 1.05 : cz + t * d; if (t === 0) continue; cone(px, y - .1, pz, .14, .13, h - .05, 8, COR.laca); caixa(px, y + .12, pz, .4, .24, .4, 0, COR.pedraF); COL.push({x: px, z: pz, r: .22, h: y + h}); }
+  for (let i = 1; i < 4; i++) caixa(x0 + w * i / 4, y + h - .12, cz, .2, .2, d, 0, COR.madeiraE); caixa(cx, y + h - .05, cz, w, .12, .2, 0, COR.madeiraE); // vigas do teto
+  caixa(cx, y + h + .05, cz, w - .1, .06, d - .1, 0, [.28, .2, .14]); // forro
   const yb = y + h - .2, alt = 1.8; telhado(cx, yb, cz, w + 2.4, d / 2 + 1.3, alt, 0); for (const zz of [z0 - .25, z1 + .25]) caixa(cx, yb - .05, zz, w + .4, .18, .18, 0, COR.laca);
   for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, z0], [xe, yb, z1], [xe, yb + alt - .3, cz], COR.gesso, 1, [cx, yb, cz]);
   CAIXAS.push({x0: x0 - 1.4, x1: x1 + 1.4, z0: z0 - 1.4, z1: z1 + 1.4, y0: yb - .4, y1: yb + alt + .5, soCam: true});
@@ -596,6 +605,11 @@ function desfiladeiro(R) {
   for (let i = 0; i < 80; i++) { const x = DX - 80 + R() * 160, z = (R() - .5) * 150; if (Math.abs(z - dCentro(x)) < 8 || !livre(x, z, 1.5)) continue; const yy = altura(x, z), h = 3 + R() * 3; cone(x, yy - .2, z, .22, .08, h, 6, COR.tronco.map(q => q * .8)); for (let k = 0; k < 3; k++) caixa(x, yy + h * (.5 + k * .15), z, 1.4 - k * .3, .07, .07, R() * 3, COR.tronco.map(q => q * .7)); COL.push({x, z, r: .35}); } // árvores mortas
   NPCS.push({x: px + 1.2, z: pz, a: -Math.PI / 2, tipo: 'armeiro', nome: 'Armeiro Gu', o: {cores: {calca: [.14, .12, .1], bota: [.08, .07, .06], tunica: [.3, .22, .14], gola: [.6, .5, .3], cinto: [.15, .1, .07], manga: [.3, .22, .14], pele: [.6, .46, .36], cabelo: [.4, .4, .42], faixa: [.5, .1, .06]}, penteado: 'coque', barba: 2, avental: true, martelo: true}});
 }
+const CASA = {x: VX + 9, z: VZ + 9.5, preco: 60}; // a casa que pode ser comprada
+const MOVEIS = {estante: {n: 'Estante de armas', c: '架', d: 'Guarda uma segunda arma e a exibe', p: 15}, mesa: {n: 'Mesa de chá', c: '桌', d: 'Mesa baixa com bule e bancos', p: 10}, braseiro: {n: 'Braseiro', c: '爐', d: 'Brasas que aquecem a casa inteira', p: 12},
+  tapete: {n: 'Tapete bordado', c: '毯', d: 'Vermelho com barra dourada', p: 8}, vaso: {n: 'Vaso de ameixeira', c: '梅', d: 'Flores que não ligam para o frio', p: 6}, lanternas: {n: 'Lanternas', c: '燈', d: 'Duas lanternas vermelhas no teto', p: 6}, armadura: {n: 'Suporte de armadura', c: '甲', d: 'Exibe um manequim com ombreiras', p: 18}};
+function casaPontos() { const {x, z} = CASA; caixa(x - 4.6, altura(x - 4.6, z + 3.3) + .7, z + 3.3, .1, 1.4, .1, 0, COR.madeiraE); caixa(x - 4.6, altura(x - 4.6, z + 3.3) + 1.3, z + 3.3, .06, .5, .8, 0, [.75, .6, .3]); COL.push({x: x - 4.6, z: z + 3.3, r: .15});
+  INTER.push({x: x - 4.6, z: z + 3.3, r: 2, nome: 'Placa da casa', tipo: 'casaPlaca'}, {x: x + 2.2, z: z - 1.2, r: 1.6, nome: 'Cama', tipo: 'cama', soCasa: 1}, {x: x + 2.3, z: z + 1.7, r: 1.5, nome: 'Baú da casa', tipo: 'bauCasa', soCasa: 1}, {x: x - .5, z: z - 1.9, r: 1.6, nome: 'Estante de armas', tipo: 'estante', soCasa: 1, movel: 'estante'}); }
 function figurasVila() {
   const pele = [.72, .58, .48], rb = c => ({calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: c, gola: [.75, .72, .65], cinto: c.map(v => v * .5), manga: c, pele, cabelo: [.06, .05, .05], faixa: c});
   NPCS.push({x: VX + 2, z: VZ + 6, a: Math.PI, tipo: 'loja', nome: 'Mercador', o: {cores: rb([.45, .32, .12]), penteado: 'coque', barba: 1, faixa: false}},
@@ -624,7 +638,7 @@ function pegadas() { // pegadas grandes demais para um homem, do início até a 
 
 function montarMundo() {
   const R = rng(7331);
-  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasSeitas(); pegadas();
+  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); casaPontos(); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasSeitas(); pegadas();
   portal(FX - 14, FZ); lampiao(FX - 14, FZ - 3.6); lampiao(FX - 14, FZ + 3.6); estela(SX - 3.5, SZ + 6, .5); acampamento(BX, BZ, R);
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
@@ -788,19 +802,49 @@ function desenharArma(maos, tp, mat, t, jog) {
   P(S, -.15, .08, .08, .05, COR.ouro); P(S, .15, .26, .07, .07, COR.ouro); for (const sx of [-1, 1]) parte(S, 0, 0, 0, 0, 0, .13 * sx, .12, .06, .06, .08, COR.ouro);
   P(S, .6, .035, .085, .86, aco); P(S, .58, .038, .02, .7, sulco); P(S, 1.07, .03, .06, .1, aco); P(S, 1.14, .02, .03, .06, aco); parte(S, 0, 0, 0, 0, 0, -.044, .6, .037, .01, .84, fio || aco.map(v => v * 1.1), !!fio); if (jog) PONTA = pt(S, 1.16);
 }
+function desenharCasa() {
+  if (!J.casa.tem || Math.hypot(CAM.olho[0] - CASA.x, CAM.olho[2] - CASA.z) > 40) return;
+  const x = CASA.x, z = CASA.z, y = altura(x, z) + .12, B = (dx, dy, dz, sx, sy, sz, cor, em) => parte(ID4, x + dx, y + dy, z + dz, 0, 0, 0, 0, sx, sy, sz, cor, em), mv = k => J.casa.moveis.includes(k);
+  B(2.2, .25, -1.2, 1.05, .3, 2.0, COR.madeira); B(2.2, .45, -1.2, .95, .14, 1.9, [.86, .84, .78]); B(2.2, .54, -.7, .9, .06, 1.0, [.5, .1, .08]); B(2.2, .55, -1.95, .55, .12, .3, [.9, .88, .82]); B(2.2, .6, -2.25, 1.05, .9, .1, COR.madeiraE); // cama
+  B(2.3, .3, 1.7, .95, .55, .6, COR.madeira); B(2.3, .6, 1.7, 1.0, .1, .65, COR.madeiraE); B(2.3, .45, 1.39, .2, .18, .04, COR.ouro); // baú
+  if (mv('tapete')) { B(-.2, .02, 0, 2.6, .02, 1.8, [.5, .08, .07]); B(-.2, .025, 0, 2.3, .02, 1.5, [.62, .12, .08]); B(-.2, .03, 0, .5, .02, .5, COR.ouro); }
+  if (mv('mesa')) { B(-.2, .4, .2, 1.3, .08, .8, COR.madeiraE); for (const [a, b] of [[-.55, -.3], [.55, -.3], [-.55, .7], [.55, .7]]) B(-.2 + a, .2, b, .08, .4, .08, COR.madeiraE); B(-.2, .5, .2, .18, .14, .18, [.75, .78, .72]); for (const sx of [-1, 1]) B(-.2 + sx * .95, .18, .2, .4, .36, .4, COR.madeira); }
+  if (mv('braseiro')) { B(-1.6, .25, 1.6, .7, .5, .7, COR.ferro); B(-1.6, .52, 1.6, .55, .08, .55, COR.brasa, true); }
+  if (mv('vaso')) { B(-2.4, .3, -1.9, .4, .6, .4, [.2, .32, .5]); B(-2.4, .9, -1.9, .05, .8, .05, COR.tronco); for (let i = 0; i < 7; i++) B(-2.4 + Math.sin(i * 2.1) * .3, 1.05 + (i % 3) * .2, -1.9 + Math.cos(i * 2.1) * .3, .12, .12, .12, [.95, .55, .62]); }
+  if (mv('lanternas')) for (const dz of [-1, 1]) { B(0, 2.25, dz, .02, .5, .02, COR.preto); B(0, 1.85, dz, .32, .42, .32, COR.lanterna, true); }
+  if (mv('armadura')) { B(-2.4, .9, 1.4, .1, 1.8, .1, COR.madeiraE); B(-2.4, 1.55, 1.4, .6, .55, .35, [.15, .15, .17]); for (const sx of [-1, 1]) { B(-2.4, 1.85, 1.4 + sx * .38, .4, .14, .3, COR.ferro); B(-2.4, 1.78, 1.4 + sx * .38, .42, .04, .32, COR.ouro); } B(-2.4, 2.0, 1.4, .25, .25, .25, COR.madeiraE); }
+  if (mv('estante')) { B(-.5, .9, -2.15, 1.8, 1.8, .3, COR.madeiraE); B(-.5, .35, -2.0, 1.6, .08, .25, COR.madeira); B(-.5, 1.5, -2.0, 1.6, .08, .25, COR.madeira);
+    const A = J.casa.arma2; if (A) { const M = mul4(T4(x - .5, y + .55, z - 1.95), RX4(-Math.PI / 2 - .7)); desenharArma([M, M], A.tipo || 'espada', A.mat, tempo, false); } }
+}
 function sombra(x, y, z, r) { if (CAM.olho[2] > 300) return; gl.uniformMatrix4fv(PM.u('uM'), false, mul4(T4(x, y + .04, z), S4(r, 1, r))); gl.uniform3fv(PM.u('uTint'), [1, 1, 1]); gl.uniform1f(PM.u('uEm'), 0); gl.drawArrays(gl.TRIANGLES, 0, BD.n); }
 
 // ================= estado =================
 const CHAVE = 'norte_salvo_v1';
 const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0,
-  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0, lua: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, equip: {}, equipT: [], bloqM: 1, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
+  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0, lua: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, equip: {}, equipT: [], bloqM: 1, casa: {tem: false, bau: {}, moveis: [], arma2: null}, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
 let INV = {};
 const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
-const FAISCAS = [];
+const FAISCAS = [], FANTASMAS = [];
+const COR_EST = {vento: [.15, .9, 1.25], montanha: [1.5, .8, .15], lua: [.5, .68, 1.55], sombra: [.42, .08, .7]};
+function efeitoGolpe(A) { // arco luminoso do corte + efeito de cada estilo
+  const G = A.G, est = J.estilo, cor = J.arma && J.arma.mat === 'negro' ? [1.5, .3, .2] : J.arma && J.arma.mat === 'aco' && !est ? [.8, 1.15, 1.6] : COR_EST[est] || [1.1, .55, .2], y0 = J.y + 1.05, fa = (f) => FAISCAS.push(f);
+  if (!G.arma) { for (let i = 0; i < 8; i++) fa({x: J.x + Math.sin(J.a) * 1.1, y: y0 + .2, z: J.z + Math.cos(J.a) * 1.1, vx: (Math.random() - .5) * 3, vy: Math.random() * 2, vz: (Math.random() - .5) * 3, g: 0, t: .2, cor: [1.2, 1.2, 1.2], tam: .05}); return; }
+  const span = Math.min(G.arco, 6.28), R0 = G.alc * .78, n = Math.round(22 + span * 12), vert = A.tipo === 'corte' && A.lado === 2, giro = span > 6, s0 = A.lado === 1 ? -1 : 1;
+  for (let i = 0; i <= n; i++) { const k = i / n, a = J.a + (k - .5) * span * (giro ? 1 : s0), tl = (giro ? 0 : (k - .5) * .5 * s0);
+    const px = vert ? J.x + Math.sin(J.a) * R0 * Math.sin(k * 3) : J.x + Math.sin(a) * R0, pz = vert ? J.z + Math.cos(J.a) * R0 * Math.sin(k * 3) : J.z + Math.cos(a) * R0, py = vert ? y0 + Math.cos(k * 3) * R0 * .8 : y0 + tl;
+    const vida = .22 + (giro ? k : s0 > 0 ? k : 1 - k) * .22; fa({x: px, y: py, z: pz, vx: Math.sin(a) * 1.2, vy: 0, vz: Math.cos(a) * 1.2, g: 0, t: vida, t0: vida, cor, tam: .17 - Math.abs(k - .5) * .14}); }
+  const fx = Math.sin(J.a), fz = Math.cos(J.a);
+  if (est === 'vento') for (let i = 0; i < 12; i++) { const l = (Math.random() - .5) * 1.6; fa({x: J.x + fz * l, y: y0 + (Math.random() - .3) * .8, z: J.z - fx * l, vx: fx * (10 + Math.random() * 6), vy: 0, vz: fz * (10 + Math.random() * 6), g: 0, t: .35, t0: .35, cor: [.3, 1, 1.3], tam: .07}); } // rajadas de vento
+  if (est === 'montanha' || A.tipo === 'tremor') { const forte = G.quebra ? 2 : 1, cx = A.tipo === 'tremor' ? J.x : J.x + fx * R0, cz = A.tipo === 'tremor' ? J.z : J.z + fz * R0, cy = altura(cx, cz) + .1;
+    for (let i = 0; i < 22 * forte; i++) { const a = i / (22 * forte) * 6.28; fa({x: cx + Math.sin(a) * .4, y: cy, z: cz + Math.cos(a) * .4, vx: Math.sin(a) * 6 * forte, vy: .3, vz: Math.cos(a) * 6 * forte, g: 0, t: .32, cor: [.85, .72, .5], tam: .12}); } // onda de choque no chão
+    for (let i = 0; i < 6 * forte; i++) fa({x: cx, y: cy, z: cz, vx: (Math.random() - .5) * 5, vy: 3 + Math.random() * 4, vz: (Math.random() - .5) * 5, t: .6, cor: [.4, .38, .36], tam: .1}); CAM.treme = Math.max(CAM.treme, .12 * forte); }
+  if (est === 'lua') for (let i = 0; i <= 16; i++) { const k = i / 16, a = J.a + (k - .5) * Math.min(span * 1.2, 6.28); fa({x: J.x + Math.sin(a) * (R0 + .5), y: y0 + .35 + Math.sin(k * 3.14) * .3, z: J.z + Math.cos(a) * (R0 + .5), vx: 0, vy: .6, vz: 0, g: 0, t: .55, t0: .55, cor: [.65, .8, 1.6], tam: .1}); } // segunda lua, pálida
+  if (est === 'sombra') for (let i = 0; i < 10; i++) fa({x: J.x + (Math.random() - .5), y: J.y + .3 + Math.random() * 1.4, z: J.z + (Math.random() - .5), vx: (Math.random() - .5), vy: .8, vz: (Math.random() - .5), g: 0, t: .6, t0: .6, cor: [.2, .04, .3], tam: .14}); // fumaça negra
+}
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, equip: J.equip, equipT: J.equipT, seita: J.seita, alfaMorto: J.alfaMorto, guardiaoMorto: J.guardiaoMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = Object.assign({norte: 0, lobo: 0, lua: 0}, s.rep || {}); J.equip = s.equip || {}; J.equipT = s.equipT || []; J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; J.guardiaoMorto = !!s.guardiaoMorto; if (J.guardiaoMorto) { const g = INIM.find(e => e.guardiao); g.est = 'morto'; g.morteT = 999; g.saque = true; } if (J.alfaMorto) { const a = INIM.find(e => e.var === 'alfa'); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, equip: J.equip, equipT: J.equipT, casa: J.casa, seita: J.seita, alfaMorto: J.alfaMorto, guardiaoMorto: J.guardiaoMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = Object.assign({norte: 0, lobo: 0, lua: 0}, s.rep || {}); J.equip = s.equip || {}; J.equipT = s.equipT || []; J.casa = Object.assign({tem: false, bau: {}, moveis: [], arma2: null}, s.casa || {}); J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; J.guardiaoMorto = !!s.guardiaoMorto; if (J.guardiaoMorto) { const g = INIM.find(e => e.guardiao); g.est = 'morto'; g.morteT = 999; g.saque = true; } if (J.alfaMorto) { const a = INIM.find(e => e.var === 'alfa'); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, família (define os atributos) e aparência =================
 // seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
@@ -904,7 +948,7 @@ function comer(k) {
 }
 function acharInteracao() {
   let it = null, best = 1e9;
-  for (const o of INTER) { const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
+  for (const o of INTER) { if (o.soCasa && (!J.casa.tem || (o.movel && !J.casa.moveis.includes(o.movel)))) continue; const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
   for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.guardiao ? 'Revistar o guardião' : e.chefe ? 'Revistar ' + (e.chefe === 'norte' ? 'o emissário' : e.chefe === 'sombra' ? 'o assassino' : 'Cheon') : e.var === 'alfa' ? 'Esfolar o alfa' : e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
   if ((INV.carne || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Assar carne', x: fx, z: fz, r: 3}; } }
   if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: J.arma ? 'Ferreiro' : 'Forjar lâmina', x: FX - 6.4, z: FZ, r: 4};
@@ -1153,27 +1197,42 @@ function tiposForja() { $('fTipos').innerHTML = Object.keys(ARMAS).map(k => `<bu
 function abrirForja() {
   const falta = Object.keys(CUSTO_LAMINA).filter(k => (INV[k] || 0) < CUSTO_LAMINA[k]).map(k => `${CUSTO_LAMINA[k] - (INV[k] || 0)} ${ITENS[k].n.toLowerCase()}`);
   if (falta.length) { aviso('"Traga ' + falta.join(', ') + '."'); return; }
-  Object.assign(FORJA, {on: true, t: Math.random() * 3, vel: 2.2, pts: [], zc: .25 + Math.random() * .5}); for (const k in K) K[k] = false; mouseBloq = false;
-  $('forja').style.display = 'flex'; $('fGolpes').textContent = '○○○○○'; posZona(); tiposForja(); if (document.exitPointerLock) document.exitPointerLock();
+  Object.assign(FORJA, {on: true, fase: 'aquecer', temp: .12, ok: 0, mal: 0, sopra: false, qa: 0, qt: 0, tt: 0, t: Math.random() * 3, vel: 2.2, pts: [], zc: .71}); for (const k in K) K[k] = false; mouseBloq = false;
+  $('forja').style.display = 'flex'; $('fGolpes').textContent = '○○○○○'; etapaForja(); tiposForja(); if (document.exitPointerLock) document.exitPointerLock();
 }
+const NOTA_F = {aquecer: 'SEGURE para soprar o fole · mantenha o metal na zona dourada (não deixe passar do branco)', bater: 'Bata quando a marca passar na zona dourada · 5 golpes', temperar: 'Mergulhe na água quando a marca cruzar o centro · um toque só'};
+function etapaForja() { const f = FORJA.fase; for (const sp of $('fEtapas').children) { const o = ['aquecer', 'bater', 'temperar']; sp.className = sp.dataset.e === f ? 'on' : o.indexOf(sp.dataset.e) < o.indexOf(f) ? 'ok' : ''; }
+  $('fNota').textContent = NOTA_F[f] + ' · E / Espaço / clique'; $('fBater').innerHTML = f === 'aquecer' ? '<b>風</b>FOLE' : f === 'bater' ? '<b>锤</b>BATER' : '<b>水</b>TEMPERAR';
+  if (f === 'aquecer') { $('fZona').style.left = '60%'; $('fZona').style.width = '22%'; } else if (f === 'temperar') { $('fZona').style.left = '44%'; $('fZona').style.width = '12%'; } else posZona(); }
 const posZona = () => { $('fZona').style.left = (FORJA.zc - .09) * 100 + '%'; $('fZona').style.width = '18%'; };
-function atualizarForja(dt) { FORJA.t += dt; FORJA.pos = (Math.sin(FORJA.t * FORJA.vel) + 1) / 2; $('fMarca').style.left = FORJA.pos * 100 + '%'; }
-function baterForja() {
-  if (!FORJA.on || FORJA.pts.length >= 5) return;
-  const d = Math.abs(FORJA.pos - FORJA.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; FORJA.pts.push(p);
+const corMetal = t => { const r = clamp(t * 2.2, .15, 1), g = clamp((t - .35) * 1.9, .05, 1), b = clamp((t - .78) * 3, .04, 1); return `rgb(${r * 255 | 0},${g * 235 | 0},${b * 220 | 0})`; };
+function atualizarForja(dt) { const F = FORJA; F.t += dt; if (F.fase === 'fim') return;
+  if (F.fase === 'aquecer') { F.temp = clamp(F.temp + (F.sopra ? .5 : -.26) * dt, 0, 1); F.pos = F.temp; if (F.temp > .6 && F.temp < .82) F.ok += dt; if (F.temp > .9) F.mal += dt;
+    if (F.sopra && Math.random() < dt * 8) tom(90 + Math.random() * 40, 60, .2, 'sawtooth', .015);
+    if (F.ok >= 2.2) { F.qa = clamp(1 - F.mal / 1.5, 0, 1); F.fase = 'bater'; F.sopra = false; F.zc = .2 + Math.random() * .6; etapaForja(); tom(440, 660, .3, 'sine', .05); } }
+  else if (F.fase === 'bater') { F.pos = (Math.sin(F.t * F.vel) + 1) / 2; F.temp = Math.max(.55, F.temp - dt * .03); }
+  else { F.tt += dt; F.pos = F.tt / 1.1; F.temp = Math.max(.45, F.temp - dt * .05); if (F.pos >= 1) { F.qt = 0; F.fase = 'fim'; setTimeout(terminarForja, 500); } }
+  $('fMarca').style.left = clamp(F.pos, 0, 1) * 100 + '%'; $('fLingote').firstChild.style.background = corMetal(F.temp); $('fLingote').firstChild.style.boxShadow = `0 0 ${F.temp * 24 | 0}px ${corMetal(F.temp)}`; }
+function forjaSoltar() { FORJA.sopra = false; }
+function baterForja() { const F = FORJA; if (!F.on) return;
+  if (F.fase === 'aquecer') { F.sopra = true; return; }
+  if (F.fase === 'temperar') { const d = Math.abs(F.pos - .5); F.qt = d < .06 ? 1 : d < .16 ? .5 : 0; F.fase = 'fim'; tom(2400, 300, .9, 'sawtooth', .05); tom(180, 90, 1.2, 'sine', .06); $('fGolpes').textContent += F.qt === 1 ? ' 水◆' : F.qt ? ' 水●' : ' 水✕'; F.temp = .3; setTimeout(terminarForja, 800); return; }
+  if (F.fase !== 'bater' || F.pts.length >= 5) return;
+  const d = Math.abs(F.pos - F.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; F.pts.push(p);
   clang(p ? 1.2 : .5); if (p === 2) tom(880, 1320, .25, 'sine', .06);
-  $('fGolpes').textContent = FORJA.pts.map(v => v === 2 ? '◆' : v ? '●' : '✕').join('') + '○○○○○'.slice(FORJA.pts.length);
-  FORJA.vel += .45; FORJA.zc = .2 + Math.random() * .6; posZona(); if (FORJA.pts.length === 1) tiposForja();
-  if (FORJA.pts.length === 5) setTimeout(terminarForja, 600);
+  $('fGolpes').textContent = F.pts.map(v => v === 2 ? '◆' : v ? '●' : '✕').join('') + '○○○○○'.slice(F.pts.length);
+  F.vel += .45; F.zc = .2 + Math.random() * .6; posZona(); if (F.pts.length === 1) tiposForja();
+  if (F.pts.length === 5) setTimeout(() => { F.fase = 'temperar'; F.tt = 0; etapaForja(); }, 450);
 }
 function terminarForja() {
-  const q = FORJA.pts.reduce((a, b) => a + b, 0) / 10, nome = q >= .9 ? 'Obra-prima' : q >= .6 ? 'Afiada' : q >= .3 ? 'Firme' : 'Rústica';
+  if (!FORJA.on) return; const F = FORJA, q = F.pts.reduce((a, b) => a + b, 0) / 10 * .6 + F.qa * .2 + F.qt * .2, nome = q >= .9 ? 'Obra-prima' : q >= .6 ? 'Afiada' : q >= .3 ? 'Firme' : 'Rústica';
   for (const k in CUSTO_LAMINA) INV[k] -= CUSTO_LAMINA[k];
-  const A = ARMAS[FORJA.tipo]; J.arma = {nome, q, dano: Math.round(13 + q * 11), tipo: FORJA.tipo}; FORJA.on = false; $('forja').style.display = 'none'; atualizarBarra(); atualizarArma();
-  cartaz(A.c, A.n.toUpperCase() + ' FORJADA', `${A.n} ${nome} · dano ${J.arma.dano}`); tom(220, 440, 1.8, 'sine', .08); tom(330, 660, 2, 'triangle', .05, .3);
+  const A = ARMAS[F.tipo], mat = J.arma && J.arma.mat; J.arma = {nome, q, dano: Math.round(13 + q * 11), tipo: F.tipo}; if (mat) J.arma.mat = mat; F.on = false; $('forja').style.display = 'none'; atualizarBarra(); atualizarArma();
+  cartaz(A.c, A.n.toUpperCase() + ' FORJADA', `${A.n} ${nome} · dano ${J.arma.dano} · fogo ${Math.round(F.qa * 100)}% · martelo ${F.pts.reduce((a, b) => a + b, 0) * 10}% · têmpera ${Math.round(F.qt * 100)}%`); tom(220, 440, 1.8, 'sine', .08); tom(330, 660, 2, 'triangle', .05, .3);
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock(); salvar();
 }
-$('fBater').addEventListener('click', baterForja);
+$('fBater').addEventListener('pointerdown', e => { e.preventDefault(); baterForja(); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('fBater').addEventListener(ev, forjaSoltar);
+addEventListener('mouseup', forjaSoltar); addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'KeyE') forjaSoltar(); });
 let parar = 0;
 function atacar(tipo) {
   if (!jogando || J.est !== 'ok' || J.esq > 0 || J.atk) return;
@@ -1285,7 +1344,7 @@ function poseJogador() {
       A['c' + O] = -.45; A['j' + O] = .45; A['c' + L] = .35; A['j' + L] = .12; P = mistura(P, A, Math.max(k, .85)); }
     else if (tipo === 'corte' || tipo === 'luaCheia') { const v = lado === 2 && tipo === 'corte', s0 = lado === 1 ? -1 : 1;
       P = mistura(P, v ? {ag: -.1 - .12 * c, lean: lerp(-.12, .38, c), tw: 0, cab: -.1, oD: lerp(-3.0, -.7, c), aD: .08, cotD: lerp(-.6, -.1, c), oE: -.9, cotE: -1.4, aE: .3, cE: -.5, jE: .5, cD: .35, jD: .15}
-        : {ag: -.1, lean: .16, tw: lerp(.65, -.6, c) * s0, cab: -.1, oD: -1.45, aD: lerp(1.25, -.45, c) * s0 + (s0 < 0 ? .7 : 0), cotD: -.25, oE: -.85, cotE: -1.4, aE: .3, cE: -.42, jE: .42, cD: .32, jD: .12}, Math.max(k, .85)); }
+        : {ag: -.12 - .06 * c, lean: .2, tw: lerp(1.05, -.95, c) * s0, cab: -.1, oD: -1.5, aD: lerp(1.65, -.8, c) * s0 + (s0 < 0 ? .9 : 0), cotD: lerp(-.7, -.1, c), oE: -.85, cotE: -1.4, aE: .3, cE: -.42, jE: .42, cD: .32, jD: .12}, Math.max(k, .85)); }
     else if (tipo === 'chute') P = mistura(P, {ag: -.04, lean: lerp(.05, -.28, c), tw: -.2, cab: -.05, cD: lerp(.3, -1.75, c), jD: lerp(1.2, .1, c), cE: .12, jE: .25, oE: -1.1, cotE: -1.7, aE: .4, oD: -.6, cotD: -1.4, aD: .5}, Math.max(k, .9));
     else if (tipo === 'corteDuplo') { const c1 = sstep(.02, .13, t), c2 = sstep(.17, .29, t);
       P = mistura(P, {ag: -.14, lean: .22, tw: lerp(lerp(.65, -.6, c1), .6, c2), cab: -.1, oD: -1.45, aD: lerp(lerp(1.25, -.45, c1), 1.3, c2), cotD: -.2, oE: -.7, cotE: -1.3, aE: .4, cE: -.7, jE: .5, cD: .4, jD: .2}, Math.max(k, .9)); }
@@ -1427,6 +1486,10 @@ function interagir() {
   if (it.tipo === 'seitaN' || it.tipo === 'seitaL' || it.tipo === 'seitaLua') { falarSeita(it.tipo); return; }
   if (it.tipo === 'loja') { abrirLoja(true); return; }
   if (it.tipo === 'viagem') { abrirLoja(true, 'viagem'); return; }
+  if (it.tipo === 'casaPlaca') { if (J.casa.tem) { abrirLoja(true, 'moveis'); return; } if ((INV.moedas || 0) < CASA.preco) { aviso(`"Casa à venda: ${CASA.preco} moedas. Fale com a placa quando tiver."`); return; } INV.moedas -= CASA.preco; J.casa.tem = true; atualizarBarra(); cartaz('家', 'A CASA É SUA', 'Cama, baú e espaço para móveis · fale com a placa para mobiliar'); tom(262, 524, 1.4, 'sine', .07); salvar(); return; }
+  if (it.tipo === 'cama') { const noite = CLIMA.dia < .5; if (noite) CLIMA.hora = 7; J.vida = J.vidaMax; J.calor = 100; J.folego = 100; J.fome = Math.max(0, J.fome - 10); atualizarBarra(); cartaz('眠', noite ? 'DORMIU ATÉ O AMANHECER' : 'DESCANSO', 'Vida, calor e fôlego restaurados'); salvar(); return; }
+  if (it.tipo === 'bauCasa') { abrirLoja(true, 'bau'); return; }
+  if (it.tipo === 'estante') { const a = J.arma; J.arma = J.casa.arma2; J.casa.arma2 = a; atualizarArma(); aviso(J.arma ? 'Pegou ' + (ARMAS[J.arma.tipo] || ARMAS.espada).n + (a ? ', guardou a outra' : '') : 'Arma guardada na estante'); salvar(); return; }
   if (it.tipo === 'armeiro') { abrirLoja(true, 'armeiro'); return; }
   if (it.tipo === 'estalagem') { if ((INV.moedas || 0) < 5) { aviso('"Um quarto quente: 5 moedas."'); return; } INV.moedas -= 5; J.vida = J.vidaMax; J.calor = 100; J.fome = Math.min(100, J.fome + 40); J.folego = 100; atualizarBarra(); cartaz('宿', 'DESCANSO', 'Vida, calor e fome restaurados'); salvar(); return; }
   if (it.tipo === 'mestre') { const m = J.maestria || 0; if (m >= 3) { aviso('"Não tenho mais nada a te ensinar."'); return; } const [d, c] = MAESTRIA[m];
@@ -1516,7 +1579,7 @@ function atualizar(dt) {
   J.folegoT = Math.max(0, J.folegoT - dt); if (J.folegoT <= 0) J.folego = Math.min(100, J.folego + J.folRegen * (J.fome < 20 ? .5 : 1) * dt);
   J.bloq = J.est === 'ok' && (mouseBloq || TQ.bloq) && !J.atk && J.esq <= 0 && J.folego > 4;
   if (J.bloq && !J.bloqAnt) J.bloqIni = tempo; J.bloqAnt = J.bloq;
-  if (J.atk) { const A = J.atk; A.t += dt; const hs = A.G.hits || [A.G.hit]; if (!A.feito && A.t >= hs[A.hi]) { A.hi++; A.feito = A.hi >= hs.length; acertarGolpe(); if (A.tipo === 'corteDuplo') somVento(1.2); } if (A.t >= A.G.dur) J.atk = null; }
+  if (J.atk) { const A = J.atk; A.t += dt; const hs = A.G.hits || [A.G.hit]; if (!A.feito && A.t >= hs[A.hi]) { A.hi++; A.feito = A.hi >= hs.length; acertarGolpe(); efeitoGolpe(A); if (A.tipo === 'corteDuplo') somVento(1.2); } if (A.t >= A.G.dur) J.atk = null; }
   const corre = (K.ShiftLeft || K.ShiftRight || TQ.corre || TQ.correJ) && ml > .1 && !J.bloq && !J.atk;
   if (TOQUE && iz > .3 && Math.abs(ix) < .5 && tempo - TQ.camT > 1 && !J.atk && J.est === 'ok') CAM.yaw += difA(CAM.yaw, J.a + Math.PI) * Math.min(1, dt * .9); // câmera volta para trás do personagem
   let vel = (corre ? 7.2 : 3.8) * (agua ? .55 : 1) * J.velM * (J.bloq ? .4 : J.atk ? .3 : 1) * (J.calor < 25 ? .85 : 1);
@@ -1527,6 +1590,7 @@ function atualizar(dt) {
   else { J.vx = lerp(J.vx, mx * vel, Math.min(1, dt * 10)); J.vz = lerp(J.vz, mz * vel, Math.min(1, dt * 10)); dx = J.vx * dt; dz = J.vz * dt; if (ml > .1 && !J.atk && !J.bloq) J.a += difA(J.a, Math.atan2(mx, mz)) * Math.min(1, dt * 12);
     if (J.bloq) J.a += difA(J.a, Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw))) * Math.min(1, dt * 10);
     if (J.atk && J.atk.tipo === 'rajada' && J.atk.t > .12 && J.atk.t < J.atk.G.hit + .08) { dx += Math.sin(J.a) * 10 * dt; dz += Math.cos(J.a) * 10 * dt; }
+    if (J.atk && J.atk.G.arma && J.atk.tipo !== 'rajada' && J.atk.tipo !== 'sombraT' && J.atk.t > J.atk.G.hit * .3 && J.atk.t < J.atk.G.hit + .04) { dx += Math.sin(J.a) * 3.2 * dt; dz += Math.cos(J.a) * 3.2 * dt; } // passo do corte
     if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t > .05 && J.atk.t < .42) { dx += Math.sin(J.a) * 15 * dt; dz += Math.cos(J.a) * 15 * dt; }
     if (J.atk && J.atk.t > J.atk.G.hit * .5 && J.atk.t < J.atk.G.hit + .05) { dx += Math.sin(J.a) * 2.2 * dt; dz += Math.cos(J.a) * 2.2 * dt; } }
   dx += J.kx * dt; dz += J.kz * dt; const am = Math.max(0, 1 - dt * 7); J.kx *= am; J.kz *= am;
@@ -1557,6 +1621,8 @@ function atualizar(dt) {
   const fc = FERREIRO; const cAnt = fc.ciclo; fc.ciclo = (fc.ciclo + dt / 1.25) % 1;
   if (cAnt < .78 && fc.ciclo >= .78) { const d = Math.hypot(J.x - FX, J.z - FZ); clang(clamp(1 - d / 70, 0, 1) ** 2 * 1.4);
     const ax = FX - 6.4, az = FZ + 1.2, ay = altura(ax, az) + 1.02; for (let i = 0; i < 9; i++) FAISCAS.push({x: ax, y: ay, z: az, vx: (Math.random() - .5) * 4, vy: 1.5 + Math.random() * 2.5, vz: (Math.random() - .5) * 4, t: .35 + Math.random() * .3}); }
+  if (J.atk && (J.atk.tipo === 'sombraT' || (J.estilo === 'sombra' && J.atk.G.arma)) && (FANTASMAS.ultT = (FANTASMAS.ultT || 0) - dt) <= 0) { FANTASMAS.ultT = .045; FANTASMAS.push({x: J.x, y: J.y, z: J.z, a: J.a, P: Object.assign({}, poseJogador()), t: .3}); }
+  for (let i = FANTASMAS.length - 1; i >= 0; i--) if ((FANTASMAS[i].t -= dt) <= 0) FANTASMAS.splice(i, 1);
   for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= (f.g === undefined ? 12 : f.g) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); }
 
   // câmera: segue o personagem e encolhe quando algo fica no caminho
@@ -1628,6 +1694,7 @@ function desenhar() {
   ligar(BC);
   const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
   const VJ = J.visual;
+  for (const g of FANTASMAS) { const k = g.t / .3, c = [.18 * k + .04, .06 * k + .02, .3 * k + .05], C = {calca: c, bota: c, tunica: c, gola: c, cinto: c, manga: c, pele: c, cabelo: c, faixa: c}; boneco(g.x, g.y, g.z, g.a, {pose: g.P, cores: C, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: false, espada: J.arma ? (J.arma.tipo || true) : false, mat: 'negro'}); } // rastros da sombra
   const EQV = criando ? {} : J.equip;
   boneco(J.x, J.y, J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, espada: J.arma ? (J.arma.tipo || true) : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
@@ -1638,9 +1705,10 @@ function desenhar() {
   const fc = FERREIRO, c = fc.ciclo, braco = c < .7 ? lerp(-.75, -2.7, sstep(0, .7, c)) : lerp(-2.7, -.75, sstep(.7, .78, c));
   const golpeF = c > .7 && c < .86 ? 1 : 0;
   boneco(fc.x, altura(fc.x, fc.z), fc.z, fc.a, {pose: mistura(poseAndar(0, 0, tempo), {oD: braco, cotD: -.35, aD: .12, oE: -1.0, cotE: -.7, aE: .2, lean: .12 + golpeF * .12, cab: .28, tw: -.15 - golpeF * .1, cE: -.2, jE: .2, jD: .1}, 1), t: tempo, esc: 1.15, corpo: 1.12, cores: CORES_F, martelo: true, avental: true, barba: 2});
+  desenharCasa();
   for (const n of NPCS) { if (Math.hypot(n.x - CAM.olho[0], n.z - CAM.olho[2]) > 90) continue; const d = Math.hypot(J.x - n.x, J.z - n.z); if (d < 9 && !n.anda) n.a += difA(n.a, Math.atan2(J.x - n.x, J.z - n.z)) * .08;
     boneco(n.x, altura(n.x, n.z), n.z, n.a, Object.assign({pose: n.anda ? poseAndar(n.fase, n.amp || 0, tempo + n.t) : mistura(poseAndar(0, 0, tempo + n.x), {oE: -.6, oD: -.6, cotE: -1.5, cotD: -1.5, aE: .15, aD: .15}, 1), amp: n.amp, t: tempo}, n.o)); }
-  for (const f of FAISCAS) { const z = f.tam || .05; parte(ID4, f.x, f.y, f.z, 0, 0, 0, 0, z, z, z, f.cor || [1.3, .7, .25], true); }
+  for (const f of FAISCAS) { const z = (f.tam || .05) * (f.t0 ? Math.min(1, f.t / f.t0 * 1.6) : 1); parte(ID4, f.x, f.y, f.z, 0, 0, 0, 0, z, z, z, f.cor || [1.3, .7, .25], true); }
   desenharNums(mul4(P, V));
   // sombras de contato
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); ligar(BD);
@@ -1697,7 +1765,7 @@ function renascer() { // acorda de novo à beira do riacho
 }
 function comecar(novo, perfil) {
   if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28;
-    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0, lua: 0}; J.equip = {}; J.equipT = []; J.seita = null; J.alfaMorto = false; J.guardiaoMorto = false; J.bau = false; J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
+    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0, lua: 0}; J.equip = {}; J.equipT = []; J.casa = {tem: false, bau: {}, moveis: [], arma2: null}; J.seita = null; J.alfaMorto = false; J.guardiaoMorto = false; J.bau = false; J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
   if (novo) { mostrarTutorial(); setTimeout(() => { if ($('tut').style.display === 'flex') fecharTut(); }, 20000); }
@@ -1732,10 +1800,18 @@ function viajar(k) { const P = POSTOS[k]; if ((INV.moedas || 0) < CUSTO_VIAGEM) 
   for (let i = 0; i < 4; i++) { const p = {x: J.x, z: J.z}; colidir(p, .4); J.x = p.x; J.z = p.z; } J.y = altura(J.x, J.z); atualizarBarra(); cartaz(P.c, P.n.toUpperCase(), 'Dias de estrada pela neve'); CLIMA.hora = (CLIMA.hora + 3) % 24; salvar(); }
 function desenharPainel() { // viagem e armeiro
   const mo = INV.moedas || 0, it = (c, n, d, btn, ok, data) => `<div class="it"><b>${c}</b><span>${n}<small>${d}</small></span><button ${data} ${ok ? '' : 'disabled'}>${btn}</button></div>`;
-  $('lojaMoedas').textContent = '钱 ' + mo; const col2 = $('lojaV').parentElement; col2.style.display = lojaModo === 'viagem' ? 'none' : '';
+  $('lojaMoedas').textContent = '钱 ' + mo; const col2 = $('lojaV').parentElement; col2.style.display = lojaModo === 'viagem' || lojaModo === 'moveis' ? 'none' : '';
   if (lojaModo === 'viagem') { $('lojaHan').textContent = '驛'; $('lojaTit').textContent = 'POSTO DE VIAGEM'; col2.previousElementSibling.querySelector('h4').textContent = 'DESTINOS · ' + CUSTO_VIAGEM + ' 钱';
     $('lojaC').innerHTML = Object.keys(POSTOS).map(k => { const P = POSTOS[k], aqui = Math.hypot(P.x - J.x, P.z - J.z) < 8; return it(P.c[0], P.n, aqui ? 'Você está aqui' : k === 'desf' ? 'Ruínas de uma guerra antiga · inimigos fortes' : 'Volta ao vale do riacho', aqui ? 'AQUI' : 'IR', !aqui && mo >= CUSTO_VIAGEM, `data-p="${k}"`); }).join('');
     for (const b of $('lojaC').querySelectorAll('button[data-p]')) b.onclick = () => viajar(b.dataset.p); return; }
+  if (lojaModo === 'bau') { $('lojaHan').textContent = '箱'; $('lojaTit').textContent = 'BAÚ DA CASA'; col2.previousElementSibling.querySelector('h4').textContent = 'MOCHILA'; col2.querySelector('h4').textContent = 'NO BAÚ'; const B = J.casa.bau, nom = k => ITENS[k] ? ITENS[k] : {c: '钱', n: 'Moedas'};
+    $('lojaC').innerHTML = Object.keys(INV).filter(k => INV[k] > 0 && (ITENS[k] || k === 'moedas')).map(k => it(nom(k).c, nom(k).n, 'tem ' + INV[k], 'GUARDAR', true, `data-g="${k}"`)).join('') || '<div class="it"><span>Mochila vazia</span></div>';
+    $('lojaV').innerHTML = Object.keys(B).filter(k => B[k] > 0).map(k => it(nom(k).c, nom(k).n, 'guardado ' + B[k], 'PEGAR', true, `data-q="${k}"`)).join('') || '<div class="it"><span>Baú vazio</span></div>';
+    for (const b of $('lojaC').querySelectorAll('button[data-g]')) b.onclick = () => { const k = b.dataset.g; B[k] = (B[k] || 0) + INV[k]; INV[k] = 0; atualizarBarra(); desenharPainel(); salvar(); };
+    for (const b of $('lojaV').querySelectorAll('button[data-q]')) b.onclick = () => { const k = b.dataset.q; INV[k] = (INV[k] || 0) + B[k]; B[k] = 0; atualizarBarra(); desenharPainel(); salvar(); }; return; }
+  if (lojaModo === 'moveis') { $('lojaHan').textContent = '家'; $('lojaTit').textContent = 'MOBILIAR A CASA'; col2.style.display = 'none'; col2.previousElementSibling.querySelector('h4').textContent = 'MÓVEIS';
+    $('lojaC').innerHTML = Object.keys(MOVEIS).map(k => { const M = MOVEIS[k], tem = J.casa.moveis.includes(k); return it(M.c, M.n, tem ? 'Já está na casa' : M.d, tem ? 'TEM' : M.p + ' 钱', !tem && mo >= M.p, `data-v="${k}"`); }).join('');
+    for (const b of $('lojaC').querySelectorAll('button[data-v]')) b.onclick = () => { const k = b.dataset.v; INV.moedas -= MOVEIS[k].p; J.casa.moveis.push(k); tom(1200, 1600, .12, 'sine', .05); mostrarGanho('家 ' + MOVEIS[k].n); atualizarBarra(); desenharPainel(); salvar(); }; return; }
   $('lojaHan').textContent = '兵'; $('lojaTit').textContent = 'ARMEIRO GU'; col2.previousElementSibling.querySelector('h4').textContent = 'REFUNDIR'; col2.querySelector('h4').textContent = 'TROCAR A FORMA · 25 钱';
   const A = J.arma, mt = A && A.mat || 'ferro';
   $('lojaC').innerHTML = !A ? '<div class="it"><span>"Sem arma, sem conversa. Forje uma primeiro."</span></div>' : ['aco', 'negro'].map(k => { const c = REFINO[k], tem = mo >= c.mo && (INV.minerio || 0) >= (c.minerio || 0) && (INV.acoNegro || 0) >= (c.acoNegro || 0), ja = mt === k || (k === 'aco' && mt === 'negro');
