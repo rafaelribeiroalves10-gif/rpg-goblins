@@ -58,7 +58,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #barraR{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px}
 #barraR div{width:52px;height:52px;background:rgba(14,10,9,.7);border:1px solid rgba(201,162,74,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--papel)}
 #barraR b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:22px;line-height:1}
-#ganhos{position:absolute;right:18px;top:190px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#nums{position:absolute;inset:0;pointer-events:none;overflow:hidden}#nums div{position:absolute;font-size:20px;font-weight:700;color:#fff3d6;text-shadow:0 2px 4px #000,0 0 8px rgba(163,34,26,.8);transform:translate(-50%,-50%);white-space:nowrap}#nums div.forte{font-size:28px;color:#ffd36a}#nums div.dor{color:#ff8a7a}
+#objetivo{position:absolute;right:18px;top:176px;max-width:260px;text-align:right;font-size:11px;letter-spacing:.08em;color:var(--papel);opacity:.85;text-shadow:0 1px 3px #000;line-height:1.4}#objetivo b{display:block;font-size:9px;letter-spacing:.3em;color:var(--ouro)}
+#ganhos{position:absolute;right:18px;top:236px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #ganhos div{padding:3px 12px;background:linear-gradient(90deg,transparent,rgba(16,12,10,.8) 25%);font-size:13px;letter-spacing:.06em;color:var(--papel);transition:opacity .6s}
 #dica i{display:block;height:3px;margin-top:6px;background:var(--ouro);width:0}
 #inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);display:none;flex-direction:column;gap:12px;padding:18px 20px;background:linear-gradient(rgba(20,15,12,.95),rgba(12,9,8,.96));border:1px solid var(--ouro);box-shadow:0 0 0 4px rgba(163,34,26,.6),0 20px 60px rgba(0,0,0,.7);z-index:7}
@@ -134,7 +136,7 @@ body.toque #dica,body.toque #rodape{display:none}
 @media(max-width:760px){#status{width:180px;left:12px;top:10px}#nomeJ{font-size:12px}#nomeJ .selo2{width:24px;height:24px;font-size:16px}#estiloTxt{display:none}
  #mapa{width:100px;height:100px;top:10px;right:10px}#norteN{right:55px;top:2px}
  #barraR{left:12px;bottom:auto;top:120px;transform:none;gap:4px}#barraR div{width:38px;height:38px;font-size:9px}#barraR b{font-size:16px}
- #ganhos{top:122px;right:10px}#aviso{top:22%;font-size:14px;white-space:nowrap}}
+ #ganhos{top:150px;right:10px}#objetivo{top:116px;right:10px;max-width:170px;font-size:10px}#aviso{top:22%;font-size:14px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -147,6 +149,7 @@ body.toque #dica,body.toque #rodape{display:none}
   <div id="gelo"></div>
   <div id="dica"></div>
   <div id="barraR"></div>
+  <div id="nums"></div><div id="objetivo"></div>
   <div id="ganhos"></div>
   <div id="aviso"></div>
   <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第六章</span> · CAVERNAS E SEITAS</div>
@@ -575,7 +578,7 @@ function boneco(x, y, z, a, o) {
     const M = mul4(E, T4(0, -.35, 0)); parte(M, 0, 0, 0, 0, 0, 0, 0, .12, .13, .13, C.pele); maos.push(M);
   }
   if (o.porrete) { parte(maos[1], 0, 0, 0, 0, 0, 0, .3, .07, .07, .75, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .62, .13, .13, .22, COR.madeiraE); }
-  if (o.espada) { const S = mul4(maos[1], RX4(.7)), aco = [.8, .82, .87]; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, .24, .06, .06, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); }
+  if (o.espada) { const S = mul4(maos[1], RX4(.7)), aco = [.8, .82, .87]; parte(S, 0, 0, 0, 0, 0, 0, .02, .05, .05, .24, COR.madeiraE); parte(S, 0, 0, 0, 0, 0, 0, .15, .24, .06, .06, COR.ouro); parte(S, 0, 0, 0, 0, 0, 0, .62, .035, .085, .9, aco); parte(S, 0, 0, 0, 0, 0, 0, 1.08, .025, .05, .06, aco); if (o.jog) PONTA = [S[0] * 0 + S[8] * 1.05 + S[12], S[9] * 1.05 + S[13], S[10] * 1.05 + S[14]]; }
   if (o.tocha) { parte(maos[0], 0, 0, 0, 0, 0, 0, .15, .05, .05, .4, COR.tronco); const fl = .8 + Math.sin(t * 15) * .2; parte(maos[0], 0, .05 * fl, .38, 0, 0, 0, 0, .13, .2 * fl, .13, [1.5, .9, .35], true); }
   if (o.martelo) { parte(maos[1], 0, 0, 0, 0, 0, 0, .2, .05, .05, .45, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .44, .13, .13, .2, COR.ferro); parte(maos[0], 0, 0, 0, 0, 0, 0, .25, .04, .04, .5, COR.ferro); }
   // cabeça
@@ -670,6 +673,26 @@ const ITENS = {
 };
 const DUR = {estela: 4, pergaminho: 2.5, minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
 const FOGOS = [];
+// efeitos: números de dano, respingos, rastro da lâmina, passos
+const NUMS = []; let PONTA = null, PONTA_ANT = null;
+function numero(x, y, z, v, cls) { const d = document.createElement('div'); d.textContent = v; if (cls) d.className = cls; $('nums').appendChild(d); NUMS.push({x, y, z, t: 0, d, vx: (Math.random() - .5) * .8}); if (NUMS.length > 24) { NUMS[0].d.remove(); NUMS.shift(); } }
+function desenharNums(M) {
+  for (let i = NUMS.length - 1; i >= 0; i--) { const n = NUMS[i]; n.t += 1 / 60; if (n.t > .9) { n.d.remove(); NUMS.splice(i, 1); continue; }
+    const x = n.x + n.vx * n.t, y = n.y + n.t * 1.4, z = n.z, w = M[3] * x + M[7] * y + M[11] * z + M[15];
+    if (w < .1) { n.d.style.opacity = 0; continue; }
+    const sx = (M[0] * x + M[4] * y + M[8] * z + M[12]) / w, sy = (M[1] * x + M[5] * y + M[9] * z + M[13]) / w;
+    n.d.style.left = (sx * .5 + .5) * innerWidth + 'px'; n.d.style.top = (.5 - sy * .5) * innerHeight + 'px'; n.d.style.opacity = Math.min(1, (.9 - n.t) * 4); }
+}
+function respingo(x, y, z, cor, n, forca) { for (let i = 0; i < n; i++) FAISCAS.push({x, y, z, vx: (Math.random() - .5) * forca, vy: Math.random() * forca * .7, vz: (Math.random() - .5) * forca, t: .3 + Math.random() * .3, cor, tam: .06 + Math.random() * .05}); }
+function objetivoAtual() {
+  const c = k => `${Math.min(INV[k] || 0, CUSTO_LAMINA[k])}/${CUSTO_LAMINA[k]}`;
+  if (!J.arma) return `Forjar a primeira lâmina<br>铁 ${c('minerio')} · 木 ${c('madeira')} · 皮 ${c('pele')} → ferreiro`;
+  if (!J.estilo) return 'Encontrar um estilo<br>a estela antiga · ou o pergaminho dos bandidos';
+  if (J.qiNv < 1) return 'Despertar o Qi<br>derrote feras e medite (R)';
+  if (!J.seita) return 'Escolher um caminho<br>o ancião 正 · ou o encapuzado 邪 · ou nenhum';
+  if (!J.alfaMorto) return 'Algo grande respira na cova escura';
+  return isFinite(QI_NIV[J.qiNv].xp) ? `Romper o reino ${QI_NIV[J.qiNv + 1].c}` : 'O norte é seu';
+}
 function mostrarGanho(txt) { const g = $('ganhos'), d = document.createElement('div'); d.textContent = txt; g.appendChild(d); setTimeout(() => d.style.opacity = 0, 2200); setTimeout(() => d.remove(), 2900); }
 function ganhar(k, n) { if (n <= 0) return; INV[k] = (INV[k] || 0) + n; mostrarGanho(`+${n} ${ITENS[k].n}`); atualizarBarra(); }
 function atualizarBarra() { $('barraR').innerHTML = [['minerio'], ['fibra'], ['madeira'], ['carne', 'assada']].map(ks => `<div><b>${ITENS[ks[ks.length - 1]].c}</b>${ks.reduce((t, k) => t + (INV[k] || 0), 0)}</div>`).join(''); if (invAberto) desenharInv(); }
@@ -907,6 +930,7 @@ function acertarGolpe() {
     if (tr === 'namgung' && Math.random() < .22) { dano *= 1.35; e.t = Math.max(e.t, 1); tom(1800, 200, .25, 'sawtooth', .06); for (let i = 0; i < 8; i++) FAISCAS.push({x: e.x, y: e.y + .8, z: e.z, vx: (Math.random() - .5) * 6, vy: Math.random() * 5, vz: (Math.random() - .5) * 6, t: .3}); }
     if (tr === 'tang') e.veneno = 5;
     acertou = true; e.vida -= dano; e.flash = 1; e.provocado = true;
+    const hy = e.y + (e.tipo === 'lobo' ? .7 * (e.esc || 1) : 1.2); numero(e.x, hy + .5, e.z, Math.round(dano), dano >= 30 ? 'forte' : ''); respingo(e.x, hy, e.z, e.var === 'gelo' ? [.6, .85, 1.2] : [.5, .04, .03], G.arma ? 10 : 6, 4); if (tr === 'tang') respingo(e.x, hy, e.z, [.3, .9, .2], 4, 2);
     const l = d || 1, ep = G.empurra * (tr === 'peng' && tipo === 'empurrao' ? 1.6 : 1); e.kx = dx / l * ep; e.kz = dz / l * ep;
     if (e.tipo === 'lobo' || tipo === 'empurrao' || e.est !== 'prepara') { e.est = 'tonto'; e.t = G.tonto; }
     if (e.est === 'vaga' || e.est === 'volta') e.est = 'tonto';
@@ -921,7 +945,7 @@ function ferirJogador(dano, e) {
   const dx = J.x - e.x, dz = J.z - e.z, l = Math.hypot(dx, dz) || 1;
   if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4) { J.folego = Math.max(0, J.folego - dano * 2.4); J.folegoT = .8; dano *= .2; somBloqueio(); J.kx = dx / l * 3; J.kz = dz / l * 3; if (J.folego <= 0) J.bloq = false; }
   else { somDor(); J.dor = .5; try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {} J.kx = dx / l * 6; J.kz = dz / l * 6; J.atk = null; CAM.treme = Math.max(CAM.treme, .25); }
-  J.vida -= dano;
+  J.vida -= dano; numero(J.x, J.y + 2, J.z, '-' + Math.round(dano), 'dor');
   if (J.vida <= 0) cair('VOCÊ CAIU');
 }
 function atualizarInimigos(dt) {
@@ -1207,12 +1231,15 @@ function atualizar(dt) {
   J.y = lerp(J.y, altura(J.x, J.z), Math.min(1, dt * 14));
   const sp = J.esq > 0 ? 0 : Math.hypot(J.vx, J.vz); J.fase += sp * dt * 2.3; J.amp = lerp(J.amp, clamp(sp / 7, 0, 1) * .75, Math.min(1, dt * 8));
 
+  if (J.atk && J.atk.G.arma && PONTA && PONTA_ANT && J.atk.t > J.atk.G.hit * .4 && J.atk.t < J.atk.G.hit + .12) for (let i = 0; i < 4; i++) { const k = i / 4; FAISCAS.push({x: lerp(PONTA_ANT[0], PONTA[0], k), y: lerp(PONTA_ANT[1], PONTA[1], k), z: lerp(PONTA_ANT[2], PONTA[2], k), vx: 0, vy: 0, vz: 0, g: 0, t: .14, cor: J.estilo === 'montanha' ? [1.4, 1.0, .5] : [.9, 1.2, 1.5], tam: .07}); }
+  PONTA_ANT = PONTA;
+  { const pa = J.passoF || 0; J.passoF = Math.floor(J.fase / Math.PI); if (J.passoF !== pa && J.amp > .2 && J.est === 'ok') { tom(140 + Math.random() * 40, 60, .07, 'triangle', .02 + J.amp * .03); if (J.z < 300) respingo(J.x, J.y + .05, J.z, [.9, .93, 1], J.amp > .5 ? 4 : 2, 1.2); } }
   atualizarInimigos(dt);
   // ferreiro martelando
   const fc = FERREIRO; const cAnt = fc.ciclo; fc.ciclo = (fc.ciclo + dt / 1.25) % 1;
   if (cAnt < .78 && fc.ciclo >= .78) { const d = Math.hypot(J.x - FX, J.z - FZ); clang(clamp(1 - d / 70, 0, 1) ** 2 * 1.4);
     const ax = FX - 6.4, az = FZ + 1.2, ay = altura(ax, az) + 1.02; for (let i = 0; i < 9; i++) FAISCAS.push({x: ax, y: ay, z: az, vx: (Math.random() - .5) * 4, vy: 1.5 + Math.random() * 2.5, vz: (Math.random() - .5) * 4, t: .35 + Math.random() * .3}); }
-  for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= 12 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); }
+  for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= (f.g === undefined ? 12 : f.g) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); }
 
   // câmera: segue o personagem e encolhe quando algo fica no caminho
   const al = CAM.alvo; al[0] = lerp(al[0], J.x, Math.min(1, dt * 12)); al[1] = lerp(al[1], J.y + 1.55, Math.min(1, dt * 10)); al[2] = lerp(al[2], J.z, Math.min(1, dt * 12));
@@ -1225,6 +1252,7 @@ function atualizar(dt) {
   // interação mais próxima
   interPerto = J.est === 'ok' ? (J.coleta ? J.coleta.it : acharInteracao()) : null;
   if (TOQUE) { const tE = $('tE'); tE.classList.toggle('on', !!interPerto); if (interPerto && $('tEtxt').textContent !== interPerto.nome.toUpperCase()) $('tEtxt').textContent = interPerto.nome.toUpperCase(); $('tEmp').classList.toggle('fraco', J.folego < 10); $('tEsq').classList.toggle('fraco', J.folego < 10 || J.esqCd > 0); }
+  if ((J.objT = (J.objT || 0) - dt) <= 0) { J.objT = .5; const ob = objetivoAtual(); if ($('objetivo').dataset.v !== ob) { $('objetivo').dataset.v = ob; $('objetivo').innerHTML = '<b>目標</b>' + ob; } }
   const di = $('dica');
   if (interPerto) { const esg = interPerto.cargas !== undefined && interPerto.cargas <= 0, txt = '<b>E</b>' + interPerto.nome + (esg ? ' <span style="opacity:.55">· esgotado</span>' : '') + (J.coleta ? `<i style="width:${J.coleta.t / J.coleta.dur * 100}%"></i>` : '');
     if (di.innerHTML !== txt) di.innerHTML = txt; di.style.opacity = 1; } else di.style.opacity = 0;
@@ -1260,7 +1288,7 @@ function desenhar() {
   ligar(BC);
   const rola = J.esq > 0 ? (1 - J.esq / .42) * 6.2832 : 0;
   const VJ = J.visual;
-  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 : 0});
+  boneco(J.x, J.y, J.z, J.a, {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, espada: !!J.arma, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -1271,7 +1299,8 @@ function desenhar() {
   boneco(fc.x, altura(fc.x, fc.z), fc.z, fc.a, {pose: mistura(poseAndar(0, 0, tempo), {oD: braco, cotD: -.35, aD: .12, oE: -1.0, cotE: -.7, aE: .2, lean: .12 + golpeF * .12, cab: .28, tw: -.15 - golpeF * .1, cE: -.2, jE: .2, jD: .1}, 1), t: tempo, esc: 1.15, corpo: 1.12, cores: CORES_F, martelo: true, avental: true, barba: 2});
   for (const n of NPCS) { if (Math.hypot(n.x - CAM.olho[0], n.z - CAM.olho[2]) > 90) continue; const d = Math.hypot(J.x - n.x, J.z - n.z); if (d < 9) n.a += difA(n.a, Math.atan2(J.x - n.x, J.z - n.z)) * .08;
     boneco(n.x, altura(n.x, n.z), n.z, n.a, Object.assign({pose: mistura(poseAndar(0, 0, tempo + n.x), {oE: -.6, oD: -.6, cotE: -1.5, cotD: -1.5, aE: .15, aD: .15}, 1), t: tempo}, n.o)); }
-  for (const f of FAISCAS) parte(ID4, f.x, f.y, f.z, 0, 0, 0, 0, .05, .05, .05, [1.3, .7, .25], true);
+  for (const f of FAISCAS) { const z = f.tam || .05; parte(ID4, f.x, f.y, f.z, 0, 0, 0, 0, z, z, z, f.cor || [1.3, .7, .25], true); }
+  desenharNums(mul4(P, V));
   // sombras de contato
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); ligar(BD);
   sombra(J.x, altura(J.x, J.z), J.z, .55); sombra(fc.x, altura(fc.x, fc.z), fc.z, .65);
