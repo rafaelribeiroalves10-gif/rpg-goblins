@@ -59,8 +59,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #barraR div{width:52px;height:52px;background:rgba(14,10,9,.7);border:1px solid rgba(201,162,74,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--papel)}
 #barraR b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:22px;line-height:1}
 #nums{position:absolute;inset:0;pointer-events:none;overflow:hidden}#nums div{position:absolute;font-size:20px;font-weight:700;color:#fff3d6;text-shadow:0 2px 4px #000,0 0 8px rgba(163,34,26,.8);transform:translate(-50%,-50%);white-space:nowrap}#nums div.forte{font-size:28px;color:#ffd36a}#nums div.dor{color:#ff8a7a}
-#objetivo{position:absolute;right:18px;top:176px;max-width:260px;text-align:right;font-size:11px;letter-spacing:.08em;color:var(--papel);opacity:.85;text-shadow:0 1px 3px #000;line-height:1.4}#objetivo b{display:block;font-size:9px;letter-spacing:.3em;color:var(--ouro)}
-#ganhos{position:absolute;right:18px;top:236px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#hora{position:absolute;right:18px;top:170px;font-size:11px;letter-spacing:.18em;color:var(--ouro);text-shadow:0 1px 3px #000}
+#objetivo{position:absolute;right:18px;top:192px;max-width:260px;text-align:right;font-size:11px;letter-spacing:.08em;color:var(--papel);opacity:.85;text-shadow:0 1px 3px #000;line-height:1.4}#objetivo b{display:block;font-size:9px;letter-spacing:.3em;color:var(--ouro)}
+#ganhos{position:absolute;right:18px;top:252px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #ganhos div{padding:3px 12px;background:linear-gradient(90deg,transparent,rgba(16,12,10,.8) 25%);font-size:13px;letter-spacing:.06em;color:var(--papel);transition:opacity .6s}
 #dica i{display:block;height:3px;margin-top:6px;background:var(--ouro);width:0}
 #inv,#loja{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);display:none;flex-direction:column;gap:12px;padding:18px 20px;background:linear-gradient(rgba(20,15,12,.95),rgba(12,9,8,.96));border:1px solid var(--ouro);box-shadow:0 0 0 4px rgba(163,34,26,.6),0 20px 60px rgba(0,0,0,.7);z-index:7}
@@ -148,7 +149,7 @@ body.toque #dica,body.toque #rodape{display:none}
  #mapa{width:100px;height:100px;top:10px;right:10px}#norteN{right:55px;top:2px}
  #tut{bottom:auto;top:13%;font-size:11px;padding:10px 12px}#tut .ln{gap:4px 10px}#tut button span{display:none}
  #barraR{left:12px;bottom:auto;top:150px;transform:none;gap:4px}#barraR div{width:38px;height:38px;font-size:9px}#barraR b{font-size:16px}
- #ganhos{top:150px;right:10px}#objetivo{top:116px;right:10px;max-width:170px;font-size:10px}#aviso{top:22%;font-size:14px;white-space:nowrap}}
+ #ganhos{top:170px;right:10px}#hora{top:114px;right:10px;font-size:10px}#objetivo{top:132px;right:10px;max-width:170px;font-size:10px}#aviso{top:22%;font-size:14px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -161,10 +162,10 @@ body.toque #dica,body.toque #rodape{display:none}
   <div id="gelo"></div>
   <div id="dica"></div>
   <div id="barraR"></div>
-  <div id="nums"></div><div id="combo"></div><div id="chefe"><span id="chefeNome"></span><div class="barra"><i id="chefeVida"></i></div></div><div id="objetivo"></div>
+  <div id="nums"></div><div id="combo"></div><div id="chefe"><span id="chefeNome"></span><div class="barra"><i id="chefeVida"></i></div></div><div id="hora"></div><div id="objetivo"></div>
   <div id="ganhos"></div>
   <div id="aviso"></div>
-  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第八章</span> · RIVAIS</div>
+  <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第九章</span> · NOITE E NEVASCA</div>
  </div>
  <div id="toque"><div id="joyDica">ARRASTE<br>PARA ANDAR</div><div id="joy"><div id="joyP"></div></div>
   <button class="btT grande" id="tSoco" style="right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom))"><b>拳</b><span>SOCO</span></button>
@@ -575,8 +576,8 @@ void main(){float m=vC.a;vec3 c=vC.rgb*uTint;
  float d=length(uEye-vW);float fg=1.-exp(-pow(d*uFogD,1.35));
  gl_FragColor=vec4(mix(c,uFog,fg),1.);}`);
 // neve caindo ao redor da câmera
-const PN = prog(`attribute vec3 aP;uniform mat4 uP,uV;uniform vec3 uCam;uniform float uT,uEsc;varying float vA;
-void main(){vec3 p=aP;p.y-=uT*(1.1+fract(aP.x*7.31)*.9);p.x+=uT*1.5+sin(uT*.7+aP.z)*.7;p.z+=uT*.5;
+const PN = prog(`attribute vec3 aP;uniform mat4 uP,uV;uniform vec3 uCam;uniform float uT,uEsc,uVen;varying float vA;
+void main(){vec3 p=aP;p.y-=uT*(1.1+fract(aP.x*7.31)*.9);p.x+=uVen+sin(uT*.7+aP.z)*.7;p.z+=uT*.5;
  p=mod(p-uCam+30.,60.)-30.+uCam;vec4 v=uV*vec4(p,1.);gl_Position=uP*v;float d=max(-v.z,.1);gl_PointSize=clamp(70.*uEsc/d,1.,8.*uEsc);vA=clamp(1.-d/30.,0.,1.)*.9;}`,
 `varying float vA;void main(){float a=smoothstep(.5,.15,length(gl_PointCoord-.5))*vA;gl_FragColor=vec4(.93,.96,1.,a);}`);
 // emissor genérico: fumaça da chaminé, brasas do braseiro
@@ -676,8 +677,8 @@ const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
 const FAISCAS = [];
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, seita: J.seita, alfaMorto: J.alfaMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = s.rep || {norte: 0, lobo: 0}; J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; if (J.alfaMorto) { const a = INIM.find(e => e.unico); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, seita: J.seita, alfaMorto: J.alfaMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = s.rep || {norte: 0, lobo: 0}; J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; if (J.alfaMorto) { const a = INIM.find(e => e.unico); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, família (define os atributos) e aparência =================
 // seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
@@ -796,7 +797,7 @@ function atualizarSobrevivencia(dt, agua, corre) {
   for (const o of INTER) if (o.volta > 0) { o.volta -= dt; if (o.volta <= 0) o.cargas = o.max; }
   for (let i = FOGOS.length - 1; i >= 0; i--) { FOGOS[i].t -= dt; if (FOGOS[i].t <= 0) FOGOS.splice(i, 1); }
   if (J.est !== 'ok') return;
-  const kc = calorAqui(J.x, J.z); let dc = -.55 * J.frioM;
+  const kc = calorAqui(J.x, J.z); let dc = -.55 * J.frioM * (1 + (1 - CLIMA.dia) * .8 + CLIMA.nev * .9);
   if (agua) dc = -4 * J.frioM; else if (corre) dc *= .6;
   if (abrigado(J.x, J.z)) dc = 1.5;
   if (J.z > 300) dc = -.12;
@@ -1078,7 +1079,7 @@ function atualizarInimigos(dt) {
     let mx = 0, mz = 0, v = 0;
     switch (e.est) {
       case 'vaga':
-        if (vivo && d < T.visao && !(e.tipo === 'bandido' && J.seita === 'lobo' && !e.provocado && e.chefe !== 'norte')) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
+        if (vivo && d < T.visao * (e.tipo === 'lobo' && CLIMA.dia < .5 ? 1.4 : 1) * (1 - CLIMA.nev * .3) && !(e.tipo === 'bandido' && J.seita === 'lobo' && !e.provocado && e.chefe !== 'norte')) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
         if (e.t <= 0) { e.t = 2 + Math.random() * 3; const a = Math.random() * 6.28, r = Math.random() * 6; e.alvo = {x: e.casa.x + Math.cos(a) * r, z: e.casa.z + Math.sin(a) * r}; }
         if (e.alvo) { const ax = e.alvo.x - e.x, az = e.alvo.z - e.z, l = Math.hypot(ax, az); if (l > .5) { mx = ax / l; mz = az / l; v = T.vel * .3; } }
         break;
@@ -1404,7 +1405,7 @@ function atualizar(dt) {
   if (!J.vila && Math.hypot(J.x - VX, J.z - VZ) < 20) { J.vila = true; cartaz('寒雪村', 'VILAREJO DE HANSEOL', 'mercador · estalagem · mestre'); salvar(); }
   atualizarVila(dt);
   { const m = J.est === 'caido' ? 1 : 0; if ($('morte').style.opacity != m) $('morte').style.opacity = m; if (m) $('morteT').textContent = 'o riacho espera · ' + Math.ceil(Math.max(0, J.caidoT)); }
-  musica(dt);
+  musica(dt); atualizarClima(dt);
   if ((J.objT = (J.objT || 0) - dt) <= 0) { J.objT = .5; const ob = objetivoAtual(); if ($('objetivo').dataset.v !== ob) { $('objetivo').dataset.v = ob; $('objetivo').innerHTML = '<b>目標</b>' + ob; } }
   const di = $('dica');
   if (interPerto) { const esg = interPerto.cargas !== undefined && interPerto.cargas <= 0, txt = '<b>E</b>' + interPerto.nome + (esg ? ' <span style="opacity:.55">· esgotado</span>' : '') + (J.coleta ? `<i style="width:${J.coleta.t / J.coleta.dur * 100}%"></i>` : '');
@@ -1413,20 +1414,36 @@ function atualizar(dt) {
   $('bVida').style.width = (J.vida / J.vidaMax * 100) + '%'; $('bFol').style.width = J.folego + '%'; $('bCal').style.width = J.calor + '%'; $('bFom').style.width = J.fome + '%'; { const N = QI_NIV[J.qiNv], k = isFinite(N.xp) ? J.qiXp / N.xp : 1; $('bQi').style.width = k * 100 + '%'; $('bQiB').classList.toggle('cheio', k >= 1); } $('gelo').style.opacity = J.calor < 30 ? Math.min(.9, (30 - J.calor) / 30) : 0; $('dor').style.opacity = Math.min(1, J.dor * 1.6 + (J.vida / J.vidaMax < .3 ? .25 + Math.sin(tempo * 5) * .1 : 0));
 
   // som ambiente
-  if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = .05 + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
+  if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = (J.z > 300 ? .015 : .05 + CLIMA.nev * .13) + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
 }
 
 // ================= desenho =================
 const FOG = [.63, .69, .76], SOL = (() => { const v = [-.45, .5, -.35], l = Math.hypot(...v); return v.map(c => c / l); })();
+// ciclo de dia e noite (8 minutos) e nevascas
+const CLIMA = {hora: 9, nev: 0, alvo: 0, t: 90, ven: 0, dia: 1, sol: SOL};
+const SHICHEN = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+function atualizarClima(dt) {
+  const C = CLIMA; C.hora = (C.hora + dt * 24 / 480) % 24; C.t -= dt;
+  if (C.t <= 0) { C.t = 60 + Math.random() * 100; C.alvo = Math.random() < .3 ? .65 + Math.random() * .35 : Math.random() * .2; if (C.alvo > .5 && J.z < 300) aviso('O vento muda. Nevasca'); }
+  C.nev = lerp(C.nev, C.alvo, Math.min(1, dt * .08)); C.ven += dt * (1.5 + C.nev * 10);
+  const a = (C.hora - 6) / 24 * 6.2832, el = Math.sin(a); C.dia = clamp(.25 + el * 1.6, .22, 1);
+  const v = el > -.05 ? [-Math.cos(a) * .8, Math.max(.12, el), -.35] : [Math.cos(a) * .5, .45, .3], l = Math.hypot(...v); C.sol = v.map(c => c / l);
+  const hEl = $('hora'); if (hEl) { const tx = SHICHEN[Math.floor(((C.hora + 1) % 24) / 2)] + '時 · ' + (C.dia > .8 ? 'DIA' : el > -.05 ? (C.hora < 12 ? 'AURORA' : 'CREPÚSCULO') : 'NOITE') + (C.nev > .5 ? ' · 雪' : ''); if (hEl.textContent !== tx) hEl.textContent = tx; }
+}
+function corCeu() {
+  const C = CLIMA, a = (C.hora - 6) / 24 * 6.2832, el = Math.sin(a), dia = FOG, cre = [.62, .48, .46], noi = [.05, .07, .12];
+  let c = el > .25 ? dia : el > 0 ? dia.map((v, i) => lerp(cre[i], v, el / .25)) : el > -.2 ? cre.map((v, i) => lerp(cre[i], noi[i], -el / .2)) : noi;
+  if (criando) c = FOG; const k = C.nev * .6; return c.map((v, i) => lerp(v, [.72, .75, .8][i] * Math.max(.2, C.dia), k));
+}
 function desenhar() {
   const dpr = Math.min(devicePixelRatio || 1, 1.6), W = innerWidth * dpr | 0, H = innerHeight * dpr | 0;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const dentro = CAM.olho[2] > 300, FG = dentro ? [.015, .02, .03] : FOG;
+  const dentro = CAM.olho[2] > 300, FG = dentro ? [.015, .02, .03] : corCeu();
   gl.viewport(0, 0, W, H); gl.clearColor(FG[0], FG[1], FG[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
   const P = persp(1.05, W / H, .1, 400), V = olhar(CAM.olho, CAM.alvo), esc = H / 800;
   gl.useProgram(PM);
   gl.uniformMatrix4fv(PM.u('uP'), false, P); gl.uniformMatrix4fv(PM.u('uV'), false, V);
-  gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), SOL); gl.uniform3fv(PM.u('uFog'), FG); gl.uniform1f(PM.u('uFogD'), dentro ? .05 : .0115); gl.uniform1f(PM.u('uDia'), dentro ? .1 : 1); gl.uniform1f(PM.u('uT'), tempo);
+  gl.uniform3fv(PM.u('uEye'), CAM.olho); gl.uniform3fv(PM.u('uSol'), CLIMA.sol); gl.uniform3fv(PM.u('uFog'), FG); gl.uniform1f(PM.u('uFogD'), dentro ? .05 : .0115 + CLIMA.nev * .03); gl.uniform1f(PM.u('uDia'), dentro ? .1 : criando ? 1 : CLIMA.dia * (1 - CLIMA.nev * .3)); gl.uniform1f(PM.u('uT'), tempo);
   const fl = .85 + Math.sin(tempo * 13) * .08 + Math.sin(tempo * 7.3) * .07, bat = FAISCAS.length ? 1.25 : 1;
   // as duas luzes de fogo mais perto do personagem
   const LZ = [[FX + 3.3, FY + 1.7, FZ + 1.6, 2.2, 1.0, .35], [FX - 6.4, FY + 1.1, FZ - 1.6, 1.9 * bat, .85 * bat, .3], [BX, altura(BX, BZ) + 1, BZ, 1.8, .8, .28], [VX, altura(VX, VZ) + 1, VZ, 1.9, .85, .3]];
@@ -1472,8 +1489,8 @@ function desenhar() {
   emite([VX, altura(VX, VZ) + .35, VZ], [.2, 0, .1], 1.8, 1.3, .9, .4, [1, .5, .15], .9, 50);
   for (const g of FOGOS) emite([g.x, altura(g.x, g.z) + .3, g.z], [.3, 0, .1], 1.6, 1.2, .7, .35, [1, .5, .15], Math.min(1, g.t / 20), 40);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  gl.useProgram(PN); gl.uniformMatrix4fv(PN.u('uP'), false, P); gl.uniformMatrix4fv(PN.u('uV'), false, V); gl.uniform3fv(PN.u('uCam'), CAM.olho); gl.uniform1f(PN.u('uT'), tempo); gl.uniform1f(PN.u('uEsc'), esc);
-  if (!dentro) { gl.bindBuffer(gl.ARRAY_BUFFER, BN); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, BN.n); }
+  gl.useProgram(PN); gl.uniformMatrix4fv(PN.u('uP'), false, P); gl.uniformMatrix4fv(PN.u('uV'), false, V); gl.uniform3fv(PN.u('uCam'), CAM.olho); gl.uniform1f(PN.u('uT'), tempo); gl.uniform1f(PN.u('uEsc'), esc); gl.uniform1f(PN.u('uVen'), CLIMA.ven);
+  if (!dentro) { gl.bindBuffer(gl.ARRAY_BUFFER, BN); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, Math.round(BN.n * (.45 + CLIMA.nev * .55))); }
   gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
