@@ -77,6 +77,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #invDesc{min-height:54px;font-family:Georgia,serif;font-size:13px;line-height:1.5;color:var(--papel);opacity:.9;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #inv .bt,#invDesc .bt{font-family:inherit;font-size:13px;letter-spacing:.12em;padding:9px 16px;background:rgba(163,34,26,.35);color:var(--papel);border:1px solid var(--ouro);cursor:pointer;white-space:nowrap}
 #inv .bt:hover{background:rgba(163,34,26,.75)}#inv .bt small{opacity:.75;margin-left:6px}
+#tut{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);display:none;flex-direction:column;gap:8px;align-items:center;padding:14px 22px;background:rgba(10,8,8,.82);border:1px solid rgba(201,162,74,.6);color:var(--papel);font-size:13px;letter-spacing:.06em;z-index:5;max-width:92vw;text-align:center}#tut .ln{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center}#tut kbd{font-family:inherit;color:var(--ouro);border:1px solid rgba(201,162,74,.5);padding:1px 6px;margin-right:4px}#tut button{font-family:inherit;margin-top:4px;padding:8px 26px;background:rgba(163,34,26,.7);color:var(--papel);border:1px solid var(--ouro);letter-spacing:.2em;cursor:pointer}
 #morte{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse at center,rgba(20,0,0,.35),rgba(40,0,0,.9));z-index:4}
 #morte b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:min(160px,36vw);line-height:1;color:#b8261b;text-shadow:0 0 40px rgba(0,0,0,.9)}#morte span{font-size:20px;letter-spacing:.4em;color:var(--papel)}#morte em{font-style:normal;font-size:11px;letter-spacing:.25em;opacity:.6}
 #dor{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.75));opacity:0}
@@ -137,7 +138,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 body.toque #dica,body.toque #rodape{display:none}
 @media(max-width:760px){#status{width:180px;left:12px;top:10px}#nomeJ{font-size:12px}#nomeJ .selo2{width:24px;height:24px;font-size:16px}#estiloTxt{display:none}
  #mapa{width:100px;height:100px;top:10px;right:10px}#norteN{right:55px;top:2px}
- #barraR{left:12px;bottom:auto;top:120px;transform:none;gap:4px}#barraR div{width:38px;height:38px;font-size:9px}#barraR b{font-size:16px}
+ #tut{bottom:auto;top:13%;font-size:11px;padding:10px 12px}#tut .ln{gap:4px 10px}#tut button span{display:none}
+ #barraR{left:12px;bottom:auto;top:150px;transform:none;gap:4px}#barraR div{width:38px;height:38px;font-size:9px}#barraR b{font-size:16px}
  #ganhos{top:150px;right:10px}#objetivo{top:116px;right:10px;max-width:170px;font-size:10px}#aviso{top:22%;font-size:14px;white-space:nowrap}}
 </style>
 </head>
@@ -146,7 +148,7 @@ body.toque #dica,body.toque #rodape{display:none}
 <div id="jogo">
  <div id="hud">
   <canvas id="mapa" width="150" height="150"></canvas><div id="norteN">▲</div>
-  <div id="dor"></div><div id="morte"><b>倒</b><span id="morteMsg"></span><em id="morteT"></em></div>
+  <div id="dor"></div><div id="tut"><div class="ln" id="tutTxt"></div><button id="tutOk">ENTENDI <span style="opacity:.6">(ENTER)</span></button></div><div id="morte"><b>倒</b><span id="morteMsg"></span><em id="morteT"></em></div>
   <div id="status"><div id="nomeJ"><span class="selo2">北</span><span id="nomeTxt">SEM-NOME</span></div><div class="barra"><i id="bVida"></i></div><div class="barra fol"><i id="bFol"></i></div><div class="mini"><span>温</span><div class="barra cal"><i id="bCal"></i></div></div><div class="mini"><span>食</span><div class="barra fom"><i id="bFom"></i></div></div><div class="mini"><span>气</span><div class="barra qi" id="bQiB"><i id="bQi"></i></div></div><div id="reinoTxt"></div><div id="seitaTxt"></div><div id="estiloTxt">ESTILO BÁSICO DE SOBREVIVÊNCIA</div></div>
   <div id="gelo"></div>
   <div id="dica"></div>
@@ -165,7 +167,7 @@ body.toque #dica,body.toque #rodape{display:none}
   <button class="btT" id="tTec" style="display:none;right:calc(196px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))"><b>技</b><span>TÉCNICA</span></button>
   <button class="btT peq" id="tMed" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>坐</b></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
-  <button class="btT peq" id="tInv" style="left:12px;top:168px"><b>囊</b></button>
+  <button class="btT peq" id="tInv" style="left:12px;top:198px"><b>囊</b></button>
   <button class="btT peq" id="tPausa" style="right:122px;top:12px"><b>停</b></button>
  </div>
  <div id="titulo">
@@ -1082,13 +1084,14 @@ function colidir(p, r) {
 }
 function camBloqueada(x, y, z) {
   if (y < altura(x, z) + .3) return true;
+  if (z > 300) for (const c of COL) if (c.z > 300 && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r * 1.05) ** 2) return true;
   for (const b of CAIXAS) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true;
   return false;
 }
 
 // ================= entrada =================
 const K = {}, TQ = {jx: 0, jz: 0, corre: false, correJ: false, bloq: false, camT: 0};
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (FORJA.on) { if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) baterForja(); e.preventDefault(); return; } K[e.code] = true; if (e.code === 'KeyQ' && !e.repeat) atacar('especial'); if (e.code === 'KeyR' && !e.repeat) meditar(); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if ($('tut').style.display === 'flex' && (e.code === 'Enter' || e.code === 'KeyW')) fecharTut(); if (FORJA.on) { if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) baterForja(); e.preventDefault(); return; } K[e.code] = true; if (e.code === 'KeyQ' && !e.repeat) atacar('especial'); if (e.code === 'KeyR' && !e.repeat) meditar(); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
 let arrasto = null;
@@ -1331,7 +1334,9 @@ function desenhar() {
   gl.bindBuffer(gl.ARRAY_BUFFER, BP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
   const emite = (o, vento, vida, sobe, espal, tam, cor, alfa, n) => { gl.uniform3fv(PF.u('uOrig'), o); gl.uniform3fv(PF.u('uVento'), vento); gl.uniform1f(PF.u('uVida'), vida); gl.uniform1f(PF.u('uSobe'), sobe); gl.uniform1f(PF.u('uEsp'), espal); gl.uniform1f(PF.u('uTam'), tam); gl.uniform3fv(PF.u('uCor'), cor); gl.uniform1f(PF.u('uAlfa'), alfa); gl.drawArrays(gl.POINTS, 0, n); };
   emite([FX + 3.7, FY + 7.3, FZ + 1.6], [.5, 0, .25], 7, 1.1, 2.5, 3.2, [.36, .36, .38], .32, 90);
+  for (const g of FOGOS) { const k = Math.min(1, g.t / 20); emite([g.x, altura(g.x, g.z) + .6, g.z], [.4, 0, .2], 5, .9, 1.4, 1.6 * k + .4, [.4, .4, .42], .22 * k, 40); }
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  for (const g of FOGOS) { const k = Math.min(1, g.t / 20); emite([g.x, altura(g.x, g.z) + .25, g.z], [.15, 0, .05], 1.7, 1.6, .7, .3, [1, .55, .18], .9 * k, 45); }
   emite([FX - 6.4, FY + .4, FZ - 1.8], [.2, 0, .1], 1.6, 1.2, .9, .35, [1, .5, .15], .9, 40);
   emite([BX, altura(BX, BZ) + .3, BZ], [.3, 0, .1], 1.8, 1.3, .9, .4, [1, .5, .15], .9, 50);
   for (const g of FOGOS) emite([g.x, altura(g.x, g.z) + .3, g.z], [.3, 0, .1], 1.6, 1.2, .7, .35, [1, .5, .15], Math.min(1, g.t / 20), 40);
@@ -1376,7 +1381,16 @@ function comecar(novo, perfil) {
     J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0}; J.seita = null; J.alfaMorto = false; J.bau = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
+  if (novo) { mostrarTutorial(); setTimeout(() => { if ($('tut').style.display === 'flex') fecharTut(); }, 20000); }
 }
+function mostrarTutorial() {
+  try { if (localStorage.getItem('norte_tut')) return; } catch (_) {}
+  const L = TOQUE ? [['◐', 'arraste à esquerda: andar (até o fim: correr)'], ['☞', 'arraste à direita: câmera'], ['拳', 'golpe'], ['推', 'empurrão'], ['挡', 'segure: bloquear'], ['闪', 'esquiva'], ['取', 'aparece perto de algo'], ['坐', 'meditar'], ['火', 'fogueira'], ['囊', 'inventário']]
+    : [['WASD', 'andar'], ['Shift', 'correr'], ['Clique', 'golpe'], ['F', 'empurrão'], ['Botão dir.', 'bloquear'], ['Espaço', 'esquiva'], ['E', 'interagir'], ['R', 'meditar'], ['Q', 'técnica'], ['G', 'fogueira'], ['I', 'inventário'], ['Esc', 'pausa']];
+  $('tutTxt').innerHTML = L.map(([k, d]) => `<span><kbd>${k}</kbd>${d}</span>`).join(''); $('tut').style.display = 'flex';
+}
+const fecharTut = () => { $('tut').style.display = 'none'; try { localStorage.setItem('norte_tut', '1'); } catch (_) {} if (!TOQUE && jogando && cv.requestPointerLock) cv.requestPointerLock(); };
+$('tutOk').addEventListener('click', fecharTut); $('tutOk').addEventListener('touchend', e => { e.preventDefault(); fecharTut(); });
 function pausar() { jogando = false; salvar(); $('titulo').style.display = 'flex'; $('btCont').style.display = ''; $('btNovo').textContent = 'RECOMEÇAR'; for (const k in K) K[k] = false; }
 // tela de criação: família, aparência e personagem girando ao vivo
 const CRIA = {familia: 'namgung', apar: Object.assign({}, APAR_PADRAO, {roupa: FAMILIAS.namgung.roupa})};
