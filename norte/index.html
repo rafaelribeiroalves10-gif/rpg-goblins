@@ -797,6 +797,9 @@ function boneco(x, y, z, a, o) {
   // tronco
   parte(TW, 0, .03, 0, 0, 0, 0, 0, .6, .14, .36, C.cinto); parte(TW, .12, .03, .19, 0, 0, 0, 0, .1, .1, .04, C.cinto.map(v => v * .8)); parte(T, .12, .0, .2, .15 + (o.amp || 0) * .5 + Math.sin(t * 4) * .05, 0, -.14, 0, .05, .26, .02, C.cinto); parte(T, .17, .0, .2, .2 + (o.amp || 0) * .6 + Math.sin(t * 4 + 1) * .05, 0, -.11, 0, .05, .2, .02, C.cinto); // nó e pontas da faixa
   parte(TW, 0, .3, 0, 0, 0, 0, 0, .54, .5, .31, C.tunica); parte(TW, 0, .51, 0, 0, 0, 0, 0, .62, .14, .33, C.tunica);
+  if (o.peito) { const pc = o.peito === 1 ? [.3, .2, .12] : o.peito === 2 ? COR.ferro : [.1, .09, .11], bc = o.peito === 3 ? [.8, .15, .1] : o.peito === 2 ? COR.ouro : [.18, .12, .08];
+    parte(TW, 0, .32, 0, 0, 0, 0, 0, .57, .44, .34, pc); if (o.peito > 1) for (let r = 0; r < 4; r++) for (const zz of [.172, -.172]) for (let c = -2; c <= 2; c++) parte(TW, c * .11 + (r % 2) * .05, .15 + r * .1, zz, 0, 0, 0, 0, .1, .08, .012, pc.map(v => v * (1.15 + ((c + r) % 2) * .15)));
+    parte(TW, 0, .12, 0, 0, 0, 0, 0, .59, .05, .36, bc); parte(TW, 0, .53, 0, 0, 0, 0, 0, .64, .06, .36, bc); if (o.peito === 3) { parte(TW, 0, .34, .178, 0, 0, 0, 0, .16, .16, .01, COR.ouro); parte(TW, 0, .34, .182, 0, 0, 0, 0, .09, .09, .01, [1.2, .2, .1], true); } } // peitoral
   parte(TW, .07, .36, .158, 0, 0, 0, 0, .13, .4, .01, C.gola); parte(TW, -.05, .5, .16, 0, 0, 0, 0, .1, .12, .01, C.gola); // gola cruzada
   parte(TW, 0, .56, -.02, 0, 0, 0, 0, .3, .1, .3, C.gola); parte(TW, 0, .3, -.158, 0, 0, 0, 0, .3, .36, .01, C.tunica.map(v => v * .85)); for (const sx of [-1, 1]) parte(TW, .29 * sx, .3, 0, 0, 0, 0, 0, .01, .42, .25, C.tunica.map(v => v * .92)); // gola alta, costas e laterais
   if (o.avental) parte(TW, 0, .06, .17, 0, 0, 0, 0, .5, .8, .03, C.faixa);
@@ -850,10 +853,12 @@ function boneco(x, y, z, a, o) {
     for (const sx of [-1, 1]) parte(Hc, .165 * sx, -.05, .02, 0, 0, 0, 0, .05, .34, .17, C.cabelo); parte(Hc, 0, -.12, -.19, .18 + (o.amp || 0) * .5 + Math.sin(t * 3) * .05, 0, -.22, 0, .32, .48, .05, C.cabelo); parte(Hc, 0, .08, .155, 0, 0, 0, 0, .22, .06, .02, C.cabelo); }
   if (pent === 'solto') { parte(Hc, 0, .11, -.16, .08 + (o.amp || 0) * .35 + Math.sin(t * 2) * .03, 0, -.32, 0, .34, .66, .05, C.cabelo); for (const sx of [-1, 1]) parte(Hc, .16 * sx, -.01, .03, 0, 0, 0, 0, .04, .3, .13, C.cabelo); }
   if (!o.avental && o.faixa !== false && o.acessorio !== 2) { parte(Hc, 0, .1, 0, 0, 0, 0, 0, .33, .05, .33, C.faixa); for (const sx of [-1, 1]) parte(Hc, .05 * sx, .1, -.17, .5 + Math.sin(t * 7 + sx) * .15 + (o.amp || 0) * .7, 0, -.26, 0, .06, .52, .02, C.faixa); }
+  if (o.elmo === 1) { for (let i = 0; i < 4; i++) parte(Hc, 0, .17 + i * .055, 0, 0, 0, 0, 0, .95 - i * .24, .05, .95 - i * .24, [.62, .5, .3].map(v => v * (1 - i * .05))); parte(Hc, 0, .4, 0, 0, 0, 0, 0, .06, .06, .06, [.4, .3, .18]); } // douli
+  if (o.elmo === 2) { parte(Hc, 0, .17, 0, 0, 0, 0, 0, .4, .2, .4, COR.ferro); parte(Hc, 0, .07, 0, 0, 0, 0, 0, .42, .05, .42, COR.ouro); parte(Hc, 0, .3, 0, 0, 0, 0, 0, .05, .14, .05, COR.ouro); parte(Hc, 0, .38, -.03, -.5, 0, 0, 0, .04, .18, .04, [.7, .08, .06]); for (const sx of [-1, 1]) parte(Hc, .2 * sx, -.02, 0, 0, 0, 0, 0, .04, .2, .3, COR.ferro); } // elmo
   if (o.acessorio === 2) for (const r of [0, .785]) { const Ch = mul4(Hc, RY4(r)); parte(Ch, 0, .2, 0, 0, 0, 0, 0, .9, .035, .9, [.7, .58, .34]); parte(Ch, 0, .25, 0, 0, 0, 0, 0, .6, .06, .6, [.66, .54, .32]); parte(Ch, 0, .31, 0, 0, 0, 0, 0, .3, .07, .3, [.62, .5, .3]); } // chapéu de palha
 }
 // armas na mão: lâmina ao longo do eixo z da mão; o material (MAT) muda a cor do aço e o fio
-const MAT = {ferro: {n: 'Ferro', c: '鐵', dano: 1, cor: [.8, .82, .87]}, aco: {n: 'Aço do Norte', c: '鋼', dano: 1.3, cor: [.66, .82, 1.0], borda: [.7, .95, 1.3]}, negro: {n: 'Aço Negro', c: '玄', dano: 1.6, cor: [.13, .12, .15], borda: [1.3, .2, .12]}};
+const MAT = {ferro: {n: 'Ferro', c: '鐵', dano: 1, cor: [.8, .82, .87]}, aco: {n: 'Aço do Norte', c: '鋼', dano: 1.3, cor: [.66, .82, 1.0], borda: [.7, .95, 1.3]}, negro: {n: 'Aço Negro', c: '玄', dano: 1.6, cor: [.13, .12, .15], borda: [1.3, .2, .12]}, jade: {n: 'Jade Celestial', c: '玉', dano: 1.9, cor: [.35, .75, .55], borda: [.5, 1.6, 1.0]}};
 function desenharArma(maos, tp, mat, t, jog) {
   const M = MAT[mat] || MAT.ferro, aco = M.cor, sulco = aco.map(v => v * .62), fio = M.borda, pt = (S, k) => [S[8] * k + S[12], S[9] * k + S[13], S[10] * k + S[14]], verm = [.55, .07, .06];
   const P = (S, z, sx, sy, sz, cor, em) => parte(S, 0, 0, 0, 0, 0, 0, z, sx, sy, sz, cor, em), cabo = (S, z0, n) => { for (let i = 0; i < n; i++) P(S, z0 + i * .055, .056, .056, .05, i % 2 ? verm.map(v => v * .7) : COR.madeiraE); };
@@ -864,6 +869,9 @@ function desenharArma(maos, tp, mat, t, jog) {
       parte(S, 0, 0, 0, 0, 0, .225, 1.66, .037, .02, .38, fio || sulco, !!fio); if (jog) PONTA = pt(S, 2.15); }
     else { P(S, 1.62, .03, .12, .3, aco); P(S, 1.82, .026, .075, .14, aco); P(S, 1.92, .02, .035, .07, aco); P(S, 1.62, .034, .02, .28, fio || sulco, !!fio); if (jog) PONTA = pt(S, 1.95); }
     return; }
+  if (tp === 'bastao') { const S = mul4(maos[1], RX4(1.0)); P(S, .3, .06, .06, 2.1, [.18, .17, .2]); for (const z of [-.72, 1.32]) { P(S, z, .085, .085, .2, aco); P(S, z, .09, .09, .04, COR.ouro); } P(S, .3, .065, .065, .5, verm.map(v => v * .7)); if (jog) PONTA = pt(S, 1.42); return; }
+  if (tp === 'machado') { const S = mul4(maos[1], RX4(.7)); P(S, .3, .06, .06, 1.0, COR.madeiraE); P(S, -.2, .08, .08, .06, COR.ferro); P(S, .7, .075, .075, .1, COR.ouro); parte(S, 0, 0, 0, 0, 0, .2, .7, .04, .28, .3, aco); parte(S, 0, 0, 0, 0, 0, .36, .7, .045, .07, .44, aco); parte(S, 0, 0, 0, 0, 0, .395, .7, .047, .02, .44, fio || sulco, !!fio); parte(S, 0, 0, 0, 0, 0, -.12, .7, .05, .1, .1, aco); if (jog) PONTA = pt(S, .9); return; }
+  if (tp === 'miaodao') { const S = mul4(maos[1], RX4(.7)); cabo(S, -.2, 6); P(S, -.26, .08, .08, .04, COR.ouro); P(S, .12, .16, .16, .03, COR.ouro); P(S, .75, .03, .085, 1.2, aco); parte(S, 0, 0, 1.38, -.15, 0, 0, .08, .028, .07, .2, aco); parte(S, 0, 0, 0, 0, 0, -.042, .75, .032, .012, 1.18, fio || aco.map(v => v * 1.1), !!fio); P(S, .7, .033, .02, 1, sulco); if (jog) PONTA = pt(S, 1.5); return; }
   if (tp === 'adagas') { for (const mh of [maos[1], maos[0]]) { const S = mul4(mh, RX4(.7)); cabo(S, -.05, 3); P(S, -.12, .07, .07, .03, COR.ouro); P(S, .11, .16, .045, .045, COR.ouro); P(S, .33, .028, .07, .4, aco); P(S, .56, .02, .035, .07, aco); P(S, .33, .031, .016, .36, fio || sulco, !!fio); } if (jog) PONTA = pt(mul4(maos[1], RX4(.7)), .58); return; }
   const S = mul4(maos[1], RX4(.7));
   if (tp === 'pesada') { cabo(S, -.16, 5); P(S, -.24, .1, .1, .06, COR.ouro); P(S, .17, .38, .1, .1, COR.ferro); P(S, .17, .14, .12, .12, COR.ouro); P(S, .74, .06, .21, 1.05, aco); P(S, .7, .065, .05, .85, sulco); P(S, 1.32, .05, .15, .12, aco); P(S, 1.41, .04, .07, .07, aco);
@@ -1276,7 +1284,7 @@ function aplicarPerfil() {
   const nv = J.qiNv || 0, tr = traco(P.familia);
   J.vidaMax = S.vida + 12 * nv; J.danoM = S.dano * (1 + .08 * nv); J.velM = S.vel * (1 + .02 * nv); J.esqM = S.esq * (tr === 'moyong' ? .6 : 1); J.folRegen = (S.fol + 4 * nv) * (tr === 'jegal' ? 1.4 : 1); J.frioM = S.frio * (1 - .06 * nv) * (tr === 'baek' ? .6 : 1); J.fomeM = S.fome;
   if (J.manto) J.frioM *= .7;
-  J.bloqM = 1; for (const sl in (J.equip || {})) { const E = EQUIP[J.equip[sl]]; if (!E) continue; const f = E.ef; if (f.vida) J.vidaMax += f.vida; if (f.dano) J.danoM *= f.dano; if (f.vel) J.velM *= f.vel; if (f.frio) J.frioM *= f.frio; if (f.fol) J.folRegen *= f.fol; if (f.bloq) J.bloqM *= f.bloq; }
+  J.bloqM = 1; J.defM = 1; for (const sl in (J.equip || {})) { const E = EQUIP[J.equip[sl]]; if (!E) continue; const f = E.ef; if (f.def) J.defM *= f.def; if (f.vida) J.vidaMax += f.vida; if (f.dano) J.danoM *= f.dano; if (f.vel) J.velM *= f.vel; if (f.frio) J.frioM *= f.frio; if (f.fol) J.folRegen *= f.fol; if (f.bloq) J.bloqM *= f.bloq; }
   if (J.rank === 'interno') { J.danoM *= 1.1; J.vidaMax += 20; }
   if (J.seita === 'lua') { J.esqM *= .75; J.frioM *= .9; }
   if (J.seita === 'norte') J.danoM *= 1.12; if (J.seita === 'lobo') { J.velM *= 1.1; J.fomeM *= .8; }
@@ -1349,7 +1357,8 @@ ESTILOS.vento.fim = 'corteDuplo';
 // tipos de arma: escolhidos na forja
 const ARMAS = {espada: {n: 'Espada reta', c: '劍', d: 'Equilibrada', alc: 1, dur: 1, dano: 1}, sabre: {n: 'Sabre', c: '刀', d: 'Curvo e pesado: +18% dano, mais lento', alc: 1.05, dur: 1.12, dano: 1.18},
   lanca: {n: 'Lança', c: '槍', d: 'Alcance enorme, arco estreito', alc: 1.5, dur: 1.08, dano: .94, arco: .6}, adagas: {n: 'Adagas duplas', c: '匕', d: 'Curtas e rapidíssimas: cada corte acerta 2 vezes', alc: .75, dur: .68, dano: .66, duplo: 1},
-  guandao: {n: 'Alabarda', c: '偃', d: 'Lâmina de lua na ponta da haste: longa, larga e pesada', alc: 1.4, dur: 1.22, dano: 1.22, arco: 1.3}, pesada: {n: 'Espada pesada', c: '巨', d: 'Lenta e devastadora: +50% dano, quebra a guarda', alc: 1.15, dur: 1.35, dano: 1.5, quebra: 1}};
+  guandao: {n: 'Alabarda', c: '偃', d: 'Lâmina de lua na ponta da haste: longa, larga e pesada', alc: 1.4, dur: 1.22, dano: 1.22, arco: 1.3}, pesada: {n: 'Espada pesada', c: '巨', d: 'Lenta e devastadora: +50% dano, quebra a guarda', alc: 1.15, dur: 1.35, dano: 1.5, quebra: 1},
+  machado: {n: 'Machado de guerra', c: '斧', d: 'Lâmina larga: +35% dano e deixa tonto por mais tempo', alc: .95, dur: 1.18, dano: 1.35, arco: .9, tonto: .35}, bastao: {n: 'Bastão de ferro', c: '棍', d: 'Longo e rápido: atordoa muito, dano menor', alc: 1.35, dur: .85, dano: .82, arco: 1.4, tonto: .6}, miaodao: {n: 'Miaodao', c: '苗', d: 'Sabre longo de duas mãos: alcance e corte equilibrados', alc: 1.25, dur: 1.05, dano: 1.15, arco: 1.15}};
 function golpeDe(tipo, fim) {
   if (tipo === 'especial') { if (!J.arma || !J.estilo) return null; tipo = ESTILOS[J.estilo].esp; }
   else if (tipo === 'soco' && fim) tipo = !J.arma ? 'chute' : J.estilo ? ESTILOS[J.estilo].fim : 'corte';
@@ -1357,7 +1366,7 @@ function golpeDe(tipo, fim) {
   const G = Object.assign({}, GOLPES[tipo]), m = J.maestria || 0;
   if (G.arma) { G.dano *= J.arma.dano; const E = J.estilo && ESTILOS[J.estilo];
     if (E && tipo === 'corte') { const M = E.mod; G.dur *= M.dur; G.hit *= M.dur; G.dano *= M.dano; G.folego *= M.fol; G.empurra *= M.emp; G.tonto += M.ton; if (M.arco) G.arco *= M.arco; }
-    const A = ARMAS[J.arma.tipo] || ARMAS.espada; G.alc *= A.alc; G.dur *= A.dur; G.hit *= A.dur; G.dano *= A.dano * (MAT[J.arma.mat] || MAT.ferro).dano; if (A.quebra) G.quebra = 1; if (A.arco) G.arco *= A.arco; if (G.hits) G.hits = G.hits.map(h => h * A.dur); else if (A.duplo) G.hits = [G.hit, Math.min(G.hit + .09, G.dur - .02)]; }
+    const A = ARMAS[J.arma.tipo] || ARMAS.espada; G.alc *= A.alc; G.dur *= A.dur; G.hit *= A.dur; G.dano *= A.dano * (MAT[J.arma.mat] || MAT.ferro).dano; if (A.quebra) G.quebra = 1; if (A.tonto) G.tonto += A.tonto; if (A.arco) G.arco *= A.arco; if (G.hits) G.hits = G.hits.map(h => h * A.dur); else if (A.duplo) G.hits = [G.hit, Math.min(G.hit + .09, G.dur - .02)]; }
   G.dano *= 1 + .1 * m; if (m >= 2 && J.estilo && tipo === ESTILOS[J.estilo].esp) G.folego *= .7; if (m >= 3 && G.fim) G.dano *= 1.5;
   return {tipo, G};
 }
@@ -1467,7 +1476,7 @@ function ferirJogador(dano, e) {
     e.est = 'tonto'; e.t = 1.3; e.flash = .6; parar = .2; clang(1); somBloqueio(); CAM.treme = Math.max(CAM.treme, .2); respingo(J.x + Math.sin(J.a) * .6, J.y + 1.3, J.z + Math.cos(J.a) * .6, [1.4, 1.1, .6], 14, 4); numero(J.x, J.y + 2.2, J.z, 'DEFESA PERFEITA', 'forte'); J.folego = Math.min(100, J.folego + 10); return; }
   if (J.bloq && Math.abs(difA(J.a, Math.atan2(-dx, -dz))) < 1.4) { J.folego = Math.max(0, J.folego - dano * 2.4 * (J.estilo === 'montanha' ? .55 : 1) * J.bloqM); J.folegoT = .8; dano *= .2 * J.bloqM; somBloqueio(); J.kx = dx / l * 3; J.kz = dz / l * 3; if (J.folego <= 0) J.bloq = false; }
   else { somDor(); J.dor = .5; try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {} J.kx = dx / l * 6; J.kz = dz / l * 6; J.atk = null; CAM.treme = Math.max(CAM.treme, .25); }
-  J.vida -= dano; numero(J.x, J.y + 2, J.z, '-' + Math.round(dano), 'dor');
+  dano *= J.defM || 1; J.vida -= dano; numero(J.x, J.y + 2, J.z, '-' + Math.round(dano), 'dor');
   if (J.vida <= 0) cair('VOCÊ CAIU');
 }
 function atualizarInimigos(dt) {
@@ -1885,7 +1894,7 @@ function desenhar() {
   for (const g of FANTASMAS) { const k = g.t / .3, c = [.18 * k + .04, .06 * k + .02, .3 * k + .05], C = {calca: c, bota: c, tunica: c, gola: c, cinto: c, manga: c, pele: c, cabelo: c, faixa: c}; boneco(g.x, g.y, g.z, g.a, {pose: g.P, cores: C, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: false, espada: J.arma ? (J.arma.tipo || true) : false, mat: 'negro'}); } // rastros da sombra
   for (const o of ONDAS) if (o.lobo) desenharLobo(o.lobo); // lobos fantasmas da Matilha
   const EQV = criando ? {} : J.equip;
-  boneco(J.x, J.y, J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, espada: J.arma ? (J.arma.tipo || true) : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
+  boneco(J.x, J.y, J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, peito: (EQUIP[EQV.peito] || {}).v, elmo: (EQUIP[EQV.cabeca] || {}).v, espada: J.arma ? (J.arma.tipo || true) : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -1977,14 +1986,21 @@ const EQUIP = {
   ombroF: {slot: 'ombro', n: 'Ombreiras de ferro dourado', c: '甲', d: '+35 de vida · -4% de velocidade', v: 2, ef: {vida: 35, vel: .96}},
   bandagem: {slot: 'braco', n: 'Bandagens de luta', c: '帶', d: 'Braços enfaixados · fôlego volta 15% mais rápido', ef: {fol: 1.15}},
   bracoF: {slot: 'braco', n: 'Braçadeiras de ferro', c: '腕', d: 'O bloqueio segura muito mais (dano e fôlego -40%)', ef: {bloq: .6}},
-  botas: {slot: 'bota', n: 'Botas de viagem', c: '靴', d: 'Couro com amarras · +6% de velocidade', ef: {vel: 1.06}}
+  botas: {slot: 'bota', n: 'Botas de viagem', c: '靴', d: 'Couro com amarras · +6% de velocidade', ef: {vel: 1.06}},
+  peitoC: {slot: 'peito', n: 'Couraça de couro', c: '革', d: '+20 de vida · dano recebido -5%', v: 1, ef: {vida: 20, def: .95}},
+  peitoL: {slot: 'peito', n: 'Armadura de lamelas', c: '鱗', d: '+45 de vida · dano recebido -15% · -5% de velocidade', v: 2, ef: {vida: 45, def: .85, vel: .95}},
+  peitoD: {slot: 'peito', n: 'Armadura do Dragão Negro', c: '龍', d: '+70 de vida · dano recebido -22% · +6% de dano', v: 3, ef: {vida: 70, def: .78, dano: 1.06}},
+  chapeu: {slot: 'cabeca', n: 'Chapéu de bambu', c: '笠', d: 'Douli largo · frio -10% · +5% de velocidade', v: 1, ef: {frio: .9, vel: 1.05}},
+  elmo: {slot: 'cabeca', n: 'Elmo de ferro', c: '盔', d: '+25 de vida · dano recebido -8%', v: 2, ef: {vida: 25, def: .92}},
+  luvasG: {slot: 'braco', n: 'Manoplas do Guerreiro', c: '拳', d: 'Bloqueio -30% e +8% de dano', ef: {bloq: .7, dano: 1.08}},
+  botasV: {slot: 'bota', n: 'Botas do Vento', c: '風', d: '+12% de velocidade · esquiva mais ágil', ef: {vel: 1.12}}
 };
 function equipar(k) { const E = EQUIP[k]; J.equip[E.slot] = J.equip[E.slot] === k ? null : k; aplicarPerfil(); tom(700, 1050, .12, 'triangle', .05); salvar(); }
-const LOJA_C = [['assada', 3], ['elixir', 6], ['pilula', 12], ['tocha', 2], ['manto', 20], ['afiar', 15], ['bandagem', 8], ['botas', 14], ['ombroC', 16], ['capaV', 18], ['bracoF', 24], ['capaR', 28], ['ombroF', 38], ['capaB', 45]], LOJA_V = [['pele', 3], ['carne', 1], ['minerio', 1], ['pedra', 1]];
+const LOJA_C = [['assada', 3], ['elixir', 6], ['pilula', 12], ['tocha', 2], ['manto', 20], ['afiar', 15], ['bandagem', 8], ['botas', 14], ['ombroC', 16], ['capaV', 18], ['bracoF', 24], ['capaR', 28], ['ombroF', 38], ['capaB', 45], ['chapeu', 12], ['peitoC', 26], ['elmo', 34], ['botasV', 40], ['luvasG', 48], ['peitoL', 60], ['peitoD', 120]], LOJA_V = [['pele', 3], ['carne', 1], ['minerio', 1], ['pedra', 1]];
 const EXTRA = {manto: {n: 'Manto de pele', c: '裘', d: 'O frio morde 30% menos'}, afiar: {n: 'Afiar a lâmina', c: '磨', d: '+2 de dano (até 3 vezes)'}};
 let lojaModo = 'loja';
 function abrirLoja(v, modo) { lojaModo = modo || 'loja'; invAberto = v; $('loja').style.display = v ? 'flex' : 'none'; for (const k in K) K[k] = false; mouseBloq = false; if (v) { desenharLoja(); if (document.exitPointerLock) document.exitPointerLock(); } else if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock(); }
-const CUSTO_VIAGEM = 8, REFINO = {aco: {mo: 40, minerio: 6}, negro: {mo: 90, acoNegro: 1}};
+const CUSTO_VIAGEM = 8, REFINO = {aco: {mo: 40, minerio: 6}, negro: {mo: 90, acoNegro: 1}, jade: {mo: 150, acoNegro: 1, nucleo: 1}};
 function viajar(k) { const P = POSTOS[k]; if ((INV.moedas || 0) < CUSTO_VIAGEM) return; INV.moedas -= CUSTO_VIAGEM; abrirLoja(false); J.x = P.x + 2.5; J.z = P.z - 2.5; J.y = altura(J.x, J.z); J.vx = J.vz = 0; J.medita = null; CAM.yaw = J.a + Math.PI; CAM.d = .8;
   for (let i = 0; i < 4; i++) { const p = {x: J.x, z: J.z}; colidir(p, .4); J.x = p.x; J.z = p.z; } J.y = altura(J.x, J.z); atualizarBarra(); cartaz(P.c, P.n.toUpperCase(), 'Dias de estrada pela neve'); CLIMA.hora = (CLIMA.hora + 3) % 24; salvar(); }
 function desenharPainel() { // viagem e armeiro
@@ -2003,10 +2019,10 @@ function desenharPainel() { // viagem e armeiro
     for (const b of $('lojaC').querySelectorAll('button[data-v]')) b.onclick = () => { const k = b.dataset.v; INV.moedas -= MOVEIS[k].p; J.casa.moveis.push(k); tom(1200, 1600, .12, 'sine', .05); mostrarGanho('家 ' + MOVEIS[k].n); atualizarBarra(); desenharPainel(); salvar(); }; return; }
   $('lojaHan').textContent = '兵'; $('lojaTit').textContent = 'ARMEIRO GU'; col2.previousElementSibling.querySelector('h4').textContent = 'REFUNDIR'; col2.querySelector('h4').textContent = 'TROCAR A FORMA · 25 钱';
   const A = J.arma, mt = A && A.mat || 'ferro';
-  $('lojaC').innerHTML = !A ? '<div class="it"><span>"Sem arma, sem conversa. Forje uma primeiro."</span></div>' : ['aco', 'negro'].map(k => { const c = REFINO[k], tem = mo >= c.mo && (INV.minerio || 0) >= (c.minerio || 0) && (INV.acoNegro || 0) >= (c.acoNegro || 0), ja = mt === k || (k === 'aco' && mt === 'negro');
-    return it(MAT[k].c, MAT[k].n, (ja ? 'Sua arma já é deste aço' : `+${Math.round((MAT[k].dano - 1) * 100)}% de dano · ${c.mo} 钱` + (c.minerio ? ` · ${c.minerio} 铁` : '') + (c.acoNegro ? ' · 1 玄 aço negro (do Guardião)' : '')), ja ? 'FEITO' : 'REFUNDIR', !ja && tem, `data-m="${k}"`); }).join('');
+  $('lojaC').innerHTML = !A ? '<div class="it"><span>"Sem arma, sem conversa. Forje uma primeiro."</span></div>' : ['aco', 'negro', 'jade'].map(k => { const c = REFINO[k], tem = mo >= c.mo && (INV.minerio || 0) >= (c.minerio || 0) && (INV.acoNegro || 0) >= (c.acoNegro || 0) && (INV.nucleo || 0) >= (c.nucleo || 0), ja = ['ferro', 'aco', 'negro', 'jade'].indexOf(mt) >= ['ferro', 'aco', 'negro', 'jade'].indexOf(k) || (k === 'aco' && mt === 'negro');
+    return it(MAT[k].c, MAT[k].n, (ja ? 'Sua arma já é deste aço' : `+${Math.round((MAT[k].dano - 1) * 100)}% de dano · ${c.mo} 钱` + (c.minerio ? ` · ${c.minerio} 铁` : '') + (c.acoNegro ? ' · 1 玄 aço negro (do Guardião)' : '') + (c.nucleo ? ' · 1 núcleo de lobo-rei' : '')), ja ? 'FEITO' : 'REFUNDIR', !ja && tem, `data-m="${k}"`); }).join('');
   $('lojaV').innerHTML = !A ? '' : Object.keys(ARMAS).map(k => it(ARMAS[k].c, ARMAS[k].n, ARMAS[k].d, (A.tipo || 'espada') === k ? 'EM MÃOS' : 'TROCAR', (A.tipo || 'espada') !== k && mo >= 25, `data-t="${k}"`)).join('');
-  for (const b of $('lojaC').querySelectorAll('button[data-m]')) b.onclick = () => { const k = b.dataset.m, c = REFINO[k]; INV.moedas -= c.mo; if (c.minerio) INV.minerio -= c.minerio; if (c.acoNegro) INV.acoNegro -= c.acoNegro; J.arma.mat = k; clang(1.3); cartaz(MAT[k].c, MAT[k].n.toUpperCase(), 'A lâmina renasce no fogo'); atualizarBarra(); atualizarArma(); desenharPainel(); salvar(); };
+  for (const b of $('lojaC').querySelectorAll('button[data-m]')) b.onclick = () => { const k = b.dataset.m, c = REFINO[k]; INV.moedas -= c.mo; if (c.minerio) INV.minerio -= c.minerio; if (c.acoNegro) INV.acoNegro -= c.acoNegro; if (c.nucleo) INV.nucleo -= c.nucleo; J.arma.mat = k; clang(1.3); cartaz(MAT[k].c, MAT[k].n.toUpperCase(), 'A lâmina renasce no fogo'); atualizarBarra(); atualizarArma(); desenharPainel(); salvar(); };
   for (const b of $('lojaV').querySelectorAll('button[data-t]')) b.onclick = () => { INV.moedas -= 25; J.arma.tipo = b.dataset.t; clang(1); mostrarGanho(ARMAS[b.dataset.t].c + ' ' + ARMAS[b.dataset.t].n); atualizarBarra(); atualizarArma(); desenharPainel(); salvar(); };
 }
 function desenharLoja() {
