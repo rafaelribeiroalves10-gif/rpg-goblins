@@ -58,7 +58,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#9fb0bf;font-family:
 #cartaz{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;opacity:0;transition:opacity 1.2s;z-index:5;background:radial-gradient(rgba(0,0,0,.55),transparent 70%)}
 #cartaz b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:min(140px,32vw);color:var(--ouro);line-height:1;text-shadow:0 0 30px rgba(163,34,26,.9)}
 #cartaz span{font-size:18px;letter-spacing:.35em;color:var(--papel);text-shadow:0 2px 8px #000}#cartaz em{font-style:normal;font-size:12px;letter-spacing:.2em;opacity:.75}
-#habs{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);display:flex;gap:6px}
+#habs{pointer-events:auto;z-index:4;position:absolute;left:50%;bottom:76px;transform:translateX(-50%);display:flex;gap:6px}
 #habs button{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(201,162,74,.7);background:radial-gradient(circle at 50% 35%,rgba(70,30,26,.9),rgba(14,9,8,.9));color:var(--papel);overflow:hidden;padding:0;cursor:pointer;font-family:inherit}
 #habs button b{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:22px;line-height:46px}#habs button i{position:absolute;left:0;right:0;bottom:2px;font-size:8px;font-style:normal;opacity:.8}
 #habs button s{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);text-decoration:none;pointer-events:none}#habs button.pronta{box-shadow:0 0 10px rgba(240,190,90,.55)}#habs button.trava{opacity:.35}
@@ -1171,7 +1171,7 @@ function onda(o) { ONDAS.push(Object.assign({x: J.x + Math.sin(o.a) * .8, z: J.z
 const ANIM_H = {onda: ['corte', 2, .2, .55], mare: ['tremor', 0, .5, .85], geleira: ['x', 0, .25, .5], milOndas: ['rajada', 0, [.1, .18, .26, .34, .42, .5], .7], garra: ['corte', 1, .16, .45], uivo: ['x', 0, .3, .6], sede: ['x', 0, .25, .5], matilha: ['corte', 0, .22, .55], reflexo: ['corte', 1, .2, .5], luar: ['x', 0, .3, .55], espelho: ['x', 0, .1, .35], eclipse: ['tremor', 0, .5, .85]};
 function usarHab(i) {
   if (!jogando || J.est !== 'ok' || J.esq > 0 || J.atk || J.medita) return; const H = J.seita && HABS[J.seita][i];
-  if (!H) return; if (i >= nivelSeita()) { aviso('Cumpra a missão ' + ['', 'I', 'II', 'III'][i] + ' da seita para aprender ' + H.n); return; }
+  if (!H) { aviso('Entre numa seita para aprender habilidades (Mar do Norte, Lobo Sangrento ou Lua Fria)'); return; } if (i >= nivelSeita()) { aviso('Cumpra a missão ' + ['', 'I', 'II', 'III'][i] + ' da seita para aprender ' + H.n); return; }
   if ((J.habCd[H.k] || 0) > 0) { aviso(H.n + ': ' + Math.ceil(J.habCd[H.k]) + ' s'); return; }
   if (['onda', 'mare', 'milOndas', 'garra', 'matilha', 'reflexo'].includes(H.k) && !J.arma) { aviso('Precisa de uma arma'); return; }
   if (J.folego < H.fol * .5) { somFolego(); return; }
