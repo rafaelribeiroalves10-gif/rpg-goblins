@@ -585,7 +585,9 @@ function varal(x, z, L) { // postes com uma fileira de lanternas atravessando a 
   for (const sz of [-1, 1]) { cone(x, y - .1, z + sz * L / 2, .09, .08, 3.7, 6, COR.madeiraE); COL.push({x, z: z + sz * L / 2, r: .15}); }
   caixa(x, y + 3.45, z, .03, .03, L, 0, COR.preto); for (let i = -2; i <= 2; i++) lanterna(x, y + 2.85 - Math.abs(i) * -.06, z + i * L / 6);
 }
-function cidade(R) { // Hanseol crescida: rua principal para o oeste, casas, casa de chá, feira, poço e portão oeste
+function mural(x, z) { const y = altura(x, z); for (const sx of [-1, 1]) cone(x + sx * .9, y - .1, z, .07, .06, 2.4, 6, COR.madeiraE); caixa(x, y + 1.5, z, 2, 1.2, .1, 0, COR.madeiraE); for (let i = 0; i < 4; i++) caixa(x - .65 + i * .43, y + 1.5 + (i % 2 ? .12 : -.1), z + .07, .34, .45, .02, (i - 1.5) * .06, [.86, .8, .66]); caixa(x, y + 2.25, z, 2.3, .12, .4, 0, COR.telha); COL.push({x, z, r: .5}); INTER.push({x, z, r: 2.2, nome: 'Mural de recompensas', tipo: 'mural'}); }
+function cidade(R) {
+  mural(VX + 5, VZ - 4); // Hanseol crescida: rua principal para o oeste, casas, casa de chá, feira, poço e portão oeste
   const y = altura(VX, VZ), pd = [.42, .4, .38];
   caixa(VX - 27, y + .03, VZ, 40, .05, 5, 0, pd); for (let i = 0; i < 26; i++) caixa(VX - 8 - i * 1.55, y + .06, VZ + (i % 2 ? 2.3 : -2.3), 1.3, .04, .5, 0, pd.map(q => q * .85)); // rua de pedra
   for (const [dx, dz, w, d, pt] of [[-21, 9, 7, 5, 'z-'], [-30, 9, 6, 5, 'z-'], [-39, 9, 6, 5, 'z-'], [-34, -9, 6, 5, 'z+'], [-42, -11, 6, 5, 'z+'], [-20, 20, 6, 5, 'z-'], [-31, 20, 7, 5, 'z-'], [-23, -20, 6, 5, 'z+'], [-34, -20, 6, 5, 'z+']]) casa(VX + dx, VZ + dz, w, d, pt, R);
@@ -668,10 +670,10 @@ function figurasVila() {
   for (let i = 0; i < 4; i++) NPCS.push({x: VX + (i - 1.5) * 3, z: VZ - 2 + i, a: 0, anda: true, fase: 0, alvo: null, t: i, o: {cores: rb([[.3, .3, .35], [.35, .25, .15], [.25, .3, .22], [.4, .38, .34]][i]), penteado: ['curto', 'coque', 'baixo', 'curto'][i], faixa: i === 2, barba: i === 3 ? 3 : 0, acessorio: i === 0 ? 2 : 0}});
 }
 const FALAS = {
-  guarda: ['"Portão oeste. Lobos rondam à noite, cuidado."', '"Hanseol cresceu desde que a forja voltou a bater."', '"Bandidos não passam por aqui. Não enquanto eu estiver de pé."'],
+  guarda: ['"Portão oeste. Lobos rondam à noite, cuidado."', '"Hanseol cresceu desde que a forja voltou a bater."', '"Bandidos não passam por aqui. Não enquanto eu estiver de pé."', '"Um ronin bêbado com uma alabarda acampa na estrada oeste. Não vá sozinho."'],
   vendedor: ['"Nabos congelados, mas ainda doces!"', '"Pele de lobo curtida aqui, a melhor do norte."', '"Chá das montanhas, aquece até a alma."', '"Fitas e grampos de jade, coisa fina."'],
   cha: ['"Senta, forasteiro. O chá de pinho tá quente."', '"Dizem que o Pavilhão da Lua aceita quem tem paciência."', '"Um homem de espada sem seita é presa fácil no Desfiladeiro."'],
-  aldeao: ['"O Mestre Seo era o melhor espadachim do vale, sabia?"', '"Já ouviu o tambor da torre? Só toca quando vem nevasca."', '"Meu irmão sumiu perto da cova das pegadas..."', '"O mercador da praça cobra caro, mas tem de tudo."', '"Dizem que o Guardião das Mil Lâminas nunca dormiu."', '"Neve de novo. Sempre neve."'],
+  aldeao: ['"O Mestre Seo era o melhor espadachim do vale, sabia?"', '"Já ouviu o tambor da torre? Só toca quando vem nevasca."', '"Meu irmão sumiu perto da cova das pegadas..."', '"O mercador da praça cobra caro, mas tem de tudo."', '"Dizem que o Guardião das Mil Lâminas nunca dormiu."', '"Neve de novo. Sempre neve."', '"Viu o mural na praça? Tem recompensa por cabeças perigosas."', '"Um lobo branco do tamanho de um boi... chamam de Rei do Inverno."'],
   crianca: ['"Você é um guerreiro?! Me ensina um golpe!"', '"Eu vi um lobo branco ENORME ontem!"', '"Pega eu se for capaz!"']};
 function figurasCidade() { // moradores da cidade nova: guardas, feirantes, clientes do chá e gente andando
   const pele = [[.72, .58, .48], [.66, .52, .42], [.78, .64, .54]], rb = (c, k) => ({calca: [.15, .15, .16], bota: [.09, .08, .08], tunica: c, gola: [.75, .72, .65], cinto: c.map(v => v * .5), manga: c, pele: pele[k % 3], cabelo: [.06, .05, .05], faixa: c});
@@ -890,7 +892,7 @@ function sombra(x, y, z, r) { if (CAM.olho[2] > 300) return; gl.uniformMatrix4fv
 // ================= estado =================
 const CHAVE = 'norte_salvo_v1';
 const J = {x: SX, z: SZ, y: altura(SX, SZ), a: 0, vx: 0, vz: 0, fase: 0, amp: 0, esq: 0, esqCd: 0, ea: 0, t: 0,
-  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0, lua: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, equip: {}, equipT: [], bloqM: 1, casa: {tem: false, bau: {}, moveis: [], arma2: null}, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, buf: {}, habCd: {}, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
+  vida: 100, vidaMax: 100, folego: 100, folegoT: 0, atk: null, bloq: false, est: 'ok', caidoT: 0, kx: 0, kz: 0, dor: 0, combo: 0, guarda: 0, perfil: null, danoM: 1, velM: 1, esqM: 1, folRegen: 25, calor: 80, fome: 90, coleta: null, arma: null, estilo: null, combo3: 0, ultAtk: -9, qiNv: 0, qiXp: 0, medita: null, medK: 0, rep: {norte: 0, lobo: 0, lua: 0}, seita: null, alfaMorto: false, bau: false, maestria: 0, manto: false, equip: {}, equipT: [], bloqM: 1, casa: {tem: false, bau: {}, moveis: [], arma2: null}, vila: false, missao: {n: 0, cont: 0, ativa: false}, rank: null, buf: {}, habCd: {}, bossM: {}, hits: 0, hitT: 0, ultEsq: -9, bloqIni: 0, bloqAnt: false};
 let INV = {};
 const CAM = {yaw: Math.PI, pitch: .28, dist: 5.5, d: 5.5, alvo: [SX, 0, SZ]};
 const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
@@ -912,8 +914,8 @@ function efeitoGolpe(A) { // arco luminoso do corte + efeito de cada estilo
   if (est === 'sombra') for (let i = 0; i < 10; i++) fa({x: J.x + (Math.random() - .5), y: J.y + .3 + Math.random() * 1.4, z: J.z + (Math.random() - .5), vx: (Math.random() - .5), vy: .8, vz: (Math.random() - .5), g: 0, t: .6, t0: .6, cor: [.2, .04, .3], tam: .14}); // fumaça negra
 }
 let jogando = false, tempo = 0;
-function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, equip: J.equip, equipT: J.equipT, casa: J.casa, seita: J.seita, alfaMorto: J.alfaMorto, guardiaoMorto: J.guardiaoMorto, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
-function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = Object.assign({norte: 0, lobo: 0, lua: 0}, s.rep || {}); J.equip = s.equip || {}; J.equipT = s.equipT || []; J.casa = Object.assign({tem: false, bau: {}, moveis: [], arma2: null}, s.casa || {}); J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; J.guardiaoMorto = !!s.guardiaoMorto; if (J.guardiaoMorto) { const g = INIM.find(e => e.guardiao); g.est = 'morto'; g.morteT = 999; g.saque = true; } if (J.alfaMorto) { const a = INIM.find(e => e.var === 'alfa'); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify({v: 3, hora: CLIMA.hora, missao: J.missao, rank: J.rank, maestria: J.maestria, manto: J.manto, vila: J.vila, rep: J.rep, equip: J.equip, equipT: J.equipT, casa: J.casa, seita: J.seita, alfaMorto: J.alfaMorto, guardiaoMorto: J.guardiaoMorto, bossM: J.bossM, bau: J.bau, qiNv: J.qiNv, qiXp: J.qiXp, arma: J.arma, estilo: J.estilo, x: J.x, z: J.z, a: J.a, yaw: CAM.yaw, perfil: J.perfil, vida: J.vida, inv: INV, calor: J.calor, fome: J.fome})); } catch (_) {} }
+function carregar() { try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.v >= 1 && s.v <= 3 && isFinite(s.x)) { J.arma = s.arma || null; J.estilo = s.estilo || null; J.qiNv = s.qiNv | 0; J.qiXp = +s.qiXp || 0; J.rep = Object.assign({norte: 0, lobo: 0, lua: 0}, s.rep || {}); J.equip = s.equip || {}; J.equipT = s.equipT || []; J.casa = Object.assign({tem: false, bau: {}, moveis: [], arma2: null}, s.casa || {}); J.seita = s.seita || null; J.alfaMorto = !!s.alfaMorto; J.bau = !!s.bau; J.maestria = s.maestria | 0; J.missao = s.missao || {n: 0, cont: 0, ativa: false}; if (isFinite(s.hora)) CLIMA.hora = s.hora; J.rank = s.rank || null; if (J.missao.ativa && J.seita && MISSOES[J.seita][J.missao.n].tipo === 'chefe' && !J.missao.cont) criarChefe(MISSOES[J.seita][J.missao.n].chefe); J.manto = !!s.manto; J.vila = !!s.vila; J.guardiaoMorto = !!s.guardiaoMorto; J.bossM = s.bossM || {}; for (const e of INIM) if (e.boss && J.bossM[e.boss]) { e.est = 'morto'; e.morteT = 999; e.saque = true; } if (J.guardiaoMorto) { const g = INIM.find(e => e.guardiao); g.est = 'morto'; g.morteT = 999; g.saque = true; } if (J.alfaMorto) { const a = INIM.find(e => e.var === 'alfa'); a.est = 'morto'; a.morteT = 999; a.saque = true; } J.x = s.x; J.z = s.z; J.a = s.a; CAM.yaw = s.yaw; J.y = altura(J.x, J.z); J.perfil = s.perfil || null; aplicarPerfil(); if (isFinite(s.vida) && s.vida > 0) J.vida = Math.min(s.vida, J.vidaMax); INV = s.inv || {}; if (isFinite(s.calor)) J.calor = s.calor; if (isFinite(s.fome)) J.fome = s.fome; atualizarArma(); return true; } } catch (_) {} return false; }
 
 // ================= perfil: nome, família (define os atributos) e aparência =================
 // seita e estilo de luta não são escolhidos aqui: o jogador encontra no caminho
@@ -1018,7 +1020,7 @@ function comer(k) {
 function acharInteracao() {
   let it = null, best = 1e9;
   for (const o of INTER) { if (o.soCasa && (!J.casa.tem || (o.movel && !J.casa.moveis.includes(o.movel)))) continue; const d = Math.hypot(J.x - o.x, J.z - o.z); if (d < o.r && d < best) { best = d; it = o; } }
-  for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.guardiao ? 'Revistar o guardião' : e.chefe ? 'Revistar ' + (e.chefe === 'norte' ? 'o emissário' : e.chefe === 'sombra' ? 'o assassino' : 'Cheon') : e.var === 'alfa' ? 'Esfolar o alfa' : e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
+  for (const e of INIM) if (e.est === 'morto' && !e.saque && e.morteT < 10) { const d = Math.hypot(J.x - e.x, J.z - e.z); if (d < 2.2 && d < best) { best = d; it = {tipo: 'saque', e, nome: e.boss ? 'Revistar ' + e.nome : e.guardiao ? 'Revistar o guardião' : e.chefe ? 'Revistar ' + (e.chefe === 'norte' ? 'o emissário' : e.chefe === 'sombra' ? 'o assassino' : 'Cheon') : e.var === 'alfa' ? 'Esfolar o alfa' : e.tipo === 'lobo' ? 'Esfolar lobo' : 'Revistar bandido', x: e.x, z: e.z, r: 2.4}; } }
   if ((INV.carne || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Assar carne', x: fx, z: fz, r: 3}; } }
   if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: J.arma ? 'Ferreiro' : 'Forjar lâmina', x: FX - 6.4, z: FZ, r: 4};
   return it;
@@ -1029,7 +1031,7 @@ function concluirColeta(it) {
   else if (it.tipo === 'pergaminho') aprenderEstilo('montanha');
   else if (it.tipo === 'fibra') ganhar('fibra', 2);
   else if (it.tipo === 'madeira') ganhar('madeira', 2);
-  else if (it.tipo === 'saque') { it.e.saque = true; if (it.e.var === 'alfa') { ganhar('nucleo', 1); ganhar('pele', 2); ganhar('carne', 2); } else if (it.e.tipo === 'lobo') { ganhar('carne', 1); if (Math.random() < .6) ganhar('pele', 1); } else if (it.e.guardiao) { ganhar('acoNegro', 1); ganhar('moedas', 30); } else { ganhar('moedas', it.e.chefe ? 25 : it.e.elite ? 6 + (Math.random() * 6 | 0) : 2 + (Math.random() * 4 | 0)); if (it.e.chefe) ganhar('elixir', 2); if (it.e.elite && Math.random() < .5) ganhar('minerio', 2); } }
+  else if (it.tipo === 'saque') { it.e.saque = true; if (it.e.var === 'alfa') { ganhar('nucleo', 1); ganhar('pele', 2); ganhar('carne', 2); } else if (it.e.boss) { const r = BOSSES[it.e.boss].rec; for (const k in r) ganhar(k, r[k]); } else if (it.e.tipo === 'lobo') { ganhar('carne', 1); if (Math.random() < .6) ganhar('pele', 1); } else if (it.e.guardiao) { ganhar('acoNegro', 1); ganhar('moedas', 30); } else if (it.e.boss) { const r = BOSSES[it.e.boss].rec; for (const k in r) ganhar(k, r[k]); } else { ganhar('moedas', it.e.chefe ? 25 : it.e.elite ? 6 + (Math.random() * 6 | 0) : 2 + (Math.random() * 4 | 0)); if (it.e.chefe) ganhar('elixir', 2); if (it.e.elite && Math.random() < .5) ganhar('minerio', 2); } }
   else if (it.tipo === 'assar') { const n = INV.carne || 0; INV.carne = 0; ganhar('assada', n); }
   if (it.cargas !== undefined) { it.cargas--; if (it.cargas <= 0) it.volta = 150; }
 }
@@ -1094,6 +1096,7 @@ function matar(e) { e.est = 'morto'; e.morteT = 0; e.vida = 0; somMorte(e); ganh
   if (e.chefe === 'sombra') { mudarRep('lua', 20); ganharQi(60); cartaz('無影', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
   else if (e.chefe) { const nort = e.chefe === 'norte'; mudarRep('norte', nort ? -20 : 20); mudarRep('lobo', nort ? 20 : -20); ganharQi(60); cartaz(nort ? '北冥' : '血狼', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
   else if (e.tipo === 'bandido') { mudarRep('norte', 8); mudarRep('lobo', -6); } else mudarRep('norte', e.var === 'alfa' ? 15 : 2);
+  if (e.boss) { J.bossM[e.boss] = true; ganharQi(80); mudarRep('norte', 10); const B = BOSSES[e.boss]; cartaz(B.c, e.nome + ' CAIU', 'Revire o corpo · recompensa no corpo'); salvar(); }
   if (e.guardiao) { J.guardiaoMorto = true; ganharQi(70); cartaz('千劍', 'O GUARDIÃO CAIU', 'Revire o corpo'); salvar(); }
   if (e.var === 'alfa') { J.alfaMorto = true; cartaz('狼王', 'O ALFA DA COVA CAIU', 'Revire o corpo'); salvar(); } }
 function mudarRep(k, n) { J.rep[k] = clamp(J.rep[k] + n, -100, 100); atualizarSeitaTxt(); }
@@ -1300,6 +1303,26 @@ for (const [dx, dz] of [[-55, 20], [-50, 24], [30, -25], [35, -22]]) criarInimig
 criarInimigo('bandido', DX + 50, dCentro(DX + 50)); Object.assign(INIM[INIM.length - 1], {guardiao: true, unico: true, nome: 'GUARDIÃO DAS MIL LÂMINAS', espada: 'guandao', esc: 1.3, cores: {calca: [.1, .1, .12], bota: [.06, .06, .06], tunica: [.16, .16, .2], gola: [.75, .6, .3], cinto: [.5, .08, .06], manga: [.16, .16, .2], pele: [.55, .5, .48], cabelo: [.85, .85, .88], faixa: [.5, .08, .06]}, o: {ombreira: 2, capa: [.3, .05, .05], barba: 2, penteado: 'solto', olhos: 3, bracal: true, botaE: true}, T: Object.assign({}, TIPOS.bandido, {vida: 320, dano: 22, vel: 3.6, prep: .55, cd: 1.2, visao: 15, alcance: 2.8, r: .5}), vida: 320});
 TIPOS.treino = {vida: 9999, r: .45, vel: 0, visao: 0, alcance: 0, prep: 1, dano: 0, cd: 9};
 for (const dx of [-2.2, 2.2]) { criarInimigo('treino', VX + 9 + dx, VZ - 3.6); INIM[INIM.length - 1].a = Math.PI; }
+// mais inimigos: matilhas, lobos negros, saqueadores e cultistas do sangue
+const CORES_SAQ = {calca: [.2, .17, .12], bota: [.08, .07, .06], tunica: [.35, .3, .2], gola: [.15, .12, .1], cinto: [.1, .08, .06], manga: [.35, .3, .2], pele: [.64, .5, .4], cabelo: [.08, .07, .06], faixa: [.4, .32, .15]};
+const CORES_CULTO = {calca: [.05, .04, .04], bota: [.04, .04, .04], tunica: [.12, .03, .03], gola: [.7, .08, .06], cinto: [.7, .08, .06], manga: [.12, .03, .03], pele: [.7, .6, .55], cabelo: [.04, .04, .04], faixa: [.7, .08, .06]};
+for (const [cx, cz] of [[rioX(30) - 42, 30], [rioX(-100) + 32, -100], [rioX(140) - 25, 140]]) for (let i = 0; i < 3; i++) criarInimigo('lobo', cx + (i - 1) * 2, cz + (i % 2) * 2);
+for (let i = 0; i < 3; i++) { criarInimigo('lobo', LX - 28 + i * 2.2, LZ + 18 + (i % 2) * 2); Object.assign(INIM[INIM.length - 1], {var: 'negro', tint: [.32, .3, .34], esc: 1.15, T: Object.assign({}, TIPOS.lobo, {vida: 48, dano: 12, vel: 5.8, visao: 17})}); INIM[INIM.length - 1].vida = 48; }
+for (let i = 0; i < 4; i++) { const x = rioX(-50) + 40 + (i % 2) * 3, z = -50 + (i >> 1) * 3; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {espada: i % 2 ? 'sabre' : false, cores: CORES_SAQ, o: {penteado: 'selvagem', bandagem: 1, cachecol: [.4, .32, .15]}, T: Object.assign({}, TIPOS.bandido, {vida: 60, dano: 15})}); INIM[INIM.length - 1].vida = 60; }
+for (let i = 0; i < 5; i++) { const x = DX + 5 + i * 9, z = dCentro(x) + (i % 2 ? -9 : 9); criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {elite: true, culto: true, espada: 'adagas', cores: CORES_CULTO, o: {penteado: 'solto', capa: [.25, .03, .03], olhos: 3}, T: Object.assign({}, TIPOS.bandido, {vida: 75, dano: 15, vel: 4.6, prep: .45, cd: 1.1, visao: 15})}); INIM[INIM.length - 1].vida = 75; }
+// chefes do mundo: cada um cai uma vez, fica furioso com metade da vida e chama capangas
+const BOSSES = {
+  ronin: {nome: 'BAI MU, O RONIN BÊBADO', c: '醉', onde: 'na estrada além do portão oeste de Hanseol', x: VX - 76, z: VZ + 4, esp: 'guandao', esc: 1.15, T: {vida: 320, dano: 19, vel: 3.8, prep: .5, cd: 1.1, visao: 15, alcance: 2.8, r: .45}, cores: {calca: [.3, .28, .25], bota: [.1, .08, .06], tunica: [.5, .45, .35], gola: [.2, .15, .1], cinto: [.5, .1, .06], manga: [.5, .45, .35], pele: [.72, .5, .42], cabelo: [.3, .3, .3], faixa: [.5, .1, .06]}, o: {barba: 3, penteado: 'solto', capa: [.4, .35, .25]}, capanga: CORES_SAQ, rec: {moedas: 45, pilula: 2}},
+  rei: {nome: 'O REI DO INVERNO', c: '冬', onde: 'nas florestas do norte, além do rio', lobo: true, x: rioX(-120) + 45, z: -120, esc: 2.3, T: {vida: 300, dano: 22, vel: 5.4, prep: .7, cd: 1.3, visao: 18, alcance: 2.8, r: 1.1}, tint: [2.3, 2.3, 2.45], rec: {moedas: 30, nucleo: 1, pele: 4}},
+  viuva: {nome: 'HONG, A VIÚVA ESCARLATE', c: '紅', onde: 'no Desfiladeiro das Mil Lâminas, entre os cultistas', x: DX + 22, z: dCentro(DX + 22) + 9, esp: 'adagas', esc: 1.05, T: {vida: 280, dano: 16, vel: 5, prep: .35, cd: .8, visao: 16, alcance: 2, r: .42}, cores: {calca: [.08, .02, .02], bota: [.05, .04, .04], tunica: [.6, .05, .06], gola: [.9, .75, .4], cinto: [.9, .75, .4], manga: [.6, .05, .06], pele: [.85, .72, .64], cabelo: [.03, .03, .03], faixa: [.9, .75, .4]}, o: {penteado: 'solto', olhos: 1, capa: [.5, .03, .04], cachecol: [.9, .75, .4]}, capanga: CORES_CULTO, rec: {moedas: 50, elixir: 3}},
+  wu: {nome: 'WU, A MURALHA DE FERRO', c: '鐵', onde: 'no fundo do Desfiladeiro, perto da Fortaleza Partida', x: DX - 25, z: dCentro(DX - 25) - 9, esp: 'pesada', esc: 1.45, T: {vida: 450, dano: 27, vel: 3.1, prep: .8, cd: 1.6, visao: 14, alcance: 2.6, r: .6}, cores: {calca: [.15, .15, .17], bota: [.06, .06, .06], tunica: [.25, .25, .28], gola: [.55, .55, .58], cinto: [.4, .3, .1], manga: [.25, .25, .28], pele: [.55, .42, .35], cabelo: [.05, .05, .05], faixa: [.4, .3, .1]}, o: {ombreira: 2, bracal: true, botaE: true, barba: 2, penteado: 'coque'}, capanga: CORES_SAQ, rec: {moedas: 60, acoNegro: 1}}
+};
+for (const k in BOSSES) { const B = BOSSES[k]; criarInimigo(B.lobo ? 'lobo' : 'bandido', B.x, B.z); const e = INIM[INIM.length - 1];
+  Object.assign(e, {boss: k, unico: true, nome: B.nome, esc: B.esc, T: Object.assign({}, TIPOS[e.tipo], B.T), vida: B.T.vida}); if (B.lobo) Object.assign(e, {var: 'rei', tint: B.tint}); else Object.assign(e, {espada: B.esp, cores: B.cores, o: B.o}); }
+function furiaBoss(e) { // metade da vida: mais rápido, mais forte e chama ajuda
+  e.furia = true; e.T = Object.assign({}, e.T, {vel: e.T.vel * 1.25, dano: e.T.dano * 1.25, cd: e.T.cd * .8}); numero(e.x, e.y + 3, e.z, 'FÚRIA!', 'forte'); CAM.treme = Math.max(CAM.treme, .4); somImpacto(1.6); respingo(e.x, e.y + 1.4, e.z, [1.3, .2, .1], 20, 6);
+  const B = BOSSES[e.boss]; for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28; criarInimigo(B.lobo ? 'lobo' : 'bandido', e.x + Math.sin(a) * 4, e.z + Math.cos(a) * 4); const c = INIM[INIM.length - 1]; Object.assign(c, {unico: true, capanga: true, est: 'persegue', provocado: true}); if (B.lobo) Object.assign(c, {var: 'gelo', tint: [.75, .9, 1.25]}); else Object.assign(c, {espada: i ? 'sabre' : false, cores: B.capanga}); }
+}
 criarInimigo('lobo', 0, 446); Object.assign(INIM[INIM.length - 1], {var: 'alfa', unico: true, esc: 1.75, tint: [.5, .42, .42], T: Object.assign({}, TIPOS.lobo, {vida: 190, r: .95, vel: 5.2, visao: 17, alcance: 2.4, prep: .75, dano: 21, cd: 1.5}), vida: 190});
 const GOLPES = {
   soco: {dur: .36, hit: .14, alc: 1.6, arco: 1.2, dano: 8, folego: 7, empurra: 3, tonto: .3},
@@ -1453,12 +1476,13 @@ function atualizarInimigos(dt) {
     const T = e.T; e.flash = Math.max(0, e.flash - dt * 5); e.bloqT = Math.max(0, (e.bloqT || 0) - dt); e.esqT = Math.max(0, (e.esqT || 0) - dt); e.cd = Math.max(0, e.cd - dt); e.t -= dt;
     if (e.est === 'morto') { e.morteT += dt; if (e.morteT > 80 && !e.unico && Math.hypot(J.x - e.casa.x, J.z - e.casa.z) > 45) reviver(e); continue; }
     if (e.tipo === 'treino') { e.vida = e.T.vida; e.kx = e.kz = 0; e.est = 'vaga'; e.veneno = 0; e.balanço = (e.balanço || 0) * Math.max(0, 1 - dt * 3); continue; }
+    if (e.boss && !e.furia && e.vida < e.T.vida * .5 && e.est !== 'morto') furiaBoss(e);
     if (e.veneno > 0) { e.veneno -= dt; e.vida -= 3 * dt; if (Math.random() < dt * 4) e.flash = Math.max(e.flash, .3); if (e.vida <= 0) { matar(e); continue; } }
     const dx = J.x - e.x, dz = J.z - e.z, d = Math.hypot(dx, dz) || 1e-4;
     let mx = 0, mz = 0, v = 0;
     switch (e.est) {
       case 'vaga':
-        if (vivo && d < T.visao * (e.tipo === 'lobo' && CLIMA.dia < .5 ? 1.4 : 1) * (1 - CLIMA.nev * .3) && !(e.tipo === 'bandido' && J.seita === 'lobo' && !e.provocado && (!e.chefe || e.chefe === 'lobo'))) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
+        if (vivo && d < T.visao * (e.tipo === 'lobo' && CLIMA.dia < .5 ? 1.4 : 1) * (1 - CLIMA.nev * .3) && !(e.tipo === 'bandido' && !e.boss && J.seita === 'lobo' && !e.provocado && (!e.chefe || e.chefe === 'lobo'))) { e.est = 'persegue'; if (e.tipo === 'lobo') somRosnado(); break; }
         if (e.t <= 0) { e.t = 2 + Math.random() * 3; const a = Math.random() * 6.28, r = Math.random() * 6; e.alvo = {x: e.casa.x + Math.cos(a) * r, z: e.casa.z + Math.sin(a) * r}; }
         if (e.alvo) { const ax = e.alvo.x - e.x, az = e.alvo.z - e.z, l = Math.hypot(ax, az); if (l > .5) { mx = ax / l; mz = az / l; v = T.vel * .3; } }
         break;
@@ -1477,7 +1501,7 @@ function atualizarInimigos(dt) {
       case 'ataca':
         if (e.tipo === 'lobo') { mx = Math.sin(e.a); mz = Math.cos(e.a); v = 10; }
         if (!e.golpeou && vivo && d < T.alcance + .15 && Math.abs(difA(e.a, Math.atan2(dx, dz))) < 1.1) { e.golpeou = true; ferirJogador(T.dano, e); }
-        if (e.t <= 0) { if (e.chefe && !e.encadeou && Math.random() < .55) { e.encadeou = true; e.est = 'prepara'; e.t = .28; } else { e.encadeou = false; e.est = 'recua'; e.t = .55; e.cd = T.cd; } } break;
+        if (e.t <= 0) { if ((e.chefe || e.boss) && !e.encadeou && Math.random() < .55) { e.encadeou = true; e.est = 'prepara'; e.t = .28; } else { e.encadeou = false; e.est = 'recua'; e.t = .55; e.cd = T.cd; } } break;
       case 'recua': if (e.tipo === 'lobo' && d < 2.6) { mx = -dx / d; mz = -dz / d; v = 3.2; } if (e.t <= 0) e.est = 'persegue'; break;
       case 'tonto': if (e.t <= 0) e.est = vivo ? 'persegue' : 'volta'; break;
     }
@@ -1651,6 +1675,7 @@ function interagir() {
   if (it.tipo === 'cama') { const noite = CLIMA.dia < .5; if (noite) CLIMA.hora = 7; J.vida = J.vidaMax; J.calor = 100; J.folego = 100; J.fome = Math.max(0, J.fome - 10); atualizarBarra(); cartaz('眠', noite ? 'DORMIU ATÉ O AMANHECER' : 'DESCANSO', 'Vida, calor e fôlego restaurados'); salvar(); return; }
   if (it.tipo === 'bauCasa') { abrirLoja(true, 'bau'); return; }
   if (it.tipo === 'estante') { const a = J.arma; J.arma = J.casa.arma2; J.casa.arma2 = a; atualizarArma(); aviso(J.arma ? 'Pegou ' + (ARMAS[J.arma.tipo] || ARMAS.espada).n + (a ? ', guardou a outra' : '') : 'Arma guardada na estante'); salvar(); return; }
+  if (it.tipo === 'mural') { const L = Object.keys(BOSSES).map(k => (J.bossM[k] ? '✔ ' : '懸 ') + BOSSES[k].nome + (J.bossM[k] ? ' (derrotado)' : ' — ' + BOSSES[k].onde)); cartaz('懸賞', 'MURAL DE RECOMPENSAS', L.join('  ·  ')); return; }
   if (it.tipo === 'aldeao') { const f = it.fala || ['"..."']; aviso(it.nome.replace('Falar · ', '') + ': ' + f[Math.random() * f.length | 0]); return; }
   if (it.tipo === 'armeiro') { abrirLoja(true, 'armeiro'); return; }
   if (it.tipo === 'estalagem') { if ((INV.moedas || 0) < 5) { aviso('"Um quarto quente: 5 moedas."'); return; } INV.moedas -= 5; J.vida = J.vidaMax; J.calor = 100; J.fome = Math.min(100, J.fome + 40); J.folego = 100; atualizarBarra(); cartaz('宿', 'DESCANSO', 'Vida, calor e fome restaurados'); salvar(); return; }
@@ -1799,7 +1824,7 @@ function atualizar(dt) {
   // interação mais próxima
   interPerto = J.est === 'ok' ? (J.coleta ? J.coleta.it : acharInteracao()) : null;
   if (TOQUE) { const tE = $('tE'); tE.classList.toggle('on', !!interPerto); if (interPerto && $('tEtxt').textContent !== interPerto.nome.toUpperCase()) $('tEtxt').textContent = interPerto.nome.toUpperCase(); $('tEmp').classList.toggle('fraco', J.folego < 10); $('tEsq').classList.toggle('fraco', J.folego < 10 || J.esqCd > 0); }
-  { const c = INIM.find(e => (e.chefe || e.guardiao) && e.est !== 'morto' && Math.hypot(e.x - J.x, e.z - J.z) < 28); $('chefe').style.display = c ? 'block' : 'none'; if (c) { $('chefeNome').textContent = c.nome; $('chefeVida').style.width = c.vida / c.T.vida * 100 + '%'; } }
+  { const c = INIM.find(e => (e.chefe || e.guardiao || e.boss) && e.est !== 'morto' && Math.hypot(e.x - J.x, e.z - J.z) < 28); $('chefe').style.display = c ? 'block' : 'none'; if (c) { $('chefeNome').textContent = c.nome; $('chefeVida').style.width = c.vida / c.T.vida * 100 + '%'; } }
   if (tempo - J.hitT > 1.6 && $('combo').style.opacity === '1') $('combo').style.opacity = 0;
   if (!J.vila && Math.hypot(J.x - VX, J.z - VZ) < 20) { J.vila = true; cartaz('寒雪村', 'VILAREJO DE HANSEOL', 'mercador · estalagem · mestre'); salvar(); }
   atualizarVila(dt);
@@ -1925,11 +1950,11 @@ function atualizarCamCriacao(dt) { // personagem de frente, à direita da tela (
 function atualizarCamParada() { const al = CAM.alvo; al[0] = J.x; al[1] = J.y + 1.55; al[2] = J.z; const ox = Math.sin(CAM.yaw) * Math.cos(CAM.pitch), oy = Math.sin(CAM.pitch), oz = Math.cos(CAM.yaw) * Math.cos(CAM.pitch); CAM.olho = [al[0] + ox * CAM.d, al[1] + oy * CAM.d, al[2] + oz * CAM.d]; }
 function renascer() { // acorda de novo à beira do riacho
   J.est = 'ok'; J.x = SX; J.z = SZ; J.y = altura(SX, SZ); J.a = 0; J.vida = J.vidaMax; J.folego = 100; J.dor = 0; J.kx = J.kz = 0; CAM.yaw = Math.PI; J.calor = 70; J.fome = Math.max(J.fome, 40); J.coleta = null;
-  for (const e of INIM) if (e.est !== 'morto') { e.est = 'volta'; if (e.chefe) e.vida = e.T.vida; }
+  for (const e of INIM) if (e.est !== 'morto') { e.est = 'volta'; if (e.chefe || e.boss) e.vida = e.T.vida; }
 }
 function comecar(novo, perfil) {
   if (novo) { localStorage.removeItem(CHAVE); J.x = SX; J.z = SZ; J.a = 0; J.y = altura(SX, SZ); CAM.yaw = Math.PI; CAM.pitch = .28;
-    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0, lua: 0}; J.equip = {}; J.equipT = []; J.casa = {tem: false, bau: {}, moveis: [], arma2: null}; J.seita = null; J.alfaMorto = false; J.guardiaoMorto = false; J.bau = false; J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
+    J.perfil = perfil; aplicarPerfil(); J.vida = J.vidaMax; J.folego = 100; J.est = 'ok'; J.atk = null; INV = {}; J.calor = 80; J.fome = 90; J.coleta = null; J.arma = null; J.estilo = null; J.qiNv = 0; J.qiXp = 0; J.medita = null; J.rep = {norte: 0, lobo: 0, lua: 0}; J.equip = {}; J.equipT = []; J.casa = {tem: false, bau: {}, moveis: [], arma2: null}; J.seita = null; J.alfaMorto = false; J.guardiaoMorto = false; J.bossM = {}; J.bau = false; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].capanga) INIM.splice(i, 1); for (const e of INIM) if (e.boss) { e.furia = false; e.T = Object.assign({}, TIPOS[e.tipo], BOSSES[e.boss].T); } J.maestria = 0; J.missao = {n: 0, cont: 0, ativa: false}; J.rank = null; for (let i = INIM.length - 1; i >= 0; i--) if (INIM[i].chefe) INIM.splice(i, 1); J.manto = false; J.vila = false; aplicarPerfil(); J.vida = J.vidaMax; atualizarArma(); FOGOS.length = 0; for (const o of INTER) if (o.max) { o.cargas = o.max; o.volta = 0; } atualizarBarra(); for (const e of INIM) reviver(e); salvar(); }
   $('titulo').style.display = 'none'; $('criar').style.display = 'none'; jogando = true; ultimo = performance.now(); iniciarAudio();
   if (!TOQUE && cv.requestPointerLock) cv.requestPointerLock();
   if (novo) { mostrarTutorial(); setTimeout(() => { if ($('tut').style.display === 'flex') fecharTut(); }, 20000); }
