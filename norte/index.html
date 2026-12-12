@@ -396,21 +396,23 @@ function muro(x0, z0, x1, z1, y, h, R) { // parede de pedras assentadas em fiada
       if (w > .05) caixa(x0 + ux * c, y + fh * (f + .5), z0 + uz * c, .55, fh * .96, w * .97, a, COR.pedraF.map(q => q * v)); p += w + (p < 0 ? .45 : 0); } }
   const pad = .3; CAIXAS.push({x0: Math.min(x0, x1) - pad, x1: Math.max(x0, x1) + pad, z0: Math.min(z0, z1) - pad, z1: Math.max(z0, z1) + pad, y0: y - 1, y1: y + h});
 }
+const PAL = {g: null, t: null}; // cores da casa em construção (null = padrão)
+const GESSOS = [[.84, .82, .77], [.8, .66, .48], [.52, .22, .15], [.64, .63, .6]], TELHAS = [[.19, .21, .25], [.16, .3, .27], [.17, .22, .36], [.3, .2, .15]];
 function telhado(cx, yb, cz, L, ze, alt, ry) { // telhado chinês: águas côncavas, telhas escuras, pontas das beiradas levantadas
   const c = Math.cos(ry), s = Math.sin(ry), yt = yb + alt, P = (lx, ly, lz) => [cx + c * lx + s * lz, ly, cz - s * lx + c * lz], ref = [cx, yb - alt * 2, cz], NU = 12, NV = 6;
   const tel = (u, v, sg, o) => { const k = Math.abs(u * 2 - 1); return P((u - .5) * L * (1 + .08 * k ** 3 * (1 - v)), yb + alt * Math.pow(v, 1.8) + Math.pow(k, 5) * alt * .45 * (1 - v) + o, sg * ze * (1 - v)); };
   for (const sg of [-1, 1]) for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
     const u0 = i / NU, u1 = (i + 1) / NU, v0 = j / NV, v1 = (j + 1) / NV;
-    quad(tel(u0, v0, sg, 0), tel(u1, v0, sg, 0), tel(u1, v1, sg, 0), tel(u0, v1, sg, 0), COR.telha.map(q => q * (i % 2 ? 1 : .8)), 1, ref);
+    quad(tel(u0, v0, sg, 0), tel(u1, v0, sg, 0), tel(u1, v1, sg, 0), tel(u0, v1, sg, 0), (PAL.t || COR.telha).map(q => q * (i % 2 ? 1 : .8)), 1, ref);
     if (j >= 3 || j === 2 && hs(i * 3.1 + sg, cx) > .45) quad(tel(u0, v0, sg, .07), tel(u1, v0, sg, .07), tel(u1, v1, sg, .07), tel(u0, v1, sg, .07), COR.neve, 1, ref);
   }
   for (const u of [0, 1]) for (let j = 0; j < NV; j++) { const v0 = j / NV, v1 = (j + 1) / NV; quad(tel(u, v0, -1, 0), tel(u, v0, 1, 0), tel(u, v1, 1, 0), tel(u, v1, -1, 0), COR.madeiraE, 1, P((u - .5) * L * 3, yb, 0)); } // empena fechada nas pontas
-  const cr = P(0, yt + .1, 0); caixa(cr[0], cr[1], cr[2], L * .9, .28, .34, ry, COR.telha.map(q => q * .7));
-  for (const sx of [-1, 1]) { const e = P(sx * L * .45, yt, 0); cone(e[0], e[1], e[2], .17, .02, .8, 5, COR.telha.map(q => q * .7), c * sx * .7, -s * sx * .7); }
+  const cr = P(0, yt + .1, 0); caixa(cr[0], cr[1], cr[2], L * .9, .28, .34, ry, (PAL.t || COR.telha).map(q => q * .7));
+  for (const sx of [-1, 1]) { const e = P(sx * L * .45, yt, 0); cone(e[0], e[1], e[2], .17, .02, .8, 5, (PAL.t || COR.telha).map(q => q * .7), c * sx * .7, -s * sx * .7); }
 }
 function painel(x0, z0, x1, z1, y, h) { // parede de gesso branco com moldura de madeira escura
   const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ux = (x1 - x0) / L, uz = (z1 - z0) / L;
-  caixa(cx, y + h / 2, cz, .4, h, L, a, COR.gesso);
+  caixa(cx, y + h / 2, cz, .4, h, L, a, PAL.g || COR.gesso);
   caixa(cx, y + h - .08, cz, .5, .16, L + .1, a, COR.madeiraE); caixa(cx, y + .07, cz, .5, .14, L, a, COR.madeiraE);
   const n = Math.max(1, Math.round(L / 1.8)); for (let i = 0; i <= n; i++) { const t = i / n * L; caixa(x0 + ux * t, y + h / 2, z0 + uz * t, .5, h, .16, a, COR.madeiraE); }
   CAIXAS.push({x0: Math.min(x0, x1) - .3, x1: Math.max(x0, x1) + .3, z0: Math.min(z0, z1) - .3, z1: Math.max(z0, z1) + .3, y0: y - 1, y1: y + h});
@@ -527,7 +529,8 @@ function cavernaInterior(R) { // entrada (0,404), corredor e a toca do alfa (0,4
   INTER.push({x: 7, z: 449, r: 2, nome: 'Abrir baú', tipo: 'bau'}, {x: 0, z: 398.5, r: 2.4, nome: 'Sair da cova', tipo: 'saida'});
   caixa(0, 1.6, 396.6, 3, 3.2, .3, 0, [.85, .9, 1], 2); // a luz da boca da cova
 }
-function casa(cx, cz, w, d, porta, R) { // casa chinesa: base de pedra, gesso, telhado curvo; porta num dos lados
+function casa(cx, cz, w, d, porta, R, o) { // casa chinesa: base de pedra, gesso, telhado curvo; porta num dos lados; o = {and: 2, g, t} (andares e cores)
+  o = o || {}; PAL.g = o.g !== undefined ? GESSOS[o.g] : null; PAL.t = o.t !== undefined ? TELHAS[o.t] : null;
   const y = altura(cx, cz) - .05, h = 2.8, hb = .9, x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
   const y0 = Math.min(altura(x0 - .7, z0 - .7), altura(x1 + .7, z0 - .7), altura(x0 - .7, z1 + .7), altura(x1 + .7, z1 + .7)) - .4;
   caixa(cx, (y0 + y + .1) / 2, cz, w + 1.4, y + .1 - y0, d + 1.4, 0, COR.pedraF.map(q => q * .75)); caixa(cx, y + .12, cz, w - .3, .06, d - .3, 0, [.3, .22, .15]);
@@ -550,15 +553,27 @@ function casa(cx, cz, w, d, porta, R) { // casa chinesa: base de pedra, gesso, t
   for (const t of [-.5, 0, .5]) { const px = ve === 'x' ? (vs > 0 ? x1 : x0) + vs * 1.05 : cx + t * w, pz = ve === 'z' ? (vs > 0 ? z1 : z0) + vs * 1.05 : cz + t * d; if (t === 0) continue; cone(px, y - .1, pz, .14, .13, h - .05, 8, COR.laca); caixa(px, y + .12, pz, .4, .24, .4, 0, COR.pedraF); COL.push({x: px, z: pz, r: .22, h: y + h}); }
   for (let i = 1; i < 4; i++) caixa(x0 + w * i / 4, y + h - .12, cz, .2, .2, d, 0, COR.madeiraE); caixa(cx, y + h - .05, cz, w, .12, .2, 0, COR.madeiraE); // vigas do teto
   caixa(cx, y + h + .05, cz, w - .1, .06, d - .1, 0, [.28, .2, .14]); // forro
-  const yb = y + h - .2, alt = 1.8; telhado(cx, yb, cz, w + 2.4, d / 2 + 1.3, alt, 0); for (const zz of [z0 - .25, z1 + .25]) caixa(cx, yb - .05, zz, w + .4, .18, .18, 0, COR.laca);
-  for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, z0], [xe, yb, z1], [xe, yb + alt - .3, cz], COR.gesso, 1, [cx, yb, cz]);
-  CAIXAS.push({x0: x0 - 1.4, x1: x1 + 1.4, z0: z0 - 1.4, z1: z1 + 1.4, y0: yb - .4, y1: yb + alt + .5, soCam: true});
-  ABRIGOS.push({x0, x1, z0, z1});
+  let yb = y + h - .2, alt = 1.8;
+  if (o.and === 2) { // sobrado: beiral de saia no térreo, segundo andar recuado com janelas, sacada de laca e telhado no alto
+    telhado(cx, yb + .1, cz, w + .2, d / 2 + 1.1, .7, 0); for (const zz of [z0 - .25, z1 + .25]) caixa(cx, yb + .05, zz, w + .4, .18, .18, 0, COR.laca);
+    const h2 = 2.4, y2 = y + h + .45, a0 = x0 + .3, a1 = x1 - .3, b0 = z0 + .3, b1 = z1 - .3;
+    caixa(cx, y2 - .1, cz, w - .4, .2, d - .4, 0, COR.madeiraE); // piso do andar
+    for (const [p, q, r, t] of [[a0, b0, a1, b0], [a0, b1, a1, b1], [a0, b0, a0, b1], [a1, b0, a1, b1]]) { painel(p, q, r, t, y2, h2); const vert = p === r, Ls = vert ? t - q : r - p, nj = Math.max(1, Math.round(Ls / 2.2)), sg = vert ? (p > cx ? 1 : -1) : (q > cz ? 1 : -1);
+      for (let i = 0; i < nj; i++) { const tt = (i + .5) / nj, jx = vert ? p + sg * .22 : p + Ls * tt, jz = vert ? q + Ls * tt : q + sg * .22; caixa(jx, y2 + 1.3, jz, vert ? .06 : .9, .8, vert ? .9 : .06, 0, [.12, .08, .05]); caixa(jx, y2 + 1.3, jz, vert ? .1 : 1.05, .94, vert ? 1.05 : .1, 0, COR.laca); for (const g of [-1, 1]) caixa(jx + (vert ? 0 : g * .22), y2 + 1.3, jz + (vert ? g * .22 : 0), vert ? .11 : .04, .8, vert ? .04 : .11, 0, COR.madeira); }
+      caixa((p + r) / 2 + (vert ? sg * .45 : 0), y2 + .55, (q + t) / 2 + (vert ? 0 : sg * .45), vert ? .08 : Ls + .9, .08, vert ? Ls + .9 : .08, 0, COR.laca); // corrimão da sacada
+      for (let i = 0; i <= Math.round(Ls / .6); i++) { const tt = i / Math.round(Ls / .6); caixa(vert ? p + sg * .45 : p + Ls * tt, y2 + .28, vert ? q + Ls * tt : q + sg * .45, .06, .5, .06, 0, COR.laca); } }
+    for (const [px, pz] of [[a0, b0], [a1, b0], [a0, b1], [a1, b1]]) { cone(px, y2 - .1, pz, .17, .16, h2 + .1, 8, COR.laca); lanterna(px + Math.sign(px - cx) * .6, y2 + h2 - .5, pz + Math.sign(pz - cz) * .6); }
+    yb = y2 + h2 - .2; alt = 1.7; telhado(cx, yb, cz, w + 2, d / 2 + 1.1, alt, 0); for (const zz of [b0 - .25, b1 + .25]) caixa(cx, yb - .05, zz, w - .2, .18, .18, 0, COR.laca);
+    for (const xe of [a0 - .05, a1 + .05]) tri([xe, yb, b0], [xe, yb, b1], [xe, yb + alt - .3, cz], PAL.g || COR.gesso, 1, [cx, yb, cz]);
+  } else { telhado(cx, yb, cz, w + 2.4, d / 2 + 1.3, alt, 0); for (const zz of [z0 - .25, z1 + .25]) caixa(cx, yb - .05, zz, w + .4, .18, .18, 0, COR.laca);
+    for (const xe of [x0 - .05, x1 + .05]) tri([xe, yb, z0], [xe, yb, z1], [xe, yb + alt - .3, cz], PAL.g || COR.gesso, 1, [cx, yb, cz]); }
+  CAIXAS.push({x0: x0 - 1.4, x1: x1 + 1.4, z0: z0 - 1.4, z1: z1 + 1.4, y0: y + h - .6, y1: yb + alt + .5, soCam: true});
+  ABRIGOS.push({x0, x1, z0, z1}); PAL.g = PAL.t = null;
 }
 function vilarejo(R) {
   const y = altura(VX, VZ);
   caixa(VX, y + .03, VZ, 14, .06, 14, 0, [.42, .4, .38]); // praça de pedra
-  casa(VX - 10, VZ - 7, 8, 6, 'x+', R); casa(VX - 10, VZ + 8, 6, 5, 'x+', R); casa(VX + 9, VZ + 9.5, 6, 5, 'x-', R);
+  casa(VX - 10, VZ - 7, 8, 7, 'x+', R, {and: 2, t: 1}); casa(VX - 10, VZ + 8, 7, 5, 'x+', R, {g: 1}); casa(VX + 9, VZ + 9.5, 6, 5, 'x-', R);
   // pavilhão do mestre e bonecos de treino
   const px = VX + 9, pz = VZ - 8, py = altura(px, pz);
   caixa(px, py + .1, pz, 7.4, .4, 6.4, 0, COR.pedraF.map(q => q * .8));
@@ -643,9 +658,9 @@ function cidade(R) {
   mural(VX + 5, VZ - 4); // Hanseol crescida: rua principal para o oeste, casas, casa de chá, feira, poço e portão oeste
   const y = altura(VX, VZ), pd = [.42, .4, .38];
   caixa(VX - 27, y + .03, VZ, 40, .05, 5, 0, pd); for (let i = 0; i < 26; i++) caixa(VX - 8 - i * 1.55, y + .06, VZ + (i % 2 ? 2.3 : -2.3), 1.3, .04, .5, 0, pd.map(q => q * .85)); // rua de pedra
-  for (const [dx, dz, w, d, pt] of [[-21, 9, 7, 5, 'z-'], [-30, 9, 6, 5, 'z-'], [-39, 9, 6, 5, 'z-'], [-34, -9, 6, 5, 'z+'], [-42, -11, 6, 5, 'z+'], [-20, 20, 6, 5, 'z-'], [-31, 20, 7, 5, 'z-'], [-23, -20, 6, 5, 'z+'], [-34, -20, 6, 5, 'z+']]) casa(VX + dx, VZ + dz, w, d, pt, R);
+  for (const [dx, dz, w, d, pt, o] of [[-21, 9.5, 8, 6, 'z-', {and: 2, t: 2}], [-30, 9.5, 7, 6, 'z-', {g: 1, t: 3}], [-39, 9.5, 8, 6, 'z-', {and: 2, g: 2}], [-34, -9.5, 6, 6, 'z+', {g: 3, t: 1}], [-42, -11, 6, 6, 'z+', {and: 2, g: 1, t: 2}], [-20, 20.5, 8, 6, 'z-', {and: 2, g: 3, t: 1}], [-31, 20.5, 8, 7, 'z-', {g: 2, t: 3}], [-23, -20.5, 7, 6, 'z+', {and: 2, g: 1}], [-34, -20.5, 7, 6, 'z+', {t: 2}]]) casa(VX + dx, VZ + dz, w, d, pt, R, o);
   // casa de chá: maior, com estandartes e lanternas
-  const tx = VX - 23, tz = VZ - 9.5; casa(tx, tz, 10, 7, 'z+', R);
+  const tx = VX - 23, tz = VZ - 9.5; casa(tx, tz, 10, 7, 'z+', R, {and: 2, g: 2, t: 1});
   for (const sx of [-3.2, 3.2]) { const yy = altura(tx + sx, tz + 4.6); cone(tx + sx, yy, tz + 4.6, .05, .05, 4.2, 5, COR.madeiraE); caixa(tx + sx, yy + 3, tz + 4.75, .5, 1.9, .04, 0, [.62, .1, .07]); caixa(tx + sx, yy + 3, tz + 4.78, .3, 1.5, .02, 0, COR.ouro); COL.push({x: tx + sx, z: tz + 4.6, r: .12}); }
   caixa(tx, altura(tx, tz) + 3.1, tz + 3.55, 2.4, .6, .1, 0, COR.preto); caixa(tx, altura(tx, tz) + 3.1, tz + 3.6, 2.1, .4, .02, 0, COR.ouro); // placa 茶館
   // poço no meio da feira
