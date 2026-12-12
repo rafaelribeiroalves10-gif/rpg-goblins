@@ -1650,7 +1650,7 @@ function atacar(tipo) {
   J.a = best < 3.2 ? J.mira : a;
   J.atk = {tipo, G, t: 0, feito: false, lado: tipo === 'soco' ? (J.combo = 1 - J.combo) : tipo === 'corte' ? J.combo3 : 0, hi: 0, contra: J.estilo === 'vento' && tempo - J.ultEsq < .9};
   if (J.atk.contra) numero(J.x, J.y + 2.2, J.z, 'CONTRA!', 'forte');
-  somVento(tipo === 'soco' ? 1 : .7);
+  if (G.arma && J.arma) somArAr(J.arma.tipo, fim); else somVento(tipo === 'soco' ? 1 : .7);
 }
 function acertarGolpe() {
   const {G, tipo} = J.atk; let acertou = false;
@@ -2031,6 +2031,15 @@ const somArma = (tp, fim) => { const m = fim ? 1.4 : 1; // som de impacto de cad
   else if (tp === 'miaodao') { chiado(.2, .3 * m, 3400, 1200, 2); tom(1400, 900, .25, 'sine', .04); tom(130, 60, .12, 'sine', .3); } // corte longo que canta
   else if (tp === 'sabre') { chiado(.12, .32 * m, 2200, 700, 1.4); tom(150, 60, .14, 'sine', .38); } // talho largo e pesado
   else somImpacto(1); };
+const somArAr = (tp, fim) => { const m = fim ? 1.3 : 1; // golpe no ar: zunido de cada arma
+  if (tp === 'lanca') { chiado(.12, .14 * m, 900, 3000, 2.5); } // estocada: assobio curto subindo
+  else if (tp === 'machado' || tp === 'pesada') { chiado(.38, .18 * m, 260, 700, .8); tom(70, 50, .3, 'sine', .08 * m); } // peso cortando o ar, grave e lento
+  else if (tp === 'guandao') { chiado(.3, .15 * m, 450, 1600, 1); chiado(.2, .08, 1600, 500, 1); } // vupt largo de ida e volta
+  else if (tp === 'bastao') { chiado(.22, .14 * m, 500, 1100, 1.3); chiado(.22, .1, 600, 1200, 1.3); } // vuum-vuum de madeira girando
+  else if (tp === 'adagas') { chiado(.07, .1, 2600, 4200, 3); setTimeout(() => chiado(.07, .09, 2900, 4600, 3), 70); } // dois fiss rápidos
+  else if (tp === 'miaodao') { chiado(.28, .14 * m, 1200, 3800, 2); tom(1800, 2400, .25, 'sine', .015); } // corte longo e limpo que assobia
+  else if (tp === 'sabre') { chiado(.22, .15 * m, 700, 2200, 1.2); } // talho largo
+  else somVento(.7 * m); };
 const somBloqueio = () => { const tp = J.arma ? J.arma.tipo : null; // bloqueio com som de cada arma
   if (tp === 'lanca') { tom(520, 380, .18, 'triangle', .1); tom(140, 90, .12, 'sine', .25); chiado(.06, .18, 1800, 1000, 2); } // haste segura o golpe: estalo + vibração
   else if (tp === 'machado' || tp === 'pesada') { tom(420, 300, .4, 'square', .05); tom(90, 55, .3, 'sine', .4); chiado(.1, .25, 900, 400, 1); } // metal grosso: tum grave que ecoa
