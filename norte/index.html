@@ -929,6 +929,9 @@ function boneco(x, y, z, a, o) {
     else desenharArma([Mb, Mb], o.costas === true ? 'espada' : o.costas, o.mat, t, false); }
   if (o.vara) { const S = mul4(maos[1], RX4(o.varaA || .9)); parte(S, 0, 0, 0, 0, 0, 0, .9, .035, .035, 1.9, [.55, .45, .25]); parte(S, 0, 0, 0, 0, 0, 0, 1.6, .025, .025, .7, [.45, .36, .2]); parte(S, 0, 0, 0, 0, 0, 0, .1, .07, .07, .25, COR.madeiraE); parte(S, 0, .06, .3, 0, 0, 0, 0, .1, .1, .04, COR.ferro);
     VARA_PT = [S[8] * 1.95 + S[12], S[9] * 1.95 + S[13], S[10] * 1.95 + S[14]]; }
+  if (o.ferr) { const S = mul4(maos[1], RX4(.7)); parte(S, 0, 0, 0, 0, 0, 0, .38, .055, .055, .95, COR.madeira); parte(S, 0, 0, 0, 0, 0, 0, -.05, .07, .07, .14, COR.madeiraE);
+    if (o.ferr === 'picareta') { parte(S, 0, 0, 0, 0, 0, 0, .84, .1, .12, .14, COR.ferro); for (const sy of [-1, 1]) { parte(S, 0, .2 * sy, .84, 0, 0, 0, 0, .07, .3, .08, COR.ferro); parte(S, 0, .38 * sy, .8, 0, 0, 0, 0, .04, .1, .05, COR.ferro.map(v => v * 1.2)); } }
+    else { parte(S, 0, .16, .74, 0, 0, 0, 0, .04, .26, .24, COR.ferro); parte(S, 0, .3, .74, 0, 0, 0, 0, .045, .05, .3, COR.ferro.map(v => v * 1.35)); parte(S, 0, -.05, .74, 0, 0, 0, 0, .08, .1, .1, COR.ferro); } }
   if (o.lingote) parte(maos[0], 0, 0, .55, 0, 0, 0, 0, .1, .07, .32, o.lingote, true);
   if (o.martelo) { parte(maos[1], 0, 0, 0, 0, 0, 0, .2, .05, .05, .45, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .44, .13, .13, .2, COR.ferro); parte(maos[0], 0, 0, 0, 0, 0, 0, .25, .04, .04, .5, COR.ferro); }
   // cabeça
@@ -1111,7 +1114,7 @@ function desenharPesca() { const P = J.pesca, tip = VARA_PT || [J.x, J.y + 2.4, 
   parte(T4(bx, by, bz), 0, 0, 0, 0, 0, 0, 0, .13, .11, .13, [1.2, .2, .1], true); parte(T4(bx, by + .09, bz), 0, 0, 0, 0, 0, 0, 0, .07, .07, .07, [.95, .95, .9]);
   const sag = P.voo > 0 ? 0 : morde ? .02 : .35; for (let i = 1; i < 16; i++) { const k = i / 16; parte(ID4, lerp(tip[0], bx, k), lerp(tip[1], by, k) - Math.sin(k * Math.PI) * sag, lerp(tip[2], bz, k), 0, 0, 0, 0, .012, .012, .012, [.85, .85, .8]); } // linha com barriga
   if (!(P.voo > 0)) for (const ph of [0, .5]) { const r = ((J.t * (morde ? 1.6 : .45) + ph) % 1) * (morde ? 1.1 : .7); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; parte(ID4, P.bx + Math.cos(a) * r, wy + .02, P.bz + Math.sin(a) * r, 0, 0, 0, 0, .09, .01, .09, [.75, .85, .95].map(v => v * (1.2 - r))); } } } // ondinhas em volta da boia
-const DUR = {estela: 4, pergaminho: 2.5, minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
+const DUR = {estela: 4, pergaminho: 2.5, minerio: 2.1, fibra: 1.0, madeira: 2.1, saque: 1.2, assar: 2.0};
 const FOGOS = [];
 // efeitos: números de dano, respingos, rastro da lâmina, passos
 const NUMS = []; let PONTA = null, PONTA_ANT = null, VARA_PT = null;
@@ -1170,6 +1173,12 @@ function acharInteracao() {
   if ((INV.carne || 0) + (INV.peixe || 0) + (INV.carpa || 0) > 0) for (const [fx, fz] of FONTES()) { const d = Math.hypot(J.x - fx, J.z - fz); if (d < 2.8 && d < best) { best = d; it = {tipo: 'assar', nome: 'Cozinhar', x: fx, z: fz, r: 3}; } }
   if (!it && Math.hypot(J.x - (FX - 6.4), J.z - FZ) < 4) it = {tipo: 'ferreiro', nome: J.arma ? 'Ferreiro' : 'Forjar lâmina', x: FX - 6.4, z: FZ, r: 4};
   return it;
+}
+function golpeColeta(it) { // a picareta ou o machado acerta: lascas, faíscas e neve
+  const pedra = it.tipo === 'minerio', y = altura(it.x, it.z) + (pedra ? .6 : .35), x = lerp(J.x, it.x, .7), z = lerp(J.z, it.z, .7); somColeta(it.tipo); CAM.treme = Math.max(CAM.treme || 0, .1);
+  for (let i = 0; i < 12; i++) FAISCAS.push({x, y, z, vx: (Math.random() - .5) * 4 - Math.sin(J.a) * 1.5, vy: 1.5 + Math.random() * 3, vz: (Math.random() - .5) * 4 - Math.cos(J.a) * 1.5, t: .5 + Math.random() * .4, t0: .8, cor: pedra ? [.55, .35, .3].map(v => v * (.8 + Math.random() * .5)) : [.62, .45, .26].map(v => v * (.8 + Math.random() * .4)), tam: .05 + Math.random() * .05});
+  if (pedra) for (let i = 0; i < 6; i++) FAISCAS.push({x, y, z, vx: (Math.random() - .5) * 6, vy: 1 + Math.random() * 3, vz: (Math.random() - .5) * 6, t: .25, t0: .3, cor: [1.6, 1.1, .5], tam: .03});
+  else for (let i = 0; i < 8; i++) FAISCAS.push({x, y: y + .1, z, vx: (Math.random() - .5) * 2, vy: .8 + Math.random() * 1.2, vz: (Math.random() - .5) * 2, g: 3, t: .8, t0: 1, cor: [.92, .95, 1], tam: .08 + Math.random() * .06}); // neve que salta do tronco
 }
 function concluirColeta(it) {
   if (it.tipo === 'minerio') { ganhar('minerio', 1 + (Math.random() < .4 ? 1 : 0)); if (Math.random() < .35) ganhar('pedra', 1); }
@@ -1731,7 +1740,10 @@ function poseJogador() {
     else P = mistura(P, {ag: -.15, lean: .1 + .32 * c, tw: 0, cab: -.2, oE: lerp(-1.2, -1.5, c), oD: lerp(-1.2, -1.5, c), cotE: lerp(-1.9, -.12, c), cotD: lerp(-1.9, -.12, c), aE: .18, aD: .18, cE: -.62, jE: .62, cD: .45, jD: .2}, Math.max(k, .85)); }
   if (J.bloqK > .01) P = mistura(P, {ag: -.1, lean: .12, tw: .1, oE: -1.7, oD: -1.6, cotE: -2.1, cotD: -2.0, aE: .45, aD: .4, cE: -.2, jE: .35, cD: .15, jD: .35, cab: .05}, J.bloqK);
   if (J.colK > .01) { const C = J.coleta, w = Math.sin((C ? C.t : 0) * 11), bate = C && (C.it.tipo === 'minerio' || C.it.tipo === 'madeira');
-    P = mistura(P, Object.assign({ag: -.36, lean: .35, tw: 0, cab: -.25, cE: -1.45, jE: 1.45, cD: .15, jD: 1.65}, bate ? {oD: -1.6 + w * .85, cotD: -.5, oE: -.9, cotE: -.9, aE: .2, aD: .1} : {oE: -1.0 + w * .2, oD: -1.0 - w * .2, cotE: -.4, cotD: -.4, aE: .1, aD: .1}), J.colK); }
+    const u = ((C ? C.t : 0) % .7) / .7, r = u < .55 ? sstep(.02, .55, u) : u < .64 ? 1 - (u - .55) / .09 : 0; // ergue devagar, desce rápido, pausa no impacto
+    if (C && C.it.tipo === 'minerio') P = mistura(P, {ag: -.12 - (1 - r) * .1, lean: lerp(.42, -.12, r), tw: .05, cab: lerp(-.3, -.05, r), oD: lerp(-1.05, -3.0, r), oE: lerp(-1.05, -2.9, r), cotD: lerp(-.15, -.9, r), cotE: lerp(-.25, -1.0, r), aD: -.15, aE: .2, cE: -.5, jE: .5, cD: .3, jD: .25}, J.colK);
+    else if (C && C.it.tipo === 'madeira') P = mistura(P, {ag: -.18 - (1 - r) * .12, lean: lerp(.55, -.05, r), tw: lerp(-.1, .3, r), cab: lerp(-.4, -.1, r), oD: lerp(-.85, -3.05, r), aD: lerp(.1, .35, r), cotD: lerp(-.1, -1.1, r), oE: lerp(-.9, -.4, r), aE: .5, cotE: -.9, cE: -.6, jE: .7, cD: .35, jD: .3}, J.colK); // machadada no tronco caído
+    else P = mistura(P, Object.assign({ag: -.36, lean: .35, tw: 0, cab: -.25, cE: -1.45, jE: 1.45, cD: .15, jD: 1.65}, bate ? {oD: -1.6 + w * .85, cotD: -.5, oE: -.9, cotE: -.9, aE: .2, aD: .1} : {oE: -1.0 + w * .2, oD: -1.0 - w * .2, cotE: -.4, cotD: -.4, aE: .1, aD: .1}), J.colK); }
   if (J.esq > 0) P = mistura(P, {ag: -.2, lean: .5, cE: -1.5, cD: -1.5, jE: 2.1, jD: 2.1, oE: -1.3, oD: -1.3, cotE: -1.6, cotD: -1.6}, Math.sin((1 - J.esq / .42) * Math.PI) * 1.4);
   if (J.dor > .25) P = mistura(P, {lean: -.3, cab: -.25, oE: .3, oD: .3, cotE: -.9, cotD: -.9}, (J.dor - .25) * 3);
   J.medK = lerp(J.medK || 0, J.medita ? 1 : 0, .12);
@@ -2003,7 +2015,7 @@ function atualizar(dt) {
   if (J.calor < 25) { J.vx *= .985; J.vz *= .985; }
   if (J.coleta) { const C = J.coleta; // coletando: parado, olhando para o alvo
     if (ml > .1 || J.atk || J.est !== 'ok' || J.esq > 0 || Math.hypot(J.x - C.it.x, J.z - C.it.z) > C.it.r + .6) J.coleta = null;
-    else { C.t += dt; C.som -= dt; J.a += difA(J.a, Math.atan2(C.it.x - J.x, C.it.z - J.z)) * Math.min(1, dt * 10); if (C.som <= 0) { C.som = .4; somColeta(C.it.tipo); } if (C.t >= C.dur) { J.coleta = null; concluirColeta(C.it); } } }
+    else { C.t += dt; C.som -= dt; J.a += difA(J.a, Math.atan2(C.it.x - J.x, C.it.z - J.z)) * Math.min(1, dt * 10); const bate = C.it.tipo === 'minerio' || C.it.tipo === 'madeira'; if (bate) { const u0 = ((C.t - dt) % .7) / .7, u1 = (C.t % .7) / .7; if (u0 < .62 && u1 >= .62) golpeColeta(C.it); } else if (C.som <= 0) { C.som = .4; somColeta(C.it.tipo); } if (C.t >= C.dur) { J.coleta = null; concluirColeta(C.it); } } }
   if (J.medita) { const M = J.medita, N = QI_NIV[J.qiNv];
     if (ml > .1 || J.atk || J.est !== 'ok' || J.dor > .3 || J.esq > 0) J.medita = null;
     else { M.t += dt; J.vida = Math.min(J.vidaMax, J.vida + 2.5 * dt); J.folego = Math.min(100, J.folego + 20 * dt);
@@ -2111,7 +2123,7 @@ function desenhar() {
   const EQV = criando ? {} : J.equip;
   if (J.monta) { J.galope = (J.galope || 0) + J.amp * .3; desenharCavalo(J.x, J.y, J.z, J.a, J.cavalo, J.galope, clamp(J.amp * 1.6, 0, 1), J.amp < .05); if (J.amp > .3 && Math.random() < .3) FAISCAS.push({x: J.x - Math.sin(J.a) * .6, y: J.y + .1, z: J.z - Math.cos(J.a) * .6, vx: (Math.random() - .5), vy: 1, vz: (Math.random() - .5), t: .5, t0: .5, cor: [.9, .92, .95], tam: .08}); }
   for (const [k, dx] of [['castanho', -3.4], ['negro', 0], ['branco', 3.4]]) if (Math.hypot(CAM.olho[0] - ESTAB.x, CAM.olho[2] - ESTAB.z) < 60 && !(J.monta && J.cavalo === k)) desenharCavalo(ESTAB.x + dx, altura(ESTAB.x + dx, ESTAB.z) + .03, ESTAB.z - .6, Math.PI, k, 0, 0, true); // cavalos à venda
-  boneco(J.x, J.y + (J.monta ? .95 + Math.abs(Math.sin(J.galope || 0)) * .08 * J.amp : 0), J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, peito: (EQUIP[EQV.peito] || {}).v, elmo: (EQUIP[EQV.cabeca] || {}).v, espada: J.arma && J.sacada && !J.pesca && !FORJA.on ? (J.arma.tipo || true) : false, costas: J.arma && !(J.sacada && !J.pesca && !FORJA.on) ? (J.arma.tipo || 'espada') : false, vara: !!J.pesca || J.pux > 0, varaA: J.varaA, martelo: FORJA.on, lingote: FORJA.on && FORJA.fase !== 'aquecer' && FORJA.fase !== 'fim' ? [clamp(FORJA.temp * 2.2, .15, 1) * 1.6, clamp((FORJA.temp - .35) * 1.9, .05, 1) * 1.3, clamp((FORJA.temp - .78) * 3, .04, 1)] : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
+  boneco(J.x, J.y + (J.monta ? .95 + Math.abs(Math.sin(J.galope || 0)) * .08 * J.amp : 0), J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, peito: (EQUIP[EQV.peito] || {}).v, elmo: (EQUIP[EQV.cabeca] || {}).v, espada: J.arma && J.sacada && !J.pesca && !FORJA.on ? (J.arma.tipo || true) : false, costas: J.arma && !(J.sacada && !J.pesca && !FORJA.on) ? (J.arma.tipo || 'espada') : false, vara: !!J.pesca || J.pux > 0, varaA: J.varaA, ferr: J.coleta && J.coleta.it.tipo === 'minerio' ? 'picareta' : J.coleta && J.coleta.it.tipo === 'madeira' ? 'machado' : false, martelo: FORJA.on, lingote: FORJA.on && FORJA.fase !== 'aquecer' && FORJA.fase !== 'fim' ? [clamp(FORJA.temp * 2.2, .15, 1) * 1.6, clamp((FORJA.temp - .35) * 1.9, .05, 1) * 1.3, clamp((FORJA.temp - .78) * 3, .04, 1)] : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
