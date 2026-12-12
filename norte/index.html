@@ -1883,7 +1883,7 @@ function camBloqueada(x, y, z) {
 
 // ================= entrada =================
 const K = {}, TQ = {jx: 0, jz: 0, corre: false, correJ: false, bloq: false, camT: 0};
-addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if ($('tut').style.display === 'flex' && (e.code === 'Enter' || e.code === 'KeyW')) fecharTut(); if (FORJA.on) { if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) baterForja(); e.preventDefault(); return; } K[e.code] = true; if (e.code === 'KeyQ' && !e.repeat) atacar('especial'); if (/^Digit[1-4]$/.test(e.code) && !e.repeat) usarHab(+e.code[5] - 1); if (e.code === 'KeyR' && !e.repeat) meditar(); if (e.code === 'KeyH' && !e.repeat) montar(); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'KeyK' && !e.repeat && jogando) abrirLoja(!(invAberto && lojaModo === 'arvore'), 'arvore'); if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
+addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (e.code === 'KeyM' && jogando) { MUS.mudo = !MUS.mudo; try { localStorage.setItem('norte_mus', MUS.mudo ? '0' : '1'); } catch (_) {} numero(J.x, J.y + 2.2, J.z, MUS.mudo ? 'MÚSICA DESLIGADA' : 'MÚSICA LIGADA'); } if ($('tut').style.display === 'flex' && (e.code === 'Enter' || e.code === 'KeyW')) fecharTut(); if (FORJA.on) { if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat) baterForja(); e.preventDefault(); return; } K[e.code] = true; if (e.code === 'KeyQ' && !e.repeat) atacar('especial'); if (/^Digit[1-4]$/.test(e.code) && !e.repeat) usarHab(+e.code[5] - 1); if (e.code === 'KeyR' && !e.repeat) meditar(); if (e.code === 'KeyH' && !e.repeat) montar(); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.code === 'KeyE' && jogando) interagir(); if (e.code === 'KeyF' && !e.repeat) atacar('empurrao'); if ((e.code === 'KeyI' || e.code === 'Tab') && !e.repeat) { e.preventDefault(); abrirInv(!invAberto); } if (e.code === 'KeyK' && !e.repeat && jogando) abrirLoja(!(invAberto && lojaModo === 'arvore'), 'arvore'); if (e.code === 'Escape' && invAberto) abrirInv(false); if (e.code === 'KeyG' && jogando && !invAberto && !e.repeat) acenderFogueira(); });
 addEventListener('keyup', e => { K[e.code] = false; });
 addEventListener('blur', () => { for (const k in K) K[k] = false; });
 let arrasto = null;
@@ -2055,6 +2055,34 @@ const somPasso = (ch, amp) => { const v = .6 + amp * .6, r = Math.random();
   else if (ch === 'agua') { chiado(.18, .14 * v, 1300 + r * 400, 600, 1); tom(400 + r * 200, 200, .08, 'sine', .04 * v); } // chapinhar
   else if (ch === 'caverna') { tom(160 + r * 40, 80, .07, 'triangle', .06 * v); tom(160 + r * 40, 80, .07, 'triangle', .025 * v, .12); } // pedra com eco
   else if (ch === 'casco') { tom(220 + r * 40, 120, .06, 'square', .04 * v); tom(200, 110, .06, 'square', .03 * v, .09); } }; // cascos do cavalo
+// ================= música de fundo por região (procedural, escala pentatônica) =================
+const TEMAS = { // esc: semitons da escala; raiz em Hz; bpm; voz: instrumento; dens: chance de nota por tempo; dron/tambor
+  vale:    {raiz: 146.8, esc: [0, 3, 5, 7, 10], bpm: 56, voz: 'guqin', dens: .45, dron: .025},
+  vila:    {raiz: 196,   esc: [0, 2, 4, 7, 9],  bpm: 88, voz: 'pipa',  dens: .6,  tambor: [1, 0, 0, 1, 0, 0, 1, 0]},
+  forja:   {raiz: 110,   esc: [0, 3, 5, 7, 10], bpm: 96, voz: 'pipa',  dens: .35, tambor: [1, 0, 1, 0, 1, 0, 1, 1], dron: .02},
+  monge:   {raiz: 110,   esc: [0, 2, 5, 7, 9],  bpm: 40, voz: 'sino',  dens: .25, dron: .04},
+  flor:    {raiz: 261.6, esc: [0, 2, 4, 7, 9],  bpm: 66, voz: 'flauta', dens: .5},
+  lua:     {raiz: 220,   esc: [0, 3, 5, 7, 10], bpm: 48, voz: 'flauta', dens: .35, dron: .02},
+  caverna: {raiz: 73.4,  esc: [0, 1, 5, 7, 8],  bpm: 36, voz: 'guqin', dens: .3,  dron: .05},
+  desf:    {raiz: 130.8, esc: [0, 1, 5, 7, 8],  bpm: 80, voz: 'guqin', dens: .45, tambor: [1, 0, 0, 0, 1, 0, 1, 0], dron: .03}};
+const MUS = {mudo: (() => { try { return localStorage.getItem('norte_mus') === '0'; } catch (_) { return false; } })(), reg: '', prox: 0, passo: 0, grau: 0, g: null, dron: null};
+function notaMus(f, t, dur, voz, vol) { const C = AU.ctx, o = C.createOscillator(), g = C.createGain(); let fim = t + dur;
+  if (voz === 'guqin') { o.type = 'triangle'; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, fim = t + dur * 2.2); o.frequency.setValueAtTime(f * 1.01, t); o.frequency.exponentialRampToValueAtTime(f, t + .08); } // corda dedilhada que desliza
+  else if (voz === 'pipa') { o.type = 'sawtooth'; g.gain.setValueAtTime(vol * .45, t); g.gain.exponentialRampToValueAtTime(.0001, fim = t + .35); o.frequency.value = f; } // beliscado curto
+  else if (voz === 'sino') { o.type = 'sine'; g.gain.setValueAtTime(vol * 1.3, t); g.gain.exponentialRampToValueAtTime(.0001, fim = t + 4); o.frequency.value = f; const o2 = C.createOscillator(); o2.frequency.value = f * 2.76; o2.connect(g); o2.start(t); o2.stop(fim); } // sino de bronze
+  else { o.type = 'sine'; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .15); g.gain.linearRampToValueAtTime(.0001, fim = t + dur * 1.6); o.frequency.value = f; const lf = C.createOscillator(), lg = C.createGain(); lf.frequency.value = 5; lg.gain.value = f * .012; lf.connect(lg).connect(o.frequency); lf.start(t); lf.stop(fim); } // flauta com vibrato
+  o.connect(g).connect(MUS.g); o.start(t); o.stop(fim + .05); }
+function musica() { // agenda as notas um pouco à frente; troca o tema suavemente ao mudar de região
+  const C = AU.ctx; if (!C) return; if (!MUS.g) { MUS.g = C.createGain(); MUS.g.gain.value = 0; MUS.g.connect(C.destination); }
+  const reg = AMB.reg || 'vale', alvo = MUS.mudo || !jogando ? 0 : (J.vida <= 0 ? .3 : 1);
+  if (reg !== MUS.reg) { MUS.g.gain.setTargetAtTime(0, C.currentTime, .6); if (MUS.g.gain.value < .05 || !MUS.reg) { MUS.reg = reg; MUS.passo = 0; MUS.grau = 0; MUS.prox = C.currentTime + .1; if (MUS.dron) { try { MUS.dron.stop(); } catch (_) {} MUS.dron = null; } const T = TEMAS[reg]; if (T.dron) { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = T.raiz / 2; g.gain.value = T.dron; o.connect(g).connect(MUS.g); o.start(); MUS.dron = o; } } return; }
+  MUS.g.gain.setTargetAtTime(alvo * .55, C.currentTime, 1.2); if (alvo === 0) { MUS.prox = C.currentTime + .1; return; }
+  const T = TEMAS[reg], bt = 60 / T.bpm;
+  while (MUS.prox < C.currentTime + .3) { const t = MUS.prox, p = MUS.passo;
+    if (Math.random() < T.dens || p % 8 === 0) { MUS.grau = clamp(MUS.grau + Math.floor(Math.random() * 5) - 2, -2, 9); const gi = ((MUS.grau % 5) + 5) % 5, oit = Math.floor(MUS.grau / 5); notaMus(T.raiz * Math.pow(2, (T.esc[gi] + 12 * oit) / 12), t, bt * (p % 8 === 0 ? 2 : 1), T.voz, .05); }
+    if (p % 16 === 0 && T.voz !== 'sino') notaMus(T.raiz / 2 * Math.pow(2, T.esc[[0, 3, 2, 0][(p / 16) % 4]] / 12), t, bt * 4, 'guqin', .035); // baixo a cada compasso
+    if (T.tambor && T.tambor[p % 8]) { const o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + .2); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g).connect(MUS.g); o.start(t); o.stop(t + .3); }
+    MUS.passo++; MUS.prox += bt / 2; } }
 function regiao() { // em que região o jogador está, para o som ambiente
   const x = J.x, z = J.z, d = (a, b) => Math.hypot(x - a, z - b);
   if (z > 300) return 'caverna'; if (x > 450) return 'desf';
@@ -2201,7 +2229,7 @@ function atualizar(dt) {
   $('bVida').style.width = (J.vida / J.vidaMax * 100) + '%'; $('bFol').style.width = J.folego + '%'; $('bCal').style.width = J.calor + '%'; $('bFom').style.width = J.fome + '%'; { const N = QI_NIV[J.qiNv], k = isFinite(N.xp) ? J.qiXp / N.xp : 1; $('bQi').style.width = k * 100 + '%'; $('bQiB').classList.toggle('cheio', k >= 1); } $('gelo').style.opacity = J.calor < 30 ? Math.min(.9, (30 - J.calor) / 30) : 0; $('dor').style.opacity = Math.min(1, J.dor * 1.6 + (J.vida / J.vidaMax < .3 ? .25 + Math.sin(tempo * 5) * .1 : 0));
 
   // som ambiente
-  ambiente(dt);
+  ambiente(dt); musica();
   if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = (J.z > 300 ? .015 : .05 + CLIMA.nev * .13) + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
 }
 
