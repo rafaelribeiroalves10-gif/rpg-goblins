@@ -1736,6 +1736,21 @@ function atualizarInimigos(dt) {
 }
 const CORES_B = {calca: [.25, .2, .15], bota: [.1, .08, .07], tunica: [.36, .3, .22], gola: [.24, .2, .16], cinto: [.15, .1, .08], manga: [.36, .3, .22], pele: [.6, .48, .4], cabelo: [.1, .08, .07], faixa: [.16, .16, .17]};
 const brilho = (C, f) => { if (f <= 0) return C; const o = {}; for (const k in C) o[k] = C[k].map(v => v + (1.4 - v) * f * .8); return o; };
+function poseArma(tp, lado, c) { // pose do corte para cada arma (c: -0.3 preparo → 1 golpe); null = usa a da espada
+  const L = lado === 1 ? -1 : 1, base = {cE: -.45, jE: .45, cD: .32, jD: .12};
+  if (tp === 'lanca') return lado === 2 ? Object.assign({}, base, {ag: -.2, lean: .25, tw: lerp(1.2, -1.2, c), cab: -.1, oD: -1.35, oE: -1.35, aD: lerp(1.1, -.4, c), aE: lerp(.4, -1.0, c), cotD: -.3, cotE: -.5}) // varredura larga com a haste
+    : Object.assign({}, base, {ag: -.16, lean: lerp(-.05, .45, c), tw: lerp(.55, -.1, c) * L, cab: -.12, oD: lerp(-1.1, -1.55, c), cotD: lerp(-2.0, -.05, c), aD: .05, oE: lerp(-1.0, -1.45, c), cotE: lerp(-1.7, -.35, c), aE: -.15, cE: lerp(-.3, -.9, c), jE: lerp(.3, .75, c)}); // estocada com as duas mãos e passo longo
+  if (tp === 'guandao' || tp === 'bastao') return lado === 2 ? Object.assign({}, base, {ag: lerp(.02, -.35, c), lean: lerp(-.3, .55, c), tw: 0, cab: -.1, oD: lerp(-3.1, -.75, c), oE: lerp(-3.0, -.9, c), aD: .1, aE: .1, cotD: -.2, cotE: -.3, cE: -.7, jE: lerp(.3, 1.0, c)}) // golpe de cima com o peso do corpo
+    : Object.assign({}, base, {ag: -.22, lean: .2, tw: lerp(1.35, -1.25, c) * L, cab: -.1, oD: -1.25, oE: -1.2, aD: lerp(1.5, -.9, c) * L, aE: lerp(.9, -1.4, c) * L, cotD: -.35, cotE: -.55, cE: -.55, jE: .6}); // giro amplo da haste, as duas mãos juntas
+  if (tp === 'machado' || tp === 'pesada') return lado === 1 ? Object.assign({}, base, {ag: -.2, lean: lerp(-.1, .45, c), tw: lerp(-1.1, .7, c), cab: -.1, oD: lerp(-2.9, -.9, c), oE: lerp(-2.7, -1.0, c), aD: lerp(-.8, .5, c), aE: lerp(-.3, .7, c), cotD: lerp(-.8, -.1, c), cotE: lerp(-.9, -.3, c)}) // diagonal de baixo da guarda
+    : Object.assign({}, base, {ag: lerp(.04, -.32, c), lean: lerp(-.32, .58, c), tw: lerp(.35, -.2, c), cab: lerp(.05, -.2, c), oD: lerp(-3.15, -.55, c), oE: lerp(-3.0, -.7, c), aD: .12, aE: .25, cotD: lerp(-.6, -.05, c), cotE: lerp(-.7, -.2, c), cE: -.65, jE: lerp(.3, .95, c)}); // machadada de cima, as duas mãos
+  if (tp === 'adagas') return lado === 2 ? Object.assign({}, base, {ag: -.25, lean: .35, tw: 0, cab: -.15, oD: -1.4, oE: -1.4, aD: lerp(1.3, -.6, c), aE: lerp(1.3, -.6, c), cotD: lerp(-1.6, -.2, c), cotE: lerp(-1.6, -.2, c), cE: -.8, jE: .7}) // tesoura: as duas lâminas se cruzam
+    : lado === 1 ? Object.assign({}, base, {ag: -.18, lean: .3, tw: lerp(-.6, .5, c), cab: -.1, oE: lerp(-1.1, -1.6, c), cotE: lerp(-2.0, -.1, c), aE: .15, oD: -1.0, cotD: -1.9, aD: .4, cE: .3, jE: .15, cD: -.45, jD: .45}) // estocada rápida com a esquerda
+    : Object.assign({}, base, {ag: -.18, lean: .3, tw: lerp(.6, -.5, c), cab: -.1, oD: lerp(-1.1, -1.6, c), cotD: lerp(-2.0, -.1, c), aD: .15, oE: -1.0, cotE: -1.9, aE: .4}); // estocada rápida com a direita
+  if (tp === 'miaodao') return Object.assign({}, base, {ag: -.15, lean: lerp(-.05, .35, c), tw: lerp(.9, -.85, c) * L, cab: -.1, oD: lerp(-2.7, -.9, c), oE: lerp(-2.6, -1.0, c), aD: lerp(.9, -.5, c) * L, aE: lerp(.6, -.7, c) * L, cotD: -.3, cotE: -.5}); // diagonal longa com as duas mãos
+  if (tp === 'sabre' && lado !== 2) return Object.assign({}, base, {ag: -.15, lean: .25, tw: lerp(1.3, -1.25, c) * L, cab: -.12, oD: lerp(-1.9, -1.2, c), aD: lerp(1.9, -1.05, c) * L + (L < 0 ? 1 : 0), cotD: lerp(-1.1, -.05, c), oE: -.6, cotE: -1.2, aE: .55}); // corte largo e pesado, com o ombro
+  return null;
+}
 function poseJogador() {
   let P = poseAndar(J.fase, J.est === 'caido' ? 0 : J.amp, J.t);
   J.bloqK = lerp(J.bloqK || 0, J.bloq ? 1 : 0, .3); J.colK = lerp(J.colK || 0, J.coleta ? 1 : 0, .2);
@@ -1745,6 +1760,7 @@ function poseJogador() {
     if (tipo === 'soco') { const L = lado ? 'D' : 'E', O = lado ? 'E' : 'D', A = {ag: -.08, lean: .18, tw: (lado ? -.55 : .55) * c, cab: -.12};
       A['o' + L] = lerp(-1.1, -1.55, c); A['cot' + L] = lerp(-1.8, -.06, c); A['a' + L] = .1; A['o' + O] = -1.15; A['cot' + O] = -1.8; A['a' + O] = .3;
       A['c' + O] = -.45; A['j' + O] = .45; A['c' + L] = .35; A['j' + L] = .12; P = mistura(P, A, Math.max(k, .85)); }
+    else if (tipo === 'corte' && J.arma && poseArma(J.arma.tipo, lado, c)) P = mistura(P, poseArma(J.arma.tipo, lado, c), Math.max(k, .85));
     else if (tipo === 'corte' || tipo === 'luaCheia') { const v = lado === 2 && tipo === 'corte', s0 = lado === 1 ? -1 : 1;
       P = mistura(P, v ? {ag: -.1 - .12 * c, lean: lerp(-.12, .38, c), tw: 0, cab: -.1, oD: lerp(-3.0, -.7, c), aD: .08, cotD: lerp(-.6, -.1, c), oE: -.9, cotE: -1.4, aE: .3, cE: -.5, jE: .5, cD: .35, jD: .15}
         : {ag: -.12 - .06 * c, lean: .2, tw: lerp(1.05, -.95, c) * s0, cab: -.1, oD: -1.5, aD: lerp(1.65, -.8, c) * s0 + (s0 < 0 ? .9 : 0), cotD: lerp(-.7, -.1, c), oE: -.85, cotE: -1.4, aE: .3, cE: -.42, jE: .42, cD: .32, jD: .12}, Math.max(k, .85)); }
@@ -1767,7 +1783,7 @@ function poseJogador() {
   J.medK = lerp(J.medK || 0, J.medita ? 1 : 0, .12); const resp = J.medita ? Math.sin(J.medita.t / 4 * 6.283) : 0; // respiração lenta de 4 s
   if (J.medK > .01) P = mistura(P, {ag: -.62 + resp * .02, lean: resp * .04, tw: 0, cab: .12 - resp * .06, cE: -1.55, cD: -1.55, jE: 2.7, jD: 2.7, oE: -.45, oD: -.45, aE: .35, aD: .35, cotE: -1.25, cotD: -1.25}, J.medK);
   if (J.sacT > 0 && !FORJA.on) { const k = Math.sin(clamp(1 - J.sacT / .45, 0, 1) * Math.PI); P = mistura(P, {oD: -2.75, aD: -.35, cotD: -1.9, tw: -.25, cab: .08}, k * (J.atk ? .4 : 1)); } // mão vai ao cabo sobre o ombro
-  if (J.pesca || J.pux > 0) { const Pe = J.pesca, lanc = Pe ? clamp(1 - (Pe.voo || 0) / .6, 0, 1) : 1, morde = Pe && Pe.fase === 'morde', tr = morde ? Math.sin(J.t * 38) * .12 : 0, px = J.pux > 0 ? Math.sin((1 - J.pux / .7) * Math.PI) : 0;
+  if ((J.pesca || (J.pux > 0 && J.puxP)) && !J.atk) { const Pe = J.pesca, lanc = Pe ? clamp(1 - (Pe.voo || 0) / .6, 0, 1) : 1, morde = Pe && Pe.fase === 'morde', tr = morde ? Math.sin(J.t * 38) * .12 : 0, px = J.pux > 0 ? Math.sin((1 - J.pux / .7) * Math.PI) : 0;
     const oD = Pe && Pe.voo > 0 ? lerp(-3.0, -1.15, sstep(.3, .75, lanc)) : -1.15 - px * 1.5 + tr + (morde ? .25 : Math.sin(J.t * 1.3) * .04);
     P = mistura(P, {oD, cotD: -.45 - px * .4, aD: .2, oE: lerp(-.9, -1.1, px), cotE: -1.2, aE: .45, lean: (morde ? .2 : .06) - px * .25, tw: -.18, cab: morde ? -.15 : 0, cE: -.15, jE: .2}, 1);
     J.varaA = Pe && Pe.voo > 0 ? lerp(.2, .9, sstep(.3, .75, lanc)) : morde ? 1.25 + tr * 2 : px > 0 ? .45 : .9 + Math.sin(J.t * 1.3) * .03; }
