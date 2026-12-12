@@ -1911,12 +1911,39 @@ function poseJogador() {
   if (J.est === 'caido') P = mistura(P, {oE: -.3, oD: -.3, aE: .9, aD: .9, cotE: -.3, cotD: -.3, cE: -.2, cD: .1, jE: .3, jD: .1, cab: 0, lean: 0}, 1);
   return P;
 }
+function poseOni(ot, c, k, at) { // ataque próprio de cada ôni (c: preparo 0→1, k: golpe 0→1)
+  const L = lerp;
+  if (ot === 'gigante') return at ? {ag: L(.05, -.45, k), lean: L(-.35, .7, k), tw: 0, cab: L(.2, -.3, k), oD: L(-3.1, -.7, k), oE: L(-3.1, -.7, k), aD: .15, aE: .15, cotD: -.15, cotE: -.15, cE: L(-.2, -.8, k), jE: L(.2, 1.2, k), cD: L(.2, -.5, k), jD: L(.2, 1.1, k)} // martelada com as duas mãos
+    : {ag: L(0, .05, c), lean: L(0, -.35, c), cab: .2, oD: L(-.6, -3.1, c), oE: L(-.6, -3.1, c), aD: .15, aE: .15, cotD: L(-.5, -.15, c), cotE: L(-.5, -.15, c), cE: -.15, jE: .25, cD: .15, jD: .2};
+  if (ot === 'sanguessuga') return at ? {ag: -.35, lean: L(.2, .75, k), tw: L(.3, -.3, k), cab: -.2, oD: L(-1.0, -1.5, k), oE: L(-1.6, -1.4, k), aD: -.1, aE: -.1, cotD: L(-2.1, -.05, k), cotE: L(-.1, -1.8, k), cE: -1.0, jE: 1.3, cD: .5, jD: .6} // bote baixo com as duas adagas
+    : {ag: L(0, -.4, c), lean: L(0, .35, c), cab: -.25, oD: L(-.5, -.9, c), oE: L(-.5, -.9, c), aD: .5, aE: .5, cotD: -2.2, cotE: -2.2, cE: L(-.2, -.9, c), jE: L(.3, 1.4, c), cD: L(.1, .3, c), jD: L(.2, 1.1, c)};
+  if (ot === 'noturno') return at ? {ag: -.25, lean: L(.25, .5, k), tw: L(1.1, -1.3, k), cab: -.1, oD: L(.4, -1.45, k), aD: L(-.6, 1.3, k), cotD: L(-1.4, -.05, k), oE: -.2, aE: .6, cotE: -.6, cE: -.8, jE: .9, cD: .45, jD: .4} // saque rápido de lado
+    : {ag: L(0, -.3, c), lean: L(0, .3, c), tw: L(0, 1.1, c), cab: -.15, oD: L(-.5, .4, c), aD: L(.1, -.6, c), cotD: L(-.5, -1.4, c), oE: L(-.4, -.9, c), aE: .2, cotE: -1.6, cE: L(-.2, -.8, c), jE: L(.3, .9, c), cD: .3, jD: .3};
+  if (ot === 'pestilento') return at ? {ag: -.15, lean: L(.1, .8, k), tw: L(-.4, .4, k), cab: L(.3, -.2, k), oD: L(-2.5, -.3, k), oE: L(-2.3, -.4, k), aD: L(.9, -.1, k), aE: L(.9, -.1, k), cotD: L(-1.0, -.4, k), cotE: L(-1.0, -.4, k), cE: -.5, jE: .5, cD: .2, jD: .5} // garras desengonçadas
+    : {ag: -.1, lean: L(.2, -.25, c), tw: L(0, -.4, c), cab: L(0, .35, c), oD: L(-.4, -2.5, c), oE: L(-.4, -2.3, c), aD: L(.2, .9, c), aE: L(.2, .9, c), cotD: -1.0, cotE: -1.0, cE: -.25, jE: .3, cD: .1, jD: .3};
+  if (ot === 'guerreiro') return at ? {ag: L(-.05, -.3, k), lean: L(-.2, .55, k), tw: L(1.3, -1.1, k), cab: -.1, oD: L(-2.2, -1.2, k), oE: L(-2.0, -1.3, k), aD: L(.8, -.3, k), aE: L(-.2, .6, k), cotD: -.3, cotE: -.4, cE: -.6, jE: .8, cD: .35, jD: .4} // varrida larga a duas mãos
+    : {ag: -.05, lean: L(0, -.2, c), tw: L(0, 1.3, c), cab: -.1, oD: L(-.6, -2.2, c), oE: L(-.6, -2.0, c), aD: L(.1, .8, c), aE: L(.1, -.2, c), cotD: -.4, cotE: -.5, cE: -.3, jE: .4, cD: .2, jD: .3};
+  if (ot === 'selvagem') return at ? {ag: -.2, lean: L(.15, .6, k), tw: L(.5, -.6, k), cab: -.15, oD: L(-1.8, -1.5, k), oE: L(-1.2, -1.6, k), aD: L(.6, -.2, k), aE: L(-.2, .6, k), cotD: L(-1.5, -.1, k), cotE: L(-.2, -1.5, k), cE: -.7, jE: .8, cD: .4, jD: .3} // dois socos de besta
+    : {ag: L(0, -.2, c), lean: L(0, .15, c), tw: L(0, .5, c), cab: -.2, oD: L(-.6, -1.8, c), oE: L(-.6, -1.2, c), aD: L(.2, .6, c), aE: .3, cotD: L(-.6, -1.5, c), cotE: -1.8, cE: -.4, jE: .5, cD: .2, jD: .4};
+  return null; }
+function fxOni(e, ot) { // efeitos no instante do golpe de cada ôni (uma vez por ataque)
+  if (e.est !== 'ataca') return; if (e.t > .12 || e.fxA) return; e.fxA = true;
+  const fx = Math.sin(e.a), fz = Math.cos(e.a), x = e.x + fx * 1.4 * (e.esc || 1), z = e.z + fz * 1.4 * (e.esc || 1), y = altura(x, z);
+  if (ot === 'gigante') { anel(x, y + .1, z, .4, [.75, .65, .5], 26, 7, .35, .14); for (let i = 0; i < 10; i++) FAISCAS.push({x, y, z, vx: (Math.random() - .5) * 4, vy: 3 + Math.random() * 3, vz: (Math.random() - .5) * 4, t: .7, t0: .7, cor: [.85, .88, .95], tam: .1}); CAM.treme = Math.max(CAM.treme, Math.hypot(J.x - x, J.z - z) < 8 ? .3 : 0); tom(65, 35, .4, 'sine', .25); }
+  else if (ot === 'sanguessuga') { for (let i = 0; i < 8; i++) FAISCAS.push({x: e.x + fx, y: e.y + 1, z: e.z + fz, vx: fx * 6 + (Math.random() - .5) * 2, vy: Math.random(), vz: fz * 6 + (Math.random() - .5) * 2, g: 2, t: .3, t0: .3, cor: [.8, .02, .03], tam: .05}); chiado(.06, .12, 4000, 2500, 3); }
+  else if (ot === 'noturno') { for (let i = 0; i <= 12; i++) { const a = e.a + (i / 12 - .5) * 2.2, r = 1.6; FAISCAS.push({x: e.x + Math.sin(a) * r, y: e.y + 1.1, z: e.z + Math.cos(a) * r, vx: 0, vy: 0, vz: 0, g: 0, t: .25, t0: .25, cor: [.15, .05, .25], tam: .12}); } chiado(.12, .14, 1500, 4000, 2); }
+  else if (ot === 'pestilento') { for (let i = 0; i < 6; i++) FAISCAS.push({x: e.x + fx, y: e.y + 1.4, z: e.z + fz, vx: fx * 2 + (Math.random() - .5), vy: .5, vz: fz * 2 + (Math.random() - .5), g: 3, t: .6, t0: .6, cor: [.5, .45, .1], tam: .07}); tom(150, 90, .25, 'sawtooth', .04); }
+  else if (ot === 'guerreiro') { for (let i = 0; i <= 14; i++) { const a = e.a + (i / 14 - .5) * 2.6; FAISCAS.push({x: e.x + Math.sin(a) * 2, y: e.y + 1, z: e.z + Math.cos(a) * 2, vx: 0, vy: 0, vz: 0, g: 0, t: .22, t0: .22, cor: [1, .1, .06], tam: .1}); } }
+  else if (ot === 'selvagem') { respingo(x, e.y + 1.2, z, [.85, .8, .7], 5, 2); tom(110, 60, .12, 'sine', .15); } }
 function poseBandido(e) {
   let P = poseAndar(e.fase, e.amp, J.t + e.tom * 5);
   const recua = e.flash > .25 && e.est !== 'morto' ? (e.flash - .25) * 1.35 : 0;
   P = mistura(P, {oD: -.55, cotD: -.5, aD: .15}, 1);
   if (e.est === 'prepara') { const c = sstep(0, e.T.prep, e.T.prep - e.t); P = mistura(P, {oD: -2.9, cotD: -.5, lean: -.12, tw: .35, oE: -.6, cotE: -.8, cE: -.3, jE: .3, jD: .15}, c); }
   else if (e.est === 'ataca') { const k = sstep(.2, .05, e.t); P = mistura(P, {oD: lerp(-2.9, -.5, k), cotD: lerp(-.5, -.05, k), lean: lerp(-.12, .32, k), tw: lerp(.35, -.4, k), oE: -.4, cotE: -.6, cE: -.45, jE: .4, cD: .3}, 1); }
+  const ot = e.oni || (e.oniG ? 'guerreiro' : e.oniS ? 'selvagem' : null);
+  if (ot && (e.est === 'prepara' || e.est === 'ataca')) { const c = e.est === 'prepara' ? sstep(0, e.T.prep, e.T.prep - e.t) : 0, k = e.est === 'ataca' ? sstep(.2, .05, e.t) : 0, B = poseOni(ot, c, k, e.est === 'ataca'); if (B) P = mistura(P, B, 1); fxOni(e, ot); }
+  else e.fxA = false;
   if (e.bloqT > 0) P = mistura(P, {oD: -1.7, cotD: -1.2, aD: -.3, oE: -1.5, cotE: -1.6, aE: .4, lean: -.08, ag: -.08}, Math.min(1, e.bloqT * 5));
   if (recua > 0) P = mistura(P, {lean: -.4, cab: -.35, tw: .35, ag: -.08, oE: .35, cotE: -1, aE: .5, cE: .25, jE: .4}, recua); // tranco do golpe
   if (e.est === 'tonto') P = mistura(P, {lean: -.28, cab: -.3, oE: .4, oD: .2, cotE: -.8}, 1);
