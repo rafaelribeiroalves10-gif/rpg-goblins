@@ -155,7 +155,7 @@ body.toque #habs{left:auto;transform:none;right:calc(306px + env(safe-area-inset
 .btT.acao{width:auto;min-width:64px;height:48px;padding:0 16px;border-radius:24px;flex-direction:row;gap:8px;font-size:11px;letter-spacing:.1em;display:none;background:radial-gradient(circle at 50% 30%,rgba(201,162,74,.5),rgba(40,28,14,.9))}
 .btT.acao.on{display:flex;animation:pulsoE 1.4s ease-in-out infinite}@keyframes pulsoE{50%{box-shadow:0 0 16px rgba(240,190,90,.7)}}
 #joy.corre{border-color:rgba(230,80,60,.8)!important}#joy.corre #joyP{background:rgba(230,80,60,.7)!important}
-.btT{opacity:.88}.btT.ativo{opacity:1}
+.btT{opacity:.88}#tAlvo.preso{border-color:#e05a3c;box-shadow:0 0 12px rgba(224,90,60,.8);background:radial-gradient(circle at 50% 32%,rgba(160,40,30,.9),rgba(60,10,8,.9))}.btT.ativo{opacity:1}
 .btT.fraco{opacity:.45}
 body.toque #dica,body.toque #rodape{display:none}
 @media(min-width:761px){body.toque #hora{right:auto;left:50%;transform:translateX(-50%);top:8px;text-align:center}body.toque #objetivo{right:auto;left:50%;transform:translateX(-50%);top:24px;text-align:center;max-width:min(300px,34vw);font-size:10px}
@@ -194,6 +194,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <button class="btT peq" id="tCav" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom))"><b>馬</b></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
   <button class="btT peq" id="tInv" style="left:12px;top:198px"><b>囊</b></button><button class="btT peq" id="tArv" style="left:62px;top:198px"><b>樹</b></button><button class="btT peq" id="tMus" style="left:112px;top:198px"><b>樂</b></button>
+  <button class="btT peq" id="tAlvo" style="right:calc(26px + env(safe-area-inset-right));bottom:calc(198px + env(safe-area-inset-bottom))"><b>鎖</b></button>
   <button class="btT peq" id="tPausa" style="right:122px;top:12px"><b>停</b></button>
  </div>
  <div id="titulo">
@@ -1740,6 +1741,7 @@ function atacar(tipo) {
   J.folego -= G.folego; J.folegoT = .7; J.bloq = false;
   let a = Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw)), best = 3.2; // mira: frente da câmera, ou o inimigo mais perto à frente
   for (const e of INIM) { if (e.est === 'morto') continue; const d = Math.hypot(e.x - J.x, e.z - J.z), ae = Math.atan2(e.x - J.x, e.z - J.z); if (d < best && Math.abs(difA(a, ae)) < 1.1) { best = d; J.mira = ae; } }
+  if (TQ.alvo && TQ.alvo.est !== 'morto' && Math.hypot(TQ.alvo.x - J.x, TQ.alvo.z - J.z) < 4.5) { best = 0; J.mira = Math.atan2(TQ.alvo.x - J.x, TQ.alvo.z - J.z); } // alvo travado manda na mira
   J.a = best < 3.2 ? J.mira : a;
   J.atk = {tipo, G, t: 0, feito: false, lado: tipo === 'soco' ? (J.combo = 1 - J.combo) : tipo === 'corte' ? J.combo3 : 0, hi: 0, contra: J.estilo === 'vento' && tempo - J.ultEsq < .9};
   if (J.atk.contra) numero(J.x, J.y + 2.2, J.z, 'CONTRA!', 'forte');
@@ -1775,6 +1777,15 @@ function acertarGolpe() {
   if (tipo === 'tremor') { CAM.treme = Math.max(CAM.treme, .45); somImpacto(1.6); }
   if (acertou) { if (!(G.arma && J.arma)) somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
 }
+function travarAlvo() { // 鎖: trava no inimigo mais perto; tocar de novo troca para o próximo ou solta
+  const vivos = INIM.filter(e => e.est !== 'morto' && e.tipo !== 'treino' && Math.hypot(e.x - J.x, e.z - J.z) < 16).sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z));
+  const i = TQ.alvo ? vivos.indexOf(TQ.alvo) : -1, prox = TQ.alvo ? vivos[i + 1] : vivos[0];
+  TQ.alvo = prox || null; $('tAlvo').classList.toggle('preso', !!TQ.alvo); if (TQ.alvo) { vibrar(20); tom(1200, 1600, .08, 'triangle', .04); } else if (!vivos.length) aviso('Nenhum inimigo por perto'); }
+function atualizarAlvo(dt) { const a = TQ.alvo; if (!a) return;
+  if (a.est === 'morto' || Math.hypot(a.x - J.x, a.z - J.z) > 24 || J.est !== 'ok') { TQ.alvo = null; $('tAlvo').classList.remove('preso'); return; }
+  const ya = Math.atan2(a.x - J.x, a.z - J.z) + Math.PI; CAM.yaw += difA(CAM.yaw, ya) * Math.min(1, dt * 7); CAM.pitch += (.32 - CAM.pitch) * Math.min(1, dt * 3);
+  if (!J.atk && J.est === 'ok' && !J.monta && Math.hypot(TQ.jx || 0, TQ.jz || 0) < .1) J.a += difA(J.a, ya - Math.PI) * Math.min(1, dt * 8); // parado: encara o alvo
+  const h = a.y + (a.tipo === 'lobo' ? 1.3 : 2.3) * (a.esc || 1) + Math.sin(tempo * 5) * .06; for (let k = 0; k < 3; k++) { const an = tempo * 3 + k * 2.09; FAISCAS.push({x: a.x + Math.sin(an) * .25, y: h, z: a.z + Math.cos(an) * .25, vx: 0, vy: 0, vz: 0, g: 0, t: .05, t0: .05, cor: [1.5, .3, .15], tam: .07}); } } // marca vermelha girando
 const vibrar = ms => { try { if (TOQUE && navigator.vibrate && !(MUS && MUS.semVib)) navigator.vibrate(ms); } catch (_) {} };
 function ferirJogador(dano, e) {
   if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t < .45) return; // intocável no Passo da Sombra
@@ -2055,6 +2066,7 @@ if (TOQUE) {
   addEventListener('touchend', solta); addEventListener('touchcancel', solta);
   const bt = (id, ini, fim) => { const b = $(id); b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('ativo'); ini(); }, {passive: false});
     const f = e => { e.preventDefault(); b.classList.remove('ativo'); if (fim) fim(); }; b.addEventListener('touchend', f); b.addEventListener('touchcancel', f); };
+  bt('tAlvo', () => travarAlvo());
   bt('tSoco', () => { TQ.soco = true; atacar('soco'); }, () => TQ.soco = false); // segurar = combo contínuo
   $('habs').addEventListener('touchstart', e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(TQ.longo); TQ.longo = setTimeout(() => aviso(b.title), 450); }, {passive: true}); $('habs').addEventListener('touchend', () => clearTimeout(TQ.longo)); bt('tTec', () => atacar('especial')); bt('tMed', () => meditar()); bt('tCav', () => montar()); bt('tEmp', () => atacar('empurrao'));
   bt('tEsq', () => { K.Space = true; setTimeout(() => K.Space = false, 90); });
@@ -2292,7 +2304,8 @@ function atualizar(dt) {
   if (J.atk) { const A = J.atk; A.t += dt; const hs = A.G.hits || [A.G.hit]; if (!A.feito && A.t >= hs[A.hi]) { A.hi++; A.feito = A.hi >= hs.length; if (A.G.hab) A.G.hab(A); else { acertarGolpe(); efeitoGolpe(A); if (A.tipo === 'corteDuplo') somVento(1.2); } } if (A.t >= A.G.dur) J.atk = null; }
   const corre = (K.ShiftLeft || K.ShiftRight || TQ.corre || TQ.correJ) && ml > .1 && !J.bloq && !J.atk;
   if (TOQUE && TQ.soco && !J.atk && J.est === 'ok' && tempo - J.ultAtk > .12) atacar('soco');
-  if (TOQUE && tempo - TQ.camT > 1.2 && J.est === 'ok' && !J.monta) { let al = null, bd = 9; for (const e of INIM) { if (!hostil(e)) continue; const d = Math.hypot(e.x - J.x, e.z - J.z); if (d < bd) { bd = d; al = e; } } if (al) { const ya = Math.atan2(al.x - J.x, al.z - J.z) + Math.PI; CAM.yaw += difA(CAM.yaw, ya) * Math.min(1, dt * 2.2); } } // mira suave: em luta a câmera procura o inimigo mais perto
+  if (TQ.alvo) atualizarAlvo(dt);
+  else if (TOQUE && tempo - TQ.camT > 1.2 && J.est === 'ok' && !J.monta) { let al = null, bd = 9; for (const e of INIM) { if (!hostil(e)) continue; const d = Math.hypot(e.x - J.x, e.z - J.z); if (d < bd) { bd = d; al = e; } } if (al) { const ya = Math.atan2(al.x - J.x, al.z - J.z) + Math.PI; CAM.yaw += difA(CAM.yaw, ya) * Math.min(1, dt * 2.2); } } // mira suave: em luta a câmera procura o inimigo mais perto
   if (TOQUE && iz > .3 && Math.abs(ix) < .5 && tempo - TQ.camT > 1 && !J.atk && J.est === 'ok') CAM.yaw += difA(CAM.yaw, J.a + Math.PI) * Math.min(1, dt * .9); // câmera volta para trás do personagem
   if (J.monta && (J.z > 300 || J.est !== 'ok')) J.monta = false;
   let vel = (J.monta ? (corre ? 7.2 : 4.6) * CAVALOS[J.cavalo].vel : corre ? 7.2 : 3.8) * (agua ? .55 : 1) * J.velM * (J.buf.furia > 0 ? 1.3 : 1) * (J.velBuf || 1) * (J.bloq ? .4 : J.atk ? (J.monta ? .75 : .3) : 1) * (J.calor < 25 && !(J.monta && J.cavalo === 'branco') ? .85 : 1);
