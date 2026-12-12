@@ -2055,6 +2055,33 @@ const somPasso = (ch, amp) => { const v = .6 + amp * .6, r = Math.random();
   else if (ch === 'agua') { chiado(.18, .14 * v, 1300 + r * 400, 600, 1); tom(400 + r * 200, 200, .08, 'sine', .04 * v); } // chapinhar
   else if (ch === 'caverna') { tom(160 + r * 40, 80, .07, 'triangle', .06 * v); tom(160 + r * 40, 80, .07, 'triangle', .025 * v, .12); } // pedra com eco
   else if (ch === 'casco') { tom(220 + r * 40, 120, .06, 'square', .04 * v); tom(200, 110, .06, 'square', .03 * v, .09); } }; // cascos do cavalo
+function regiao() { // em que região o jogador está, para o som ambiente
+  const x = J.x, z = J.z, d = (a, b) => Math.hypot(x - a, z - b);
+  if (z > 300) return 'caverna'; if (x > 450) return 'desf';
+  if (d(FX, FZ) < 14) return 'forja'; if (d(MX, MZ) < 22) return 'monge'; if (d(FLX, FLZ) < 22) return 'flor'; if (d(LX, LZ) < 20) return 'lua';
+  if (x < VX + 20 && x > VX - 60 && Math.abs(z - VZ) < 35) return 'vila'; return 'vale'; }
+const AMB = {t: 2, reg: ''};
+function ambiente(dt) { // sons soltos de cada região, de tempos em tempos
+  if (!AU.ctx || !jogando) return; AMB.reg = regiao(); AMB.t -= dt; if (AMB.t > 0) return;
+  const r = Math.random(), R = AMB.reg, noite = CLIMA.dia < .4; AMB.t = 3 + Math.random() * 5;
+  if (R === 'vale') { if (noite && r < .3) { tom(380, 520, .9, 'sine', .025); tom(520, 330, 1.4, 'sine', .025, .9); } // uivo distante
+    else if (r < .6) { tom(900, 700, .12, 'sawtooth', .012); tom(850, 650, .12, 'sawtooth', .01, .2); } // corvo
+    else chiado(1.5, .03, 300, 900, .6); } // rajada nos pinheiros
+  else if (R === 'vila') { if (noite) { if (r < .5) tom(3200, 3000, .05, 'sine', .01); } // grilo do frio
+    else if (r < .3) { tom(110, 80, .3, 'sine', .08); tom(110, 80, .3, 'sine', .06, .45); } // tambor da torre
+    else if (r < .6) for (let i = 0; i < 4; i++) tom(180 + Math.random() * 120, 150, .12, 'triangle', .012, i * .15); // vozes ao longe
+    else { tom(1200, 1100, .3, 'sine', .015); tom(1500, 1400, .3, 'sine', .01, .25); } } // sininho de lanterna
+  else if (R === 'forja') { tom(1300, 900, .15, 'square', .02); tom(1300, 900, .15, 'square', .015, .7); chiado(.5, .04, 300, 900, .6); } // marteladas e fogo
+  else if (R === 'monge') { if (r < .5) { tom(220, 215, 3, 'sine', .06); tom(440, 435, 2.5, 'sine', .02); tom(663, 660, 2, 'sine', .01); } // sino do templo
+    else for (let i = 0; i < 3; i++) tom(110, 108, 1.2, 'triangle', .02, i * 1.2); AMB.t += 4; } // cântico grave
+  else if (R === 'flor') { for (let i = 0; i < 5; i++) tom([1320, 1480, 1760, 1980, 2200][Math.floor(Math.random() * 5)], 0, .8, 'sine', .015, i * .18); } // carrilhão de vento
+  else if (R === 'lua') { if (r < .5) { tom(400, 380, .25, 'sine', .03); tom(330, 310, .4, 'sine', .03, .35); } // coruja
+    else tom(880, 870, 2, 'sine', .015); } // nota pálida no ar
+  else if (R === 'caverna') { if (r < .7) { const f = 1500 + Math.random() * 1500; tom(f, f * .5, .06, 'sine', .04); tom(f, f * .5, .06, 'sine', .012, .25); AMB.t = 1 + Math.random() * 3; } // gotas com eco
+    else tom(55, 50, 3, 'sine', .05); } // ronco da terra
+  else if (R === 'desf') { if (r < .4) chiado(2, .05, 1200, 2200, 6); // vento assobiando nas fendas
+    else if (r < .7) for (let i = 0; i < 4; i++) tom(300 + Math.random() * 200, 120, .05, 'triangle', .03, i * .12); // pedras caindo
+    else { tom(700, 600, .4, 'sawtooth', .01); tom(600, 500, .5, 'sawtooth', .01, .5); } } } // falcão
 const somBloqueio = () => { const tp = J.arma ? J.arma.tipo : null; // bloqueio com som de cada arma
   if (tp === 'lanca') { tom(520, 380, .18, 'triangle', .1); tom(140, 90, .12, 'sine', .25); chiado(.06, .18, 1800, 1000, 2); } // haste segura o golpe: estalo + vibração
   else if (tp === 'machado' || tp === 'pesada') { tom(420, 300, .4, 'square', .05); tom(90, 55, .3, 'sine', .4); chiado(.1, .25, 900, 400, 1); } // metal grosso: tum grave que ecoa
@@ -2174,6 +2201,7 @@ function atualizar(dt) {
   $('bVida').style.width = (J.vida / J.vidaMax * 100) + '%'; $('bFol').style.width = J.folego + '%'; $('bCal').style.width = J.calor + '%'; $('bFom').style.width = J.fome + '%'; { const N = QI_NIV[J.qiNv], k = isFinite(N.xp) ? J.qiXp / N.xp : 1; $('bQi').style.width = k * 100 + '%'; $('bQiB').classList.toggle('cheio', k >= 1); } $('gelo').style.opacity = J.calor < 30 ? Math.min(.9, (30 - J.calor) / 30) : 0; $('dor').style.opacity = Math.min(1, J.dor * 1.6 + (J.vida / J.vidaMax < .3 ? .25 + Math.sin(tempo * 5) * .1 : 0));
 
   // som ambiente
+  ambiente(dt);
   if (AU.ctx) { const dr = Math.abs(J.x - rioX(J.z)); AU.agua.gain.value = lerp(AU.agua.gain.value, clamp(1 - dr / 28, 0, 1) ** 2 * .09, .05); AU.vento.gain.value = (J.z > 300 ? .015 : .05 + CLIMA.nev * .13) + Math.sin(tempo * .3) * .02 + Math.sin(tempo * 1.1) * .01; }
 }
 
