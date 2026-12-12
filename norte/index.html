@@ -140,6 +140,8 @@ body.toque #habs{left:auto;transform:none;right:calc(306px + env(safe-area-inset
 @media(max-width:760px){#criar{background:linear-gradient(0deg,rgba(8,8,10,.95) 0,rgba(8,8,10,.85) 56%,rgba(8,8,10,0) 70%)}#painelC{position:absolute;bottom:0;height:58%;width:100%}#giraDica{display:none}#poses{top:12px;bottom:auto;left:12px;right:12px;max-width:none;justify-content:center}#poses button{padding:7px 9px;font-size:11px}}
 #toque{position:fixed;inset:0;display:none;pointer-events:none;z-index:3}
 #toque.on{display:block}
+#girar{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0809;color:#e8dcc4;font-family:Cinzel,serif;text-align:center;letter-spacing:.12em}#girar b{font-size:64px;font-weight:400;animation:gira 2s ease-in-out infinite}@keyframes gira{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (orientation:portrait){#girar{display:flex}}
 #joy{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(201,162,74,.55);background:radial-gradient(rgba(10,8,8,.1),rgba(10,8,8,.45));display:none}
 #joy.on{display:block}
 #joyP{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#efe6d2,#9d8f74);box-shadow:0 3px 10px rgba(0,0,0,.5)}
@@ -178,6 +180,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <div id="aviso"></div>
   <div id="rodape"><span style="font-family:'Ma Shan Zheng';font-size:15px;color:#d0412f">第九章</span> · NOITE E NEVASCA</div>
  </div>
+ <div id="girar"><b>📱</b><div>GIRE O CELULAR<br><small>Lâmina do Norte é jogado na horizontal</small></div></div>
  <div id="toque"><div id="joyDica">ARRASTE<br>PARA ANDAR</div><div id="joy"><div id="joyP"></div></div>
   <button class="btT grande" id="tSoco" style="right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom))"><b>拳</b><span>SOCO</span></button>
   <button class="btT" id="tEmp" style="right:calc(120px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))"><b>推</b><span>EMPURRA</span></button>
@@ -188,7 +191,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <button class="btT peq" id="tMed" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>坐</b></button>
   <button class="btT peq" id="tCav" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom))"><b>馬</b></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
-  <button class="btT peq" id="tInv" style="left:12px;top:198px"><b>囊</b></button><button class="btT peq" id="tArv" style="left:62px;top:198px"><b>樹</b></button>
+  <button class="btT peq" id="tInv" style="left:12px;top:198px"><b>囊</b></button><button class="btT peq" id="tArv" style="left:62px;top:198px"><b>樹</b></button><button class="btT peq" id="tMus" style="left:112px;top:198px"><b>樂</b></button>
   <button class="btT peq" id="tPausa" style="right:122px;top:12px"><b>停</b></button>
  </div>
  <div id="titulo">
@@ -2031,7 +2034,9 @@ cv.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + Math.sign(e.delt
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && jogando && !TOQUE && !invAberto && !FORJA.on) pausar(); });
 
 // toque: joystick à esquerda, arrastar à direita gira a câmera
-const TOQUE = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+const TOQUE = true; // jogo feito só para celular, deitado: controles de toque sempre
+function travarDeitado() { try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; const p = !document.fullscreenElement && f ? f.call(d) : null; Promise.resolve(p).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (_) {} }
+addEventListener('pointerdown', travarDeitado, {once: true});
 if (TOQUE) {
   $('toque').classList.add('on'); document.body.classList.add('toque');
   let jid = null, cid = null, j0 = null, c0 = null; const joy = $('joy'), joyP = $('joyP');
@@ -2049,7 +2054,7 @@ if (TOQUE) {
   bt('tSoco', () => atacar('soco')); bt('tTec', () => atacar('especial')); bt('tMed', () => meditar()); bt('tCav', () => montar()); bt('tEmp', () => atacar('empurrao'));
   bt('tEsq', () => { K.Space = true; setTimeout(() => K.Space = false, 90); });
   bt('tBloq', () => TQ.bloq = true, () => TQ.bloq = false);
-  bt('tE', () => interagir()); bt('tFogo', () => acenderFogueira()); bt('tInv', () => abrirInv(!invAberto)); bt('tArv', () => abrirLoja(!(invAberto && lojaModo === 'arvore'), 'arvore')); bt('tPausa', () => pausar());
+  bt('tE', () => interagir()); bt('tFogo', () => acenderFogueira()); bt('tInv', () => abrirInv(!invAberto)); bt('tArv', () => abrirLoja(!(invAberto && lojaModo === 'arvore'), 'arvore')); bt('tPausa', () => pausar()); bt('tMus', () => { MUS.mudo = !MUS.mudo; try { localStorage.setItem('norte_mus', MUS.mudo ? '0' : '1'); } catch (_) {} $('tMus').style.opacity = MUS.mudo ? .4 : 1; aviso(MUS.mudo ? 'Música desligada' : 'Música ligada'); });
   addEventListener('contextmenu', e => e.preventDefault());
 }
 
