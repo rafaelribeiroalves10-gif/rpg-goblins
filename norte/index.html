@@ -777,15 +777,17 @@ const QUESTS = {
   lobos: {npc: 'Feirante', d: 'Cace 6 lobos de qualquer tipo', tipo: 'matar', alvo: e => e.tipo === 'lobo', qt: 6, rec: {moedas: 18, pilula: 1}},
   oni1: {npc: 'Jang', oni: 1, d: 'Ônis selvagens rondam a mata ao norte do Santuário Rubro. Mate 5 deles', tipo: 'matar', alvo: e => e.oniS, qt: 5, rec: {moedas: 35, elixir: 2}},
   oni2: {npc: 'Jang', oni: 1, d: 'Os guerreiros ôni guardam o Santuário Rubro. Derrube 4 deles', tipo: 'matar', alvo: e => e.oniG, qt: 4, rec: {moedas: 50, pilula: 2}},
+  oni4: {npc: 'Jang', oni: 1, d: 'Dois ônis gigantes guardam as encostas do santuário. Derrube os dois', tipo: 'matar', alvo: e => e.oni === 'gigante', qt: 2, rec: {moedas: 60, acoNegro: 1}},
+  oni5: {npc: 'Jang', oni: 1, d: 'Ônis noturnos caçam na mata da Lua Fria e sanguessugas no Desfiladeiro. Mate 5', tipo: 'matar', alvo: e => e.oni === 'noturno' || e.oni === 'sanguessuga', qt: 5, rec: {moedas: 70, pilula: 3}},
   oni3: {npc: 'Jang', oni: 1, d: 'Seok, o Senhor Rubro, comanda os ônis do alto da colina ao norte do santuário. Mate-o', tipo: 'boss', boss: 'rubro', qt: 1, rec: {moedas: 90, nucleo: 1, pilula: 2}}
 };
-const ONI_Q = ['oni1', 'oni2', 'oni3'];
+const ONI_Q = ['oni1', 'oni2', 'oni3', 'oni4', 'oni5'];
 function falarCacador() { // Jang, caçador de ônis, acampado a leste do Santuário Rubro
   const id = ONI_Q.find(k => !(J.quests[k] && J.quests[k].feita));
   if (!id) { aviso(oniLib() ? 'Jang: "Vi seus olhos ficarem vermelhos. Se perder o controle, eu mesmo te caço."' : 'Jang: "O coração do Seok ainda pulsa no seu peito, não é? Não deixe ele acordar antes de você ser forte."'); return; }
   const novo = !(J.quests[id] && J.quests[id].ativa); falarQuest(id);
   if (J.quests[id].feita && id === 'oni3') cartaz('心', 'O CORAÇÃO RUBRO', 'O sangue de Seok entrou nas suas feridas. No reino CORPO DE GELO DO NORTE ele desperta: tecla T');
-  else if (novo) aviso('Jang: "' + ['Eles eram gente. Agora só têm fome. Não hesite.', 'O santuário era sagrado. Hoje é um ninho.', 'Seok bebeu o sangue de mil. Cuidado com o dele.'][ONI_Q.indexOf(id)] + '"'); }
+  else if (novo) aviso('Jang: "' + ['Eles eram gente. Agora só têm fome. Não hesite.', 'O santuário era sagrado. Hoje é um ninho.', 'Seok bebeu o sangue de mil. Cuidado com o dele.', 'Os gigantes jogam homens como pedras. Não fique na frente.', 'Os noturnos somem no escuro. As sanguessugas bebem enquanto lutam.'][ONI_Q.indexOf(id)] + '"'); }
 function falarQuest(id) { // moradores dão tarefas: aceitar, acompanhar, entregar
   const Q = QUESTS[id], q = J.quests[id] || (J.quests[id] = {cont: 0, ativa: false, feita: false});
   if (q.feita) return false;
@@ -1287,7 +1289,9 @@ function ganharQi(n) {
   J.qiXp = Math.min(N.xp, J.qiXp + n); mostrarGanho(`+${n} 气`);
   if (!antes && J.qiXp >= N.xp) aviso('O Qi transborda. Medite (R) para romper o reino');
 }
-function matar(e) { e.est = 'morto'; e.morteT = 0; e.vida = 0; somMorte(e); ganharQi(e.var === 'alfa' ? 80 : e.var === 'gelo' ? 16 : e.tipo === 'lobo' ? 10 : 25);
+function matar(e) { e.est = 'morto'; e.morteT = 0; e.vida = 0; somMorte(e);
+  if (e.oni === 'pestilento') { anel(e.x, e.y + .6, e.z, .4, [.55, .5, .1], 30, 7, .5, .16); respingo(e.x, e.y + 1, e.z, [.5, .45, .08], 20, 6); somImpacto(1.3); if (J.est === 'ok' && Math.hypot(J.x - e.x, J.z - e.z) < 3.2 && !(J.esq > .08)) { const d = 18 * (J.defM || 1); J.vida -= d; numero(J.x, J.y + 2, J.z, '-' + Math.round(d), 'dor'); if (J.vida <= 0) cair('O sangue podre do ôni te consumiu'); } } // estoura em sangue podre
+  if (e.oni === 'gigante') ganharQi(30); ganharQi(e.var === 'alfa' ? 80 : e.var === 'gelo' ? 16 : e.tipo === 'lobo' ? 10 : 25);
   progressoMissao(e); progressoQuest(e); if (tem('e3') && e.tipo !== 'treino') J.vida = Math.min(J.vidaMax, J.vida + 10);
   if (e.chefe === 'sombra') { mudarRep('lua', 20); ganharQi(60); cartaz('無影', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
   else if (e.chefe === 'sacerdote' || e.chefe === 'abade') { mudarRep(e.chefe === 'abade' ? 'flor' : 'monge', 20); ganharQi(60); cartaz(e.chefe === 'abade' ? '鐵僧' : '血祭', e.nome + ' CAIU', 'Revire o corpo'); salvar(); }
@@ -1601,6 +1605,18 @@ for (let i = 0; i < 5; i++) { const x = DX + 5 + i * 9, z = dCentro(x) + (i % 2 
 const CORES_ONIS = {calca: [.12, .06, .05], bota: [.06, .05, .05], tunica: [.25, .07, .05], gola: [.5, .45, .35], cinto: [.5, .45, .35], manga: [.25, .07, .05], pele: [.66, .3, .26], cabelo: [.08, .05, .05], faixa: [.5, .45, .35]};
 for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28 + .4, x = ONX + Math.sin(a) * 6, z = ONZ + Math.cos(a) * 6; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {oniG: true, elite: true, espada: i % 2 ? 'guandao' : 'machado', esc: 1.18, cores: CORES_ONIS, o: {oni: true, penteado: 'selvagem', olhos: 3, ombreira: 1, capa: [.25, .03, .03]}, T: Object.assign({}, TIPOS.bandido, {vida: 140, dano: 22, vel: 4.2, prep: .5, cd: 1.1, visao: 15})}); INIM[INIM.length - 1].vida = 140; } // guerreiros ôni no santuário
 for (let i = 0; i < 5; i++) { const x = ONX - 12 + i * 6, z = ONZ - 28 - (i % 2) * 5; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {oniS: true, elite: true, espada: false, esc: 1.12, cores: CORES_ONIS, o: {oni: true, penteado: 'selvagem', olhos: 3, bandagem: 2}, T: Object.assign({}, TIPOS.bandido, {vida: 110, dano: 20, vel: 4.8, prep: .4, cd: 1, visao: 16})}); INIM[INIM.length - 1].vida = 110; } // ônis selvagens, de punho
+// mais tipos de ônis: gigante, sanguessuga, noturno e pestilento
+const ONI_TIPOS = {
+  gigante: {n: 'Ôni Gigante', esc: 1.65, espada: false, cores: [.55, .26, .22], o: {penteado: 'raspado', olhos: 3, bandagem: 2, ombreira: 1}, T: {vida: 280, dano: 34, vel: 2.9, prep: .9, cd: 1.8, visao: 14, alcance: 2.6, r: .7}},
+  sanguessuga: {n: 'Ôni Sanguessuga', esc: 1.05, espada: 'adagas', cores: [.75, .5, .5], o: {penteado: 'solto', olhos: 1, capa: [.35, .02, .03]}, T: {vida: 95, dano: 14, vel: 5, prep: .35, cd: .8, visao: 16}},
+  noturno: {n: 'Ôni Noturno', esc: .98, espada: 'sabre', cores: [.22, .16, .2], o: {penteado: 'rabo', olhos: 3, acessorio: 3, capa: [.04, .03, .05]}, T: {vida: 85, dano: 17, vel: 6.4, prep: .3, cd: .9, visao: 20}},
+  pestilento: {n: 'Ôni Pestilento', esc: 1.12, espada: false, cores: [.45, .4, .25], o: {penteado: 'selvagem', olhos: 2, bandagem: 1}, T: {vida: 70, dano: 12, vel: 4.6, prep: .5, cd: 1.2, visao: 15}}};
+function criarOni(tp, x, z) { const D = ONI_TIPOS[tp], pl = D.cores; criarInimigo('bandido', x, z); const e = INIM[INIM.length - 1];
+  Object.assign(e, {oni: tp, oniT: tp, elite: tp === 'gigante', espada: D.espada, esc: D.esc, cores: Object.assign({}, CORES_ONIS, {pele: pl, tunica: pl.map(v => v * .4), manga: pl.map(v => v * .4)}), o: Object.assign({oni: true}, D.o), T: Object.assign({}, TIPOS.bandido, D.T), vida: D.T.vida}); return e; }
+for (const [dx, dz] of [[-16, 10], [14, 14]]) criarOni('gigante', ONX + dx, ONZ + dz);                  // gigantes nas encostas do santuário
+for (let i = 0; i < 3; i++) criarOni('sanguessuga', DX + 15 + i * 8, dCentro(DX + 15 + i * 8) - 4 + i * 3); // sanguessugas no Desfiladeiro
+for (let i = 0; i < 3; i++) criarOni('noturno', LX - 34 + i * 4, LZ - 14 + (i % 2) * 3);              // noturnos na mata da Lua Fria
+for (let i = 0; i < 4; i++) criarOni('pestilento', ONX + 20 + (i % 2) * 4, ONZ - 32 + (i >> 1) * 4);    // pestilentos no pântano a nordeste
 // chefes do mundo: cada um cai uma vez, fica furioso com metade da vida e chama capangas
 const BOSSES = {
   rubro: {nome: 'SEOK, O SENHOR RUBRO', c: '血', onde: 'na colina ao norte do Santuário Rubro', x: ONX + 4, z: ONZ - 46, esp: 'guandao', esc: 1.3, T: {vida: 400, dano: 24, vel: 4.2, prep: .55, cd: 1.1, visao: 16, alcance: 2.8, r: .5}, cores: {calca: [.1, .02, .02], bota: [.05, .04, .04], tunica: [.45, .03, .04], gola: [.1, .1, .1], cinto: [.85, .7, .3], manga: [.45, .03, .04], pele: [.6, .22, .2], cabelo: [.9, .9, .92], faixa: [.85, .7, .3]}, o: {oni: true, penteado: 'selvagem', olhos: 3, capa: [.3, .02, .03], ombreira: 2}, rec: {moedas: 50, nucleo: 1, acoNegro: 1}},
@@ -1758,6 +1774,8 @@ function ferirJogador(dano, e) {
   if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t < .45) return; // intocável no Passo da Sombra
   if (J.est !== 'ok' || J.esq > .08) return;          // rolando: o golpe passa
   if (J.buf.sino > 0) { numero(J.x, J.y + 2.2, J.z, '鐘', 'forte'); clang(.8); return; }
+  if (e && e.oni === 'sanguessuga' && e.est !== 'morto') { e.vida = Math.min(e.T.vida, e.vida + dano * .6); for (let i = 0; i < 6; i++) FAISCAS.push({x: J.x, y: J.y + 1.2, z: J.z, vx: (e.x - J.x) * 3, vy: .5, vz: (e.z - J.z) * 3, g: 0, t: .3, t0: .3, cor: [1, .03, .03], tam: .07}); } // bebe o seu sangue
+  if (e && e.oni === 'gigante') { J.kx = (J.x - e.x) * 4; J.kz = (J.z - e.z) * 4; CAM.treme = Math.max(CAM.treme, .35); somImpacto(1.5); } // arremessa
   if (J.buf.carapaca > 0 && e && e.est !== 'morto') { e.veneno = Math.max(e.veneno || 0, 5); respingo(e.x, e.y + 1.2, e.z, [.7, .02, .02], 6, 2); } // a carapaça devolve em sangue
   if (J.buf.espelho > 0) { J.buf.espelho = 0; const F = forcaHab(); for (const o of vivosPerto(J.x, J.z, 4)) danoHab(o, F * 1.8, J.x, J.z, {tonto: 1.6, emp: 7, cor: [.8, .9, 1.6]}); anel(J.x, J.y + 1.1, J.z, .6, [1.2, 1.3, 1.7], 30, 8, .4, .12); numero(J.x, J.y + 2.2, J.z, 'ESPELHO LUNAR', 'forte'); parar = .18; clang(1.2); return; }
   if (J.buf.def > 0) { dano *= .4; J.vida -= dano; numero(J.x, J.y + 2, J.z, '-' + Math.round(dano), 'dor'); respingo(J.x, J.y + 1.2, J.z, [.6, .9, 1.4], 6, 2); clang(.5); if (J.vida <= 0) cair('VOCÊ CAIU'); return; }
