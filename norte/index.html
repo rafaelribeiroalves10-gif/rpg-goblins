@@ -153,7 +153,9 @@ body.toque #habs{left:auto;transform:none;right:calc(306px + env(safe-area-inset
 .btT.peq{width:46px;height:46px}.btT.peq b{font-size:20px}
 .btT.ativo{transform:scale(.9);filter:brightness(1.35)}
 .btT.acao{width:auto;min-width:64px;height:48px;padding:0 16px;border-radius:24px;flex-direction:row;gap:8px;font-size:11px;letter-spacing:.1em;display:none;background:radial-gradient(circle at 50% 30%,rgba(201,162,74,.5),rgba(40,28,14,.9))}
-.btT.acao.on{display:flex}
+.btT.acao.on{display:flex;animation:pulsoE 1.4s ease-in-out infinite}@keyframes pulsoE{50%{box-shadow:0 0 16px rgba(240,190,90,.7)}}
+#joy.corre{border-color:rgba(230,80,60,.8)!important}#joy.corre #joyP{background:rgba(230,80,60,.7)!important}
+.btT{opacity:.88}.btT.ativo{opacity:1}
 .btT.fraco{opacity:.45}
 body.toque #dica,body.toque #rodape{display:none}
 @media(min-width:761px){body.toque #hora{right:auto;left:50%;transform:translateX(-50%);top:8px;text-align:center}body.toque #objetivo{right:auto;left:50%;transform:translateX(-50%);top:24px;text-align:center;max-width:min(300px,34vw);font-size:10px}
@@ -1759,7 +1761,7 @@ function acertarGolpe() {
     if (tr === 'namgung' && Math.random() < .22) { dano *= 1.35; e.t = Math.max(e.t, 1); tom(1800, 200, .25, 'sawtooth', .06); for (let i = 0; i < 8; i++) FAISCAS.push({x: e.x, y: e.y + .8, z: e.z, vx: (Math.random() - .5) * 6, vy: Math.random() * 5, vz: (Math.random() - .5) * 6, t: .3}); }
     if (tr === 'tang' || J.seita === 'flor') e.veneno = 5;
     if (tem('l2') && Math.random() < .15) { dano *= 1.8; numero(e.x, e.y + 2.4, e.z, 'CRÍTICO', 'forte'); } if (tem('l3')) J.vida = Math.min(J.vidaMax, J.vida + dano * .06);
-    acertou = true; e.vida -= dano; e.flash = 1; e.provocado = true; if (J.buf.sede > 0) J.vida = Math.min(J.vidaMax, J.vida + dano * .3);
+    acertou = true; vibrar(G.fim ? 35 : 15); e.vida -= dano; e.flash = 1; e.provocado = true; if (J.buf.sede > 0) J.vida = Math.min(J.vidaMax, J.vida + dano * .3);
     const hy = e.y + (e.tipo === 'lobo' ? .7 * (e.esc || 1) : 1.2); numero(e.x, hy + .5, e.z, Math.round(dano), dano >= 30 ? 'forte' : ''); respingo(e.x, hy, e.z, e.var === 'gelo' ? [.6, .85, 1.2] : [.5, .04, .03], G.arma ? 10 : 6, 4); if (tr === 'tang') respingo(e.x, hy, e.z, [.3, .9, .2], 4, 2); if (G.arma && J.arma) impactoArma(J.arma.tipo, e.x, hy, e.z, G.fim);
     const l = d || 1, ep = G.empurra * (tr === 'peng' && tipo === 'empurrao' ? 1.6 : 1); e.kx = dx / l * ep; e.kz = dz / l * ep;
     if (e.var === 'alfa') { if (tipo === 'empurrao' || tipo === 'tremor') { e.est = 'tonto'; e.t = 1.6; numero(e.x, e.y + 2.6, e.z, 'ABERTO!', 'forte'); } }
@@ -1773,10 +1775,12 @@ function acertarGolpe() {
   if (tipo === 'tremor') { CAM.treme = Math.max(CAM.treme, .45); somImpacto(1.6); }
   if (acertou) { if (!(G.arma && J.arma)) somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
 }
+const vibrar = ms => { try { if (TOQUE && navigator.vibrate && !(MUS && MUS.semVib)) navigator.vibrate(ms); } catch (_) {} };
 function ferirJogador(dano, e) {
   if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t < .45) return; // intocável no Passo da Sombra
   if (J.est !== 'ok' || J.esq > .08) return;          // rolando: o golpe passa
   if (J.buf.sino > 0) { numero(J.x, J.y + 2.2, J.z, '鐘', 'forte'); clang(.8); return; }
+  vibrar(dano > 20 ? [60, 30, 60] : 45);
   if (e && e.oni === 'sanguessuga' && e.est !== 'morto') { e.vida = Math.min(e.T.vida, e.vida + dano * .6); for (let i = 0; i < 6; i++) FAISCAS.push({x: J.x, y: J.y + 1.2, z: J.z, vx: (e.x - J.x) * 3, vy: .5, vz: (e.z - J.z) * 3, g: 0, t: .3, t0: .3, cor: [1, .03, .03], tam: .07}); } // bebe o seu sangue
   if (e && e.oni === 'gigante') { J.kx = (J.x - e.x) * 4; J.kz = (J.z - e.z) * 4; CAM.treme = Math.max(CAM.treme, .35); somImpacto(1.5); } // arremessa
   if (J.buf.carapaca > 0 && e && e.est !== 'morto') { e.veneno = Math.max(e.veneno || 0, 5); respingo(e.x, e.y + 1.2, e.z, [.7, .02, .02], 6, 2); } // a carapaça devolve em sangue
@@ -2043,15 +2047,16 @@ if (TOQUE) {
   const ehBotao = t => t.target && t.target.closest && t.target.closest('.btT');
   addEventListener('touchstart', e => { if (!jogando || invAberto) return; for (const t of e.changedTouches) { if (ehBotao(t)) continue;
     if (t.clientX < innerWidth * .5 && jid === null) { jid = t.identifier; j0 = {x: t.clientX, y: t.clientY}; joy.style.left = t.clientX + 'px'; joy.style.top = t.clientY + 'px'; joy.classList.add('on'); $('joyDica').style.display = 'none'; }
-    else if (cid === null) { cid = t.identifier; c0 = {x: t.clientX, y: t.clientY}; } } }, {passive: true});
+    else if (cid === null) { cid = t.identifier; c0 = {x: t.clientX, y: t.clientY}; if (tempo - (TQ.tapT || -9) < .3) { CAM.yaw = J.a + Math.PI; CAM.pitch = .28; TQ.camT = -9; aviso('Câmera atrás'); } TQ.tapT = tempo; } } }, {passive: true});
   addEventListener('touchmove', e => { for (const t of e.changedTouches) {
-    if (t.identifier === jid) { let dx = (t.clientX - j0.x) / 56, dy = (t.clientY - j0.y) / 56; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } TQ.jx = dx; TQ.jz = dy; TQ.correJ = l > .95; joyP.style.transform = `translate(${dx * 44}px,${dy * 44}px)`; }
+    if (t.identifier === jid) { let dx = (t.clientX - j0.x) / 56, dy = (t.clientY - j0.y) / 56; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } if (l < .14) { dx = dy = 0; } joy.classList.toggle('corre', l > .95); TQ.jx = dx; TQ.jz = dy; TQ.correJ = l > .95; joyP.style.transform = `translate(${dx * 44}px,${dy * 44}px)`; }
     if (t.identifier === cid) { CAM.yaw -= (t.clientX - c0.x) * .0068; CAM.pitch = clamp(CAM.pitch + (t.clientY - c0.y) * .005, -.25, 1.25); c0 = {x: t.clientX, y: t.clientY}; TQ.camT = tempo; } } }, {passive: true});
-  const solta = e => { for (const t of e.changedTouches) { if (t.identifier === jid) { jid = null; TQ.jx = TQ.jz = 0; TQ.correJ = false; joyP.style.transform = ''; joy.classList.remove('on'); } if (t.identifier === cid) cid = null; } };
+  const solta = e => { for (const t of e.changedTouches) { if (t.identifier === jid) { jid = null; TQ.jx = TQ.jz = 0; TQ.correJ = false; joyP.style.transform = ''; joy.classList.remove('on', 'corre'); } if (t.identifier === cid) cid = null; } };
   addEventListener('touchend', solta); addEventListener('touchcancel', solta);
   const bt = (id, ini, fim) => { const b = $(id); b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('ativo'); ini(); }, {passive: false});
     const f = e => { e.preventDefault(); b.classList.remove('ativo'); if (fim) fim(); }; b.addEventListener('touchend', f); b.addEventListener('touchcancel', f); };
-  bt('tSoco', () => atacar('soco')); bt('tTec', () => atacar('especial')); bt('tMed', () => meditar()); bt('tCav', () => montar()); bt('tEmp', () => atacar('empurrao'));
+  bt('tSoco', () => { TQ.soco = true; atacar('soco'); }, () => TQ.soco = false); // segurar = combo contínuo
+  $('habs').addEventListener('touchstart', e => { const b = e.target.closest('button'); if (!b) return; clearTimeout(TQ.longo); TQ.longo = setTimeout(() => aviso(b.title), 450); }, {passive: true}); $('habs').addEventListener('touchend', () => clearTimeout(TQ.longo)); bt('tTec', () => atacar('especial')); bt('tMed', () => meditar()); bt('tCav', () => montar()); bt('tEmp', () => atacar('empurrao'));
   bt('tEsq', () => { K.Space = true; setTimeout(() => K.Space = false, 90); });
   bt('tBloq', () => TQ.bloq = true, () => TQ.bloq = false);
   bt('tE', () => interagir()); bt('tFogo', () => acenderFogueira()); bt('tInv', () => abrirInv(!invAberto)); bt('tArv', () => abrirLoja(!(invAberto && lojaModo === 'arvore'), 'arvore')); bt('tPausa', () => pausar()); bt('tMus', () => { MUS.mudo = !MUS.mudo; try { localStorage.setItem('norte_mus', MUS.mudo ? '0' : '1'); } catch (_) {} $('tMus').style.opacity = MUS.mudo ? .4 : 1; aviso(MUS.mudo ? 'Música desligada' : 'Música ligada'); });
@@ -2286,6 +2291,8 @@ function atualizar(dt) {
   if (J.bloq && !J.bloqAnt) J.bloqIni = tempo; J.bloqAnt = J.bloq;
   if (J.atk) { const A = J.atk; A.t += dt; const hs = A.G.hits || [A.G.hit]; if (!A.feito && A.t >= hs[A.hi]) { A.hi++; A.feito = A.hi >= hs.length; if (A.G.hab) A.G.hab(A); else { acertarGolpe(); efeitoGolpe(A); if (A.tipo === 'corteDuplo') somVento(1.2); } } if (A.t >= A.G.dur) J.atk = null; }
   const corre = (K.ShiftLeft || K.ShiftRight || TQ.corre || TQ.correJ) && ml > .1 && !J.bloq && !J.atk;
+  if (TOQUE && TQ.soco && !J.atk && J.est === 'ok' && tempo - J.ultAtk > .12) atacar('soco');
+  if (TOQUE && tempo - TQ.camT > 1.2 && J.est === 'ok' && !J.monta) { let al = null, bd = 9; for (const e of INIM) { if (!hostil(e)) continue; const d = Math.hypot(e.x - J.x, e.z - J.z); if (d < bd) { bd = d; al = e; } } if (al) { const ya = Math.atan2(al.x - J.x, al.z - J.z) + Math.PI; CAM.yaw += difA(CAM.yaw, ya) * Math.min(1, dt * 2.2); } } // mira suave: em luta a câmera procura o inimigo mais perto
   if (TOQUE && iz > .3 && Math.abs(ix) < .5 && tempo - TQ.camT > 1 && !J.atk && J.est === 'ok') CAM.yaw += difA(CAM.yaw, J.a + Math.PI) * Math.min(1, dt * .9); // câmera volta para trás do personagem
   if (J.monta && (J.z > 300 || J.est !== 'ok')) J.monta = false;
   let vel = (J.monta ? (corre ? 7.2 : 4.6) * CAVALOS[J.cavalo].vel : corre ? 7.2 : 3.8) * (agua ? .55 : 1) * J.velM * (J.buf.furia > 0 ? 1.3 : 1) * (J.velBuf || 1) * (J.bloq ? .4 : J.atk ? (J.monta ? .75 : .3) : 1) * (J.calor < 25 && !(J.monta && J.cavalo === 'branco') ? .85 : 1);
