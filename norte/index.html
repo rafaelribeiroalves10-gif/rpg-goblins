@@ -2064,6 +2064,8 @@ const TEMAS = { // esc: semitons da escala; raiz em Hz; bpm; voz: instrumento; d
   flor:    {raiz: 261.6, esc: [0, 2, 4, 7, 9],  bpm: 66, voz: 'flauta', dens: .5},
   lua:     {raiz: 220,   esc: [0, 3, 5, 7, 10], bpm: 48, voz: 'flauta', dens: .35, dron: .02},
   caverna: {raiz: 73.4,  esc: [0, 1, 5, 7, 8],  bpm: 36, voz: 'guqin', dens: .3,  dron: .05},
+  chefe:   {raiz: 98,    esc: [0, 1, 5, 7, 8],  bpm: 132, voz: 'pipa', dens: .85, tambor: [1, 0, 1, 1, 1, 0, 1, 1], dron: .05, luta: 1},
+  chefe2:  {raiz: 110,   esc: [0, 1, 4, 7, 8],  bpm: 152, voz: 'pipa', dens: .95, tambor: [1, 1, 1, 0, 1, 1, 1, 1], dron: .06, luta: 1},
   desf:    {raiz: 130.8, esc: [0, 1, 5, 7, 8],  bpm: 80, voz: 'guqin', dens: .45, tambor: [1, 0, 0, 0, 1, 0, 1, 0], dron: .03}};
 const MUS = {mudo: (() => { try { return localStorage.getItem('norte_mus') === '0'; } catch (_) { return false; } })(), reg: '', prox: 0, passo: 0, grau: 0, g: null, dron: null};
 function notaMus(f, t, dur, voz, vol) { const C = AU.ctx, o = C.createOscillator(), g = C.createGain(); let fim = t + dur;
@@ -2074,14 +2076,15 @@ function notaMus(f, t, dur, voz, vol) { const C = AU.ctx, o = C.createOscillator
   o.connect(g).connect(MUS.g); o.start(t); o.stop(fim + .05); }
 function musica() { // agenda as notas um pouco à frente; troca o tema suavemente ao mudar de região
   const C = AU.ctx; if (!C) return; if (!MUS.g) { MUS.g = C.createGain(); MUS.g.gain.value = 0; MUS.g.connect(C.destination); }
-  const reg = AMB.reg || 'vale', alvo = MUS.mudo || !jogando ? 0 : (J.vida <= 0 ? .3 : 1);
-  if (reg !== MUS.reg) { MUS.g.gain.setTargetAtTime(0, C.currentTime, .6); if (MUS.g.gain.value < .05 || !MUS.reg) { MUS.reg = reg; MUS.passo = 0; MUS.grau = 0; MUS.prox = C.currentTime + .1; if (MUS.dron) { try { MUS.dron.stop(); } catch (_) {} MUS.dron = null; } const T = TEMAS[reg]; if (T.dron) { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = T.raiz / 2; g.gain.value = T.dron; o.connect(g).connect(MUS.g); o.start(); MUS.dron = o; } } return; }
+  const reg = MUS.chefe === 2 ? 'chefe2' : MUS.chefe ? 'chefe' : AMB.reg || 'vale', alvo = MUS.mudo || !jogando ? 0 : (J.vida <= 0 ? .3 : 1);
+  if (reg !== MUS.reg) { MUS.g.gain.setTargetAtTime(0, C.currentTime, TEMAS[reg].luta ? .15 : .6); if (MUS.g.gain.value < .05 || !MUS.reg) { MUS.reg = reg; MUS.passo = 0; MUS.grau = 0; MUS.prox = C.currentTime + .1; if (MUS.dron) { try { MUS.dron.stop(); } catch (_) {} MUS.dron = null; } const T = TEMAS[reg]; if (T.dron) { const o = C.createOscillator(), g = C.createGain(); o.type = 'sine'; o.frequency.value = T.raiz / 2; g.gain.value = T.dron; o.connect(g).connect(MUS.g); o.start(); MUS.dron = o; } } return; }
   MUS.g.gain.setTargetAtTime(alvo * .55, C.currentTime, 1.2); if (alvo === 0) { MUS.prox = C.currentTime + .1; return; }
   const T = TEMAS[reg], bt = 60 / T.bpm;
   while (MUS.prox < C.currentTime + .3) { const t = MUS.prox, p = MUS.passo;
     if (Math.random() < T.dens || p % 8 === 0) { MUS.grau = clamp(MUS.grau + Math.floor(Math.random() * 5) - 2, -2, 9); const gi = ((MUS.grau % 5) + 5) % 5, oit = Math.floor(MUS.grau / 5); notaMus(T.raiz * Math.pow(2, (T.esc[gi] + 12 * oit) / 12), t, bt * (p % 8 === 0 ? 2 : 1), T.voz, .05); }
     if (p % 16 === 0 && T.voz !== 'sino') notaMus(T.raiz / 2 * Math.pow(2, T.esc[[0, 3, 2, 0][(p / 16) % 4]] / 12), t, bt * 4, 'guqin', .035); // baixo a cada compasso
     if (T.tambor && T.tambor[p % 8]) { const o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + .2); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g).connect(MUS.g); o.start(t); o.stop(t + .3); }
+    if (T.luta) { if (p % 4 === 2) chiado(.05, .05, 6000, 4000, 2); if (p % 32 === 0) { notaMus(T.raiz * 2, t, bt * 4, 'flauta', .04); notaMus(T.raiz * 2 * Math.pow(2, 7 / 12), t, bt * 4, 'flauta', .03); } } // prato e acorde de alerta
     MUS.passo++; MUS.prox += bt / 2; } }
 function regiao() { // em que região o jogador está, para o som ambiente
   const x = J.x, z = J.z, d = (a, b) => Math.hypot(x - a, z - b);
@@ -2215,7 +2218,7 @@ function atualizar(dt) {
   // interação mais próxima
   interPerto = J.est === 'ok' ? (J.coleta ? J.coleta.it : acharInteracao()) : null;
   if (TOQUE) { const tE = $('tE'); tE.classList.toggle('on', !!interPerto); if (interPerto && $('tEtxt').textContent !== interPerto.nome.toUpperCase()) $('tEtxt').textContent = interPerto.nome.toUpperCase(); $('tEmp').classList.toggle('fraco', J.folego < 10); $('tEsq').classList.toggle('fraco', J.folego < 10 || J.esqCd > 0); }
-  { const c = INIM.find(e => (e.chefe || e.guardiao || e.boss) && e.est !== 'morto' && Math.hypot(e.x - J.x, e.z - J.z) < 28); $('chefe').style.display = c ? 'block' : 'none'; if (c) { $('chefeNome').textContent = c.nome; $('chefeVida').style.width = c.vida / c.T.vida * 100 + '%'; } }
+  { const c = INIM.find(e => (e.chefe || e.guardiao || e.boss) && e.est !== 'morto' && Math.hypot(e.x - J.x, e.z - J.z) < 28); $('chefe').style.display = c ? 'block' : 'none'; MUS.chefe = c ? (c.furia ? 2 : 1) : 0; if (c) { $('chefeNome').textContent = c.nome; $('chefeVida').style.width = c.vida / c.T.vida * 100 + '%'; } }
   if (tempo - J.hitT > 1.6 && $('combo').style.opacity === '1') $('combo').style.opacity = 0;
   if (!J.vila && Math.hypot(J.x - VX, J.z - VZ) < 20) { J.vila = true; cartaz('寒雪村', 'VILAREJO DE HANSEOL', 'mercador · estalagem · mestre'); salvar(); }
   atualizarVila(dt);
