@@ -279,6 +279,7 @@ const BZ = 12, BX = rioX(12) + 15;      // acampamento de bandidos no meio do va
 const VZ = 55, VX = rioX(55) - 30;      // vilarejo de Hanseol, margem oeste
 PLANOS.push({x: FX - 2, z: FZ, r: 9, h: alturaCrua(FX - 2, FZ)}, {x: CX + 1, z: CZ, r: 3.5, h: alturaCrua(CX + 1, CZ)}, {x: BX, z: BZ, r: 5, h: alturaCrua(BX, BZ)}, {x: VX, z: VZ, r: 17, h: alturaCrua(VX, VZ)});
 const LX = VX - 6, LZ = VZ + 30; PLANOS.push({x: LX, z: LZ, r: 10, h: alturaCrua(LX, LZ)}); // Pavilhão da Lua Fria
+const ONX = rioX(-15) + 62, ONZ = -15; PLANOS.push({x: ONX, z: ONZ, r: 11, h: alturaCrua(ONX, ONZ)}); // Santuário Rubro dos ônis
 const MX = VX - 22, MZ = VZ - 46, FLX = rioX(-60) - 48, FLZ = -60; PLANOS.push({x: MX, z: MZ, r: 11, h: alturaCrua(MX, MZ)}, {x: FLX, z: FLZ, r: 10, h: alturaCrua(FLX, FLZ)}); // Monastério da Neve Eterna e Seita das Cem Flores
 for (const [dx, dz, r] of [[-28, 0, 24], [-27, 18, 10], [-28, -22, 13]]) PLANOS.push({x: VX + dx, z: VZ + dz, r, h: alturaCrua(VX, VZ)}); // bairros novos de Hanseol
 const FY = altura(FX, FZ), CY = altura(CX + 1, CZ);
@@ -773,12 +774,23 @@ const QUESTS = {
   feira: {npc: 'Feirante', d: 'Traga 4 peles de lobo', tipo: 'entregar', item: 'pele', qt: 4, rec: {moedas: 22}},
   tambor: {npc: 'Tamborileiro', d: 'Derrote o Rei do Inverno', tipo: 'boss', boss: 'rei', qt: 1, rec: {moedas: 40, pilula: 1}},
   culto: {npc: 'Feirante', d: 'Derrote 3 cultistas do sangue no Desfiladeiro', tipo: 'matar', alvo: e => e.culto, qt: 3, rec: {moedas: 35, minerio: 4}},
-  lobos: {npc: 'Feirante', d: 'Cace 6 lobos de qualquer tipo', tipo: 'matar', alvo: e => e.tipo === 'lobo', qt: 6, rec: {moedas: 18, pilula: 1}}
+  lobos: {npc: 'Feirante', d: 'Cace 6 lobos de qualquer tipo', tipo: 'matar', alvo: e => e.tipo === 'lobo', qt: 6, rec: {moedas: 18, pilula: 1}},
+  oni1: {npc: 'Hyeol', oni: 1, d: 'Os caçadores de ônis montaram acampamento na estrada a leste do santuário. Mate 4 deles', tipo: 'matar', alvo: e => e.cacador, qt: 4, rec: {moedas: 30, elixir: 2}},
+  oni2: {npc: 'Hyeol', oni: 1, d: 'Três irmãos perderam a razão para a sede de sangue, ao norte do santuário. Liberte-os', tipo: 'matar', alvo: e => e.oniS, qt: 3, rec: {moedas: 40, pilula: 2}},
+  oni3: {npc: 'Hyeol', oni: 1, d: 'Seok, o Senhor Rubro, bebe o sangue do próprio povo no alto da colina. Derrube-o', tipo: 'boss', boss: 'rubro', qt: 1, rec: {moedas: 80, nucleo: 1, pilula: 2}}
 };
+const ONI_Q = ['oni1', 'oni2', 'oni3'];
+function falarAncia() { // a anciã só fala de verdade com quem tem sangue de ôni
+  if (!ehOni()) { aviso('Hyeol: "Seu sangue é ralo, humano. Vá embora antes que os caçadores pensem que é um de nós."'); return; }
+  const id = ONI_Q.find(k => !(J.quests[k] && J.quests[k].feita));
+  if (!id) { aviso('Hyeol: "O sangue desperto corre em você. Gaste menos dele: ele agora obedece."'); return; }
+  const novo = !(J.quests[id] && J.quests[id].ativa); falarQuest(id);
+  if (J.quests[id].feita && id === 'oni3') cartaz('鬼', 'SANGUE DESPERTO', 'As artes de sangue custam 40% menos vida e a Lâmina de Sangue corta duas vezes');
+  else if (novo) aviso('Hyeol: "' + ['Eles nos caçam como lobos. Mostre-lhes os dentes.', 'Não sinta pena. Sinta o sangue deles chamando o seu.', 'Ele foi meu discípulo. Agora é só fome.'][ONI_Q.indexOf(id)] + '"'); }
 function falarQuest(id) { // moradores dão tarefas: aceitar, acompanhar, entregar
   const Q = QUESTS[id], q = J.quests[id] || (J.quests[id] = {cont: 0, ativa: false, feita: false});
   if (q.feita) return false;
-  if (!q.ativa) { q.ativa = true; q.cont = 0; cartaz('託', 'TAREFA · ' + Q.npc.toUpperCase(), Q.d); salvar(); return true; }
+  if (!q.ativa) { q.ativa = true; q.cont = 0; cartaz(Q.oni ? '鬼' : '託', (Q.oni ? 'MISSÃO ÔNI · ' : 'TAREFA · ') + Q.npc.toUpperCase(), Q.d); salvar(); return true; }
   if (Q.tipo === 'entregar') { const n = Math.min(INV[Q.item] || 0, Q.qt - q.cont); if (n > 0) { INV[Q.item] -= n; q.cont += n; atualizarBarra(); } }
   if (Q.tipo === 'boss' && J.bossM[Q.boss]) q.cont = 1;
   if (q.cont < Q.qt) { aviso(`"${Q.d}" (${q.cont}/${Q.qt})`); return true; }
@@ -791,6 +803,7 @@ function figurasSeitas() {
     {x: FX - 18, z: FZ + 1.5, a: -Math.PI / 2, tipo: 'seitaN', nome: 'Ancião do Mar do Norte', o: {cores: {calca: [.78, .78, .76], bota: [.1, .1, .1], tunica: [.86, .86, .83], gola: [.18, .24, .42], cinto: [.18, .24, .42], manga: [.86, .86, .83], pele: [.74, .6, .5], cabelo: [.88, .88, .9], faixa: [.18, .24, .42]}, penteado: 'coque', barba: 2, faixa: false, olhos: 2}},
     {x: CX + 7, z: CZ + 6, a: Math.PI, tipo: 'seitaL', nome: 'Encapuzado do Lobo Sangrento', o: {cores: {calca: [.08, .07, .07], bota: [.06, .06, .06], tunica: [.13, .1, .1], gola: [.5, .08, .06], cinto: [.5, .08, .06], manga: [.13, .1, .1], pele: [.6, .46, .38], cabelo: [.05, .05, .05], faixa: [.5, .08, .06]}, penteado: 'curto', acessorio: 3, olhos: 3, faixa: false}},
     {x: LX + 1.2, z: LZ, a: Math.PI / 2, tipo: 'seitaLua', nome: 'Mestra do Pavilhão da Lua Fria', o: {cores: {calca: [.1, .12, .24], bota: [.08, .08, .1], tunica: [.8, .82, .88], gola: [.12, .17, .36], cinto: [.12, .17, .36], manga: [.8, .82, .88], pele: [.84, .72, .62], cabelo: [.07, .07, .1], faixa: [.12, .17, .36]}, penteado: 'solto', olhos: 1, faixa: false, capa: [.12, .15, .32], espada: 'sabre'}});
+  NPCS.push({x: ONX + 1.5, z: ONZ, a: Math.PI / 2, tipo: 'anciaOni', nome: 'Hyeol, a Anciã Ôni', o: {cores: {calca: [.1, .03, .03], bota: [.06, .05, .05], tunica: [.3, .04, .05], gola: [.85, .8, .7], cinto: [.85, .8, .7], manga: [.3, .04, .05], pele: [.68, .34, .3], cabelo: [.86, .86, .88], faixa: [.85, .8, .7]}, penteado: 'solto', olhos: 2, faixa: false, oni: true, capa: [.2, .02, .03]}});
   for (const n of NPCS) { if (n.anda) continue; COL.push({x: n.x, z: n.z, r: .5}); const qid = Object.keys(QUESTS).find(k => QUESTS[k].npc === n.nome && !NPCS.some(m => m !== n && m.quest === k)); if (qid) n.quest = qid; INTER.push({x: n.x, z: n.z, r: 2.6, nome: n.tipo === 'aldeao' ? 'Falar · ' + n.nome : n.nome, tipo: n.tipo, fala: n.fala, quest: n.quest}); }
 }
 function pegadas() { // pegadas grandes demais para um homem, do início até a cova
@@ -808,7 +821,7 @@ function pegadas() { // pegadas grandes demais para um homem, do início até a 
 
 function montarMundo() {
   const R = rng(7331);
-  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); cidade(R); templo(MX, MZ, [.6, .45, .12], R); templo(FLX, FLZ, [.2, .4, .25], R, true); casaPontos(); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasCidade(); figurasSeitas(); pegadas();
+  terreno(); forja(R); cova(R); cavernaInterior(R); vilarejo(R); cidade(R); templo(MX, MZ, [.6, .45, .12], R); templo(FLX, FLZ, [.2, .4, .25], R, true); templo(ONX, ONZ, [.42, .04, .05], R); casaPontos(); pavilhaoLua(R); posto('vila'); posto('vale'); desfiladeiro(R); figurasVila(); figurasCidade(); figurasSeitas(); pegadas();
   portal(FX - 14, FZ); lampiao(FX - 14, FZ - 3.6); lampiao(FX - 14, FZ + 3.6); estela(SX - 3.5, SZ + 6, .5); acampamento(BX, BZ, R);
   // veios de minério perto do riacho, na região do início
   for (let i = 0, n = 0; i < 200 && n < 14; i++) { const z = -150 + R() * 95, sd = R() < .5 ? -1 : 1, x = rioX(z) + sd * (RIO_L + 1.3 + R() * 3); if (Math.hypot(x - SX, z - SZ) < 4 || Math.hypot(x - CX, z - CZ) < 10) continue; let ok = true; for (const c of COL) if (Math.hypot(x - c.x, z - c.z) < 4) ok = false; if (ok) { veio(x, z, R); n++; } }
@@ -1384,7 +1397,7 @@ const ANIM_H = {laminaS: ['corte', 2, .22, .55], espinhos: ['tremor', 0, .4, .7]
 function usarHab(i) {
   if (!jogando || J.est !== 'ok' || J.esq > 0 || J.atk || J.medita) return; const SG = i >= 4, H = SG ? ehOni() && SANGUE[i - 4] : J.seita && HABS[J.seita][i];
   if (SG) { if (!H) return; if ((J.qiNv || 0) < H.reino) { aviso('O sangue de ôni ainda dorme: alcance o reino ' + QI_NIV[H.reino].n + ' para ' + H.n); return; } if ((J.habCd[H.k] || 0) > 0) { aviso(H.n + ': ' + Math.ceil(J.habCd[H.k]) + ' s'); return; }
-    const custo = J.vidaMax * H.custo; if (custo && J.vida <= custo + 5) { aviso('Sangue de menos para ' + H.n); return; } J.vida -= custo; respingo(J.x, J.y + 1.1, J.z, [.7, .03, .03], 6, 2); J.habCd[H.k] = H.cd * (tem('e1') ? .8 : 1); J.bloq = false;
+    const custo = J.vidaMax * H.custo * (J.quests.oni3 && J.quests.oni3.feita ? .6 : 1); if (custo && J.vida <= custo + 5) { aviso('Sangue de menos para ' + H.n); return; } J.vida -= custo; respingo(J.x, J.y + 1.1, J.z, [.7, .03, .03], 6, 2); J.habCd[H.k] = H.cd * (tem('e1') ? .8 : 1); J.bloq = false;
     let a = Math.atan2(-Math.sin(CAM.yaw), -Math.cos(CAM.yaw)), best = 8; for (const e of INIM) { if (e.est === 'morto') continue; const d = Math.hypot(e.x - J.x, e.z - J.z), ae = Math.atan2(e.x - J.x, e.z - J.z); if (d < best && Math.abs(difA(a, ae)) < .9) { best = d; a = ae; } } J.a = a;
     const [pose, lado, hit, dur] = ANIM_H[H.k]; J.atk = {tipo: pose, G: {dur, hit, hits: [hit], alc: 0, arco: 0, dano: 0, folego: 0, hab: efeitoHab, hk: H.k}, t: 0, feito: false, lado, hi: 0};
     numero(J.x, J.y + 2.4, J.z, H.c + ' ' + H.n, 'forte'); tom(160, 80, .4, 'sawtooth', .05); chiado(.3, .12, 700, 300, 1); return; }
@@ -1404,7 +1417,7 @@ function usarHab(i) {
 }
 function efeitoHab(A) { // o momento do golpe de cada habilidade
   const k = A.G.hk, F = forcaHab(), fx = Math.sin(J.a), fz = Math.cos(J.a), y0 = J.y + 1;
-  if (k === 'laminaS') { onda({a: J.a, dano: F * 1.5, cor: [1.3, .05, .04], tonto: .6, emp: 5, vel: 17, max: 12, larg: 1.2, lua: 1, sangue: 6}); for (let i = 0; i < 10; i++) FAISCAS.push({x: J.x + fx, y: y0 + .3, z: J.z + fz, vx: fx * 6 + (Math.random() - .5) * 2, vy: Math.random() * 2, vz: fz * 6 + (Math.random() - .5) * 2, t: .5, t0: .5, cor: [.7, .02, .02], tam: .08}); chiado(.25, .2, 900, 2600, 2); }
+  if (k === 'laminaS') { if (J.quests.oni3 && J.quests.oni3.feita) PEND.push({t: .15, f: () => onda({a: J.a + .12, dano: F * 1.1, cor: [1.1, .03, .03], tonto: .3, emp: 3, vel: 17, max: 12, larg: 1, lua: 1, sangue: 6})}); onda({a: J.a, dano: F * 1.5, cor: [1.3, .05, .04], tonto: .6, emp: 5, vel: 17, max: 12, larg: 1.2, lua: 1, sangue: 6}); for (let i = 0; i < 10; i++) FAISCAS.push({x: J.x + fx, y: y0 + .3, z: J.z + fz, vx: fx * 6 + (Math.random() - .5) * 2, vy: Math.random() * 2, vz: fz * 6 + (Math.random() - .5) * 2, t: .5, t0: .5, cor: [.7, .02, .02], tam: .08}); chiado(.25, .2, 900, 2600, 2); }
   if (k === 'espinhos') { for (let n = 0; n < 14; n++) { const a = n / 14 * 6.28, r = 1.2 + (n % 2) * 1.6, x = J.x + Math.sin(a) * r, z = J.z + Math.cos(a) * r, h = altura(x, z); for (let j = 0; j < 7; j++) FAISCAS.push({x, y: h + j * .16, z, vx: 0, vy: 2.5 - j * .2, vz: 0, g: 0, t: .45, t0: .45, cor: [1 - j * .06, .03, .04], tam: .16 - j * .018}); }
     for (const e of vivosPerto(J.x, J.z, 4.6)) danoHab(e, F * 1.4, J.x, J.z, {tonto: 1.2, emp: 3, sangra: 6, cor: [.9, .03, .03]}); CAM.treme = Math.max(CAM.treme, .35); somImpacto(1.4); chiado(.3, .2, 500, 1500, 1); }
   if (k === 'drenar') { let tot = 0; for (const e of vivosPerto(J.x, J.z, 6)) { const v0 = e.vida; danoHab(e, F * .9, J.x, J.z, {emp: -3, cor: [.9, .03, .03]}); tot += Math.max(0, v0 - Math.max(0, e.vida)); const ex = e.x, ez = e.z, ey = e.y + 1.1; for (let i = 0; i < 10; i++) PEND.push({t: i * .04, f: () => FAISCAS.push({x: ex, y: ey, z: ez, vx: (J.x - ex) * 2.2, vy: (y0 - ey) * 2.2, vz: (J.z - ez) * 2.2, g: 0, t: .45, t0: .45, cor: [1.2, .05, .05], tam: .09})}); }
@@ -1554,8 +1567,13 @@ for (const [cx, cz] of [[rioX(30) - 42, 30], [rioX(-100) + 32, -100], [rioX(140)
 for (let i = 0; i < 3; i++) { criarInimigo('lobo', LX - 28 + i * 2.2, LZ + 18 + (i % 2) * 2); Object.assign(INIM[INIM.length - 1], {var: 'negro', tint: [.32, .3, .34], esc: 1.15, T: Object.assign({}, TIPOS.lobo, {vida: 48, dano: 12, vel: 5.8, visao: 17})}); INIM[INIM.length - 1].vida = 48; }
 for (let i = 0; i < 4; i++) { const x = rioX(-50) + 40 + (i % 2) * 3, z = -50 + (i >> 1) * 3; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {espada: i % 2 ? 'sabre' : false, cores: CORES_SAQ, o: {penteado: 'selvagem', bandagem: 1, cachecol: [.4, .32, .15]}, T: Object.assign({}, TIPOS.bandido, {vida: 60, dano: 15})}); INIM[INIM.length - 1].vida = 60; }
 for (let i = 0; i < 5; i++) { const x = DX + 5 + i * 9, z = dCentro(x) + (i % 2 ? -9 : 9); criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {elite: true, culto: true, espada: 'adagas', cores: CORES_CULTO, o: {penteado: 'solto', capa: [.25, .03, .03], olhos: 3}, T: Object.assign({}, TIPOS.bandido, {vida: 75, dano: 15, vel: 4.6, prep: .45, cd: 1.1, visao: 15})}); INIM[INIM.length - 1].vida = 75; }
+const CORES_CAC = {calca: [.55, .55, .52], bota: [.1, .09, .08], tunica: [.78, .77, .72], gola: [.15, .15, .17], cinto: [.15, .15, .17], manga: [.78, .77, .72], pele: [.68, .54, .44], cabelo: [.06, .06, .06], faixa: [.15, .15, .17]};
+const CORES_ONIS = {calca: [.12, .06, .05], bota: [.06, .05, .05], tunica: [.25, .07, .05], gola: [.5, .45, .35], cinto: [.5, .45, .35], manga: [.25, .07, .05], pele: [.66, .3, .26], cabelo: [.08, .05, .05], faixa: [.5, .45, .35]};
+for (let i = 0; i < 5; i++) { const x = ONX + 26 + (i % 2) * 3, z = ONZ - 6 + i * 3; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {cacador: true, espada: i % 2 ? 'lanca' : 'sabre', cores: CORES_CAC, o: {acessorio: 2, olhos: 1, cachecol: [.15, .15, .17]}, T: Object.assign({}, TIPOS.bandido, {vida: 70, dano: 15, visao: 15})}); INIM[INIM.length - 1].vida = 70; } // caçadores de ônis
+for (let i = 0; i < 3; i++) { const x = ONX - 8 + i * 6, z = ONZ - 30 - (i % 2) * 4; criarInimigo('bandido', x, z); Object.assign(INIM[INIM.length - 1], {oniS: true, elite: true, espada: false, esc: 1.12, cores: CORES_ONIS, o: {oni: true, penteado: 'selvagem', olhos: 3, bandagem: 2}, T: Object.assign({}, TIPOS.bandido, {vida: 110, dano: 20, vel: 4.8, prep: .4, cd: 1, visao: 16})}); INIM[INIM.length - 1].vida = 110; } // ônis selvagens, de punho
 // chefes do mundo: cada um cai uma vez, fica furioso com metade da vida e chama capangas
 const BOSSES = {
+  rubro: {nome: 'SEOK, O SENHOR RUBRO', c: '血', onde: 'na colina ao norte do Santuário Rubro', x: ONX + 4, z: ONZ - 46, esp: 'guandao', esc: 1.3, T: {vida: 400, dano: 24, vel: 4.2, prep: .55, cd: 1.1, visao: 16, alcance: 2.8, r: .5}, cores: {calca: [.1, .02, .02], bota: [.05, .04, .04], tunica: [.45, .03, .04], gola: [.1, .1, .1], cinto: [.85, .7, .3], manga: [.45, .03, .04], pele: [.6, .22, .2], cabelo: [.9, .9, .92], faixa: [.85, .7, .3]}, o: {oni: true, penteado: 'selvagem', olhos: 3, capa: [.3, .02, .03], ombreira: 2}, rec: {moedas: 50, nucleo: 1, acoNegro: 1}},
   ronin: {nome: 'BAI MU, O RONIN BÊBADO', c: '醉', onde: 'na estrada além do portão oeste de Hanseol', x: VX - 76, z: VZ + 4, esp: 'guandao', esc: 1.15, T: {vida: 320, dano: 19, vel: 3.8, prep: .5, cd: 1.1, visao: 15, alcance: 2.8, r: .45}, cores: {calca: [.3, .28, .25], bota: [.1, .08, .06], tunica: [.5, .45, .35], gola: [.2, .15, .1], cinto: [.5, .1, .06], manga: [.5, .45, .35], pele: [.72, .5, .42], cabelo: [.3, .3, .3], faixa: [.5, .1, .06]}, o: {barba: 3, penteado: 'solto', capa: [.4, .35, .25]}, capanga: CORES_SAQ, rec: {moedas: 45, pilula: 2}},
   rei: {nome: 'O REI DO INVERNO', c: '冬', onde: 'nas florestas do norte, além do rio', lobo: true, x: rioX(-120) + 45, z: -120, esc: 2.3, T: {vida: 300, dano: 22, vel: 5.4, prep: .7, cd: 1.3, visao: 18, alcance: 2.8, r: 1.1}, tint: [2.3, 2.3, 2.45], rec: {moedas: 30, nucleo: 1, pele: 4}},
   viuva: {nome: 'HONG, A VIÚVA ESCARLATE', c: '紅', onde: 'no Desfiladeiro das Mil Lâminas, entre os cultistas', x: DX + 22, z: dCentro(DX + 22) + 9, esp: 'adagas', esc: 1.05, T: {vida: 280, dano: 16, vel: 5, prep: .35, cd: .8, visao: 16, alcance: 2, r: .42}, cores: {calca: [.08, .02, .02], bota: [.05, .04, .04], tunica: [.6, .05, .06], gola: [.9, .75, .4], cinto: [.9, .75, .4], manga: [.6, .05, .06], pele: [.85, .72, .64], cabelo: [.03, .03, .03], faixa: [.9, .75, .4]}, o: {penteado: 'solto', olhos: 1, capa: [.5, .03, .04], cachecol: [.9, .75, .4]}, capanga: CORES_CULTO, rec: {moedas: 50, elixir: 3}},
@@ -1983,6 +2001,7 @@ function interagir() {
   if (it.tipo === 'assar') { abrirLoja(true, 'cozinha'); return; }
   if (it.tipo === 'mural') { const L = Object.keys(BOSSES).map(k => (J.bossM[k] ? '✔ ' : '懸 ') + BOSSES[k].nome + (J.bossM[k] ? ' (derrotado)' : ' — ' + BOSSES[k].onde)); cartaz('懸賞', 'MURAL DE RECOMPENSAS', L.join('  ·  ')); return; }
   if (it.quest && falarQuest(it.quest)) return;
+  if (it.tipo === 'anciaOni') { falarAncia(); return; }
   if (it.tipo === 'aldeao') { const f = it.fala || ['"..."']; aviso(it.nome.replace('Falar · ', '') + ': ' + f[Math.random() * f.length | 0]); return; }
   if (it.tipo === 'armeiro') { abrirLoja(true, 'armeiro'); return; }
   if (it.tipo === 'estalagem') { if ((INV.moedas || 0) < 5) { aviso('"Um quarto quente: 5 moedas."'); return; } INV.moedas -= 5; J.vida = J.vidaMax; J.calor = 100; J.fome = Math.min(100, J.fome + 40); J.folego = 100; atualizarBarra(); cartaz('宿', 'DESCANSO', 'Vida, calor e fome restaurados'); salvar(); return; }
