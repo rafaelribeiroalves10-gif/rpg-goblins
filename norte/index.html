@@ -922,6 +922,14 @@ function boneco(x, y, z, a, o) {
   if (o.porrete) { parte(maos[1], 0, 0, 0, 0, 0, 0, .3, .07, .07, .75, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .62, .13, .13, .22, COR.madeiraE); }
   if (o.espada) desenharArma(maos, o.espada === true ? 'espada' : o.espada, o.mat, t, o.jog);
   if (o.tocha) { parte(maos[0], 0, 0, 0, 0, 0, 0, .15, .05, .05, .4, COR.tronco); const fl = .8 + Math.sin(t * 15) * .2; parte(maos[0], 0, .05 * fl, .38, 0, 0, 0, 0, .13, .2 * fl, .13, [1.5, .9, .35], true); }
+  if (o.costas && !o.espada) { const lg = o.costas === 'lanca' || o.costas === 'guandao' || o.costas === 'bastao', rx = lg ? 1.0 : .7; // arma presa nas costas: cabo sobre o ombro direito, lâmina descendo em diagonal
+    const Bk = mul4(mul4(mul4(mul4(T, T4(.2, .66, -.27)), RZ4(-.6)), RX4(Math.PI / 2)), T4(0, 0, lg ? -.55 : .12)), Mb = mul4(Bk, RX4(-rx));
+    parte(T, 0, .36, -.19, 0, 0, 0, 0, .07, .62, .03, [.25, .15, .09]); // correia de couro
+    if (o.costas === 'adagas') { for (const sx of [-1, 1]) { const D = mul4(mul4(mul4(T, T4(.18 * sx, .1, -.22)), RX4(Math.PI * .85)), RX4(-.7)); desenharArma([D, D], 'adagas1', o.mat, t, false); } }
+    else desenharArma([Mb, Mb], o.costas === true ? 'espada' : o.costas, o.mat, t, false); }
+  if (o.vara) { const S = mul4(maos[1], RX4(o.varaA || .9)); parte(S, 0, 0, 0, 0, 0, 0, .9, .035, .035, 1.9, [.55, .45, .25]); parte(S, 0, 0, 0, 0, 0, 0, 1.6, .025, .025, .7, [.45, .36, .2]); parte(S, 0, 0, 0, 0, 0, 0, .1, .07, .07, .25, COR.madeiraE); parte(S, 0, .06, .3, 0, 0, 0, 0, .1, .1, .04, COR.ferro);
+    VARA_PT = [S[8] * 1.95 + S[12], S[9] * 1.95 + S[13], S[10] * 1.95 + S[14]]; }
+  if (o.lingote) parte(maos[0], 0, 0, .55, 0, 0, 0, 0, .1, .07, .32, o.lingote, true);
   if (o.martelo) { parte(maos[1], 0, 0, 0, 0, 0, 0, .2, .05, .05, .45, COR.madeira); parte(maos[1], 0, 0, 0, 0, 0, 0, .44, .13, .13, .2, COR.ferro); parte(maos[0], 0, 0, 0, 0, 0, 0, .25, .04, .04, .5, COR.ferro); }
   // cabeça
   const Hc = mul4(mul4(T, T4(0, .81, 0)), RX4(P.cab)), escuro = [.04, .04, .04];
@@ -971,7 +979,7 @@ function desenharArma(maos, tp, mat, t, jog) {
   if (tp === 'bastao') { const S = mul4(maos[1], RX4(1.0)); P(S, .3, .06, .06, 2.1, [.18, .17, .2]); for (const z of [-.72, 1.32]) { P(S, z, .085, .085, .2, aco); P(S, z, .09, .09, .04, COR.ouro); } P(S, .3, .065, .065, .5, verm.map(v => v * .7)); if (jog) PONTA = pt(S, 1.42); return; }
   if (tp === 'machado') { const S = mul4(maos[1], RX4(.7)); P(S, .3, .06, .06, 1.0, COR.madeiraE); P(S, -.2, .08, .08, .06, COR.ferro); P(S, .7, .075, .075, .1, COR.ouro); parte(S, 0, 0, 0, 0, 0, .2, .7, .04, .28, .3, aco); parte(S, 0, 0, 0, 0, 0, .36, .7, .045, .07, .44, aco); parte(S, 0, 0, 0, 0, 0, .395, .7, .047, .02, .44, fio || sulco, !!fio); parte(S, 0, 0, 0, 0, 0, -.12, .7, .05, .1, .1, aco); if (jog) PONTA = pt(S, .9); return; }
   if (tp === 'miaodao') { const S = mul4(maos[1], RX4(.7)); cabo(S, -.2, 6); P(S, -.26, .08, .08, .04, COR.ouro); P(S, .12, .16, .16, .03, COR.ouro); P(S, .75, .03, .085, 1.2, aco); parte(S, 0, 0, 1.38, -.15, 0, 0, .08, .028, .07, .2, aco); parte(S, 0, 0, 0, 0, 0, -.042, .75, .032, .012, 1.18, fio || aco.map(v => v * 1.1), !!fio); P(S, .7, .033, .02, 1, sulco); if (jog) PONTA = pt(S, 1.5); return; }
-  if (tp === 'adagas') { for (const mh of [maos[1], maos[0]]) { const S = mul4(mh, RX4(.7)); cabo(S, -.05, 3); P(S, -.12, .07, .07, .03, COR.ouro); P(S, .11, .16, .045, .045, COR.ouro); P(S, .33, .028, .07, .4, aco); P(S, .56, .02, .035, .07, aco); P(S, .33, .031, .016, .36, fio || sulco, !!fio); } if (jog) PONTA = pt(mul4(maos[1], RX4(.7)), .58); return; }
+  if (tp === 'adagas' || tp === 'adagas1') { for (const mh of tp === 'adagas1' ? [maos[1]] : [maos[1], maos[0]]) { const S = mul4(mh, RX4(.7)); cabo(S, -.05, 3); P(S, -.12, .07, .07, .03, COR.ouro); P(S, .11, .16, .045, .045, COR.ouro); P(S, .33, .028, .07, .4, aco); P(S, .56, .02, .035, .07, aco); P(S, .33, .031, .016, .36, fio || sulco, !!fio); } if (jog) PONTA = pt(mul4(maos[1], RX4(.7)), .58); return; }
   const S = mul4(maos[1], RX4(.7));
   if (tp === 'pesada') { cabo(S, -.16, 5); P(S, -.24, .1, .1, .06, COR.ouro); P(S, .17, .38, .1, .1, COR.ferro); P(S, .17, .14, .12, .12, COR.ouro); P(S, .74, .06, .21, 1.05, aco); P(S, .7, .065, .05, .85, sulco); P(S, 1.32, .05, .15, .12, aco); P(S, 1.41, .04, .07, .07, aco);
     parte(S, 0, 0, 0, 0, 0, -.1, .74, .062, .015, 1.0, fio || aco.map(v => v * 1.1), !!fio); if (jog) PONTA = pt(S, 1.44); return; }
@@ -1089,17 +1097,24 @@ const ITENS = {
 const RECEITAS = {assada: {de: {carne: 1}, d: '1 carne'}, peixeA: {de: {peixe: 1}, d: '1 truta'}, sopa: {de: {peixe: 2, fibra: 1}, d: '2 trutas + 1 fibra'}, ensopado: {de: {carne: 2, peixe: 2}, d: '2 carnes + 2 trutas'}, carpaG: {de: {carpa: 1, peixe: 1}, d: '1 carpa + 1 truta'}};
 function cozinhar(k) { const r = RECEITAS[k].de; for (const i in r) if ((INV[i] || 0) < r[i]) return; for (const i in r) INV[i] -= r[i]; INV[k] = (INV[k] || 0) + 1; somFogo(); for (let i = 0; i < 6; i++) FAISCAS.push({x: J.x + Math.sin(J.a), y: J.y + .6, z: J.z + Math.cos(J.a), vx: (Math.random() - .5), vy: 2 + Math.random() * 2, vz: (Math.random() - .5), t: .7, t0: .7, cor: [.9, .9, .92], tam: .12}); atualizarBarra(); salvar(); }
 function lancarLinha() { // pesca: espera a mordida e puxa na hora certa
-  const P = J.pesca; if (!P) { const bx = J.x + Math.sin(J.a) * 3, bz = J.z + Math.cos(J.a) * 3; J.pesca = {fase: 'espera', t: 2 + Math.random() * 5, bx, bz}; aviso('Lançou a linha... espere a boia afundar'); tom(500, 300, .2, 'sine', .04); return; }
+  const P = J.pesca; if (!P) { const bx = J.x + Math.sin(J.a) * 3, bz = J.z + Math.cos(J.a) * 3; J.pesca = {fase: 'espera', t: 2.6 + Math.random() * 5, bx, bz, voo: .6}; tom(900, 400, .35, 'sine', .02); aviso('Lançou a linha... espere a boia afundar'); tom(500, 300, .2, 'sine', .04); return; }
   if (P.fase === 'espera') { J.pesca = null; aviso('Puxou cedo demais. O peixe fugiu.'); return; }
-  const rara = Math.random() < (CLIMA.dia < .5 ? .22 : .12), k = rara ? 'carpa' : 'peixe'; J.pesca = null; ganhar(k, 1); if (rara) cartaz('鯉', 'CARPA DOURADA', 'Uma pesca rara!'); tom(700, 1200, .25, 'sine', .06); respingo(P.bx, aguaY(P.bz), P.bz, [.7, .8, .95], 12, 3); salvar(); }
-function atualizarPesca(dt, ml) { const P = J.pesca; if (!P) return; if (ml > .1 || J.atk || J.est !== 'ok' || J.monta) { J.pesca = null; return; } J.a += difA(J.a, Math.atan2(P.bx - J.x, P.bz - J.z)) * Math.min(1, dt * 8); P.t -= dt;
+  const rara = Math.random() < (CLIMA.dia < .5 ? .22 : .12), k = rara ? 'carpa' : 'peixe'; J.pesca = null; J.pux = .7; J.puxP = {x: P.bx, z: P.bz, rara}; ganhar(k, 1); if (rara) cartaz('鯉', 'CARPA DOURADA', 'Uma pesca rara!'); tom(700, 1200, .25, 'sine', .06); respingo(P.bx, aguaY(P.bz), P.bz, [.7, .8, .95], 12, 3); salvar(); }
+function atualizarPesca(dt, ml) { const P = J.pesca; if (!P) return; if (P.voo > 0) { P.voo -= dt; if (P.voo <= 0) respingo(P.bx, aguaY(P.bz), P.bz, [.7, .8, .95], 8, 2); return; } if (ml > .1 || J.atk || J.est !== 'ok' || J.monta) { J.pesca = null; return; } J.a += difA(J.a, Math.atan2(P.bx - J.x, P.bz - J.z)) * Math.min(1, dt * 8); P.t -= dt;
   if (P.t <= 0) { if (P.fase === 'espera') { P.fase = 'morde'; P.t = .9; aviso('!! PUXE AGORA (E) !!'); tom(1200, 900, .15, 'square', .05); respingo(P.bx, aguaY(P.bz), P.bz, [.7, .8, .95], 6, 2); } else { J.pesca = null; aviso('O peixe escapou...'); } } }
-function desenharPesca() { const P = J.pesca; if (!P) return; const M = mul4(T4(J.x, J.y + 1.15, J.z), RY4(J.a)); parte(M, .3, 0, .2, 1.05, 0, 1.1, 0, .04, 2.2, .04, [.55, .45, .25]); // vara
-  const by = aguaY(P.bz) + (P.fase === 'morde' ? -.08 + Math.sin(J.t * 30) * .05 : Math.sin(J.t * 3) * .03); parte(T4(P.bx, by, P.bz), 0, 0, 0, 0, 0, 0, 0, .14, .14, .14, [1.2, .2, .1], true); }
+function desenharPesca() { const P = J.pesca, tip = VARA_PT || [J.x, J.y + 2.4, J.z];
+  if (J.pux > 0 && J.puxP) { const u = 1 - J.pux / .7, Q = J.puxP, x = lerp(Q.x, J.x, u), z = lerp(Q.z, J.z, u), y = lerp(aguaY(Q.z), J.y + 1.4, u) + Math.sin(u * Math.PI) * 1.8, c = Q.rara ? [1.3, .85, .25] : [.7, .78, .85], M = mul4(mul4(T4(x, y, z), RY4(J.t * 9)), RZ4(Math.sin(J.t * 30) * .5)); // peixe saltando até a mão
+    parte(M, 0, 0, 0, 0, 0, 0, 0, .1, .14, .36, c, Q.rara); parte(M, 0, 0, -.22, 0, 0, 0, 0, .02, .16, .1, c.map(v => v * .8)); if (tip) for (let i = 0; i < 6; i++) { const k = i / 6; parte(ID4, lerp(tip[0], x, k), lerp(tip[1], y, k), lerp(tip[2], z, k), 0, 0, 0, 0, .015, .015, .015, [.85, .85, .8]); } }
+  if (!P) return; const wy = aguaY(P.bz), morde = P.fase === 'morde';
+  let bx = P.bx, bz = P.bz, by = wy + (morde ? -.1 + Math.sin(J.t * 30) * .06 : Math.sin(J.t * 3) * .03);
+  if (P.voo > 0) { const u = 1 - P.voo / .6; bx = lerp(tip[0], P.bx, u); bz = lerp(tip[2], P.bz, u); by = lerp(tip[1], wy, u) + Math.sin(u * Math.PI) * 1.4; } // boia voando no arco do lançamento
+  parte(T4(bx, by, bz), 0, 0, 0, 0, 0, 0, 0, .13, .11, .13, [1.2, .2, .1], true); parte(T4(bx, by + .09, bz), 0, 0, 0, 0, 0, 0, 0, .07, .07, .07, [.95, .95, .9]);
+  const sag = P.voo > 0 ? 0 : morde ? .02 : .35; for (let i = 1; i < 16; i++) { const k = i / 16; parte(ID4, lerp(tip[0], bx, k), lerp(tip[1], by, k) - Math.sin(k * Math.PI) * sag, lerp(tip[2], bz, k), 0, 0, 0, 0, .012, .012, .012, [.85, .85, .8]); } // linha com barriga
+  if (!(P.voo > 0)) for (const ph of [0, .5]) { const r = ((J.t * (morde ? 1.6 : .45) + ph) % 1) * (morde ? 1.1 : .7); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; parte(ID4, P.bx + Math.cos(a) * r, wy + .02, P.bz + Math.sin(a) * r, 0, 0, 0, 0, .09, .01, .09, [.75, .85, .95].map(v => v * (1.2 - r))); } } } // ondinhas em volta da boia
 const DUR = {estela: 4, pergaminho: 2.5, minerio: 1.6, fibra: 1.0, madeira: 1.4, saque: 1.2, assar: 2.0};
 const FOGOS = [];
 // efeitos: números de dano, respingos, rastro da lâmina, passos
-const NUMS = []; let PONTA = null, PONTA_ANT = null;
+const NUMS = []; let PONTA = null, PONTA_ANT = null, VARA_PT = null;
 function numero(x, y, z, v, cls) { const d = document.createElement('div'); d.textContent = v; if (cls) d.className = cls; $('nums').appendChild(d); NUMS.push({x, y, z, t: 0, d, vx: (Math.random() - .5) * .8}); if (NUMS.length > 24) { NUMS[0].d.remove(); NUMS.shift(); } }
 function desenharNums(M) {
   for (let i = NUMS.length - 1; i >= 0; i--) { const n = NUMS[i]; n.t += 1 / 60; if (n.t > .9) { n.d.remove(); NUMS.splice(i, 1); continue; }
@@ -1569,11 +1584,14 @@ function atualizarForja(dt) { const F = FORJA; F.t += dt; if (F.fase === 'fim') 
   else { F.tt += dt; F.pos = F.tt / 1.1; F.temp = Math.max(.45, F.temp - dt * .05); if (F.pos >= 1) { F.qt = 0; F.fase = 'fim'; setTimeout(terminarForja, 500); } }
   $('fMarca').style.left = clamp(F.pos, 0, 1) * 100 + '%'; $('fLingote').firstChild.style.background = corMetal(F.temp); $('fLingote').firstChild.style.boxShadow = `0 0 ${F.temp * 24 | 0}px ${corMetal(F.temp)}`; }
 function forjaSoltar() { FORJA.sopra = false; }
+const naBigorna = () => [J.x + Math.sin(J.a) * .75, J.y + .95, J.z + Math.cos(J.a) * .75];
+function faiscasForja(p) { const [x, y, z] = naBigorna(); for (let i = 0; i < 10 + p * 14; i++) FAISCAS.push({x, y, z, vx: (Math.random() - .5) * 7, vy: 1.5 + Math.random() * 4.5, vz: (Math.random() - .5) * 7, t: .35 + Math.random() * .4, t0: .6, cor: p === 2 ? [1.6, 1.25, .55] : [1.4, .7, .25], tam: .04 + Math.random() * .03}); CAM.treme = Math.max(CAM.treme || 0, .12 + p * .08); }
+function vaporForja() { const [x, y, z] = naBigorna(); for (let i = 0; i < 26; i++) FAISCAS.push({x: x + (Math.random() - .5) * .5, y: y - .3, z: z + (Math.random() - .5) * .5, vx: (Math.random() - .5) * .8, vy: 1 + Math.random() * 1.5, vz: (Math.random() - .5) * .8, g: -.6, t: 1 + Math.random() * .8, t0: 1.6, cor: [.88, .9, .95], tam: .14 + Math.random() * .16}); }
 function baterForja() { const F = FORJA; if (!F.on) return;
   if (F.fase === 'aquecer') { F.sopra = true; return; }
-  if (F.fase === 'temperar') { const d = Math.abs(F.pos - .5); F.qt = d < .06 ? 1 : d < .16 ? .5 : 0; F.fase = 'fim'; tom(2400, 300, .9, 'sawtooth', .05); tom(180, 90, 1.2, 'sine', .06); $('fGolpes').textContent += F.qt === 1 ? ' 水◆' : F.qt ? ' 水●' : ' 水✕'; F.temp = .3; setTimeout(terminarForja, 800); return; }
+  if (F.fase === 'temperar') { setTimeout(vaporForja, 150); const d = Math.abs(F.pos - .5); F.qt = d < .06 ? 1 : d < .16 ? .5 : 0; F.fase = 'fim'; tom(2400, 300, .9, 'sawtooth', .05); tom(180, 90, 1.2, 'sine', .06); $('fGolpes').textContent += F.qt === 1 ? ' 水◆' : F.qt ? ' 水●' : ' 水✕'; F.temp = .3; setTimeout(terminarForja, 800); return; }
   if (F.fase !== 'bater' || F.pts.length >= 5) return;
-  const d = Math.abs(F.pos - F.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; F.pts.push(p);
+  const d = Math.abs(F.pos - F.zc), p = d < .03 ? 2 : d < .09 ? 1 : 0; F.pts.push(p); F.g = .35; setTimeout(() => faiscasForja(p), 120);
   clang(p ? 1.2 : .5); if (p === 2) tom(880, 1320, .25, 'sine', .06);
   $('fGolpes').textContent = F.pts.map(v => v === 2 ? '◆' : v ? '●' : '✕').join('') + '○○○○○'.slice(F.pts.length);
   F.vel += .45; F.zc = .2 + Math.random() * .6; posZona(); if (F.pts.length === 1) tiposForja();
@@ -1718,6 +1736,17 @@ function poseJogador() {
   if (J.dor > .25) P = mistura(P, {lean: -.3, cab: -.25, oE: .3, oD: .3, cotE: -.9, cotD: -.9}, (J.dor - .25) * 3);
   J.medK = lerp(J.medK || 0, J.medita ? 1 : 0, .12);
   if (J.medK > .01) P = mistura(P, {ag: -.62, lean: 0, tw: 0, cab: .12, cE: -1.55, cD: -1.55, jE: 2.7, jD: 2.7, oE: -.45, oD: -.45, aE: .35, aD: .35, cotE: -1.25, cotD: -1.25}, J.medK);
+  if (J.sacT > 0 && !FORJA.on) { const k = Math.sin(clamp(1 - J.sacT / .45, 0, 1) * Math.PI); P = mistura(P, {oD: -2.75, aD: -.35, cotD: -1.9, tw: -.25, cab: .08}, k * (J.atk ? .4 : 1)); } // mão vai ao cabo sobre o ombro
+  if (J.pesca || J.pux > 0) { const Pe = J.pesca, lanc = Pe ? clamp(1 - (Pe.voo || 0) / .6, 0, 1) : 1, morde = Pe && Pe.fase === 'morde', tr = morde ? Math.sin(J.t * 38) * .12 : 0, px = J.pux > 0 ? Math.sin((1 - J.pux / .7) * Math.PI) : 0;
+    const oD = Pe && Pe.voo > 0 ? lerp(-3.0, -1.15, sstep(.3, .75, lanc)) : -1.15 - px * 1.5 + tr + (morde ? .25 : Math.sin(J.t * 1.3) * .04);
+    P = mistura(P, {oD, cotD: -.45 - px * .4, aD: .2, oE: lerp(-.9, -1.1, px), cotE: -1.2, aE: .45, lean: (morde ? .2 : .06) - px * .25, tw: -.18, cab: morde ? -.15 : 0, cE: -.15, jE: .2}, 1);
+    J.varaA = Pe && Pe.voo > 0 ? lerp(.2, .9, sstep(.3, .75, lanc)) : morde ? 1.25 + tr * 2 : px > 0 ? .45 : .9 + Math.sin(J.t * 1.3) * .03; }
+  if (FORJA.on) { const F = FORJA, g = clamp((F.g || 0) / .35, 0, 1), sw = Math.sin(J.t * (F.sopra ? 11 : 2)) * (F.sopra ? 1 : .2);
+    if (F.fase === 'aquecer') P = mistura(P, {ag: -.12, lean: .28 + sw * .1, tw: 0, oE: -1.25 + sw * .45, oD: -1.25 + sw * .45, cotE: -1.0 - sw * .35, cotD: -1.0 - sw * .35, aE: .2, aD: .2, cE: -.35 - sw * .1, jE: .35, cD: .2, jD: .3}, 1); // puxa e empurra o fole
+    else if (F.fase === 'bater') { const u = 1 - g, desce = g > 0 ? sstep(0, .35, u) : 0, ergue = g > 0 ? 1 - sstep(.55, 1, u) : 0;
+      P = mistura(P, {ag: -.1 - desce * .1, lean: .2 + desce * .2, tw: -.15, cab: -.25, oD: g > 0 ? lerp(-2.9, -.85, desce) * ergue + -1.5 * (1 - ergue) : -1.5 + Math.sin(J.t * 3) * .05, cotD: g > 0 ? lerp(-.5, -.1, desce) : -.9, aD: .15, oE: -1.0, cotE: -.6, aE: .25, cE: -.35, jE: .35, cD: .15, jD: .2}, 1); }
+    else { const m = F.fase === 'fim' ? 1 : 0; P = mistura(P, {ag: -.15 - m * .25, lean: .3 + m * .2, tw: 0, cab: -.3, oE: lerp(-1.1, -.55, m), cotE: -.5, aE: .2, oD: -1.2, cotD: -1.1, aD: .3, cE: -.5 - m * .4, jE: .5 + m * .5, cD: .2, jD: .3 + m * .4}, 1); } // mergulha a lâmina
+    return P; }
   if (J.monta && !J.atk) P = mistura(P, {ag: 0, lean: .18, tw: 0, cE: -1.35, cD: -1.35, jE: 1.5, jD: 1.5, oE: -.9, oD: -.9, cotE: -1.3, cotD: -1.3, aE: .35, aD: .35}, 1); else if (J.monta) P = mistura(P, {cE: -1.35, cD: -1.35, jE: 1.5, jD: 1.5, ag: 0}, 1);
   if (J.est === 'caido') P = mistura(P, {oE: -.3, oD: -.3, aE: .9, aD: .9, cotE: -.3, cotD: -.3, cE: -.2, cD: .1, jE: .3, jD: .1, cab: 0, lean: 0}, 1);
   return P;
@@ -1997,7 +2026,12 @@ function atualizar(dt) {
   const fc = FERREIRO; const cAnt = fc.ciclo; fc.ciclo = (fc.ciclo + dt / 1.25) % 1;
   if (cAnt < .78 && fc.ciclo >= .78) { const d = Math.hypot(J.x - FX, J.z - FZ); clang(clamp(1 - d / 70, 0, 1) ** 2 * 1.4);
     const ax = FX - 6.4, az = FZ + 1.2, ay = altura(ax, az) + 1.02; for (let i = 0; i < 9; i++) FAISCAS.push({x: ax, y: ay, z: az, vx: (Math.random() - .5) * 4, vy: 1.5 + Math.random() * 2.5, vz: (Math.random() - .5) * 4, t: .35 + Math.random() * .3}); }
-  atualizarHabs(dt); atualizarComp(dt); atualizarPesca(dt, J.amp);
+  atualizarHabs(dt); atualizarComp(dt);
+  if (J.atk || J.bloq) J.ultComb = tempo; const quer = !!J.arma && !J.coleta && !J.medita && !J.pesca && (!!J.atk || J.bloq || tempo - (J.ultComb || -99) < 6 || INIM.some(e => hostil(e) && Math.hypot(e.x - J.x, e.z - J.z) < 9));
+  if (J.atk && !J.sacada && J.arma) { J.sacada = true; J.sacT = .25; J.sacPara = true; tom(1500, 2400, .18, 'sawtooth', .03); } // saca no próprio golpe
+  else if (quer !== !!J.sacada && !(J.sacT > 0)) { J.sacT = .45; J.sacPara = quer; }
+  if (J.sacT > 0) { J.sacT -= dt; if (J.sacT <= .22 && !!J.sacada !== J.sacPara) { J.sacada = J.sacPara; tom(J.sacada ? 1500 : 900, J.sacada ? 2400 : 500, .2, 'sawtooth', .025); } }
+  J.pux = Math.max(0, (J.pux || 0) - dt); atualizarPesca(dt, J.amp);
   if (J.atk && (J.atk.tipo === 'sombraT' || (J.estilo === 'sombra' && J.atk.G.arma)) && (FANTASMAS.ultT = (FANTASMAS.ultT || 0) - dt) <= 0) { FANTASMAS.ultT = .045; FANTASMAS.push({x: J.x, y: J.y, z: J.z, a: J.a, P: Object.assign({}, poseJogador()), t: .3}); }
   for (let i = FANTASMAS.length - 1; i >= 0; i--) if ((FANTASMAS[i].t -= dt) <= 0) FANTASMAS.splice(i, 1);
   for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= (f.g === undefined ? 12 : f.g) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); }
@@ -2077,7 +2111,7 @@ function desenhar() {
   const EQV = criando ? {} : J.equip;
   if (J.monta) { J.galope = (J.galope || 0) + J.amp * .3; desenharCavalo(J.x, J.y, J.z, J.a, J.cavalo, J.galope, clamp(J.amp * 1.6, 0, 1), J.amp < .05); if (J.amp > .3 && Math.random() < .3) FAISCAS.push({x: J.x - Math.sin(J.a) * .6, y: J.y + .1, z: J.z - Math.cos(J.a) * .6, vx: (Math.random() - .5), vy: 1, vz: (Math.random() - .5), t: .5, t0: .5, cor: [.9, .92, .95], tam: .08}); }
   for (const [k, dx] of [['castanho', -3.4], ['negro', 0], ['branco', 3.4]]) if (Math.hypot(CAM.olho[0] - ESTAB.x, CAM.olho[2] - ESTAB.z) < 60 && !(J.monta && J.cavalo === k)) desenharCavalo(ESTAB.x + dx, altura(ESTAB.x + dx, ESTAB.z) + .03, ESTAB.z - .6, Math.PI, k, 0, 0, true); // cavalos à venda
-  boneco(J.x, J.y + (J.monta ? .95 + Math.abs(Math.sin(J.galope || 0)) * .08 * J.amp : 0), J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, peito: (EQUIP[EQV.peito] || {}).v, elmo: (EQUIP[EQV.cabeca] || {}).v, espada: J.arma ? (J.arma.tipo || true) : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
+  boneco(J.x, J.y + (J.monta ? .95 + Math.abs(Math.sin(J.galope || 0)) * .08 * J.amp : 0), J.z, J.a + (J.atk && J.atk.tipo === 'meiaLua' ? sstep(.05, .75, J.atk.t / J.atk.G.dur) * 6.283 : 0), {pose: poseJogador(), amp: J.est === 'caido' ? 0 : J.amp, t: J.t, rola: J.esq > 0 ? rola * .999 : 0, cores: J.dor > .35 ? brilho(VJ.cores, .5) : VJ.cores, esc: VJ.esc, corpo: VJ.corpo, penteado: VJ.penteado, faixa: VJ.faixa, marca: VJ.marca, olhos: VJ.olhos, barba: VJ.barba, acessorio: VJ.acessorio, capa: (EQUIP[EQV.capa] || {}).cor || VJ.capa, cachecol: VJ.cachecol, ombreira: (EQUIP[EQV.ombro] || {}).v || VJ.ombreira, bandagem: VJ.bandagem || (EQV.braco === 'bandagem' ? 1 : 0), bracal: EQV.braco === 'bracoF', botaE: !!EQV.bota, peito: (EQUIP[EQV.peito] || {}).v, elmo: (EQUIP[EQV.cabeca] || {}).v, espada: J.arma && J.sacada && !J.pesca && !FORJA.on ? (J.arma.tipo || true) : false, costas: J.arma && !(J.sacada && !J.pesca && !FORJA.on) ? (J.arma.tipo || 'espada') : false, vara: !!J.pesca || J.pux > 0, varaA: J.varaA, martelo: FORJA.on, lingote: FORJA.on && FORJA.fase !== 'aquecer' && FORJA.fase !== 'fim' ? [clamp(FORJA.temp * 2.2, .15, 1) * 1.6, clamp((FORJA.temp - .35) * 1.9, .05, 1) * 1.3, clamp((FORJA.temp - .78) * 3, .04, 1)] : false, mat: J.arma && J.arma.mat, jog: true, tocha: J.z > 300, queda: J.est === 'caido' ? 1.5 * sstep(0, .55, 3.2 - J.caidoT) : 0});
   for (const g of FOGOS) { const y = altura(g.x, g.z), k = Math.min(1, g.t / 20), B = T4(g.x, y, g.z);
     for (let i = 0; i < 4; i++) parte(mul4(B, RY4(i * .8)), 0, .1, 0, 0, 0, 0, 0, .14, .14, .9, COR.tronco);
     for (let i = 0; i < 3; i++) { const f = .7 + Math.sin(tempo * 14 + i * 2) * .3; parte(B, (i - 1) * .12, .3 * k * f, 0, 0, 0, 0, 0, .22 * k, .5 * k * f, .22 * k, i === 1 ? [1.5, .95, .35] : [1.4, .5, .12], true); } }
@@ -2121,7 +2155,9 @@ function quadro(agora) {
   if (parar > 0) { parar -= dt; dt *= .08; } // pausa curta no impacto
   if (TOQUE) { const vt = jogando && !criando ? '' : 'none'; if ($('toque').style.display !== vt) $('toque').style.display = vt; }
   if (criando) { tempo += dt; J.t += dt; animarPrevia(dt); atualizarCamCriacao(dt); }
-  else if (FORJA.on) { atualizarForja(dt); tempo += dt; J.t += dt; }
+  else if (FORJA.on) { atualizarForja(dt); tempo += dt; J.t += dt; FORJA.g = Math.max(0, (FORJA.g || 0) - dt);
+    if (FORJA.sopra && Math.random() < dt * 25) { const [x, y, z] = naBigorna(); FAISCAS.push({x: x + (Math.random() - .5) * .4, y: y - .2, z: z + (Math.random() - .5) * .4, vx: (Math.random() - .5) * .6, vy: 1.5 + Math.random() * 2, vz: (Math.random() - .5) * .6, g: -.5, t: .6 + Math.random() * .5, t0: 1, cor: [1.5, .6 + FORJA.temp * .6, .2], tam: .03 + Math.random() * .03}); } // brasas subindo com o fole
+    for (let i = FAISCAS.length - 1; i >= 0; i--) { const f = FAISCAS[i]; f.t -= dt; f.vy -= (f.g === undefined ? 12 : f.g) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0) FAISCAS.splice(i, 1); } }
   else if (jogando && !invAberto) { atualizar(dt); salvarT += dt; if (salvarT > 2) { salvarT = 0; salvar(); } } else { tempo += dt; CAM.yaw += dt * .04; atualizarCamParada(dt); }
   desenhar(); desenharMapa(); requestAnimationFrame(quadro);
 }
