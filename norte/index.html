@@ -142,6 +142,12 @@ body.toque #habs{left:auto;transform:none;right:calc(306px + env(safe-area-inset
 #toque.on{display:block}
 #girar{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0809;color:#e8dcc4;font-family:Cinzel,serif;text-align:center;letter-spacing:.12em}#girar b{font-size:64px;font-weight:400;animation:gira 2s ease-in-out infinite}@keyframes gira{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (orientation:portrait){#girar{display:flex}}
+/* celular deitado: janelas cabem na altura, rolam e escondem os controles de toque */
+@media (max-height:520px){#forja,#inv,#loja{top:6px;bottom:6px;transform:translateX(-50%);max-height:none;height:auto;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px;gap:8px;width:min(760px,calc(100vw - 24px))}#forja{justify-content:flex-start}#forja .cabF b{font-size:26px}#forja .cabF{font-size:12px}
+#fTipos{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:none;width:100%}#fTipos button{padding:4px 3px;font-size:10px;letter-spacing:0;line-height:1.15}#fTipos button b{font-size:20px}#fTipos button small{font-size:8px}
+#forja{gap:5px}#fLingote{height:14px}#fLingote i{height:8px}#fEtapas{font-size:10px}#fGolpes{font-size:14px;min-height:14px;line-height:1}#fBater{padding:6px 26px;font-size:12px;flex:none}#fBater b{font-size:18px}#fBarra{height:26px;flex:none}#fLingote{flex:none}#forja .nota{font-size:10px}
+#loja .cols{grid-template-columns:1fr 1fr}#loja .it{padding:4px 6px;margin-bottom:4px}#loja .it b{font-size:20px}#invGrade{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}#invDesc{min-height:40px;font-size:12px}#inv .cab,#loja .cab{font-size:13px}}
+body:has(#forja[style*="flex"]) #toque,body:has(#inv[style*="flex"]) #toque,body:has(#loja[style*="flex"]) #toque,body:has(#forja[style*="flex"]) #habs,body:has(#inv[style*="flex"]) #habs,body:has(#loja[style*="flex"]) #habs{visibility:hidden}
 #joy{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(201,162,74,.55);background:radial-gradient(rgba(10,8,8,.1),rgba(10,8,8,.45));display:none}
 #joy.on{display:block}
 #joyP{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#efe6d2,#9d8f74);box-shadow:0 3px 10px rgba(0,0,0,.5)}
@@ -194,7 +200,7 @@ body.toque #barraR{left:auto;right:calc(312px + env(safe-area-inset-right));tran
   <button class="btT peq" id="tCav" style="right:calc(250px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom))"><b>馬</b></button>
   <button class="btT peq" id="tFogo" style="right:calc(196px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom))"><b>火</b></button>
   <button class="btT peq" id="tInv" style="left:12px;top:198px"><b>囊</b></button><button class="btT peq" id="tArv" style="left:62px;top:198px"><b>樹</b></button><button class="btT peq" id="tMus" style="left:112px;top:198px"><b>樂</b></button>
-  <button class="btT peq" id="tAlvo" style="right:calc(26px + env(safe-area-inset-right));bottom:calc(198px + env(safe-area-inset-bottom))"><b>鎖</b></button>
+  <button class="btT peq" id="tAlvo" style="right:calc(100px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom))"><b>鎖</b></button>
   <button class="btT peq" id="tPausa" style="right:122px;top:12px"><b>停</b></button>
  </div>
  <div id="titulo">
