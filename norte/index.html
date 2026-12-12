@@ -1025,7 +1025,7 @@ const FERREIRO = {x: FX - 7.5, z: FZ + 1.2, a: Math.PI / 2, ciclo: 0};
 const FAISCAS = [], FANTASMAS = [];
 const COR_EST = {vento: [.15, .9, 1.25], montanha: [1.5, .8, .15], lua: [.5, .68, 1.55], sombra: [.42, .08, .7]};
 function impactoArma(tp, x, y, z, fim) { // impacto próprio de cada arma ao acertar
-  const fx = Math.sin(J.a), fz = Math.cos(J.a), m = fim ? 1.6 : 1, fa = (o) => FAISCAS.push(o), r = Math.random;
+  const fx = Math.sin(J.a), fz = Math.cos(J.a), m = fim ? 1.6 : 1, fa = (o) => FAISCAS.push(o), r = Math.random; somArma(tp, fim);
   if (tp === 'lanca') { for (let i = 0; i < 14 * m; i++) { const v = 6 + r() * 8; fa({x, y, z, vx: fx * v + (r() - .5), vy: (r() - .3), vz: fz * v + (r() - .5), g: 0, t: .25, t0: .25, cor: [1.3, 1.2, 1], tam: .05}); } anel(x + fx * .3, y, z + fz * .3, .15, [1.2, 1.1, .9], 10, 3, .2, .06); } // perfuração: jato reto e anel atravessando
   else if (tp === 'machado' || tp === 'pesada') { const cy = altura(x, z) + .1; for (let i = 0; i < 10 * m; i++) fa({x, y: cy, z, vx: (r() - .5) * 4, vy: 2 + r() * 4, vz: (r() - .5) * 4, t: .7, t0: .7, cor: [.45, .4, .35], tam: .1 + r() * .06}); anel(x, cy, z, .3, [.8, .7, .5], 16, 4 * m, .3, .1); for (let i = 0; i < 8; i++) fa({x, y, z, vx: (r() - .5) * 7, vy: r() * 4, vz: (r() - .5) * 7, t: .2, t0: .2, cor: [1.6, 1.1, .5], tam: .04}); CAM.treme = Math.max(CAM.treme, .18 * m); parar = Math.max(parar, .07); } // esmaga: terra e tremor
   else if (tp === 'guandao' || tp === 'bastao') { const sx = -fz, sz = fx; for (let i = 0; i < 16 * m; i++) { const v = 4 + r() * 5; fa({x, y: y + (r() - .5) * .4, z, vx: sx * v + fx * 2, vy: r() * 1.5, vz: sz * v + fz * 2, g: 1, t: .35, t0: .35, cor: tp === 'bastao' ? [1, .85, .55] : [1.3, .5, .3], tam: .07}); } if (tp === 'bastao') { anel(x, y, z, .2, [1.1, 1, .7], 12, 5, .18, .08); CAM.treme = Math.max(CAM.treme, .1); } } // varredura lateral (bastão: baque)
@@ -1680,7 +1680,7 @@ function acertarGolpe() {
   if (acertou && G.fim) { CAM.treme = Math.max(CAM.treme, .3); parar = Math.max(parar, .1); }
   if (acertou && G.arma) { clang(.45); CAM.treme = Math.max(CAM.treme, tipo === 'corte' ? .1 : .4); parar = tipo === 'corte' ? .06 : .14; }
   if (tipo === 'tremor') { CAM.treme = Math.max(CAM.treme, .45); somImpacto(1.6); }
-  if (acertou) { somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
+  if (acertou) { if (!(G.arma && J.arma)) somImpacto(tipo === 'soco' ? 1 : 1.3); parar = tipo === 'soco' ? .05 : .09; CAM.treme = Math.max(CAM.treme, tipo === 'soco' ? .08 : .16); }
 }
 function ferirJogador(dano, e) {
   if (J.atk && J.atk.tipo === 'sombraT' && J.atk.t < .45) return; // intocável no Passo da Sombra
@@ -2022,6 +2022,15 @@ function tom(f, f2, dur, tipo, vol, atraso) { const C = AU.ctx; if (!C) return; 
 function chiado(dur, vol, f, f2, q) { const C = AU.ctx; if (!C || !AU.nb) return; const t = C.currentTime, s = C.createBufferSource(), fl = C.createBiquadFilter(), g = C.createGain(); s.buffer = AU.nb; fl.type = 'bandpass'; fl.Q.value = q || 1; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl).connect(g).connect(C.destination); s.start(t, Math.random()); s.stop(t + dur + .05); }
 const somVento = k => chiado(.18, .12 * k, 600, 2400, 1.2);
 const somImpacto = k => { tom(140 * k, 50, .18, 'sine', .45); chiado(.09, .3, 900, 300, .8); };
+const somArma = (tp, fim) => { const m = fim ? 1.4 : 1; // som de impacto de cada arma
+  if (tp === 'lanca') { chiado(.07, .35 * m, 2600, 900, 3); tom(320, 90, .1, 'triangle', .2 * m); } // estocada seca: "tchak" perfurante
+  else if (tp === 'machado' || tp === 'pesada') { tom(70, 35, .35, 'sine', .6 * m); chiado(.18, .35 * m, 500, 120, .7); tom(180, 60, .15, 'square', .06); } // pancada grave que racha
+  else if (tp === 'guandao') { chiado(.16, .3, 1800, 500, 1.5); tom(160, 70, .2, 'sine', .35 * m); } // lâmina pesada varrendo
+  else if (tp === 'bastao') { tom(240, 160, .12, 'triangle', .3 * m); tom(110, 60, .2, 'sine', .4 * m); chiado(.05, .2, 1200, 800, 2); } // baque de madeira oco
+  else if (tp === 'adagas') { chiado(.04, .25, 4200, 2500, 3); chiado(.04, .22, 4600, 2800, 3); tom(900, 500, .05, 'triangle', .05); } // dois cortes rápidos e finos
+  else if (tp === 'miaodao') { chiado(.2, .3 * m, 3400, 1200, 2); tom(1400, 900, .25, 'sine', .04); tom(130, 60, .12, 'sine', .3); } // corte longo que canta
+  else if (tp === 'sabre') { chiado(.12, .32 * m, 2200, 700, 1.4); tom(150, 60, .14, 'sine', .38); } // talho largo e pesado
+  else somImpacto(1); };
 const somBloqueio = () => { tom(680, 420, .2, 'triangle', .12); chiado(.08, .2, 2500, 1500, 2); };
 const somDor = () => { tom(220, 110, .22, 'sawtooth', .07); chiado(.12, .2, 700, 400, 1); };
 const somFolego = () => chiado(.35, .08, 900, 500, .7);
