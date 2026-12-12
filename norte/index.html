@@ -2031,7 +2031,15 @@ const somArma = (tp, fim) => { const m = fim ? 1.4 : 1; // som de impacto de cad
   else if (tp === 'miaodao') { chiado(.2, .3 * m, 3400, 1200, 2); tom(1400, 900, .25, 'sine', .04); tom(130, 60, .12, 'sine', .3); } // corte longo que canta
   else if (tp === 'sabre') { chiado(.12, .32 * m, 2200, 700, 1.4); tom(150, 60, .14, 'sine', .38); } // talho largo e pesado
   else somImpacto(1); };
-const somBloqueio = () => { tom(680, 420, .2, 'triangle', .12); chiado(.08, .2, 2500, 1500, 2); };
+const somBloqueio = () => { const tp = J.arma ? J.arma.tipo : null; // bloqueio com som de cada arma
+  if (tp === 'lanca') { tom(520, 380, .18, 'triangle', .1); tom(140, 90, .12, 'sine', .25); chiado(.06, .18, 1800, 1000, 2); } // haste segura o golpe: estalo + vibração
+  else if (tp === 'machado' || tp === 'pesada') { tom(420, 300, .4, 'square', .05); tom(90, 55, .3, 'sine', .4); chiado(.1, .25, 900, 400, 1); } // metal grosso: tum grave que ecoa
+  else if (tp === 'guandao') { tom(560, 400, .3, 'triangle', .09); tom(110, 70, .2, 'sine', .3); } // lâmina larga + haste
+  else if (tp === 'bastao') { tom(260, 180, .1, 'triangle', .28); tom(130, 90, .15, 'sine', .3); chiado(.04, .2, 1400, 900, 2); } // toc de madeira
+  else if (tp === 'adagas') { tom(1500, 1200, .12, 'triangle', .07); tom(1900, 1500, .1, 'triangle', .05, .04); chiado(.04, .18, 4500, 3000, 3); } // tlin-tlin: duas lâminas cruzadas
+  else if (tp === 'miaodao') { tom(980, 900, .5, 'sine', .07); tom(1960, 1800, .35, 'sine', .03); chiado(.06, .2, 3500, 2200, 2); } // lâmina longa que canta
+  else if (tp === 'sabre') { tom(760, 520, .25, 'triangle', .11); chiado(.1, .22, 2200, 1200, 1.5); } // aço curvo raspando
+  else { tom(680, 420, .2, 'triangle', .12); chiado(.08, .2, 2500, 1500, 2); } };
 const somDor = () => { tom(220, 110, .22, 'sawtooth', .07); chiado(.12, .2, 700, 400, 1); };
 const somFolego = () => chiado(.35, .08, 900, 500, .7);
 const somRosnado = () => { tom(85, 70, .55, 'sawtooth', .07); tom(90, 75, .5, 'square', .03, .05); };
