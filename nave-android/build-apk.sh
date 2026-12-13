@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
 BT="$SDK/build-tools/35.0.0"; PLAT="$SDK/platforms/android-34/android.jar"
 [ -x "$BT/aapt2" ] || { echo "Android SDK não encontrado em $SDK (defina ANDROID_HOME)"; exit 1; }
-VERSAO_NOME="${VERSAO_NOME:-1.3}"; VERSAO_COD="${VERSAO_COD:-4}"
+VERSAO_NOME="${VERSAO_NOME:-1.4}"; VERSAO_COD="${VERSAO_COD:-5}"
 B=build; rm -rf "$B"; mkdir -p "$B/assets/www" "$B/gen" "$B/classes" "$B/dex"
 
 # 1) copia o jogo (nave/) para dentro dos assets

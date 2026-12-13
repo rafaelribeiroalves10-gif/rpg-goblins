@@ -1,6 +1,6 @@
 // ARCA-7 — lógica do jogo: recursos, tripulação, rotina, resgates, eventos, interface e salvamento.
 import { iniciarCena } from './cena.js';
-import { SALAS, ORDEM_SALAS, ZONAS, LOTES, TIPOS_MODULO, HORAS_OBRA, X_PASSAGEM, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE, TIPOS_MINA, TIPOS_HOSTIL } from './dados.js';
+import { SALAS, ORDEM_SALAS, ZONAS, LOTES, TIPOS_MODULO, HORAS_OBRA, X_PASSAGEM, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE, TIPOS_MINA, TIPOS_HOSTIL, UPGRADES_NAVE } from './dados.js';
 
 const $ = (s) => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -258,10 +258,14 @@ function motivoNave(tn) {
   if (naveLivre(tn)) return null; if (ds.every(id => vooDe(id))) return 'Todas as naves estão em missão.';
   if (ds.every(id => vooDe(id) || modDe(id)?.reparo > 0)) return 'A nave está em reparo.'; return 'Designe tripulantes saudáveis na doca.';
 }
-const poderGuerra = (id) => 1 + 0.9 * tripulacao(id).length + 0.6 * (nivel(id) - 1);
+const upN = (id, k) => (id && modDe(id)?.up?.[k]) || 0;   // nível de uma melhoria da nave (0–3)
+const scannerMax = () => Math.max(0, ...docas('min').map(id => upN(id, 'scanner')));
+const poderGuerra = (id) => 1 + 0.9 * tripulacao(id).length + 0.6 * (nivel(id) - 1) + 0.7 * upN(id, 'canhoes') + 0.3 * upN(id, 'blindagem');
+const bonusDefesa = (id) => 1.3 * (1 + 0.2 * upN(id, 'mira'));
+const danoDerrota = (id) => 1 - 0.3 * upN(id, 'blindagem');
 const chanceVitoria = (id, h, bonus = 1) => { const p = poderGuerra(id) * bonus; return esc(p / (p + h.forca), 0.05, 0.95); };
-const multMina = (id) => (1 + 0.3 * (tripulacao(id).length - 1)) * (1 + 0.25 * (nivel(id) - 1));
-const riscoMina = (a, id) => esc(a.risco * (1 - 0.15 * ((id ? nivel(id) : 1) - 1)), 0.02, 0.6);
+const multMina = (id) => (1 + 0.3 * (tripulacao(id).length - 1)) * (1 + 0.25 * (nivel(id) - 1)) * (1 + 0.2 * upN(id, 'broca'));
+const riscoMina = (a, id) => esc(a.risco * (1 - 0.15 * ((id ? nivel(id) : 1) - 1)) * (1 - 0.25 * upN(id, 'escudo')), 0.02, 0.6);
 function sortear(lista) { let r = Math.random() * lista.reduce((s, t) => s + t.peso, 0); for (const t of lista) if ((r -= t.peso) < 0) return t; return lista[0]; }
 const RECURSO_TXT = { pecas: '⚙ peças', o2: '💨 O₂', comida: '🌱 rações' };
 const ganhoTxt = (g) => Object.entries(g).map(([k, v]) => `${Array.isArray(v) ? v[0] + '–' + v[1] : v} ${RECURSO_TXT[k]}`).join(' · ');
@@ -270,7 +274,7 @@ function gerarMina() {
   const t = sortear(TIPOS_MINA), dist = rnd(...t.dist), ang = rnd(0, Math.PI * 2), ganho = {};
   for (const k in t.ganho) ganho[k] = rndi(...t.ganho[k]);
   const a = { id: E.proxId++, tipo: t.id, nome: t.nome, cor: t.cor, dist, horas: t.horas, risco: rnd(...t.risco), ganho,
-    pos: { x: -4 + Math.cos(ang) * dist, y: rnd(-5, 1), z: Math.sin(ang) * dist * 0.75 }, expira: horaAbs() + rnd(40, 80) };
+    pos: { x: -4 + Math.cos(ang) * dist, y: rnd(-5, 1), z: Math.sin(ang) * dist * 0.75 }, expira: horaAbs() + rnd(40, 80) + 15 * scannerMax() };
   E.minas.push(a); C.criarMarca('mina', a);
   registrar(`Radar: ${a.nome} a ${dist | 0} km (${ganhoTxt(ganho)}).`, 'info');
   return a;
@@ -299,12 +303,12 @@ function ataqueHostil(h) {
   if (def) {
     const n = C.naves[def].pad, de = { x: n.x, y: 2, z: n.z };
     rajada(de, 6, 0xff5a6e, () => ({ x: h.pos.x + rnd(-2, 2), y: h.pos.y, z: h.pos.z + rnd(-2, 2) })); rajada(h.pos, 4, 0xff3344);
-    if (Math.random() < chanceVitoria(def, h, 1.3)) {
+    if (Math.random() < chanceVitoria(def, h, bonusDefesa(def))) {
       E.pecas += h.premio; E.moralExtra += 6; setTimeout(() => C.explosao(h.pos, 2.5), 900);
       registrar(`A defesa da ${D(def).nome} destruiu ${h.nome} ao chegarem! +${h.premio} peças.`, 'bom'); aviso(`⚔ ${h.nome} destruídos na defesa! +${h.premio} peças`, 'bom');
       removerHostil(h); return;
     }
-    modDe(def).reparo = 16; tripulacao(def).forEach(p => p.saude = Math.max(5, p.saude - 20));
+    modDe(def).reparo = 16 * danoDerrota(def); tripulacao(def).forEach(p => p.saude = Math.max(5, p.saude - 20 * danoDerrota(def)));
     registrar(`A defesa falhou: a nave de guerra foi avariada.`, 'ruim');
   }
   const perdaP = Math.min(E.pecas | 0, Math.round(h.forca * 7)), perdaC = Math.min(E.comida | 0, Math.round(h.forca * 5));
@@ -322,7 +326,7 @@ function removerMina(a) { E.minas = E.minas.filter(x => x !== a); C.removerMarca
 // passo de simulação da frota (chamado em passoHoras)
 function passoFrota(dh) {
   const d = dh / 24, agora = horaAbs(), temDoca = docas('min').length > 0;
-  if (E.minas.length < 4 && Math.random() < (temDoca ? 1.3 : 0.6) * d) gerarMina();
+  const scan = scannerMax(); if (E.minas.length < 4 + scan && Math.random() < (temDoca ? 1.3 : 0.6) * (1 + 0.35 * scan) * d) gerarMina();
   if (E.dia >= 3 && E.hostis.length < 2 && Math.random() < (0.2 + 0.03 * E.dia) * d) gerarHostil();
   for (const a of [...E.minas]) if (!a.emMissao && a.expira < agora) { removerMina(a); registrar(`${a.nome} saiu do alcance do radar.`, 'info'); }
   for (const h of [...E.hostis]) if (!h.engajado && agora >= h.eta) ataqueHostil(h);
@@ -335,7 +339,7 @@ function enviarNave(tn, alvoId) {
   const crew = tripulacao(id); crew.forEach(p => { p.emMissao = true; p._embarque = id; p._ia.alvoKey = null; });
   alvo.emMissao = true; if (tn === 'guerra') alvo.engajado = true;
   const n = C.naves[id], dist = Math.hypot(alvo.pos.x - n.pad.x, alvo.pos.z - n.pad.z);
-  E.voos.push({ nave: id, tn, alvo: alvoId, tripul: crew.map(p => p.id), fase: 'embarque', ini: horaAbs(), viagem: (dist / 16) / (1 + 0.2 * (nivel(id) - 1)), operar: tn === 'min' ? alvo.horas : 2 });
+  E.voos.push({ nave: id, tn, alvo: alvoId, tripul: crew.map(p => p.id), fase: 'embarque', ini: horaAbs(), viagem: (dist / 16) / (1 + 0.2 * (nivel(id) - 1)) / (1 + 0.25 * upN(id, 'motor')), operar: tn === 'min' ? alvo.horas : 2 / (1 + 0.25 * upN(id, 'motor')) });
   registrar(tn === 'min' ? `${D(id).nome} parte para minerar: ${alvo.nome}.` : `${D(id).nome} decola para interceptar ${alvo.nome}!`, 'info');
   aviso(tn === 'min' ? `⛏ Nave de mineração a caminho de ${alvo.nome}` : `⚔ Nave de guerra interceptando ${alvo.nome}`, 'info');
   atualizarUI(true);
@@ -406,9 +410,9 @@ function concluirVoo(v) {
   }
   if (v.tn === 'guerra' && res.nome) {
     if (res.vitoria) { E.pecas += res.premio; E.moralExtra += 8; flutuar(v.nave, `+${res.premio} ⚙`, 'ouro'); registrar(`Vitória! ${res.nome} destruídos. Sucata recolhida: +${res.premio} peças.`, 'bom'); aviso(`⚔ Vitória sobre ${res.nome}! +${res.premio} peças`, 'bom'); }
-    else { modDe(v.nave).reparo = 20; crew.forEach(p => p.saude = Math.max(5, p.saude - 30)); registrar(`Derrota: a nave de guerra voltou avariada e a tripulação ferida. ${res.nome} continuam vindo!`, 'ruim'); aviso('⚠ Nave de guerra derrotada e avariada', 'ruim'); }
+    else { const k = danoDerrota(v.nave); modDe(v.nave).reparo = 20 * k; crew.forEach(p => p.saude = Math.max(5, p.saude - 30 * k)); registrar(`Derrota: a nave de guerra voltou avariada e a tripulação ferida. ${res.nome} continuam vindo!`, 'ruim'); aviso('⚠ Nave de guerra derrotada e avariada', 'ruim'); }
   }
-  if (res.falha === 'dano') { modDe(v.nave).reparo = 14; registrar(`${nome}: a nave de mineração voltou avariada.`, 'ruim'); }
+  if (res.falha === 'dano') { modDe(v.nave).reparo = 14 * (1 - 0.2 * upN(v.nave, 'escudo')); registrar(`${nome}: a nave de mineração voltou avariada.`, 'ruim'); }
   if (res.falha === 'ferido' && crew[0]) { crew[0].saude = Math.max(5, crew[0].saude - 40); registrar(`${crew[0].nome} se feriu num acidente de mineração.`, 'ruim'); }
   E.voos = E.voos.filter(x => x !== v); atualizarUI(true);
 }
@@ -440,7 +444,24 @@ function painelDoca(id) {
   const lista = tn === 'min' ? E.minas.filter(a => !a.emMissao) : E.hostis.filter(x => !x.emMissao);
   h += `<div class="sep">${tn === 'min' ? 'ALVOS NO RADAR' : 'AMEAÇAS'}</div>` + (lista.length ? lista.map(a => `<div class="linha clic" ${tn === 'min' ? `data-mina="${a.id}"` : `data-hostil="${a.id}"`}><span>${tn === 'min' ? '⛏' : '⚠'} ${a.nome}</span><b>${tn === 'min' ? fmt(a.dist) + ' km' : fmt(Math.max(0, a.eta - horaAbs())) + ' h'}</b></div>`).join('') : `<div class="vazio">${tn === 'min' ? 'Nenhum alvo de mineração agora.' : 'Nenhuma ameaça no radar.'}</div>`);
   if (!cr && !v) h += '<div class="desc" style="color:var(--ouro)">Designe tripulantes para a nave poder sair.</div>';
-  return h;
+  return h + painelUpgrades(id);
+}
+
+function painelUpgrades(id) {
+  const tn = D(id).nave;
+  return `<div class="sep">MELHORIAS DA NAVE</div>` + UPGRADES_NAVE[tn].map(u => {
+    const n = upN(id, u.id), c = u.custo[n], pips = '◆'.repeat(n) + '◇'.repeat(3 - n);
+    return `<div class="upg"><div class="ut"><span>${u.ico} ${u.nome}</span><b class="pips">${pips}</b></div><div class="ud">${u.efeito}</div>
+      ${n < 3 ? `<button data-upnave="${id}:${u.id}" ${E.pecas < c ? 'disabled' : ''}>🔧 Instalar nível ${n + 1} · ${c} ⚙</button>` : '<div class="ud max">Nível máximo</div>'}</div>`;
+  }).join('');
+}
+function comprarUpgrade(id, k) {
+  const m = modDe(id), u = m && UPGRADES_NAVE[D(id).nave].find(x => x.id === k); if (!u) return;
+  const n = upN(id, k), c = u.custo[n]; if (n >= 3 || E.pecas < c) return;
+  E.pecas -= c; m.up = { ...(m.up || {}), [k]: n + 1 }; C.equiparNave(id, m.up);
+  flutuar(id, `🔧 ${u.nome} ${n + 1}`, 'ouro');
+  registrar(`${m.nome}: ${u.nome} instalado (nível ${n + 1}).`, 'bom'); aviso(`🔧 ${u.nome} → nível ${n + 1}`, 'bom');
+  atualizarUI(true);
 }
 
 // ======================= ROTINA DA TRIPULAÇÃO =======================
@@ -696,7 +717,7 @@ function construir(loteId, tipo) {
 }
 function ativarModulo(m) {
   const d = defModulo(m); DEFS[m.id] = d; if (!E.niveis[m.id]) E.niveis[m.id] = 1;
-  C.construirModulo(d); C.ajustarNivel(m.id, E.niveis[m.id]);
+  C.construirModulo(d); C.ajustarNivel(m.id, E.niveis[m.id]); if (d.nave && m.up) C.equiparNave(m.id, m.up);
 }
 function atualizarObras(dh) {
   for (const m of E.modulos) {
@@ -715,7 +736,8 @@ function demolir(id, cancelar) {
   const T = TIPOS_MODULO[m.tipo];
   E.pessoas.forEach(p => { if (p.funcao === id && !p.emMissao) mudarFuncao(p, 'ocioso'); });
   if (E.pessoas.some(p => p.funcao === id) || vooDe(id)) { aviso('Espere a nave voltar antes de demolir.', 'ruim'); return; }
-  const volta = cancelar ? T.preco : Math.floor(T.preco / 2);
+  const gastoUp = Object.entries(m.up || {}).reduce((s, [k, n]) => s + UPGRADES_NAVE[T.nave].find(u => u.id === k).custo.slice(0, n).reduce((a, b) => a + b, 0), 0);
+  const volta = cancelar ? T.preco : Math.floor((T.preco + gastoUp) / 2);
   E.pecas += volta; E.modulos = E.modulos.filter(x => x !== m); delete DEFS[id]; delete E.niveis[id];
   C.removerModulo(id, m.lote);
   E.pessoas.forEach(p => p._ia.alvoKey = null);
@@ -806,7 +828,7 @@ function aviso(txt, tipo = 'info') { const el = document.createElement('div'); e
 // ---------- eventos da interface ----------
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam],[data-mina],[data-hostil],[data-minerar],[data-interceptar],[data-focar-nave]');
+  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam],[data-mina],[data-hostil],[data-minerar],[data-interceptar],[data-focar-nave],[data-upnave]');
   if (!t) return; const d = t.dataset;
   if (d.cam) { acaoCamera(d.cam); return; }
   if (d.aba) { const alvo = $('#' + d.aba), abrir = !alvo.classList.contains('aberto'); ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); if (abrir) { alvo.classList.add('aberto'); t.classList.add('on'); if (telaPequena()) selecionar(null); } return; }
@@ -815,6 +837,7 @@ document.addEventListener('pointerdown', (e) => {
   if (d.enviar) { enviarResgate(+d.enviar); return; }
   if (d.minerar) { enviarNave('min', +d.minerar); return; }
   if (d.interceptar) { enviarNave('guerra', +d.interceptar); return; }
+  if (d.upnave) { const [id, k] = d.upnave.split(':'); comprarUpgrade(id, k); return; }
   if (d.focarNave) { const G = C.naves[d.focarNave]?.grupo; if (G) C.focar(G.position.x, G.position.z, 50); return; }
   if (d.mina) { const a = E.minas.find(x => x.id === +d.mina); if (a && !(sel && sel.tipo === 'mina' && sel.id === a.id)) { selecionar({ tipo: 'mina', id: a.id }); C.focar((a.pos.x - 4) / 2, a.pos.z / 2, Math.max(90, a.dist * 1.6)); } return; }
   if (d.hostil) { const x = E.hostis.find(q => q.id === +d.hostil); if (x && !(sel && sel.tipo === 'hostil' && sel.id === x.id)) { selecionar({ tipo: 'hostil', id: x.id }); C.focar((x.pos.x - 4) / 2, x.pos.z / 2, Math.max(80, Math.hypot(x.pos.x + 4, x.pos.z) * 1.6)); } return; }

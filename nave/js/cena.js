@@ -1384,6 +1384,56 @@ function mobiliarDoca(o, tipo) {
   C.naves[d.id] = { grupo: nave, pad: { x: p.x, z: p.z }, ry, tipo, saida: { x: p.x, z: d.norte ? d.z1 + 6 : d.z0 - 6 } };
 }
 
+// ---------- melhorias visuais das naves (refeitas do zero a cada compra) ----------
+function podMotor(x, u, [px, py, pz, r], cor) {
+  cd(x, MAT.metalEsc, r, 0.9, px + 0.4, py, pz, 'x', GC); cd(x, std(0x8a929e, 0.4, 0.7), r * 1.1, 0.12, px + 0.75, py, pz, 'x', GC);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.8, 16), emi(cor, 3)); d.rotation.y = -Math.PI / 2; d.position.set(px - 0.06, py, pz); x.add(d);
+  const b = brilho(cor, 2.2, 0.2); b.position.set(px - 0.35, py, pz); x.add(b); u.fogo.push(b);
+}
+function placa(x, mat, w, h, d, px, py, pz, rx = 0) { const m = cx(x, mat, w, h, d, px, py, pz); m.rotation.x = rx; return m; }
+function equiparMin(x, u, up) {
+  const esc = std(0x2a2e36, 0.6, 0.5), aco = std(0x9aa3ae, 0.35, 0.8), b = up.broca || 0, m = up.motor || 0, e = up.escudo || 0, s = up.scanner || 0;
+  // broca: maior e com anéis de plasma
+  u.broca.scale.setScalar(1 + 0.18 * b); u.bocal.set(2.3 + 0.2 * b, 0.45, 0);
+  for (let i = 0; i < b; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.3 + i * 0.06, 0.03, 6, 20), emi(0xff7a1f, 2.5)); r.rotation.y = Math.PI / 2; r.position.set(1.95 + i * 0.12, 0.45, 0); x.add(r); }
+  // motores extras
+  [[-1.6, 0.2, 0.95, 0.17], [-1.6, 0.2, -0.95, 0.17], [-1.65, 1.5, 0, 0.22]].slice(0, [0, 2, 3, 3][m]).forEach(p => podMotor(x, u, p, m >= 3 ? 0x8fd0ff : 0xffb060));
+  if (m >= 3) for (const sd of [-1, 1]) cx(x, MAT.perigo, 1.2, 0.05, 0.1, -1.0, 0.8, sd * 0.87);
+  // blindagem: placas laterais, frontal e no teto
+  if (e >= 1) for (const sd of [-1, 1]) { placa(x, aco, 2.4, 0.6, 0.08, -0.3, 0.55, sd * 0.9); for (let i = 0; i < 4; i++) esf(x, esc, 0.04, -1.3 + i * 0.65, 0.95, sd * 0.95); }
+  if (e >= 2) { placa(x, aco, 0.1, 0.7, 1.5, 1.33, 0.45, 0); cx(x, MAT.perigo, 0.11, 0.12, 1.5, 1.34, 0.95, 0); }
+  if (e >= 3) for (const sd of [-1, 1]) { placa(x, aco, 1.6, 0.08, 0.5, -0.7, 1.38, sd * 0.5); cx(x, std(0x3a8aff, 0.2, 0.1, { emissive: 0x3a8aff, emissiveIntensity: 1.5, transparent: true, opacity: 0.5 }), 2.6, 0.02, 0.05, -0.2, 1.47, sd * 0.25); }
+  // scanner: mastro com prato girando
+  if (s >= 1) {
+    const h = 0.4 + 0.25 * s; cl(x, esc, 0.04, h, 0.2, 1.35, 0.5);
+    const ant = new THREE.Group(); ant.position.set(0.2, 1.35 + h, 0.5); x.add(ant);
+    const prato = new THREE.Mesh(new THREE.SphereGeometry(0.22 + 0.06 * s, 14, 6, 0, Math.PI * 2, 0, 1.1), aco); prato.rotation.x = -1.2; ant.add(prato);
+    esf(ant, MAT.luzVerde, 0.05, 0, 0.12, 0); if (s >= 2) { cl(x, esc, 0.025, 0.5, -1.2, 1.35, -0.5); esf(x, MAT.luzVerm, 0.05, -1.2, 1.88, -0.5); }
+    if (s >= 3) { const anel = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.02, 6, 24), emi(0x7fe8ff, 2)); anel.rotation.x = Math.PI / 2; anel.position.y = 0.05; ant.add(anel); }
+    u.antena = ant;
+  }
+}
+function equiparGuerra(x, u, up) {
+  const casco = std(0x3a404c, 0.35, 0.7), verm = std(0xc81e32, 0.4, 0.3), esc = MAT.metalEsc, c = up.canhoes || 0, bl = up.blindagem || 0, m = up.motor || 0, mi = up.mira || 0;
+  // canhões: sob as asas, duplo no nariz e torre dorsal
+  if (c >= 1) for (const sd of [-1, 1]) { cd(x, esc, 0.09, 1.4, -0.3, 0.42, sd * 1.5, 'x', GC); esf(x, MAT.luzVerm, 0.07, 0.42, 0.42, sd * 1.5); u.canhoes.push(new V3(0.45, 0.42, sd * 1.5)); }
+  if (c >= 2) for (const sd of [-1, 1]) { cd(x, esc, 0.06, 1.0, 2.3, 0.85, sd * 0.22, 'x', GC); u.canhoes.push(new V3(2.85, 0.85, sd * 0.22)); }
+  if (c >= 3) { const t = new THREE.Group(); t.position.set(-0.5, 1.45, 0); x.add(t); cl(t, casco, 0.3, 0.2, 0, 0, 0); for (const sd of [-1, 1]) cd(t, esc, 0.05, 0.9, 0.45, 0.14, sd * 0.1, 'x', GC); u.torreC = t; u.canhoes.push(new V3(0.4, 1.6, 0)); }
+  // blindagem: placas grossas com faixas vermelhas
+  if (bl >= 1) for (const sd of [-1, 1]) { placa(x, std(0x2a2e36, 0.5, 0.7), 1.8, 0.35, 0.08, -0.3, 0.75, sd * 0.68); }
+  if (bl >= 2) { placa(x, std(0x2a2e36, 0.5, 0.7), 1.0, 0.1, 0.7, 1.4, 1.2, 0); cx(x, verm, 1.0, 0.02, 0.12, 1.4, 1.3, 0); }
+  if (bl >= 3) for (const sd of [-1, 1]) { cx(x, std(0x2a2e36, 0.5, 0.7), 1.2, 0.06, 0.5, -1.4, 0.78, sd * 1.6); cx(x, verm, 0.6, 0.02, 0.5, -1.4, 0.84, sd * 1.6); }
+  // pós-combustores
+  [[-2.1, 0.55, 0.85, 0.17], [-2.1, 0.55, -0.85, 0.17], [-2.15, 1.35, 0, 0.2]].slice(0, [0, 2, 3, 3][m]).forEach(p => podMotor(x, u, p, m >= 3 ? 0xff9a3a : 0xff5a6e));
+  // torre de defesa: domo com sensor girando
+  if (mi >= 1) {
+    const t = new THREE.Group(); t.position.set(0.15, 1.15, 0); x.add(t);
+    const domo = new THREE.Mesh(new THREE.SphereGeometry(0.22 + 0.04 * mi, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a0a10, roughness: 0.1, metalness: 0.6, emissive: 0xff2040, emissiveIntensity: 0.3 + 0.3 * mi })); t.add(domo);
+    const sensor = new THREE.Group(); sensor.position.y = 0.18; t.add(sensor); cx(sensor, esc, 0.35 + 0.1 * mi, 0.05, 0.06, 0.15, 0, 0); esf(sensor, MAT.luzVerm, 0.04, 0.35 + 0.05 * mi, 0.03, 0);
+    if (mi >= 3) for (const sd of [-1, 1]) cd(t, esc, 0.04, 0.5, 0.3, 0.1, sd * 0.18, 'x', GC);
+    u.sensor = sensor;
+  }
+}
 // ---------- marcadores no espaço: alvos de mineração e inimigos ----------
 function criarMarca(C, tipo, a) {
   const g = new THREE.Group(); g.position.set(a.pos.x, a.pos.y, a.pos.z); C.scene.add(g);
@@ -1420,6 +1470,16 @@ function configurarFrota(C) {
   C.criarMarca = (tipo, a) => criarMarca(C, tipo, a);
   C.removerMarca = (tipo, id) => { const g = C.marcas.get(tipo + ':' + id); if (g) { C.scene.remove(g); C.marcas.delete(tipo + ':' + id); } };
   C.marca = (tipo, id) => C.marcas.get(tipo + ':' + id);
+  C.equiparNave = (id, up = {}) => {
+    const n = C.naves[id]; if (!n) return; const u = n.grupo.userData;
+    if (!u.base) u.base = { fogo: [...u.fogo], canhoes: u.canhoes && [...u.canhoes] };
+    if (u.extras) u.corpo.remove(u.extras);
+    u.fogo = [...u.base.fogo]; if (u.canhoes) u.canhoes = [...u.base.canhoes]; u.antena = u.sensor = u.torreC = null;
+    const x = new THREE.Group(); u.corpo.add(x); u.extras = x;
+    (n.tipo === 'min' ? equiparMin : equiparGuerra)(x, u, up);
+    // faíscas de solda ao instalar
+    const p = n.grupo.position; for (let i = 0; i < 4; i++) setTimeout(() => { const f = brilho(0xffe0a0, 1.2, 1); f.position.set(p.x + rnd(-1.5, 1.5), p.y + rnd(0.6, 1.6), p.z + rnd(-1.2, 1.2)); C.scene.add(f); C.explosoes.push({ grupo: [f], luz: null, lascas: [], t: 0.4, k: 0.3 }); }, i * 120);
+  };
   C.removerNave = (id) => { const n = C.naves[id]; if (n) { C.scene.remove(n.grupo); delete C.naves[id]; } C.feixe(id, null); };
   // feixe contínuo (laser de mineração)
   const geoF = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), _a = new V3(), _b = new V3(), _up = new V3(0, 1, 0);
@@ -1441,7 +1501,7 @@ function configurarFrota(C) {
   };
 }
 function atualizarFrota(C, dt, t) {
-  for (const id in C.naves) { const u = C.naves[id].grupo.userData; u.fogo.forEach(f => { f.material.opacity = 0.12 + u.empuxo * (0.7 + Math.random() * 0.3); f.scale.setScalar(1.2 + u.empuxo * 2.6); }); u.luz.intensity = u.empuxo * 10; if (u.broca) u.broca.rotation.x += dt * (u.minerando ? 25 : 0); if (u.farolF) u.farolF.intensity = u.minerando ? 30 : 0; }
+  for (const id in C.naves) { const u = C.naves[id].grupo.userData; u.fogo.forEach(f => { f.material.opacity = 0.12 + u.empuxo * (0.7 + Math.random() * 0.3); f.scale.setScalar(1.2 + u.empuxo * 2.6); }); u.luz.intensity = u.empuxo * 10; if (u.broca) u.broca.rotation.x += dt * (u.minerando ? 25 : 0); if (u.farolF) u.farolF.intensity = u.minerando ? 30 : 0; if (u.antena) u.antena.rotation.y += dt * 1.5; if (u.sensor) u.sensor.rotation.y += dt * 2.5; if (u.torreC) u.torreC.rotation.y = Math.sin(t * 0.7) * 0.5; }
   for (const g of C.marcas.values()) { const u = g.userData; u.obj.rotation.y += dt * u.rot; if (u.tipo === 'hostil') u.obj.position.y = Math.sin(t * 2 + u.fase) * 0.3; const k = ((t * (u.tipo === 'hostil' ? 1.2 : 0.5) + u.fase) % 1); u.onda.scale.setScalar(2 + k * 14); u.onda.material.opacity = (1 - k) * 0.8; u.pisca.material.opacity = (t * (u.tipo === 'hostil' ? 3 : 1.2) + u.fase) % 1 < 0.5 ? 1 : 0.2; u.feixe.material.opacity = u.sel ? 0.4 : 0.12; g.scale.setScalar(u.escala); }
   for (const f of C.feixes.values()) f.material.opacity = 0.6 + Math.random() * 0.4;
   for (let i = C.tiros.length - 1; i >= 0; i--) { const s = C.tiros[i]; s.t += dt / 0.28; s.m.position.copy(s.a).lerp(s.b, Math.min(1, s.t)); s.m.lookAt(s.b); if (s.t >= 1) { C.scene.remove(s.m); C.tiros.splice(i, 1); const fl = brilho(s.cor, 2.5, 1); fl.position.copy(s.b); C.scene.add(fl); C.explosoes.push({ grupo: [fl], luz: null, lascas: [], t: 0.55, k: 0.4 }); } }

@@ -29,6 +29,10 @@ Salvamento no `localStorage`, chave `arca7_salvamento_v1`. No console: `ARCA.E` 
 ## Frota: mineração e guerra
 - **Doca de Mineração** (50 peças, Minerador): o radar acha alvos (asteroide metálico, cometa de gelo, campo de destroços, veio de cristal). Clique no alvo ou em "Enviar mineradora": a nave decola, mina com laser e volta com peças/O₂/rações. Há risco de acidente.
 - **Hangar de Combate** (70 peças, Piloto de combate): a partir do dia 3 chegam hostis (drones, saqueadores, corsário). Intercepte pelo radar; se o hangar estiver pronto quando eles chegarem, ele defende sozinho. Sem defesa: roubam recursos, ferem gente e podem furar o casco.
+- **Melhorias das naves** (painel da doca → "Melhorias da nave", 3 níveis cada, pagas em peças; aparecem no modelo 3D):
+  - Mineradora: Broca de plasma (+carga), Motores de dobra (+velocidade), Casco reforçado (−risco), Scanner de longo alcance (mais alvos, duram mais).
+  - Guerra: Canhões pesados (+poder), Blindagem (+poder, −dano na derrota), Pós-combustores (+velocidade, combate mais curto), Torre de defesa (+força ao defender a ARCA).
+  - Demolir a doca devolve metade do que foi gasto (sala + melhorias).
 - Nave derrotada ou acidentada fica em reparo algumas horas. A Lançadeira de resgate continua igual.
 
 ## Construir salas novas

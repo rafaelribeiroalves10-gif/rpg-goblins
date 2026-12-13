@@ -126,3 +126,18 @@ export const TIPOS_HOSTIL = [
   { id: 'saque',  nome: 'Saqueadores',        peso: 3, forca: [1.8, 2.8], dist: [80, 110], horas: [16, 24], premio: [16, 28] },
   { id: 'corsar', nome: 'Corsário pesado',    peso: 1, forca: [3, 4.2], dist: [90, 120], horas: [20, 28], premio: [30, 45] },
 ];
+// Melhorias das naves da frota (cada nave tem as suas). custo = peças por nível (máx. 3 níveis)
+export const UPGRADES_NAVE = {
+  min: [
+    { id: 'broca',   ico: '⛏', nome: 'Broca de plasma',   custo: [30, 55, 90], efeito: '+20% de carga por nível' },
+    { id: 'motor',   ico: '🚀', nome: 'Motores de dobra',  custo: [25, 45, 75], efeito: 'Viagens 25% mais rápidas por nível' },
+    { id: 'escudo',  ico: '🛡', nome: 'Casco reforçado',   custo: [25, 50, 80], efeito: '−25% de risco de acidente por nível' },
+    { id: 'scanner', ico: '📡', nome: 'Scanner de longo alcance', custo: [20, 40, 70], efeito: 'Mais alvos no radar e eles duram mais' },
+  ],
+  guerra: [
+    { id: 'canhoes',   ico: '💥', nome: 'Canhões pesados',   custo: [35, 65, 100], efeito: '+0,7 de poder de combate por nível' },
+    { id: 'blindagem', ico: '🛡', nome: 'Blindagem',         custo: [30, 55, 90],  efeito: '+0,3 de poder e −30% de dano na derrota' },
+    { id: 'motor',     ico: '🚀', nome: 'Pós-combustores',   custo: [25, 45, 75],  efeito: 'Chega 25% mais rápido e combate mais curto' },
+    { id: 'mira',      ico: '🎯', nome: 'Torre de defesa',   custo: [30, 60, 95],  efeito: '+20% de força ao defender a ARCA por nível' },
+  ],
+};
