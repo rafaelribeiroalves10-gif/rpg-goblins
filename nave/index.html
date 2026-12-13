@@ -8,140 +8,156 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --fundo:rgba(8,14,26,.82); --fundo2:rgba(14,24,42,.92); --borda:rgba(92,225,255,.28); --ciano:#5ce1ff; --ciano2:#7dffef;
-  --texto:#d7e6f5; --apagado:#7f93ab; --ouro:#ffd23f; --laranja:#ff8a2a; --verde:#4dffb8; --verm:#ff5b6e; --roxo:#b88bff;
+  --fundo:rgba(9,15,27,.9); --fundo2:rgba(16,26,44,.95); --linha:rgba(140,200,255,.12); --borda:rgba(92,225,255,.24); --ciano:#5ce1ff; --ciano2:#7dffef;
+  --texto:#dbe7f4; --apagado:#8196ae; --ouro:#ffd23f; --laranja:#ff8a2a; --verde:#4dffb8; --verm:#ff5b6e; --roxo:#b88bff;
+  --ui:1; --m:10px; --topo-h:54px; --trilho-w:62px; --cam-h:50px; --raio:14px;
 }
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--texto);font-family:'Rajdhani','Segoe UI',sans-serif;font-size:15px;user-select:none}
-#tela{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--texto);font-family:'Rajdhani','Segoe UI',sans-serif;font-size:15px;user-select:none;-webkit-user-select:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #tela:active{cursor:grabbing}
 .oculto{display:none!important}
-.caixa{background:var(--fundo);border:1px solid var(--borda);border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03)}
+.caixa{background:var(--fundo);border:1px solid var(--linha);border-radius:var(--raio);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)}
 h1,h2,h3,.marca{font-family:'Orbitron',sans-serif;letter-spacing:.06em;margin:0}
-button{font-family:inherit;font-weight:700;font-size:14px;color:var(--texto);background:rgba(92,225,255,.08);border:1px solid var(--borda);border-radius:7px;padding:6px 10px;cursor:pointer;transition:.15s}
-button:hover:not(:disabled){background:rgba(92,225,255,.2);border-color:var(--ciano);color:#fff}
-button:disabled{opacity:.4;cursor:not-allowed}
-button.prim{background:linear-gradient(180deg,#1aa3c9,#0d6f8f);border-color:#5ce1ff;color:#fff}
+button{font-family:inherit;font-weight:700;font-size:14px;color:var(--texto);background:rgba(255,255,255,.05);border:1px solid rgba(140,200,255,.18);border-radius:9px;padding:7px 12px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .08s;touch-action:manipulation}
+button:hover:not(:disabled){background:rgba(92,225,255,.16);border-color:var(--ciano);color:#fff}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.prim{background:linear-gradient(180deg,#19a6cf,#0b6d8e);border-color:#5ce1ff;color:#fff;box-shadow:0 2px 12px rgba(25,166,207,.3)}
 button.prim:hover:not(:disabled){background:linear-gradient(180deg,#22bde6,#1282a8)}
 button.perigo{border-color:rgba(255,91,110,.5);background:rgba(255,91,110,.1)}
-
-/* ---------- barra superior ---------- */
-#topo{position:fixed;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:14px;padding:8px 14px;z-index:5}
-.marca{font-size:20px;font-weight:900;color:var(--ciano);text-shadow:0 0 12px rgba(92,225,255,.6)}
-.marca small{display:block;font-size:9px;color:var(--apagado);letter-spacing:.25em;font-weight:500}
-.relogio{display:flex;flex-direction:column;align-items:center;min-width:74px;font-family:'Orbitron';line-height:1.1}
-.relogio #dia{font-size:11px;color:var(--apagado)} .relogio #hora{font-size:19px;color:#fff}
-.vel{display:flex;gap:3px}
-.vel button{padding:4px 8px;min-width:34px;font-size:12px}
-.vel button.ativo{background:var(--ciano);color:#001a24;border-color:var(--ciano)}
-.recursos{display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap}
-.rec{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 7px;border-radius:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);min-width:118px;position:relative}
-.rec svg{width:24px;height:24px;flex:none}
-.rec .rv{font-family:'Orbitron';font-size:15px;color:#fff;line-height:1}
-.rec .rl{font-size:11px;color:var(--apagado);line-height:1.1}
-.rec .rt{font-size:11px;line-height:1.1}
-.rec.alerta{border-color:var(--verm);animation:piscar 1s infinite}
-@keyframes piscar{50%{background:rgba(255,91,110,.18)}}
+button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-color:#ff5b6e;box-shadow:0 2px 12px rgba(200,40,60,.3)}
 .pos{color:var(--verde)} .neg{color:var(--verm)} .neu{color:var(--apagado)}
+#topo,#abas,.gaveta,#painelW,#camCtl,#toasts,.cartao,#tooltip{zoom:var(--ui)}
 
-/* ---------- setores ---------- */
-#setores{position:fixed;left:10px;top:82px;width:214px;padding:10px;z-index:4}
-#setores h3,#radar h3,#registro h3{font-size:11px;color:var(--apagado);margin-bottom:8px;letter-spacing:.2em}
-.setor{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+/* ---------- barra superior: sempre uma linha ---------- */
+#topo{position:fixed;top:var(--m);left:var(--m);right:var(--m);height:var(--topo-h);display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;z-index:6}
+.marca{font-size:18px;font-weight:900;color:var(--ciano);text-shadow:0 0 12px rgba(92,225,255,.5);line-height:1;white-space:nowrap}
+.marca small{display:block;font-size:8px;color:var(--apagado);letter-spacing:.25em;font-weight:500;margin-top:3px}
+.relogio{display:flex;flex-direction:column;align-items:center;min-width:62px;font-family:'Orbitron';line-height:1.05}
+.relogio #dia{font-size:10px;color:var(--apagado);letter-spacing:.1em} .relogio #hora{font-size:18px;color:#fff}
+.vel{display:flex;padding:3px;gap:2px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--linha)}
+.vel button{padding:0;width:34px;height:30px;font-size:11px;border:0;border-radius:7px;background:transparent;letter-spacing:-2px}
+.vel button.ativo{background:var(--ciano);color:#00202c}
+.recursos{display:flex;gap:6px;flex:1;justify-content:flex-end;min-width:0;overflow-x:auto;scrollbar-width:none}
+.recursos::-webkit-scrollbar{display:none}
+.rec{display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;height:42px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid transparent;flex:none;cursor:pointer;transition:.15s}
+.rec:hover{background:rgba(92,225,255,.1)}
+.rec svg{width:22px;height:22px;flex:none}
+.rec .rl{display:none}
+.rec .rv{font-family:'Orbitron';font-size:14px;color:#fff;line-height:1.1;white-space:nowrap}
+.rec .rt{font-size:11px;line-height:1.1;white-space:nowrap;color:var(--apagado)}
+.rec.alerta{border-color:var(--verm);animation:piscar 1s infinite}
+.rec.sel{border-color:var(--ciano);background:rgba(92,225,255,.15)}
+@keyframes piscar{50%{background:rgba(255,91,110,.2)}}
+#btGraf{width:42px;height:42px;padding:0;font-size:19px;flex:none}
+
+/* ---------- trilho de abas (esquerda) ---------- */
+#abas{position:fixed;left:var(--m);top:calc(var(--m) * 2 + var(--topo-h));width:var(--trilho-w);display:flex;flex-direction:column;gap:4px;padding:5px;z-index:5}
+#abas button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;border:0;background:transparent;border-radius:10px}
+#abas button span{font-size:20px;line-height:1}
+#abas button small{font-size:10.5px;font-weight:700;color:var(--apagado);letter-spacing:.02em}
+#abas button.on{background:rgba(92,225,255,.18)} #abas button.on small{color:var(--ciano)}
+#abas button.on::before{content:'';position:absolute;left:-5px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--ciano)}
+.badge{position:absolute;top:2px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--ciano);color:#00202c;font:700 10px/17px 'Orbitron';font-style:normal}
+.badge:empty{display:none} .badge.ruim{background:var(--verm);color:#fff;animation:pulso 1s infinite}
+@keyframes pulso{50%{box-shadow:0 0 0 5px rgba(255,91,110,.25)}}
+
+/* ---------- gavetas (setores, radar, diário): uma aberta por vez ---------- */
+.gaveta{position:fixed;left:calc(var(--m) * 2 + var(--trilho-w));top:calc(var(--m) * 2 + var(--topo-h));bottom:calc(var(--m) * 2 + var(--cam-h));width:280px;display:none;flex-direction:column;pointer-events:none;z-index:4}
+.gaveta.aberto{display:flex;animation:deslizaE .18s ease-out}
+.gaveta>.caixa{pointer-events:auto;max-height:100%;min-height:0;overflow:auto;padding:12px}
+@keyframes deslizaE{from{opacity:0;transform:translateX(-10px)}}
+.gaveta h3{font-size:11px;color:var(--apagado);margin:0 0 10px;letter-spacing:.22em;display:flex;align-items:center;gap:8px}
+.gaveta h3::after{content:'';flex:1;height:1px;background:var(--linha)}
+.setor{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent;min-height:40px}
 .setor:hover{background:rgba(92,225,255,.08)} .setor.sel{border-color:var(--ciano);background:rgba(92,225,255,.12)}
 .setor .bola{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
-.setor .sn{flex:1;font-weight:600}
-.setor .sv{font-size:12px;color:var(--apagado);font-family:'Orbitron'}
+.setor .sn{flex:1;font-weight:600;line-height:1.15}
+.setor .sv{font-size:12px;color:var(--apagado);font-family:'Orbitron';white-space:nowrap}
 .setor .niv{font-size:10px;color:var(--ouro);letter-spacing:-1px}
+#radar>.caixa{width:100%}
+#radar .topo-r{display:flex;gap:12px;align-items:center}
+#cRadar{width:120px;height:120px;flex:none;border-radius:50%;background:radial-gradient(circle,#06202a,#020a10);border:1px solid var(--borda)}
+#estadoLanc{font-size:13px;flex:1;line-height:1.35}
+#estadoLanc b{font-family:'Orbitron';font-size:11px;letter-spacing:.1em;color:var(--ciano2);display:block;margin-bottom:3px}
+#frota{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+#frota .nv{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.04);cursor:pointer}
+#frota .nv i{font-style:normal;color:var(--ciano2);text-align:right} #frota .nv:hover{background:rgba(92,225,255,.1)}
+#sinais,#minas,#ameacas{display:flex;flex-direction:column;gap:6px}
+#ameacas:not(:empty){margin-top:10px}
+.sinal{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid transparent;cursor:pointer;font-size:13px}
+.sinal:hover{background:rgba(92,225,255,.08)} .sinal.sel{border-color:var(--ciano);background:rgba(92,225,255,.1)}
+.sinal.hostil{border-left:3px solid var(--verm);background:rgba(255,91,110,.08)} .sinal.mina{border-left:3px solid #ffb347}
+.sinal .s1{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.sinal .s2{color:var(--apagado);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}
+.sinal button{margin-top:8px;width:100%}
+#registro>.caixa{display:flex;flex-direction:column}
+#log{overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:13.5px;min-height:0}
+#log div{padding:3px 6px;border-left:2px solid var(--borda);line-height:1.3}
+#log div span{color:var(--apagado);font-family:'Orbitron';font-size:10px;margin-right:6px}
+#log .bom{border-color:var(--verde)} #log .ruim{border-color:var(--verm)} #log .info{border-color:var(--ciano)}
 
-/* ---------- painel de detalhes ---------- */
-#painel{position:fixed;right:10px;top:82px;width:320px;max-height:calc(100vh - 380px);overflow:auto;padding:14px;z-index:4}
-#painel h2{font-size:16px;color:#fff;display:flex;align-items:center;gap:8px}
-#painel .fechar{position:absolute;right:8px;top:8px;padding:2px 8px}
-#painel .desc{color:var(--apagado);font-size:13px;margin:6px 0 10px}
-.niveis{display:flex;gap:4px;margin:6px 0}
-.niveis i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)} .niveis i.on{background:var(--ouro);box-shadow:0 0 6px var(--ouro)}
-.linha{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07);font-size:14px}
-.linha b{font-family:'Orbitron';font-size:13px;color:#fff}
-.lista{margin:8px 0;display:flex;flex-direction:column;gap:4px}
-.trab{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+/* ---------- painel de detalhes (direita) ---------- */
+#painelW{position:fixed;right:var(--m);top:calc(var(--m) * 2 + var(--topo-h));bottom:var(--m);width:340px;display:flex;flex-direction:column;pointer-events:none;z-index:5}
+#painel{pointer-events:auto;max-height:100%;min-height:0;overflow:auto;padding:16px 16px 14px;animation:deslizaD .18s ease-out;overscroll-behavior:contain}
+@keyframes deslizaD{from{opacity:0;transform:translateX(10px)}}
+#painel h2{font-size:16px;color:#fff;display:flex;align-items:center;gap:8px;padding-right:40px;line-height:1.25}
+#painel .fechar{position:absolute;right:10px;top:10px;width:34px;height:34px;padding:0;font-size:15px;border-radius:50%}
+#painel{position:relative}
+#painel .desc{color:var(--apagado);font-size:13.5px;margin:6px 0 12px;line-height:1.35}
+.niveis{display:flex;gap:4px;margin:8px 0}
+.niveis i{width:28px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)} .niveis i.on{background:var(--ouro);box-shadow:0 0 6px var(--ouro)}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+.linha:last-child{border-bottom:0}
+.linha b{font-family:'Orbitron';font-size:12.5px;color:#fff;text-align:right}
+.linha.clic{cursor:pointer;border-radius:7px;padding-left:6px;padding-right:6px} .linha.clic:hover{background:rgba(92,225,255,.08)} .linha.clic:hover span{color:var(--ciano)}
+.sep{font-size:10.5px;letter-spacing:.22em;color:var(--apagado);margin:14px 0 6px;display:flex;align-items:center;gap:8px;font-weight:700}
+.sep::after{content:'';flex:1;height:1px;background:var(--linha)}
+.lista{margin:8px 0;display:flex;flex-direction:column;gap:5px}
+.trab{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);min-height:38px}
 .trab .nm{flex:1;cursor:pointer} .trab .nm:hover{color:var(--ciano)}
-.trab button{padding:1px 7px;font-size:12px}
+.trab button{padding:4px 9px;font-size:12px}
 .mini{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;width:56px}
 .mini>i{display:block;height:100%;background:var(--verde)}
 .barra{height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}
 .barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--verde),#9dffdd)}
-.acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.acoes button{flex:1}
-select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:6px;font-family:inherit;font-size:14px;font-weight:600}
-.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;border:1px solid currentColor}
-
-/* ---------- radar ---------- */
-#radar{position:fixed;right:10px;bottom:10px;width:320px;padding:10px;z-index:4}
-#radar .topo-r{display:flex;gap:10px}
-#cRadar{width:130px;height:130px;flex:none;border-radius:50%;background:radial-gradient(circle,#06202a,#020a10);border:1px solid var(--borda)}
-#estadoLanc{font-size:13px;flex:1}
-#estadoLanc b{font-family:'Orbitron';font-size:12px;color:var(--ciano2);display:block;margin-bottom:4px}
-#sinais,#minas,#ameacas{display:flex;flex-direction:column;gap:5px}
-#ameacas:not(:empty){margin-top:8px}
-#listasRadar{max-height:230px;overflow:auto;margin-top:4px;padding-right:2px}
-#frota{display:flex;flex-direction:column;gap:3px;margin-top:6px}
-#frota .nv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.04);cursor:pointer}
-#frota .nv i{font-style:normal;color:var(--ciano2)} #frota .nv:hover{background:rgba(92,225,255,.1)}
-.sinal.hostil{border-left:3px solid var(--verm);background:rgba(255,91,110,.08)} .sinal.mina{border-left:3px solid #ffb347}
-button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-color:#ff5b6e}
-.upg{padding:6px 8px;margin:4px 0;border-radius:7px;background:rgba(255,255,255,.04);font-size:13px} .upg .ut{display:flex;justify-content:space-between;gap:8px} .upg .pips{color:var(--ouro);letter-spacing:2px} .upg .ud{font-size:11.5px;color:var(--apagado);margin:2px 0 5px} .upg .ud.max{color:var(--ouro);margin:0} .upg button{width:100%;font-size:12px;padding:5px}
-.sinal{padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid transparent;cursor:pointer;font-size:13px}
-.sinal:hover{background:rgba(92,225,255,.08)} .sinal.sel{border-color:var(--ciano)}
-.sinal .s1{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
-.sinal .s2{color:var(--apagado);display:flex;gap:10px;margin-top:2px}
-.sinal button{margin-top:6px;width:100%}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.acoes button{flex:1;min-height:40px}
+select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--borda);border-radius:9px;padding:8px;font-family:inherit;font-size:14px;font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:700;border:1px solid currentColor;white-space:nowrap}
 .vazio{color:var(--apagado);font-size:13px;font-style:italic;padding:6px}
-
-/* ---------- registro ---------- */
-#registro{position:fixed;left:10px;bottom:10px;width:360px;max-height:210px;padding:10px;z-index:4;display:flex;flex-direction:column}
-#log{overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:13px}
-#log div{padding:2px 4px;border-left:2px solid var(--borda)}
-#log div span{color:var(--apagado);font-family:'Orbitron';font-size:10px;margin-right:6px}
-#log .bom{border-color:var(--verde)} #log .ruim{border-color:var(--verm)} #log .info{border-color:var(--ciano)}
-
-#dica{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:12px;color:var(--apagado);padding:5px 12px;z-index:3;white-space:nowrap}
-#dica kbd{font-family:'Orbitron';font-size:10px;padding:1px 5px;border:1px solid var(--borda);border-radius:4px;color:var(--texto)}
-#toasts{position:fixed;top:84px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;pointer-events:none}
-.toast{padding:9px 18px;font-weight:700;font-size:15px;animation:entra .35s ease-out}
-.toast.bom{border-color:var(--verde)} .toast.ruim{border-color:var(--verm);color:#ffd5da} .toast.info{border-color:var(--ciano)}
-@keyframes entra{from{opacity:0;transform:translateY(-12px)}}
-#tooltip{position:fixed;pointer-events:none;padding:5px 9px;font-size:13px;z-index:9;white-space:nowrap}
-#alertaTela{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(255,30,50,.55);opacity:0;transition:opacity .5s}
-
-/* ---------- telas cheias ---------- */
-.tela-cheia{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(2,8,18,.55),rgba(0,0,0,.92))}
-.cartao{max-width:620px;padding:34px 40px;text-align:center}
-.cartao h1{font-size:44px;font-weight:900;color:var(--ciano);text-shadow:0 0 25px rgba(92,225,255,.6)}
-.cartao .sub{font-family:'Orbitron';font-size:12px;letter-spacing:.4em;color:var(--apagado);margin:6px 0 20px}
-.cartao p{font-size:17px;line-height:1.45;color:var(--texto)}
-.cartao ul{text-align:left;font-size:15px;line-height:1.6;color:var(--texto);margin:14px auto;max-width:480px}
-.cartao .botoes{display:flex;gap:10px;justify-content:center;margin-top:22px}
-.cartao button{font-size:17px;padding:10px 22px;font-family:'Orbitron'}
-#carregando{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;font-family:'Orbitron';color:var(--ciano);letter-spacing:.3em}
-/* ---------- construção ---------- */
-.sep{font-size:10px;letter-spacing:.25em;color:var(--apagado);margin:8px 0 4px;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
-.btConstruir{width:100%;margin-top:8px;background:rgba(255,210,63,.1);border-color:rgba(255,210,63,.45);color:#ffe9a0}
+.upg{padding:9px 10px;margin:6px 0;border-radius:10px;background:rgba(255,255,255,.04);font-size:13.5px}
+.upg .ut{display:flex;justify-content:space-between;gap:8px;font-weight:700} .upg .pips{color:var(--ouro);letter-spacing:2px}
+.upg .ud{font-size:12px;color:var(--apagado);margin:2px 0 7px} .upg .ud.max{color:var(--ouro);margin:0}
+.upg button{width:100%;font-size:12.5px;padding:7px}
+.btConstruir{width:100%;margin-top:10px;min-height:42px;background:rgba(255,210,63,.1);border-color:rgba(255,210,63,.45);color:#ffe9a0}
 .btConstruir:hover:not(:disabled){background:rgba(255,210,63,.22)!important;border-color:var(--ouro)!important}
-.opcoes{display:flex;flex-direction:column;gap:7px}
-.opcao{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);border-left:3px solid}
+.opcoes{display:flex;flex-direction:column;gap:8px}
+.opcao{padding:10px 11px;border-radius:10px;background:rgba(255,255,255,.04);border-left:3px solid}
 .opcao .o1{display:flex;justify-content:space-between;align-items:center;font-size:15px}
-.opcao .o2{font-size:12.5px;color:var(--apagado);margin-top:2px}
-.opcao button{width:100%;margin-top:6px;padding:4px}
-#btGraf{padding:4px 8px;font-size:13px}
-/* ---------- câmera, rótulos de produção e toques ---------- */
-#camCtl{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,38px);gap:4px;padding:5px;z-index:3}
-#camCtl button{width:38px;height:38px;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none}
-#camCtl button.on{background:rgba(92,225,255,.28);border-color:var(--ciano)}
-#camCtl .cab{display:none} #camCtl.min button:not(.cab){display:none}
-#camCtl button:active{background:var(--ciano);color:#001a24}
+.opcao .o2{font-size:12.5px;color:var(--apagado);margin-top:3px}
+.opcao button{width:100%;margin-top:8px;padding:7px}
+
+/* ---------- câmera (canto inferior esquerdo) ---------- */
+#camCtl{position:fixed;left:var(--m);bottom:var(--m);height:var(--cam-h);display:flex;align-items:center;gap:3px;padding:4px;z-index:5}
+#camCtl button{width:42px;height:42px;padding:0;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;border:0;background:transparent;border-radius:10px}
+#camCtl button:hover:not(:disabled){background:rgba(92,225,255,.14)}
+#camCtl button.on{background:rgba(92,225,255,.22);color:#fff}
+#camCtl button:active{background:var(--ciano);color:#00202c}
+#camCtl .sepv{width:1px;height:26px;background:var(--linha);margin:0 3px}
+#camCtl .ext{display:none} #camCtl.mais .ext{display:flex} #camCtl.mais .sepv.ext{display:block}
+#camCtl .cab{font-size:16px} #camCtl.mais .cab{background:rgba(92,225,255,.22)}
+
+/* ---------- avisos, dicas e efeitos ---------- */
+#toasts{position:fixed;top:calc(var(--m) * 2 + var(--topo-h));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;pointer-events:none}
+.toast{padding:9px 18px;font-weight:700;font-size:15px;animation:entra .3s ease-out;border-left:3px solid var(--ciano)}
+.toast.bom{border-left-color:var(--verde)} .toast.ruim{border-left-color:var(--verm);color:#ffd5da} .toast.info{border-left-color:var(--ciano)}
+@keyframes entra{from{opacity:0;transform:translateY(-12px)}}
+#tooltip{position:fixed;pointer-events:none;padding:6px 10px;font-size:13px;z-index:9;white-space:nowrap;border-radius:9px}
+#alertaTela{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(255,30,50,.55);opacity:0;transition:opacity .5s}
 #rotulos{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-.rot{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:3px 9px 4px;border-radius:8px;background:rgba(6,12,22,.78);border:1px solid var(--c);border-bottom-width:3px;white-space:nowrap;line-height:1.15;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.rot{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:3px 9px 4px;border-radius:8px;background:rgba(6,12,22,.8);border:1px solid var(--c);border-bottom-width:3px;white-space:nowrap;line-height:1.15;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .rot em{font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--c);font-family:'Orbitron';text-transform:uppercase}
 .rot b{font-family:'Orbitron';font-size:14px;color:#fff} .rot small{font-size:11px;color:var(--apagado)} .rot i{font-style:normal;font-size:11px;color:var(--texto)}
 .rot::after{content:'';position:absolute;bottom:-9px;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c)}
@@ -149,46 +165,64 @@ button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-col
 .flut{position:absolute;left:0;top:0;font-family:'Orbitron';font-weight:700;font-size:16px;white-space:nowrap;text-shadow:0 0 6px rgba(0,0,0,.9),0 0 2px #000;pointer-events:none}
 .flut.pos{color:var(--verde)} .flut.neg{color:var(--verm)} .flut.ouro{color:var(--ouro)}
 #toques{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
-.dedo{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(125,255,239,.9);background:radial-gradient(circle,rgba(125,255,239,.35),rgba(125,255,239,.05) 70%);box-shadow:0 0 14px rgba(92,225,255,.6);transition:opacity .3s,width .3s,height .3s}
+.dedo{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:2px solid rgba(125,255,239,.85);background:radial-gradient(circle,rgba(125,255,239,.3),rgba(125,255,239,.04) 70%);box-shadow:0 0 12px rgba(92,225,255,.5);transition:opacity .3s}
 #toques.dois .dedo{border-color:rgba(255,210,63,.95);box-shadow:0 0 14px rgba(255,210,63,.6)}
 .dedo.solta{opacity:0}
 .onda{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid currentColor;animation:onda .6s ease-out forwards}
 @keyframes onda{to{transform:scale(5);opacity:0}}
-.rec[data-recurso],.rec[data-aba]{cursor:pointer} .rec.sel{border-color:var(--ciano);background:rgba(92,225,255,.15)}
-.linha.clic{cursor:pointer} .linha.clic:hover span{color:var(--ciano)}
-#abas{display:none}
-/* ---------- celular / telas pequenas ---------- */
+
+/* ---------- telas cheias (início, fim, configurações) ---------- */
+.tela-cheia{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(2,8,18,.6),rgba(0,0,0,.92));padding:12px}
+.cartao{max-width:620px;max-height:calc(100% - 10px);overflow:auto;padding:30px 36px;text-align:center}
+.cartao h1{font-size:42px;font-weight:900;color:var(--ciano);text-shadow:0 0 25px rgba(92,225,255,.6)}
+.cartao .sub{font-family:'Orbitron';font-size:12px;letter-spacing:.4em;color:var(--apagado);margin:6px 0 18px}
+.cartao p{font-size:17px;line-height:1.45;color:var(--texto)}
+.cartao ul{text-align:left;font-size:15px;line-height:1.6;color:var(--texto);margin:14px auto;max-width:480px;padding-left:22px}
+.cartao .botoes{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.cartao .botoes button{font-size:16px;padding:11px 24px;font-family:'Orbitron'}
+#carregando{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;font-family:'Orbitron';color:var(--ciano);letter-spacing:.3em}
+#config .cartao{text-align:left;width:min(560px,100%);padding:22px 24px}
+#config h2{font-size:18px;color:#fff;margin-bottom:4px}
+.cfg{display:grid;grid-template-columns:minmax(130px,190px) 1fr 48px;align-items:center;gap:4px 12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.cfg label{font-weight:700;font-size:14.5px;line-height:1.15} .cfg small{grid-column:1/-1;color:var(--apagado);font-size:12px}
+.cfg output{font-family:'Orbitron';font-size:12px;color:var(--ciano);text-align:right;grid-column:3;grid-row:1}
+.cfg input[type=range]{grid-column:2;grid-row:1;width:100%;accent-color:var(--ciano);height:30px;margin:0}
+.cfg .seg{grid-column:2/-1;justify-self:end}
+.seg{display:flex;padding:3px;gap:2px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--linha)}
+.seg button{border:0;background:transparent;padding:6px 12px;font-size:13px} .seg button.on{background:var(--ciano);color:#00202c}
+.ajuda{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13.5px;margin-top:8px}
+.ajuda kbd{font-family:'Orbitron';font-size:10.5px;padding:2px 6px;border:1px solid var(--borda);border-radius:5px;color:var(--texto);white-space:nowrap;justify-self:start}
+.ajuda span{color:var(--apagado)}
+
+/* ---------- telas médias ---------- */
+@media (max-width:1280px){ .rec .rt{display:none} .rec{height:38px;padding:0 9px 0 7px} .marca small{display:none} }
+@media (max-width:1100px){ .marca{display:none} }
+/* ---------- celular (paisagem) / telas pequenas ---------- */
 @media (max-width:950px), (max-height:560px){
-  body{font-size:13px}
-  #topo{top:4px;left:4px;right:4px;gap:6px;padding:4px 6px;padding-left:max(6px,env(safe-area-inset-left))}
-  .marca{display:none}
-  .relogio{min-width:50px} .relogio #hora{font-size:15px} .relogio #dia{font-size:9px}
-  .vel button{padding:3px 5px;min-width:26px;font-size:10px}
-  .recursos{gap:3px;flex-wrap:nowrap;overflow:hidden;justify-content:flex-start}
-  .rec .rt{display:none!important} #btGraf{font-size:0;padding:4px 7px} #btGraf::before{content:'⚙';font-size:13px}
-  .rec{min-width:0;padding:2px 5px 2px 3px;gap:3px}
-  .rec svg{width:16px;height:16px} .rec .rl{display:none} .rec .rv{font-size:12px}
-  #setores,#radar,#registro{display:none;top:50px;bottom:auto;max-height:calc(100vh - 104px);overflow:auto}
-  #setores.aberto,#radar.aberto,#registro.aberto{display:block}
-  #setores{left:4px;width:230px} #radar{right:4px;left:auto;width:300px} #registro{left:4px;width:320px;display:none}
-  #registro.aberto{display:flex;max-height:calc(100vh - 104px)}
-  #listasRadar{max-height:none}
-  #painel{top:50px;right:4px;width:300px;max-height:calc(100vh - 104px)}
-  #camCtl{left:max(4px,env(safe-area-inset-left));top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:repeat(2,40px);padding:4px}
-  #camCtl button{width:40px;height:40px}
-  #camCtl .cab{display:flex;grid-column:1/-1;width:auto;height:28px;font-size:14px}
+  :root{--m:6px;--topo-h:44px;--trilho-w:56px;--cam-h:46px;--raio:12px}
+  body{font-size:14px}
+  #topo{gap:6px;padding:0 6px;left:max(var(--m),env(safe-area-inset-left));right:max(var(--m),env(safe-area-inset-right))}
+  .relogio{min-width:46px} .relogio #hora{font-size:15px} .relogio #dia{font-size:8.5px}
+  .vel button{width:28px;height:28px;font-size:10px}
+  .recursos{gap:3px}
+  .rec{height:34px;padding:0 7px 0 5px;gap:4px} .rec svg{width:17px;height:17px} .rec .rv{font-size:12px}
+  #btGraf{width:36px;height:36px;font-size:17px}
+  #abas{left:max(var(--m),env(safe-area-inset-left));padding:4px;gap:2px}
+  #abas button{padding:6px 0 4px} #abas button span{font-size:18px} #abas button small{font-size:9.5px}
+  .gaveta{left:calc(max(var(--m),env(safe-area-inset-left)) + var(--m) + var(--trilho-w));width:270px}
+  #painelW{width:min(330px,calc(100vw - var(--trilho-w) - 30px));right:max(var(--m),env(safe-area-inset-right))}
+  #painel{padding:13px 13px 12px}
+  #camCtl{left:max(var(--m),env(safe-area-inset-left));gap:1px;padding:3px}
+  #camCtl button{width:38px;height:38px;font-size:16px}
+  #cRadar{width:96px;height:96px}
   .rot{padding:2px 6px 3px} .rot em,.rot small,.rot i{display:none} .rot b{font-size:12px}
   .flut{font-size:13px}
-  #dica{display:none}
-  #abas{display:flex;position:fixed;bottom:6px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;z-index:6}
-  #abas button{padding:7px 11px;font-size:13px}
-  #abas button.on{background:var(--ciano);color:#001a24}
-  #toasts{top:52px} .toast{font-size:13px;padding:6px 12px}
-  .cartao{padding:16px 22px;max-height:96vh;overflow:auto} .cartao h1{font-size:30px} .cartao p{font-size:14px} .cartao ul{font-size:13px;line-height:1.4}
+  #toasts{left:auto;right:var(--m);transform:none;align-items:flex-end} .toast{font-size:13px;padding:6px 12px}
+  .cartao{padding:16px 20px} .cartao h1{font-size:30px} .cartao p{font-size:14px} .cartao ul{font-size:13px;line-height:1.45}
   .cartao .sub{margin:2px 0 8px}
 }
-::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:rgba(92,225,255,.25);border-radius:3px}
-@media (max-width:1250px){ .rec{min-width:96px} .rec .rl{display:none} #setores{width:190px} }
+@media (max-width:640px){ .vel button[data-v="4"]{display:none} }
+::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-thumb{background:rgba(92,225,255,.25);border-radius:3px}
 </style>
 <script type="importmap">
 { "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
@@ -202,34 +236,39 @@ button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-col
   <div class="marca">ARCA-7<small>NAVE DE RESGATE</small></div>
   <div class="relogio"><span id="dia">DIA 1</span><span id="hora">07:00</span></div>
   <div class="vel" id="vel">
-    <button data-v="0" title="Pausar (Espaço)">❚❚</button><button data-v="1" title="Velocidade normal (1)">▶</button><button data-v="2" title="Rápido (2)">▶▶</button><button data-v="4" title="Muito rápido (3)">▶▶▶</button>
+    <button data-v="0" title="Pausar (Espaço)" aria-label="Pausar">❚❚</button><button data-v="1" title="Velocidade normal (1)" aria-label="Velocidade normal">▶</button><button data-v="2" title="Rápido (2)" aria-label="Rápido">▶▶</button><button data-v="4" title="Muito rápido (3)" aria-label="Muito rápido">▶▶▶</button>
   </div>
   <div class="recursos" id="recursos"></div>
-  <button id="btGraf" title="Qualidade gráfica (recarrega o jogo)">⚙</button>
+  <button id="btGraf" title="Configurações: gráficos, tamanho da interface, sensibilidade e controles" aria-label="Configurações">⚙</button>
 </div>
-<div id="abas" class="caixa"><button data-aba="setores">🏢 Setores</button><button data-aba="radar">📡 Radar</button><button data-aba="registro">📜 Diário</button><button data-construir-menu>🏗 Construir</button></div>
+<nav id="abas" class="caixa" aria-label="Painéis">
+  <button data-aba="setores" title="Setores da nave"><span>🏢</span><small>Setores</small></button>
+  <button data-aba="radar" title="Radar, frota e sinais"><span>📡</span><small>Radar</small><i class="badge" id="badgeRadar"></i></button>
+  <button data-aba="registro" title="Diário de bordo"><span>📜</span><small>Diário</small></button>
+  <button data-construir-menu title="Construir sala nova"><span>🏗</span><small>Construir</small></button>
+</nav>
 
-<div id="setores" class="caixa"><h3>SETORES</h3><div id="listaSetores"></div></div>
-<div id="painel" class="caixa oculto"></div>
-
-<div id="radar" class="caixa">
+<div id="setores" class="gaveta"><div class="caixa"><h3>SETORES</h3><div id="listaSetores"></div></div></div>
+<div id="radar" class="gaveta"><div class="caixa">
   <h3>RADAR &amp; FROTA</h3>
-  <div class="topo-r"><canvas id="cRadar" width="260" height="260"></canvas><div id="estadoLanc"></div></div>
+  <div class="topo-r"><canvas id="cRadar" width="240" height="240"></canvas><div id="estadoLanc"></div></div>
   <div id="frota"></div>
   <div id="listasRadar"><div id="ameacas"></div><div class="sep">📡 SOCORRO</div><div id="sinais"></div><div class="sep">⛏ MINERAÇÃO</div><div id="minas"></div></div>
-</div>
+</div></div>
+<div id="registro" class="gaveta"><div class="caixa"><h3>DIÁRIO DE BORDO</h3><div id="log"></div></div></div>
+<div id="painelW"><div id="painel" class="caixa oculto"></div></div>
 
-<div id="registro" class="caixa"><h3>DIÁRIO DE BORDO</h3><div id="log"></div></div>
 <div id="rotulos" class="oculto"></div>
 <div id="camCtl" class="caixa" role="toolbar" aria-label="Câmera">
-  <button data-cam="recolher" class="cab" title="Mostrar/ocultar controles da câmera" aria-label="Mostrar ou ocultar controles da câmera">🎥</button>
   <button data-cam="mais" title="Aproximar (+ / roda do mouse / pinça)" aria-label="Aproximar">＋</button><button data-cam="menos" title="Afastar (−)" aria-label="Afastar">－</button>
-  <button data-cam="esq" title="Girar para a esquerda (Q)" aria-label="Girar para a esquerda">⟲</button><button data-cam="dir" title="Girar para a direita (E)" aria-label="Girar para a direita">⟳</button>
-  <button data-cam="cima" title="Inclinar: mais de cima (R)" aria-label="Ver mais de cima">⤒</button><button data-cam="baixo" title="Inclinar: mais de lado (F)" aria-label="Ver mais de lado">⤓</button>
-  <button data-cam="topo" title="Vista de cima / normal (T)" aria-label="Alternar vista de cima">▣</button><button data-cam="centro" title="Centralizar no que está selecionado (C)" aria-label="Centralizar na seleção">◎</button>
-  <button data-cam="geral" title="Visão geral da nave (H)" aria-label="Visão geral">⌂</button><button data-cam="rotulos" id="btRot" title="Mostrar/ocultar o que cada sala produz (L)" aria-label="Rótulos de produção">🏷</button>
+  <button data-cam="geral" title="Visão geral da nave (H)" aria-label="Visão geral">⌂</button><button data-cam="centro" title="Centralizar no que está selecionado (C)" aria-label="Centralizar na seleção">◎</button>
+  <button data-cam="rotulos" id="btRot" title="Mostrar/ocultar o que cada sala produz (L)" aria-label="Rótulos de produção">🏷</button>
+  <span class="sepv ext"></span>
+  <button class="ext" data-cam="esq" title="Girar para a esquerda (Q)" aria-label="Girar para a esquerda">⟲</button><button class="ext" data-cam="dir" title="Girar para a direita (E)" aria-label="Girar para a direita">⟳</button>
+  <button class="ext" data-cam="cima" title="Ver mais de cima (R)" aria-label="Ver mais de cima">⤒</button><button class="ext" data-cam="baixo" title="Ver mais de lado (F)" aria-label="Ver mais de lado">⤓</button>
+  <button class="ext" data-cam="topo" title="Vista de cima / normal (T)" aria-label="Alternar vista de cima">▣</button>
+  <button data-cam="recolher" class="cab" title="Mais controles de câmera (girar e inclinar)" aria-label="Mais controles de câmera">🎥</button>
 </div>
-<div id="dica" class="caixa">Arrastar <kbd>mover</kbd> · Direito <kbd>girar</kbd> · Roda <kbd>zoom</kbd> · Duplo clique <kbd>aproximar</kbd> · <kbd>WASD</kbd> <kbd>Q</kbd><kbd>E</kbd> <kbd>R</kbd><kbd>F</kbd> · <kbd>H</kbd> visão geral · <kbd>L</kbd> rótulos · <kbd>Espaço</kbd> pausa</div>
 <div id="toasts"></div>
 <div id="tooltip" class="caixa oculto"></div>
 
@@ -251,6 +290,28 @@ button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-col
     <div class="botoes"><button class="prim" id="btNovo">NOVA JORNADA</button><button id="btContinuar" class="oculto">CONTINUAR</button></div>
   </div>
 </div>
+<div id="config" class="tela-cheia oculto"><div class="cartao caixa" role="dialog" aria-label="Configurações">
+  <h2>⚙ Configurações</h2>
+  <div class="cfg"><label>Gráficos</label><div class="seg" id="cfgGraf"><button data-q="alto">Alto</button><button data-q="baixo">Leve</button></div><small>Leve roda melhor em celulares (recarrega o jogo).</small></div>
+  <div class="cfg"><label for="cfgUi">Tamanho da interface</label><output id="oUi"></output><input type="range" id="cfgUi" min="0.75" max="1.35" step="0.05"></div>
+  <div class="cfg"><label for="cfgArr">Sensibilidade do arraste</label><output id="oArr"></output><input type="range" id="cfgArr" min="0.4" max="2" step="0.1"></div>
+  <div class="cfg"><label for="cfgZoom">Sensibilidade do zoom</label><output id="oZoom"></output><input type="range" id="cfgZoom" min="0.4" max="2" step="0.1"></div>
+  <div class="cfg"><label for="cfgGiro">Sensibilidade do giro</label><output id="oGiro"></output><input type="range" id="cfgGiro" min="0.4" max="2" step="0.1"></div>
+  <div class="cfg"><label>Suavidade da câmera</label><div class="seg" id="cfgSuave"><button data-s="0">Direta</button><button data-s="1">Normal</button><button data-s="2">Suave</button></div></div>
+  <div class="sep">CONTROLES</div>
+  <div class="ajuda">
+    <kbd>1 dedo / arrastar</kbd><span>mover a câmera (o chão acompanha o dedo)</span>
+    <kbd>2 dedos: pinça</kbd><span>zoom; girar os dedos gira a câmera</span>
+    <kbd>2 dedos ↕ juntos</kbd><span>inclinar a câmera</span>
+    <kbd>toque duplo</kbd><span>aproximar da sala / seguir a pessoa</span>
+    <kbd>botão direito</kbd><span>girar e inclinar (mouse)</span>
+    <kbd>roda</kbd><span>zoom no ponto do cursor</span>
+    <kbd>WASD Q E R F</kbd><span>mover, girar, inclinar</span>
+    <kbd>H · C · T · L</kbd><span>visão geral · centralizar · de cima · rótulos</span>
+    <kbd>Espaço · 1 2 3</kbd><span>pausar · velocidade</span>
+  </div>
+  <div class="botoes"><button id="cfgPadrao">Restaurar padrão</button><button class="prim" id="cfgFechar">Fechar</button></div>
+</div></div>
 <div id="fim" class="tela-cheia oculto"><div class="cartao caixa"><h1 id="fimTit"></h1><p id="fimTxt"></p><div class="botoes" id="fimBotoes"></div></div></div>
 <div id="carregando">CARREGANDO…</div>
 

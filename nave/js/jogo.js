@@ -632,8 +632,15 @@ function hudSetores() {
 
 let sel = null, chavePainel = '', confDemolir = null;
 const telaPequena = () => matchMedia('(max-width:950px), (max-height:560px)').matches;
+// abre uma gaveta (setores, radar ou diário) e fecha as outras; null fecha todas
+function abrirAba(id) {
+  ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.toggle('aberto', a === id));
+  document.querySelectorAll('#abas [data-aba]').forEach(b => b.classList.toggle('on', b.dataset.aba === id));
+  if (id && telaPequena()) selecionar(null);
+  if (id === 'registro') { const l = $('#log'); l.scrollTop = 0; }
+}
 function selecionar(s) {
-  if (s && telaPequena()) { ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); }
+  if (s && telaPequena()) { ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas [data-aba]').forEach(b => b.classList.remove('on')); }
   if (sel && sel.tipo === 'pessoa') { const b = vis3d.get(sel.id); if (b) b.userData.anel.visible = false; }
   if (sel && sel.tipo === 'sinal') { const f = C.farois.get(sel.id); if (f) f.userData.sel = false; }
   if (sel && (sel.tipo === 'mina' || sel.tipo === 'hostil')) { const g = C.marca(sel.tipo, sel.id); if (g) g.userData.sel = false; }
@@ -761,7 +768,8 @@ function estadoLancTxt() {
 }
 
 function hudRadar() {
-  const M = E.missao, pil = pilotoDisponivel();
+  const M = E.missao, pil = pilotoDisponivel(), bd = $('#badgeRadar'), nb = E.hostis.length || E.sinais.length;
+  const bTxt = nb ? String(nb) : ''; if (bd.textContent !== bTxt) bd.textContent = bTxt; bd.classList.toggle('ruim', E.hostis.length > 0);
   const frota = [...docas('min'), ...docas('guerra')].map(id => `<div class="nv" data-sala="${id}"><span>${D(id).nave === 'min' ? '⛏' : '⚔'} ${D(id).nome}</span><i>${estadoNave(id)}</i></div>`).join('');
   html('#frota', frota);
   html('#estadoLanc', `<b>LANÇADEIRA</b>${estadoLancTxt()}<br><span style="color:var(--apagado)">Piloto: ${M ? (E.pessoas.find(p => p.id === M.piloto)?.nome || '—') : pil ? pil.nome : '<span class="neg">nenhum</span>'}</span>
@@ -831,7 +839,7 @@ document.addEventListener('pointerdown', (e) => {
   const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam],[data-mina],[data-hostil],[data-minerar],[data-interceptar],[data-focar-nave],[data-upnave]');
   if (!t) return; const d = t.dataset;
   if (d.cam) { acaoCamera(d.cam); return; }
-  if (d.aba) { const alvo = $('#' + d.aba), abrir = !alvo.classList.contains('aberto'); ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); if (abrir) { alvo.classList.add('aberto'); t.classList.add('on'); if (telaPequena()) selecionar(null); } return; }
+  if (d.aba) { abrirAba($('#' + d.aba).classList.contains('aberto') ? null : d.aba); return; }
   if (!E) return;
   if (d.v !== undefined) { E.vel = +d.v; atualizarUI(true); return; }
   if (d.enviar) { enviarResgate(+d.enviar); return; }
@@ -862,7 +870,7 @@ addEventListener('keydown', (e) => {
   if (!E || e.target.tagName === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); E.vel = E.vel ? 0 : (E._velAnt || 1); if (E.vel) E._velAnt = E.vel; atualizarUI(true); }
   const k = e.key.toLowerCase(); if (k === 'h') acaoCamera('geral'); if (k === 'l') acaoCamera('rotulos'); if (k === 'c') acaoCamera('centro'); if (k === 't') acaoCamera('topo');
-  if (e.key === '1') E.vel = 1; if (e.key === '2') E.vel = 2; if (e.key === '3') E.vel = 4; if (e.key === 'Escape') selecionar(null);
+  if (e.key === '1') E.vel = 1; if (e.key === '2') E.vel = 2; if (e.key === '3') E.vel = 4; if (e.key === 'Escape') { if (!$('#config').classList.contains('oculto')) abrirConfig(false); else selecionar(null); }
   if (['1', '2', '3'].includes(e.key)) { E._velAnt = E.vel; atualizarUI(true); }
 });
 let seguir = null;
@@ -871,7 +879,7 @@ let segurarCam = null;
 const centroDe = (a) => ({ x: (a.x0 + a.x1) / 2, z: (a.z0 + a.z1) / 2 });
 function acaoCamera(a) {
   if (['mais', 'menos', 'esq', 'dir', 'cima', 'baixo'].includes(a)) { C.passoCam(a); clearTimeout(segurarCam); segurarCam = setTimeout(() => C.acaoCam = a, 260); return; }
-  if (a === 'recolher') { const c = $('#camCtl').classList; c.toggle('min'); localStorage.setItem('arca7_camMin', c.contains('min') ? '1' : '0'); }
+  if (a === 'recolher') { const c = $('#camCtl').classList; c.toggle('mais'); localStorage.setItem('arca7_camMais', c.contains('mais') ? '1' : '0'); }
   if (a === 'geral') { seguir = null; C.visaoGeral(); }
   if (a === 'topo') C.vistaDeCima();
   if (a === 'rotulos') { mostrarRotulos = !mostrarRotulos; localStorage.setItem('arca7_rotulos', mostrarRotulos ? '1' : '0'); flut.splice(0).forEach(f => f.el.remove()); $('#btRot').classList.toggle('on', mostrarRotulos); if (E) hudRotulos(); else $('#rotulos').classList.add('oculto'); aviso(mostrarRotulos ? '🏷 Rótulos de produção ligados' : 'Rótulos desligados', 'info'); }
@@ -882,7 +890,7 @@ function acaoCamera(a) {
     else C.visaoGeral();
   }
 }
-if (localStorage.getItem('arca7_camMin') === '1') $('#camCtl').classList.add('min');
+if (localStorage.getItem('arca7_camMais') === '1') $('#camCtl').classList.add('mais');
 const pararCam = () => { clearTimeout(segurarCam); C.acaoCam = null; };
 addEventListener('pointerup', pararCam); addEventListener('pointercancel', pararCam);
 // toque/clique duplo: aproxima da sala, segue a pessoa ou dá zoom no ponto
@@ -1021,8 +1029,28 @@ function carregar() {
 }
 addEventListener('beforeunload', salvar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); }); // no celular o app pode ser fechado sem aviso
-$('#btGraf').textContent = C.qualidade === 'alto' ? '⚙ Alto' : '⚙ Leve';
-$('#btGraf').onclick = () => { salvar(); localStorage.setItem('arca7_graficos', C.qualidade === 'alto' ? 'baixo' : 'alto'); location.reload(); };
+// ---------- configurações: gráficos, tamanho da interface e sensibilidade da câmera ----------
+const PREF_PADRAO = { ui: 1, arr: 1, zoom: 1, giro: 1, suave: 1 };
+let pref = { ...PREF_PADRAO }; try { Object.assign(pref, JSON.parse(localStorage.getItem('arca7_pref') || '{}')); } catch (_) { }
+function aplicarPref() {
+  document.documentElement.style.setProperty('--ui', pref.ui);
+  Object.assign(C.sens, { arr: pref.arr, zoom: pref.zoom, giro: pref.giro, suave: pref.suave });
+  const pct = (v) => Math.round(v * 100) + '%';
+  [['cfgUi', 'oUi', 'ui'], ['cfgArr', 'oArr', 'arr'], ['cfgZoom', 'oZoom', 'zoom'], ['cfgGiro', 'oGiro', 'giro']].forEach(([i, o, k]) => { $('#' + i).value = pref[k]; $('#' + o).textContent = pct(pref[k]); });
+  document.querySelectorAll('#cfgSuave button').forEach(b => b.classList.toggle('on', +b.dataset.s === pref.suave));
+  document.querySelectorAll('#cfgGraf button').forEach(b => b.classList.toggle('on', b.dataset.q === C.qualidade));
+  localStorage.setItem('arca7_pref', JSON.stringify(pref));
+}
+[['cfgUi', 'ui'], ['cfgArr', 'arr'], ['cfgZoom', 'zoom'], ['cfgGiro', 'giro']].forEach(([i, k]) => $('#' + i).addEventListener('input', (e) => { pref[k] = +e.target.value; aplicarPref(); }));
+$('#cfgSuave').onclick = (e) => { const b = e.target.closest('button'); if (b) { pref.suave = +b.dataset.s; aplicarPref(); } };
+$('#cfgGraf').onclick = (e) => { const b = e.target.closest('button'); if (b && b.dataset.q !== C.qualidade) { if (E) salvar(); localStorage.setItem('arca7_graficos', b.dataset.q); location.reload(); } };
+$('#cfgPadrao').onclick = () => { pref = { ...PREF_PADRAO }; aplicarPref(); };
+let velAntesCfg = null;
+const abrirConfig = (abrir) => { $('#config').classList.toggle('oculto', !abrir); if (E && abrir) { velAntesCfg = E.vel; E.vel = 0; atualizarUI(true); } else if (E && velAntesCfg !== null) { E.vel = velAntesCfg; velAntesCfg = null; atualizarUI(true); } };
+$('#btGraf').onclick = () => abrirConfig(true);
+$('#cfgFechar').onclick = () => abrirConfig(false);
+$('#config').addEventListener('pointerdown', (e) => { if (e.target.id === 'config') abrirConfig(false); });
+aplicarPref();
 
 function fimDeJogo(vitoria) {
   E.vel = 0;
@@ -1057,6 +1085,7 @@ function quadro(agora) {
 function comecar(continuar) {
   if (!(continuar && carregar())) { localStorage.removeItem(CHAVE_SAVE); novoEstado(); for (const id in SALAS) C.ajustarNivel(id, 1); }
   $('#inicio').classList.add('oculto'); rodando = true; calcular(); atualizarUI(true);
+  if (!telaPequena() && innerWidth >= 1200) abrirAba('setores');
   C.focar(-4, 0, 62); C.cam.yawD = 0;
 }
 $('#btNovo').onclick = () => comecar(false);

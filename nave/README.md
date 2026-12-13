@@ -18,13 +18,17 @@ Abra http://localhost:8000 (precisa de servidor: módulos JS não abrem direto p
 
 Salvamento no `localStorage`, chave `arca7_salvamento_v1`. No console: `ARCA.E` (estado), `ARCA.avancar(horas)`.
 
+## Interface
+- Barra de cima (uma linha): relógio, velocidade, recursos (toque num recurso para ver de onde vem) e ⚙ Configurações.
+- Trilho à esquerda: Setores, Radar (com contador; fica vermelho quando há ameaça), Diário e Construir. Abre uma gaveta por vez.
+- Painel de detalhes à direita; câmera no canto inferior esquerdo (🎥 mostra girar/inclinar/vista de cima).
+- ⚙ Configurações (o jogo pausa enquanto está aberto): gráficos Alto/Leve, tamanho da interface (75–135%), sensibilidade do arraste, do zoom e do giro, suavidade da câmera (Direta/Normal/Suave) e lista de controles. Fica salvo no aparelho.
+
 ## Câmera e indicadores
-- Mouse: arrastar move, botão direito gira/inclina, roda dá zoom no ponto do cursor, clique duplo aproxima da sala.
-- Toque: 1 dedo move, pinça dá zoom, girar 2 dedos gira, toque duplo aproxima. Cada dedo mostra um círculo e o toque deixa uma onda na tela e no chão.
-- Barra de câmera na tela (segure para movimento contínuo): zoom, girar, inclinar, vista de cima, centralizar, visão geral, rótulos. No celular, 🎥 recolhe a barra.
-- Teclado: WASD/setas, Q/E girar, +/- zoom, R/F inclinar, T vista de cima, C centralizar, H visão geral, L rótulos.
-- Rótulos sobre cada sala mostram o que ela gera (comida, O₂, MW, peças, cura, sinais), a equipe e o gasto de energia; números flutuam quando algo é produzido.
-- Toque num recurso da barra de cima para ver de onde ele vem e para onde vai.
+- Mouse: arrastar move (o chão acompanha o cursor), botão direito gira/inclina, roda dá zoom no ponto do cursor (touchpad fica suave), clique duplo aproxima da sala.
+- Toque: 1 dedo move (o ponto sob o dedo fica preso a ele, com inércia ao soltar), pinça dá zoom, girar 2 dedos gira (só depois de um ângulo mínimo, para a pinça não girar sem querer), 2 dedos juntos para cima/baixo inclinam, toque duplo aproxima.
+- Teclado: WASD/setas, Q/E girar, +/- zoom, R/F inclinar, T vista de cima, C centralizar, H visão geral, L rótulos, Esc fecha.
+- Rótulos sobre cada sala mostram o que ela gera, a equipe e o gasto de energia; números flutuam quando algo é produzido.
 
 ## Frota: mineração e guerra
 - **Doca de Mineração** (50 peças, Minerador): o radar acha alvos (asteroide metálico, cometa de gelo, campo de destroços, veio de cristal). Clique no alvo ou em "Enviar mineradora": a nave decola, mina com laser e volta com peças/O₂/rações. Há risco de acidente.

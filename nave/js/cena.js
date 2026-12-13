@@ -728,38 +728,68 @@ function configurarCamera(C, canvas) {
     if (x === undefined) return; const p = C.pontoChao(x, y); if (!p || p.distanceTo(cam.alvoD) > 160) return;
     cam.alvoD.x += (p.x - cam.alvoD.x) * r; cam.alvoD.z += (p.z - cam.alvoD.z) * r;
   };
-  const mover = (dx, dy) => { const k = cam.dist * 0.0017, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); cam.alvoD.x -= (dx * c + dy * s) * k; cam.alvoD.z -= (-dx * s + dy * c) * k; };
+  // sensibilidades (ajustadas na tela de configurações): arraste, zoom, giro e suavidade 0=direta 1=normal 2=suave
+  C.sens = { arr: 1, zoom: 1, giro: 1, suave: 1 };
+  // arraste preso ao chão: 1 px de dedo = o quanto 1 px representa no chão naquela distância (com correção da inclinação)
+  const porPixel = () => 2 * cam.dist * Math.tan(C.camera.fov * Math.PI / 360) / innerHeight;
+  const mover = (dx, dy) => {
+    const k = porPixel() * C.sens.arr, ky = k / Math.max(0.55, Math.sin(cam.pitch)), c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+    const wx = -(dx * k * c + dy * ky * s), wz = -(-dx * k * s + dy * ky * c); cam.alvoD.x += wx; cam.alvoD.z += wz;
+    const agora = performance.now(), dt = Math.max(8, agora - (cam.tMov || agora - 16)) / 1000; cam.tMov = agora;
+    cam.vel.x = cam.vel.x * 0.6 + (wx / dt) * 0.4; cam.vel.z = cam.vel.z * 0.6 + (wz / dt) * 0.4;
+  };
+  cam.vel = { x: 0, z: 0 }; cam.tMov = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   const dedos = new Map(); let gesto = null;
   const medir = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  const ZONA_TOQUE = 8; // px que o dedo precisa andar antes de começar a arrastar (evita tremer ao tocar)
   canvas.addEventListener('pointerdown', e => {
     try { canvas.setPointerCapture(e.pointerId); } catch (_) { } C.marcarDedo && C.marcarDedo(e, 'inicio');
-    if (e.pointerType === 'touch') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (dedos.size === 2) { gesto = medir(); if (arr) arr.mov = 99; } if (dedos.size > 1) return; }
-    arr = { x: e.clientX, y: e.clientY, b: e.button, mov: 0 };
+    cam.vel.x = cam.vel.z = 0; cam.arrastando = true;
+    if (e.pointerType === 'touch') {
+      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+      if (dedos.size === 2) { gesto = { ...medir(), modo: null, giro: 0, ini: [...dedos.values()].map(d => ({ ...d })) }; if (arr) arr.mov = 99; }
+      if (dedos.size > 1) return;
+    }
+    arr = { x: e.clientX, y: e.clientY, b: e.button, mov: 0, ativo: e.pointerType !== 'touch' };
   });
-  const soltar = (e) => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; C.marcarDedo && C.marcarDedo(e, 'fim'); };
-  canvas.addEventListener('pointercancel', e => { soltar(e); arr = null; });
+  const soltar = (e) => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; C.marcarDedo && C.marcarDedo(e, 'fim'); if (!dedos.size) cam.arrastando = false; };
+  canvas.addEventListener('pointercancel', e => { soltar(e); arr = null; cam.arrastando = dedos.size > 0; });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || arr) C.marcarDedo && C.marcarDedo(e, 'mover');
     if (e.pointerType === 'touch' && dedos.has(e.pointerId)) {
-      dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const d = dedos.get(e.pointerId); d.x = e.clientX; d.y = e.clientY;
       if (dedos.size === 2 && gesto) {
         const g = medir();
-        zoomEm(gesto.d / Math.max(20, g.d), g.mx, g.my);
-        let da = g.ang - gesto.ang; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2; cam.yawD += da;
-        mover(g.mx - gesto.mx, g.my - gesto.my);
-        gesto = g; return;
+        if (!gesto.modo) { // decide o gesto depois de um pouco de movimento: pinça/giro ou inclinar (2 dedos juntos para cima/baixo)
+          const [a, b] = [...dedos.values()], [a0, b0] = gesto.ini, day = a.y - a0.y, dby = b.y - b0.y, dax = a.x - a0.x, dbx = b.x - b0.x;
+          const andou = Math.hypot(dax, day) + Math.hypot(dbx, dby);
+          if (andou > 14) gesto.modo = (Math.sign(day) === Math.sign(dby) && Math.abs(day) > Math.abs(dax) * 1.5 && Math.abs(dby) > Math.abs(dbx) * 1.5 && Math.abs(g.d - gesto.d) < andou * 0.25) ? 'inclinar' : 'pinca';
+          else return;
+        }
+        if (gesto.modo === 'inclinar') cam.pitchD = THREE.MathUtils.clamp(cam.pitchD + (g.my - gesto.my) * 0.005 * C.sens.giro, PMIN, PMAX);
+        else {
+          zoomEm(Math.pow(gesto.d / Math.max(20, g.d), C.sens.zoom), g.mx, g.my);
+          let da = g.ang - gesto.ang; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+          gesto.giro += da; if (Math.abs(gesto.giro) > 0.14) cam.yawD += da * C.sens.giro; // zona morta: pinça sem querer não gira
+          mover(g.mx - gesto.mx, g.my - gesto.my);
+        }
+        Object.assign(gesto, { d: g.d, ang: g.ang, mx: g.mx, my: g.my }); return;
       }
     }
     if (!arr) { C.aoPassar && C.aoPassar(e.clientX, e.clientY); return; }
-    const dx = e.clientX - arr.x, dy = e.clientY - arr.y; arr.x = e.clientX; arr.y = e.clientY; arr.mov += Math.abs(dx) + Math.abs(dy);
+    let dx = e.clientX - arr.x, dy = e.clientY - arr.y; arr.mov += Math.abs(dx) + Math.abs(dy);
+    if (!arr.ativo) { if (arr.mov < ZONA_TOQUE) return; arr.ativo = true; dx = dy = 0; }
+    arr.x = e.clientX; arr.y = e.clientY;
     if (arr.b === 0 && !e.shiftKey) mover(dx, dy);
-    else { cam.yawD -= dx * 0.006; cam.pitchD = THREE.MathUtils.clamp(cam.pitchD + dy * 0.004, PMIN, PMAX); }
+    else { cam.yawD -= dx * 0.006 * C.sens.giro; cam.pitchD = THREE.MathUtils.clamp(cam.pitchD + dy * 0.004 * C.sens.giro, PMIN, PMAX); }
   });
   canvas.addEventListener('pointerup', e => {
     const restam = dedos.size - (dedos.has(e.pointerId) ? 1 : 0); soltar(e);
-    if (restam >= 1) { arr = null; return; }
-    if (arr && arr.mov < (e.pointerType === 'touch' ? 12 : 6) && arr.b === 0) {
+    if (restam >= 1) { const r = [...dedos.values()][0]; arr = r ? { x: r.x, y: r.y, b: 0, mov: 99, ativo: true } : null; cam.vel.x = cam.vel.z = 0; return; }
+    // inércia: se o dedo ainda estava em movimento ao soltar, a câmera desliza um pouco
+    if (!(arr && arr.ativo && arr.b === 0 && performance.now() - cam.tMov < 70 && C.sens.suave > 0)) cam.vel.x = cam.vel.z = 0;
+    if (arr && arr.mov < (e.pointerType === 'touch' ? 14 : 6) && arr.b === 0) {
       const h = C.pegar(e.clientX, e.clientY), agora = performance.now();
       C.marcarToque && C.marcarToque(e.clientX, e.clientY, h);
       const duplo = ultToque && agora - ultToque.t < 350 && Math.hypot(e.clientX - ultToque.x, e.clientY - ultToque.y) < 40;
@@ -769,7 +799,11 @@ function configurarCamera(C, canvas) {
     }
     arr = null;
   });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomEm(1 + Math.sign(e.deltaY) * 0.12, e.clientX, e.clientY); }, { passive: false });
+  // roda do mouse / touchpad: proporcional ao quanto rolou (touchpad fica suave, roda dá passos de ~20%)
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); let d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); if (e.ctrlKey) d *= 4;
+    zoomEm(Math.exp(THREE.MathUtils.clamp(d, -150, 150) * 0.0018 * C.sens.zoom), e.clientX, e.clientY);
+  }, { passive: false });
   C.zoomEm = zoomEm;
   C.focar = (x, z, dist) => { cam.alvoD.set(x, 0, z); if (dist) cam.distD = clampZ(dist); };
   C.visaoGeral = () => { cam.alvoD.set(-4, 0, 0); cam.distD = 95; cam.pitchD = 0.98; cam.yawD = Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2; };
@@ -788,8 +822,9 @@ function configurarCamera(C, canvas) {
     if (T('+', '=') || a === 'mais') cam.distD = clampZ(cam.distD * Math.exp(-dt * 1.3)); if (T('-', '_') || a === 'menos') cam.distD = clampZ(cam.distD * Math.exp(dt * 1.3));
     if (T('r') || a === 'cima') cam.pitchD = Math.min(PMAX, cam.pitchD + dt * 0.8); if (T('f') || a === 'baixo') cam.pitchD = Math.max(PMIN, cam.pitchD - dt * 0.8);
     cam.alvoD.x = THREE.MathUtils.clamp(cam.alvoD.x, -140, 140); cam.alvoD.z = THREE.MathUtils.clamp(cam.alvoD.z, -140, 140);
-    const k = 1 - Math.exp(-dt * 8);
-    cam.alvo.lerp(cam.alvoD, k); cam.dist += (cam.distD - cam.dist) * k; cam.yaw += (cam.yawD - cam.yaw) * k; cam.pitch += (cam.pitchD - cam.pitch) * k;
+    if (!cam.arrastando && (cam.vel.x || cam.vel.z)) { cam.alvoD.x += cam.vel.x * dt; cam.alvoD.z += cam.vel.z * dt; const f = Math.exp(-dt * (C.sens.suave > 1 ? 3 : 5)); cam.vel.x *= f; cam.vel.z *= f; if (Math.hypot(cam.vel.x, cam.vel.z) < 0.05) cam.vel.x = cam.vel.z = 0; }
+    const taxa = [22, 11, 6][C.sens.suave] ?? 11, k = 1 - Math.exp(-dt * taxa), kA = cam.arrastando ? 1 - Math.exp(-dt * [60, 32, 18][C.sens.suave]) : k;
+    cam.alvo.lerp(cam.alvoD, kA); cam.dist += (cam.distD - cam.dist) * k; cam.yaw += (cam.yawD - cam.yaw) * k; cam.pitch += (cam.pitchD - cam.pitch) * k;
     const cp = Math.cos(cam.pitch);
     C.camera.position.set(cam.alvo.x + Math.sin(cam.yaw) * cp * cam.dist, Math.sin(cam.pitch) * cam.dist, cam.alvo.z + Math.cos(cam.yaw) * cp * cam.dist);
     C.camera.lookAt(cam.alvo);
