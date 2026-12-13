@@ -880,6 +880,18 @@ const QUESTS = {
   oni5: {npc: 'Jang', oni: 1, d: 'Ônis noturnos caçam na mata da Lua Fria e sanguessugas no Desfiladeiro. Mate 5', tipo: 'matar', alvo: e => e.oni === 'noturno' || e.oni === 'sanguessuga', qt: 5, rec: {moedas: 70, pilula: 3}},
   oni3: {npc: 'Jang', oni: 1, d: 'Seok, o Senhor Rubro, comanda os ônis do alto da colina ao norte do santuário. Mate-o', tipo: 'boss', boss: 'rubro', qt: 1, rec: {moedas: 90, nucleo: 1, pilula: 2}}
 };
+const QUESTS_CAP = { // tarefas dos moradores da capital
+  capLetrado: {npc: 'Letrado', d: 'Traga 6 fibras: preciso fazer papel para copiar os clássicos', tipo: 'entregar', item: 'fibra', qt: 6, rec: {moedas: 25, pilula: 1}},
+  capNobre: {npc: 'Nobre da Corte', d: 'Os Turbantes Amarelos saquearam minha caravana ao sul. Derrube 5 deles', tipo: 'matar', alvo: e => e.rebelde, qt: 5, rec: {moedas: 45, elixir: 1}},
+  capMonge: {npc: 'Monge Peregrino', d: 'Os pobres da muralha passam fome. Traga 4 carnes', tipo: 'entregar', item: 'carne', qt: 4, rec: {moedas: 20, elixir: 2}},
+  capContador: {npc: 'Contador de Histórias', d: 'Quero o fim da história da Lótus Negra. Elimine 4 assassinos a oeste da muralha', tipo: 'matar', alvo: e => e.lotus, qt: 4, rec: {moedas: 50, pilula: 1}},
+  capVelha: {npc: 'Velha da Esquina', d: 'Meus netos adoram peixe. Traga 3', tipo: 'entregar', item: 'peixe', qt: 3, rec: {moedas: 22, assada: 2}},
+  capGuarda: {npc: 'Guarda Imperial', d: 'Lobos rondam a muralha leste. Cace 4 deles', tipo: 'matar', alvo: e => e.tipo === 'lobo' && e.x < -450, qt: 4, rec: {moedas: 30}},
+  capChanceler: {npc: 'Chanceler Imperial', d: 'O arsenal do palácio está vazio. Traga 8 minérios de ferro', tipo: 'entregar', item: 'minerio', qt: 8, rec: {moedas: 60, pilula: 2}},
+  capFeira1: {npc: 'Feirante da Capital', d: 'Preciso de 4 peles de lobo para casacos', tipo: 'entregar', item: 'pele', qt: 4, rec: {moedas: 30}},
+  capFeira2: {npc: 'Feirante da Capital', d: 'Lenha para os fogões do vapor: traga 6 madeiras', tipo: 'entregar', item: 'madeira', qt: 6, rec: {moedas: 25, assada: 1}},
+  capFeira3: {npc: 'Feirante da Capital', d: 'Um assassino da Lótus Negra matou meu irmão. Derrube 2 deles', tipo: 'matar', alvo: e => e.lotus, qt: 2, rec: {moedas: 35, elixir: 1}}};
+Object.assign(QUESTS, QUESTS_CAP);
 const ONI_Q = ['oni1', 'oni2', 'oni3', 'oni4', 'oni5'];
 function falarCacador() { // Jang, caçador de ônis, acampado a leste do Santuário Rubro
   const id = ONI_Q.find(k => !(J.quests[k] && J.quests[k].feita));
