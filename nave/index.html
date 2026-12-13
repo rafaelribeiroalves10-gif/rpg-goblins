@@ -82,7 +82,14 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
 #cRadar{width:130px;height:130px;flex:none;border-radius:50%;background:radial-gradient(circle,#06202a,#020a10);border:1px solid var(--borda)}
 #estadoLanc{font-size:13px;flex:1}
 #estadoLanc b{font-family:'Orbitron';font-size:12px;color:var(--ciano2);display:block;margin-bottom:4px}
-#sinais{margin-top:8px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
+#sinais,#minas,#ameacas{display:flex;flex-direction:column;gap:5px}
+#ameacas:not(:empty){margin-top:8px}
+#listasRadar{max-height:230px;overflow:auto;margin-top:4px;padding-right:2px}
+#frota{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+#frota .nv{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.04);cursor:pointer}
+#frota .nv i{font-style:normal;color:var(--ciano2)} #frota .nv:hover{background:rgba(92,225,255,.1)}
+.sinal.hostil{border-left:3px solid var(--verm);background:rgba(255,91,110,.08)} .sinal.mina{border-left:3px solid #ffb347}
+button.prim.perigo{background:linear-gradient(180deg,#c8283c,#8a1424);border-color:#ff5b6e}
 .sinal{padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid transparent;cursor:pointer;font-size:13px}
 .sinal:hover{background:rgba(92,225,255,.08)} .sinal.sel{border-color:var(--ciano)}
 .sinal .s1{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
@@ -164,6 +171,7 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
   #setores.aberto,#radar.aberto,#registro.aberto{display:block}
   #setores{left:4px;width:230px} #radar{right:4px;left:auto;width:300px} #registro{left:4px;width:320px;display:none}
   #registro.aberto{display:flex;max-height:calc(100vh - 104px)}
+  #listasRadar{max-height:none}
   #painel{top:50px;right:4px;width:300px;max-height:calc(100vh - 104px)}
   #camCtl{left:max(4px,env(safe-area-inset-left));top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:repeat(2,40px);padding:4px}
   #camCtl button{width:40px;height:40px}
@@ -204,9 +212,10 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
 <div id="painel" class="caixa oculto"></div>
 
 <div id="radar" class="caixa">
-  <h3>RADAR &amp; RESGATE</h3>
+  <h3>RADAR &amp; FROTA</h3>
   <div class="topo-r"><canvas id="cRadar" width="260" height="260"></canvas><div id="estadoLanc"></div></div>
-  <div id="sinais"></div>
+  <div id="frota"></div>
+  <div id="listasRadar"><div id="ameacas"></div><div class="sep">📡 SOCORRO</div><div id="sinais"></div><div class="sep">⛏ MINERAÇÃO</div><div id="minas"></div></div>
 </div>
 
 <div id="registro" class="caixa"><h3>DIÁRIO DE BORDO</h3><div id="log"></div></div>
@@ -234,6 +243,8 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
       <li>⚡ Engenheiros no Reator garantem <b>energia</b> para tudo funcionar.</li>
       <li>📡 Operadores na Ponte detectam <b>sinais</b>; pilotos no Hangar <b>resgatam</b> sobreviventes.</li>
       <li>🔧 Use as <b>peças</b> dos resgates para melhorar salas e <b>construir salas novas</b> nas alas de expansão.</li>
+      <li>⛏ Construa uma <b>Doca de Mineração</b>: a nave de coleta extrai peças, gelo (O₂) e rações no espaço.</li>
+      <li>⚔ Construa um <b>Hangar de Combate</b>: a nave de guerra intercepta saqueadores antes que ataquem.</li>
     </ul>
     <p style="font-size:15px;color:var(--apagado)">Objetivo: resgatar <b id="metaTxt">40</b> sobreviventes sem perder a tripulação.</p>
     <div class="botoes"><button class="prim" id="btNovo">NOVA JORNADA</button><button id="btContinuar" class="oculto">CONTINUAR</button></div>

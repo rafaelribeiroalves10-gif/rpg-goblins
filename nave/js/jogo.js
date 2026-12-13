@@ -1,6 +1,6 @@
 // ARCA-7 — lógica do jogo: recursos, tripulação, rotina, resgates, eventos, interface e salvamento.
 import { iniciarCena } from './cena.js';
-import { SALAS, ORDEM_SALAS, ZONAS, LOTES, TIPOS_MODULO, HORAS_OBRA, X_PASSAGEM, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE } from './dados.js';
+import { SALAS, ORDEM_SALAS, ZONAS, LOTES, TIPOS_MODULO, HORAS_OBRA, X_PASSAGEM, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE, TIPOS_MINA, TIPOS_HOSTIL } from './dados.js';
 
 const $ = (s) => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -36,13 +36,13 @@ function novoEstado() {
   const niveis = {}; for (const id in SALAS) niveis[id] = 1;
   E = { dia: 1, hora: 7, vel: 1, comida: 42, o2: 96, pecas: 40, moral: 70, niveis, pessoas: [], sinais: [], proxId: 1,
     lanc: { fase: 'doca', reparo: 0 }, missao: null, ev: { vazamento: 0, salaVaz: null, praga: 0, tempestade: 0 }, moralExtra: 0,
-    resgatados: 0, mortos: 0, venceu: false, cresc: 0, log: [], modulos: [] };
+    resgatados: 0, mortos: 0, venceu: false, cresc: 0, log: [], modulos: [], minas: [], hostis: [], voos: [] };
   const inicio = ['hidro', 'hidro', 'hidro', 'reator', 'reator', 'suporte', 'ponte', 'hangar', 'enferm'];
   inicio.forEach(f => criarPessoa(f, rnd(-20, 10), rnd(-1, 1)));
   E.pessoas.forEach(p => { const d = destinoTrabalho(p); if (d) { p.x = d.x; p.z = d.z; } });
   registrar('A ARCA-7 está operacional. 9 tripulantes a bordo.', 'info');
   registrar('Dica: clique numa sala para ver detalhes e designar trabalhadores.', 'info');
-  gerarSinal(); gerarSinal();
+  gerarSinal(); gerarSinal(); gerarMina();
 }
 
 function destinoTrabalho(p) { if (p.funcao === 'ocioso') return null; const sp = C.spots[p.funcao]; return sp[membros(p.funcao).indexOf(p) % sp.length]; }
@@ -106,7 +106,7 @@ function passoHoras(dh) {
   E.moral = esc(E.moral + (R.alvoMoral - E.moral) * 0.06 * dh, 0, 100);
   E.moralExtra *= Math.pow(0.97, dh);
   E.pecas += R.pecasProd * d;
-  atualizarObras(dh);
+  atualizarObras(dh); passoFrota(dh);
   E.cresc += R.comidaProd * d * 0.12;
   // Saúde
   const fome = E.comida <= 0, sufoco = E.o2 < 15;
@@ -174,7 +174,7 @@ function duracaoViagem(s) { return (s.dist / 13) / (1 + 0.2 * (E.niveis.hangar -
 
 function enviarResgate(id) {
   const s = E.sinais.find(x => x.id === id); if (!s || podeEnviar()) return;
-  const p = pilotoDisponivel(); p.emMissao = true; s.emMissao = true;
+  const p = pilotoDisponivel(); p.emMissao = true; p._embarque = 'lanc'; p._ia.alvoKey = null; s.emMissao = true;
   E.missao = { sinal: id, piloto: p.id, fase: 'embarque', ini: horaAbs(), viagem: duracaoViagem(s), alvo: { x: s.pos.x + 4, y: s.pos.y + 3, z: s.pos.z }, rot0: 0 };
   registrar(`${p.nome} decola rumo a: ${s.nome}.`, 'info'); aviso(`🚀 Lançadeira a caminho de ${s.nome}`, 'info');
   atualizarUI(true);
@@ -190,7 +190,7 @@ function atualizarMissao() {
     // piloto anda até a lançadeira; se demorar, embarca mesmo assim
     if (!piloto) { E.missao = null; s && (s.emMissao = false); return; }
     const b = vis3d.get(piloto.id);
-    if (Math.hypot(piloto.x - (PAD.x + 1.8), piloto.z - 1.6) < 0.4 || agora - M.ini > 3) { b.visible = false; proxFase(M, 'decolar'); }
+    if (Math.hypot(piloto.x - (PAD.x + 1.8), piloto.z - 1.6) < 0.4 || agora - M.ini > 3) { b.visible = false; piloto._embarque = null; proxFase(M, 'decolar'); }
     return;
   }
   const dur = M.fase === 'ir' || M.fase === 'voltar' ? M.viagem : FASES[M.fase];
@@ -244,6 +244,205 @@ function concluirMissao(M) {
   atualizarUI(true);
 }
 
+// ======================= FROTA: MINERAÇÃO E COMBATE =======================
+// Cada Doca de Mineração / Hangar de Combate construído tem uma nave. A tripulação da doca embarca junta.
+const docas = (tn) => salasAtivas().filter(id => D(id).nave === tn);
+const tripulacao = (id) => membros(id).filter(p => !p.emMissao && p.saude > 30);
+const vooDe = (id) => E.voos.find(v => v.nave === id);
+const modDe = (id) => E.modulos.find(m => m.id === id);
+const FASE_VOO = { embarque: 'Tripulação embarcando', decolar: 'Decolando', ir: 'A caminho', minerar: 'Minerando', combate: 'Em combate!', voltar: 'Voltando', pousar: 'Pousando' };
+function estadoNave(id) { const m = modDe(id), v = vooDe(id); if (v) return FASE_VOO[v.fase]; if (m && m.reparo > 0) return `Em reparo (${Math.ceil(m.reparo)}h)`; return tripulacao(id).length ? 'Na doca, pronta' : 'Sem tripulação'; }
+function naveLivre(tn) { return docas(tn).filter(id => !vooDe(id) && !(modDe(id)?.reparo > 0) && tripulacao(id).length && C.naves[id]).sort((a, b) => (tripulacao(b).length + nivel(b)) - (tripulacao(a).length + nivel(a)))[0]; }
+function motivoNave(tn) {
+  const ds = docas(tn); if (!ds.length) return tn === 'min' ? 'Construa uma Doca de Mineração (menu Construir).' : 'Construa um Hangar de Combate (menu Construir).';
+  if (naveLivre(tn)) return null; if (ds.every(id => vooDe(id))) return 'Todas as naves estão em missão.';
+  if (ds.every(id => vooDe(id) || modDe(id)?.reparo > 0)) return 'A nave está em reparo.'; return 'Designe tripulantes saudáveis na doca.';
+}
+const poderGuerra = (id) => 1 + 0.9 * tripulacao(id).length + 0.6 * (nivel(id) - 1);
+const chanceVitoria = (id, h, bonus = 1) => { const p = poderGuerra(id) * bonus; return esc(p / (p + h.forca), 0.05, 0.95); };
+const multMina = (id) => (1 + 0.3 * (tripulacao(id).length - 1)) * (1 + 0.25 * (nivel(id) - 1));
+const riscoMina = (a, id) => esc(a.risco * (1 - 0.15 * ((id ? nivel(id) : 1) - 1)), 0.02, 0.6);
+function sortear(lista) { let r = Math.random() * lista.reduce((s, t) => s + t.peso, 0); for (const t of lista) if ((r -= t.peso) < 0) return t; return lista[0]; }
+const RECURSO_TXT = { pecas: '⚙ peças', o2: '💨 O₂', comida: '🌱 rações' };
+const ganhoTxt = (g) => Object.entries(g).map(([k, v]) => `${Array.isArray(v) ? v[0] + '–' + v[1] : v} ${RECURSO_TXT[k]}`).join(' · ');
+
+function gerarMina() {
+  const t = sortear(TIPOS_MINA), dist = rnd(...t.dist), ang = rnd(0, Math.PI * 2), ganho = {};
+  for (const k in t.ganho) ganho[k] = rndi(...t.ganho[k]);
+  const a = { id: E.proxId++, tipo: t.id, nome: t.nome, cor: t.cor, dist, horas: t.horas, risco: rnd(...t.risco), ganho,
+    pos: { x: -4 + Math.cos(ang) * dist, y: rnd(-5, 1), z: Math.sin(ang) * dist * 0.75 }, expira: horaAbs() + rnd(40, 80) };
+  E.minas.push(a); C.criarMarca('mina', a);
+  registrar(`Radar: ${a.nome} a ${dist | 0} km (${ganhoTxt(ganho)}).`, 'info');
+  return a;
+}
+function destinoHostil(h) { const dx = h.pos0.x + 4, dz = h.pos0.z, d = Math.hypot(dx, dz) || 1; return { x: -4 + dx / d * 24, y: 4, z: dz / d * 24 }; }
+function gerarHostil() {
+  const t = sortear(TIPOS_HOSTIL), dist = rnd(...t.dist), ang = rnd(0, Math.PI * 2), agora = horaAbs();
+  const h = { id: E.proxId++, tipo: t.id, nome: t.nome, forca: rnd(...t.forca), premio: rndi(...t.premio), dist, t0: agora, eta: agora + rnd(...t.horas), engajado: false,
+    pos0: { x: -4 + Math.cos(ang) * dist, y: rnd(0, 4), z: Math.sin(ang) * dist * 0.75 } };
+  h.pos = { ...h.pos0 }; E.hostis.push(h); C.criarMarca('hostil', h);
+  registrar(`⚠ ${h.nome} detectados a ${dist | 0} km, vindo na direção da ARCA! Chegada em ~${Math.round(h.eta - agora)}h.`, 'ruim'); aviso(`⚠ Ameaça: ${h.nome} se aproximando`, 'ruim');
+  return h;
+}
+function moverHostis() {
+  const agora = horaAbs();
+  for (const h of E.hostis) {
+    if (!h.engajado) { const k = esc((agora - h.t0) / (h.eta - h.t0), 0, 1), d = destinoHostil(h); h.pos = { x: h.pos0.x + (d.x - h.pos0.x) * k, y: h.pos0.y + (d.y - h.pos0.y) * k, z: h.pos0.z + (d.z - h.pos0.z) * k }; }
+    const g = C.marca('hostil', h.id); if (g) { g.position.set(h.pos.x, h.pos.y, h.pos.z); g.userData.obj.rotation.y = Math.atan2(h.pos.z, -4 - h.pos.x); }
+  }
+}
+const pontoCasco = () => ({ x: rnd(-34, 26), y: rnd(0.5, 2), z: pick([-1, 1]) * rnd(8, 26) });
+function rajada(de, n, cor, para) { for (let i = 0; i < n; i++) setTimeout(() => { const b = para ? para() : pontoCasco(); C.disparo(de, b, cor); if (Math.random() < 0.35) setTimeout(() => C.explosao(b, 0.5), 280); }, i * 140 + rnd(0, 80)); }
+function ataqueHostil(h) {
+  // uma nave de guerra pronta na doca decola para defender (bônus por lutar perto de casa)
+  const def = naveLivre('guerra');
+  if (def) {
+    const n = C.naves[def].pad, de = { x: n.x, y: 2, z: n.z };
+    rajada(de, 6, 0xff5a6e, () => ({ x: h.pos.x + rnd(-2, 2), y: h.pos.y, z: h.pos.z + rnd(-2, 2) })); rajada(h.pos, 4, 0xff3344);
+    if (Math.random() < chanceVitoria(def, h, 1.3)) {
+      E.pecas += h.premio; E.moralExtra += 6; setTimeout(() => C.explosao(h.pos, 2.5), 900);
+      registrar(`A defesa da ${D(def).nome} destruiu ${h.nome} ao chegarem! +${h.premio} peças.`, 'bom'); aviso(`⚔ ${h.nome} destruídos na defesa! +${h.premio} peças`, 'bom');
+      removerHostil(h); return;
+    }
+    modDe(def).reparo = 16; tripulacao(def).forEach(p => p.saude = Math.max(5, p.saude - 20));
+    registrar(`A defesa falhou: a nave de guerra foi avariada.`, 'ruim');
+  }
+  const perdaP = Math.min(E.pecas | 0, Math.round(h.forca * 7)), perdaC = Math.min(E.comida | 0, Math.round(h.forca * 5));
+  E.pecas -= perdaP; E.comida -= perdaC; E.moralExtra -= 8;
+  const feridos = [...E.pessoas].filter(p => !p.emMissao).sort(() => Math.random() - 0.5).slice(0, Math.ceil(h.forca));
+  feridos.forEach(p => p.saude = Math.max(4, p.saude - rndi(15, 35)));
+  if (h.forca > 1.7 && !E.ev.vazamento) { E.ev.vazamento = 10; E.ev.salaVaz = pick(ORDEM_SALAS); }
+  rajada(h.pos, 12, 0xff3344);
+  registrar(`${h.nome} atacaram a ARCA! Levaram ${perdaP} peças e ${perdaC} rações; ${feridos.length} ferido(s).`, 'ruim'); aviso(`💥 Ataque! −${perdaP} peças, −${perdaC} rações`, 'ruim');
+  removerHostil(h);
+}
+function removerHostil(h) { E.hostis = E.hostis.filter(x => x !== h); setTimeout(() => C.removerMarca('hostil', h.id), 1200); if (sel && sel.tipo === 'hostil' && sel.id === h.id) selecionar(null); }
+function removerMina(a) { E.minas = E.minas.filter(x => x !== a); C.removerMarca('mina', a.id); if (sel && sel.tipo === 'mina' && sel.id === a.id) selecionar(null); }
+
+// passo de simulação da frota (chamado em passoHoras)
+function passoFrota(dh) {
+  const d = dh / 24, agora = horaAbs(), temDoca = docas('min').length > 0;
+  if (E.minas.length < 4 && Math.random() < (temDoca ? 1.3 : 0.6) * d) gerarMina();
+  if (E.dia >= 3 && E.hostis.length < 2 && Math.random() < (0.2 + 0.03 * E.dia) * d) gerarHostil();
+  for (const a of [...E.minas]) if (!a.emMissao && a.expira < agora) { removerMina(a); registrar(`${a.nome} saiu do alcance do radar.`, 'info'); }
+  for (const h of [...E.hostis]) if (!h.engajado && agora >= h.eta) ataqueHostil(h);
+  for (const m of E.modulos) if (m.reparo > 0) { m.reparo -= dh * (0.6 + 0.4 * trabTipo('oficina') + 0.3 * trabTipo('reator')); if (m.reparo <= 0) { m.reparo = 0; registrar(`${m.nome}: nave consertada.`, 'bom'); } }
+}
+
+function enviarNave(tn, alvoId) {
+  const id = naveLivre(tn), alvo = (tn === 'min' ? E.minas : E.hostis).find(x => x.id === alvoId);
+  if (!id || !alvo || alvo.emMissao) return;
+  const crew = tripulacao(id); crew.forEach(p => { p.emMissao = true; p._embarque = id; p._ia.alvoKey = null; });
+  alvo.emMissao = true; if (tn === 'guerra') alvo.engajado = true;
+  const n = C.naves[id], dist = Math.hypot(alvo.pos.x - n.pad.x, alvo.pos.z - n.pad.z);
+  E.voos.push({ nave: id, tn, alvo: alvoId, tripul: crew.map(p => p.id), fase: 'embarque', ini: horaAbs(), viagem: (dist / 16) / (1 + 0.2 * (nivel(id) - 1)), operar: tn === 'min' ? alvo.horas : 2 });
+  registrar(tn === 'min' ? `${D(id).nome} parte para minerar: ${alvo.nome}.` : `${D(id).nome} decola para interceptar ${alvo.nome}!`, 'info');
+  aviso(tn === 'min' ? `⛏ Nave de mineração a caminho de ${alvo.nome}` : `⚔ Nave de guerra interceptando ${alvo.nome}`, 'info');
+  atualizarUI(true);
+}
+const ALTV = 7; // altura de voo sobre a nave
+function atualizarVoos(dtReal) {
+  const agora = horaAbs();
+  for (const v of [...E.voos]) {
+    const N = C.naves[v.nave]; if (!N) { E.voos = E.voos.filter(x => x !== v); continue; }
+    const G = N.grupo, u = G.userData, crew = v.tripul.map(id => E.pessoas.find(p => p.id === id)).filter(Boolean);
+    const alvo = (v.tn === 'min' ? E.minas : E.hostis).find(x => x.id === v.alvo);
+    if (v.fase === 'embarque') {
+      const pronto = crew.every(p => Math.hypot(p.x - (N.pad.x + 1.4), p.z - N.pad.z) < 1.3);
+      if (!crew.length) { E.voos = E.voos.filter(x => x !== v); if (alvo) { alvo.emMissao = false; alvo.engajado = false; } continue; }
+      if (pronto || agora - v.ini > 1.5) { crew.forEach(p => { vis3d.get(p.id).visible = false; p._embarque = null; }); proxVoo(v, 'decolar'); }
+      continue;
+    }
+    if (!alvo && (v.fase === 'ir' || v.fase === 'minerar' || v.fase === 'combate')) { v.res = v.res || { nada: true }; proxVoo(v, 'voltar'); C.feixe(v.nave, null); }
+    const dur = v.fase === 'ir' || v.fase === 'voltar' ? v.viagem : v.fase === 'minerar' || v.fase === 'combate' ? v.operar : 1;
+    const k = esc((agora - v.ini) / dur, 0, 1), ease = k * k * (3 - 2 * k);
+    const A = new THREE_V(N.pad.x, ALTV, N.pad.z);
+    const T = v.ponto || (alvo ? pontoAproximacao(alvo, A, v.tn) : A); v.ponto = T;
+    if (v.fase === 'decolar') { G.position.set(N.pad.x, 0.05 + ease * (ALTV - 0.05), N.pad.z); u.empuxo = 0.4 + 0.4 * k; }
+    else if (v.fase === 'ir' || v.fase === 'voltar') {
+      const t = v.fase === 'ir' ? ease : 1 - ease, c = new THREE_V((A.x + T.x) / 2, Math.max(A.y, T.y) + 8, (A.z + T.z) / 2);
+      const pos = bezier(A, c, T, t), dir = bezier(A, c, T, esc(t + (v.fase === 'ir' ? 0.01 : -0.01), 0, 1)).sub(pos);
+      G.position.set(pos.x, pos.y, pos.z); if (dir.lengthSq() > 1e-6) G.rotation.y = Math.atan2(-dir.z, dir.x); u.empuxo = 1;
+    } else if (v.fase === 'minerar') {
+      G.position.set(T.x, T.y + Math.sin(agora * 4) * 0.15, T.z); G.rotation.y = suaveAng(G.rotation.y, Math.atan2(-(alvo.pos.z - T.z), alvo.pos.x - T.x), 0.1); u.empuxo = 0.15; u.minerando = true;
+      C.feixe(v.nave, C.pontoNave(v.nave), alvo.pos, alvo.cor); const g = C.marca('mina', alvo.id); if (g) g.userData.escala = 1 - 0.4 * k;
+    } else if (v.fase === 'combate') {
+      const ang = agora * 2.2 + v.nave.length, r = 8;
+      G.position.set(alvo.pos.x + Math.cos(ang) * r, alvo.pos.y + 1 + Math.sin(agora * 3) * 0.5, alvo.pos.z + Math.sin(ang) * r); G.rotation.y = Math.atan2(-Math.cos(ang), -Math.sin(ang)); u.empuxo = 0.8;
+      if (E.vel > 0 && Math.random() < dtReal * 5) C.disparo(C.pontoNave(v.nave), { x: alvo.pos.x + rnd(-1.5, 1.5), y: alvo.pos.y + rnd(-0.5, 0.5), z: alvo.pos.z + rnd(-1.5, 1.5) }, 0xff5a6e);
+      if (E.vel > 0 && Math.random() < dtReal * 3) C.disparo(alvo.pos, { x: G.position.x + rnd(-1, 1), y: G.position.y, z: G.position.z + rnd(-1, 1) }, 0xff9a3a);
+    } else if (v.fase === 'pousar') { G.position.set(N.pad.x, ALTV - ease * (ALTV - 0.05), N.pad.z); G.rotation.y = suaveAng(G.rotation.y, N.ry, 0.08); u.empuxo = 0.5 * (1 - k); }
+    if (k < 1) continue;
+    if (v.fase === 'minerar') { u.minerando = false; C.feixe(v.nave, null); resolverMineracao(v, alvo); }
+    if (v.fase === 'combate') resolverCombate(v, alvo);
+    if (v.fase === 'pousar') { concluirVoo(v); continue; }
+    const ordem = ['decolar', 'ir', v.tn === 'min' ? 'minerar' : 'combate', 'voltar', 'pousar'];
+    proxVoo(v, ordem[ordem.indexOf(v.fase) + 1]);
+  }
+}
+function proxVoo(v, f) { v.fase = f; v.ini = horaAbs(); }
+function pontoAproximacao(alvo, A, tn) { const dx = A.x - alvo.pos.x, dz = A.z - alvo.pos.z, d = Math.hypot(dx, dz) || 1, r = tn === 'min' ? 6 : 8; return new THREE_V(alvo.pos.x + dx / d * r, alvo.pos.y + 1.5, alvo.pos.z + dz / d * r); }
+function resolverMineracao(v, a) {
+  if (!a) return; const id = v.nave, mult = multMina(id), res = { ganho: {}, falha: null };
+  for (const k in a.ganho) res.ganho[k] = Math.round(a.ganho[k] * mult);
+  if (Math.random() < riscoMina(a, id)) { res.falha = Math.random() < 0.5 ? 'dano' : 'ferido'; for (const k in res.ganho) res.ganho[k] = Math.round(res.ganho[k] * (res.falha === 'dano' ? 0.5 : 0.6)); }
+  v.res = res; removerMina(a);
+}
+function resolverCombate(v, h) {
+  if (!h) return; const ganhou = Math.random() < chanceVitoria(v.nave, h, 1) || v.forcarVitoria;
+  if (ganhou) { v.res = { vitoria: true, premio: h.premio, nome: h.nome }; C.explosao(h.pos, h.tipo === 'corsar' ? 3 : 2); removerHostil(h); }
+  else { v.res = { vitoria: false, nome: h.nome }; C.explosao(C.naves[v.nave].grupo.position, 0.8); h.engajado = false; h.emMissao = false; h.pos0 = { ...h.pos }; h.t0 = horaAbs(); h.eta = horaAbs() + 6; }
+}
+function concluirVoo(v) {
+  const N = C.naves[v.nave], res = v.res || {}, crew = v.tripul.map(id => E.pessoas.find(p => p.id === id)).filter(Boolean);
+  N.grupo.userData.empuxo = 0; N.grupo.position.set(N.pad.x, 0.05, N.pad.z); N.grupo.rotation.y = N.ry;
+  crew.forEach((p, i) => { p.emMissao = false; p._embarque = null; const b = vis3d.get(p.id); b.visible = true; p.x = N.pad.x + 1.6; p.z = N.pad.z - 0.8 + i * 0.7; b.position.set(p.x, 0, p.z); p._ia.alvoKey = null; });
+  const nome = D(v.nave)?.nome || 'A nave';
+  if (v.tn === 'min' && res.ganho) {
+    calcular(); const g = res.ganho, partes = [];
+    if (g.pecas) { E.pecas += g.pecas; partes.push(`${g.pecas} peças`); } if (g.o2) { E.o2 = Math.min(100, E.o2 + g.o2); partes.push(`${g.o2}% de O₂`); } if (g.comida) { E.comida = Math.min(R.capComida, E.comida + g.comida); partes.push(`${g.comida} rações`); }
+    flutuar(v.nave, '+' + partes.join(' · '), 'ouro');
+    registrar(`${nome} voltou com ${partes.join(', ')}.`, 'bom'); aviso(`⛏ Mineração: +${partes.join(', ')}`, 'bom');
+  }
+  if (v.tn === 'guerra' && res.nome) {
+    if (res.vitoria) { E.pecas += res.premio; E.moralExtra += 8; flutuar(v.nave, `+${res.premio} ⚙`, 'ouro'); registrar(`Vitória! ${res.nome} destruídos. Sucata recolhida: +${res.premio} peças.`, 'bom'); aviso(`⚔ Vitória sobre ${res.nome}! +${res.premio} peças`, 'bom'); }
+    else { modDe(v.nave).reparo = 20; crew.forEach(p => p.saude = Math.max(5, p.saude - 30)); registrar(`Derrota: a nave de guerra voltou avariada e a tripulação ferida. ${res.nome} continuam vindo!`, 'ruim'); aviso('⚠ Nave de guerra derrotada e avariada', 'ruim'); }
+  }
+  if (res.falha === 'dano') { modDe(v.nave).reparo = 14; registrar(`${nome}: a nave de mineração voltou avariada.`, 'ruim'); }
+  if (res.falha === 'ferido' && crew[0]) { crew[0].saude = Math.max(5, crew[0].saude - 40); registrar(`${crew[0].nome} se feriu num acidente de mineração.`, 'ruim'); }
+  E.voos = E.voos.filter(x => x !== v); atualizarUI(true);
+}
+
+// ---------- painéis da frota ----------
+function painelMina(a) {
+  const motivo = motivoNave('min'), id = naveLivre('min');
+  const est = id ? Object.entries(a.ganho).map(([k, v]) => `${Math.round(v * multMina(id))} ${RECURSO_TXT[k]}`).join(' · ') : ganhoTxt(a.ganho);
+  return `<button class="fechar" data-fechar>✕</button><h2>⛏ ${a.nome}</h2><div class="desc">Alvo de coleta e mineração detectado pelo radar.</div>
+    <div class="linha"><span>Distância</span><b>${fmt(a.dist)} km</b></div><div class="linha"><span>Carga estimada</span><b>${est}</b></div>
+    <div class="linha"><span>Tempo minerando</span><b>${a.horas} h</b></div><div class="linha"><span>Risco de acidente</span><b style="color:${corRisco(riscoMina(a, id))}">${fmt(riscoMina(a, id) * 100)}%</b></div>
+    <div class="linha"><span>Some do radar em</span><b>${fmt(Math.max(0, a.expira - horaAbs()))} h</b></div>
+    <div class="acoes"><button class="prim" data-minerar="${a.id}" ${motivo || a.emMissao ? 'disabled' : ''}>⛏ Enviar nave de mineração</button></div>${a.emMissao ? '<div class="desc" style="color:var(--ciano2)">Nave de mineração em operação…</div>' : motivo ? `<div class="desc" style="color:var(--ouro)">${motivo}</div>` : ''}`;
+}
+function painelHostil(h) {
+  const motivo = motivoNave('guerra'), id = naveLivre('guerra'), ch = id ? chanceVitoria(id, h) : 0;
+  return `<button class="fechar" data-fechar>✕</button><h2 style="color:#ff8a96">⚠ ${h.nome}</h2><div class="desc">Naves hostis vindo na direção da ARCA. Se chegarem, roubam peças e rações, ferem a tripulação e podem furar o casco.</div>
+    <div class="linha"><span>Força</span><b>${'■'.repeat(Math.round(h.forca))}${'□'.repeat(Math.max(0, 4 - Math.round(h.forca)))} (${fmt(h.forca, 1)})</b></div>
+    <div class="linha"><span>Chegam em</span><b class="${h.eta - horaAbs() < 4 ? 'neg' : ''}">${h.engajado ? 'em combate' : fmt(Math.max(0, h.eta - horaAbs())) + ' h'}</b></div>
+    <div class="linha"><span>Recompensa (sucata)</span><b>${h.premio} peças</b></div>${id ? `<div class="linha"><span>Chance de vitória</span><b style="color:${corRisco(1 - ch)}">${fmt(ch * 100)}%</b></div>` : ''}
+    <div class="acoes"><button class="prim perigo" data-interceptar="${h.id}" ${motivo || h.emMissao ? 'disabled' : ''}>⚔ Interceptar com nave de guerra</button></div>${h.emMissao ? '<div class="desc" style="color:var(--ciano2)">Combate em andamento…</div>' : motivo ? `<div class="desc" style="color:var(--ouro)">${motivo}</div>` : '<div class="desc">Dica: com uma nave de guerra pronta na doca, a ARCA também se defende sozinha quando eles chegam.</div>'}`;
+}
+function painelDoca(id) {
+  const tn = D(id).nave, cr = tripulacao(id).length, v = vooDe(id);
+  let h = `<div class="sep">NAVE</div><div class="linha"><span>Situação</span><b>${estadoNave(id)}</b></div>`;
+  if (tn === 'min') h += `<div class="linha"><span>Bônus de carga</span><b>×${fmt(multMina(id), 2)}</b></div>`;
+  else h += `<div class="linha"><span>Poder de combate</span><b>${fmt(poderGuerra(id), 1)}</b></div>`;
+  if (v && v.fase !== 'embarque') h += `<div class="acoes"><button data-focar-nave="${id}">👁 Ver nave</button></div>`;
+  const lista = tn === 'min' ? E.minas.filter(a => !a.emMissao) : E.hostis.filter(x => !x.emMissao);
+  h += `<div class="sep">${tn === 'min' ? 'ALVOS NO RADAR' : 'AMEAÇAS'}</div>` + (lista.length ? lista.map(a => `<div class="linha clic" ${tn === 'min' ? `data-mina="${a.id}"` : `data-hostil="${a.id}"`}><span>${tn === 'min' ? '⛏' : '⚠'} ${a.nome}</span><b>${tn === 'min' ? fmt(a.dist) + ' km' : fmt(Math.max(0, a.eta - horaAbs())) + ' h'}</b></div>`).join('') : `<div class="vazio">${tn === 'min' ? 'Nenhum alvo de mineração agora.' : 'Nenhuma ameaça no radar.'}</div>`);
+  if (!cr && !v) h += '<div class="desc" style="color:var(--ouro)">Designe tripulantes para a nave poder sair.</div>';
+  return h;
+}
+
 // ======================= ROTINA DA TRIPULAÇÃO =======================
 const ehZona = (id) => !!ZONAS[id];
 function salaEm(x, z) {
@@ -292,9 +491,10 @@ function planejarRotina() {
   let iCama = 0, iAss = 0, iLeito = 0, iChao = 0; const iTrab = {};
   const ordem = [...E.pessoas].sort((a, b) => a.id - b.id);
   for (const p of ordem) {
-    if (p.emMissao) continue;
+    if (p.emMissao && !p._embarque) continue;
     let d = null;
-    if (E.missao && E.missao.fase === 'embarque' && E.missao.piloto === p.id) d = { key: 'embarque', x: PAD.x + 1.8, z: 1.6, sala: 'hangar', pose: 'parado', ry: -Math.PI / 2 };
+    if (p._embarque && C.naves[p._embarque]) { const n = C.naves[p._embarque].pad; d = { key: 'embarque' + p._embarque, x: n.x + 1.4, z: n.z, sala: p._embarque, pose: 'parado', ry: -Math.PI / 2 }; }
+    else if (E.missao && E.missao.fase === 'embarque' && E.missao.piloto === p.id) d = { key: 'embarque', x: PAD.x + 1.8, z: 1.6, sala: 'hangar', pose: 'parado', ry: -Math.PI / 2 };
     else if (p.saude < 45 && iLeito < leitos.length) { const l = leitos[iLeito++]; d = { key: 'leito' + l.x + l.z, x: l.ap.x, z: l.ap.z, ap: l.ap, sala: l.sala, pose: 'leito', deitar: { x: l.x, y: l.y, z: l.z, cab: l.cab } }; }
     else if (noite) {
       if (iCama < camas.length) { const c = camas[iCama++]; d = { key: 'cama' + c.x + c.y + c.z, x: c.ap.x, z: c.ap.z, ap: c.ap, sala: c.sala, pose: 'dormir', deitar: { x: c.x, y: c.y, z: c.z, cab: c.cab } }; }
@@ -361,7 +561,7 @@ function zerar(U) { for (const k of ['pE', 'pD', 'bE', 'bD']) U[k].rotation.set(
 function suaveAng(a, b, k) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * Math.min(1, k); }
 
 function statusPessoa(p) {
-  if (p.emMissao) return 'Em missão de resgate';
+  if (p.emMissao) { const v = E.voos.find(x => x.tripul.includes(p.id)); return v ? (v.fase === 'embarque' ? 'Embarcando na nave' : v.tn === 'min' ? 'Em missão de mineração' : 'Em missão de combate') : 'Em missão de resgate'; }
   const ia = p._ia, d = ia.dest || {};
   if (ia.pose === 'andar') return 'Caminhando' + (d.sala && D(d.sala) ? ' para ' + D(d.sala).nome : '');
   return { dormir: d.sala === 'corredor' ? 'Dormindo no chão (sem cama!)' : 'Dormindo', leito: 'Em tratamento', sentar: D(d.sala)?.tipo === 'lazer' ? 'Relaxando no sofá' : 'Comendo', comer: 'Comendo em pé (faltam mesas)', trabalhar: 'Trabalhando: ' + D(d.sala)?.nome, parado: D(d.sala)?.tipo === 'lazer' ? 'Relaxando na ' + D(d.sala).nome : 'Descansando' }[ia.pose] || '—';
@@ -415,11 +615,13 @@ function selecionar(s) {
   if (s && telaPequena()) { ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); }
   if (sel && sel.tipo === 'pessoa') { const b = vis3d.get(sel.id); if (b) b.userData.anel.visible = false; }
   if (sel && sel.tipo === 'sinal') { const f = C.farois.get(sel.id); if (f) f.userData.sel = false; }
+  if (sel && (sel.tipo === 'mina' || sel.tipo === 'hostil')) { const g = C.marca(sel.tipo, sel.id); if (g) g.userData.sel = false; }
   sel = s; chavePainel = '';
   const area = s && s.tipo === 'sala' && D(s.id) ? D(s.id) : s && s.tipo === 'lote' ? LOTES[s.id] : null;
   C.marcarArea(area, area ? (area.cor ?? 0xffd23f) : 0);
   if (s && s.tipo === 'pessoa') { const b = vis3d.get(s.id); if (b) b.userData.anel.visible = true; }
   if (s && s.tipo === 'sinal') { const f = C.farois.get(s.id); if (f) f.userData.sel = true; }
+  if (s && (s.tipo === 'mina' || s.tipo === 'hostil')) { const g = C.marca(s.tipo, s.id); if (g) g.userData.sel = true; }
   atualizarUI(true);
 }
 
@@ -439,6 +641,7 @@ function painelSala(id) {
   if (t === 'oficina') { L('Peças desta oficina', '+' + fmt(producaoSala(id).v, 1) + '/dia'); L('Peças fabricadas (total)', '+' + fmt(R.pecasProd, 1) + '/dia'); }
   if (t === 'deposito') { L('Capacidade desta sala', s.capComida[n - 1]); L('Comida guardada', `${fmt(E.comida)}/${R.capComida}`); }
   if (t === 'hangar') { L('Lançadeira', estadoLancTxt()); L('Risco reduzido', `-${(nivel('hangar') - 1) * 18}%`); }
+  if (s.nave) linhas += painelDoca(id);
   if (s.energia) L('Consumo de energia', fmt(s.energia * (1 + 0.3 * (n - 1)), 1) + ' MW');
   let trabs = '';
   if (s.trabalho) {
@@ -511,7 +714,7 @@ function demolir(id, cancelar) {
   const m = E.modulos.find(x => x.id === id); if (!m) return;
   const T = TIPOS_MODULO[m.tipo];
   E.pessoas.forEach(p => { if (p.funcao === id && !p.emMissao) mudarFuncao(p, 'ocioso'); });
-  if (E.pessoas.some(p => p.funcao === id)) { aviso('Espere o piloto voltar antes de demolir.', 'ruim'); return; }
+  if (E.pessoas.some(p => p.funcao === id) || vooDe(id)) { aviso('Espere a nave voltar antes de demolir.', 'ruim'); return; }
   const volta = cancelar ? T.preco : Math.floor(T.preco / 2);
   E.pecas += volta; E.modulos = E.modulos.filter(x => x !== m); delete DEFS[id]; delete E.niveis[id];
   C.removerModulo(id, m.lote);
@@ -537,6 +740,8 @@ function estadoLancTxt() {
 
 function hudRadar() {
   const M = E.missao, pil = pilotoDisponivel();
+  const frota = [...docas('min'), ...docas('guerra')].map(id => `<div class="nv" data-sala="${id}"><span>${D(id).nave === 'min' ? '⛏' : '⚔'} ${D(id).nome}</span><i>${estadoNave(id)}</i></div>`).join('');
+  html('#frota', frota);
   html('#estadoLanc', `<b>LANÇADEIRA</b>${estadoLancTxt()}<br><span style="color:var(--apagado)">Piloto: ${M ? (E.pessoas.find(p => p.id === M.piloto)?.nome || '—') : pil ? pil.nome : '<span class="neg">nenhum</span>'}</span>
     <br><span style="color:var(--apagado)">Sinais: ${E.sinais.length}</span>${M && M.fase !== 'embarque' ? '<br><button data-focar-lanc style="margin-top:6px;padding:3px 8px;font-size:12px">Ver lançadeira</button>' : ''}`);
   const motivo = podeEnviar();
@@ -545,6 +750,11 @@ function hudRadar() {
       <div class="s2"><span>👥 ${s.pessoas}</span><span>🌱 ${s.comida}</span><span>⚙ ${s.pecas}</span><span>${fmt(s.dist)} km</span><span>⏳ ${fmt(Math.max(0, s.expira - horaAbs()))}h</span></div>
       ${s.emMissao ? '<div class="s2" style="color:var(--ciano2)">Lançadeira em rota…</div>' : sel && sel.tipo === 'sinal' && sel.id === s.id ? `<button class="prim" data-enviar="${s.id}" ${motivo ? 'disabled title="' + motivo + '"' : ''}>🚀 Enviar lançadeira</button>` : ''}</div>`; }).join('')
     : '<div class="vazio">Nenhum sinal no momento. Operadores na Ponte aumentam a detecção.</div>');
+  const agora = horaAbs(), mm = motivoNave('min'), mg = motivoNave('guerra');
+  html('#ameacas', E.hostis.map(h => `<div class="sinal hostil${sel && sel.tipo === 'hostil' && sel.id === h.id ? ' sel' : ''}" data-hostil="${h.id}"><div class="s1"><span>⚠ ${h.nome}</span><span class="tag" style="color:var(--verm)">${h.engajado ? 'combate' : fmt(Math.max(0, h.eta - agora)) + 'h'}</span></div>
+      <div class="s2"><span>força ${fmt(h.forca, 1)}</span><span>⚙ ${h.premio}</span></div>${sel && sel.tipo === 'hostil' && sel.id === h.id && !h.emMissao ? `<button class="prim perigo" data-interceptar="${h.id}" ${mg ? 'disabled title="' + mg + '"' : ''}>⚔ Interceptar</button>` : ''}</div>`).join(''));
+  html('#minas', E.minas.length ? E.minas.map(a => `<div class="sinal mina${sel && sel.tipo === 'mina' && sel.id === a.id ? ' sel' : ''}" data-mina="${a.id}"><div class="s1"><span>⛏ ${a.nome}</span><span class="tag" style="color:#ffb347">${fmt(a.dist)} km</span></div>
+      <div class="s2"><span>${ganhoTxt(a.ganho)}</span><span>⏳ ${fmt(Math.max(0, a.expira - agora))}h</span></div>${a.emMissao ? '<div class="s2" style="color:var(--ciano2)">Minerando…</div>' : sel && sel.tipo === 'mina' && sel.id === a.id ? `<button class="prim" data-minerar="${a.id}" ${mm ? 'disabled title="' + mm + '"' : ''}>⛏ Enviar mineradora</button>` : ''}</div>`).join('') : '<div class="vazio">Nenhum alvo de mineração no radar.</div>');
 }
 
 function desenharRadar(t) {
@@ -556,6 +766,9 @@ function desenharRadar(t) {
   if (gr) { gr.addColorStop(0, 'rgba(92,225,255,.35)'); gr.addColorStop(0.12, 'rgba(92,225,255,0)'); gr.addColorStop(1, 'rgba(92,225,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(c, c, c - 6, 0, 7); g.fill(); }
   g.fillStyle = '#7dffef'; g.fillRect(c - 7, c - 2.5, 14, 5);
   for (const s of E.sinais) { const x = c + (s.pos.x + 4) * esc_, y = c + s.pos.z * esc_; g.fillStyle = corRisco(riscoEfetivo(s)).replace('var(--verde)', '#4dffb8').replace('var(--ouro)', '#ffd23f').replace('var(--verm)', '#ff5b6e'); g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4 + s.id); g.beginPath(); g.arc(x, y, sel && sel.id === s.id ? 7 : 5, 0, 7); g.fill(); g.globalAlpha = 1; }
+  for (const a of E.minas) { const x = c + (a.pos.x + 4) * esc_, y = c + a.pos.z * esc_, r = sel && sel.tipo === 'mina' && sel.id === a.id ? 7 : 5; g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); }
+  for (const h of E.hostis) { const x = c + (h.pos.x + 4) * esc_, y = c + h.pos.z * esc_, r = sel && sel.tipo === 'hostil' && sel.id === h.id ? 8 : 6; g.fillStyle = '#ff3344'; g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8); g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y + r * 0.8); g.lineTo(x - r, y + r * 0.8); g.fill(); g.globalAlpha = 1; }
+  for (const v of E.voos) { const G = C.naves[v.nave]?.grupo; if (!G || v.fase === 'embarque') continue; g.fillStyle = v.tn === 'min' ? '#ffd27a' : '#ff8a96'; g.beginPath(); g.arc(c + (G.position.x + 4) * esc_, c + G.position.z * esc_, 3.5, 0, 7); g.fill(); }
   if (E.missao && E.missao.fase !== 'embarque') { const L = C.lancadeira.position; g.fillStyle = '#fff'; g.beginPath(); g.arc(c + (L.x + 4) * esc_, c + L.z * esc_, 3.5, 0, 7); g.fill(); }
 }
 
@@ -567,6 +780,8 @@ function hudPainel() {
   else if (sel.tipo === 'lote' && LOTES[sel.id]) { const m = E.modulos.find(x => x.lote === sel.id); if (m && !(m.obra > 0)) { sel = { tipo: 'sala', id: m.id }; h = painelSala(m.id); } else h = painelLote(sel.id); }
   else if (sel.tipo === 'pessoa') { const p = E.pessoas.find(x => x.id === sel.id); if (!p) { sel = null; pn.classList.add('oculto'); return; } h = painelPessoa(p); }
   else if (sel.tipo === 'recurso') h = painelRecurso(sel.id);
+  else if (sel.tipo === 'mina') { const a = E.minas.find(x => x.id === sel.id); if (!a) { sel = null; pn.classList.add('oculto'); return; } h = painelMina(a); }
+  else if (sel.tipo === 'hostil') { const x = E.hostis.find(q => q.id === sel.id); if (!x) { sel = null; pn.classList.add('oculto'); return; } h = painelHostil(x); }
   else if (sel.tipo === 'sinal') { const s = E.sinais.find(x => x.id === sel.id); if (!s) { sel = null; pn.classList.add('oculto'); return; } h = painelSinal(s); }
   else { sel = null; pn.classList.add('oculto'); return; }
   if (h !== chavePainel) { pn.innerHTML = h; chavePainel = h; }
@@ -580,7 +795,7 @@ function atualizarUI(forcar) {
   $('#alertaTela').style.opacity = alertaAtivo() ? 0.6 : 0;
   document.querySelectorAll('#vel button').forEach(b => b.classList.toggle('ativo', +b.dataset.v === E.vel));
 }
-const alertaAtivo = () => E.ev.vazamento > 0 || E.o2 < 25 || E.comida <= 0;
+const alertaAtivo = () => E.ev.vazamento > 0 || E.o2 < 25 || E.comida <= 0 || E.hostis.some(h => !h.engajado && h.eta - horaAbs() < 3);
 
 function registrar(txt, tipo = 'info') {
   const h = `D${E.dia} ${String(Math.floor(E.hora)).padStart(2, '0')}h`; E.log.push({ h, txt, tipo }); if (E.log.length > 60) E.log.shift();
@@ -591,13 +806,18 @@ function aviso(txt, tipo = 'info') { const el = document.createElement('div'); e
 // ---------- eventos da interface ----------
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam]');
+  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam],[data-mina],[data-hostil],[data-minerar],[data-interceptar],[data-focar-nave]');
   if (!t) return; const d = t.dataset;
   if (d.cam) { acaoCamera(d.cam); return; }
   if (d.aba) { const alvo = $('#' + d.aba), abrir = !alvo.classList.contains('aberto'); ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); if (abrir) { alvo.classList.add('aberto'); t.classList.add('on'); if (telaPequena()) selecionar(null); } return; }
   if (!E) return;
   if (d.v !== undefined) { E.vel = +d.v; atualizarUI(true); return; }
   if (d.enviar) { enviarResgate(+d.enviar); return; }
+  if (d.minerar) { enviarNave('min', +d.minerar); return; }
+  if (d.interceptar) { enviarNave('guerra', +d.interceptar); return; }
+  if (d.focarNave) { const G = C.naves[d.focarNave]?.grupo; if (G) C.focar(G.position.x, G.position.z, 50); return; }
+  if (d.mina) { const a = E.minas.find(x => x.id === +d.mina); if (a && !(sel && sel.tipo === 'mina' && sel.id === a.id)) { selecionar({ tipo: 'mina', id: a.id }); C.focar((a.pos.x - 4) / 2, a.pos.z / 2, Math.max(90, a.dist * 1.6)); } return; }
+  if (d.hostil) { const x = E.hostis.find(q => q.id === +d.hostil); if (x && !(sel && sel.tipo === 'hostil' && sel.id === x.id)) { selecionar({ tipo: 'hostil', id: x.id }); C.focar((x.pos.x - 4) / 2, x.pos.z / 2, Math.max(80, Math.hypot(x.pos.x + 4, x.pos.z) * 1.6)); } return; }
   if (d.remover) { const p = E.pessoas.find(x => x.id === +d.remover); if (p && !p.emMissao) mudarFuncao(p, 'ocioso'); return; }
   if (d.designar) { const p = E.pessoas.filter(p => p.funcao === 'ocioso' && p.idade >= 14 && !p.emMissao).sort((a, b) => b.saude - a.saude)[0]; if (p && mudarFuncao(p, d.designar)) { registrar(`${p.nome} agora: ${nomeFuncao(d.designar).toLowerCase()}.`, 'info'); } return; }
   if (d.melhorar) { const id = d.melhorar, n = E.niveis[id], c = D(id).custo[n - 1]; if (n < 3 && E.pecas >= c) { E.pecas -= c; E.niveis[id]++; C.ajustarNivel(id, E.niveis[id]); registrar(`${D(id).nome} melhorado(a) para o nível ${E.niveis[id]}.`, 'bom'); aviso(`🔧 ${D(id).nome} → nível ${E.niveis[id]}`, 'bom'); E.pessoas.forEach(p => p._ia.alvoKey = null); atualizarUI(true); } return; }
@@ -658,6 +878,8 @@ function tooltip() {
   let txt = '';
   if (h && h.tipo === 'pessoa') { const p = E.pessoas.find(q => q.id === h.id); if (p) txt = `<b>${p.nome}</b> · ${nomeFuncao(p.funcao)}<br><span style="color:var(--apagado)">${statusPessoa(p)} · saúde ${fmt(p.saude)}%</span>`; }
   else if (h && h.tipo === 'sinal') { const s = E.sinais.find(q => q.id === h.id); if (s) txt = `<b>📡 ${s.nome}</b><br><span style="color:var(--apagado)">${s.pessoas} sobreviventes · clique para detalhes</span>`; }
+  else if (h && h.tipo === 'mina') { const a = E.minas.find(q => q.id === h.id); if (a) txt = `<b>⛏ ${a.nome}</b><br><span style="color:var(--apagado)">${ganhoTxt(a.ganho)} · clique para minerar</span>`; }
+  else if (h && h.tipo === 'hostil') { const x = E.hostis.find(q => q.id === h.id); if (x) txt = `<b style="color:#ff8a96">⚠ ${x.nome}</b><br><span style="color:var(--apagado)">força ${fmt(x.forca, 1)} · chegam em ${fmt(Math.max(0, x.eta - horaAbs()))}h</span>`; }
   else if (h && h.tipo === 'sala' && D(h.id)) txt = `<b>${D(h.id).nome}</b> · nível ${nivel(h.id)}`;
   else if (h && h.tipo === 'lote') { const m = E.modulos.find(x => x.lote === h.id); txt = m ? `<b>🏗 ${m.nome}</b> · em obra` : `<b>Lote livre ${h.id}</b> · clique para construir`; }
   if (txt) { tt.innerHTML = txt; tt.style.left = x + 16 + 'px'; tt.style.top = y + 14 + 'px'; tt.classList.remove('oculto'); } else tt.classList.add('oculto');
@@ -679,6 +901,7 @@ function producaoSala(id) {
   if (t === 'deposito') Object.assign(r, { ico: '📦', txt: 'guarda ' + s.capComida[nv] });
   if (t === 'refeit' || t === 'lazer') Object.assign(r, { ico: '😊', txt: s.moral[nv] ? '+' + s.moral[nv] + ' moral' : 'sem bônus' });
   if (t === 'hangar') Object.assign(r, { ico: '🚀', txt: E.missao ? 'em missão' : E.lanc.reparo > 0 ? 'em reparo' : 'pronta' });
+  if (s.nave) Object.assign(r, { ico: s.nave === 'min' ? '⛏' : '⚔', txt: estadoNave(id).toLowerCase() });
   return r;
 }
 let mostrarRotulos = localStorage.getItem('arca7_rotulos') !== '0';
@@ -753,17 +976,20 @@ function painelRecurso(r) {
 function salvar() {
   if (!E || E.fim) return;
   const pessoas = E.pessoas.map(({ _ia, corRoupa, ...p }) => p);
-  try { localStorage.setItem(CHAVE_SAVE, JSON.stringify({ ...E, pessoas, missao: null, _velAnt: undefined })); } catch (e) { }
+  try { localStorage.setItem(CHAVE_SAVE, JSON.stringify({ ...E, pessoas, missao: null, voos: [], _velAnt: undefined })); } catch (e) { }
 }
 function carregar() {
   const raw = localStorage.getItem(CHAVE_SAVE); if (!raw) return false;
   try {
     const dados = JSON.parse(raw), pessoas = dados.pessoas; E = { ...dados, pessoas: [] };
     // missão em andamento não é salva: piloto volta, sinal fica disponível
-    pessoas.forEach(p => { p.emMissao = false; E.pessoas.push(p); montarBoneco(p); });
+    pessoas.forEach(p => { p.emMissao = false; p._embarque = null; E.pessoas.push(p); montarBoneco(p); });
     E.sinais.forEach(s => { s.emMissao = false; C.criarFarol(s); });
     E.modulos = E.modulos || [];
     for (const m of E.modulos) { if (m.obra > 0) C.mostrarObra(m.lote, m.tipo); else ativarModulo(m); }
+    E.minas = E.minas || []; E.hostis = E.hostis || []; E.voos = [];
+    E.minas.forEach(a => { a.emMissao = false; C.criarMarca('mina', a); });
+    E.hostis.forEach(h => { if (h.engajado) { h.pos0 = { ...h.pos }; h.t0 = horaAbs(); h.eta = horaAbs() + 6; } h.engajado = false; h.emMissao = false; C.criarMarca('hostil', h); });
     for (const id in SALAS) C.ajustarNivel(id, E.niveis[id]);
     E.log.slice(-20).forEach(l => { const el = document.createElement('div'); el.className = l.tipo; el.innerHTML = `<span>${l.h}</span>${l.txt}`; $('#log').prepend(el); });
     registrar('Jornada retomada.', 'info');
@@ -796,7 +1022,7 @@ function quadro(agora) {
     while (dh > 0) { const p = Math.min(dh, 0.25); const diaAnt = E.dia, horaAnt = E.hora; E.hora += p; if (E.hora >= 24) { E.hora -= 24; E.dia++; } passoHoras(p); gerarFlutuantes(p, E.dia !== diaAnt ? horaAnt - 24 : horaAnt); if (E.dia !== diaAnt) { registrar(`Começa o dia ${E.dia}.`, 'info'); salvar(); } dh -= p; }
   }
   if (rodando) {
-    atualizarMissao(); planejarRotina(); animarPessoas(dt);
+    atualizarMissao(); moverHostis(); atualizarVoos(dt); planejarRotina(); animarPessoas(dt);
     if (seguir) { const b = vis3d.get(seguir); if (b && b.visible) C.focar(b.position.x, b.position.z); else seguir = null; }
     atualizarUI(); desenharRadar(agora / 1000); tooltip(); posicionarRotulos(dt);
   }
@@ -817,5 +1043,5 @@ $('#carregando').remove();
 C.cam.distD = 95; C.cam.yawD = -0.35;
 requestAnimationFrame(quadro);
 // Acesso pelo console para testes
-window.ARCA = { get E() { return E; }, get R() { return R; }, calc: () => calcular(), C, gerarSinal: () => gerarSinal(), salvar, novaPessoa: () => criarPessoa('ocioso', -5, 0), rota: (p, d) => montarCaminho(p, d),
+window.ARCA = { gerarMina: () => gerarMina(), gerarHostil: () => gerarHostil(), enviarNave: (t, id) => enviarNave(t, id), get E() { return E; }, get R() { return R; }, calc: () => calcular(), C, gerarSinal: () => gerarSinal(), salvar, novaPessoa: () => criarPessoa('ocioso', -5, 0), rota: (p, d) => montarCaminho(p, d),
   avancar: (h) => { for (let i = 0; i < h * 4; i++) { E.hora += 0.25; if (E.hora >= 24) { E.hora -= 24; E.dia++; } passoHoras(0.25); atualizarMissao(); } } };

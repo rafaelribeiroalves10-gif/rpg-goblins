@@ -26,6 +26,11 @@ Salvamento no `localStorage`, chave `arca7_salvamento_v1`. No console: `ARCA.E` 
 - Rótulos sobre cada sala mostram o que ela gera (comida, O₂, MW, peças, cura, sinais), a equipe e o gasto de energia; números flutuam quando algo é produzido.
 - Toque num recurso da barra de cima para ver de onde ele vem e para onde vai.
 
+## Frota: mineração e guerra
+- **Doca de Mineração** (50 peças, Minerador): o radar acha alvos (asteroide metálico, cometa de gelo, campo de destroços, veio de cristal). Clique no alvo ou em "Enviar mineradora": a nave decola, mina com laser e volta com peças/O₂/rações. Há risco de acidente.
+- **Hangar de Combate** (70 peças, Piloto de combate): a partir do dia 3 chegam hostis (drones, saqueadores, corsário). Intercepte pelo radar; se o hangar estiver pronto quando eles chegarem, ele defende sozinho. Sem defesa: roubam recursos, ferem gente e podem furar o casco.
+- Nave derrotada ou acidentada fica em reparo algumas horas. A Lançadeira de resgate continua igual.
+
 ## Construir salas novas
 Botão **🏗 Construir sala** (aba Setores, ou aba Construir no celular), ou clique num lote livre
 (holograma tracejado). As alas norte e sul têm 8 lotes; cada obra leva 12 h de jogo e custa peças.

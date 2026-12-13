@@ -42,10 +42,10 @@ export const ORDEM_SALAS = ['ponte', 'dorm', 'refeit', 'enferm', 'hidro', 'supor
 
 // Cor do uniforme por função
 export const COR_FUNCAO = {
-  ocioso: 0x9aa3ad, oficina: 0xc8c8d8, ponte: 0x2f7dff, enferm: 0x2fe0a0, hidro: 0xa24dff, suporte: 0x2fc8ff, reator: 0xff6a1f, hangar: 0xffd23f,
+  ocioso: 0x9aa3ad, oficina: 0xc8c8d8, ponte: 0x2f7dff, enferm: 0x2fe0a0, hidro: 0xa24dff, suporte: 0x2fc8ff, reator: 0xff6a1f, hangar: 0xffd23f, doca_min: 0xff9a1f, doca_guerra: 0xd8263a,
 };
 export const NOME_FUNCAO = {
-  ocioso: 'Sem função', oficina: 'Mecânico', ponte: 'Operador', enferm: 'Médico', hidro: 'Agricultor', suporte: 'Técnico de O₂', reator: 'Engenheiro', hangar: 'Piloto',
+  ocioso: 'Sem função', oficina: 'Mecânico', ponte: 'Operador', enferm: 'Médico', hidro: 'Agricultor', suporte: 'Técnico de O₂', reator: 'Engenheiro', hangar: 'Piloto', doca_min: 'Minerador', doca_guerra: 'Piloto de combate',
 };
 
 export const NOMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gabi', 'Heitor', 'Iara', 'João', 'Kaio', 'Luna', 'Marcos', 'Nina',
@@ -106,4 +106,23 @@ export const TIPOS_MODULO = {
               desc: 'Mecânicos fabricam peças todo dia a partir de sucata.' },
   lazer:    { nome: 'Sala de Lazer',     cor: 0xff7ad9, trabalho: null, vagas: [0, 0, 0], energia: 1, preco: 35, custo: [25, 50], moral: [8, 13, 18],
               desc: 'Sofás, telão e jogos. Aumenta a moral e é onde a turma de folga se diverte.' },
+  doca_min: { nome: 'Doca de Mineração', cor: 0xffa21f, trabalho: 'Minerador', vagas: [1, 2, 3], energia: 2, preco: 50, custo: [35, 70], nave: 'min',
+              desc: 'Abriga uma nave de coleta e mineração. Os mineradores extraem peças de asteroides, gelo (O₂) de cometas e rações de destroços.' },
+  doca_guerra: { nome: 'Hangar de Combate', cor: 0xff3b4e, trabalho: 'Piloto de combate', vagas: [1, 2, 3], energia: 3, preco: 70, custo: [45, 90], nave: 'guerra',
+              desc: 'Abriga uma nave de guerra. Intercepta saqueadores antes que ataquem a ARCA e defende a nave quando estiver na doca.' },
 };
+
+// ===================== FROTA: MINERAÇÃO E COMBATE =====================
+// Alvos de coleta/mineração que aparecem no radar. ganho = { pecas, o2, comida } por missão (multiplicado pela tripulação e nível)
+export const TIPOS_MINA = [
+  { id: 'metal',    nome: 'Asteroide metálico', peso: 5, ganho: { pecas: [14, 26] },               horas: 4, risco: [0.04, 0.1],  dist: [35, 70],  cor: 0xffb347 },
+  { id: 'gelo',     nome: 'Cometa de gelo',     peso: 3, ganho: { o2: [18, 35], pecas: [2, 6] },  horas: 3, risco: [0.06, 0.14], dist: [45, 85],  cor: 0x7fe8ff },
+  { id: 'destroco', nome: 'Campo de destroços', peso: 3, ganho: { comida: [10, 22], pecas: [6, 14] }, horas: 3, risco: [0.1, 0.2], dist: [40, 80], cor: 0xb8c0cc },
+  { id: 'cristal',  nome: 'Veio de cristal',    peso: 1, ganho: { pecas: [30, 50] },               horas: 6, risco: [0.15, 0.28], dist: [70, 110], cor: 0xd46bff },
+];
+// Inimigos que se aproximam da ARCA. forca define a dificuldade; saque = o que roubam se atacarem
+export const TIPOS_HOSTIL = [
+  { id: 'drone',  nome: 'Drones de sucata',   peso: 4, forca: [1, 1.6], dist: [70, 100], horas: [14, 20], premio: [8, 16] },
+  { id: 'saque',  nome: 'Saqueadores',        peso: 3, forca: [1.8, 2.8], dist: [80, 110], horas: [16, 24], premio: [16, 28] },
+  { id: 'corsar', nome: 'Corsário pesado',    peso: 1, forca: [3, 4.2], dist: [90, 120], horas: [20, 28], premio: [30, 45] },
+];
