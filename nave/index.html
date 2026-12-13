@@ -126,6 +126,28 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
 .opcao .o2{font-size:12.5px;color:var(--apagado);margin-top:2px}
 .opcao button{width:100%;margin-top:6px;padding:4px}
 #btGraf{padding:4px 8px;font-size:13px}
+/* ---------- câmera, rótulos de produção e toques ---------- */
+#camCtl{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,38px);gap:4px;padding:5px;z-index:3}
+#camCtl button{width:38px;height:38px;padding:0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none}
+#camCtl button.on{background:rgba(92,225,255,.28);border-color:var(--ciano)}
+#camCtl .cab{display:none} #camCtl.min button:not(.cab){display:none}
+#camCtl button:active{background:var(--ciano);color:#001a24}
+#rotulos{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.rot{position:absolute;left:0;top:0;transform-origin:50% 100%;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:3px 9px 4px;border-radius:8px;background:rgba(6,12,22,.78);border:1px solid var(--c);border-bottom-width:3px;white-space:nowrap;line-height:1.15;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.rot em{font-style:normal;font-size:10px;letter-spacing:.12em;color:var(--c);font-family:'Orbitron';text-transform:uppercase}
+.rot b{font-family:'Orbitron';font-size:14px;color:#fff} .rot small{font-size:11px;color:var(--apagado)} .rot i{font-style:normal;font-size:11px;color:var(--texto)}
+.rot::after{content:'';position:absolute;bottom:-9px;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c)}
+.rot.sel{background:rgba(20,40,60,.92);box-shadow:0 0 0 2px var(--c),0 4px 18px rgba(0,0,0,.5)}
+.flut{position:absolute;left:0;top:0;font-family:'Orbitron';font-weight:700;font-size:16px;white-space:nowrap;text-shadow:0 0 6px rgba(0,0,0,.9),0 0 2px #000;pointer-events:none}
+.flut.pos{color:var(--verde)} .flut.neg{color:var(--verm)} .flut.ouro{color:var(--ouro)}
+#toques{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.dedo{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(125,255,239,.9);background:radial-gradient(circle,rgba(125,255,239,.35),rgba(125,255,239,.05) 70%);box-shadow:0 0 14px rgba(92,225,255,.6);transition:opacity .3s,width .3s,height .3s}
+#toques.dois .dedo{border-color:rgba(255,210,63,.95);box-shadow:0 0 14px rgba(255,210,63,.6)}
+.dedo.solta{opacity:0}
+.onda{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid currentColor;animation:onda .6s ease-out forwards}
+@keyframes onda{to{transform:scale(5);opacity:0}}
+.rec[data-recurso],.rec[data-aba]{cursor:pointer} .rec.sel{border-color:var(--ciano);background:rgba(92,225,255,.15)}
+.linha.clic{cursor:pointer} .linha.clic:hover span{color:var(--ciano)}
 #abas{display:none}
 /* ---------- celular / telas pequenas ---------- */
 @media (max-width:950px), (max-height:560px){
@@ -143,6 +165,11 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
   #setores{left:4px;width:230px} #radar{right:4px;left:auto;width:300px} #registro{left:4px;width:320px;display:none}
   #registro.aberto{display:flex;max-height:calc(100vh - 104px)}
   #painel{top:50px;right:4px;width:300px;max-height:calc(100vh - 104px)}
+  #camCtl{left:max(4px,env(safe-area-inset-left));top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:repeat(2,40px);padding:4px}
+  #camCtl button{width:40px;height:40px}
+  #camCtl .cab{display:flex;grid-column:1/-1;width:auto;height:28px;font-size:14px}
+  .rot{padding:2px 6px 3px} .rot em,.rot small,.rot i{display:none} .rot b{font-size:12px}
+  .flut{font-size:13px}
   #dica{display:none}
   #abas{display:flex;position:fixed;bottom:6px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;z-index:6}
   #abas button{padding:7px 11px;font-size:13px}
@@ -183,7 +210,16 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
 </div>
 
 <div id="registro" class="caixa"><h3>DIÁRIO DE BORDO</h3><div id="log"></div></div>
-<div id="dica" class="caixa">Arrastar <kbd>mover</kbd> · Botão direito <kbd>girar</kbd> · Roda <kbd>zoom</kbd> · <kbd>WASD</kbd> <kbd>Q</kbd><kbd>E</kbd> · <kbd>Espaço</kbd> pausa</div>
+<div id="rotulos" class="oculto"></div>
+<div id="camCtl" class="caixa" role="toolbar" aria-label="Câmera">
+  <button data-cam="recolher" class="cab" title="Mostrar/ocultar controles da câmera" aria-label="Mostrar ou ocultar controles da câmera">🎥</button>
+  <button data-cam="mais" title="Aproximar (+ / roda do mouse / pinça)" aria-label="Aproximar">＋</button><button data-cam="menos" title="Afastar (−)" aria-label="Afastar">－</button>
+  <button data-cam="esq" title="Girar para a esquerda (Q)" aria-label="Girar para a esquerda">⟲</button><button data-cam="dir" title="Girar para a direita (E)" aria-label="Girar para a direita">⟳</button>
+  <button data-cam="cima" title="Inclinar: mais de cima (R)" aria-label="Ver mais de cima">⤒</button><button data-cam="baixo" title="Inclinar: mais de lado (F)" aria-label="Ver mais de lado">⤓</button>
+  <button data-cam="topo" title="Vista de cima / normal (T)" aria-label="Alternar vista de cima">▣</button><button data-cam="centro" title="Centralizar no que está selecionado (C)" aria-label="Centralizar na seleção">◎</button>
+  <button data-cam="geral" title="Visão geral da nave (H)" aria-label="Visão geral">⌂</button><button data-cam="rotulos" id="btRot" title="Mostrar/ocultar o que cada sala produz (L)" aria-label="Rótulos de produção">🏷</button>
+</div>
+<div id="dica" class="caixa">Arrastar <kbd>mover</kbd> · Direito <kbd>girar</kbd> · Roda <kbd>zoom</kbd> · Duplo clique <kbd>aproximar</kbd> · <kbd>WASD</kbd> <kbd>Q</kbd><kbd>E</kbd> <kbd>R</kbd><kbd>F</kbd> · <kbd>H</kbd> visão geral · <kbd>L</kbd> rótulos · <kbd>Espaço</kbd> pausa</div>
 <div id="toasts"></div>
 <div id="tooltip" class="caixa oculto"></div>
 

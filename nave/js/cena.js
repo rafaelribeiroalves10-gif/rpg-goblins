@@ -201,7 +201,7 @@ export function iniciarCena(canvas) {
   composer.addPass(new OutputPass());
   C.composer = composer;
 
-  configurarCamera(C, canvas);
+  configurarCamera(C, canvas); configurarIndicadores(C);
   const redim = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   addEventListener('resize', redim); redim();
 
@@ -406,7 +406,11 @@ function construirSala(C, id) {
   C.salas[id] = { grupo: g, luz, niveis, piso: p };
   C.spots[id] = [];
   MOVEIS[id](C, niveis, s);
+  const OF = { n: [0, -1], s: [0, 1], o: [1, 0], l: [-1, 0] }[s.lado];
+  kitSala(niveis[0], s, { x: s.porta[0], z: s.porta[1] }, { x: OF[0], z: OF[1] }, s.cor, f => C.anim.push(f), ORDEM_DET.indexOf(id), id === 'ponte' ? [1, 3] : []);
+  DETALHES[id] && DETALHES[id](C, niveis, s);
 }
+const ORDEM_DET = Object.keys(SALAS);
 
 // Posições de trabalho: {x, z, ry (direção que a pessoa olha), via?}
 function spot(C, id, x, z, ry, via) { C.spots[id].push({ x, z, ry, via }); }
@@ -695,57 +699,93 @@ function criarFarol(C, s) {
 }
 
 // ---------------------------------------------------------------------
-// Câmera: arrastar (esquerdo) = mover, botão direito = girar, roda = zoom, WASD/setas, Q/E
+// Câmera: arrastar (esquerdo) = mover, botão direito = girar, roda = zoom (no ponto do cursor), WASD/setas, Q/E girar, +/- zoom, R/F inclinar
+// Toque: 1 dedo = mover, pinça = zoom, girar 2 dedos = rotação, toque duplo = aproximar. Botões na tela fazem o mesmo (C.acaoCam).
 function configurarCamera(C, canvas) {
   const cam = C.cam = { alvo: new V3(-4, 0, 0), alvoD: new V3(-4, 0, 0), dist: 70, distD: 62, yaw: 0, yawD: 0, pitch: 0.98, pitchD: 0.98 };
+  const ZMIN = 10, ZMAX = 220, PMIN = 0.45, PMAX = 1.5, clampZ = (v) => THREE.MathUtils.clamp(v, ZMIN, ZMAX);
   const teclas = new Set();
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; teclas.add(e.key.toLowerCase()); });
+  const ignorar = (e) => e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey;
+  addEventListener('keydown', e => { if (!ignorar(e)) teclas.add(e.key.toLowerCase()); });
   addEventListener('keyup', e => teclas.delete(e.key.toLowerCase()));
-  addEventListener('blur', () => teclas.clear());
-  let arr = null;
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  addEventListener('blur', () => { teclas.clear(); C.acaoCam = null; });
+  let arr = null, ultToque = null;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plano = new THREE.Plane(new V3(0, 1, 0), 0), _p = new V3();
+  const raio = (x, y) => { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, C.camera); return ray; };
+  C.pontoChao = (x, y) => raio(x, y).ray.intersectPlane(plano, _p) ? _p.clone() : null;
   C.pegar = (x, y) => {
-    ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, C.camera);
+    raio(x, y);
     const pessoas = []; (C.bonecos || []).forEach(b => b.visible && pessoas.push(...b.userData.pick));
-    let h = ray.intersectObjects(pessoas, false)[0]; if (h) return { tipo: 'pessoa', id: h.object.userData.pessoa };
-    h = ray.intersectObjects([...C.farois.values()].map(f => f.userData.alvo), false)[0]; if (h) return { tipo: 'sinal', id: h.object.userData.sinal };
-    h = ray.intersectObjects(C.pisos, false)[0]; if (h) return h.object.userData.lote ? { tipo: 'lote', id: h.object.userData.lote } : { tipo: 'sala', id: h.object.userData.sala, ponto: h.point };
+    let h = ray.intersectObjects(pessoas, false)[0]; if (h) return { tipo: 'pessoa', id: h.object.userData.pessoa, ponto: h.point };
+    h = ray.intersectObjects([...C.farois.values()].map(f => f.userData.alvo), false)[0]; if (h) return { tipo: 'sinal', id: h.object.userData.sinal, ponto: h.point };
+    h = ray.intersectObjects(C.pisos, false)[0]; if (h) return h.object.userData.lote ? { tipo: 'lote', id: h.object.userData.lote, ponto: h.point } : { tipo: 'sala', id: h.object.userData.sala, ponto: h.point };
     return null;
   };
+  // zoom que mantém fixo o ponto do chão sob o cursor/dedos
+  const zoomEm = (fator, x, y) => {
+    const novo = clampZ(cam.distD * fator), r = 1 - novo / cam.distD; cam.distD = novo;
+    if (x === undefined) return; const p = C.pontoChao(x, y); if (!p || p.distanceTo(cam.alvoD) > 160) return;
+    cam.alvoD.x += (p.x - cam.alvoD.x) * r; cam.alvoD.z += (p.z - cam.alvoD.z) * r;
+  };
+  const mover = (dx, dy) => { const k = cam.dist * 0.0017, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); cam.alvoD.x -= (dx * c + dy * s) * k; cam.alvoD.z -= (-dx * s + dy * c) * k; };
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  // Toque com dois dedos: pinça = zoom, girar = rotação, mover junto = arrastar
   const dedos = new Map(); let gesto = null;
   const medir = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
   canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { } C.marcarDedo && C.marcarDedo(e, 'inicio');
     if (e.pointerType === 'touch') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (dedos.size === 2) { gesto = medir(); if (arr) arr.mov = 99; } if (dedos.size > 1) return; }
     arr = { x: e.clientX, y: e.clientY, b: e.button, mov: 0 };
   });
-  canvas.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; arr = null; });
+  const soltar = (e) => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; C.marcarDedo && C.marcarDedo(e, 'fim'); };
+  canvas.addEventListener('pointercancel', e => { soltar(e); arr = null; });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || arr) C.marcarDedo && C.marcarDedo(e, 'mover');
     if (e.pointerType === 'touch' && dedos.has(e.pointerId)) {
       dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (dedos.size === 2 && gesto) {
-        const g = medir(), k = cam.dist * 0.0017, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), dx = g.mx - gesto.mx, dy = g.my - gesto.my;
-        cam.distD = THREE.MathUtils.clamp(cam.distD * gesto.d / Math.max(20, g.d), 12, 220);
+        const g = medir();
+        zoomEm(gesto.d / Math.max(20, g.d), g.mx, g.my);
         let da = g.ang - gesto.ang; if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2; cam.yawD += da;
-        cam.alvoD.x -= (dx * c + dy * s) * k; cam.alvoD.z -= (-dx * s + dy * c) * k;
+        mover(g.mx - gesto.mx, g.my - gesto.my);
         gesto = g; return;
       }
     }
     if (!arr) { C.aoPassar && C.aoPassar(e.clientX, e.clientY); return; }
     const dx = e.clientX - arr.x, dy = e.clientY - arr.y; arr.x = e.clientX; arr.y = e.clientY; arr.mov += Math.abs(dx) + Math.abs(dy);
-    if (arr.b === 0 && !e.shiftKey) { const k = cam.dist * 0.0017, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw); cam.alvoD.x -= (dx * c + dy * s) * k; cam.alvoD.z -= (-dx * s + dy * c) * k; }
-    else { cam.yawD -= dx * 0.006; cam.pitchD = THREE.MathUtils.clamp(cam.pitchD + dy * 0.004, 0.45, 1.45); }
+    if (arr.b === 0 && !e.shiftKey) mover(dx, dy);
+    else { cam.yawD -= dx * 0.006; cam.pitchD = THREE.MathUtils.clamp(cam.pitchD + dy * 0.004, PMIN, PMAX); }
   });
-  canvas.addEventListener('pointerup', e => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; if (dedos.size === 1) { arr = null; return; } if (arr && arr.mov < (e.pointerType === 'touch' ? 12 : 6) && arr.b === 0 && C.aoClicar) C.aoClicar(C.pegar(e.clientX, e.clientY)); arr = null; });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.distD = THREE.MathUtils.clamp(cam.distD * (1 + Math.sign(e.deltaY) * 0.12), 12, 220); }, { passive: false });
-  C.focar = (x, z, dist) => { cam.alvoD.set(x, 0, z); if (dist) cam.distD = dist; };
+  canvas.addEventListener('pointerup', e => {
+    const restam = dedos.size - (dedos.has(e.pointerId) ? 1 : 0); soltar(e);
+    if (restam >= 1) { arr = null; return; }
+    if (arr && arr.mov < (e.pointerType === 'touch' ? 12 : 6) && arr.b === 0) {
+      const h = C.pegar(e.clientX, e.clientY), agora = performance.now();
+      C.marcarToque && C.marcarToque(e.clientX, e.clientY, h);
+      const duplo = ultToque && agora - ultToque.t < 350 && Math.hypot(e.clientX - ultToque.x, e.clientY - ultToque.y) < 40;
+      ultToque = duplo ? null : { t: agora, x: e.clientX, y: e.clientY };
+      if (duplo) C.aoDuplo ? C.aoDuplo(h, e.clientX, e.clientY) : zoomEm(0.6, e.clientX, e.clientY);
+      else C.aoClicar && C.aoClicar(h);
+    }
+    arr = null;
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomEm(1 + Math.sign(e.deltaY) * 0.12, e.clientX, e.clientY); }, { passive: false });
+  C.zoomEm = zoomEm;
+  C.focar = (x, z, dist) => { cam.alvoD.set(x, 0, z); if (dist) cam.distD = clampZ(dist); };
+  C.visaoGeral = () => { cam.alvoD.set(-4, 0, 0); cam.distD = 95; cam.pitchD = 0.98; cam.yawD = Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2; };
+  C.vistaDeCima = () => { cam.pitchD = cam.pitchD > 1.3 ? 0.98 : PMAX; };
+  C.passoCam = (a) => { // um toque curto num botão = um passo
+    if (a === 'mais') zoomEm(0.8); if (a === 'menos') zoomEm(1.25);
+    if (a === 'esq') cam.yawD += 0.26; if (a === 'dir') cam.yawD -= 0.26;
+    if (a === 'cima') cam.pitchD = Math.min(PMAX, cam.pitchD + 0.12); if (a === 'baixo') cam.pitchD = Math.max(PMIN, cam.pitchD - 0.12);
+  };
+  C.acaoCam = null; // botão segurado (zoom/giro/inclinação contínuos)
   C.atualizarCamera = (dt) => {
-    const v = cam.distD * 0.9 * dt, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
-    let fx = 0, fz = 0; if (teclas.has('w') || teclas.has('arrowup')) fz -= 1; if (teclas.has('s') || teclas.has('arrowdown')) fz += 1; if (teclas.has('a') || teclas.has('arrowleft')) fx -= 1; if (teclas.has('d') || teclas.has('arrowright')) fx += 1;
+    const v = cam.distD * 0.9 * dt, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), T = (...k) => k.some(x => teclas.has(x)), a = C.acaoCam;
+    let fx = 0, fz = 0; if (T('w', 'arrowup')) fz -= 1; if (T('s', 'arrowdown')) fz += 1; if (T('a', 'arrowleft')) fx -= 1; if (T('d', 'arrowright')) fx += 1;
     cam.alvoD.x += (fx * c + fz * s) * v; cam.alvoD.z += (-fx * s + fz * c) * v;
-    if (teclas.has('q')) cam.yawD += dt * 1.4; if (teclas.has('e')) cam.yawD -= dt * 1.4;
+    if (T('q') || a === 'esq') cam.yawD += dt * 1.4; if (T('e') || a === 'dir') cam.yawD -= dt * 1.4;
+    if (T('+', '=') || a === 'mais') cam.distD = clampZ(cam.distD * Math.exp(-dt * 1.3)); if (T('-', '_') || a === 'menos') cam.distD = clampZ(cam.distD * Math.exp(dt * 1.3));
+    if (T('r') || a === 'cima') cam.pitchD = Math.min(PMAX, cam.pitchD + dt * 0.8); if (T('f') || a === 'baixo') cam.pitchD = Math.max(PMIN, cam.pitchD - dt * 0.8);
     cam.alvoD.x = THREE.MathUtils.clamp(cam.alvoD.x, -140, 140); cam.alvoD.z = THREE.MathUtils.clamp(cam.alvoD.z, -140, 140);
     const k = 1 - Math.exp(-dt * 8);
     cam.alvo.lerp(cam.alvoD, k); cam.dist += (cam.distD - cam.dist) * k; cam.yaw += (cam.yawD - cam.yaw) * k; cam.pitch += (cam.pitchD - cam.pitch) * k;
@@ -753,13 +793,59 @@ function configurarCamera(C, canvas) {
     C.camera.position.set(cam.alvo.x + Math.sin(cam.yaw) * cp * cam.dist, Math.sin(cam.pitch) * cam.dist, cam.alvo.z + Math.cos(cam.yaw) * cp * cam.dist);
     C.camera.lookAt(cam.alvo);
   };
+  // projeta um ponto do mundo para a tela (rótulos e números flutuantes)
+  const _v = new V3();
+  C.projetar = (x, y, z) => { _v.set(x, y, z).project(C.camera); return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, ok: _v.z < 1 && Math.abs(_v.x) < 1.15 && Math.abs(_v.y) < 1.15 }; };
+}
+
+// ---------------------------------------------------------------------
+// Indicadores de toque: círculo sob cada dedo, onda na tela e anel no chão 3D; moldura na sala selecionada
+const COR_TOQUE = { pessoa: 0x4dffb8, sala: 0x5ce1ff, lote: 0xffd23f, sinal: 0xff8a2a, nada: 0xaab8c8 };
+function configurarIndicadores(C) {
+  let camada = document.getElementById('toques'); if (!camada) { camada = document.createElement('div'); camada.id = 'toques'; document.body.append(camada); }
+  const dedos = new Map();
+  C.marcarDedo = (e, fase) => {
+    let el = dedos.get(e.pointerId);
+    if (fase === 'inicio') { if (e.pointerType === 'mouse') return; el = document.createElement('div'); el.className = 'dedo'; camada.append(el); dedos.set(e.pointerId, el); }
+    if (!el) return;
+    el.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    if (fase === 'fim') { dedos.delete(e.pointerId); el.classList.add('solta'); setTimeout(() => el.remove(), 350); }
+    camada.classList.toggle('dois', dedos.size >= 2);
+  };
+  const ondas = C.ondas3d = [], geo = new THREE.RingGeometry(0.82, 1, 48);
+  C.marcarToque = (x, y, h) => {
+    const tipo = h ? h.tipo : 'nada', cor = COR_TOQUE[tipo] ?? COR_TOQUE.nada;
+    const el = document.createElement('div'); el.className = 'onda'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = '#' + cor.toString(16).padStart(6, '0'); camada.append(el); setTimeout(() => el.remove(), 650);
+    const p = (h && h.ponto && h.tipo !== 'sinal') ? h.ponto : C.pontoChao(x, y); if (!p) return;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.set(p.x, Math.max(0.06, p.y + 0.04), p.z); m.renderOrder = 5; C.scene.add(m); ondas.push({ m, t: 0 });
+  };
+  // moldura pulsante em volta da área selecionada (sala ou lote)
+  const moldura = new THREE.Group(); moldura.visible = false; C.scene.add(moldura);
+  const matM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const lados = [0, 1, 2, 3].map(() => { const b = new THREE.Mesh(GB, matM); moldura.add(b); return b; });
+  const cantos = [0, 1, 2, 3].map(() => { const b = new THREE.Mesh(GB, matM); moldura.add(b); return b; });
+  C.moldura = moldura;
+  C.marcarArea = (a, cor = 0x5ce1ff) => {
+    if (!a) { moldura.visible = false; return; }
+    const x0 = a.x0 + 0.22, x1 = a.x1 - 0.22, z0 = a.z0 + 0.22, z1 = a.z1 - 0.22, w = x1 - x0, d = z1 - z0, y = 0.05;
+    [[w, 0.1, (x0 + x1) / 2, z0], [w, 0.1, (x0 + x1) / 2, z1]].forEach(([sx, sz, x, z], i) => { lados[i].scale.set(sx, 0.02, sz); lados[i].position.set(x, y, z); });
+    [[0.1, d, x0, (z0 + z1) / 2], [0.1, d, x1, (z0 + z1) / 2]].forEach(([sx, sz, x, z], i) => { lados[i + 2].scale.set(sx, 0.02, sz); lados[i + 2].position.set(x, y, z); });
+    [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(([x, z], i) => { cantos[i].scale.set(0.5, 0.03, 0.5); cantos[i].position.set(x, y, z); });
+    matM.color.set(cor).multiplyScalar(2.2); moldura.visible = true;
+  };
+}
+function atualizarIndicadores(C, dt, t) {
+  const ondas = C.ondas3d; if (!ondas) return;
+  for (let i = ondas.length - 1; i >= 0; i--) { const o = ondas[i]; o.t += dt / 0.7; const k = Math.min(1, o.t); o.m.scale.setScalar(0.3 + k * 2.4); o.m.material.opacity = 1 - k; if (k >= 1) { C.scene.remove(o.m); o.m.material.dispose(); ondas.splice(i, 1); } }
+  if (C.moldura.visible) C.moldura.children[0].material.opacity = 0.45 + 0.4 * Math.sin(t * 4);
 }
 
 // ---------------------------------------------------------------------
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new V3(), _cA = new THREE.Color(), _cB = new THREE.Color(0xff2a3a);
 function atualizarCena(C, dt, vis) {
   C.tempo += dt; const t = C.tempo;
-  C.atualizarCamera(dt);
+  C.atualizarCamera(dt); atualizarIndicadores(C, dt, t);
   for (const f of C.anim) f(dt, t, vis);
   // Iluminação: eficiência de energia, ciclo dia/noite e alerta vermelho
   const alerta = vis.alerta ? 0.5 + 0.5 * Math.sin(t * 5) : 0;
@@ -912,6 +998,8 @@ function construirModulo(C, d) {
     spot: (lx, lz, r, extra = {}) => C.spots[d.id].push({ ...toW(lx, lz), ry: d.norte ? r : r + Math.PI, ...extra }),
     anim: (f) => { f.sala = d.id; C.anim.push(f); } };
   MODULOS[d.tipo](o);
+  kitSala(niveis[0], { x0: -4.5, x1: 4.5, z0: 0, z1: 9 }, { x: 0, z: 0 }, { x: 0, z: 1 }, d.cor, o.anim, d.x0 | 0);
+  DETALHES_MOD[d.tipo] && DETALHES_MOD[d.tipo](o);
 }
 
 // Móveis das salas construídas, em coordenadas locais: x de -4.5 a 4.5, z de 0 (porta) a 9 (fundo)
@@ -1053,4 +1141,156 @@ const MODULOS = {
     for (const x of [-2.4, -1.2, 0]) o.spot(x, 4.35, olhar(0, 1), { sentar: true });
     o.spot(-3.45, 5.3, olhar(1, 0), { sentar: true }); o.spot(-3.45, 6.2, olhar(1, 0), { sentar: true }); o.spot(1.4, 3.2, olhar(1, 0.3)); o.spot(3.2, 5.8, olhar(-1, 0));
   },
+};
+
+// =====================================================================
+// DETALHES extras dentro dos compartimentos (salas da nave e módulos construídos)
+// =====================================================================
+// Kit comum: telas de status ao lado da porta, extintor, pilares nos cantos e faixas de luz no chão.
+// a = caixa {x0,x1,z0,z1} no sistema do grupo; P = porta {x,z}; n = direção "para dentro" a partir da porta.
+function kitSala(par, a, P, n, cor, anim, semente = 0, semCantos = []) {
+  const t = { x: -n.z, z: n.x }, ry = Math.atan2(n.x, n.z), corH = new THREE.Color(cor);
+  // telas dos dois lados da porta: uma com gráfico, outra com barras de atividade
+  const tela = (lado, tipo) => {
+    const g = new THREE.Group(); g.position.set(P.x + t.x * lado * 2.2 + n.x * 0.17, 0, P.z + t.z * lado * 2.2 + n.z * 0.17); g.rotation.y = ry; par.add(g);
+    cx(g, MAT.metalEsc, 1.0, 0.62, 0.05, 0, 0.86, 0);
+    if (tipo) { const m = new THREE.Mesh(GB, MAT.tela[(semente + lado + 4) % 4]); m.scale.set(0.9, 0.5, 0.02); m.position.set(0, 1.17, 0.03); g.add(m); }
+    else {
+      cx(g, std(0x0a1220, 0.4, 0.2), 0.9, 0.5, 0.02, 0, 0.92, 0.03);
+      const mat = new THREE.MeshBasicMaterial({ color: corH.clone().multiplyScalar(1.8) }), barras = [];
+      for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(GB, mat); b.scale.set(0.09, 0.4, 0.02); b.position.set(-0.35 + i * 0.14, 0.97, 0.05); g.add(b); barras.push(b); }
+      anim((dt, tt) => barras.forEach((b, i) => { const h = 0.08 + 0.32 * (0.5 + 0.5 * Math.sin(tt * (1.3 + i * 0.37) + i * 1.7 + semente)); b.scale.y = h; b.position.y = 0.95 + h / 2; }));
+    }
+    cx(g, emi(cor, 2.2), 0.9, 0.03, 0.03, 0, 1.47, 0.03);
+  };
+  tela(1, 1); tela(-1, 0);
+  // extintor
+  const ex = { x: P.x + t.x * 1.4 + n.x * 0.3, z: P.z + t.z * 1.4 + n.z * 0.3 };
+  cl(par, std(0xc8202a, 0.35, 0.3), 0.12, 0.5, ex.x, 0.05, ex.z); cl(par, MAT.borracha, 0.07, 0.1, ex.x, 0.55, ex.z); cx(par, MAT.metalEsc, 0.3, 0.05, 0.3, ex.x, 0, ex.z);
+  // pilares nos cantos com filete de luz
+  const corners = [[a.x0, a.z0, 1, 1], [a.x1, a.z0, -1, 1], [a.x0, a.z1, 1, -1], [a.x1, a.z1, -1, -1]];
+  corners.forEach(([x, z, sx, sz], i) => { if (semCantos.includes(i)) return; const px = x + sx * 0.3, pz = z + sz * 0.3; cx(par, MAT.metalEsc, 0.3, ALT, 0.3, px, 0, pz); const f = cx(par, emi(cor, 2.4), 0.05, ALT - 0.4, 0.05, px + sx * 0.16, 0.2, pz + sz * 0.16); f.castShadow = false; });
+  // faixas de luz no chão ao longo das paredes laterais (tracejadas)
+  const lat = n.x === 0 ? [[a.x0 + 0.38, 'z'], [a.x1 - 0.38, 'z']] : [[a.z0 + 0.38, 'x'], [a.z1 - 0.38, 'x']];
+  const segs = [];
+  for (const [fixo, eixo] of lat) { const ini = eixo === 'z' ? a.z0 : a.x0, fim = eixo === 'z' ? a.z1 : a.x1; for (let v = ini + 0.8; v < fim - 0.6; v += 1.0) segs.push(eixo === 'z' ? [fixo, v, 0.08, 0.45] : [v, fixo, 0.45, 0.08]); }
+  if (segs.length) {
+    const im = new THREE.InstancedMesh(GB, new THREE.MeshBasicMaterial({ color: corH.clone().multiplyScalar(1.3) }), segs.length);
+    segs.forEach(([x, z, sx, sz], i) => { _m.compose(new V3(x, 0.02, z), new THREE.Quaternion(), new V3(sx, 0.012, sz)); im.setMatrixAt(i, _m); }); par.add(im);
+  }
+}
+// Peças reaproveitáveis
+function droneAbelha(par, x0, x1, z0, z1, y, anim, fase = 0) {
+  const g = new THREE.Group(); par.add(g);
+  cx(g, std(0xf2c230, 0.4, 0.4), 0.26, 0.1, 0.26, 0, -0.05, 0); const luz = esf(g, MAT.luzVerde, 0.05, 0, -0.08, 0.14);
+  const helices = [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([a, b]) => { const h = new THREE.Mesh(GB, std(0x222222, 0.5, 0.2)); h.scale.set(0.2, 0.01, 0.03); h.position.set(a, 0.04, b); g.add(h); return h; });
+  const cx_ = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = (x1 - x0) / 2, rz = (z1 - z0) / 2;
+  anim((dt, t) => { const u = t * 0.25 + fase; g.position.set(cx_ + Math.sin(u * 1.3) * rx, y + Math.sin(t * 3) * 0.06, cz + Math.sin(u * 0.7) * rz); g.rotation.y = u * 1.3; helices.forEach(h => h.rotation.y += dt * 40); luz.material.emissiveIntensity = (t * 2 % 1) < 0.5 ? 4 : 1; });
+}
+function particulasAr(par, x, z, anim, cor = 0x9fe8ff, n = 14) {
+  const ps = []; for (let i = 0; i < n; i++) { const s = brilho(cor, 0.35, 0.5); s.userData = { a: Math.random() * 6.3, h: Math.random() * 2, r: 0.3 + Math.random() * 0.8 }; par.add(s); ps.push(s); }
+  anim((dt) => ps.forEach(s => { const u = s.userData; u.h += dt * 0.9; u.a += dt * 2.2; if (u.h > 2.2) { u.h = 0; u.r = 0.3 + Math.random() * 0.8; } s.position.set(x + Math.cos(u.a) * u.r, 0.2 + u.h, z + Math.sin(u.a) * u.r); s.material.opacity = 0.55 * (1 - u.h / 2.2); }));
+}
+function ventVapor(par, x, z, anim, fase = 0) {
+  cx(par, MAT.metalEsc, 0.7, 0.05, 0.7, x, 0, z); for (let i = -2; i <= 2; i++) cx(par, MAT.borracha, 0.6, 0.06, 0.05, x, 0.01, z + i * 0.12);
+  const ps = []; for (let i = 0; i < 6; i++) { const s = brilho(0xdde8f0, 0.6, 0); s.userData = { k: i / 6 }; par.add(s); ps.push(s); }
+  anim((dt, t) => { const ativo = ((t * 0.25 + fase) % 1) < 0.45; ps.forEach(s => { const u = s.userData; u.k = (u.k + dt * 0.7) % 1; s.position.set(x + Math.sin(u.k * 9 + fase) * 0.15, 0.1 + u.k * 1.8, z); s.scale.setScalar(0.4 + u.k * 1.2); s.material.opacity = ativo ? 0.35 * (1 - u.k) : 0; }); });
+}
+function tanqueNutriente(par, x, z, anim) {
+  cl(par, MAT.metalEsc, 0.42, 0.2, x, 0, z); cl(par, MAT.metalEsc, 0.42, 0.12, x, 1.35, z);
+  const liq = cl(par, new THREE.MeshStandardMaterial({ color: 0x6dff9a, emissive: 0x2aff7a, emissiveIntensity: 0.6, transparent: true, opacity: 0.5, roughness: 0.1 }), 0.36, 1.15, x, 0.2, z); liq.castShadow = false;
+  const bol = []; for (let i = 0; i < 5; i++) { const b = esf(par, MAT.luzBranca, 0.035, x + rnd(-0.2, 0.2), rnd(0.3, 1.3), z + rnd(-0.2, 0.2)); b.castShadow = false; bol.push(b); }
+  anim((dt) => bol.forEach(b => { b.position.y += dt * 0.4; if (b.position.y > 1.32) b.position.y = 0.25; }));
+}
+function anelPerigo(par, x, z, r, anim) {
+  const g = new THREE.Group(); g.position.set(x, 0.035, z); par.add(g); const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a).multiplyScalar(1.6), side: THREE.DoubleSide });
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.12, 8, 1, i * Math.PI / 6, Math.PI / 10), mat); m.rotation.x = -Math.PI / 2; g.add(m); }
+  anim((dt) => g.rotation.y += dt * 0.15);
+}
+function trajeEVA(par, x, z, ry) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; par.add(g);
+  cx(g, MAT.metalEsc, 0.7, 0.05, 0.5, 0, 0, 0); const branco = std(0xeef0f2, 0.7, 0.05);
+  const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.45, 6, 12), branco); t.position.y = 1.05; g.add(t); sombra(t);
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.5, 4, 8), branco); p.position.set(s * 0.12, 0.4, 0); g.add(p); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.42, 4, 8), branco); b.position.set(s * 0.32, 1.0, 0); b.rotation.z = s * 0.15; g.add(b); }
+  esf(g, branco, 0.2, 0, 1.55, 0); const viseira = esf(g, std(0xffb020, 0.1, 0.9, { emissive: 0x442200 }), 0.15, 0, 1.56, 0.08); viseira.scale.z = 0.6;
+  cx(g, std(0xb83a2a, 0.5, 0.3), 0.38, 0.45, 0.16, 0, 0.85, -0.24);
+}
+
+// Extras por sala da nave (coordenadas do mundo)
+const DETALHES = {
+  ponte(C, N, s) {
+    const g = new THREE.Group(); g.position.set(21.6, 0.03, 0); N[0].add(g); const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x3aa8ff).multiplyScalar(1.4), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+    for (const r of [1.0, 2.5]) { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.05, 64), mat); m.rotation.x = -Math.PI / 2; g.add(m); }
+    const giro = new THREE.Group(); g.add(giro); for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.RingGeometry(1.6, 1.75, 4, 1, i * Math.PI / 8, Math.PI / 14), mat); m.rotation.x = -Math.PI / 2; giro.add(m); }
+    for (let i = 0; i < 24; i++) { const a = rnd(0, 6.28), r = rnd(0.2, 2.4), e = esf(g, MAT.luzBranca, rnd(0.02, 0.05), Math.cos(a) * r, 0.01, Math.sin(a) * r); e.castShadow = false; }
+    C.anim.push((dt) => giro.rotation.y -= dt * 0.2);
+    for (const z of [-5.2, 5.2]) { cx(N[0], std(0x4a5566, 0.5, 0.5), 0.45, 1.4, 2.0, 18.45, 0, z); for (let i = 0; i < 3; i++) cx(N[0], MAT.luzAzul, 0.02, 0.05, 0.4, 18.69, 1.15, z - 0.65 + i * 0.65); }
+    cl(N[0], std(0xdddddd, 0.3, 0.2), 0.05, 0.1, 20.62, 0.72, 0.42);
+  },
+  dorm(C, N, s) {
+    const cores = [0x6b4a33, 0x3a5a7a, 0x5a3a5a, 0x4a5a3a];
+    // baús na ponta de cada beliche (mesmo nível da cama): fileira do fundo (k 0-6) e da frente (k 7-13)
+    for (const [z, k0] of [[9.55, 0], [7.75, 7]]) for (let i = 0; i < 7; i++) { const k = k0 + i, bx = 1.5 + 2 * i, nv = k < 5 ? 0 : k < 10 ? 1 : 2; cx(N[nv], std(cores[k % 4], 0.7, 0.2), 0.75, 0.35, 0.4, bx, 0, z); cx(N[nv], MAT.metal, 0.77, 0.04, 0.42, bx, 0.35, z); if (k % 2) cx(N[nv], std([0xff8a2a, 0x3dff7a, 0x5ce1ff][k % 3], 0.6, 0.1), 0.22, 0.12, 0.16, bx + 0.15, 0.39, z); }
+    cl(N[0], std(0x8a8f99, 0.8, 0.1), 0.3, 0.5, 14.6, 0, 2.8); cl(N[0], MAT.colchao, 0.27, 0.06, 14.6, 0.48, 2.8);
+    [[0xff7ad9, 3.4], [0x5ce1ff, 4.8]].forEach(([c, z]) => { const m = new THREE.Mesh(GB, emi(c, 0.9)); m.scale.set(0.02, 0.7, 0.5); m.position.set(0.16, 1.0, z); N[0].add(m); });
+  },
+  refeit(C, N, s) {
+    cl(N[0], MAT.branco, 0.22, 1.0, -10.55, 0, 4.3); const garr = cl(N[0], std(0x5ec8ff, 0.1, 0.1, { transparent: true, opacity: 0.6 }), 0.17, 0.4, -10.55, 1.0, 4.3); garr.castShadow = false;
+    for (const [x, c] of [[-3.15, 0x3a7a3a], [-2.6, 0x3a5a9a]]) { cl(N[0], std(c, 0.6, 0.2), 0.2, 0.6, x, 0, 2.55); cl(N[0], MAT.metalEsc, 0.21, 0.04, x, 0.6, 2.55); }
+    for (let i = 0; i < 4; i++) { const x = -9 + i * 2; for (const dx of [-0.25, 0.25]) cl(N[0], std(0xe8ecf0, 0.4, 0.1), 0.13, 0.08, x + dx, 1.0, 11.0);
+      const vap = []; for (let k = 0; k < 3; k++) { const sp = brilho(0xffffff, 0.4, 0); sp.userData.k = k / 3; N[0].add(sp); vap.push(sp); }
+      C.anim.push((dt) => vap.forEach(sp => { sp.userData.k = (sp.userData.k + dt * 0.4) % 1; const k = sp.userData.k; sp.position.set(x + Math.sin(k * 7 + i) * 0.08, 1.1 + k * 0.9, 11.0); sp.scale.setScalar(0.25 + k * 0.5); sp.material.opacity = 0.3 * (1 - k); })); }
+  },
+  enferm(C, N, s) {
+    const cort = new THREE.MeshStandardMaterial({ color: 0x9fe8d0, transparent: true, opacity: 0.45, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    for (const [x, nv] of [[-18.9, 1], [-16.3, 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.55), cort); m.rotation.y = Math.PI / 2; m.position.set(x, 0.85, 10.6); N[nv].add(m); cd(N[nv], MAT.metalClaro, 0.025, 2.1, x, 1.65, 10.6, 'z'); }
+    for (const [x, nv] of [[-20.85, 0], [-18.25, 1], [-15.65, 2]]) { cl(N[nv], MAT.metalClaro, 0.025, 1.7, x, 0, 11.25); cl(N[nv], MAT.metalEsc, 0.18, 0.03, x, 0, 11.25); const b = cx(N[nv], std(0xd8f8ff, 0.1, 0, { transparent: true, opacity: 0.75 }), 0.16, 0.24, 0.06, x, 1.38, 11.25); b.castShadow = false; }
+    const carr = new THREE.Group(); carr.position.set(-20.3, 0, 7.3); N[0].add(carr);
+    cx(carr, MAT.branco, 0.8, 0.85, 0.5, 0, 0.08, 0); for (let i = 0; i < 3; i++) cx(carr, std(0x4dffb8, 0.5, 0.1), 0.72, 0.02, 0.02, 0, 0.3 + i * 0.22, 0.26);
+    for (const [a, b] of [[-0.32, -0.18], [0.32, -0.18], [-0.32, 0.18], [0.32, 0.18]]) esf(carr, MAT.borracha, 0.06, a, 0.06, b);
+    cx(carr, std(0xb83a2a, 0.5, 0.2), 0.2, 0.12, 0.15, -0.15, 0.93, 0); cl(carr, std(0xffffff, 0.3), 0.04, 0.12, 0.2, 0.93, 0.1);
+  },
+  hidro(C, N, s) {
+    for (const [x, nv] of [[3.5, 0], [6.5, 0], [1.5, 1], [8.5, 1]]) { cd(N[nv], std(0x2f9bff, 0.4, 0.3), 0.035, 6.6, x, 1.42, -7.7, 'z'); for (const z of [-5, -7, -9, -11]) cl(N[nv], std(0x2f9bff, 0.4, 0.3), 0.012, 0.35, x, 1.07, z); }
+    tanqueNutriente(N[0], 9.3, -3.0, f => C.anim.push(f));
+    for (const [x, z, c] of [[0.75, -2.75, 0x8a6a3a], [0.75, -3.5, 0x6b7a3a]]) { cx(N[0], std(c, 0.85, 0.05), 0.6, 0.4, 0.6, x, 0, z); cx(N[0], MAT.solo, 0.55, 0.03, 0.55, x, 0.4, z); }
+    droneAbelha(N[0], 1.5, 8.5, -10.5, -4.8, 2.0, f => C.anim.push(f)); droneAbelha(N[2], 1.5, 8.5, -10.5, -4.8, 2.2, f => C.anim.push(f), 3.1);
+  },
+  suporte(C, N, s) {
+    for (const z of [-4.2, -9.2]) { const v = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 20), std(0xc8202a, 0.4, 0.4)); v.position.set(11.32, 1.5, z); v.rotation.y = Math.PI / 2; N[0].add(v); cd(N[0], std(0xc8202a, 0.4, 0.4), 0.02, 0.32, 11.32, 1.5, z, 'z'); }
+    particulasAr(N[0], 13.5, -10.3, f => C.anim.push(f));
+    for (const z of [-3.4, -4.4]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.12, 20), MAT.branco); m.position.set(14.86, 1.15, z); m.rotation.y = -Math.PI / 2; N[0].add(m); }
+  },
+  deposito(C, N, s) {
+    for (const [x, z, c] of [[-4.0, -11.2, 0x2f5bd5], [-3.25, -11.35, 0xf2c230], [-4.1, -10.45, 0x2f5bd5]]) { cl(N[0], std(c, 0.5, 0.4), 0.33, 0.95, x, 0, z); for (const y of [0.25, 0.7]) cl(N[0], MAT.metalEsc, 0.34, 0.04, x, y, z); }
+    const pj = new THREE.Group(); pj.position.set(-7.2, 0, -11.05); N[0].add(pj); cx(pj, std(0xf2c230, 0.5, 0.3), 1.3, 0.1, 0.6, 0, 0.05, 0); cx(pj, MAT.metalEsc, 0.08, 1.0, 0.08, -0.7, 0.1, 0); cx(pj, MAT.metalEsc, 0.08, 0.08, 0.45, -0.75, 1.05, 0);
+    const term = new THREE.Group(); term.position.set(-9.6, 0, -2.7); N[0].add(term); cl(term, MAT.metalEsc, 0.06, 1.0, 0, 0, 0); const tl = new THREE.Mesh(GB, MAT.tela[2]); tl.scale.set(0.5, 0.35, 0.04); tl.position.set(0, 1.15, 0); tl.rotation.x = -0.5; term.add(tl);
+  },
+  reator(C, N, s) {
+    anelPerigo(N[0], -17, -7.2, 2.95, f => C.anim.push(f));
+    ventVapor(N[0], -21.3, -2.7, f => C.anim.push(f)); ventVapor(N[1], -12.7, -2.7, f => C.anim.push(f), 0.5);
+    for (const dx of [-0.35, 0, 0.35]) cd(N[0], MAT.borracha, 0.07, 2.2, -17 + dx, 0.07, -10.85, 'z');
+    for (const z of [-6.0, -8.4]) cx(N[0], MAT.perigo, 0.03, 0.45, 0.8, -21.83, 0.8, z);
+  },
+  hangar(C, N, s) {
+    const luzes = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, m = new THREE.Mesh(GB, new THREE.MeshBasicMaterial({ color: 0x7dffef })); m.scale.set(0.16, 0.03, 0.16); m.position.set(-30.5 + Math.cos(a) * 4.55, 0.03, Math.sin(a) * 4.55); N[0].add(m); luzes.push(m); }
+    C.anim.push((dt, t, vis) => luzes.forEach((m, i) => { const on = ((t * (vis && vis.lancando ? 14 : 4) - i) % 20 + 20) % 20 < 3; m.material.color.setRGB(on ? 1.8 : 0.15, on ? 3 : 0.4, on ? 2.8 : 0.4); }));
+    trajeEVA(N[0], -31.0, 9.45, Math.PI); trajeEVA(N[1], -31.85, 9.45, Math.PI);
+    const car = new THREE.Group(); car.position.set(-25.7, 0, -6.2); N[0].add(car); cx(car, std(0xb83a2a, 0.5, 0.3), 0.9, 0.7, 0.5, 0, 0.12, 0); for (let i = 0; i < 3; i++) cx(car, MAT.metalEsc, 0.86, 0.02, 0.02, 0, 0.3 + i * 0.18, 0.26);
+    for (const [a, b] of [[-0.35, -0.2], [0.35, -0.2], [-0.35, 0.2], [0.35, 0.2]]) esf(car, MAT.borracha, 0.07, a, 0.07, b); cx(car, MAT.metal, 0.3, 0.06, 0.08, 0.1, 0.82, 0.05); cx(car, std(0xf2c230, 0.5, 0.3), 0.2, 0.1, 0.12, -0.2, 0.82, -0.05);
+  },
+};
+// Extras dos módulos construídos (coordenadas locais: x -4.5..4.5, z 0 = porta, 9 = fundo)
+const DETALHES_MOD = {
+  hidro(o) { tanqueNutriente(o.N[0], 3.95, 1.3, o.anim); droneAbelha(o.N[0], -3.2, 3.2, 2.6, 8.0, 2.0, o.anim, o.d.x0); },
+  suporte(o) { particulasAr(o.N[0], 0, 6.6, o.anim); for (const z of [2.6, 6.8]) { const v = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 6, 20), std(0xc8202a, 0.4, 0.4)); v.position.set(-4.18, 1.5, z); v.rotation.y = Math.PI / 2; o.N[0].add(v); } },
+  reator(o) { anelPerigo(o.N[0], 0, 5.4, 2.05, o.anim); ventVapor(o.N[0], -3.9, 1.1, o.anim); },
+  dorm(o) { [-3.5, -1.5, 0.5, 2.5].forEach((bx, k) => { const nv = k < 3 ? 0 : 1; cx(o.N[nv], std([0x6b4a33, 0x3a5a7a, 0x5a3a5a][k % 3], 0.7, 0.2), 0.75, 0.35, 0.4, bx, 0, 5.85); }); },
+  deposito(o) { for (const [x, z, c] of [[-3.2, 8.3, 0x2f5bd5], [-2.45, 8.45, 0xf2c230]]) { cl(o.N[0], std(c, 0.5, 0.4), 0.33, 0.95, x, 0, z); cl(o.N[0], MAT.metalEsc, 0.34, 0.04, x, 0.7, z); } },
+  enferm(o) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.55), new THREE.MeshStandardMaterial({ color: 0x9fe8d0, transparent: true, opacity: 0.45, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false })); m.rotation.y = Math.PI / 2; m.position.set(-1.0, 0.85, 7.6); o.N[1].add(m);
+    for (const [x, nv] of [[-3.3, 0], [-0.1, 1]]) { cl(o.N[nv], MAT.metalClaro, 0.025, 1.7, x, 0, 8.4); const b = cx(o.N[nv], std(0xd8f8ff, 0.1, 0, { transparent: true, opacity: 0.75 }), 0.16, 0.24, 0.06, x, 1.38, 8.4); b.castShadow = false; }
+  },
+  oficina(o) { for (const [x, z] of [[2.6, 8.3], [3.4, 8.3]]) { cl(o.N[0], std(0x5a6a3a, 0.6, 0.3), 0.33, 0.95, x, 0, z); } },
+  lazer(o) { for (let i = 0; i < 9; i++) { const l = esf(o.N[1], emi([0xffd23f, 0xff7ad9, 0x5ce1ff][i % 3], 3), 0.06, -4.0 + i, 1.65, 8.8); l.castShadow = false; } },
 };

@@ -393,7 +393,7 @@ function hudRecursos() {
     ['moral', 'Moral', fmt(E.moral) + '%', E.moral < 35 ? '<span class="neg">baixa</span>' : E.moral > 70 ? '<span class="pos">alta</span>' : '<span class="neu">ok</span>', E.moral < 30],
     ['resg', 'Resgatados', `${E.resgatados}/${META_RESGATES}`, `<span class="neu">${E.mortos} perdas</span>`, false],
   ];
-  html('#recursos', recs.map(([ic, l, v, t, al]) => `<div class="rec${al ? ' alerta' : ''}" title="${l}">${ICO[ic]}<div><div class="rl">${l}</div><div class="rv">${v}</div><div class="rt">${t}</div></div></div>`).join(''));
+  html('#recursos', recs.map(([ic, l, v, t, al]) => `<div class="rec${al ? ' alerta' : ''}${sel && sel.tipo === 'recurso' && sel.id === ic ? ' sel' : ''}" title="${l} — toque para ver de onde vem" ${ic !== 'resg' ? `data-recurso="${ic}"` : 'data-aba="radar"'}>${ICO[ic]}<div><div class="rl">${l}</div><div class="rv">${v}</div><div class="rt">${t}</div></div></div>`).join(''));
   $('#dia').textContent = 'DIA ' + E.dia; $('#hora').textContent = String(Math.floor(E.hora)).padStart(2, '0') + ':' + String(Math.floor((E.hora % 1) * 60 / 10) * 10).padStart(2, '0');
 }
 
@@ -416,6 +416,8 @@ function selecionar(s) {
   if (sel && sel.tipo === 'pessoa') { const b = vis3d.get(sel.id); if (b) b.userData.anel.visible = false; }
   if (sel && sel.tipo === 'sinal') { const f = C.farois.get(sel.id); if (f) f.userData.sel = false; }
   sel = s; chavePainel = '';
+  const area = s && s.tipo === 'sala' && D(s.id) ? D(s.id) : s && s.tipo === 'lote' ? LOTES[s.id] : null;
+  C.marcarArea(area, area ? (area.cor ?? 0xffd23f) : 0);
   if (s && s.tipo === 'pessoa') { const b = vis3d.get(s.id); if (b) b.userData.anel.visible = true; }
   if (s && s.tipo === 'sinal') { const f = C.farois.get(s.id); if (f) f.userData.sel = true; }
   atualizarUI(true);
@@ -426,15 +428,15 @@ function painelSala(id) {
   let linhas = '';
   const L = (a, b) => linhas += `<div class="linha"><span>${a}</span><b>${b}</b></div>`;
   const parte = (v, tot) => tot > 0 ? ` <span class="neu">(${fmt(v / tot * 100)}%)</span>` : '';
-  if (t === 'hidro') { L('Produção desta sala', '+' + fmt(3.2 * trab(id) * mult(n) * R.ef, 1) + '/dia'); L('Produção total de comida', sinalTxt(R.comidaProd) + '/dia'); L('Consumo da tripulação', `<span class="neg">-${R.comidaCons}</span>/dia`); if (E.ev.praga > 0) L('Praga ativa', `<span class="neg">${Math.ceil(E.ev.praga)}h</span>`); }
-  if (t === 'suporte') { L('Produção total de O₂', sinalTxt(R.o2Prod) + '%/dia'); L('Consumo', `<span class="neg">-${fmt(R.o2Cons, 1)}</span>%/dia`); if (E.ev.vazamento > 0) L('Brecha no casco', `<span class="neg">vazando</span>`); }
-  if (t === 'reator') { L('Geração desta sala', fmt(5 * trab(id) * mult(n), 1) + ' MW'); L('Geração total', fmt(R.prodE, 1) + ' MW'); L('Consumo da nave', fmt(R.consE, 1) + ' MW'); L('Eficiência', fmt(R.ef * 100) + '%'); if (E.ev.tempestade > 0) L('Tempestade solar', `<span class="neg">${Math.ceil(E.ev.tempestade)}h</span>`); }
+  if (t === 'hidro') { L('Produção desta sala', '+' + fmt(producaoSala(id).v, 1) + '/dia'); L('Produção total de comida', sinalTxt(R.comidaProd) + '/dia'); L('Consumo da tripulação', `<span class="neg">-${R.comidaCons}</span>/dia`); if (E.ev.praga > 0) L('Praga ativa', `<span class="neg">${Math.ceil(E.ev.praga)}h</span>`); }
+  if (t === 'suporte') { L('Produção desta sala', '+' + fmt(producaoSala(id).v, 1) + '%/dia'); L('Produção total de O₂', sinalTxt(R.o2Prod) + '%/dia'); L('Consumo', `<span class="neg">-${fmt(R.o2Cons, 1)}</span>%/dia`); if (E.ev.vazamento > 0) L('Brecha no casco', `<span class="neg">vazando</span>`); }
+  if (t === 'reator') { L('Geração desta sala', fmt(producaoSala(id).v, 1) + ' MW'); L('Geração total', fmt(R.prodE, 1) + ' MW'); L('Consumo da nave', fmt(R.consE, 1) + ' MW'); L('Eficiência', fmt(R.ef * 100) + '%'); if (E.ev.tempestade > 0) L('Tempestade solar', `<span class="neg">${Math.ceil(E.ev.tempestade)}h</span>`); }
   if (t === 'ponte') L('Sinais esperados', fmt(R.taxaSinal, 1) + '/dia');
   if (t === 'enferm') { L('Leitos', C.leitosMed.filter(l => l.sala === id && l.nivel < n).length); L('Recuperação de saúde', '+' + fmt(R.cura, 1) + '/dia'); }
   if (t === 'dorm') { L('Camas nesta sala', s.camas[n - 1]); L('Tripulação / camas na nave', `${E.pessoas.length}/${R.camas}`); if (E.pessoas.length > R.camas) L('Sem cama', `<span class="neg">${E.pessoas.length - R.camas}</span>`); }
   if (t === 'refeit') { L('Lugares à mesa', C.assentos.filter(a => a.nivel < n).length); L('Bônus de moral', '+' + s.moral[n - 1]); }
   if (t === 'lazer') { L('Bônus de moral', '+' + s.moral[n - 1]); L('Lugares de descanso', (C.spots[id] || []).length); }
-  if (t === 'oficina') { L('Peças fabricadas (total)', '+' + fmt(R.pecasProd, 1) + '/dia'); }
+  if (t === 'oficina') { L('Peças desta oficina', '+' + fmt(producaoSala(id).v, 1) + '/dia'); L('Peças fabricadas (total)', '+' + fmt(R.pecasProd, 1) + '/dia'); }
   if (t === 'deposito') { L('Capacidade desta sala', s.capComida[n - 1]); L('Comida guardada', `${fmt(E.comida)}/${R.capComida}`); }
   if (t === 'hangar') { L('Lançadeira', estadoLancTxt()); L('Risco reduzido', `-${(nivel('hangar') - 1) * 18}%`); }
   if (s.energia) L('Consumo de energia', fmt(s.energia * (1 + 0.3 * (n - 1)), 1) + ' MW');
@@ -564,6 +566,7 @@ function hudPainel() {
   if (sel.tipo === 'sala' && D(sel.id)) h = painelSala(sel.id);
   else if (sel.tipo === 'lote' && LOTES[sel.id]) { const m = E.modulos.find(x => x.lote === sel.id); if (m && !(m.obra > 0)) { sel = { tipo: 'sala', id: m.id }; h = painelSala(m.id); } else h = painelLote(sel.id); }
   else if (sel.tipo === 'pessoa') { const p = E.pessoas.find(x => x.id === sel.id); if (!p) { sel = null; pn.classList.add('oculto'); return; } h = painelPessoa(p); }
+  else if (sel.tipo === 'recurso') h = painelRecurso(sel.id);
   else if (sel.tipo === 'sinal') { const s = E.sinais.find(x => x.id === sel.id); if (!s) { sel = null; pn.classList.add('oculto'); return; } h = painelSinal(s); }
   else { sel = null; pn.classList.add('oculto'); return; }
   if (h !== chavePainel) { pn.innerHTML = h; chavePainel = h; }
@@ -573,7 +576,7 @@ function hudPainel() {
 let ultUI = 0;
 function atualizarUI(forcar) {
   const agora = performance.now(); if (!forcar && agora - ultUI < 250) return; ultUI = agora;
-  calcular(); hudRecursos(); hudSetores(); hudPainel(); hudRadar();
+  calcular(); hudRecursos(); hudSetores(); hudPainel(); hudRadar(); hudRotulos();
   $('#alertaTela').style.opacity = alertaAtivo() ? 0.6 : 0;
   document.querySelectorAll('#vel button').forEach(b => b.classList.toggle('ativo', +b.dataset.v === E.vel));
 }
@@ -588,8 +591,9 @@ function aviso(txt, tipo = 'info') { const el = document.createElement('div'); e
 // ---------- eventos da interface ----------
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba]');
+  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba],[data-recurso],[data-cam]');
   if (!t) return; const d = t.dataset;
+  if (d.cam) { acaoCamera(d.cam); return; }
   if (d.aba) { const alvo = $('#' + d.aba), abrir = !alvo.classList.contains('aberto'); ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); if (abrir) { alvo.classList.add('aberto'); t.classList.add('on'); if (telaPequena()) selecionar(null); } return; }
   if (!E) return;
   if (d.v !== undefined) { E.vel = +d.v; atualizarUI(true); return; }
@@ -598,6 +602,7 @@ document.addEventListener('pointerdown', (e) => {
   if (d.designar) { const p = E.pessoas.filter(p => p.funcao === 'ocioso' && p.idade >= 14 && !p.emMissao).sort((a, b) => b.saude - a.saude)[0]; if (p && mudarFuncao(p, d.designar)) { registrar(`${p.nome} agora: ${nomeFuncao(d.designar).toLowerCase()}.`, 'info'); } return; }
   if (d.melhorar) { const id = d.melhorar, n = E.niveis[id], c = D(id).custo[n - 1]; if (n < 3 && E.pecas >= c) { E.pecas -= c; E.niveis[id]++; C.ajustarNivel(id, E.niveis[id]); registrar(`${D(id).nome} melhorado(a) para o nível ${E.niveis[id]}.`, 'bom'); aviso(`🔧 ${D(id).nome} → nível ${E.niveis[id]}`, 'bom'); E.pessoas.forEach(p => p._ia.alvoKey = null); atualizarUI(true); } return; }
   if (d.fechar !== undefined) { selecionar(null); return; }
+  if (d.recurso) { selecionar(sel && sel.tipo === 'recurso' && sel.id === d.recurso ? null : { tipo: 'recurso', id: d.recurso }); return; }
   if (d.seguir) { seguir = seguir === +d.seguir ? null : +d.seguir; chavePainel = ''; atualizarUI(true); return; }
   if (d.focarLanc !== undefined) { const L = C.lancadeira.position; C.focar(L.x, L.z, 80); return; }
   if (d.sinal) { const s = E.sinais.find(x => x.id === +d.sinal); if (s) { if (!(sel && sel.id === s.id)) { selecionar({ tipo: 'sinal', id: s.id }); C.focar((s.pos.x - 4) / 2, s.pos.z / 2, Math.max(90, s.dist * 1.6)); } } return; }
@@ -613,10 +618,38 @@ document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.f
 addEventListener('keydown', (e) => {
   if (!E || e.target.tagName === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); E.vel = E.vel ? 0 : (E._velAnt || 1); if (E.vel) E._velAnt = E.vel; atualizarUI(true); }
+  const k = e.key.toLowerCase(); if (k === 'h') acaoCamera('geral'); if (k === 'l') acaoCamera('rotulos'); if (k === 'c') acaoCamera('centro'); if (k === 't') acaoCamera('topo');
   if (e.key === '1') E.vel = 1; if (e.key === '2') E.vel = 2; if (e.key === '3') E.vel = 4; if (e.key === 'Escape') selecionar(null);
   if (['1', '2', '3'].includes(e.key)) { E._velAnt = E.vel; atualizarUI(true); }
 });
 let seguir = null;
+// ---------- controles de câmera na tela (segurar o botão = movimento contínuo) ----------
+let segurarCam = null;
+const centroDe = (a) => ({ x: (a.x0 + a.x1) / 2, z: (a.z0 + a.z1) / 2 });
+function acaoCamera(a) {
+  if (['mais', 'menos', 'esq', 'dir', 'cima', 'baixo'].includes(a)) { C.passoCam(a); clearTimeout(segurarCam); segurarCam = setTimeout(() => C.acaoCam = a, 260); return; }
+  if (a === 'recolher') { const c = $('#camCtl').classList; c.toggle('min'); localStorage.setItem('arca7_camMin', c.contains('min') ? '1' : '0'); }
+  if (a === 'geral') { seguir = null; C.visaoGeral(); }
+  if (a === 'topo') C.vistaDeCima();
+  if (a === 'rotulos') { mostrarRotulos = !mostrarRotulos; localStorage.setItem('arca7_rotulos', mostrarRotulos ? '1' : '0'); flut.splice(0).forEach(f => f.el.remove()); $('#btRot').classList.toggle('on', mostrarRotulos); if (E) hudRotulos(); else $('#rotulos').classList.add('oculto'); aviso(mostrarRotulos ? '🏷 Rótulos de produção ligados' : 'Rótulos desligados', 'info'); }
+  if (a === 'centro' && E) {
+    if (sel && sel.tipo === 'sala' && D(sel.id)) { const c = centroDe(D(sel.id)); C.focar(c.x, c.z, 30); }
+    else if (sel && sel.tipo === 'lote') { const c = centroDe(LOTES[sel.id]); C.focar(c.x, c.z, 30); }
+    else if (sel && sel.tipo === 'pessoa') { const b = vis3d.get(sel.id); if (b) C.focar(b.position.x, b.position.z, 22); }
+    else C.visaoGeral();
+  }
+}
+if (localStorage.getItem('arca7_camMin') === '1') $('#camCtl').classList.add('min');
+const pararCam = () => { clearTimeout(segurarCam); C.acaoCam = null; };
+addEventListener('pointerup', pararCam); addEventListener('pointercancel', pararCam);
+// toque/clique duplo: aproxima da sala, segue a pessoa ou dá zoom no ponto
+C.aoDuplo = (h, x, y) => {
+  if (!E) return C.zoomEm(0.6, x, y);
+  if (h && h.tipo === 'sala' && D(h.id)) { selecionar({ tipo: 'sala', id: h.id }); const c = centroDe(D(h.id)); C.focar(c.x, c.z, 26); }
+  else if (h && h.tipo === 'lote') { selecionar({ tipo: 'lote', id: h.id }); const c = centroDe(LOTES[h.id]); C.focar(c.x, c.z, 28); }
+  else if (h && h.tipo === 'pessoa') { selecionar({ tipo: 'pessoa', id: h.id }); seguir = h.id; C.cam.distD = Math.min(C.cam.distD, 24); }
+  else C.zoomEm(0.6, x, y);
+};
 C.aoClicar = (h) => { if (!E) return; if (!h) { selecionar(null); return; } if (h.tipo === 'sala' && ZONAS[h.id]) { selecionar(null); return; } selecionar({ tipo: h.tipo, id: h.id }); };
 let pendHover = null;
 C.aoPassar = (x, y) => { pendHover = [x, y]; };
@@ -628,6 +661,92 @@ function tooltip() {
   else if (h && h.tipo === 'sala' && D(h.id)) txt = `<b>${D(h.id).nome}</b> · nível ${nivel(h.id)}`;
   else if (h && h.tipo === 'lote') { const m = E.modulos.find(x => x.lote === h.id); txt = m ? `<b>🏗 ${m.nome}</b> · em obra` : `<b>Lote livre ${h.id}</b> · clique para construir`; }
   if (txt) { tt.innerHTML = txt; tt.style.left = x + 16 + 'px'; tt.style.top = y + 14 + 'px'; tt.classList.remove('oculto'); } else tt.classList.add('oculto');
+}
+
+// ======================= INDICADORES DE PRODUÇÃO =======================
+// Rótulo flutuante em cima de cada sala (o que ela gera/consome) + números que sobem quando algo é produzido.
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+function producaoSala(id) {
+  const s = D(id), t = s.tipo, nv = nivel(id) - 1, w = trab(id) * mult(nivel(id)), ef = R.ef ?? 1, mm = 0.8 + 0.2 * E.moral / 100, base = BASE.has(id);
+  const r = { ico: '', v: null, un: '', txt: '', rec: null, c: 1, gasto: s.energia ? s.energia * (1 + 0.3 * nv) : 0 };
+  if (t === 'hidro') Object.assign(r, { ico: '🌱', v: 3.2 * w * ef * mm * (E.ev.praga > 0 ? 0.5 : 1), un: 'comida/dia', rec: 'comida' });
+  if (t === 'suporte') Object.assign(r, { ico: '💨', v: ((base ? 3 : 0) + 5 * w) * ef * mm, un: 'O₂/dia', rec: 'o2' });
+  if (t === 'reator') Object.assign(r, { ico: '⚡', v: ((base ? 4 : 0) + 5 * w) * (E.ev.tempestade > 0 ? 0.65 : 1), un: 'MW gerados', rec: 'energia' });
+  if (t === 'oficina') Object.assign(r, { ico: '🔧', v: 1.6 * w * ef * mm, un: 'peças/dia', rec: 'pecas' });
+  if (t === 'enferm') Object.assign(r, { ico: '❤', v: (base ? 2 : 0) + 7 * w * ef, un: 'cura/dia', rec: 'cura' });
+  if (t === 'ponte') Object.assign(r, { ico: '📡', v: 0.45 + 0.7 * w * ef, un: 'sinais/dia' });
+  if (t === 'dorm') Object.assign(r, { ico: '🛏', txt: s.camas[nv] + ' camas' });
+  if (t === 'deposito') Object.assign(r, { ico: '📦', txt: 'guarda ' + s.capComida[nv] });
+  if (t === 'refeit' || t === 'lazer') Object.assign(r, { ico: '😊', txt: s.moral[nv] ? '+' + s.moral[nv] + ' moral' : 'sem bônus' });
+  if (t === 'hangar') Object.assign(r, { ico: '🚀', txt: E.missao ? 'em missão' : E.lanc.reparo > 0 ? 'em reparo' : 'pronta' });
+  return r;
+}
+let mostrarRotulos = localStorage.getItem('arca7_rotulos') !== '0';
+const rotulos = new Map(), flut = [], acum = new Map();
+$('#btRot').classList.toggle('on', mostrarRotulos);
+function hudRotulos() {
+  const camada = $('#rotulos'); camada.classList.toggle('oculto', !mostrarRotulos);
+  if (!mostrarRotulos) return;
+  const ativas = new Set(salasAtivas());
+  for (const [id, r] of rotulos) if (!ativas.has(id)) { r.el.remove(); rotulos.delete(id); }
+  for (const id of ativas) {
+    const s = D(id); let r = rotulos.get(id);
+    if (!r) { const el = document.createElement('div'); el.className = 'rot'; el.dataset.sala = id; el.style.setProperty('--c', hex(s.cor)); camada.append(el); r = { el, h: '' }; rotulos.set(id, r); }
+    const p = producaoSala(id), semEquipe = s.trabalho && membros(id).length === 0;
+    const l1 = semEquipe ? '<b class="neg">⚠ sem equipe</b>' : p.v !== null ? `<b>${p.ico} ${p.v > 0 ? '+' : ''}${fmt(p.v, p.v < 10 ? 1 : 0)}</b><small>${p.un}</small>` : `<b>${p.ico} ${p.txt}</b>`;
+    const l2 = [s.trabalho ? `👤${membros(id).length}/${vagas(id)}` : '', p.gasto ? `<span class="neg">−${fmt(p.gasto, 1)}⚡</span>` : ''].filter(Boolean).join(' · ');
+    const h = `<em>${s.nome}</em>${l1}${l2 ? `<i>${l2}</i>` : ''}`;
+    if (h !== r.h) { r.el.innerHTML = h; r.h = h; }
+    r.el.classList.toggle('sel', !!(sel && sel.tipo === 'sala' && sel.id === id));
+  }
+}
+function posicionarRotulos(dt) {
+  const dist = C.cam.dist, k = esc(52 / dist, 0.55, 1.05), longe = dist > 175;
+  if (mostrarRotulos) for (const [id, r] of rotulos) {
+    const s = D(id); if (!s) continue; const p = C.projetar((s.x0 + s.x1) / 2, 2.3, (s.z0 + s.z1) / 2);
+    if (!p.ok || longe) { r.el.style.display = 'none'; continue; }
+    r.el.style.display = ''; r.el.style.transform = `translate(${p.x | 0}px,${p.y | 0}px) translate(-50%,-100%) scale(${k.toFixed(2)})`;
+  }
+  for (let i = flut.length - 1; i >= 0; i--) {
+    const f = flut[i]; f.t += dt; const p = C.projetar(f.x, f.y + f.t * 1.1, f.z);
+    if (f.t > 1.9 || !p.ok) { f.el.remove(); flut.splice(i, 1); continue; }
+    f.el.style.transform = `translate(${p.x | 0}px,${p.y | 0}px) translate(-50%,-50%) scale(${esc(60 / C.cam.dist, 0.7, 1.2).toFixed(2)})`; f.el.style.opacity = f.t < 0.2 ? f.t / 0.2 : 1 - Math.max(0, f.t - 1.2) / 0.7;
+  }
+}
+function flutuar(id, txt, cls = 'pos') {
+  if (!mostrarRotulos || document.hidden || flut.length > 30) return; const s = D(id); if (!s) return;
+  const x = (s.x0 + s.x1) / 2 + rnd(-1.2, 1.2), z = (s.z0 + s.z1) / 2 + rnd(-1, 1); if (!C.projetar(x, 1.5, z).ok) return;
+  const el = document.createElement('div'); el.className = 'flut ' + cls; el.innerHTML = txt; $('#rotulos').append(el); flut.push({ el, x, y: 1.5, z, t: 0 });
+}
+// chamado a cada passo de simulação: acumula o que cada sala produziu e mostra a cada ~3 horas de jogo
+function gerarFlutuantes(dh, horaAnt) {
+  const ferido = E.pessoas.some(p => p.saude < 99 && !p.emMissao);
+  for (const id of salasAtivas()) {
+    const p = producaoSala(id); if (!p.rec || !(p.v > 0)) continue;
+    let a = acum.get(id); if (!a) { a = { h: Math.random() * 3, q: 0 }; acum.set(id, a); }
+    a.h += dh; a.q += p.rec === 'energia' ? 0 : p.v * dh / 24;
+    if (a.h < 3) continue; a.h = 0;
+    if (p.rec === 'energia') flutuar(id, `⚡ ${fmt(p.v, 0)} MW`, 'ouro');
+    else if (p.rec === 'cura') { if (ferido) flutuar(id, `❤ +${fmt(a.q, 1)} saúde`); }
+    else if (a.q >= 0.05) flutuar(id, `+${fmt(a.q, 1)} ${p.ico}`, p.rec === 'pecas' ? 'ouro' : 'pos');
+    a.q = 0;
+  }
+  for (const hm of [7, 12, 19]) if (horaAnt < hm && E.hora >= hm) salasDoTipo('refeit').forEach(id => flutuar(id, `−${fmt(E.pessoas.length / 3, 1)} 🍲`, 'neg'));
+}
+
+// Painel "de onde vem / para onde vai" de cada recurso (toque no recurso da barra de cima)
+function painelRecurso(r) {
+  const titulos = { comida: '🌱 Comida', o2: '💨 Oxigênio', energia: '⚡ Energia', pecas: '🔧 Peças', moral: '😊 Moral', pessoas: '👥 Tripulação e camas' };
+  let h = '', tot = 0; const L = (a, b, sala) => h += `<div class="linha${sala ? ' clic' : ''}"${sala ? ` data-sala="${sala}"` : ''}><span>${a}</span><b>${b}</b></div>`;
+  const porTipo = (tipos, f) => salasAtivas().filter(id => tipos.includes(D(id).tipo)).forEach(id => f(id, producaoSala(id)));
+  const sec = (t) => h += `<div class="sep">${t}</div>`;
+  if (r === 'comida') { sec('PRODUZ'); porTipo(['hidro'], (id, p) => L(D(id).nome, sinalTxt(p.v) + '/dia', id)); sec('CONSOME'); L(`Tripulação (${R.pop} × 1)`, sinalTxt(-R.comidaCons) + '/dia'); sec('GUARDA'); porTipo(['deposito'], (id) => L(D(id).nome, D(id).capComida[nivel(id) - 1], id)); tot = R.comidaProd - R.comidaCons; L('Saldo', sinalTxt(tot) + '/dia'); }
+  if (r === 'o2') { sec('PRODUZ'); porTipo(['suporte'], (id, p) => L(D(id).nome, sinalTxt(p.v) + '%/dia', id)); sec('CONSOME'); L(`Respiração (${R.pop} × 0,8)`, sinalTxt(-0.8 * R.pop) + '%/dia'); if (E.ev.vazamento > 0) L('Brecha no casco', sinalTxt(-12) + '%/dia'); L('Saldo', sinalTxt(R.o2Prod - R.o2Cons) + '%/dia'); }
+  if (r === 'energia') { sec('GERA'); porTipo(['reator'], (id, p) => L(D(id).nome, sinalTxt(p.v) + ' MW', id)); sec('CONSOME'); salasAtivas().forEach(id => { const g = producaoSala(id).gasto; if (g) L(D(id).nome, sinalTxt(-g) + ' MW', id); }); L('Eficiência da nave', fmt(R.ef * 100) + '%'); }
+  if (r === 'pecas') { sec('PRODUZ'); const of = salasDoTipo('oficina'); of.forEach(id => L(D(id).nome, sinalTxt(producaoSala(id).v) + '/dia', id)); if (!of.length) h += '<div class="vazio">Construa uma Oficina para fabricar peças.</div>'; sec('OUTRAS FONTES'); L('Missões de resgate', 'bônus por missão'); }
+  if (r === 'moral') { sec('AUMENTA'); L('Base', '+62'); porTipo(['refeit', 'lazer'], (id, p) => L(D(id).nome, '+' + D(id).moral[nivel(id) - 1], id)); if (E.moralExtra > 0.5) L('Eventos recentes', '+' + fmt(E.moralExtra)); sec('DIMINUI'); if (E.comida <= 0) L('Sem comida', sinalTxt(-35)); else if (E.comida < R.pop * 2) L('Comida acabando', sinalTxt(-10)); if (E.o2 < 30) L('Pouco oxigênio', sinalTxt(-20)); if (R.pop > R.camas) L('Gente sem cama', sinalTxt(-4 * (R.pop - R.camas))); if (R.ef < 0.999) L('Falta de energia', sinalTxt(-10)); L('Moral tende a', fmt(R.alvoMoral) + '%'); }
+  if (r === 'pessoas') { sec('CAMAS'); porTipo(['dorm'], (id) => L(D(id).nome, D(id).camas[nivel(id) - 1], id)); L('Tripulação a bordo', `${R.pop}/${R.camas}`); L('Sem função', E.pessoas.filter(p => p.funcao === 'ocioso').length); sec('FUNÇÕES'); comTrabalho().forEach(id => L(nomeFuncao(id), `${membros(id).length}/${vagas(id)}`, id)); }
+  return `<button class="fechar" data-fechar>✕</button><h2>${titulos[r]}</h2><div class="desc">De onde vem e para onde vai. Toque numa sala para ir até ela.</div>${h}`;
 }
 
 // ======================= SALVAR / CARREGAR =======================
@@ -674,12 +793,12 @@ function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
   if (rodando && E.vel > 0) {
     let dh = dt * HORAS_POR_SEGUNDO * E.vel;
-    while (dh > 0) { const p = Math.min(dh, 0.25); const diaAnt = E.dia; E.hora += p; if (E.hora >= 24) { E.hora -= 24; E.dia++; } passoHoras(p); if (E.dia !== diaAnt) { registrar(`Começa o dia ${E.dia}.`, 'info'); salvar(); } dh -= p; }
+    while (dh > 0) { const p = Math.min(dh, 0.25); const diaAnt = E.dia, horaAnt = E.hora; E.hora += p; if (E.hora >= 24) { E.hora -= 24; E.dia++; } passoHoras(p); gerarFlutuantes(p, E.dia !== diaAnt ? horaAnt - 24 : horaAnt); if (E.dia !== diaAnt) { registrar(`Começa o dia ${E.dia}.`, 'info'); salvar(); } dh -= p; }
   }
   if (rodando) {
     atualizarMissao(); planejarRotina(); animarPessoas(dt);
     if (seguir) { const b = vis3d.get(seguir); if (b && b.visible) C.focar(b.position.x, b.position.z); else seguir = null; }
-    atualizarUI(); desenharRadar(agora / 1000); tooltip();
+    atualizarUI(); desenharRadar(agora / 1000); tooltip(); posicionarRotulos(dt);
   }
   const noite = E ? (E.hora >= 22 || E.hora < 6) : false;
   C.atualizar(dt, E ? { ef: R.ef ?? 1, noite, alerta: alertaAtivo(), reatorTaxa: esc((R.prodE ?? 10) / 20, 0.15, 1), o2Taxa: esc((R.o2Prod ?? 5) / 15, 0, 1), fracComida: R.capComida ? E.comida / R.capComida : 0.5, niveis: E.niveis, crescimento: E.cresc, lancando: !!(E.missao && ['decolar', 'sair', 'entrar', 'pousar'].includes(E.missao.fase)) }

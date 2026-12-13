@@ -18,6 +18,14 @@ Abra http://localhost:8000 (precisa de servidor: módulos JS não abrem direto p
 
 Salvamento no `localStorage`, chave `arca7_salvamento_v1`. No console: `ARCA.E` (estado), `ARCA.avancar(horas)`.
 
+## Câmera e indicadores
+- Mouse: arrastar move, botão direito gira/inclina, roda dá zoom no ponto do cursor, clique duplo aproxima da sala.
+- Toque: 1 dedo move, pinça dá zoom, girar 2 dedos gira, toque duplo aproxima. Cada dedo mostra um círculo e o toque deixa uma onda na tela e no chão.
+- Barra de câmera na tela (segure para movimento contínuo): zoom, girar, inclinar, vista de cima, centralizar, visão geral, rótulos. No celular, 🎥 recolhe a barra.
+- Teclado: WASD/setas, Q/E girar, +/- zoom, R/F inclinar, T vista de cima, C centralizar, H visão geral, L rótulos.
+- Rótulos sobre cada sala mostram o que ela gera (comida, O₂, MW, peças, cura, sinais), a equipe e o gasto de energia; números flutuam quando algo é produzido.
+- Toque num recurso da barra de cima para ver de onde ele vem e para onde vai.
+
 ## Construir salas novas
 Botão **🏗 Construir sala** (aba Setores, ou aba Construir no celular), ou clique num lote livre
 (holograma tracejado). As alas norte e sul têm 8 lotes; cada obra leva 12 h de jogo e custa peças.
