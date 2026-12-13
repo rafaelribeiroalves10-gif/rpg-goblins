@@ -25,3 +25,6 @@ Jogo de RPG 3D em um único arquivo: `index.html` (~5.000 linhas, ~770 KB). Idio
 5. Depois de cada mudança, diga o que alterou e como testar no navegador.
 6. Faça commit no git antes de mudanças grandes.
 7. Mantenha o código em português, no mesmo estilo (compacto, uma função por linha quando já for assim).
+
+## Outro jogo: `nave/` (ARCA-7)
+Jogo separado de gerenciamento 3D numa nave espacial, em `nave/` (Three.js em `nave/lib/`, código em `nave/js/`). Veja `nave/README.md`. Não mexe no `index.html` do RPG.

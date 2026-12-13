@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARCA-7 — Gerenciamento de Nave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fundo:rgba(8,14,26,.82); --fundo2:rgba(14,24,42,.92); --borda:rgba(92,225,255,.28); --ciano:#5ce1ff; --ciano2:#7dffef;
+  --texto:#d7e6f5; --apagado:#7f93ab; --ouro:#ffd23f; --laranja:#ff8a2a; --verde:#4dffb8; --verm:#ff5b6e; --roxo:#b88bff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--texto);font-family:'Rajdhani','Segoe UI',sans-serif;font-size:15px;user-select:none}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#tela:active{cursor:grabbing}
+.oculto{display:none!important}
+.caixa{background:var(--fundo);border:1px solid var(--borda);border-radius:10px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.03)}
+h1,h2,h3,.marca{font-family:'Orbitron',sans-serif;letter-spacing:.06em;margin:0}
+button{font-family:inherit;font-weight:700;font-size:14px;color:var(--texto);background:rgba(92,225,255,.08);border:1px solid var(--borda);border-radius:7px;padding:6px 10px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){background:rgba(92,225,255,.2);border-color:var(--ciano);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.prim{background:linear-gradient(180deg,#1aa3c9,#0d6f8f);border-color:#5ce1ff;color:#fff}
+button.prim:hover:not(:disabled){background:linear-gradient(180deg,#22bde6,#1282a8)}
+button.perigo{border-color:rgba(255,91,110,.5);background:rgba(255,91,110,.1)}
+
+/* ---------- barra superior ---------- */
+#topo{position:fixed;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:14px;padding:8px 14px;z-index:5}
+.marca{font-size:20px;font-weight:900;color:var(--ciano);text-shadow:0 0 12px rgba(92,225,255,.6)}
+.marca small{display:block;font-size:9px;color:var(--apagado);letter-spacing:.25em;font-weight:500}
+.relogio{display:flex;flex-direction:column;align-items:center;min-width:74px;font-family:'Orbitron';line-height:1.1}
+.relogio #dia{font-size:11px;color:var(--apagado)} .relogio #hora{font-size:19px;color:#fff}
+.vel{display:flex;gap:3px}
+.vel button{padding:4px 8px;min-width:34px;font-size:12px}
+.vel button.ativo{background:var(--ciano);color:#001a24;border-color:var(--ciano)}
+.recursos{display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+.rec{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 7px;border-radius:8px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);min-width:118px;position:relative}
+.rec svg{width:24px;height:24px;flex:none}
+.rec .rv{font-family:'Orbitron';font-size:15px;color:#fff;line-height:1}
+.rec .rl{font-size:11px;color:var(--apagado);line-height:1.1}
+.rec .rt{font-size:11px;line-height:1.1}
+.rec.alerta{border-color:var(--verm);animation:piscar 1s infinite}
+@keyframes piscar{50%{background:rgba(255,91,110,.18)}}
+.pos{color:var(--verde)} .neg{color:var(--verm)} .neu{color:var(--apagado)}
+
+/* ---------- setores ---------- */
+#setores{position:fixed;left:10px;top:82px;width:214px;padding:10px;z-index:4}
+#setores h3,#radar h3,#registro h3{font-size:11px;color:var(--apagado);margin-bottom:8px;letter-spacing:.2em}
+.setor{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+.setor:hover{background:rgba(92,225,255,.08)} .setor.sel{border-color:var(--ciano);background:rgba(92,225,255,.12)}
+.setor .bola{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.setor .sn{flex:1;font-weight:600}
+.setor .sv{font-size:12px;color:var(--apagado);font-family:'Orbitron'}
+.setor .niv{font-size:10px;color:var(--ouro);letter-spacing:-1px}
+
+/* ---------- painel de detalhes ---------- */
+#painel{position:fixed;right:10px;top:82px;width:320px;max-height:calc(100vh - 380px);overflow:auto;padding:14px;z-index:4}
+#painel h2{font-size:16px;color:#fff;display:flex;align-items:center;gap:8px}
+#painel .fechar{position:absolute;right:8px;top:8px;padding:2px 8px}
+#painel .desc{color:var(--apagado);font-size:13px;margin:6px 0 10px}
+.niveis{display:flex;gap:4px;margin:6px 0}
+.niveis i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)} .niveis i.on{background:var(--ouro);box-shadow:0 0 6px var(--ouro)}
+.linha{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07);font-size:14px}
+.linha b{font-family:'Orbitron';font-size:13px;color:#fff}
+.lista{margin:8px 0;display:flex;flex-direction:column;gap:4px}
+.trab{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+.trab .nm{flex:1;cursor:pointer} .trab .nm:hover{color:var(--ciano)}
+.trab button{padding:1px 7px;font-size:12px}
+.mini{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;width:56px}
+.mini>i{display:block;height:100%;background:var(--verde)}
+.barra{height:9px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 10px}
+.barra>i{display:block;height:100%;background:linear-gradient(90deg,var(--verde),#9dffdd)}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.acoes button{flex:1}
+select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--borda);border-radius:6px;padding:6px;font-family:inherit;font-size:14px;font-weight:600}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;border:1px solid currentColor}
+
+/* ---------- radar ---------- */
+#radar{position:fixed;right:10px;bottom:10px;width:320px;padding:10px;z-index:4}
+#radar .topo-r{display:flex;gap:10px}
+#cRadar{width:130px;height:130px;flex:none;border-radius:50%;background:radial-gradient(circle,#06202a,#020a10);border:1px solid var(--borda)}
+#estadoLanc{font-size:13px;flex:1}
+#estadoLanc b{font-family:'Orbitron';font-size:12px;color:var(--ciano2);display:block;margin-bottom:4px}
+#sinais{margin-top:8px;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
+.sinal{padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid transparent;cursor:pointer;font-size:13px}
+.sinal:hover{background:rgba(92,225,255,.08)} .sinal.sel{border-color:var(--ciano)}
+.sinal .s1{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.sinal .s2{color:var(--apagado);display:flex;gap:10px;margin-top:2px}
+.sinal button{margin-top:6px;width:100%}
+.vazio{color:var(--apagado);font-size:13px;font-style:italic;padding:6px}
+
+/* ---------- registro ---------- */
+#registro{position:fixed;left:10px;bottom:10px;width:360px;max-height:210px;padding:10px;z-index:4;display:flex;flex-direction:column}
+#log{overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:13px}
+#log div{padding:2px 4px;border-left:2px solid var(--borda)}
+#log div span{color:var(--apagado);font-family:'Orbitron';font-size:10px;margin-right:6px}
+#log .bom{border-color:var(--verde)} #log .ruim{border-color:var(--verm)} #log .info{border-color:var(--ciano)}
+
+#dica{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:12px;color:var(--apagado);padding:5px 12px;z-index:3;white-space:nowrap}
+#dica kbd{font-family:'Orbitron';font-size:10px;padding:1px 5px;border:1px solid var(--borda);border-radius:4px;color:var(--texto)}
+#toasts{position:fixed;top:84px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:8;pointer-events:none}
+.toast{padding:9px 18px;font-weight:700;font-size:15px;animation:entra .35s ease-out}
+.toast.bom{border-color:var(--verde)} .toast.ruim{border-color:var(--verm);color:#ffd5da} .toast.info{border-color:var(--ciano)}
+@keyframes entra{from{opacity:0;transform:translateY(-12px)}}
+#tooltip{position:fixed;pointer-events:none;padding:5px 9px;font-size:13px;z-index:9;white-space:nowrap}
+#alertaTela{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 160px rgba(255,30,50,.55);opacity:0;transition:opacity .5s}
+
+/* ---------- telas cheias ---------- */
+.tela-cheia{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(2,8,18,.55),rgba(0,0,0,.92))}
+.cartao{max-width:620px;padding:34px 40px;text-align:center}
+.cartao h1{font-size:44px;font-weight:900;color:var(--ciano);text-shadow:0 0 25px rgba(92,225,255,.6)}
+.cartao .sub{font-family:'Orbitron';font-size:12px;letter-spacing:.4em;color:var(--apagado);margin:6px 0 20px}
+.cartao p{font-size:17px;line-height:1.45;color:var(--texto)}
+.cartao ul{text-align:left;font-size:15px;line-height:1.6;color:var(--texto);margin:14px auto;max-width:480px}
+.cartao .botoes{display:flex;gap:10px;justify-content:center;margin-top:22px}
+.cartao button{font-size:17px;padding:10px 22px;font-family:'Orbitron'}
+#carregando{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;font-family:'Orbitron';color:var(--ciano);letter-spacing:.3em}
+::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:rgba(92,225,255,.25);border-radius:3px}
+@media (max-width:1250px){ .rec{min-width:96px} .rec .rl{display:none} #setores{width:190px} }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="alertaTela"></div>
+
+<div id="topo" class="caixa">
+  <div class="marca">ARCA-7<small>NAVE DE RESGATE</small></div>
+  <div class="relogio"><span id="dia">DIA 1</span><span id="hora">07:00</span></div>
+  <div class="vel" id="vel">
+    <button data-v="0" title="Pausar (Espaço)">❚❚</button><button data-v="1" title="Velocidade normal (1)">▶</button><button data-v="2" title="Rápido (2)">▶▶</button><button data-v="4" title="Muito rápido (3)">▶▶▶</button>
+  </div>
+  <div class="recursos" id="recursos"></div>
+</div>
+
+<div id="setores" class="caixa"><h3>SETORES</h3><div id="listaSetores"></div></div>
+<div id="painel" class="caixa oculto"></div>
+
+<div id="radar" class="caixa">
+  <h3>RADAR &amp; RESGATE</h3>
+  <div class="topo-r"><canvas id="cRadar" width="260" height="260"></canvas><div id="estadoLanc"></div></div>
+  <div id="sinais"></div>
+</div>
+
+<div id="registro" class="caixa"><h3>DIÁRIO DE BORDO</h3><div id="log"></div></div>
+<div id="dica" class="caixa">Arrastar <kbd>mover</kbd> · Botão direito <kbd>girar</kbd> · Roda <kbd>zoom</kbd> · <kbd>WASD</kbd> <kbd>Q</kbd><kbd>E</kbd> · <kbd>Espaço</kbd> pausa</div>
+<div id="toasts"></div>
+<div id="tooltip" class="caixa oculto"></div>
+
+<div id="inicio" class="tela-cheia">
+  <div class="cartao caixa">
+    <h1>ARCA-7</h1>
+    <div class="sub">ÚLTIMO REFÚGIO</div>
+    <p>A colônia caiu. Você comanda a <b>ARCA-7</b>, uma nave de resgate à deriva perto de um planeta morto. Sinais de socorro piscam por todo o setor.</p>
+    <ul>
+      <li>🌱 Mantenha a <b>comida</b> com agricultores na Hidroponia.</li>
+      <li>💨 Mantenha o <b>oxigênio</b> com técnicos no Suporte de Vida.</li>
+      <li>⚡ Engenheiros no Reator garantem <b>energia</b> para tudo funcionar.</li>
+      <li>📡 Operadores na Ponte detectam <b>sinais</b>; pilotos no Hangar <b>resgatam</b> sobreviventes.</li>
+      <li>🔧 Use as <b>peças</b> trazidas dos resgates para melhorar as salas.</li>
+    </ul>
+    <p style="font-size:15px;color:var(--apagado)">Objetivo: resgatar <b id="metaTxt">40</b> sobreviventes sem perder a tripulação.</p>
+    <div class="botoes"><button class="prim" id="btNovo">NOVA JORNADA</button><button id="btContinuar" class="oculto">CONTINUAR</button></div>
+  </div>
+</div>
+<div id="fim" class="tela-cheia oculto"><div class="cartao caixa"><h1 id="fimTit"></h1><p id="fimTxt"></p><div class="botoes" id="fimBotoes"></div></div></div>
+<div id="carregando">CARREGANDO…</div>
+
+<script type="module" src="./js/jogo.js"></script>
+</body>
+</html>

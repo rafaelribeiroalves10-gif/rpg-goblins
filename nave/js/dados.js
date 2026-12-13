@@ -1,0 +1,70 @@
+// ARCA-7 — dados do jogo: salas, regras, nomes e tipos de sinais.
+// Unidades do mundo: metros. Plano do chão = XZ, Y para cima. Proa (frente) da nave = +X.
+
+export const ALT_PAREDE = 1.7;   // paredes baixas (estilo "corte"), para ver dentro das salas de cima
+
+// Corredor central que liga todas as salas
+export const CORREDOR = { x0: -24, x1: 18, z0: -2, z1: 2 };
+
+// Salas. porta = ponto da porta na parede; lado = parede onde fica a porta (n, s, l=leste/+x, o=oeste/-x)
+// vagas = trabalhadores por nível; custo = peças para subir para o nível 2 e 3
+export const SALAS = {
+  ponte:    { nome: 'Ponte de Comando', x0: 18,  x1: 28,  z0: -7,  z1: 7,   porta: [18, 0],    lado: 'o', cor: 0x3aa8ff,
+              trabalho: 'Operador', vagas: [2, 3, 4], energia: 2, custo: [30, 70],
+              desc: 'Scanners de longo alcance. Mais operadores = mais sinais de socorro detectados.' },
+  dorm:     { nome: 'Dormitórios',      x0: 0,   x1: 16,  z0: 2,   z1: 12,  porta: [8, 2],     lado: 's', cor: 0x8f7bff,
+              trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [25, 55], camas: [10, 20, 28],
+              desc: 'Beliches da tripulação. Gente sem cama derruba a moral.' },
+  refeit:   { nome: 'Refeitório',       x0: -11, x1: -1,  z0: 2,   z1: 12,  porta: [-6, 2],    lado: 's', cor: 0xffb347,
+              trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [20, 45], moral: [0, 8, 15],
+              desc: 'Onde todos comem três vezes por dia. Melhorias aumentam a moral.' },
+  enferm:   { nome: 'Enfermaria',       x0: -22, x1: -12, z0: 2,   z1: 12,  porta: [-17, 2],   lado: 's', cor: 0x4dffb8,
+              trabalho: 'Médico', vagas: [1, 2, 3], energia: 1, custo: [25, 60],
+              desc: 'Médicos recuperam a saúde de quem está ferido, faminto ou sem ar.' },
+  hidro:    { nome: 'Hidroponia',       x0: 0,   x1: 10,  z0: -12, z1: -2,  porta: [5, -2],    lado: 'n', cor: 0xd46bff,
+              trabalho: 'Agricultor', vagas: [3, 5, 7], energia: 3, custo: [30, 65],
+              desc: 'Cultivo sob luz artificial. Cada agricultor produz comida todo dia.' },
+  suporte:  { nome: 'Suporte de Vida',  x0: 11,  x1: 16,  z0: -12, z1: -2,  porta: [13.5, -2], lado: 'n', cor: 0x5ce1ff,
+              trabalho: 'Técnico de O₂', vagas: [2, 3, 4], energia: 3, custo: [30, 65],
+              desc: 'Recicladores de ar. Cada pessoa a bordo consome oxigênio.' },
+  deposito: { nome: 'Depósito',         x0: -11, x1: -1,  z0: -12, z1: -2,  porta: [-6, -2],   lado: 'n', cor: 0xc8a165,
+              trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [20, 50], capComida: [60, 130, 220],
+              desc: 'Guarda as rações. O nível define quanta comida cabe na nave.' },
+  reator:   { nome: 'Reator',           x0: -22, x1: -12, z0: -12, z1: -2,  porta: [-17, -2],  lado: 'n', cor: 0xff7a2f,
+              trabalho: 'Engenheiro', vagas: [2, 3, 4], energia: 0, custo: [35, 80],
+              desc: 'Gera a energia da nave. Engenheiros também consertam avarias.' },
+  hangar:   { nome: 'Hangar',           x0: -36, x1: -24, z0: -10, z1: 10,  porta: [-24, 0],   lado: 'l', cor: 0x7dffef,
+              trabalho: 'Piloto', vagas: [1, 2, 3], energia: 2, custo: [35, 75],
+              desc: 'Lançadeira de resgate. Precisa de um piloto para sair em missão.' },
+};
+
+export const ORDEM_SALAS = ['ponte', 'dorm', 'refeit', 'enferm', 'hidro', 'suporte', 'deposito', 'reator', 'hangar'];
+
+// Cor do uniforme por função
+export const COR_FUNCAO = {
+  ocioso: 0x9aa3ad, ponte: 0x2f7dff, enferm: 0x2fe0a0, hidro: 0xa24dff, suporte: 0x2fc8ff, reator: 0xff6a1f, hangar: 0xffd23f,
+};
+export const NOME_FUNCAO = {
+  ocioso: 'Sem função', ponte: 'Operador', enferm: 'Médico', hidro: 'Agricultor', suporte: 'Técnico de O₂', reator: 'Engenheiro', hangar: 'Piloto',
+};
+
+export const NOMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gabi', 'Heitor', 'Iara', 'João', 'Kaio', 'Luna', 'Marcos', 'Nina',
+  'Otávio', 'Paula', 'Quésia', 'Rafa', 'Sofia', 'Tiago', 'Úrsula', 'Vítor', 'Wagner', 'Xênia', 'Yuri', 'Zara', 'Akira', 'Bento', 'Cauã',
+  'Dandara', 'Enzo', 'Flora', 'Guto', 'Helena', 'Igor', 'Jade', 'Kenji', 'Lara', 'Moana', 'Noah', 'Olga', 'Pietro', 'Raíssa', 'Samir',
+  'Tainá', 'Ulisses', 'Valéria', 'Wesley', 'Yasmin', 'Zeca', 'Amara', 'Benício', 'Cecília', 'Davi', 'Esther', 'Felipe', 'Giulia', 'Hugo'];
+export const SOBRENOMES = ['Silva', 'Souza', 'Okafor', 'Tanaka', 'Moreira', 'Costa', 'Ivanova', 'Ramos', 'Nakamura', 'Duarte', 'Ferraz',
+  'Kowalski', 'Lima', 'Andrade', 'Mendes', 'Haddad', 'Rocha', 'Vieira', 'Oyelaran', 'Castro', 'Prado', 'Nunes'];
+export const PELES = [0xf1c9a5, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xffdbac];
+export const CABELOS = [0x1b1210, 0x3b2314, 0x6b3e1e, 0xc9a35b, 0xa83a1d, 0xdedede, 0x2a2a3a];
+
+// Tipos de sinais de socorro que a ponte detecta
+export const TIPOS_SINAL = [
+  { id: 'capsula',  nome: 'Cápsula de fuga',     peso: 5, pessoas: [1, 3], comida: [0, 4],   pecas: [0, 6],   risco: [0.05, 0.14], dist: [45, 75] },
+  { id: 'carg',     nome: 'Cargueiro à deriva',  peso: 3, pessoas: [0, 2], comida: [12, 30], pecas: [15, 35], risco: [0.14, 0.28], dist: [60, 95] },
+  { id: 'estacao',  nome: 'Estação avariada',    peso: 2, pessoas: [3, 6], comida: [0, 10],  pecas: [5, 18],  risco: [0.24, 0.4],  dist: [70, 110] },
+  { id: 'desconh',  nome: 'Sinal desconhecido',  peso: 1, pessoas: [0, 5], comida: [0, 25],  pecas: [0, 40],  risco: [0.3, 0.45],  dist: [80, 120] },
+];
+
+export const META_RESGATES = 40; // vitória: resgatar este número de pessoas
+export const HORAS_POR_SEGUNDO = 0.5; // a 1x, 1 hora de jogo = 2 segundos reais
+export const CHAVE_SAVE = 'arca7_salvamento_v1';
