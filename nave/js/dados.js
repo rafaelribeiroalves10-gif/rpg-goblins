@@ -15,7 +15,7 @@ export const SALAS = {
   dorm:     { nome: 'Dormitórios',      x0: 0,   x1: 16,  z0: 2,   z1: 12,  porta: [8, 2],     lado: 's', cor: 0x8f7bff,
               trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [25, 55], camas: [10, 20, 28],
               desc: 'Beliches da tripulação. Gente sem cama derruba a moral.' },
-  refeit:   { nome: 'Refeitório',       x0: -11, x1: -1,  z0: 2,   z1: 12,  porta: [-6, 2],    lado: 's', cor: 0xffb347,
+  refeit:   { nome: 'Refeitório',       x0: -11, x1: -2,  z0: 2,   z1: 12,  porta: [-6, 2],    lado: 's', cor: 0xffb347,
               trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [20, 45], moral: [0, 8, 15],
               desc: 'Onde todos comem três vezes por dia. Melhorias aumentam a moral.' },
   enferm:   { nome: 'Enfermaria',       x0: -22, x1: -12, z0: 2,   z1: 12,  porta: [-17, 2],   lado: 's', cor: 0x4dffb8,
@@ -27,7 +27,7 @@ export const SALAS = {
   suporte:  { nome: 'Suporte de Vida',  x0: 11,  x1: 16,  z0: -12, z1: -2,  porta: [13.5, -2], lado: 'n', cor: 0x5ce1ff,
               trabalho: 'Técnico de O₂', vagas: [2, 3, 4], energia: 3, custo: [30, 65],
               desc: 'Recicladores de ar. Cada pessoa a bordo consome oxigênio.' },
-  deposito: { nome: 'Depósito',         x0: -11, x1: -1,  z0: -12, z1: -2,  porta: [-6, -2],   lado: 'n', cor: 0xc8a165,
+  deposito: { nome: 'Depósito',         x0: -11, x1: -2,  z0: -12, z1: -2,  porta: [-6, -2],   lado: 'n', cor: 0xc8a165,
               trabalho: null, vagas: [0, 0, 0], energia: 1, custo: [20, 50], capComida: [60, 130, 220],
               desc: 'Guarda as rações. O nível define quanta comida cabe na nave.' },
   reator:   { nome: 'Reator',           x0: -22, x1: -12, z0: -12, z1: -2,  porta: [-17, -2],  lado: 'n', cor: 0xff7a2f,
@@ -42,10 +42,10 @@ export const ORDEM_SALAS = ['ponte', 'dorm', 'refeit', 'enferm', 'hidro', 'supor
 
 // Cor do uniforme por função
 export const COR_FUNCAO = {
-  ocioso: 0x9aa3ad, ponte: 0x2f7dff, enferm: 0x2fe0a0, hidro: 0xa24dff, suporte: 0x2fc8ff, reator: 0xff6a1f, hangar: 0xffd23f,
+  ocioso: 0x9aa3ad, oficina: 0xc8c8d8, ponte: 0x2f7dff, enferm: 0x2fe0a0, hidro: 0xa24dff, suporte: 0x2fc8ff, reator: 0xff6a1f, hangar: 0xffd23f,
 };
 export const NOME_FUNCAO = {
-  ocioso: 'Sem função', ponte: 'Operador', enferm: 'Médico', hidro: 'Agricultor', suporte: 'Técnico de O₂', reator: 'Engenheiro', hangar: 'Piloto',
+  ocioso: 'Sem função', oficina: 'Mecânico', ponte: 'Operador', enferm: 'Médico', hidro: 'Agricultor', suporte: 'Técnico de O₂', reator: 'Engenheiro', hangar: 'Piloto',
 };
 
 export const NOMES = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fábio', 'Gabi', 'Heitor', 'Iara', 'João', 'Kaio', 'Luna', 'Marcos', 'Nina',
@@ -68,3 +68,42 @@ export const TIPOS_SINAL = [
 export const META_RESGATES = 40; // vitória: resgatar este número de pessoas
 export const HORAS_POR_SEGUNDO = 0.5; // a 1x, 1 hora de jogo = 2 segundos reais
 export const CHAVE_SAVE = 'arca7_salvamento_v1';
+
+// ===================== EXPANSÃO: SALAS CONSTRUÍVEIS =====================
+// Passagens no meio do corredor levam às alas de expansão (norte e sul), cada uma com um corredor externo e 4 lotes.
+export const ZONAS = {
+  corredor: { ...CORREDOR, eixo: 0 },
+  pn: { x0: -2, x1: 0, z0: 2, z1: 14 },     // passagem norte
+  ps: { x0: -2, x1: 0, z0: -14, z1: -2 },   // passagem sul
+  cn: { x0: -23, x1: 16, z0: 14, z1: 17, eixo: 15.5 },   // corredor externo norte
+  cs: { x0: -23, x1: 16, z0: -17, z1: -14, eixo: -15.5 }, // corredor externo sul
+};
+export const X_PASSAGEM = -1;
+
+// Lotes de 9 x 9 m. Norte: porta no lado sul (z=17). Sul: porta no lado norte (z=-17).
+export const LOTES = {};
+[-18.5, -8.5, 1.5, 11.5].forEach((cx, i) => {
+  LOTES['N' + (i + 1)] = { id: 'N' + (i + 1), x0: cx - 4.5, x1: cx + 4.5, z0: 17, z1: 26, porta: [cx, 17], lado: 's', zona: 'cn', norte: true };
+  LOTES['S' + (i + 1)] = { id: 'S' + (i + 1), x0: cx - 4.5, x1: cx + 4.5, z0: -26, z1: -17, porta: [cx, -17], lado: 'n', zona: 'cs', norte: false };
+});
+export const HORAS_OBRA = 12;
+
+// Tipos de sala que podem ser construídos nos lotes (podem ser repetidos)
+export const TIPOS_MODULO = {
+  hidro:    { nome: 'Estufa',            cor: 0xd46bff, trabalho: 'Agricultor', vagas: [3, 4, 5], energia: 3, preco: 45, custo: [30, 60],
+              desc: 'Mais espaço de cultivo. Agricultores aqui produzem comida como na Hidroponia.' },
+  suporte:  { nome: 'Reciclador de Ar',  cor: 0x5ce1ff, trabalho: 'Técnico de O₂', vagas: [2, 3, 4], energia: 3, preco: 45, custo: [30, 60],
+              desc: 'Purificadores extras de oxigênio para uma tripulação maior.' },
+  reator:   { nome: 'Gerador Auxiliar',  cor: 0xff7a2f, trabalho: 'Engenheiro', vagas: [2, 3, 3], energia: 0, preco: 55, custo: [35, 70],
+              desc: 'Um reator compacto. Engenheiros aqui geram energia extra.' },
+  dorm:     { nome: 'Alojamento',        cor: 0x8f7bff, trabalho: null, vagas: [0, 0, 0], energia: 1, preco: 35, custo: [25, 50], camas: [6, 12, 16],
+              desc: 'Beliches extras para acomodar mais sobreviventes.' },
+  deposito: { nome: 'Armazém',           cor: 0xc8a165, trabalho: null, vagas: [0, 0, 0], energia: 1, preco: 30, custo: [20, 45], capComida: [50, 100, 150],
+              desc: 'Aumenta a quantidade de comida que a nave consegue guardar.' },
+  enferm:   { nome: 'Clínica',           cor: 0x4dffb8, trabalho: 'Médico', vagas: [1, 2, 2], energia: 1, preco: 40, custo: [25, 55],
+              desc: 'Leitos e médicos extras para tratar feridos.' },
+  oficina:  { nome: 'Oficina',           cor: 0xc8c8d8, trabalho: 'Mecânico', vagas: [2, 3, 4], energia: 2, preco: 40, custo: [30, 60],
+              desc: 'Mecânicos fabricam peças todo dia a partir de sucata.' },
+  lazer:    { nome: 'Sala de Lazer',     cor: 0xff7ad9, trabalho: null, vagas: [0, 0, 0], energia: 1, preco: 35, custo: [25, 50], moral: [8, 13, 18],
+              desc: 'Sofás, telão e jogos. Aumenta a moral e é onde a turma de folga se diverte.' },
+};

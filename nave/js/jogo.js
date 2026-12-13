@@ -1,6 +1,6 @@
 // ARCA-7 — lógica do jogo: recursos, tripulação, rotina, resgates, eventos, interface e salvamento.
 import { iniciarCena } from './cena.js';
-import { SALAS, ORDEM_SALAS, CORREDOR, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE } from './dados.js';
+import { SALAS, ORDEM_SALAS, ZONAS, LOTES, TIPOS_MODULO, HORAS_OBRA, X_PASSAGEM, COR_FUNCAO, NOME_FUNCAO, NOMES, SOBRENOMES, PELES, CABELOS, TIPOS_SINAL, META_RESGATES, HORAS_POR_SEGUNDO, CHAVE_SAVE } from './dados.js';
 
 const $ = (s) => document.querySelector(s);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -8,7 +8,22 @@ const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 const esc = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (arr) => arr[Math.random() * arr.length | 0];
 const mult = (n) => 1 + 0.3 * (n - 1);
-const FUNCOES = ['ponte', 'hidro', 'suporte', 'reator', 'enferm', 'hangar'];
+// ---------- registro de salas (as originais + as construídas) ----------
+const DEFS = {};
+for (const id of ORDEM_SALAS) DEFS[id] = { ...SALAS[id], id, tipo: id, zona: 'corredor' };
+const BASE = new Set(ORDEM_SALAS);
+function defModulo(m) {
+  const L = LOTES[m.lote], T = TIPOS_MODULO[m.tipo];
+  return { ...T, id: m.id, tipo: m.tipo, lote: m.lote, nome: m.nome, x0: L.x0, x1: L.x1, z0: L.z0, z1: L.z1, porta: L.porta, lado: L.lado, zona: L.zona, norte: L.norte, modulo: true };
+}
+const D = (id) => DEFS[id];
+const salasAtivas = () => Object.keys(DEFS);
+const salasDoTipo = (t) => salasAtivas().filter(id => DEFS[id].tipo === t);
+const comTrabalho = () => salasAtivas().filter(id => DEFS[id].trabalho);
+const tipoFuncao = (f) => f === 'ocioso' ? 'ocioso' : (DEFS[f] ? DEFS[f].tipo : 'ocioso');
+const nomeFuncao = (f) => f === 'ocioso' ? NOME_FUNCAO.ocioso : DEFS[f] ? DEFS[f].trabalho + (DEFS[f].modulo ? ' (' + DEFS[f].nome + ')' : '') : NOME_FUNCAO.ocioso;
+const corFuncao = (f) => COR_FUNCAO[tipoFuncao(f)] ?? COR_FUNCAO.ocioso;
+const nivel = (id) => E.niveis[id] || 1;
 
 const C = iniciarCena($('#tela'));
 C.bonecos = [];
@@ -21,7 +36,7 @@ function novoEstado() {
   const niveis = {}; for (const id in SALAS) niveis[id] = 1;
   E = { dia: 1, hora: 7, vel: 1, comida: 42, o2: 96, pecas: 40, moral: 70, niveis, pessoas: [], sinais: [], proxId: 1,
     lanc: { fase: 'doca', reparo: 0 }, missao: null, ev: { vazamento: 0, salaVaz: null, praga: 0, tempestade: 0 }, moralExtra: 0,
-    resgatados: 0, mortos: 0, venceu: false, cresc: 0, log: [] };
+    resgatados: 0, mortos: 0, venceu: false, cresc: 0, log: [], modulos: [] };
   const inicio = ['hidro', 'hidro', 'hidro', 'reator', 'reator', 'suporte', 'ponte', 'hangar', 'enferm'];
   inicio.forEach(f => criarPessoa(f, rnd(-20, 10), rnd(-1, 1)));
   E.pessoas.forEach(p => { const d = destinoTrabalho(p); if (d) { p.x = d.x; p.z = d.z; } });
@@ -37,7 +52,7 @@ function criarPessoa(funcao = 'ocioso', x = 0, z = 0, idade) {
   E.pessoas.push(p); montarBoneco(p); return p;
 }
 function montarBoneco(p) {
-  p.corRoupa = COR_FUNCAO[p.funcao];
+  p.corRoupa = corFuncao(p.funcao);
   const b = C.criarBoneco(p); b.position.set(p.x, 0, p.z); C.scene.add(b);
   if (p.idade < 12) b.scale.setScalar(0.62);
   vis3d.set(p.id, b); C.bonecos.push(b);
@@ -46,37 +61,41 @@ function montarBoneco(p) {
 function removerBoneco(p) { const b = vis3d.get(p.id); if (b) { C.scene.remove(b); C.bonecos.splice(C.bonecos.indexOf(b), 1); vis3d.delete(p.id); } }
 function mudarFuncao(p, f) {
   if (p.funcao === f) return;
-  if (f !== 'ocioso' && (vagasLivres(f) <= 0 || p.idade < 14)) return;
-  p.funcao = f; const b = vis3d.get(p.id); b.userData.roupa.color.setHex(COR_FUNCAO[f]); b.userData.insig.material.emissive.setHex(COR_FUNCAO[f]);
-  p._ia.alvoKey = null; atualizarUI(true);
+  if (f !== 'ocioso' && (vagasLivres(f) <= 0 || p.idade < 14)) return false;
+  p.funcao = f; const b = vis3d.get(p.id); b.userData.roupa.color.setHex(corFuncao(f)); b.userData.insig.material.emissive.setHex(corFuncao(f));
+  p._ia.alvoKey = null; atualizarUI(true); return true;
 }
 const membros = (f) => E.pessoas.filter(p => p.funcao === f);
-const vagas = (f) => SALAS[f].vagas[E.niveis[f] - 1];
+const vagas = (f) => DEFS[f] ? DEFS[f].vagas[nivel(f) - 1] : 0;
 const vagasLivres = (f) => vagas(f) - membros(f).length;
 // trabalhadores efetivos: fora de missão, feridos rendem metade
 const trab = (f) => E.pessoas.reduce((s, p) => s + (p.funcao === f && !p.emMissao ? (p.saude > 40 ? 1 : 0.5) : 0), 0);
+// soma dos trabalhadores de todas as salas de um tipo, já com o bônus de nível de cada sala
+const trabTipo = (t) => salasDoTipo(t).reduce((s, id) => s + trab(id) * mult(nivel(id)), 0);
+const somaNivel = (t, campo) => salasDoTipo(t).reduce((s, id) => s + DEFS[id][campo][nivel(id) - 1], 0);
 const horaAbs = () => (E.dia - 1) * 24 + E.hora;
 
 // ======================= ECONOMIA =======================
 let R = {}; // valores calculados (taxas por dia)
 function calcular() {
   const n = E.niveis, pop = E.pessoas.length;
-  const prodE = (4 + 5 * trab('reator') * mult(n.reator)) * (E.ev.tempestade > 0 ? 0.65 : 1);
-  let consE = 0; for (const id in SALAS) consE += SALAS[id].energia * (1 + 0.3 * (n[id] - 1));
+  const prodE = (4 + 5 * trabTipo('reator')) * (E.ev.tempestade > 0 ? 0.65 : 1);
+  let consE = 0; for (const id of salasAtivas()) consE += DEFS[id].energia * (1 + 0.3 * (nivel(id) - 1));
   const ef = esc(prodE / consE, 0, 1);
   const mm = 0.8 + 0.2 * E.moral / 100;
-  const comidaProd = 3.2 * trab('hidro') * mult(n.hidro) * ef * mm * (E.ev.praga > 0 ? 0.5 : 1);
-  const o2Prod = (3 + 5 * trab('suporte') * mult(n.suporte)) * ef * mm;
+  const comidaProd = 3.2 * trabTipo('hidro') * ef * mm * (E.ev.praga > 0 ? 0.5 : 1);
+  const o2Prod = (3 + 5 * trabTipo('suporte')) * ef * mm;
+  const pecasProd = 1.6 * trabTipo('oficina') * ef * mm;
   const o2Cons = 0.8 * pop + (E.ev.vazamento > 0 ? 12 : 0);
-  const camas = SALAS.dorm.camas[n.dorm - 1], capComida = SALAS.deposito.capComida[n.deposito - 1];
-  const cura = 2 + 7 * trab('enferm') * mult(n.enferm) * ef;
-  const taxaSinal = 0.45 + 0.7 * trab('ponte') * mult(n.ponte) * ef;
-  let alvoMoral = 62 + SALAS.refeit.moral[n.refeit - 1] + E.moralExtra;
+  const camas = somaNivel('dorm', 'camas'), capComida = somaNivel('deposito', 'capComida');
+  const cura = 2 + 7 * trabTipo('enferm') * ef;
+  const taxaSinal = 0.45 + 0.7 * trabTipo('ponte') * ef;
+  let alvoMoral = 62 + somaNivel('refeit', 'moral') + somaNivel('lazer', 'moral') + E.moralExtra;
   if (E.comida <= 0) alvoMoral -= 35; else if (E.comida < pop * 2) alvoMoral -= 10;
   if (E.o2 < 30) alvoMoral -= 20;
   alvoMoral -= Math.max(0, pop - camas) * 4;
   if (ef < 0.999) alvoMoral -= 10;
-  R = { prodE, consE, ef, comidaProd, comidaCons: pop, o2Prod, o2Cons, camas, capComida, cura, taxaSinal, alvoMoral: esc(alvoMoral, 0, 100), pop };
+  R = { pecasProd, prodE, consE, ef, comidaProd, comidaCons: pop, o2Prod, o2Cons, camas, capComida, cura, taxaSinal, alvoMoral: esc(alvoMoral, 0, 100), pop };
 }
 
 function passoHoras(dh) {
@@ -86,6 +105,8 @@ function passoHoras(dh) {
   E.o2 = esc(E.o2 + (R.o2Prod - R.o2Cons) * d, 0, 100);
   E.moral = esc(E.moral + (R.alvoMoral - E.moral) * 0.06 * dh, 0, 100);
   E.moralExtra *= Math.pow(0.97, dh);
+  E.pecas += R.pecasProd * d;
+  atualizarObras(dh);
   E.cresc += R.comidaProd * d * 0.12;
   // Saúde
   const fome = E.comida <= 0, sufoco = E.o2 < 15;
@@ -97,10 +118,10 @@ function passoHoras(dh) {
     if (p.saude <= 0) morrer(p, fome ? 'de fome' : 'por falta de oxigênio');
   }
   // Eventos em andamento
-  if (E.ev.vazamento > 0) { E.ev.vazamento -= dh * (0.6 + 0.5 * trab('reator')); if (E.ev.vazamento <= 0) { E.ev.vazamento = 0; registrar('Engenheiros selaram a brecha no casco.', 'bom'); aviso('Brecha selada!', 'bom'); } }
+  if (E.ev.vazamento > 0) { E.ev.vazamento -= dh * (0.6 + 0.5 * trabTipo('reator')); if (E.ev.vazamento <= 0) { E.ev.vazamento = 0; registrar('Engenheiros selaram a brecha no casco.', 'bom'); aviso('Brecha selada!', 'bom'); } }
   if (E.ev.praga > 0) { E.ev.praga -= dh; if (E.ev.praga <= 0) registrar('A praga na hidroponia foi controlada.', 'bom'); }
   if (E.ev.tempestade > 0) { E.ev.tempestade -= dh; if (E.ev.tempestade <= 0) registrar('A tempestade solar passou.', 'bom'); }
-  if (E.lanc.reparo > 0) { E.lanc.reparo -= dh * (0.5 + 0.5 * trab('reator')); if (E.lanc.reparo <= 0) { E.lanc.reparo = 0; registrar('A lançadeira foi consertada.', 'bom'); } }
+  if (E.lanc.reparo > 0) { E.lanc.reparo -= dh * (0.5 + 0.5 * trabTipo('reator')); if (E.lanc.reparo <= 0) { E.lanc.reparo = 0; registrar('A lançadeira foi consertada.', 'bom'); } }
   // Sinais: surgem e expiram
   if (E.sinais.length < 5 && Math.random() < R.taxaSinal * d) gerarSinal();
   const agora = horaAbs();
@@ -120,7 +141,7 @@ function eventoAleatorio() {
   const r = Math.random();
   if (r < 0.3 && !E.ev.vazamento) {
     E.ev.vazamento = 14; E.ev.salaVaz = pick(ORDEM_SALAS);
-    registrar(`Micrometeoro! Brecha no casco perto de ${SALAS[E.ev.salaVaz].nome}. Oxigênio vazando.`, 'ruim'); aviso('⚠ Brecha no casco! Oxigênio vazando', 'ruim');
+    registrar(`Micrometeoro! Brecha no casco perto de ${D(E.ev.salaVaz)?.nome || 'a ponte'}. Oxigênio vazando.`, 'ruim'); aviso('⚠ Brecha no casco! Oxigênio vazando', 'ruim');
   } else if (r < 0.5 && !E.ev.praga) { E.ev.praga = 24; registrar('Fungos na hidroponia! Produção de comida cai pela metade por um dia.', 'ruim'); aviso('⚠ Praga na hidroponia', 'ruim'); }
   else if (r < 0.68 && !E.ev.tempestade) { E.ev.tempestade = 12; registrar('Tempestade solar! O reator perde potência por 12 horas.', 'ruim'); aviso('⚠ Tempestade solar', 'ruim'); }
   else if (r < 0.88) { const k = rndi(5, 14); E.pecas += k; registrar(`Detritos capturados pelos coletores: +${k} peças.`, 'bom'); aviso(`+${k} peças de detritos`, 'bom'); }
@@ -213,7 +234,7 @@ function concluirMissao(M) {
   if (res.falha === 'dano') { E.lanc.reparo = 18; registrar('A lançadeira voltou avariada. Engenheiros iniciaram reparos.', 'ruim'); aviso('⚠ Lançadeira avariada', 'ruim'); }
   if (res.falha === 'ferido' && piloto) { piloto.saude = Math.max(5, piloto.saude - 50); registrar(`${piloto.nome} voltou ferido(a) de uma missão perigosa.`, 'ruim'); aviso(`⚠ ${piloto.nome} voltou ferido(a)`, 'ruim'); }
   for (let i = 0; i < res.pessoas; i++) { const p = criarPessoa('ocioso', PAD.x + 1.6 + Math.random(), -1.5 + i * 0.6); p.saude = rndi(45, 90); }
-  E.comida = Math.min(E.comida + res.comida, SALAS.deposito.capComida[E.niveis.deposito - 1]); E.pecas += res.pecas; E.resgatados += res.pessoas;
+  calcular(); E.comida = Math.min(E.comida + res.comida, R.capComida); E.pecas += res.pecas; E.resgatados += res.pessoas;
   if (res.pessoas) E.moralExtra += 4 + res.pessoas * 2;
   const partes = []; if (res.pessoas) partes.push(`${res.pessoas} sobrevivente${res.pessoas > 1 ? 's' : ''}`); if (res.comida) partes.push(`${res.comida} rações`); if (res.pecas) partes.push(`${res.pecas} peças`);
   const txt = partes.length ? 'Resgate concluído: ' + partes.join(', ') + '.' : 'A lançadeira voltou de mãos vazias.';
@@ -224,51 +245,76 @@ function concluirMissao(M) {
 }
 
 // ======================= ROTINA DA TRIPULAÇÃO =======================
+const ehZona = (id) => !!ZONAS[id];
 function salaEm(x, z) {
-  if (x >= CORREDOR.x0 && x <= CORREDOR.x1 && z >= CORREDOR.z0 && z <= CORREDOR.z1) return 'corredor';
-  for (const id in SALAS) { const s = SALAS[id]; if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return id; }
+  for (const id in ZONAS) { const s = ZONAS[id]; if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return id; }
+  for (const id in DEFS) { const s = DEFS[id]; if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return id; }
   return 'corredor';
 }
 const OFS = { n: [0, -1], s: [0, 1], o: [1, 0], l: [-1, 0] }; // direção "para dentro" da sala a partir da porta
-function dentro(id) { const s = SALAS[id], o = OFS[s.lado]; return { x: s.porta[0] + o[0] * 1.2, z: s.porta[1] + o[1] * 1.2 }; }
-function fora(id) { const s = SALAS[id], o = OFS[s.lado]; return o[0] ? { x: s.porta[0] - o[0] * 1.2, z: 0 } : { x: s.porta[0], z: 0 }; }
+function dentro(id) { const s = D(id), o = OFS[s.lado]; return { x: s.porta[0] + o[0] * 1.2, z: s.porta[1] + o[1] * 1.2 }; }
+function fora(id) { const s = D(id), o = OFS[s.lado], eixo = ZONAS[s.zona].eixo; return o[0] ? { x: s.porta[0] - o[0] * 1.2, z: eixo } : { x: s.porta[0], z: eixo }; }
+// Pontos de ligação: corredor central <-> passagem <-> corredor da ala
+const JUNC = { cn: [{ x: X_PASSAGEM, z: 0 }, { x: X_PASSAGEM, z: ZONAS.cn.eixo }], cs: [{ x: X_PASSAGEM, z: 0 }, { x: X_PASSAGEM, z: ZONAS.cs.eixo }] };
+function rotaZonas(zA, zB, p) {
+  const pts = [];
+  if (zA === 'pn' || zA === 'ps') {
+    const ala = zA === 'pn' ? 'cn' : 'cs'; pts.push({ x: X_PASSAGEM, z: p.z });
+    if (zB === ala || zB === zA) { if (zB === ala) pts.push(JUNC[ala][1]); return pts; }
+    pts.push(JUNC[ala][0]); zA = 'corredor';
+  }
+  if (zA === zB) return pts;
+  if (zA !== 'corredor') pts.push(JUNC[zA][1], JUNC[zA][0]);
+  if (zB !== 'corredor') pts.push(JUNC[zB][0], JUNC[zB][1]);
+  return pts;
+}
 function montarCaminho(p, d) {
-  const a = salaEm(p.x, p.z), b = d.sala, pts = [];
-  if (a !== 'corredor') pts.push(dentro(a));
-  if (a !== b && a !== 'corredor') pts.push(fora(a));
-  if (b !== 'corredor') {
+  let a = salaEm(p.x, p.z); const b = d.sala, pts = [];
+  if (!ehZona(a) && !D(a)) a = 'corredor';
+  const zonaDe = (id) => ehZona(id) ? id : D(id).zona;
+  if (!ehZona(a)) { pts.push(dentro(a)); if (a !== b) pts.push(fora(a)); }
+  if (a !== b) pts.push(...rotaZonas(zonaDe(a), zonaDe(b), p));
+  if (!ehZona(b)) {
     if (a !== b) pts.push(fora(b), dentro(b));
-    const din = dentro(b), ap = d.ap || d, ladoZ = SALAS[b].lado === 'n' || SALAS[b].lado === 's';
+    const din = dentro(b), ap = d.ap || d, ladoZ = D(b).lado === 'n' || D(b).lado === 's';
     pts.push(ladoZ ? { x: ap.x, z: din.z } : { x: din.x, z: ap.z }, { x: ap.x, z: ap.z });
   }
   pts.push({ x: d.x, z: d.z });
   return pts;
 }
 
-function lugaresDisponiveis(lista, nivelSala) { return lista.filter(l => l.nivel < nivelSala); }
+function lugaresDisponiveis(lista) { return lista.filter(l => D(l.sala) && l.nivel < nivel(l.sala)); }
 // Decide para onde cada pessoa deve ir agora
 function planejarRotina() {
   const h = E.hora, noite = h >= 22 || h < 6, refeicao = (h >= 7 && h < 8) || (h >= 12 && h < 13) || (h >= 19 && h < 20);
-  const camas = lugaresDisponiveis(C.camas, E.niveis.dorm), assentos = lugaresDisponiveis(C.assentos, E.niveis.refeit), leitos = lugaresDisponiveis(C.leitosMed, E.niveis.enferm);
+  const camas = lugaresDisponiveis(C.camas), assentos = lugaresDisponiveis(C.assentos), leitos = lugaresDisponiveis(C.leitosMed);
+  const salasLazer = salasDoTipo('lazer'); let iLazer = 0;
   let iCama = 0, iAss = 0, iLeito = 0, iChao = 0; const iTrab = {};
   const ordem = [...E.pessoas].sort((a, b) => a.id - b.id);
   for (const p of ordem) {
     if (p.emMissao) continue;
     let d = null;
     if (E.missao && E.missao.fase === 'embarque' && E.missao.piloto === p.id) d = { key: 'embarque', x: PAD.x + 1.8, z: 1.6, sala: 'hangar', pose: 'parado', ry: -Math.PI / 2 };
-    else if (p.saude < 45 && iLeito < leitos.length) { const l = leitos[iLeito++]; d = { key: 'leito' + l.x, x: l.ap.x, z: l.ap.z, ap: l.ap, sala: 'enferm', pose: 'leito', deitar: { x: l.x, y: l.y, z: l.z, cab: 1 } }; }
+    else if (p.saude < 45 && iLeito < leitos.length) { const l = leitos[iLeito++]; d = { key: 'leito' + l.x + l.z, x: l.ap.x, z: l.ap.z, ap: l.ap, sala: l.sala, pose: 'leito', deitar: { x: l.x, y: l.y, z: l.z, cab: l.cab } }; }
     else if (noite) {
-      if (iCama < camas.length) { const c = camas[iCama++]; d = { key: 'cama' + c.x + c.y + c.z, x: c.ap.x, z: c.ap.z, ap: c.ap, sala: 'dorm', pose: 'dormir', deitar: { x: c.x, y: c.y, z: c.z, cab: -1 } }; }
+      if (iCama < camas.length) { const c = camas[iCama++]; d = { key: 'cama' + c.x + c.y + c.z, x: c.ap.x, z: c.ap.z, ap: c.ap, sala: c.sala, pose: 'dormir', deitar: { x: c.x, y: c.y, z: c.z, cab: c.cab } }; }
       else { const k = iChao++, x = -20 + (k % 18) * 2.1, z = k % 36 < 18 ? 0.9 : -0.9; d = { key: 'chao' + k, x, z, sala: 'corredor', pose: 'dormir', deitar: { x: x + 0.8, y: 0.0, z, cab: 0 } }; }
     } else if (refeicao) {
-      if (iAss < assentos.length) { const a = assentos[iAss++]; d = { key: 'assento' + a.x + a.z, x: a.ap.x, z: a.ap.z, ap: a.ap, sala: 'refeit', pose: 'sentar', sentar: a }; }
+      if (iAss < assentos.length) { const a = assentos[iAss++]; d = { key: 'assento' + a.x + a.z, x: a.ap.x, z: a.ap.z, ap: a.ap, sala: a.sala, pose: 'sentar', sentar: a }; }
       else { const k = iAss++ - assentos.length, x = -10 + (k % 9) * 1.0, z = 10.2 - Math.floor(k / 9) * 0.7; d = { key: 'fila' + k, x, z, sala: 'refeit', pose: 'comer', ry: 0 }; }
     } else if (p.funcao !== 'ocioso') {
-      const sp = C.spots[p.funcao], i = iTrab[p.funcao] = (iTrab[p.funcao] ?? -1) + 1, s = sp[i % sp.length];
-      d = { key: 'trab' + p.funcao + i, x: s.x, z: s.z, sala: p.funcao, pose: 'trabalhar', ry: s.ry };
-    } else {
+      const sp = C.spots[p.funcao] || [], i = iTrab[p.funcao] = (iTrab[p.funcao] ?? -1) + 1, s = sp[i % sp.length];
+      if (s) d = { key: 'trab' + p.funcao + i, x: s.x, z: s.z, sala: p.funcao, pose: 'trabalhar', ry: s.ry };
+    }
+    if (!d && salasLazer.length && (p.id % 3 !== 0)) {
+      // de folga: vai para uma sala de lazer, se houver lugar
+      const vagasL = salasLazer.flatMap(id => (C.spots[id] || []).map(s => ({ ...s, sala: id })));
+      const s = vagasL[iLazer++];
+      if (s) d = { key: 'lazer' + s.sala + s.x + s.z, x: s.x, z: s.z, sala: s.sala, pose: s.sentar ? 'sentar' : 'parado', ry: s.ry, sentar: s.sentar ? { x: s.x, z: s.z, ry: s.ry, y: -0.08 } : null };
+    }
+    if (!d) {
       // lazer: anda pela nave de vez em quando
-      if (!p._ia.lazer || Math.random() < 0.002) { const op = [['refeit', -6 + rnd(-3.5, 3.5), rnd(4.2, 9.8)], ['dorm', rnd(2, 14), rnd(3.4, 4.6)], ['corredor', rnd(-20, 14), rnd(-1.2, 1.2)]][rndi(0, 2)]; p._ia.lazer = { key: 'lazer' + Math.random(), x: op[1], z: op[2], sala: op[0], pose: 'parado', ry: rnd(-3, 3) }; }
+      if (!p._ia.lazer || Math.random() < 0.002) { const op = [['refeit', -6.5 + rnd(-3, 3), rnd(4.2, 9.8)], ['dorm', rnd(2, 14), rnd(3.4, 4.6)], ['corredor', rnd(-20, 14), rnd(-1.2, 1.2)]][rndi(0, 2)]; p._ia.lazer = { key: 'lazer' + Math.random(), x: op[1], z: op[2], sala: op[0], pose: 'parado', ry: rnd(-3, 3) }; }
       d = p._ia.lazer;
     }
     if (d.key !== p._ia.alvoKey) { p._ia.alvoKey = d.key; p._ia.dest = d; p._ia.caminho = montarCaminho(p, d); p._ia.pose = 'andar'; }
@@ -299,7 +345,7 @@ function animarPessoas(dt) {
       U.corpo.position.y = Math.sin(ia.fase * 1.5) * 0.01;
     } else if (ia.pose === 'sentar' && d.sentar) {
       U.corpo.rotation.x = 0; zerar(U); U.pE.rotation.x = U.pD.rotation.x = -1.4; U.bE.rotation.x = U.bD.rotation.x = -0.9 + Math.sin(ia.fase * 4) * 0.25;
-      b.rotation.y = d.sentar.ry; b.position.set(d.sentar.x, -0.18, d.sentar.z);
+      b.rotation.y = d.sentar.ry; b.position.set(d.sentar.x, d.sentar.y ?? -0.18, d.sentar.z);
     } else if (ia.pose === 'trabalhar') {
       U.corpo.rotation.x = 0; zerar(U); U.bE.rotation.x = -0.9 + Math.sin(ia.fase * 5) * 0.25; U.bD.rotation.x = -0.9 + Math.cos(ia.fase * 4.3) * 0.25;
       b.position.set(p.x, 0, p.z); p.ry = suaveAng(p.ry, d.ry ?? p.ry, dt * 6); b.rotation.y = p.ry;
@@ -317,8 +363,8 @@ function suaveAng(a, b, k) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.P
 function statusPessoa(p) {
   if (p.emMissao) return 'Em missão de resgate';
   const ia = p._ia, d = ia.dest || {};
-  if (ia.pose === 'andar') return 'Caminhando' + (d.sala && SALAS[d.sala] ? ' para ' + SALAS[d.sala].nome : '');
-  return { dormir: d.sala === 'corredor' ? 'Dormindo no chão (sem cama!)' : 'Dormindo', leito: 'Em tratamento', sentar: 'Comendo', comer: 'Comendo em pé (faltam mesas)', trabalhar: 'Trabalhando: ' + SALAS[d.sala]?.nome, parado: 'Descansando' }[ia.pose] || '—';
+  if (ia.pose === 'andar') return 'Caminhando' + (d.sala && D(d.sala) ? ' para ' + D(d.sala).nome : '');
+  return { dormir: d.sala === 'corredor' ? 'Dormindo no chão (sem cama!)' : 'Dormindo', leito: 'Em tratamento', sentar: D(d.sala)?.tipo === 'lazer' ? 'Relaxando no sofá' : 'Comendo', comer: 'Comendo em pé (faltam mesas)', trabalhar: 'Trabalhando: ' + D(d.sala)?.nome, parado: D(d.sala)?.tipo === 'lazer' ? 'Relaxando na ' + D(d.sala).nome : 'Descansando' }[ia.pose] || '—';
 }
 
 // ======================= INTERFACE =======================
@@ -352,15 +398,21 @@ function hudRecursos() {
 }
 
 function hudSetores() {
-  html('#listaSetores', ORDEM_SALAS.map(id => {
-    const s = SALAS[id], n = E.niveis[id], cor = '#' + s.cor.toString(16).padStart(6, '0');
-    let v = s.trabalho ? `${membros(id).length}/${vagas(id)}` : id === 'dorm' ? `${E.pessoas.length}/${R.camas}` : id === 'deposito' ? `${Math.round(E.comida / R.capComida * 100)}%` : '';
+  const linha = (id) => {
+    const s = D(id), n = nivel(id), cor = '#' + s.cor.toString(16).padStart(6, '0');
+    let v = s.trabalho ? `${membros(id).length}/${vagas(id)}` : s.tipo === 'dorm' ? `${s.camas[n - 1]}🛏` : s.tipo === 'deposito' ? `${Math.round(E.comida / R.capComida * 100)}%` : s.moral ? `+${s.moral[n - 1]}♥` : '';
     return `<div class="setor${sel && sel.tipo === 'sala' && sel.id === id ? ' sel' : ''}" data-sala="${id}"><span class="bola" style="color:${cor};background:${cor}"></span><span class="sn">${s.nome}</span><span class="niv">${'★'.repeat(n)}</span><span class="sv">${v}</span></div>`;
-  }).join(''));
+  };
+  const obras = E.modulos.filter(m => m.obra > 0).map(m => `<div class="setor${sel && sel.tipo === 'lote' && sel.id === m.lote ? ' sel' : ''}" data-lote="${m.lote}"><span class="bola" style="color:#ffd23f;background:#ffd23f"></span><span class="sn">🏗 ${m.nome}</span><span class="sv">${Math.round((1 - m.obra / HORAS_OBRA) * 100)}%</span></div>`).join('');
+  const mods = salasAtivas().filter(id => !BASE.has(id));
+  html('#listaSetores', ORDEM_SALAS.map(linha).join('') + (mods.length || obras ? '<div class="sep">EXPANSÃO</div>' + mods.map(linha).join('') + obras : '') +
+    `<button class="btConstruir" data-construir-menu>🏗 Construir sala (${Object.keys(LOTES).length - E.modulos.length} lotes)</button>`);
 }
 
-let sel = null, chavePainel = '';
+let sel = null, chavePainel = '', confDemolir = null;
+const telaPequena = () => matchMedia('(max-width:950px), (max-height:560px)').matches;
 function selecionar(s) {
+  if (s && telaPequena()) { ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); }
   if (sel && sel.tipo === 'pessoa') { const b = vis3d.get(sel.id); if (b) b.userData.anel.visible = false; }
   if (sel && sel.tipo === 'sinal') { const f = C.farois.get(sel.id); if (f) f.userData.sel = false; }
   sel = s; chavePainel = '';
@@ -370,18 +422,21 @@ function selecionar(s) {
 }
 
 function painelSala(id) {
-  const s = SALAS[id], n = E.niveis[id], M = membros(id), custo = s.custo[n - 1];
+  const s = D(id), n = nivel(id), M = membros(id), custo = s.custo[n - 1], t = s.tipo;
   let linhas = '';
   const L = (a, b) => linhas += `<div class="linha"><span>${a}</span><b>${b}</b></div>`;
-  if (id === 'hidro') { L('Produção de comida', sinalTxt(R.comidaProd) + '/dia'); L('Consumo da tripulação', `<span class="neg">-${R.comidaCons}</span>/dia`); if (E.ev.praga > 0) L('Praga ativa', `<span class="neg">${Math.ceil(E.ev.praga)}h</span>`); }
-  if (id === 'suporte') { L('Produção de O₂', sinalTxt(R.o2Prod) + '%/dia'); L('Consumo', `<span class="neg">-${fmt(R.o2Cons, 1)}</span>%/dia`); if (E.ev.vazamento > 0) L('Brecha no casco', `<span class="neg">vazando</span>`); }
-  if (id === 'reator') { L('Geração', fmt(R.prodE, 1) + ' MW'); L('Consumo da nave', fmt(R.consE, 1) + ' MW'); L('Eficiência', fmt(R.ef * 100) + '%'); if (E.ev.tempestade > 0) L('Tempestade solar', `<span class="neg">${Math.ceil(E.ev.tempestade)}h</span>`); }
-  if (id === 'ponte') L('Sinais esperados', fmt(R.taxaSinal, 1) + '/dia');
-  if (id === 'enferm') L('Recuperação de saúde', '+' + fmt(R.cura, 1) + '/dia');
-  if (id === 'dorm') { L('Camas', `${E.pessoas.length}/${R.camas}`); if (E.pessoas.length > R.camas) L('Sem cama', `<span class="neg">${E.pessoas.length - R.camas}</span>`); }
-  if (id === 'refeit') { L('Lugares à mesa', C.assentos.filter(a => a.nivel < n).length); L('Bônus de moral', '+' + s.moral[n - 1]); }
-  if (id === 'deposito') { L('Comida guardada', `${fmt(E.comida)}/${R.capComida}`); }
-  if (id === 'hangar') { L('Lançadeira', estadoLancTxt()); L('Risco reduzido', `-${(E.niveis.hangar - 1) * 18}%`); }
+  const parte = (v, tot) => tot > 0 ? ` <span class="neu">(${fmt(v / tot * 100)}%)</span>` : '';
+  if (t === 'hidro') { L('Produção desta sala', '+' + fmt(3.2 * trab(id) * mult(n) * R.ef, 1) + '/dia'); L('Produção total de comida', sinalTxt(R.comidaProd) + '/dia'); L('Consumo da tripulação', `<span class="neg">-${R.comidaCons}</span>/dia`); if (E.ev.praga > 0) L('Praga ativa', `<span class="neg">${Math.ceil(E.ev.praga)}h</span>`); }
+  if (t === 'suporte') { L('Produção total de O₂', sinalTxt(R.o2Prod) + '%/dia'); L('Consumo', `<span class="neg">-${fmt(R.o2Cons, 1)}</span>%/dia`); if (E.ev.vazamento > 0) L('Brecha no casco', `<span class="neg">vazando</span>`); }
+  if (t === 'reator') { L('Geração desta sala', fmt(5 * trab(id) * mult(n), 1) + ' MW'); L('Geração total', fmt(R.prodE, 1) + ' MW'); L('Consumo da nave', fmt(R.consE, 1) + ' MW'); L('Eficiência', fmt(R.ef * 100) + '%'); if (E.ev.tempestade > 0) L('Tempestade solar', `<span class="neg">${Math.ceil(E.ev.tempestade)}h</span>`); }
+  if (t === 'ponte') L('Sinais esperados', fmt(R.taxaSinal, 1) + '/dia');
+  if (t === 'enferm') { L('Leitos', C.leitosMed.filter(l => l.sala === id && l.nivel < n).length); L('Recuperação de saúde', '+' + fmt(R.cura, 1) + '/dia'); }
+  if (t === 'dorm') { L('Camas nesta sala', s.camas[n - 1]); L('Tripulação / camas na nave', `${E.pessoas.length}/${R.camas}`); if (E.pessoas.length > R.camas) L('Sem cama', `<span class="neg">${E.pessoas.length - R.camas}</span>`); }
+  if (t === 'refeit') { L('Lugares à mesa', C.assentos.filter(a => a.nivel < n).length); L('Bônus de moral', '+' + s.moral[n - 1]); }
+  if (t === 'lazer') { L('Bônus de moral', '+' + s.moral[n - 1]); L('Lugares de descanso', (C.spots[id] || []).length); }
+  if (t === 'oficina') { L('Peças fabricadas (total)', '+' + fmt(R.pecasProd, 1) + '/dia'); }
+  if (t === 'deposito') { L('Capacidade desta sala', s.capComida[n - 1]); L('Comida guardada', `${fmt(E.comida)}/${R.capComida}`); }
+  if (t === 'hangar') { L('Lançadeira', estadoLancTxt()); L('Risco reduzido', `-${(nivel('hangar') - 1) * 18}%`); }
   if (s.energia) L('Consumo de energia', fmt(s.energia * (1 + 0.3 * (n - 1)), 1) + ' MW');
   let trabs = '';
   if (s.trabalho) {
@@ -390,19 +445,77 @@ function painelSala(id) {
       `</div><div class="acoes"><button data-designar="${id}" ${vagasLivres(id) <= 0 || !ociosoDisponivel() ? 'disabled' : ''}>+ Designar ${s.trabalho.toLowerCase()}</button></div>`;
   }
   const up = n < 3 ? `<button class="prim" data-melhorar="${id}" ${E.pecas < custo ? 'disabled' : ''}>Melhorar → nível ${n + 1} · ${custo} peças</button>` : '<button disabled>Nível máximo</button>';
+  const dem = s.modulo ? `<button class="perigo" data-demolir="${id}" title="Devolve metade das peças">${confDemolir === id ? 'Confirmar demolição?' : 'Demolir'}</button>` : '';
   return `<button class="fechar" data-fechar>✕</button><h2><span class="bola" style="width:12px;height:12px;border-radius:50%;background:#${s.cor.toString(16).padStart(6, '0')}"></span>${s.nome}</h2>
-    <div class="niveis">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</div><div class="desc">${s.desc}</div>${linhas}${trabs}<div class="acoes">${up}</div>`;
+    <div class="niveis">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</div><div class="desc">${s.desc}</div>${linhas}${trabs}<div class="acoes">${up}${dem}</div>`;
 }
 const corSaude = (v) => v > 60 ? 'var(--verde)' : v > 30 ? 'var(--ouro)' : 'var(--verm)';
 const ociosoDisponivel = () => E.pessoas.find(p => p.funcao === 'ocioso' && p.idade >= 14 && !p.emMissao);
 
 function painelPessoa(p) {
-  const opcoes = ['ocioso', ...FUNCOES].map(f => { const ok = f === 'ocioso' || f === p.funcao || vagasLivres(f) > 0; return `<option value="${f}" ${f === p.funcao ? 'selected' : ''} ${ok && (p.idade >= 14 || f === 'ocioso') ? '' : 'disabled'}>${NOME_FUNCAO[f]}${f !== 'ocioso' ? ` (${membros(f).length}/${vagas(f)})` : ''}</option>`; }).join('');
-  return `<button class="fechar" data-fechar>✕</button><h2>${p.nome}</h2><div class="desc">${p.idade < 1 ? 'Recém-nascido' : p.idade + ' anos'} · ${NOME_FUNCAO[p.funcao]}</div>
+  const opcoes = ['ocioso', ...comTrabalho()].map(f => { const ok = f === 'ocioso' || f === p.funcao || vagasLivres(f) > 0; return `<option value="${f}" ${f === p.funcao ? 'selected' : ''} ${ok && (p.idade >= 14 || f === 'ocioso') ? '' : 'disabled'}>${nomeFuncao(f)}${f !== 'ocioso' ? ` (${membros(f).length}/${vagas(f)})` : ''}</option>`; }).join('');
+  return `<button class="fechar" data-fechar>✕</button><h2>${p.nome}</h2><div class="desc">${p.idade < 1 ? 'Recém-nascido' : p.idade + ' anos'} · ${nomeFuncao(p.funcao)}</div>
     <div class="linha"><span>Saúde</span><b>${fmt(p.saude)}%</b></div><div class="barra"><i style="width:${p.saude}%;background:${corSaude(p.saude)}"></i></div>
     <div class="linha"><span>Situação</span><b style="font-family:Rajdhani;font-size:14px">${statusPessoa(p)}</b></div>
     <div style="margin-top:10px"><div class="rl" style="color:var(--apagado);font-size:12px;margin-bottom:4px">FUNÇÃO</div><select data-funcao="${p.id}" ${p.emMissao || p.idade < 14 ? 'disabled' : ''}>${opcoes}</select></div>
     <div class="acoes"><button data-seguir="${p.id}">${seguir === p.id ? 'Parar de seguir' : '👁 Seguir com a câmera'}</button></div>`;
+}
+
+// ---------- construção ----------
+function painelLote(loteId) {
+  const L = LOTES[loteId], m = E.modulos.find(x => x.lote === loteId);
+  const titulo = `<button class="fechar" data-fechar>✕</button><h2>🏗 Lote ${loteId} · Ala ${L.norte ? 'Norte' : 'Sul'}</h2>`;
+  if (m && m.obra > 0) {
+    const f = 1 - m.obra / HORAS_OBRA;
+    return titulo + `<div class="desc">Construindo: <b>${m.nome}</b>. Drones de montagem trabalhando.</div><div class="barra"><i style="width:${f * 100}%;background:linear-gradient(90deg,#ffd23f,#ffef9a)"></i></div>
+      <div class="linha"><span>Tempo restante</span><b>${fmt(m.obra, 1)} h</b></div><div class="acoes"><button class="perigo" data-cancelar="${loteId}">Cancelar obra (devolve as peças)</button></div>`;
+  }
+  const opcoes = Object.entries(TIPOS_MODULO).map(([t, T]) => {
+    const cor = '#' + T.cor.toString(16).padStart(6, '0'), qtd = salasDoTipo(t).length;
+    const ef = T.trabalho ? `+${T.vagas[0]} ${T.trabalho.toLowerCase()}s` : T.camas ? `+${T.camas[0]} camas` : T.capComida ? `+${T.capComida[0]} de estoque` : T.moral ? `+${T.moral[0]} de moral` : '';
+    return `<div class="opcao" style="border-left-color:${cor}"><div class="o1"><b>${T.nome}</b><span class="tag" style="color:${E.pecas >= T.preco ? 'var(--ouro)' : 'var(--verm)'}">⚙ ${T.preco}</span></div>
+      <div class="o2">${T.desc}</div><div class="o2"><span class="pos">${ef}</span> · ⚡ ${T.energia} MW${qtd ? ` · já tem ${qtd}` : ''}</div>
+      <button class="prim" data-construir="${loteId}:${t}" ${E.pecas < T.preco ? 'disabled' : ''}>Construir (${HORAS_OBRA} h)</button></div>`;
+  }).join('');
+  return titulo + `<div class="desc">Escolha que sala construir neste lote. A obra leva ${HORAS_OBRA} horas e a sala nova começa no nível 1.</div><div class="opcoes">${opcoes}</div>`;
+}
+function construir(loteId, tipo) {
+  const T = TIPOS_MODULO[tipo];
+  if (!T || E.pecas < T.preco || E.modulos.some(m => m.lote === loteId)) return;
+  E.pecas -= T.preco;
+  const qtd = E.modulos.filter(m => m.tipo === tipo).length + 1;
+  const m = { id: 'm' + (E.proxId++), tipo, lote: loteId, nome: qtd > 1 ? `${T.nome} ${qtd}` : T.nome, obra: HORAS_OBRA };
+  E.modulos.push(m); C.mostrarObra(loteId, tipo);
+  registrar(`Obra iniciada: ${m.nome} no lote ${loteId}.`, 'info'); aviso(`🏗 Construindo ${m.nome}`, 'info');
+  atualizarUI(true);
+}
+function ativarModulo(m) {
+  const d = defModulo(m); DEFS[m.id] = d; if (!E.niveis[m.id]) E.niveis[m.id] = 1;
+  C.construirModulo(d); C.ajustarNivel(m.id, E.niveis[m.id]);
+}
+function atualizarObras(dh) {
+  for (const m of E.modulos) {
+    if (!(m.obra > 0)) continue;
+    m.obra -= dh; C.progressoObra(m.lote, 1 - Math.max(0, m.obra) / HORAS_OBRA);
+    if (m.obra <= 0) {
+      m.obra = 0; ativarModulo(m); E.moralExtra += 3;
+      registrar(`${m.nome} pronta! Já pode ser usada.`, 'bom'); aviso(`✔ ${m.nome} construída!`, 'bom');
+      if (sel && sel.tipo === 'lote' && sel.id === m.lote) selecionar({ tipo: 'sala', id: m.id });
+      E.pessoas.forEach(p => p._ia.alvoKey = null);
+    }
+  }
+}
+function demolir(id, cancelar) {
+  const m = E.modulos.find(x => x.id === id); if (!m) return;
+  const T = TIPOS_MODULO[m.tipo];
+  E.pessoas.forEach(p => { if (p.funcao === id && !p.emMissao) mudarFuncao(p, 'ocioso'); });
+  if (E.pessoas.some(p => p.funcao === id)) { aviso('Espere o piloto voltar antes de demolir.', 'ruim'); return; }
+  const volta = cancelar ? T.preco : Math.floor(T.preco / 2);
+  E.pecas += volta; E.modulos = E.modulos.filter(x => x !== m); delete DEFS[id]; delete E.niveis[id];
+  C.removerModulo(id, m.lote);
+  E.pessoas.forEach(p => p._ia.alvoKey = null);
+  registrar(cancelar ? `Obra de ${m.nome} cancelada (+${volta} peças).` : `${m.nome} foi demolida (+${volta} peças).`, 'info');
+  selecionar(null);
 }
 function painelSinal(s) {
   const motivo = podeEnviar(), risco = riscoEfetivo(s);
@@ -447,11 +560,13 @@ function desenharRadar(t) {
 function hudPainel() {
   const pn = $('#painel');
   if (!sel) { pn.classList.add('oculto'); return; }
-  let html = '';
-  if (sel.tipo === 'sala' && SALAS[sel.id]) html = painelSala(sel.id);
-  else if (sel.tipo === 'pessoa') { const p = E.pessoas.find(x => x.id === sel.id); if (!p) { sel = null; pn.classList.add('oculto'); return; } html = painelPessoa(p); }
-  else if (sel.tipo === 'sinal') { const s = E.sinais.find(x => x.id === sel.id); if (!s) { sel = null; pn.classList.add('oculto'); return; } html = painelSinal(s); }
-  if (html !== chavePainel) { pn.innerHTML = html; chavePainel = html; }
+  let h = '';
+  if (sel.tipo === 'sala' && D(sel.id)) h = painelSala(sel.id);
+  else if (sel.tipo === 'lote' && LOTES[sel.id]) { const m = E.modulos.find(x => x.lote === sel.id); if (m && !(m.obra > 0)) { sel = { tipo: 'sala', id: m.id }; h = painelSala(m.id); } else h = painelLote(sel.id); }
+  else if (sel.tipo === 'pessoa') { const p = E.pessoas.find(x => x.id === sel.id); if (!p) { sel = null; pn.classList.add('oculto'); return; } h = painelPessoa(p); }
+  else if (sel.tipo === 'sinal') { const s = E.sinais.find(x => x.id === sel.id); if (!s) { sel = null; pn.classList.add('oculto'); return; } h = painelSinal(s); }
+  else { sel = null; pn.classList.add('oculto'); return; }
+  if (h !== chavePainel) { pn.innerHTML = h; chavePainel = h; }
   pn.classList.remove('oculto');
 }
 
@@ -473,21 +588,28 @@ function aviso(txt, tipo = 'info') { const el = document.createElement('div'); e
 // ---------- eventos da interface ----------
 document.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
-  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],#vel button');
+  const t = e.target.closest('[data-sala],[data-pessoa],[data-remover],[data-designar],[data-melhorar],[data-fechar],[data-sinal],[data-enviar],[data-seguir],[data-focar-lanc],[data-lote],[data-construir],[data-cancelar],[data-demolir],[data-construir-menu],#vel button,[data-aba]');
   if (!t) return; const d = t.dataset;
+  if (d.aba) { const alvo = $('#' + d.aba), abrir = !alvo.classList.contains('aberto'); ['setores', 'radar', 'registro'].forEach(a => $('#' + a).classList.remove('aberto')); document.querySelectorAll('#abas button').forEach(b => b.classList.remove('on')); if (abrir) { alvo.classList.add('aberto'); t.classList.add('on'); if (telaPequena()) selecionar(null); } return; }
+  if (!E) return;
   if (d.v !== undefined) { E.vel = +d.v; atualizarUI(true); return; }
   if (d.enviar) { enviarResgate(+d.enviar); return; }
   if (d.remover) { const p = E.pessoas.find(x => x.id === +d.remover); if (p && !p.emMissao) mudarFuncao(p, 'ocioso'); return; }
-  if (d.designar) { const p = E.pessoas.filter(p => p.funcao === 'ocioso' && p.idade >= 14 && !p.emMissao).sort((a, b) => b.saude - a.saude)[0]; if (p) { mudarFuncao(p, d.designar); registrar(`${p.nome} agora é ${NOME_FUNCAO[d.designar].toLowerCase()}.`, 'info'); } return; }
-  if (d.melhorar) { const id = d.melhorar, n = E.niveis[id], c = SALAS[id].custo[n - 1]; if (n < 3 && E.pecas >= c) { E.pecas -= c; E.niveis[id]++; C.ajustarNivel(id, E.niveis[id]); registrar(`${SALAS[id].nome} melhorado(a) para o nível ${E.niveis[id]}.`, 'bom'); aviso(`🔧 ${SALAS[id].nome} → nível ${E.niveis[id]}`, 'bom'); E.pessoas.forEach(p => p._ia.alvoKey = null); atualizarUI(true); } return; }
+  if (d.designar) { const p = E.pessoas.filter(p => p.funcao === 'ocioso' && p.idade >= 14 && !p.emMissao).sort((a, b) => b.saude - a.saude)[0]; if (p && mudarFuncao(p, d.designar)) { registrar(`${p.nome} agora: ${nomeFuncao(d.designar).toLowerCase()}.`, 'info'); } return; }
+  if (d.melhorar) { const id = d.melhorar, n = E.niveis[id], c = D(id).custo[n - 1]; if (n < 3 && E.pecas >= c) { E.pecas -= c; E.niveis[id]++; C.ajustarNivel(id, E.niveis[id]); registrar(`${D(id).nome} melhorado(a) para o nível ${E.niveis[id]}.`, 'bom'); aviso(`🔧 ${D(id).nome} → nível ${E.niveis[id]}`, 'bom'); E.pessoas.forEach(p => p._ia.alvoKey = null); atualizarUI(true); } return; }
   if (d.fechar !== undefined) { selecionar(null); return; }
   if (d.seguir) { seguir = seguir === +d.seguir ? null : +d.seguir; chavePainel = ''; atualizarUI(true); return; }
   if (d.focarLanc !== undefined) { const L = C.lancadeira.position; C.focar(L.x, L.z, 80); return; }
   if (d.sinal) { const s = E.sinais.find(x => x.id === +d.sinal); if (s) { if (!(sel && sel.id === s.id)) { selecionar({ tipo: 'sinal', id: s.id }); C.focar((s.pos.x - 4) / 2, s.pos.z / 2, Math.max(90, s.dist * 1.6)); } } return; }
   if (d.pessoa) { selecionar({ tipo: 'pessoa', id: +d.pessoa }); return; }
-  if (d.sala) { selecionar({ tipo: 'sala', id: d.sala }); const s = SALAS[d.sala]; C.focar((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 34); }
+  if (d.sala) { selecionar({ tipo: 'sala', id: d.sala }); const s = D(d.sala); C.focar((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, 34); return; }
+  if (d.lote) { selecionar({ tipo: 'lote', id: d.lote }); const L = LOTES[d.lote]; C.focar((L.x0 + L.x1) / 2, (L.z0 + L.z1) / 2, 34); return; }
+  if (d.construir) { const [l, t] = d.construir.split(':'); construir(l, t); return; }
+  if (d.cancelar) { const m = E.modulos.find(x => x.lote === d.cancelar); if (m) demolir(m.id, true); return; }
+  if (d.demolir) { if (confDemolir === d.demolir) { confDemolir = null; demolir(d.demolir); } else { confDemolir = d.demolir; chavePainel = ''; atualizarUI(true); } return; }
+  if (d.construirMenu !== undefined) { const livre = Object.keys(LOTES).find(l => !E.modulos.some(m => m.lote === l)); if (livre) { selecionar({ tipo: 'lote', id: livre }); C.focar(-4, 0, 95); } else aviso('Todos os lotes já estão ocupados.', 'ruim'); }
 });
-document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.funcao) { const p = E.pessoas.find(x => x.id === +t.dataset.funcao); if (p) { chavePainel = ''; mudarFuncao(p, t.value); registrar(`${p.nome} agora: ${NOME_FUNCAO[t.value].toLowerCase()}.`, 'info'); } } });
+document.addEventListener('change', (e) => { const t = e.target; if (t.dataset.funcao) { const p = E.pessoas.find(x => x.id === +t.dataset.funcao); if (p) { chavePainel = ''; if (mudarFuncao(p, t.value)) registrar(`${p.nome} agora: ${nomeFuncao(t.value).toLowerCase()}.`, 'info'); } } });
 addEventListener('keydown', (e) => {
   if (!E || e.target.tagName === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); E.vel = E.vel ? 0 : (E._velAnt || 1); if (E.vel) E._velAnt = E.vel; atualizarUI(true); }
@@ -495,15 +617,16 @@ addEventListener('keydown', (e) => {
   if (['1', '2', '3'].includes(e.key)) { E._velAnt = E.vel; atualizarUI(true); }
 });
 let seguir = null;
-C.aoClicar = (h) => { if (!E) return; if (!h) { selecionar(null); return; } if (h.tipo === 'sala' && h.id === 'corredor') { selecionar(null); return; } selecionar({ tipo: h.tipo, id: h.id }); };
+C.aoClicar = (h) => { if (!E) return; if (!h) { selecionar(null); return; } if (h.tipo === 'sala' && ZONAS[h.id]) { selecionar(null); return; } selecionar({ tipo: h.tipo, id: h.id }); };
 let pendHover = null;
 C.aoPassar = (x, y) => { pendHover = [x, y]; };
 function tooltip() {
   if (!pendHover || !E) return; const [x, y] = pendHover; pendHover = null; const h = C.pegar(x, y), tt = $('#tooltip');
   let txt = '';
-  if (h && h.tipo === 'pessoa') { const p = E.pessoas.find(q => q.id === h.id); if (p) txt = `<b>${p.nome}</b> · ${NOME_FUNCAO[p.funcao]}<br><span style="color:var(--apagado)">${statusPessoa(p)} · saúde ${fmt(p.saude)}%</span>`; }
+  if (h && h.tipo === 'pessoa') { const p = E.pessoas.find(q => q.id === h.id); if (p) txt = `<b>${p.nome}</b> · ${nomeFuncao(p.funcao)}<br><span style="color:var(--apagado)">${statusPessoa(p)} · saúde ${fmt(p.saude)}%</span>`; }
   else if (h && h.tipo === 'sinal') { const s = E.sinais.find(q => q.id === h.id); if (s) txt = `<b>📡 ${s.nome}</b><br><span style="color:var(--apagado)">${s.pessoas} sobreviventes · clique para detalhes</span>`; }
-  else if (h && h.tipo === 'sala' && SALAS[h.id]) txt = `<b>${SALAS[h.id].nome}</b> · nível ${E.niveis[h.id]}`;
+  else if (h && h.tipo === 'sala' && D(h.id)) txt = `<b>${D(h.id).nome}</b> · nível ${nivel(h.id)}`;
+  else if (h && h.tipo === 'lote') { const m = E.modulos.find(x => x.lote === h.id); txt = m ? `<b>🏗 ${m.nome}</b> · em obra` : `<b>Lote livre ${h.id}</b> · clique para construir`; }
   if (txt) { tt.innerHTML = txt; tt.style.left = x + 16 + 'px'; tt.style.top = y + 14 + 'px'; tt.classList.remove('oculto'); } else tt.classList.add('oculto');
 }
 
@@ -520,6 +643,8 @@ function carregar() {
     // missão em andamento não é salva: piloto volta, sinal fica disponível
     pessoas.forEach(p => { p.emMissao = false; E.pessoas.push(p); montarBoneco(p); });
     E.sinais.forEach(s => { s.emMissao = false; C.criarFarol(s); });
+    E.modulos = E.modulos || [];
+    for (const m of E.modulos) { if (m.obra > 0) C.mostrarObra(m.lote, m.tipo); else ativarModulo(m); }
     for (const id in SALAS) C.ajustarNivel(id, E.niveis[id]);
     E.log.slice(-20).forEach(l => { const el = document.createElement('div'); el.className = l.tipo; el.innerHTML = `<span>${l.h}</span>${l.txt}`; $('#log').prepend(el); });
     registrar('Jornada retomada.', 'info');
@@ -527,6 +652,9 @@ function carregar() {
   } catch (e) { console.warn('Salvamento inválido', e); return false; }
 }
 addEventListener('beforeunload', salvar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); }); // no celular o app pode ser fechado sem aviso
+$('#btGraf').textContent = C.qualidade === 'alto' ? '⚙ Alto' : '⚙ Leve';
+$('#btGraf').onclick = () => { salvar(); localStorage.setItem('arca7_graficos', C.qualidade === 'alto' ? 'baixo' : 'alto'); location.reload(); };
 
 function fimDeJogo(vitoria) {
   E.vel = 0;
@@ -554,8 +682,8 @@ function quadro(agora) {
     atualizarUI(); desenharRadar(agora / 1000); tooltip();
   }
   const noite = E ? (E.hora >= 22 || E.hora < 6) : false;
-  C.atualizar(dt, E ? { ef: R.ef ?? 1, noite, alerta: alertaAtivo(), reatorTaxa: esc((R.prodE ?? 10) / 20, 0.15, 1), o2Taxa: esc((R.o2Prod ?? 5) / 15, 0, 1), caixas: Math.round(E.comida / 220 * 72), crescimento: E.cresc, lancando: !!(E.missao && ['decolar', 'sair', 'entrar', 'pousar'].includes(E.missao.fase)) }
-    : { ef: 1, noite: false, alerta: false, reatorTaxa: 0.6, o2Taxa: 0.5, caixas: 20, crescimento: agora / 9000, lancando: false });
+  C.atualizar(dt, E ? { ef: R.ef ?? 1, noite, alerta: alertaAtivo(), reatorTaxa: esc((R.prodE ?? 10) / 20, 0.15, 1), o2Taxa: esc((R.o2Prod ?? 5) / 15, 0, 1), fracComida: R.capComida ? E.comida / R.capComida : 0.5, niveis: E.niveis, crescimento: E.cresc, lancando: !!(E.missao && ['decolar', 'sair', 'entrar', 'pousar'].includes(E.missao.fase)) }
+    : { ef: 1, noite: false, alerta: false, reatorTaxa: 0.6, o2Taxa: 0.5, fracComida: 0.8, niveis: null, crescimento: agora / 9000, lancando: false });
 }
 
 function comecar(continuar) {
@@ -570,5 +698,5 @@ $('#carregando').remove();
 C.cam.distD = 95; C.cam.yawD = -0.35;
 requestAnimationFrame(quadro);
 // Acesso pelo console para testes
-window.ARCA = { get E() { return E; }, C, gerarSinal: () => gerarSinal(), salvar,
+window.ARCA = { get E() { return E; }, get R() { return R; }, calc: () => calcular(), C, gerarSinal: () => gerarSinal(), salvar, novaPessoa: () => criarPessoa('ocioso', -5, 0), rota: (p, d) => montarCaminho(p, d),
   avancar: (h) => { for (let i = 0; i < h * 4; i++) { E.hora += 0.25; if (E.hora >= 24) { E.hora -= 24; E.dia++; } passoHoras(0.25); atualizarMissao(); } } };

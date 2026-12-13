@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ARCA-7 — Gerenciamento de Nave</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -116,6 +116,41 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
 .cartao .botoes{display:flex;gap:10px;justify-content:center;margin-top:22px}
 .cartao button{font-size:17px;padding:10px 22px;font-family:'Orbitron'}
 #carregando{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;font-family:'Orbitron';color:var(--ciano);letter-spacing:.3em}
+/* ---------- construção ---------- */
+.sep{font-size:10px;letter-spacing:.25em;color:var(--apagado);margin:8px 0 4px;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
+.btConstruir{width:100%;margin-top:8px;background:rgba(255,210,63,.1);border-color:rgba(255,210,63,.45);color:#ffe9a0}
+.btConstruir:hover:not(:disabled){background:rgba(255,210,63,.22)!important;border-color:var(--ouro)!important}
+.opcoes{display:flex;flex-direction:column;gap:7px}
+.opcao{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);border-left:3px solid}
+.opcao .o1{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.opcao .o2{font-size:12.5px;color:var(--apagado);margin-top:2px}
+.opcao button{width:100%;margin-top:6px;padding:4px}
+#btGraf{padding:4px 8px;font-size:13px}
+#abas{display:none}
+/* ---------- celular / telas pequenas ---------- */
+@media (max-width:950px), (max-height:560px){
+  body{font-size:13px}
+  #topo{top:4px;left:4px;right:4px;gap:6px;padding:4px 6px;padding-left:max(6px,env(safe-area-inset-left))}
+  .marca{display:none}
+  .relogio{min-width:50px} .relogio #hora{font-size:15px} .relogio #dia{font-size:9px}
+  .vel button{padding:3px 5px;min-width:26px;font-size:10px}
+  .recursos{gap:3px;flex-wrap:nowrap;overflow:hidden;justify-content:flex-start}
+  .rec .rt{display:none!important} #btGraf{font-size:0;padding:4px 7px} #btGraf::before{content:'⚙';font-size:13px}
+  .rec{min-width:0;padding:2px 5px 2px 3px;gap:3px}
+  .rec svg{width:16px;height:16px} .rec .rl{display:none} .rec .rv{font-size:12px}
+  #setores,#radar,#registro{display:none;top:50px;bottom:auto;max-height:calc(100vh - 104px);overflow:auto}
+  #setores.aberto,#radar.aberto,#registro.aberto{display:block}
+  #setores{left:4px;width:230px} #radar{right:4px;left:auto;width:300px} #registro{left:4px;width:320px;display:none}
+  #registro.aberto{display:flex;max-height:calc(100vh - 104px)}
+  #painel{top:50px;right:4px;width:300px;max-height:calc(100vh - 104px)}
+  #dica{display:none}
+  #abas{display:flex;position:fixed;bottom:6px;left:50%;transform:translateX(-50%);gap:4px;padding:4px;z-index:6}
+  #abas button{padding:7px 11px;font-size:13px}
+  #abas button.on{background:var(--ciano);color:#001a24}
+  #toasts{top:52px} .toast{font-size:13px;padding:6px 12px}
+  .cartao{padding:16px 22px;max-height:96vh;overflow:auto} .cartao h1{font-size:30px} .cartao p{font-size:14px} .cartao ul{font-size:13px;line-height:1.4}
+  .cartao .sub{margin:2px 0 8px}
+}
 ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:rgba(92,225,255,.25);border-radius:3px}
 @media (max-width:1250px){ .rec{min-width:96px} .rec .rl{display:none} #setores{width:190px} }
 </style>
@@ -134,7 +169,9 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
     <button data-v="0" title="Pausar (Espaço)">❚❚</button><button data-v="1" title="Velocidade normal (1)">▶</button><button data-v="2" title="Rápido (2)">▶▶</button><button data-v="4" title="Muito rápido (3)">▶▶▶</button>
   </div>
   <div class="recursos" id="recursos"></div>
+  <button id="btGraf" title="Qualidade gráfica (recarrega o jogo)">⚙</button>
 </div>
+<div id="abas" class="caixa"><button data-aba="setores">🏢 Setores</button><button data-aba="radar">📡 Radar</button><button data-aba="registro">📜 Diário</button><button data-construir-menu>🏗 Construir</button></div>
 
 <div id="setores" class="caixa"><h3>SETORES</h3><div id="listaSetores"></div></div>
 <div id="painel" class="caixa oculto"></div>
@@ -160,7 +197,7 @@ select{width:100%;background:#0c1626;color:var(--texto);border:1px solid var(--b
       <li>💨 Mantenha o <b>oxigênio</b> com técnicos no Suporte de Vida.</li>
       <li>⚡ Engenheiros no Reator garantem <b>energia</b> para tudo funcionar.</li>
       <li>📡 Operadores na Ponte detectam <b>sinais</b>; pilotos no Hangar <b>resgatam</b> sobreviventes.</li>
-      <li>🔧 Use as <b>peças</b> trazidas dos resgates para melhorar as salas.</li>
+      <li>🔧 Use as <b>peças</b> dos resgates para melhorar salas e <b>construir salas novas</b> nas alas de expansão.</li>
     </ul>
     <p style="font-size:15px;color:var(--apagado)">Objetivo: resgatar <b id="metaTxt">40</b> sobreviventes sem perder a tripulação.</p>
     <div class="botoes"><button class="prim" id="btNovo">NOVA JORNADA</button><button id="btContinuar" class="oculto">CONTINUAR</button></div>
