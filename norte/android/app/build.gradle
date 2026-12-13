@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.laminadonorte.jogo'
+    compileSdk 34
+    defaultConfig { applicationId 'com.laminadonorte.jogo'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// copia o jogo (norte/index.html) para dentro do app antes de empacotar
+tasks.register('copiarJogo', Copy) { from('../../index.html'); into('src/main/assets') }
+preBuild.dependsOn copiarJogo
