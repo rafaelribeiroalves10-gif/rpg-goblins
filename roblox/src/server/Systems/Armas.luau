@@ -2,12 +2,14 @@
 -- Escopeta: monta a ferramenta em blocos, entrega a cada nascimento e decide os tiros NO SERVIDOR
 -- (o cliente só diz para onde está mirando).
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local PoseEscopeta = require(Shared.PoseEscopeta)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -49,7 +51,7 @@ local function construir(): Tool
 	tool.ToolTip = "Escopeta — clique atira, R recarrega"
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.Grip = CFrame.identity
+	tool.Grip = PoseEscopeta.GRIP
 
 	local handle = pivo("Handle", tool)
 	handle.Size = Vector3.one * 0.4
@@ -190,6 +192,15 @@ function Armas.init()
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
 		if t:IsA("Tool") then ultimoTiro[t] = nil end
+	end)
+	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
+	RunService.Heartbeat:Connect(function()
+		for _, t in CollectionService:GetTagged(TAG) do
+			if not t:IsA("Tool") then continue end
+			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
+			local grip = if hum and hum.Sit then PoseEscopeta.GRIP_UMA_MAO else PoseEscopeta.GRIP
+			if t.Grip ~= grip then t.Grip = grip end
+		end
 	end)
 end
 

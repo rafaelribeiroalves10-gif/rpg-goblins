@@ -508,6 +508,63 @@ return MotoModelo
       </Item>
       <Item class="ModuleScript" referent="7">
         <Properties>
+          <string name="Name">PoseEscopeta</string>
+          <string name="Source"><![CDATA[--!strict
+-- Pose de duas mãos para a escopeta no R6 (braços sem cotovelo).
+-- Truque: o tronco vira 45° para a direita (postura de tiro de lado), assim o ombro esquerdo vem para a frente
+-- e as duas mãos alcançam a arma com o braço reto: direita no cabo, esquerda na bomba. A cabeça continua olhando para a frente.
+-- Tudo no espaço da HumanoidRootPart (frente = -Z), que no R6 fica no centro do tronco.
+local PoseEscopeta = {}
+
+PoseEscopeta.GIRO_TRONCO = math.rad(45)
+PoseEscopeta.MAO_DIREITA = Vector3.new(0.26, 0.34, -0.8) -- cabo da arma
+PoseEscopeta.DISTANCIA_BOMBA = 1.15 -- mão esquerda, à frente da direita ao longo do cano
+
+-- posição da mão em relação ao pivô do ombro, no espaço do braço (pivô do R6: C1 dos ombros)
+local PIVO_DIREITO, PIVO_ESQUERDO = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
+local MAO_LOCAL = Vector3.new(0, -1, 0)
+
+-- CFrame do centro do braço para que a ponta (mão) caia exatamente em `mao`, com a "frente" do braço para cima
+local function braco(ombro: Vector3, mao: Vector3, pivoLocal: Vector3): CFrame
+	local a = (MAO_LOCAL - pivoLocal).Unit
+	local b = Vector3.new(0, 0, -1)
+	local A = (mao - ombro).Unit
+	local B = (Vector3.yAxis - A * Vector3.yAxis:Dot(A)).Unit
+	local R = CFrame.fromMatrix(Vector3.zero, A, B, A:Cross(B)) * CFrame.fromMatrix(Vector3.zero, a, b, a:Cross(b)):Inverse()
+	return CFrame.new(ombro) * R * CFrame.new(-pivoLocal)
+end
+
+local tronco = CFrame.Angles(0, -PoseEscopeta.GIRO_TRONCO, 0) -- tronco em relação à HumanoidRootPart
+local maoD = PoseEscopeta.MAO_DIREITA
+local maoE = maoD + Vector3.new(0, 0, -PoseEscopeta.DISTANCIA_BOMBA)
+local bracoD = braco((tronco * CFrame.new(1, 0.5, 0)).Position, maoD, PIVO_DIREITO)
+local bracoE = braco((tronco * CFrame.new(-1, 0.5, 0)).Position, maoE, PIVO_ESQUERDO)
+
+-- posições relativas (Part0 -> Part1) que cada junta deve ter
+PoseEscopeta.TRONCO = tronco -- RootJoint: HumanoidRootPart -> Torso
+PoseEscopeta.BRACO_DIREITO = tronco:Inverse() * bracoD -- Right Shoulder: Torso -> Right Arm
+PoseEscopeta.BRACO_ESQUERDO = tronco:Inverse() * bracoE -- Left Shoulder: Torso -> Left Arm
+-- Neck: Torso -> Head (cabeça de volta para a frente, na mesma altura)
+function PoseEscopeta.cabeca(alturaCabeca: number): CFrame
+	return tronco:Inverse() * CFrame.new(0, alturaCabeca, 0)
+end
+
+-- Tool.Grip que põe o cabo da arma na mão direita apontando reto para a frente
+local C0_MAO = CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0) -- RightGrip.C0 padrão do R6
+PoseEscopeta.GRIP = CFrame.new(maoD):Inverse() * bracoD * C0_MAO
+PoseEscopeta.GRIP_UMA_MAO = CFrame.identity
+
+-- Transform de uma junta para chegar na posição relativa `rel` (Part1 = Part0 * C0 * Transform * C1^-1)
+function PoseEscopeta.transform(junta: Motor6D, rel: CFrame): CFrame
+	return junta.C0:Inverse() * rel * junta.C1
+end
+
+return PoseEscopeta
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
@@ -517,7 +574,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -551,11 +608,11 @@ return {}
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="9">
+  <Item class="ServerScriptService" referent="10">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="10">
+    <Item class="Script" referent="11">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -582,11 +639,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="11">
+      <Item class="Folder" referent="12">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="12">
+        <Item class="ModuleScript" referent="13">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -680,19 +737,21 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="13">
+        <Item class="ModuleScript" referent="14">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
 -- Escopeta: monta a ferramenta em blocos, entrega a cada nascimento e decide os tiros NO SERVIDOR
 -- (o cliente só diz para onde está mirando).
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local PoseEscopeta = require(Shared.PoseEscopeta)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -734,7 +793,7 @@ local function construir(): Tool
 	tool.ToolTip = "Escopeta — clique atira, R recarrega"
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.Grip = CFrame.identity
+	tool.Grip = PoseEscopeta.GRIP
 
 	local handle = pivo("Handle", tool)
 	handle.Size = Vector3.one * 0.4
@@ -876,13 +935,22 @@ function Armas.init()
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
 		if t:IsA("Tool") then ultimoTiro[t] = nil end
 	end)
+	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
+	RunService.Heartbeat:Connect(function()
+		for _, t in CollectionService:GetTagged(TAG) do
+			if not t:IsA("Tool") then continue end
+			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
+			local grip = if hum and hum.Sit then PoseEscopeta.GRIP_UMA_MAO else PoseEscopeta.GRIP
+			if t.Grip ~= grip then t.Grip = grip end
+		end
+	end)
 end
 
 return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="14">
+        <Item class="ModuleScript" referent="15">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -1039,7 +1107,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="15">
+        <Item class="ModuleScript" referent="16">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -1314,7 +1382,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="16">
+        <Item class="ModuleScript" referent="17">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -1527,7 +1595,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -1583,11 +1651,11 @@ return Rede
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="18">
+      <Item class="Folder" referent="19">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -1629,15 +1697,15 @@ return Caixas
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="20">
+  <Item class="StarterPlayer" referent="21">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="21">
+    <Item class="StarterPlayerScripts" referent="22">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="22">
+      <Item class="LocalScript" referent="23">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -1663,11 +1731,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="23">
+        <Item class="Folder" referent="24">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="24">
+          <Item class="ModuleScript" referent="25">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -1681,6 +1749,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
+local PoseEscopeta = require(Shared:WaitForChild("PoseEscopeta") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 
 local EfeitosArma = {}
@@ -1788,6 +1857,32 @@ local function ejetar(tool: Tool)
 	som(Config.SOM_BOMBA, corpo)
 end
 
+-- ===================== pose de duas mãos (aplicada em todo personagem com a escopeta) =====================
+local posados: { [Model]: boolean } = {}
+local function motor(pai: Instance?, nome: string): Motor6D?
+	local m = pai and pai:FindFirstChild(nome)
+	return if m and m:IsA("Motor6D") then m else nil
+end
+local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
+	local torso = char:FindFirstChild("Torso")
+	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+end
+local function posar(char: Model)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	if not raiz or not pescoco or not ombroD or not ombroE then return end
+	raiz.Transform = PoseEscopeta.transform(raiz, PoseEscopeta.TRONCO)
+	pescoco.Transform = PoseEscopeta.transform(pescoco, PoseEscopeta.cabeca(1 + Config.CABECA_STUDS / 2))
+	ombroD.Transform = PoseEscopeta.transform(ombroD, PoseEscopeta.BRACO_DIREITO)
+	ombroE.Transform = PoseEscopeta.transform(ombroE, PoseEscopeta.BRACO_ESQUERDO)
+end
+-- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
+local function soltar(char: Model)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	for _, j in { raiz, pescoco, ombroD, ombroE } do
+		if j then j.Transform = CFrame.identity end
+	end
+end
+
 local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	local p = t:FindFirstChild(parte)
 	local j = p and p:FindFirstChild(nome)
@@ -1801,8 +1896,15 @@ function EfeitosArma.start()
 	end)
 	local curso = EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA
 	RunService.PreSimulation:Connect(function(dt: number)
+		local agoraPosados: { [Model]: boolean } = {}
 		for _, t in CollectionService:GetTagged("Escopeta") do
 			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+			local char = t.Parent
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if char and char:IsA("Model") and hum and hum.Health > 0 and not hum.Sit then
+				posar(char)
+				agoraPosados[char] = true
+			end
 			local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
 			if not jC or not jB then continue end
 			local e = estadoDe(t)
@@ -1830,6 +1932,10 @@ function EfeitosArma.start()
 				* CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
 			jB.Transform = CFrame.new(0, 0, curso * b)
 		end
+		for char in posados do
+			if not agoraPosados[char] then soltar(char) end
+		end
+		posados = agoraPosados
 	end)
 end
 
@@ -1837,7 +1943,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="25">
+          <Item class="ModuleScript" referent="26">
             <Properties>
               <string name="Name">Escopeta</string>
               <string name="Source"><![CDATA[--!strict
@@ -2008,7 +2114,7 @@ return Escopeta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="26">
+          <Item class="ModuleScript" referent="27">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -2237,7 +2343,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="27">
+          <Item class="ModuleScript" referent="28">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -2386,7 +2492,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="28">
+          <Item class="ModuleScript" referent="29">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

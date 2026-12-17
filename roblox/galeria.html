@@ -252,6 +252,21 @@ function montarEscopeta(){
  return{corpo:C,bomba:M,pega:[0,-1.2,-3.75]};
 }
 const ESC_ESCOPETA=[.15,.15,.1],ESC_MOTO=.21;
+// ---- pose de duas mãos (porte de PoseEscopeta.luau; espaço Roblox, frente = -Z) ----
+const V={sub:(a,b)=>a.map((v,i)=>v-b[i]),add:(a,b)=>a.map((v,i)=>v+b[i]),mul:(a,k)=>a.map(v=>v*k),dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],un:a=>{const l=Math.hypot(...a);return a.map(v=>v/l)}};
+const colunas=(X,Y,Z,p=[0,0,0])=>[...X,0,...Y,0,...Z,0,...p,1];
+const pos=M=>[M[12],M[13],M[14]];
+const aplica=(M,p)=>[0,1,2].map(r=>M[r]*p[0]+M[4+r]*p[1]+M[8+r]*p[2]+M[12+r]);
+function invRig(M){const R=[M[0],M[4],M[8],0,M[1],M[5],M[9],0,M[2],M[6],M[10],0,0,0,0,1];const t=aplica(R,pos(M));R[12]=-t[0];R[13]=-t[1];R[14]=-t[2];return R}
+function bracoPose(ombro,mao,pivo){
+ const a=V.un(V.sub([0,-1,0],pivo)),b=[0,0,-1],A=V.un(V.sub(mao,ombro)),B=V.un(V.sub([0,1,0],V.mul(A,A[1])));
+ const Rm=Mt.mul(colunas(A,B,V.cross(A,B)),invRig(colunas(a,b,V.cross(a,b))));
+ return muls(Mt.tr(...ombro),Rm,Mt.tr(...pivo.map(v=>-v)));
+}
+const POSE=(()=>{const beta=Math.PI/4,tronco=Mt.ry(-beta),mD=[.26,.34,-.8],mE=V.add(mD,[0,0,-1.15]);
+ const bD=bracoPose(pos(Mt.mul(tronco,Mt.tr(1,.5,0))),mD,[-.5,.5,0]),bE=bracoPose(pos(Mt.mul(tronco,Mt.tr(-1,.5,0))),mE,[.5,.5,0]);
+ return{tronco,bD,bE,mD,mE,cabeca:Mt.tr(0,1.8,0),pernaD:muls(tronco,Mt.tr(.5,-2,0)),pernaE:muls(tronco,Mt.tr(-.5,-2,0)),arma:Mt.tr(...mD)}})();
 // boneco de treino (porte de Alvos.luau, em décimos de stud)
 function montarBoneco(){
  const L=[],B=(cx,cy,cz,sx,sy,sz,c,r=.12)=>L.push({o:[(cx-sx/2)*10,(cy-sy/2)*10,(cz-sz/2)*10],s:[sx*10,sy*10,sz*10],c,r});
@@ -263,7 +278,7 @@ function montarBoneco(){
 }
 
 const SOBREVIVENTES=[
- {nome:'Padrão (segurando a escopeta)',x:-10,cfg:{sexo:'m',pele:'#e8b98f',olhos:'#3b2a1f',cabelo:'curto',corCabelo:'#3b2416',barba:'rala',calca:'#3d5373',desgaste:1},arma:true},
+ {nome:'Padrão (segurando a escopeta)',x:-10,duasMaos:true,cfg:{sexo:'m',pele:'#e8b98f',olhos:'#3b2a1f',cabelo:'curto',corCabelo:'#3b2416',barba:'rala',calca:'#3d5373',desgaste:1},arma:true},
  {nome:'Feminino, cabelo longo, detonada',x:-5.5,cfg:{sexo:'f',pele:'#f3d2b3',olhos:'#3f6b3a',cabelo:'longo',corCabelo:'#8a3b1e',barba:'nenhuma',calca:'#8a7a55',desgaste:2}},
  {nome:'Barba de lenhador, careca, limpo',x:-1,cfg:{sexo:'m',pele:'#7a4a2c',olhos:'#3b2a1f',cabelo:'careca',corCabelo:'#1c1512',barba:'lenhador',calca:'#2b2b2e',desgaste:0}},
 ];
@@ -276,7 +291,7 @@ const CAIXOTE={o:[-6,0,-6],s:[12,8,12],c:'#5d4b37',r:.15};
 const VISTAS=[
  {id:'tudo',nome:'Tudo junto',alvo:[2,2.5,0],dist:27,yaw:.05,pitch:.22,txt:'Três sobreviventes, a moto 160, a escopeta no caixote e o boneco de treino, lado a lado na escala do Roblox.'},
  {id:'personagens',nome:'Sobreviventes',alvo:[-5.5,3,0],dist:14,yaw:.15,pitch:.12,txt:'R6 com cabeça em cubo de 1,6 stud. Rosto, cabelo, barba, mangas, botina e sujeira são blocos soldados no corpo.'},
- {id:'segurando',nome:'Com a escopeta',alvo:[-10.6,3.4,1.6],dist:7.5,yaw:-1.2,pitch:.15,txt:'Pose padrão de ferramenta do R6: braço direito para a frente, uma mão (como em Minecraft).'},
+ {id:'segurando',nome:'Com a escopeta',alvo:[-10,3.4,1.2],dist:7.5,yaw:-.85,pitch:.18,txt:'Duas mãos: corpo de lado (45°) como numa postura de tiro, mão direita no cabo, esquerda na bomba, cabeça olhando para a frente.'},
  {id:'moto',nome:'Moto 160',alvo:[5,2,0],dist:10,yaw:.55,pitch:.18,txt:'Tanque com faixas, banco reto, bagageiro, farol redondo, escapamento cromado, placa Mercosul e rodas com raios.'},
  {id:'escopeta',nome:'Escopeta',alvo:[10,1.1,.5],dist:4.6,yaw:.55,pitch:.35,txt:'Escopeta de bomba: coronha com fita adesiva, cano e tubo de aço com ferrugem, bomba de madeira com frisos.'},
  {id:'boneco',nome:'Boneco de treino',alvo:[13.5,3.2,0],dist:8.5,yaw:.25,pitch:.1,txt:'Espantalho de saco com olhos em X costurados e alvo no peito. Pisca ao levar tiro e se desmonta.'},
@@ -295,7 +310,16 @@ tela.addEventListener('wheel',e=>{e.preventDefault();alvoCam.dist=Math.max(2,Mat
 function redim(){const r=Math.min(devicePixelRatio||1,2);tela.width=innerWidth*r;tela.height=innerHeight*r;gl.viewport(0,0,tela.width,tela.height)}
 addEventListener('resize',redim);redim();
 
+// personagem posado: CFrames do Roblox -> mundo da galeria (gira 180°), e cada parte gira 180° como em Caixas.criar
+function desenharPosado(s){
+ const P=s.modelo.partes,w=s.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(s.x,3,0),Mt.ry(Math.PI)),G=Mt.ry(Math.PI);
+ const cf={tronco:POSE.tronco,cabeca:POSE.cabeca,bracoE:POSE.bD,bracoD:POSE.bE,pernaE:POSE.pernaD,pernaD:POSE.pernaE}; // E da web = direito do R6
+ for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
+  const M=muls(mundo,cf[n],G,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
+ desenharEscopeta(muls(mundo,POSE.arma,G));
+}
 function desenharSobrevivente(s){
+ if(s.duasMaos)return desenharPosado(s);
  const P=s.modelo.partes,w=s.cfg.sexo==='f'?3:4,base=Mt.tr(s.x,0,0);
  for(const n in P){
   const[mn,mx]=limites(n,w),R=R6[n],esc=R.t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);

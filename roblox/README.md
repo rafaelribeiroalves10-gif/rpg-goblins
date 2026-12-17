@@ -24,7 +24,8 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
-Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). 6 cartuchos, 8 chumbos por tiro,
+Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
+mão direita no cabo e esquerda na bomba (`PoseEscopeta.luau`); montado na moto, volta para uma mão. 6 cartuchos, 8 chumbos por tiro,
 recarga de um cartucho por vez. Animação: coice, bomba vai e volta cuspindo o cartucho vermelho, arma deita de lado
 na recarga. Efeitos em cubos: clarão, fumaça, rastros, poeira ou sangue no impacto.
 Três **bonecos de treino** ficam na frente do nascimento: piscam ao levar tiro, desmontam e voltam em 6 s.
@@ -57,6 +58,7 @@ src/shared   → ReplicatedStorage.Shared
   Aparencia.luau    opções + gera as peças do visual (rosto, cabelo, barba, mangas, sujeira)
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
+  PoseEscopeta.luau   pose de duas mãos (ângulos do tronco, ombros, pescoço e Grip)
 src/server   → ServerScriptService.Server (único Script)
   Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada

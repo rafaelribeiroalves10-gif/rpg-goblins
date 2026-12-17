@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
+local PoseEscopeta = require(Shared:WaitForChild("PoseEscopeta") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 
 local EfeitosArma = {}
@@ -116,6 +117,32 @@ local function ejetar(tool: Tool)
 	som(Config.SOM_BOMBA, corpo)
 end
 
+-- ===================== pose de duas mãos (aplicada em todo personagem com a escopeta) =====================
+local posados: { [Model]: boolean } = {}
+local function motor(pai: Instance?, nome: string): Motor6D?
+	local m = pai and pai:FindFirstChild(nome)
+	return if m and m:IsA("Motor6D") then m else nil
+end
+local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
+	local torso = char:FindFirstChild("Torso")
+	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+end
+local function posar(char: Model)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	if not raiz or not pescoco or not ombroD or not ombroE then return end
+	raiz.Transform = PoseEscopeta.transform(raiz, PoseEscopeta.TRONCO)
+	pescoco.Transform = PoseEscopeta.transform(pescoco, PoseEscopeta.cabeca(1 + Config.CABECA_STUDS / 2))
+	ombroD.Transform = PoseEscopeta.transform(ombroD, PoseEscopeta.BRACO_DIREITO)
+	ombroE.Transform = PoseEscopeta.transform(ombroE, PoseEscopeta.BRACO_ESQUERDO)
+end
+-- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
+local function soltar(char: Model)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	for _, j in { raiz, pescoco, ombroD, ombroE } do
+		if j then j.Transform = CFrame.identity end
+	end
+end
+
 local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	local p = t:FindFirstChild(parte)
 	local j = p and p:FindFirstChild(nome)
@@ -129,8 +156,15 @@ function EfeitosArma.start()
 	end)
 	local curso = EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA
 	RunService.PreSimulation:Connect(function(dt: number)
+		local agoraPosados: { [Model]: boolean } = {}
 		for _, t in CollectionService:GetTagged("Escopeta") do
 			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+			local char = t.Parent
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if char and char:IsA("Model") and hum and hum.Health > 0 and not hum.Sit then
+				posar(char)
+				agoraPosados[char] = true
+			end
 			local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
 			if not jC or not jB then continue end
 			local e = estadoDe(t)
@@ -158,6 +192,10 @@ function EfeitosArma.start()
 				* CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
 			jB.Transform = CFrame.new(0, 0, curso * b)
 		end
+		for char in posados do
+			if not agoraPosados[char] then soltar(char) end
+		end
+		posados = agoraPosados
 	end)
 end
 
