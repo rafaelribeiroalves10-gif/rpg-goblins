@@ -25,7 +25,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
-mão direita no cabo e esquerda na bomba (`PoseEscopeta.luau`); montado na moto, volta para uma mão. 6 cartuchos, 8 chumbos por tiro,
+mão direita no cabo e esquerda na bomba (`PosesArma.luau`); montado na moto, volta para uma mão. 6 cartuchos, 8 chumbos por tiro,
 recarga de um cartucho por vez. Animação: coice, bomba vai e volta cuspindo o cartucho vermelho, arma deita de lado
 na recarga. Efeitos em cubos: clarão, fumaça, rastros, poeira ou sangue no impacto.
 Três **bonecos de treino** ficam na frente do nascimento: piscam ao levar tiro, desmontam e voltam em 6 s.
