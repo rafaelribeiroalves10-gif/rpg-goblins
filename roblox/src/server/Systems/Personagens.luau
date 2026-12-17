@@ -11,14 +11,13 @@ local Shared = ReplicatedStorage.Shared
 local Aparencia = require(Shared.Aparencia)
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
-local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Rede = require(script.Parent.Rede)
 
 type Aparencia = Types.Aparencia
 
 local Personagens = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0) -- frente +Z (modelo) -> frente -Z (Roblox)
 local CHAVE_STORE = "FimDoMundo_Aparencia_v1"
 
 local dados: { [Player]: Aparencia } = {}
@@ -79,76 +78,17 @@ local function salvar(j: Player)
 end
 
 -- ===================== visual =====================
-local function limites(nome: string, larguraBraco: number): (Vector3, Vector3)
-	local L = Aparencia.LIMITES
-	if nome == "cabeca" then return L.cabeca.min, L.cabeca.max end
-	if nome == "tronco" then return L.tronco.min, L.tronco.max end
-	if nome == "pernaE" or nome == "pernaD" then return L.perna.min, L.perna.max end
-	local h = larguraBraco / 2
-	return Vector3.new(-h, L.braco.min.Y, L.braco.min.Z), Vector3.new(h, L.braco.max.Y, L.braco.max.Z)
-end
-
 local function aplicar(char: Model, c: Aparencia)
 	local vis = Aparencia.montar(c)
-	local bc = char:FindFirstChildOfClass("BodyColors")
-	if not bc then
-		local novo = Instance.new("BodyColors")
-		novo.Parent = char
-		bc = novo
-	end
-	assert(bc)
-	bc.HeadColor3 = vis.pele
-	bc.LeftArmColor3 = vis.pele
-	bc.RightArmColor3 = vis.pele
-	bc.TorsoColor3 = vis.camisa
-	bc.LeftLegColor3 = vis.calca
-	bc.RightLegColor3 = vis.calca
-
-	local antigo = char:FindFirstChild("Visual")
-	if antigo then antigo:Destroy() end
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Visual"
-	for nome, lista in vis.partes do
-		local parte = char:FindFirstChild(Aparencia.PARTE_R6[nome])
-		if parte and parte:IsA("BasePart") then
-			local mn, mx = limites(nome, vis.larguraBraco)
-			local esc = parte.Size / (mx - mn)
-			local centro = (mn + mx) / 2
-			local quadro = parte.CFrame * GIRO * CFrame.new(-centro * esc)
-			for _, cx in lista do
-				Caixas.criar(cx, quadro, esc, parte, pasta)
-			end
-		end
-	end
-	pasta.Parent = char
+	VisualR6.aplicar(char, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.camisa, pernas = vis.calca }, vis.larguraBraco)
 end
 
 -- ===================== modelo base R6 com cabeça em cubo =====================
 local function criarStarterCharacter()
 	local velho = StarterPlayer:FindFirstChild("StarterCharacter")
 	if velho then velho:Destroy() end
-	local desc = Instance.new("HumanoidDescription")
-	local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
+	local m = VisualR6.criarRig()
 	m.Name = "StarterCharacter"
-	for _, d in m:GetDescendants() do
-		if d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("Decal") then
-			d:Destroy()
-		end
-	end
-	local cabeca = m:FindFirstChild("Head")
-	local tronco = m:FindFirstChild("Torso")
-	if cabeca and cabeca:IsA("BasePart") then
-		for _, f in cabeca:GetChildren() do
-			if f:IsA("SpecialMesh") or f:IsA("Decal") then f:Destroy() end
-		end
-		cabeca.Size = Vector3.one * Config.CABECA_STUDS
-	end
-	if tronco then
-		local pescoco = tronco:FindFirstChild("Neck")
-		if pescoco and pescoco:IsA("Motor6D") then
-			pescoco.C1 = CFrame.new(0, -Config.CABECA_STUDS / 2, 0) * pescoco.C1.Rotation
-		end
-	end
 	m.Parent = StarterPlayer
 end
 

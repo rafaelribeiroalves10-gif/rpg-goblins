@@ -35,6 +35,15 @@ local Config = {
 	ALVO_VIDA = 100,
 	ALVO_VOLTA = 6, -- segundos para o boneco de treino voltar
 
+	-- zumbis
+	ZUMBIS_MAX = 18, -- quantos ao mesmo tempo no mapa
+	ZUMBIS_DISTANCIA_NASCER = { 60, 200 }, -- studs de algum jogador
+	ZUMBIS_FARO = 80, -- distância em que vê o jogador
+	ZUMBIS_FARO_IRRITADO = 220, -- depois de levar tiro
+	ZUMBIS_ALCANCE_ATAQUE = 4,
+	ZUMBIS_INTERVALO_ATAQUE = 1.1,
+	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
+
 	-- mapa
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,

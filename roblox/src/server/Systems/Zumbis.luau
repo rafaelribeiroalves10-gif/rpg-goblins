@@ -1,0 +1,224 @@
+--!strict
+-- Zumbis: nascem longe dos jogadores, vagam, sentem o jogador por perto e atacam corpo a corpo.
+-- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local ZumbiModelo = require(Shared.ZumbiModelo)
+local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
+
+local Zumbis = {}
+
+local TAG = "Zumbi"
+local rng = Random.new()
+type Estado = {
+	tipo: ZumbiModelo.Tipo,
+	hum: Humanoid,
+	raiz: BasePart,
+	casa: Vector3,
+	proxVaguear: number,
+	ultimoAtaque: number,
+	irritadoAte: number,
+	ultimaPos: Vector3,
+	tParado: number,
+}
+local vivos: { [Model]: Estado } = {}
+local base: Model? = nil
+local pasta: Folder
+
+local function sortearTipo(): string
+	local r, soma = rng:NextNumber(), 0
+	for _, par in ZumbiModelo.SORTEIO do
+		soma += par.chance
+		if r <= soma then return par.tipo end
+	end
+	return "andarilho"
+end
+
+local function alvosVivos(): { BasePart }
+	local r = {}
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if hum and hum.Health > 0 and raiz and raiz:IsA("BasePart") then table.insert(r, raiz) end
+	end
+	return r
+end
+
+-- desmonta em blocos: solta as juntas dos membros (os enfeites continuam soldados em cada membro)
+local function desmontar(m: Model)
+	for _, d in m:GetDescendants() do
+		if d:IsA("Motor6D") and d.Parent and (d.Parent.Name == "Torso" or d.Parent.Name == "HumanoidRootPart") then
+			d:Destroy()
+		end
+	end
+	for _, nome in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
+		local p = m:FindFirstChild(nome)
+		if p and p:IsA("BasePart") then
+			p.CanCollide = true
+			p:ApplyImpulse(Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12 * p.AssemblyMass)
+		end
+	end
+	Debris:AddItem(m, 8)
+end
+
+local function criar(id: string, pos: Vector3)
+	local b = base
+	if not b then return end
+	local t = ZumbiModelo.TIPOS[id]
+	local m = b:Clone()
+	m.Name = "Zumbi"
+	for _, s in m:GetDescendants() do
+		if s:IsA("BaseScript") then s:Destroy() end
+	end
+	local vis = ZumbiModelo.montar(id)
+	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
+	if t.escala ~= 1 then m:ScaleTo(t.escala) end
+	m:PivotTo(CFrame.new(pos + Vector3.new(0, 3 * t.escala + 0.2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+
+	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local raiz = m:FindFirstChild("HumanoidRootPart") :: BasePart
+	hum.MaxHealth = t.vida
+	hum.Health = t.vida
+	hum.WalkSpeed = t.velocidade * 0.45
+	hum.DisplayName = "Zumbi " .. t.nome
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
+	hum.NameDisplayDistance = 40
+	hum.BreakJointsOnDeath = false
+	m:SetAttribute("Tipo", id)
+	CollectionService:AddTag(m, TAG)
+	m.Parent = pasta
+	pcall(raiz.SetNetworkOwner, raiz, nil)
+
+	local e: Estado = {
+		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
+		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0,
+	}
+	vivos[m] = e
+	local vida = hum.Health
+	hum.HealthChanged:Connect(function(nova)
+		if nova < vida then e.irritadoAte = os.clock() + 10 end -- levou tiro: fica bravo e enxerga mais longe
+		vida = nova
+	end)
+	hum.Died:Connect(function()
+		vivos[m] = nil
+		desmontar(m)
+	end)
+end
+
+-- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
+local function pontoNascer(): Vector3?
+	local alvos = alvosVivos()
+	local mn, mx = Config.ZUMBIS_DISTANCIA_NASCER[1], Config.ZUMBIS_DISTANCIA_NASCER[2]
+	for _ = 1, 12 do
+		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
+		local ang, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx)
+		local p = Vector3.new(centro.X + math.cos(ang) * d, 0, centro.Z + math.sin(ang) * d)
+		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40
+		for _, a in alvos do
+			if (a.Position - p).Magnitude < mn then ok = false end
+		end
+		if ok then return p end
+	end
+	return nil
+end
+
+local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
+	local pos = e.raiz.Position
+	-- procura o jogador mais perto
+	local faro = if agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
+	local melhor: BasePart?, dist = nil, faro
+	for _, a in alvos do
+		local d = (a.Position - pos).Magnitude
+		if d < dist then melhor, dist = a, d end
+	end
+	if melhor then
+		e.hum.WalkSpeed = e.tipo.velocidade
+		e.hum:MoveTo(melhor.Position)
+		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
+		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
+			e.ultimoAtaque = agora
+			m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
+			local alvo = melhor
+			task.delay(0.25, function()
+				local char = alvo.Parent
+				local h = char and char:FindFirstChildOfClass("Humanoid")
+				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5 then
+					h:TakeDamage(e.tipo.dano)
+				end
+			end)
+		end
+	else
+		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
+		if agora > e.proxVaguear then
+			e.proxVaguear = agora + rng:NextNumber(4, 9)
+			local a = rng:NextNumber(0, math.pi * 2)
+			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(5, 25))
+		end
+	end
+	-- empacou em algum entulho: pula
+	if e.hum.MoveDirection.Magnitude > 0 and (pos - e.ultimaPos).Magnitude < 0.4 then
+		e.tParado += 0.2
+		if e.tParado > 1.2 then
+			e.hum.Jump = true
+			e.tParado = 0
+		end
+	else
+		e.tParado = 0
+	end
+	e.ultimaPos = pos
+end
+
+function Zumbis.init()
+	pasta = Instance.new("Folder")
+	pasta.Name = "Zumbis"
+	pasta.Parent = workspace
+end
+
+function Zumbis.start()
+	local b = VisualR6.criarRig()
+	local hum = b:FindFirstChildOfClass("Humanoid")
+	if hum then hum.RigType = Enum.HumanoidRigType.R6 end
+	base = b
+	local proxNascer = 0
+	while true do
+		task.wait(0.2)
+		local agora = os.clock()
+		local alvos = alvosVivos()
+		local n = 0
+		for m, e in vivos do
+			n += 1
+			if not m.Parent then
+				vivos[m] = nil
+				continue
+			end
+			-- muito longe de todo mundo: some (vai nascer de novo perto de alguém)
+			local longe = #alvos > 0
+			for _, a in alvos do
+				if (a.Position - e.raiz.Position).Magnitude < Config.ZUMBIS_SOME then longe = false end
+			end
+			if longe or e.raiz.Position.Y < -30 then
+				vivos[m] = nil
+				m:Destroy()
+				continue
+			end
+			pensar(m, e, alvos, agora)
+		end
+		if n < Config.ZUMBIS_MAX and agora > proxNascer then
+			proxNascer = agora + 1.5
+			local p = pontoNascer()
+			if p then criar(sortearTipo(), p) end
+		end
+	end
+end
+
+-- usado pela galeria/testes
+Zumbis.criar = criar
+
+return Zumbis

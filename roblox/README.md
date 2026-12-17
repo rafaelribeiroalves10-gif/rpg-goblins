@@ -29,6 +29,14 @@ mão direita no cabo e esquerda na bomba (`PoseEscopeta.luau`); montado na moto,
 recarga de um cartucho por vez. Animação: coice, bomba vai e volta cuspindo o cartucho vermelho, arma deita de lado
 na recarga. Efeitos em cubos: clarão, fumaça, rastros, poeira ou sangue no impacto.
 Três **bonecos de treino** ficam na frente do nascimento: piscam ao levar tiro, desmontam e voltam em 6 s.
+### Zumbis
+Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
+**Andarilho** (sorriso com sangue, camisa azul rasgada), **Operário** (boca aberta, capacete e colete),
+**Corredor** (caolho, moletom com capuz, rápido) e **Brutamontes** (bravo, sem camisa, costelas expostas, 1,35x maior).
+Nascem longe dos jogadores (até 18 no mapa), vagam, correm atrás de quem chega a 80 studs (220 depois de levar tiro)
+e atacam de perto. Ao morrer, desmontam em blocos. Animação nos clientes: braços para a frente, pernas arrastando,
+cabeça torta e golpe. Números em `Config.luau` (ZUMBIS_*) e vida/velocidade/dano por tipo em `ZumbiModelo.luau`.
+
 Sem som por padrão: coloque um `rbxassetid://` seu em `Config.SOM_TIRO` / `Config.SOM_BOMBA`.
 
 No celular: analógico da tela para pilotar, botão "Descer" e o botão ☰ para o menu.
@@ -58,6 +66,7 @@ src/shared   → ReplicatedStorage.Shared
   Aparencia.luau    opções + gera as peças do visual (rosto, cabelo, barba, mangas, sujeira)
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
+  ZumbiModelo.luau    tipos de zumbi e as peças de cada um (rosto pixel art, roupas, ferimentos)
   PoseEscopeta.luau   pose de duas mãos (ângulos do tronco, ombros, pescoço e Grip)
 src/server   → ServerScriptService.Server (único Script)
   Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
@@ -66,13 +75,16 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
   Systems/Armas.luau        monta a escopeta, entrega no nascimento, tiro e recarga no servidor
   Systems/Alvos.luau        bonecos de treino
+  Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis
   Util/Caixas.luau          transforma caixa em pixels em Part soldada
+  Util/VisualR6.luau        rig R6 com cabeça em cubo + cola as caixas (usado por jogador e zumbi)
 src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
   Controllers/Pilotagem.luau  física da moto de quem está pilotando + velocímetro
   Controllers/Rodas.luau      gira rodas e guidão de todas as motos
   Controllers/Escopeta.luau   clique/R, mira, HUD de cartuchos, coice na câmera
   Controllers/EfeitosArma.luau efeitos e animação da escopeta de todos os jogadores
+  Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis
 ```
 
 ### Como funciona a moto
