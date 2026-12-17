@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** escopeta, **2** pistola | **E** ou **Espaço** desce |
+| **1** escopeta, **2** pistola, **3** revólver | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
@@ -36,6 +36,14 @@ Tiro: ferrolho recua, coice curto, clarão, **fumaça em pixels** saindo do cano
 Sem munição o ferrolho fica **travado aberto**. **R** troca o carregador (1,8 s, sincronizado entre todos): a arma
 inclina, o carregador vazio **cai no chão** com física, a mão esquerda busca outro no cinto, encaixa no cabo e puxa o
 ferrolho. Números em `Config.luau` (PISTOLA_*); caminho da mão em `Controllers/EfeitosArma.luau` (CAMINHO).
+
+### Revólver
+Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
+cabo de madeira com veios. Ação dupla (55 de dano): a cada tiro o **cão cai**, sai fumaça em pixels do cano **e do vão
+do tambor**, e depois o cão engatilha enquanto o **tambor gira 60°**. **R** (2,6 s, sincronizado entre todos): o cão
+desarma, o **tambor abre para o lado** no guindaste, a arma aponta para cima e as **6 cápsulas caem**, a mão esquerda
+busca um **carregador rápido** no cinto, encaixa as 6 balas atrás do tambor e **fecha girando**. Números em
+`Config.luau` (REVOLVER_*); caminho da mão em `EfeitosArma.luau` (CAMINHO_R).
 
 ### Zumbis
 Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
@@ -90,6 +98,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   ZumbiModelo.luau    tipos de zumbi e as peças de cada um (rosto pixel art, roupas, ferimentos)
   PosesArma.luau      poses de duas mãos de cada arma (tronco, ombros, pescoço, Grip) e o braço que alcança um ponto
 src/server   → ServerScriptService.Server (único Script)
@@ -97,7 +106,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
-  Systems/Armas.luau        monta escopeta e pistola, entrega no nascimento, tiro e recarga no servidor
+  Systems/Armas.luau        monta escopeta, pistola e revólver, entrega no nascimento, tiro e recarga no servidor
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas

@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
+local RevolverModelo = require(Shared.RevolverModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -39,7 +40,8 @@ type Def = {
 	cano: Vector3,
 	partes: () -> Types.Partes,
 	-- partes móveis: nome da lista -> { pivô, junta, pivô pai }
-	moveis: { { lista: string, pivo: string, junta: string } },
+	-- partes móveis: lista de caixas -> pivô (com junta Motor6D no Corpo); `origem` = ponto de giro em pixels
+	moveis: { { lista: string, pivo: string, junta: string, origem: Vector3? } },
 }
 
 local DEFS: { [string]: Def } = {
@@ -64,8 +66,21 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	revolver = {
+		nome = "Revólver", dica = "Revólver — clique atira, R recarrega o tambor",
+		chumbos = 1, espalhamento = Config.REVOLVER_ESPALHAMENTO, alcance = Config.REVOLVER_ALCANCE,
+		dano = Config.REVOLVER_DANO, cadencia = Config.REVOLVER_CADENCIA, capacidade = Config.REVOLVER_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.REVOLVER_RECARGA, pose = PosesArma.revolver,
+		esc = Vector3.one * Config.REVOLVER_ESCALA, pega = RevolverModelo.PEGA, cano = RevolverModelo.CANO,
+		partes = RevolverModelo.montar,
+		moveis = {
+			{ lista = "tambor", pivo = "Tambor", junta = "JTambor", origem = RevolverModelo.EIXO_TAMBOR },
+			{ lista = "balas", pivo = "Tambor", junta = "JTambor", origem = RevolverModelo.EIXO_TAMBOR },
+			{ lista = "cao", pivo = "Cao", junta = "JCao", origem = RevolverModelo.CAO },
+		},
+	},
 }
-local ORDEM = { "escopeta", "pistola" } -- ordem na mochila (teclas 1 e 2)
+local ORDEM = { "escopeta", "pistola", "revolver" } -- ordem na mochila (teclas 1, 2 e 3)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -115,8 +130,18 @@ local function construir(tipo: string): Tool
 	local partes = d.partes()
 	for _, cx in partes.corpo do Caixas.criar(cx, quadro, esc, corpo, visual) end
 	for _, mv in d.moveis do
-		local p = pivo(mv.pivo, tool)
-		junta(mv.junta, corpo, p)
+		-- várias listas podem usar o mesmo pivô (ex.: tambor e balas)
+		local existente = tool:FindFirstChild(mv.pivo)
+		local p: BasePart
+		if existente and existente:IsA("BasePart") then
+			p = existente
+		else
+			p = pivo(mv.pivo, tool)
+			if mv.origem then p.CFrame = quadro * CFrame.new(mv.origem * esc) end
+			junta(mv.junta, corpo, p)
+			local j = p:FindFirstChild(mv.junta) :: Motor6D
+			j.C0 = corpo.CFrame:ToObjectSpace(p.CFrame)
+		end
 		for _, cx in partes[mv.lista] do
 			Caixas.criar(cx, quadro, esc, p, visual):SetAttribute("Grupo", mv.lista)
 		end

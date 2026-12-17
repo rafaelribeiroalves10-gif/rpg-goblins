@@ -39,6 +39,14 @@ local Config = {
 	PISTOLA_ALCANCE = 160,
 	PISTOLA_DANO = 24,
 	PISTOLA_RECARGA = 1.8, -- troca de carregador (tempo da animação inteira)
+	-- revólver (escala igual nos 3 eixos para o tambor girar sem deformar)
+	REVOLVER_ESCALA = 0.065,
+	REVOLVER_CAPACIDADE = 6,
+	REVOLVER_CADENCIA = 0.45, -- ação dupla: cão engatilha e o tambor gira a cada tiro
+	REVOLVER_ESPALHAMENTO = 0.008,
+	REVOLVER_ALCANCE = 180,
+	REVOLVER_DANO = 55,
+	REVOLVER_RECARGA = 2.6, -- abre o tambor, ejeta, carregador rápido, fecha
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

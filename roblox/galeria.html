@@ -364,6 +364,53 @@ function desenharTiro(corpo){
 }
 function desenharPistola0Mag(frame){const G=pistolaVisual(frame);for(const b of PISTOLA.partes.carregador)caixa(b,G)}
 const PISTOLEIROS=[{x:20,tr:-1,tiro:true},{x:24.5,tr:.38},{x:29,tr:.9}];
+// ---- revólver (blocos exportados de RevolverModelo.luau) e a recarga do tambor (mesma conta de EfeitosArma) ----
+const REV={"partes":{"balas":[{"o":[0.93,3.48,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[1.23,3.78,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05},{"o":[0.255,4.649,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[0.555,4.949,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05},{"o":[-1.095,4.649,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[-0.795,4.949,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05},{"o":[-1.77,3.48,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[-1.47,3.78,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05},{"o":[-1.095,2.311,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[-0.795,2.611,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05},{"o":[0.255,2.311,-1.5],"s":[0.84,0.84,0.12],"c":"#c9a23a","r":0.05},{"o":[0.555,2.611,-1.53],"s":[0.24,0.24,0.05],"c":"#8a6a2a","r":0.05}],"cao":[{"o":[-0.35,4.5,-3.1],"s":[0.7,1.5,0.8],"c":"#30343c","r":0.05},{"o":[-0.4,5.8,-3.7],"s":[0.8,0.6,1.3],"c":"#4b515c","r":0.05},{"o":[-0.42,6.15,-3.6],"s":[0.84,0.08,1.1],"c":"#16181c","r":0.05}],"tambor":[{"o":[-2.3,2.9,-1.4],"s":[4.6,2,6.8],"c":"#4a505b","r":0.05},{"o":[-1,1.6,-1.4],"s":[2,4.6,6.8],"c":"#4a505b","r":0.05},{"o":[-1.7,2.2,-1.4],"s":[3.4,3.4,6.8],"c":"#4a505b","r":0.05},{"o":[-0.35,6.15,0],"s":[0.7,0.08,4],"c":"#16181c","r":0.05},{"o":[-0.35,1.57,0],"s":[0.7,0.08,4],"c":"#16181c","r":0.05},{"o":[2.25,3.55,0],"s":[0.08,0.7,4],"c":"#16181c","r":0.05},{"o":[-2.33,3.55,0],"s":[0.08,0.7,4],"c":"#16181c","r":0.05},{"o":[-0.35,3.55,5.4],"s":[0.7,0.7,0.3],"c":"#16181c","r":0.05},{"o":[0.95,3.5,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05},{"o":[0.275,4.669,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05},{"o":[-1.075,4.669,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05},{"o":[-1.75,3.5,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05},{"o":[-1.075,2.331,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05},{"o":[0.275,2.331,5.4],"s":[0.8,0.8,0.05],"c":"#0c0c0e","r":0.05}],"corpo":[{"o":[-1,5.6,-2.6],"s":[2,0.9,8.6],"c":"#30343c","r":0.05},{"o":[-1,0.9,-1.6],"s":[2,0.6,7.6],"c":"#30343c","r":0.05},{"o":[-1,1.2,5.5],"s":[2,4.9,1],"c":"#30343c","r":0.05},{"o":[-1.1,0.9,-2.6],"s":[2.2,5.6,1.2],"c":"#30343c","r":0.05},{"o":[-0.6,6.5,-2.4],"s":[0.4,0.4,0.6],"c":"#16181c","r":0.05},{"o":[0.2,6.5,-2.4],"s":[0.4,0.4,0.6],"c":"#16181c","r":0.05},{"o":[-0.75,4.2,6.5],"s":[1.5,1.6,11.8],"c":"#30343c","r":0.05},{"o":[-0.4,5.8,6.5],"s":[0.8,0.4,11.8],"c":"#4b515c","r":0.05},{"o":[-0.25,6.2,16.8],"s":[0.5,0.9,1.2],"c":"#16181c","r":0.05},{"o":[-0.4,4.6,18.3],"s":[0.8,0.8,0.05],"c":"#050505","r":0.05},{"o":[-0.7,2.8,6.5],"s":[1.4,1.4,9],"c":"#30343c","r":0.05},{"o":[-0.4,2.9,15.5],"s":[0.8,1.2,0.3],"c":"#16181c","r":0.05},{"o":[-0.35,-0.6,-1.4],"s":[0.7,0.5,4.4],"c":"#30343c","r":0.05},{"o":[-0.35,-0.6,2.6],"s":[0.7,1.8,0.5],"c":"#30343c","r":0.05},{"o":[-0.3,-0.1,0.2],"s":[0.6,1.2,0.6],"c":"#4b515c","r":0.05},{"o":[-0.3,0.3,0.7],"s":[0.6,0.9,0.5],"c":"#4b515c","r":0.05},{"o":[-0.9,-6.6,-5.3],"s":[1.8,7.6,3],"c":"#30343c","r":0.05},{"o":[-1.15,-2.4,-5],"s":[2.3,3.3,3.6],"c":"#6e4a2c","r":0.05},{"o":[-1.15,-6.4,-5.7],"s":[2.3,4,3.7],"c":"#6e4a2c","r":0.05},{"o":[-1.2,-6.9,-5.9],"s":[2.4,0.5,4],"c":"#30343c","r":0.05},{"o":[-1.18,-1.2,-3.6],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[-1.18,-3,-4.2],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[-1.18,-4.7,-3.2],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[-1.18,-5.6,-4.8],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[1.15,-1.2,-3.6],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[1.15,-3,-4.2],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[1.15,-4.7,-3.2],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[1.15,-5.6,-4.8],"s":[0.03,0.35,1.4],"c":"#523520","r":0.05},{"o":[0.75,4.5,11],"s":[0.03,0.9,1.6],"c":"#7a3e1f","r":0.05},{"o":[-0.4,6.21,9],"s":[0.8,0.03,2],"c":"#6b7078","r":0.05}]},"pega":[0,-2.2,-3.5],"cano":[0,5,18.3],"eixo":[0,3.9,2],"fresta":[0,4.6,5.9],"tras":[0,3.9,-1.5],"guindaste":[1.7,-1.9,0],"cao":[0,5,-2.6],"raio":1.35};
+const ER=.065,ESC_R=[ER,ER,ER];
+const revVisual=frame=>muls(frame,GIRO,Mt.sc3(...ESC_R),Mt.tr(...REV.pega.map(v=>-v)));
+const pivoRel=ponto=>muls(GIRO,Mt.tr(...REV.pega.map(v=>-v*ER)),Mt.tr(...ponto.map(v=>v*ER)));
+const PIVO_TAMBOR=pivoRel(REV.eixo),PIVO_CAO=pivoRel(REV.cao),GUIND=REV.guindaste.map(v=>v*ER);
+const mR=POSE_P.mD,CINTO=[-1.15,-1,-.35];
+const CAM_R=[[0,POSE_P.mE],[.25,V.add(mR,[-.3,.25,-.3])],[.5,V.add(mR,[-.45,.15,-.3])],[.6,V.add(mR,[-.4,.4,-.2])],[.75,V.add(mR,[-.4,.4,-.2])],[1,CINTO],[1.15,CINTO],[1.55,V.add(mR,[-.55,.1,.05])],[1.75,V.add(mR,[-.5,.12,-.05])],[1.95,V.add(mR,[-.3,.25,-.3])],[2.25,POSE_P.mE],[2.6,POSE_P.mE]];
+function noCamR(t){for(let i=1;i<CAM_R.length;i++){const[a,pa]=CAM_R[i-1],[b,pb]=CAM_R[i];if(t<=b){const k=b>a?suave((t-a)/(b-a)):1;return pa.map((v,j)=>v+(pb[j]-v)*k)}}return POSE_P.mE}
+const janela=(x,a,b,c,d)=>suave((x-a)/(b-a))*(1-suave((x-c)/(d-c)));
+const cuboR=(cor,M)=>caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:cor,r:.05},M);
+function desenharRevolver(corpo,aberto,giro,cao,semBalas){
+ const M=revVisual(corpo);for(const b of REV.partes.corpo)caixa(b,M);
+ const Tt=muls(Mt.tr(...GUIND),Mt.rz(-1.45*aberto),Mt.tr(...GUIND.map(v=>-v)),Mt.rz(giro));
+ const tambor=muls(corpo,PIVO_TAMBOR,Tt,invRig(PIVO_TAMBOR)),MT=revVisual(tambor);
+ for(const b of REV.partes.tambor)caixa(b,MT);if(!semBalas)for(const b of REV.partes.balas)caixa(b,MT);
+ const MK=revVisual(muls(corpo,PIVO_CAO,Mt.rx(cao),invRig(PIVO_CAO)));for(const b of REV.partes.cao)caixa(b,MK);
+ return muls(corpo,PIVO_TAMBOR,Tt); // CFrame do pivô do tambor (para cápsulas e carregador rápido)
+}
+function desenharComRevolver(cfg,x,tr,tiro){
+ const P=cfg.modelo.partes,w=cfg.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(x,3,0),Mt.ry(Math.PI));
+ let bE=POSE_P.bE,inc=0,aberto=0,ponta=0,cao=-.6,giro=tiro?Math.PI/3*.2:0,semBalas=false;
+ if(tiro)cao=0;
+ if(tr>=0){inc=janela(tr,0,.25,2.15,2.5);aberto=janela(tr,.25,.5,1.8,2);ponta=janela(tr,.45,.6,.75,.9)*.95-janela(tr,.9,1.1,1.75,1.95)*.35;
+  cao=-.6*(1-janela(tr,.05,.2,2.2,2.45));semBalas=tr>=.62&&tr<1.72;bE=bracoPose([-1,.5,0],noCamR(tr),[.5,.5,0])}
+ const cf={tronco:POSE_P.tronco,cabeca:POSE_P.cabeca,bracoE:POSE_P.bD,bracoD:bE,pernaE:POSE_P.pernaD,pernaD:POSE_P.pernaE};
+ for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
+  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+ const corpo=muls(mundo,POSE_P.arma,Mt.rx((tiro?.25:0)+.2*inc+ponta),Mt.rz(-.55*inc));
+ const pt=desenharRevolver(corpo,aberto,giro,cao,semBalas),r=ER*REV.raio,dz=(REV.tras[2]-REV.eixo[2])*ER;
+ if(tr>=.62&&tr<1){for(let i=0;i<6;i++){const a=i*Math.PI/3,q=(tr-.62)*2.2+(i%3)*.12; // cápsulas caindo
+  cuboR('#d6aa3c',muls(Mt.tr(0,-q,0),pt,Mt.tr(Math.cos(a)*r,Math.sin(a)*r,dz-.05),Mt.rx(q*3),Mt.sc3(.07,.07,.15)))}}
+ if(tr>=1&&tr<1.75){ // carregador rápido na mão esquerda indo para trás do tambor
+  const mao=aplica(mundo,aplica(bE,[0,-1,0]));let base=muls(Mt.tr(...mao),rotDe(pt));
+  if(tr>=1.55){const atras=muls(pt,Mt.tr(0,0,dz-1.2*ER)),k=suave((tr-1.55)/.2);base=atras.map((v,i)=>v+(base[i]-v)*(1-k))}
+  cuboR('#1e1e22',muls(base,Mt.tr(0,0,-.1),Mt.sc3(.3,.3,.12)));
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;cuboR('#c9a23a',muls(base,Mt.tr(Math.cos(a)*r,Math.sin(a)*r,.06),Mt.sc3(.06,.06,.16)))}
+ }
+ if(tiro){const V0=revVisual(corpo),boca=aplica(V0,REV.cano),frente=V.un(V.sub(aplica(V0,[0,5,24]),boca)),fr=aplica(V0,REV.fresta);
+  cuboR('#ffc04a',muls(Mt.tr(...V.add(boca,V.mul(frente,.12))),Mt.rx(.6),Mt.ry(.7),Mt.sc3(.22,.22,.22)));
+  for(const f of FUMACA){const p=V.add(V.add(boca,V.mul(frente,.15+f.d*.8)),[f.lado,f.alt,0]),k=f.t*(1+f.d*1.5)*.55;
+   const c='#'+[f.cinza,f.cinza-4,f.cinza-10].map(v=>v.toString(16).padStart(2,'0')).join('');cuboR(c,muls(Mt.tr(...p),Mt.ry(f.d*3),Mt.sc3(k,k,k)))}
+  for(let i=0;i<4;i++){const lado=i%2?1:-1,p=V.add(fr,[lado*(.18+i*.04),.08+i*.07,0]);cuboR('#c8c4bd',muls(Mt.tr(...p),Mt.sc3(.06,.06,.06)))} // fumaça do vão do tambor
+ }
+}
+function caixaLista(l,M){for(const b of l)caixa(b,M)}
+const PISTOLEIROS_R=[{x:39,tr:-1,tiro:true},{x:43.5,tr:.7},{x:48,tr:1.62}];
 const VISTAS=[
  {id:'tudo',nome:'Tudo junto',alvo:[2,2.5,0],dist:27,yaw:.05,pitch:.22,txt:'Três sobreviventes, a moto 160, a escopeta no caixote e o boneco de treino, lado a lado na escala do Roblox.'},
  {id:'personagens',nome:'Sobreviventes',alvo:[-5.5,3,0],dist:14,yaw:.15,pitch:.12,txt:'R6 com cabeça em cubo de 1,6 stud. Rosto, cabelo, barba, mangas, botina e sujeira são blocos soldados no corpo.'},
@@ -375,6 +422,9 @@ const VISTAS=[
  {id:'pistola',nome:'Pistola',alvo:[33.5,1,.1],dist:2.8,yaw:.55,pitch:.5,txt:'Pistola de polímero estilo Glock em blocos: ferrolho com serrilhado, janela de ejeção, massas de mira, trilho, cabo texturizado e o carregador saindo pela base.'},
  {id:'pistoleiros',nome:'Com a pistola',alvo:[24.5,3.3,-.6],dist:12.5,yaw:-1.05,pitch:.12,txt:'Duas mãos, braços esticados. Troca de carregador: o vazio cai (meio), a mão esquerda traz o novo do cinto e encaixa (direita); o ferrolho fica travado aberto até soltar.'},
  {id:'tiro',nome:'Tiro da pistola',alvo:[19.95,3.5,1.9],dist:3.3,yaw:1.05,pitch:.18,txt:'Momento do tiro: ferrolho recuando, clarão, fumaça em pixels saindo do cano e da janela de ejeção e a cápsula dourada voando para a direita.'},
+ {id:'revolver',nome:'Revólver',alvo:[52,1.05,.1],dist:3.2,yaw:.55,pitch:.5,txt:'Revólver de 6 tiros em blocos: aço oxidado gasto, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora e cabo de madeira com veios.'},
+ {id:'revolveres',nome:'Recarga do tambor',alvo:[43.5,3.3,-.6],dist:12.5,yaw:-1.05,pitch:.12,txt:'Tiro: cão cai e o tambor gira 60°, com fumaça no cano e no vão do tambor. Recarga: o tambor abre para o lado, a arma aponta para cima e as 6 cápsulas caem; a mão traz o carregador rápido e encaixa atrás do tambor.'},
+ {id:'tambor',nome:'Tambor aberto',alvo:[43.45,3.9,1.35],dist:3,yaw:.45,pitch:.08,txt:'Tambor aberto no guindaste, sem as balas, e as cápsulas vazias caindo.'},
  {id:'boneco',nome:'Boneco de treino',alvo:[13.5,3.2,0],dist:8.5,yaw:.25,pitch:.1,txt:'Espantalho de saco com olhos em X costurados e alvo no peito. Pisca ao levar tiro e se desmonta.'},
 ];
 let vista=VISTAS[0];
@@ -436,6 +486,9 @@ function quadro(){
  caixa(CHAO,Mt.sc3(.25,.25,.25));
  SOBREVIVENTES.forEach(desenharSobrevivente);
  desenharMoto();
+ PISTOLEIROS_R.forEach(p=>desenharComRevolver(SOBREVIVENTES[0],p.x,p.tr,p.tiro));
+ caixa(CAIXOTE,muls(Mt.tr(52,0,0),Mt.sc3(.1,.1,.1)));
+ desenharRevolver(muls(Mt.tr(52,.92,.2),Mt.rz(Math.PI/2)),0,0,-.6,false);
  PISTOLEIROS.forEach(p=>desenharComPistola(SOBREVIVENTES[0],p.x,p.tr,p.tiro));
  const cx2=muls(Mt.tr(33.5,0,0),Mt.sc3(.1,.1,.1));caixa(CAIXOTE,cx2);
  desenharPistola(muls(Mt.tr(33.5,.92,0),Mt.rz(Math.PI/2),Mt.ry(.0)),0,undefined);

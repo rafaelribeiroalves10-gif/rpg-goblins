@@ -54,7 +54,7 @@ end
 local function montarIcones(t: Tool)
 	for _, i in icones do i:Destroy() end
 	table.clear(icones)
-	local pistola = t:GetAttribute("Tipo") == "pistola"
+	local pistola = t:GetAttribute("Tipo") ~= "escopeta" -- pistola e revólver: balas douradas
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
 	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
 	caixa.Size = UDim2.fromOffset(math.max(cap * passo + 12, 150), h + 34)
@@ -86,7 +86,7 @@ local function atualizarHud()
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola"
-	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola then "TROCANDO O PENTE" else "RECARREGANDO")
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
 		elseif mun == 0 then "VAZIA - R"
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  R RECARREGA`
 end
@@ -116,10 +116,11 @@ local function tentarAtirar()
 		evRecarregar:FireServer()
 		return
 	end
-	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") == "pistola" then return end
+	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") ~= "escopeta" then return end
 	ultimo = agora
 	evAtirar:FireServer(mouse.Hit.Position)
-	coice(if t:GetAttribute("Tipo") == "pistola" then 0.45 else 1)
+	local tipo = t:GetAttribute("Tipo")
+	coice(if tipo == "pistola" then 0.45 elseif tipo == "revolver" then 0.8 else 1)
 end
 
 local function equipar(t: Tool)
