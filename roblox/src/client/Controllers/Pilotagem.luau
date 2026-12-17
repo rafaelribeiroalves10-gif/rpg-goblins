@@ -1,0 +1,143 @@
+--!strict
+-- Pilotar a moto: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em teclado, controle e celular),
+-- Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta as constraints.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+
+local Pilotagem = {}
+local jogador = Players.LocalPlayer
+
+local hud: ScreenGui, velTxt: TextLabel, dicaTxt: TextLabel, avisoTxt: TextLabel
+local conexao: RBXScriptConnection? = nil
+
+local function criarHud()
+	hud = Instance.new("ScreenGui")
+	hud.Name = "Velocimetro"
+	hud.ResetOnSpawn = false
+	hud.Enabled = false
+	velTxt = Instance.new("TextLabel")
+	velTxt.BackgroundTransparency = 1
+	velTxt.Position = UDim2.new(0, 24, 1, -110)
+	velTxt.Size = UDim2.fromOffset(260, 60)
+	velTxt.Font = Enum.Font.Arcade
+	velTxt.TextSize = 48
+	velTxt.TextXAlignment = Enum.TextXAlignment.Left
+	velTxt.TextColor3 = Color3.fromRGB(240, 226, 196)
+	velTxt.TextStrokeTransparency = 0.3
+	velTxt.Text = "0 km/h"
+	velTxt.Parent = hud
+	dicaTxt = velTxt:Clone()
+	dicaTxt.Position = UDim2.new(0, 24, 1, -48)
+	dicaTxt.Size = UDim2.new(1, -48, 0, 24)
+	dicaTxt.TextSize = 16
+	dicaTxt.Font = Enum.Font.GothamMedium
+	dicaTxt.Text = "W acelera • S freia/ré • A/D curva • Shift freio • E ou Espaço desce"
+	dicaTxt.Parent = hud
+	avisoTxt = dicaTxt:Clone()
+	avisoTxt.Position = UDim2.new(0.5, -150, 0.3, 0)
+	avisoTxt.Size = UDim2.fromOffset(300, 40)
+	avisoTxt.TextXAlignment = Enum.TextXAlignment.Center
+	avisoTxt.TextSize = 28
+	avisoTxt.Text = ""
+	avisoTxt.Parent = hud
+	hud.Parent = jogador:WaitForChild("PlayerGui")
+end
+
+local function parar()
+	if conexao then
+		conexao:Disconnect()
+		conexao = nil
+	end
+	ContextActionService:UnbindAction("DescerMoto")
+	hud.Enabled = false
+end
+
+local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
+	parar()
+	local raiz = moto.PrimaryPart
+	if not raiz then return end
+	local estab = raiz:FindFirstChild("Estabilizador") :: AlignOrientation?
+	local motor = raiz:FindFirstChild("Motor") :: LinearVelocity?
+	if not estab or not motor then return end
+	local look = raiz.CFrame.LookVector
+	local h = math.atan2(-look.X, -look.Z)
+	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
+	hud.Enabled = true
+
+	ContextActionService:BindAction("DescerMoto", function(_, estado)
+		if estado == Enum.UserInputState.Begin then
+			hum.Jump = true
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
+	ContextActionService:SetTitle("DescerMoto", "Descer")
+
+	conexao = RunService.Heartbeat:Connect(function(dt: number)
+		local acel = banco.ThrottleFloat -- +1 W, -1 S
+		local vira = banco.SteerFloat -- +1 direita
+		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+		local max = Config.MOTO_VEL_MAX
+		if freio then
+			v -= math.sign(v) * math.min(math.abs(v), Config.MOTO_FREIO * 1.4 * dt)
+		elseif acel > 0 then
+			v += (if v < 0 then Config.MOTO_FREIO else Config.MOTO_ACEL * (1 - v / (max * 1.07))) * acel * dt
+		elseif acel < 0 then
+			v = if v > 0 then math.max(0, v - Config.MOTO_FREIO * dt) else math.max(-Config.MOTO_RE_MAX, v - 9 * dt)
+		else
+			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
+		end
+		v = math.min(v, max)
+		ester += (vira - ester) * math.min(1, dt * 6)
+		local av = math.abs(v)
+		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		incl += (-ester * math.min(1, av / 24) * Config.MOTO_INCLINACAO * math.sign(v) - incl) * math.min(1, dt * 5)
+		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
+		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
+		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
+
+		-- bateu em algo: a velocidade real ficou muito abaixo da pedida
+		local real = raiz.AssemblyLinearVelocity:Dot(dir * math.sign(v))
+		if av > 12 and real < av * 0.35 then
+			tBatida += dt
+			if tBatida > 0.08 then
+				v = -v * 0.25
+				tBatida = 0
+				avisoTxt.Text = "💥 bateu!"
+				tAviso = 1.2
+			end
+		else
+			tBatida = 0
+		end
+		tAviso -= dt
+		if tAviso <= 0 then avisoTxt.Text = "" end
+		velTxt.Text = `{math.floor(av * Config.STUD_KMH + 0.5)} km/h`
+	end)
+end
+
+local function aoPersonagem(char: Model)
+	parar()
+	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
+		if ativo and assento and assento:IsA("VehicleSeat") then
+			local moto = assento.Parent
+			if moto and moto:IsA("Model") and CollectionService:HasTag(moto, "Moto") then
+				iniciar(assento, moto, hum)
+			end
+		else
+			parar()
+		end
+	end)
+end
+
+function Pilotagem.start()
+	criarHud()
+	jogador.CharacterAdded:Connect(aoPersonagem)
+	if jogador.Character then aoPersonagem(jogador.Character) end
+end
+
+return Pilotagem

@@ -1,0 +1,1723 @@
+<roblox version="4">
+  <Item class="Players" referent="0">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Aparencia</string>
+          <string name="Source"><![CDATA[--!strict
+-- Opções de customização + geração das caixas do visual (porte do personagem.html).
+-- Coordenadas em "pixels" no estilo Minecraft: frente = +Z, cabeça 8x8x8, tronco 8x12x4, braços 4(ou 3)x12x4, pernas 4x12x4.
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+type Aparencia = Types.Aparencia
+
+local Aparencia = {}
+
+Aparencia.PELES = { "#f3d2b3", "#e8b98f", "#c98d62", "#a86a43", "#7a4a2c", "#4f2f1d" }
+Aparencia.CORES_CABELO = { "#1c1512", "#3b2416", "#6b4426", "#a8763c", "#d8b46a", "#8a3b1e", "#8e8a85", "#dcdad4" }
+Aparencia.OLHOS = { "#3b2a1f", "#7a5a2a", "#2f5a8a", "#3f6b3a", "#6b6f73" }
+Aparencia.CALCAS = { "#3d5373", "#8a7a55", "#2b2b2e", "#4d5638" }
+Aparencia.MOTO_CORES = { "#b3221c", "#1f1f22", "#1f4f9a", "#e6e6e0", "#5b5d5f", "#4d5638" }
+Aparencia.CABELOS = {
+	{ "careca", "Careca" }, { "raspado", "Raspado" }, { "curto", "Curto" }, { "baguncado", "Bagunçado" },
+	{ "moicano", "Moicano" }, { "medio", "Médio" }, { "longo", "Longo" }, { "rabo", "Rabo de cavalo" }, { "coque", "Coque" },
+}
+Aparencia.BARBAS = {
+	{ "nenhuma", "Nenhuma" }, { "rala", "Por fazer" }, { "bigode", "Bigode" },
+	{ "cavanhaque", "Cavanhaque" }, { "cheia", "Cheia" }, { "lenhador", "Lenhador" },
+}
+Aparencia.SEXOS = { { "m", "Masculino" }, { "f", "Feminino" } }
+Aparencia.DESGASTES = { { 0, "Limpo" }, { 1, "Sujo" }, { 2, "Detonado" } } :: { { any } }
+Aparencia.MOTO_ESTADOS = { { 0, "Nova" }, { 1, "Rodada" }, { 2, "Enferrujada" } } :: { { any } }
+
+Aparencia.PADRAO = {
+	sexo = "m",
+	pele = "#e8b98f",
+	olhos = "#3b2a1f",
+	cabelo = "curto",
+	corCabelo = "#3b2416",
+	barba = "rala",
+	calca = "#3d5373",
+	desgaste = 1,
+	motoCor = "#b3221c",
+	motoDesgaste = 1,
+} :: Aparencia
+
+local function chaves(pares: { { any } }): { any }
+	local r = {}
+	for _, p in pares do
+		table.insert(r, p[1])
+	end
+	return r
+end
+
+-- Valida o que veio do cliente: só aceita valores das listas; o resto volta ao padrão.
+function Aparencia.validar(bruto: any): Aparencia
+	local P = Aparencia.PADRAO
+	local t = if typeof(bruto) == "table" then bruto else {}
+	local function pega(k: string, permitidos: { any }, padrao: any): any
+		local v = t[k]
+		if table.find(permitidos, v) then
+			return v
+		end
+		return padrao
+	end
+	local c: Aparencia = {
+		sexo = pega("sexo", chaves(Aparencia.SEXOS), P.sexo),
+		pele = pega("pele", Aparencia.PELES, P.pele),
+		olhos = pega("olhos", Aparencia.OLHOS, P.olhos),
+		cabelo = pega("cabelo", chaves(Aparencia.CABELOS), P.cabelo),
+		corCabelo = pega("corCabelo", Aparencia.CORES_CABELO, P.corCabelo),
+		barba = pega("barba", chaves(Aparencia.BARBAS), P.barba),
+		calca = pega("calca", Aparencia.CALCAS, P.calca),
+		desgaste = pega("desgaste", chaves(Aparencia.DESGASTES), P.desgaste),
+		motoCor = pega("motoCor", Aparencia.MOTO_CORES, P.motoCor),
+		motoDesgaste = pega("motoDesgaste", chaves(Aparencia.MOTO_ESTADOS), P.motoDesgaste),
+	}
+	if c.sexo == "f" then
+		c.barba = "nenhuma"
+	end
+	return c
+end
+
+local hex = Color3.fromHex
+local PRETO = Color3.new(0, 0, 0)
+local BRANCO = Color3.new(1, 1, 1)
+local function mix(a: Color3, b: Color3, t: number): Color3
+	return a:Lerp(b, t)
+end
+
+export type Visual = {
+	partes: Types.Partes, -- cabeca, tronco, bracoE, bracoD, pernaE, pernaD (sem as caixas de base)
+	pele: Color3,
+	camisa: Color3,
+	calca: Color3,
+	larguraBraco: number,
+}
+
+-- Gera as caixas extras do personagem (rosto, cabelo, barba, mangas, sujeira, botina...).
+function Aparencia.montar(c: Aparencia): Visual
+	local P: Types.Partes = { cabeca = {}, tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
+	local f = c.sexo == "f"
+	local w = if f then 3 else 4
+	local pele, hc, d = hex(c.pele), hex(c.corCabelo), c.desgaste
+	local calca = hex(c.calca)
+	local camisa = hex(({ "#efeee8", "#e3dccb", "#d2c6aa" })[d + 1])
+	local sujo, sangue = hex("#5e4a30"), hex("#6a221b")
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, cor: Color3, i: number?, mat: Enum.Material?)
+		local n = i or 0
+		table.insert(L, { o = Vector3.new(x - n, y - n, z - n), s = Vector3.new(sx + 2 * n, sy + 2 * n, sz + 2 * n), c = cor, mat = mat })
+	end
+	local H, T = P.cabeca, P.tronco
+
+	-- rosto (frente da cabeça em z=4)
+	local function F(x: number, y: number, sx: number, sy: number, cor: Color3)
+		B(H, x, y, 4, sx, sy, 0.1, cor)
+	end
+	local branco = hex("#f1ede2")
+	F(-3, 4, 1, 1, branco); F(2, 4, 1, 1, branco); F(-2, 4, 1, 1, hex(c.olhos)); F(1, 4, 1, 1, hex(c.olhos))
+	if f then
+		local cilio = hex("#221714")
+		F(-3, 5, 2, 1, cilio); F(1, 5, 2, 1, cilio); F(-4, 5, 1, 1, cilio); F(3, 5, 1, 1, cilio); F(-1, 1, 2, 1, hex("#a5534f"))
+	else
+		local sb = mix(hc, PRETO, 0.3)
+		F(-3, 5, 2, 1, sb); F(1, 5, 2, 1, sb); F(-1, 1, 2, 1, mix(pele, hex("#3a1f14"), 0.45))
+	end
+	F(-1, 3, 2, 1, mix(pele, PRETO, 0.13))
+	if d >= 1 then F(2, 2, 1, 1, mix(pele, sujo, 0.35)) end
+	if d == 2 then F(-3, 2, 1, 1, hex("#8a3328")); F(-4, 6, 1, 1, mix(pele, sujo, 0.3)) end
+
+	-- barba
+	if not f and c.barba ~= "nenhuma" then
+		local function BF(x: number, y: number, sx: number, sy: number, cor: Color3?, z: number?)
+			B(H, x, y, 4, sx, sy, z or 0.2, cor or hc)
+		end
+		local function lado(y0: number, y1: number, z0: number, z1: number, cor: Color3?)
+			B(H, -4.2, y0, z0, 0.2, y1 - y0, z1 - z0, cor or hc); B(H, 4, y0, z0, 0.2, y1 - y0, z1 - z0, cor or hc)
+		end
+		local function cheia()
+			BF(-4, 2, 8, 1); BF(-4, 1, 3, 1); BF(1, 1, 3, 1); BF(-4, 0, 8, 1); lado(0, 4, -1, 4.2); B(H, -3, -1, 1, 6, 1, 3.2, hc)
+		end
+		if c.barba == "rala" then
+			local sc = mix(pele, hc, 0.45)
+			BF(-4, 2, 8, 1, sc, 0.13); BF(-4, 1, 3, 1, sc, 0.13); BF(1, 1, 3, 1, sc, 0.13); BF(-4, 0, 8, 1, sc, 0.13); lado(0, 3, 0, 4.13, sc)
+		elseif c.barba == "bigode" then
+			BF(-2, 2, 4, 1); BF(-2, 1, 1, 1); BF(1, 1, 1, 1)
+		elseif c.barba == "cavanhaque" then
+			BF(-2, 2, 4, 1); BF(-2, 1, 1, 1); BF(1, 1, 1, 1); BF(-2, 0, 4, 1); B(H, -1, -1, 3, 2, 1, 1.2, hc)
+		elseif c.barba == "cheia" then
+			cheia()
+		elseif c.barba == "lenhador" then
+			cheia(); B(H, -3, -4, 3, 6, 3, 1.25, hc); B(H, -2, -5.5, 3.2, 4, 1.5, 1, hc)
+		end
+	end
+
+	-- cabelo
+	local function HB(x: number, y: number, z: number, sx: number, sy: number, sz: number, cor: Color3?)
+		B(H, x, y, z, sx, sy, sz, cor or hc)
+	end
+	local function base(e: number, cor: Color3, yl: number, yt: number, yf: number, zl: number?)
+		local zz = zl or 2.5
+		HB(-4 - e, 8, -4 - e, 8 + 2 * e, e * 2, 8 + 2 * e, cor) -- topo
+		HB(-4 - e, yf, 4, 8 + 2 * e, 8 - yf, e, cor) -- franja
+		HB(-4 - e, yl, -4 - e, e, 8 - yl, zz + 4 + e, cor); HB(4, yl, -4 - e, e, 8 - yl, zz + 4 + e, cor) -- laterais
+		HB(-4 - e, yt, -4 - e, 8 + 2 * e, 8 - yt, e, cor) -- nuca
+	end
+	local function raspado() base(0.06, mix(pele, hc, 0.55), 5, 4, 7, 1.5) end
+	local amarra = mix(hc, PRETO, 0.5)
+	local cab = c.cabelo
+	if cab == "raspado" then
+		raspado()
+	elseif cab == "curto" then
+		base(0.3, hc, 4, 3, 6)
+	elseif cab == "baguncado" then
+		base(0.3, hc, 4, 2, 6); HB(-3, 8.6, -2, 2, 1, 2); HB(0, 8.6, 0, 2, 1.3, 3); HB(2, 8.6, -4, 2, 0.8, 2); HB(-1, 8.6, 2.3, 2, 0.7, 2)
+		HB(-4.3, 5, 4, 1, 1, 0.3); HB(3.3, 5, 4, 1, 1, 0.3); HB(-4.6, 6, -1, 0.3, 2, 2)
+	elseif cab == "moicano" then
+		raspado(); HB(-1, 8, -4.4, 2, 3, 8.8); HB(-1, 6.5, 4, 2, 1.5, 0.5); HB(-1, 4, -4.6, 2, 4, 0.6)
+	elseif cab == "medio" then
+		base(0.3, hc, 1, 1, 6, 1.5)
+	elseif cab == "longo" then
+		base(0.3, hc, -2, -6, 6, 2); HB(-4.4, -3, 2, 1.1, 3, 2.3); HB(3.3, -3, 2, 1.1, 3, 2.3)
+	elseif cab == "rabo" then
+		base(0.3, hc, 4, 3, 6); HB(-1.5, -1, -6.3, 3, 7, 2); HB(-1.6, 5, -4.7, 3.2, 1, 0.6, amarra)
+	elseif cab == "coque" then
+		base(0.3, hc, 4, 3, 6); HB(-2, 8.4, -4, 4, 3, 3.2); HB(-2.1, 8.4, -4.1, 4.2, 0.6, 3.4, amarra)
+	end
+
+	-- tronco (a camiseta branca é a cor do próprio Torso)
+	if f then B(T, -3.5, 6.5, 2, 7, 2.5, 0.35, camisa) end
+	B(T, -1.5, 11, 2, 3, 1, 0.08, pele)
+	B(T, -2, 10.5, 2, 4, 0.5, 0.1, mix(camisa, PRETO, 0.12))
+	B(T, -4.15, -0.15, -2.15, 8.3, 1.2, 4.3, mix(camisa, PRETO, 0.05))
+	local function S(x: number, y: number, sx: number, sy: number, cor: Color3, tras: boolean?)
+		local z = if tras then -2.06 else (if f and y >= 6 and y < 9 then 2.35 else 2)
+		B(T, x, y, z, sx, sy, 0.06, cor)
+	end
+	if d >= 1 then
+		local m = mix(camisa, sujo, 0.35)
+		S(1, 3, 2, 2, m); S(-3, 8, 1, 1, m); S(2, 10, 1, 1, m); S(-2, 4, 3, 2, m, true); S(-3, 1, 2, 1, m)
+	end
+	if d == 2 then
+		local m, v = mix(camisa, sujo, 0.55), mix(camisa, sangue, 0.5)
+		S(-1, 5, 2, 2, m); S(2, 6, 2, 3, v); S(3, 5, 1, 1, v); S(-3, 9, 1, 2, m); S(1, 7, 2, 3, m, true)
+		S(-2, 1.2, 2, 1, pele); S(-3, 1.2, 1, 1, mix(camisa, BRANCO, 0.4)); S(-4, 0, 1, 2, m)
+	end
+
+	-- braços: manga curta branca
+	for _, s in { -1, 1 } do
+		local L = if s < 0 then P.bracoE else P.bracoD
+		B(L, -w / 2, -2, -2, w, 4, 4, camisa, 0.2)
+		B(L, -w / 2, -2, -2, w, 0.6, 4, mix(camisa, PRETO, 0.1), 0.24)
+		if d >= 1 then B(L, -w / 2, -10, -2, w, 1.5, 4, mix(pele, sujo, 0.35), 0.02) end
+		if d == 2 and s > 0 then
+			B(L, -w / 2, -7, -2, w, 1.5, 4, hex("#d8cfb8"), 0.12, Enum.Material.Fabric)
+			B(L, -w / 2, -6.8, 2.12, 1, 0.8, 0.08, mix(hex("#d8cfb8"), sangue, 0.6))
+		end
+		if d == 2 and s < 0 then B(L, -w / 2, -4, 2, w, 0.4, 0.06, hex("#8a3328")) end
+	end
+
+	-- pernas: botina e rasgos
+	for _, s in { -1, 1 } do
+		local L = if s < 0 then P.pernaE else P.pernaD
+		B(L, -2, -12, -2, 4, 2.5, 4, hex("#3b2c21"), 0.12)
+		B(L, -2, -12, -2, 4, 0.5, 4, hex("#1e1712"), 0.18)
+		if d == 2 and s < 0 then
+			B(L, -1, -7, 2, 2, 2, 0.08, pele)
+			B(L, -1.5, -7.5, 2, 3, 0.5, 0.1, mix(calca, BRANCO, 0.35)); B(L, -1.5, -5, 2, 3, 0.5, 0.1, mix(calca, BRANCO, 0.35))
+		elseif d >= 1 then
+			B(L, -1.5, -7, 2, 3, 2, 0.06, mix(calca, sujo, 0.4))
+		end
+		if d >= 1 then B(L, -2, -9.5, -2, 4, 1, 4, mix(calca, sujo, 0.45), 0.04) end
+	end
+
+	return { partes = P, pele = pele, camisa = camisa, calca = calca, larguraBraco = w }
+end
+
+-- Limites em pixels de cada parte (para encaixar as caixas na parte R6 de mesmo nome)
+Aparencia.LIMITES = {
+	cabeca = { min = Vector3.new(-4, 0, -4), max = Vector3.new(4, 8, 4) },
+	tronco = { min = Vector3.new(-4, 0, -2), max = Vector3.new(4, 12, 2) },
+	braco = { min = Vector3.new(-2, -10, -2), max = Vector3.new(2, 2, 2) }, -- x é ajustado pela largura do braço
+	perna = { min = Vector3.new(-2, -12, -2), max = Vector3.new(2, 0, 2) },
+}
+-- Qual parte R6 recebe cada lista (o "E" da web fica do lado direito do personagem)
+Aparencia.PARTE_R6 = {
+	cabeca = "Head", tronco = "Torso",
+	bracoE = "Right Arm", bracoD = "Left Arm",
+	pernaE = "Right Leg", pernaD = "Left Leg",
+}
+
+return Aparencia
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- Números de ajuste do jogo (o cliente também lê; validação de verdade fica no servidor).
+local Config = {
+	-- personagem
+	RESPAWN_SEGUNDOS = 3,
+	CABECA_STUDS = 1.6, -- cabeça em cubo (8 px de 0,2 stud)
+
+	-- moto (1 px do modelo = MOTO_ESCALA studs)
+	MOTO_ESCALA = 0.21,
+	MOTO_VEL_MAX = 60, -- studs/s (~60 km/h)
+	MOTO_ACEL = 24,
+	MOTO_FREIO = 50,
+	MOTO_RE_MAX = 8,
+	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
+	MOTO_INCLINACAO = 0.38,
+	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	STUD_KMH = 1.008, -- 1 stud ≈ 0,28 m
+
+	-- rede
+	INTERVALO_APARENCIA = 0.3,
+	INTERVALO_TRAZER_MOTO = 3,
+
+	-- mapa
+	MAPA_SEMENTE = 7,
+	MAPA_RAIO = 900,
+	MAPA_ENTULHO = 450,
+	MAPA_RUINAS = 28,
+	MAPA_BARRIS = 30,
+}
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">MotoModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Moto 160 de rua em blocos (porte do personagem.html). Coordenadas em pixels, frente = +Z, chão em y=0.
+-- Partes: quadro (fixo no chassi), garfo (gira na caixa de direção), rodaF/rodaT (giram no eixo), descanso.
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local MotoModelo = {}
+
+MotoModelo.PIVO_GARFO = Vector3.new(0, 17, 8)
+MotoModelo.INCLINACAO_GARFO = -0.3 -- rad em X (cáster)
+MotoModelo.EIXO_GARFO = -12 -- roda dianteira a 12 px abaixo da caixa de direção, no eixo do garfo
+MotoModelo.PIVO_RODA_T = Vector3.new(0, 5.5, -11.5)
+MotoModelo.RAIO_RODA = 5.5
+MotoModelo.BANCO = Vector3.new(0, 16.8, -3.5)
+
+local hex = Color3.fromHex
+local METAL = Enum.Material.Metal
+local FERRUGEM_MAT = Enum.Material.CorrodedMetal
+
+function MotoModelo.montar(cor: string, desgaste: number): Types.Partes
+	local P: Types.Partes = { quadro = {}, garfo = {}, rodaF = {}, rodaT = {}, descanso = {} }
+	local d = desgaste
+	local base = hex(cor)
+	local fer, sujo, preto, pneu = hex("#7a3e1f"), hex("#5e4a30"), hex("#1c1c1e"), hex("#19191a")
+	local alu, alu2 = hex("#9c9c97"), hex("#b8b8b2")
+	local cromo = if d == 2 then hex("#8f877b") else hex("#cdd0d4")
+	local pint = if d == 2 then base:Lerp(fer, 0.22) elseif d == 1 then base:Lerp(hex("#6b5a45"), 0.1) else base
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?, i: number?)
+		local n = i or 0
+		table.insert(L, { o = Vector3.new(x - n, y - n, z - n), s = Vector3.new(sx + 2 * n, sy + 2 * n, sz + 2 * n), c = c, mat = mat })
+	end
+	local Q, G = P.quadro, P.garfo
+
+	-- rodas (centro na origem da parte; giram em X)
+	for _, L in { P.rodaF, P.rodaT } do
+		B(L, -1, -5.5, -2.5, 2, 11, 5, pneu); B(L, -1, -2.5, -5.5, 2, 5, 11, pneu); B(L, -1, -4.5, -4.5, 2, 9, 9, pneu)
+		for _, x in { -1.15, 1 } do
+			local function A(y: number, z: number, sy: number, sz: number, c: Color3?)
+				B(L, x, y, z, 0.15, sy, sz, c or cromo, METAL)
+			end
+			A(-3.8, -3.8, 7.6, 0.7); A(-3.8, 3.1, 7.6, 0.7); A(-3.8, -3.8, 0.7, 7.6); A(3.1, -3.8, 0.7, 7.6) -- aro
+			A(-3.8, -0.3, 7.6, 0.6, alu); A(-0.3, -3.8, 0.6, 7.6, alu); A(-1, -1, 2, 2, hex("#55555a")) -- raios e cubo
+		end
+		B(L, 1.15, -1.8, -1.8, 0.3, 3.6, 3.6, alu, METAL) -- tambor
+	end
+	B(P.rodaT, -1.45, -2.6, -2.6, 0.3, 5.2, 5.2, hex("#3a3a3c"), METAL) -- coroa
+
+	-- garfo, farol, painel, guidão (eixo da roda em y=-12)
+	for _, s in { -1, 1 } do
+		B(G, s * 1.6 - 0.45, -12, -0.45, 0.9, 7, 0.9, alu, METAL); B(G, s * 1.6 - 0.4, -5.2, -0.4, 0.8, 5, 0.8, cromo, METAL)
+	end
+	B(G, -2.3, -0.6, -1, 4.6, 1, 2, preto)
+	B(G, -1.3, -6.2, -3.5, 2.6, 0.5, 7, pint); B(G, -1.3, -8.6, 3.5, 2.6, 2.9, 0.5, pint) -- paralama
+	if d >= 1 then B(G, -1.35, -8.6, 3.6, 2.7, 1.2, 0.5, pint:Lerp(sujo, 0.5)) end
+	B(G, -2, -3, 0.8, 4, 4, 2.6, preto); B(G, -2.15, -3.15, 3.2, 4.3, 4.3, 0.25, cromo, METAL)
+	B(G, -1.6, -2.6, 3.4, 3.2, 3.2, 0.15, if d == 2 then hex("#a9a083") else hex("#f4e8ad"), if d == 2 then Enum.Material.SmoothPlastic else Enum.Material.Neon) -- farol
+	for _, s in { -1, 1 } do
+		B(G, if s > 0 then 2 else -3, -1.6, 1.4, 1, 0.4, 0.4, preto); B(G, if s > 0 then 3 else -4, -1.8, 1.1, 1, 0.8, 1.2, hex("#e08a1e"))
+	end
+	B(G, -1.6, 0.4, -0.4, 3.2, 1.6, 1.8, preto); B(G, -1.1, 2, -0.1, 2.2, 0.12, 1.2, hex("#d6dacb")) -- painel
+	B(G, -1.9, 0.4, -1.1, 0.6, 1.8, 0.6, preto); B(G, 1.3, 0.4, -1.1, 0.6, 1.8, 0.6, preto)
+	B(G, -6.5, 2, -1.2, 13, 0.6, 0.6, cromo, METAL) -- guidão
+	for _, s in { -1, 1 } do
+		B(G, if s > 0 then 4.6 else -6.9, 1.85, -1.35, 2.3, 0.9, 0.9, hex("#111111"))
+		B(G, if s > 0 then 3.1 else -5.3, 2.15, -0.3, 2.2, 0.3, 0.35, alu, METAL)
+		B(G, s * 4 - 0.15, 2.4, -1, 0.3, 4, 0.3, preto); B(G, s * 4 - 1.1, 6.2, -1.3, 2.2, 1.5, 0.5, preto)
+	end
+
+	-- tanque, banco, laterais, rabeta
+	B(Q, -3, 15, 1, 6, 4, 7, pint); B(Q, -2.5, 19, 2, 5, 0.6, 5, pint); B(Q, -0.8, 19.5, 4.2, 1.6, 0.35, 1.6, cromo, METAL)
+	local faixa = if cor == "#e6e6e0" then hex("#2a2a2c") else hex("#ecebe4")
+	for _, s in { -1, 1 } do
+		local x = if s > 0 then 3 else -3.06
+		B(Q, x, 16.4, 2, 0.06, 0.7, 5.5, faixa); B(Q, x, 17.3, 4.5, 0.06, 0.4, 3, faixa)
+	end
+	B(Q, -2.6, 15, -9.5, 5.2, 1.8, 10.5, hex("#151515"), Enum.Material.Fabric); B(Q, -2.4, 16.8, -9.3, 4.8, 0.4, 4.5, hex("#151515"), Enum.Material.Fabric)
+	if d == 2 then B(Q, -1, 16.81, -5, 2, 0.06, 2.2, hex("#c9b89a")) end
+	B(Q, -3, 11, -6, 6, 4, 6, pint)
+	B(Q, -2.5, 14, -14, 5, 2, 5, pint); B(Q, -1.5, 14.3, -14.6, 3, 1.3, 0.6, hex("#c4261c"), Enum.Material.Neon)
+	B(Q, -1.3, 11.4, -17, 2.6, 0.5, 9, preto)
+	B(Q, -0.3, 12, -15.6, 0.6, 2.4, 0.6, preto)
+	B(Q, -2.2, 11, -16, 4.4, 2.6, 0.2, if d >= 1 then hex("#dcdcd4"):Lerp(sujo, 0.3) else hex("#dcdcd4"))
+	B(Q, -2.2, 13, -16.06, 4.4, 0.6, 0.1, hex("#1f4f9a")); B(Q, -1.8, 11.5, -16.08, 3.6, 0.9, 0.05, hex("#2a2a2a")) -- placa
+	for _, s in { -1, 1 } do B(Q, if s > 0 then 2.5 else -3.5, 14.6, -13.6, 1, 0.8, 1, hex("#e08a1e")) end
+	for _, s in { -1, 1 } do
+		local x = if s > 0 then 2.4 else -2.8
+		B(Q, x, 16.2, -14, 0.4, 0.4, 4.6, preto); B(Q, x, 15, -13.8, 0.4, 1.2, 0.4, preto)
+	end
+	for _, z in { -13.8, -11.8, -9.8 } do B(Q, -2.8, 16.2, z, 5.6, 0.4, 0.4, preto) end -- bagageiro
+
+	-- chassi e motor
+	B(Q, -1, 15.5, 7, 2, 3, 2, preto); B(Q, -0.8, 13, 5, 1.6, 4, 2.5, preto); B(Q, -0.8, 10, 4, 1.6, 3, 2, preto)
+	B(Q, -2.5, 5, -2, 5, 5.5, 7, alu, METAL)
+	B(Q, -1.6, 7, 3, 3.2, 5.5, 2, hex("#5d5d5a"), METAL)
+	for i = 0, 4 do B(Q, -2.2, 7 + i * 1.1, 2.5, 4.4, 0.6, 3, hex("#7c7c78"), METAL) end
+	B(Q, -2, 12, 2.5, 4, 1.2, 3, alu, METAL); B(Q, 2.5, 5.8, -1, 0.5, 3.5, 4.5, alu2, METAL); B(Q, -3, 6, 0, 0.5, 3, 3, alu2, METAL)
+	B(Q, -1.5, 10.5, -2, 3, 2, 2.5, preto)
+	if d >= 1 then B(Q, -2.55, 5, -2, 5.1, 1.2, 7.1, alu:Lerp(sujo, 0.5)) end
+	-- escapamento (lado direito da moto)
+	B(Q, 1.2, 5, 4.5, 1.2, 4, 1.2, cromo, METAL); B(Q, 1.2, 5, 4.5, 2.6, 1.2, 1.2, cromo, METAL); B(Q, 2.6, 5, -6, 1.2, 1.2, 11.7, cromo, METAL)
+	B(Q, 2.8, 5.5, -15, 2.4, 2.8, 9.5, if d == 2 then hex("#4a3a30") else hex("#2a2a2c"), METAL)
+	B(Q, 3, 5.8, -15.4, 2, 2.2, 0.4, cromo, METAL); B(Q, 5.2, 5.7, -13, 0.3, 2.4, 6, cromo, METAL)
+	-- balança, amortecedores, pedaleiras, corrente
+	for _, s in { -1, 1 } do
+		local x = if s > 0 then 1.5 else -2.3
+		B(Q, x, 5, -11.5, 0.8, 1.3, 11.5, preto)
+		B(Q, x, 6.5, -9.5, 0.8, 8.5, 0.8, hex("#b02a20")); B(Q, x + 0.15, 6.5, -9.35, 0.5, 8.5, 0.5, cromo, METAL, 0.05)
+		B(Q, if s > 0 then 2.5 else -4.5, 5.8, 0.5, 2, 0.5, 1, preto); B(Q, if s > 0 then 2.3 else -4.3, 7, -7, 2, 0.5, 0.8, preto)
+	end
+	B(Q, -2.7, 5.8, -11, 0.4, 1.6, 10.5, preto)
+	if d == 2 then
+		B(Q, -3.06, 16, 5, 0.06, 1.2, 1.5, fer, FERRUGEM_MAT); B(Q, 0.5, 19.61, 3, 1.5, 0.06, 1.2, fer, FERRUGEM_MAT)
+		B(Q, 3, 12, -4, 0.06, 1.5, 2, fer, FERRUGEM_MAT); B(Q, -2.55, 14.5, -12, 0.06, 1, 2, fer, FERRUGEM_MAT)
+	end
+	B(P.descanso, -4.4, 0, -1, 0.6, 6.5, 0.6, preto)
+	return P
+end
+
+return MotoModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Remotes</string>
+          <string name="Source"><![CDATA[--!strict
+-- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto" }
+return NOMES
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Types</string>
+          <string name="Source"><![CDATA[--!strict
+-- Tipos que cruzam cliente/servidor.
+export type Aparencia = {
+	sexo: string, -- "m" | "f"
+	pele: string, -- cor em hex "#rrggbb"
+	olhos: string,
+	cabelo: string,
+	corCabelo: string,
+	barba: string,
+	calca: string,
+	desgaste: number, -- 0 limpo, 1 sujo, 2 detonado
+	motoCor: string,
+	motoDesgaste: number, -- 0 nova, 1 rodada, 2 enferrujada
+}
+
+-- Caixa em "pixels" do modelo (origem o, tamanho s), igual à versão web
+export type Caixa = {
+	o: Vector3,
+	s: Vector3,
+	c: Color3,
+	mat: Enum.Material?,
+}
+
+export type Partes = { [string]: { Caixa } }
+
+return {}
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="8">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="9">
+      <Properties>
+        <string name="Name">Server</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[--!strict
+-- ÚNICO Script do servidor: carrega cada sistema e roda em duas fases (init de todos, depois start de todos).
+local Systems = script:WaitForChild("Systems")
+
+local carregados: { [string]: any } = {}
+for _, filho in Systems:GetChildren() do
+	if filho:IsA("ModuleScript") then
+		carregados[filho.Name] = (require :: any)(filho)
+	end
+end
+for nome, sistema in carregados do
+	if typeof(sistema.init) == "function" then
+		local ok, erro = pcall(sistema.init)
+		if not ok then warn(`[Servidor] init de {nome} falhou: {erro}`) end
+	end
+end
+for _, sistema in carregados do
+	if typeof(sistema.start) == "function" then
+		task.spawn(sistema.start)
+	end
+end
+]]></string>
+      </Properties>
+      <Item class="Folder" referent="10">
+        <Properties>
+          <string name="Name">Systems</string>
+        </Properties>
+        <Item class="ModuleScript" referent="11">
+          <Properties>
+            <string name="Name">Mapa</string>
+            <string name="Source"><![CDATA[--!strict
+-- Gera a terra arrasada: chão, entulho, ruínas, barris, ponto de nascimento e a luz empoeirada.
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Mapa = {}
+
+local rgb = Color3.fromRGB
+local CONCRETO = { rgb(109, 106, 102), rgb(125, 119, 111), rgb(92, 87, 82) }
+local FERRUGEM = rgb(110, 74, 50)
+local ESCURO = rgb(74, 68, 64)
+
+local function bloco(pai: Instance, tam: Vector3, cf: CFrame, cor: Color3, mat: Enum.Material, colide: boolean?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = colide ~= false
+	p.Parent = pai
+	return p
+end
+
+local function luz()
+	Lighting.ClockTime = 17.4
+	Lighting.Brightness = 2
+	Lighting.Ambient = rgb(70, 55, 45)
+	Lighting.OutdoorAmbient = rgb(150, 115, 85)
+	Lighting.EnvironmentDiffuseScale = 0.4
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atm.Density = 0.42
+	atm.Offset = 0.15
+	atm.Color = rgb(199, 150, 105)
+	atm.Decay = rgb(110, 80, 60)
+	atm.Glare = 0.3
+	atm.Haze = 2.5
+	atm.Parent = Lighting
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
+	cc.Saturation = -0.2
+	cc.TintColor = rgb(255, 236, 214)
+	cc.Parent = Lighting
+end
+
+local function barril(pai: Instance, pos: Vector3, giro: number)
+	local cf = CFrame.new(pos + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, giro, 0)
+	bloco(pai, Vector3.new(2.2, 3, 2.2), cf, rgb(122, 62, 31), Enum.Material.CorrodedMetal)
+	for _, y in { -0.8, 0.8 } do
+		bloco(pai, Vector3.new(2.35, 0.3, 2.35), cf * CFrame.new(0, y, 0), rgb(78, 42, 22), Enum.Material.Metal)
+	end
+end
+
+-- muro quebrado: colunas de 2 studs com alturas irregulares, às vezes com um vão de janela
+local function ruina(pai: Instance, rng: Random, cf: CFrame, comprimento: number, alturaBase: number)
+	local n = math.floor(comprimento / 2)
+	for k = 0, n - 1 do
+		local h = alturaBase * (0.35 + 0.65 * rng:NextNumber())
+		if rng:NextNumber() < 0.12 then
+			h = rng:NextNumber(0.5, 2)
+		end
+		local x = (k - n / 2) * 2 + 1
+		local cor = CONCRETO[rng:NextInteger(1, #CONCRETO)]
+		local janela = h > 7 and rng:NextNumber() < 0.25
+		if janela then
+			bloco(pai, Vector3.new(2, 3, 1.5), cf * CFrame.new(x, 1.5, 0), cor, Enum.Material.Concrete)
+			bloco(pai, Vector3.new(2, h - 6, 1.5), cf * CFrame.new(x, 6 + (h - 6) / 2, 0), cor, Enum.Material.Concrete)
+		else
+			bloco(pai, Vector3.new(2, h, 1.5), cf * CFrame.new(x, h / 2, 0), cor, Enum.Material.Concrete)
+		end
+	end
+	-- pedaços caídos do lado
+	for _ = 1, rng:NextInteger(2, 5) do
+		local s = rng:NextNumber(0.8, 2.2)
+		bloco(pai, Vector3.new(s, s * 0.6, s), cf * CFrame.new(rng:NextNumber(-comprimento / 2, comprimento / 2), s * 0.3, rng:NextNumber(1.5, 4)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), CONCRETO[1], Enum.Material.Concrete, false)
+	end
+end
+
+function Mapa.init()
+	luz()
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Mapa"
+	local rng = Random.new(Config.MAPA_SEMENTE)
+	local R = Config.MAPA_RAIO
+
+	local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), rgb(91, 80, 68), Enum.Material.Ground)
+	chao.Name = "Chao"
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Size = Vector3.new(6, 1, 6)
+	spawn.CFrame = CFrame.new(0, 0.5, 0)
+	spawn.Anchored = true
+	spawn.CanCollide = false
+	spawn.Transparency = 1
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Parent = pasta
+	local decal = spawn:FindFirstChildOfClass("Decal")
+	if decal then decal:Destroy() end
+
+	-- entulho espalhado
+	local criados = 0
+	while criados < Config.MAPA_ENTULHO do
+		local x, z = rng:NextNumber(-R, R), rng:NextNumber(-R, R)
+		if Vector2.new(x, z).Magnitude > 30 then
+			criados += 1
+			local tipo = rng:NextNumber()
+			local alto = tipo < 0.2
+			local sx, sz = rng:NextNumber(2, 9), rng:NextNumber(2, 9)
+			local sy = if alto then rng:NextNumber(3, 14) else rng:NextNumber(0.5, 3)
+			local cor, mat = CONCRETO[rng:NextInteger(1, 3)], Enum.Material.Concrete
+			if tipo > 0.75 then
+				cor, mat = ESCURO, Enum.Material.Slate
+			elseif tipo > 0.5 then
+				cor, mat = FERRUGEM, Enum.Material.CorrodedMetal
+			end
+			-- entulho baixo não tem colisão: dá pra passar por cima de moto
+			bloco(pasta, Vector3.new(sx, sy, sz), CFrame.new(x, sy / 2, z) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), cor, mat, sy > 1.6)
+		end
+	end
+
+	-- ruínas de prédios
+	for _ = 1, Config.MAPA_RUINAS do
+		local ang, dist = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, R)
+		local cf = CFrame.new(math.cos(ang) * dist, 0, math.sin(ang) * dist) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
+		local comp, alt = rng:NextNumber(12, 36), rng:NextNumber(6, 16)
+		ruina(pasta, rng, cf, comp, alt)
+		if rng:NextNumber() < 0.5 then
+			ruina(pasta, rng, cf * CFrame.new(comp / 2, 0, -comp / 3) * CFrame.Angles(0, math.pi / 2, 0), comp * 0.66, alt)
+		end
+	end
+
+	-- barris
+	for _ = 1, Config.MAPA_BARRIS do
+		barril(pasta, Vector3.new(rng:NextNumber(-R, R), 0, rng:NextNumber(-R, R)), rng:NextNumber(0, 3))
+	end
+
+	-- cenário do começo: muro quebrado e barril perto do nascimento
+	ruina(pasta, rng, CFrame.new(-10, 0, 16), 18, 9)
+	barril(pasta, Vector3.new(14, 0, 10), 0.3)
+
+	pasta.Parent = workspace
+	local motos = Instance.new("Folder")
+	motos.Name = "Motos"
+	motos.Parent = workspace
+end
+
+return Mapa
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="12">
+          <Properties>
+            <string name="Name">Motos</string>
+            <string name="Source"><![CDATA[--!strict
+-- Cada jogador ganha uma moto 160 com a cor/estado que escolheu.
+-- Física arcade: uma caixa invisível (Raiz) desliza no chão; AlignOrientation mantém em pé/inclina,
+-- LinearVelocity (plano XZ) empurra. Quem está sentado vira dono da física e pilota pelo cliente.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Types = require(Shared.Types)
+local MotoModelo = require(Shared.MotoModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Motos = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local motos: { [Player]: Model } = {}
+local reconstruirDepois: { [Model]: boolean } = {}
+
+local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = Vector3.one * 0.2
+	p.CFrame = cf
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Parent = pai
+	return p
+end
+
+local function junta(nome: string, pai: BasePart, filho: BasePart)
+	local m = Instance.new("Motor6D")
+	m.Name = nome
+	m.Part0 = pai
+	m.Part1 = filho
+	m.C0 = pai.CFrame:ToObjectSpace(filho.CFrame)
+	m.Parent = filho
+end
+
+local function yawDe(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function postura(yaw: number): CFrame
+	-- parada: inclinada para o lado do descanso
+	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, -Config.MOTO_DESCANSO)
+end
+
+-- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
+local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
+	local E = Config.MOTO_ESCALA
+	local partes = MotoModelo.montar(c.motoCor, c.motoDesgaste)
+	local modelo = Instance.new("Model")
+	modelo.Name = "Moto160_" .. dono.Name
+	local web = cf * GIRO -- sistema de pixels do modelo
+
+	local raiz = Instance.new("Part")
+	raiz.Name = "Raiz"
+	raiz.Size = Vector3.new(1.6, 1.4, 7.4)
+	raiz.CFrame = cf * CFrame.new(0, 0.7, 0)
+	raiz.Transparency = 1
+	raiz.CustomPhysicalProperties = PhysicalProperties.new(2, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
+	raiz.Parent = modelo
+	modelo.PrimaryPart = raiz
+
+	local cfGarfo = web * CFrame.new(MotoModelo.PIVO_GARFO * E) * CFrame.Angles(MotoModelo.INCLINACAO_GARFO, 0, 0)
+	local cfRodaF = cfGarfo * CFrame.new(0, MotoModelo.EIXO_GARFO * E, 0)
+	local cfRodaT = web * CFrame.new(MotoModelo.PIVO_RODA_T * E)
+	local garfo = invisivel("Garfo", cfGarfo, modelo)
+	local rodaF = invisivel("RodaF", cfRodaF, modelo)
+	local rodaT = invisivel("RodaT", cfRodaT, modelo)
+	junta("JGarfo", raiz, garfo)
+	junta("JRodaF", garfo, rodaF)
+	junta("JRodaT", raiz, rodaT)
+
+	local esc = Vector3.one * E
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = modelo
+	for _, cx in partes.quadro do Caixas.criar(cx, web, esc, raiz, visual) end
+	for _, cx in partes.garfo do Caixas.criar(cx, cfGarfo, esc, garfo, visual) end
+	for _, cx in partes.rodaF do Caixas.criar(cx, cfRodaF, esc, rodaF, visual) end
+	for _, cx in partes.rodaT do Caixas.criar(cx, cfRodaT, esc, rodaT, visual) end
+	local descanso = Instance.new("Folder")
+	descanso.Name = "Descanso"
+	descanso.Parent = modelo
+	for _, cx in partes.descanso do Caixas.criar(cx, web, esc, raiz, descanso) end
+
+	local banco = Instance.new("VehicleSeat")
+	banco.Name = "Banco"
+	banco.Size = Vector3.new(1.4, 0.3, 1.8)
+	banco.CFrame = CFrame.new((web * CFrame.new(MotoModelo.BANCO * E)).Position) * cf.Rotation
+	banco.Transparency = 1
+	banco.CanCollide = false
+	banco.Massless = true
+	banco.MaxSpeed = 0
+	banco.Torque = 0
+	banco.HeadsUpDisplay = false
+	banco.Parent = modelo
+	local solda = Instance.new("WeldConstraint")
+	solda.Part0 = raiz
+	solda.Part1 = banco
+	solda.Parent = banco
+
+	local centro = Instance.new("Attachment")
+	centro.Name = "Centro"
+	centro.Parent = raiz
+	local estab = Instance.new("AlignOrientation")
+	estab.Name = "Estabilizador"
+	estab.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	estab.Attachment0 = centro
+	estab.MaxTorque = 1e7
+	estab.Responsiveness = 40
+	estab.CFrame = postura(yawDe(cf))
+	estab.Parent = raiz
+	local motor = Instance.new("LinearVelocity")
+	motor.Name = "Motor"
+	motor.Attachment0 = centro
+	motor.RelativeTo = Enum.ActuatorRelativeTo.World
+	motor.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	motor.PrimaryTangentAxis = Vector3.xAxis
+	motor.SecondaryTangentAxis = Vector3.zAxis
+	motor.MaxForce = 3e4
+	motor.PlaneVelocity = Vector2.zero
+	motor.Parent = raiz
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Pilotar"
+	prompt.ObjectText = "Moto 160"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = raiz
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not banco.Occupant and not hum.SeatPart then
+			banco:Sit(hum)
+		end
+	end)
+
+	local function mostrarDescanso(v: boolean)
+		for _, p in descanso:GetChildren() do
+			if p:IsA("BasePart") then p.Transparency = if v then 0 else 1 end
+		end
+	end
+
+	banco:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = banco.Occupant
+		if hum then
+			prompt.Enabled = false
+			mostrarDescanso(false)
+			local j = Players:GetPlayerFromCharacter(hum.Parent)
+			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
+		else
+			prompt.Enabled = true
+			mostrarDescanso(true)
+			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a moto parou
+			estab.CFrame = postura(yawDe(raiz.CFrame))
+			motor.PlaneVelocity = Vector2.zero
+			pcall(raiz.SetNetworkOwner, raiz, nil)
+			if reconstruirDepois[modelo] then
+				reconstruirDepois[modelo] = nil
+				local d = Players:GetPlayerByUserId(modelo:GetAttribute("Dono") :: number)
+				if d then Motos.reconstruir(d) end
+			end
+		end
+	end)
+
+	modelo:SetAttribute("Dono", dono.UserId)
+	CollectionService:AddTag(modelo, "Moto")
+	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
+	return modelo
+end
+
+local function noChao(cf: CFrame): CFrame
+	return CFrame.new(cf.Position.X, 0, cf.Position.Z) * CFrame.Angles(0, yawDe(cf), 0)
+end
+
+local function ocupada(m: Model): boolean
+	local banco = m:FindFirstChild("Banco")
+	return banco ~= nil and banco:IsA("VehicleSeat") and banco.Occupant ~= nil
+end
+
+-- refaz a moto (nova cor/estado) no mesmo lugar
+function Motos.reconstruir(j: Player)
+	local m = motos[j]
+	if not m or not m.PrimaryPart then return end
+	if ocupada(m) then
+		reconstruirDepois[m] = true
+		return
+	end
+	local cf = noChao(m.PrimaryPart.CFrame)
+	m:Destroy()
+	motos[j] = construir(Personagens.obter(j), cf, j)
+end
+
+local function pertoDe(j: Player): CFrame?
+	local char = j.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp or not hrp:IsA("BasePart") then return nil end
+	return noChao(hrp.CFrame * CFrame.new(6, 0, 0))
+end
+
+function Motos.trazer(j: Player)
+	local cf = pertoDe(j)
+	if not cf then return end
+	local m = motos[j]
+	if not m or not m.Parent or not m.PrimaryPart then
+		motos[j] = construir(Personagens.obter(j), cf, j)
+		return
+	end
+	if ocupada(m) then return end
+	local raiz = m.PrimaryPart
+	m:PivotTo(cf * CFrame.new(0, 0.7, 0))
+	raiz.AssemblyLinearVelocity = Vector3.zero
+	raiz.AssemblyAngularVelocity = Vector3.zero
+	local estab = raiz:FindFirstChild("Estabilizador")
+	if estab and estab:IsA("AlignOrientation") then estab.CFrame = postura(yawDe(cf)) end
+end
+
+function Motos.init()
+	Personagens.aoNascer(function(j: Player, char: Model)
+		local m = motos[j]
+		if m and m.Parent then return end
+		char:WaitForChild("HumanoidRootPart")
+		local cf = pertoDe(j)
+		if cf then motos[j] = construir(Personagens.obter(j), cf, j) end
+	end)
+	Personagens.aoMudar(function(j: Player)
+		Motos.reconstruir(j)
+	end)
+	Rede.on("TrazerMoto", Config.INTERVALO_TRAZER_MOTO, function(j: Player)
+		Motos.trazer(j)
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		local m = motos[j]
+		if m then
+			reconstruirDepois[m] = nil
+			m:Destroy()
+		end
+		motos[j] = nil
+	end)
+end
+
+function Motos.start()
+	-- moto que caiu do mapa volta para perto do dono
+	while true do
+		task.wait(2)
+		for j, m in motos do
+			local raiz = m.PrimaryPart
+			if raiz and raiz.Position.Y < -30 and not ocupada(m) then
+				Motos.trazer(j)
+			end
+		end
+	end
+end
+
+return Motos
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="13">
+          <Properties>
+            <string name="Name">Personagens</string>
+            <string name="Source"><![CDATA[--!strict
+-- Personagem R6 quadrado (cabeça em cubo) + visual de sobrevivente, salvo no DataStore.
+local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Aparencia = require(Shared.Aparencia)
+local Config = require(Shared.Config)
+local Types = require(Shared.Types)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+
+type Aparencia = Types.Aparencia
+
+local Personagens = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0) -- frente +Z (modelo) -> frente -Z (Roblox)
+local CHAVE_STORE = "FimDoMundo_Aparencia_v1"
+
+local dados: { [Player]: Aparencia } = {}
+local alterado: { [Player]: boolean } = {}
+local ouvintesMudou: { (Player, Aparencia) -> () } = {}
+local ouvintesNasceu: { (Player, Model) -> () } = {}
+
+local store: DataStore? = nil
+do
+	local ok, res = pcall(function()
+		return DataStoreService:GetDataStore(CHAVE_STORE)
+	end)
+	if ok then store = res else warn("[Personagens] DataStore indisponível: " .. tostring(res)) end
+end
+
+function Personagens.obter(j: Player): Aparencia
+	return dados[j] or Aparencia.validar(nil)
+end
+function Personagens.aoMudar(f: (Player, Aparencia) -> ())
+	table.insert(ouvintesMudou, f)
+end
+function Personagens.aoNascer(f: (Player, Model) -> ())
+	table.insert(ouvintesNasceu, f)
+end
+
+-- ===================== salvamento =====================
+local function carregar(j: Player): Aparencia
+	local s = store
+	if not s then return Aparencia.validar(nil) end
+	for tentativa = 1, 3 do
+		local ok, res = pcall(function()
+			return s:GetAsync("u_" .. j.UserId)
+		end)
+		if ok then return Aparencia.validar(res) end
+		warn(`[Personagens] carregar {j.Name} (tentativa {tentativa}): {res}`)
+		-- no Studio sem "API Services" ligado não adianta repetir
+		if string.find(tostring(res), "API", 1, true) or string.find(tostring(res), "Studio", 1, true) then break end
+		task.wait(2 ^ tentativa)
+	end
+	return Aparencia.validar(nil)
+end
+
+local function salvar(j: Player)
+	local s, c = store, dados[j]
+	if not s or not c or not alterado[j] then return end
+	for tentativa = 1, 3 do
+		local ok, err = pcall(function()
+			s:SetAsync("u_" .. j.UserId, c, { j.UserId })
+		end)
+		if ok then
+			alterado[j] = nil
+			return
+		end
+		warn(`[Personagens] salvar {j.Name} (tentativa {tentativa}): {err}`)
+		if string.find(tostring(err), "API", 1, true) or string.find(tostring(err), "Studio", 1, true) then return end
+		task.wait(2 ^ tentativa)
+	end
+end
+
+-- ===================== visual =====================
+local function limites(nome: string, larguraBraco: number): (Vector3, Vector3)
+	local L = Aparencia.LIMITES
+	if nome == "cabeca" then return L.cabeca.min, L.cabeca.max end
+	if nome == "tronco" then return L.tronco.min, L.tronco.max end
+	if nome == "pernaE" or nome == "pernaD" then return L.perna.min, L.perna.max end
+	local h = larguraBraco / 2
+	return Vector3.new(-h, L.braco.min.Y, L.braco.min.Z), Vector3.new(h, L.braco.max.Y, L.braco.max.Z)
+end
+
+local function aplicar(char: Model, c: Aparencia)
+	local vis = Aparencia.montar(c)
+	local bc = char:FindFirstChildOfClass("BodyColors")
+	if not bc then
+		local novo = Instance.new("BodyColors")
+		novo.Parent = char
+		bc = novo
+	end
+	assert(bc)
+	bc.HeadColor3 = vis.pele
+	bc.LeftArmColor3 = vis.pele
+	bc.RightArmColor3 = vis.pele
+	bc.TorsoColor3 = vis.camisa
+	bc.LeftLegColor3 = vis.calca
+	bc.RightLegColor3 = vis.calca
+
+	local antigo = char:FindFirstChild("Visual")
+	if antigo then antigo:Destroy() end
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Visual"
+	for nome, lista in vis.partes do
+		local parte = char:FindFirstChild(Aparencia.PARTE_R6[nome])
+		if parte and parte:IsA("BasePart") then
+			local mn, mx = limites(nome, vis.larguraBraco)
+			local esc = parte.Size / (mx - mn)
+			local centro = (mn + mx) / 2
+			local quadro = parte.CFrame * GIRO * CFrame.new(-centro * esc)
+			for _, cx in lista do
+				Caixas.criar(cx, quadro, esc, parte, pasta)
+			end
+		end
+	end
+	pasta.Parent = char
+end
+
+-- ===================== modelo base R6 com cabeça em cubo =====================
+local function criarStarterCharacter()
+	local velho = StarterPlayer:FindFirstChild("StarterCharacter")
+	if velho then velho:Destroy() end
+	local desc = Instance.new("HumanoidDescription")
+	local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
+	m.Name = "StarterCharacter"
+	for _, d in m:GetDescendants() do
+		if d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("Decal") then
+			d:Destroy()
+		end
+	end
+	local cabeca = m:FindFirstChild("Head")
+	local tronco = m:FindFirstChild("Torso")
+	if cabeca and cabeca:IsA("BasePart") then
+		for _, f in cabeca:GetChildren() do
+			if f:IsA("SpecialMesh") or f:IsA("Decal") then f:Destroy() end
+		end
+		cabeca.Size = Vector3.one * Config.CABECA_STUDS
+	end
+	if tronco then
+		local pescoco = tronco:FindFirstChild("Neck")
+		if pescoco and pescoco:IsA("Motor6D") then
+			pescoco.C1 = CFrame.new(0, -Config.CABECA_STUDS / 2, 0) * pescoco.C1.Rotation
+		end
+	end
+	m.Parent = StarterPlayer
+end
+
+local function nascer(j: Player)
+	if j.Parent then
+		j:LoadCharacter()
+	end
+end
+
+local function aoEntrar(j: Player)
+	dados[j] = carregar(j)
+	j:SetAttribute("Aparencia", HttpService:JSONEncode(dados[j]))
+	j.CharacterAdded:Connect(function(char)
+		aplicar(char, Personagens.obter(j))
+		local hum = char:WaitForChild("Humanoid") :: Humanoid
+		hum.Died:Connect(function()
+			task.delay(Config.RESPAWN_SEGUNDOS, nascer, j)
+		end)
+		for _, f in ouvintesNasceu do task.spawn(f, j, char) end
+	end)
+	nascer(j)
+end
+
+function Personagens.init()
+	Rede.on("AtualizarAparencia", Config.INTERVALO_APARENCIA, function(j: Player, bruto: any)
+		local c = Aparencia.validar(bruto)
+		dados[j] = c
+		alterado[j] = true
+		j:SetAttribute("Aparencia", HttpService:JSONEncode(c))
+		local char = j.Character
+		if char then aplicar(char, c) end
+		for _, f in ouvintesMudou do task.spawn(f, j, c) end
+	end)
+end
+
+function Personagens.start()
+	criarStarterCharacter()
+	Players.PlayerAdded:Connect(aoEntrar)
+	for _, j in Players:GetPlayers() do task.spawn(aoEntrar, j) end
+	Players.PlayerRemoving:Connect(function(j)
+		salvar(j)
+		dados[j] = nil
+		alterado[j] = nil
+	end)
+	game:BindToClose(function()
+		for _, j in Players:GetPlayers() do task.spawn(salvar, j) end
+		task.wait(3)
+	end)
+	-- salvamento periódico de quem mudou o visual
+	while true do
+		task.wait(30)
+		for j in alterado do task.spawn(salvar, j) end
+	end
+end
+
+return Personagens
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="14">
+          <Properties>
+            <string name="Name">Rede</string>
+            <string name="Source"><![CDATA[--!strict
+-- Cria todos os RemoteEvents (lista em Shared/Remotes) e passa cada pedido por limite de frequência.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local NOMES = require(ReplicatedStorage.Shared.Remotes)
+
+local Rede = {}
+
+local pasta = Instance.new("Folder")
+pasta.Name = "Remotes"
+local eventos: { [string]: RemoteEvent } = {}
+for _, nome in NOMES do
+	local ev = Instance.new("RemoteEvent")
+	ev.Name = nome
+	ev.Parent = pasta
+	eventos[nome] = ev
+end
+pasta.Parent = ReplicatedStorage
+
+-- handler só roda se o jogador não mandou o mesmo pedido há menos de `intervalo` segundos
+function Rede.on(nome: string, intervalo: number, handler: (Player, ...any) -> ())
+	local ev = eventos[nome]
+	assert(ev, `Remote desconhecido: {nome}`)
+	local ultimo: { [Player]: number } = {}
+	ev.OnServerEvent:Connect(function(jogador: Player, ...: any)
+		local agora = os.clock()
+		local t = ultimo[jogador]
+		if t and agora - t < intervalo then
+			return
+		end
+		ultimo[jogador] = agora
+		local ok, erro = (pcall :: any)(handler, jogador, ...)
+		if not ok then
+			warn(`[Rede] {nome} de {jogador.Name}: {erro}`)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		ultimo[j] = nil
+	end)
+end
+
+return Rede
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Folder" referent="15">
+        <Properties>
+          <string name="Name">Util</string>
+        </Properties>
+        <Item class="ModuleScript" referent="16">
+          <Properties>
+            <string name="Name">Caixas</string>
+            <string name="Source"><![CDATA[--!strict
+-- Transforma uma "caixa" em pixels numa Part visual (sem colisão, sem massa) soldada numa âncora.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Caixas = {}
+
+-- quadro: CFrame do sistema de pixels (já girado/posicionado); esc: studs por pixel em cada eixo
+function Caixas.criar(cx: Types.Caixa, quadro: CFrame, esc: Vector3, ancora: BasePart, pai: Instance): Part
+	local tam = cx.s * esc
+	local p = Instance.new("Part")
+	p.Name = "Bloco"
+	p.Size = Vector3.new(math.max(tam.X, 0.01), math.max(tam.Y, 0.01), math.max(tam.Z, 0.01))
+	p.CFrame = quadro * CFrame.new((cx.o + cx.s / 2) * esc)
+	p.Color = cx.c
+	p.Material = cx.mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	local solda = Instance.new("Weld")
+	solda.Part0 = ancora
+	solda.Part1 = p
+	solda.C0 = ancora.CFrame:ToObjectSpace(p.CFrame)
+	solda.Parent = p
+	p.Parent = pai
+	return p
+end
+
+return Caixas
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="17">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="18">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="19">
+        <Properties>
+          <string name="Name">Client</string>
+          <string name="Source"><![CDATA[--!strict
+-- ÚNICO LocalScript: carrega os controllers e roda init/start em duas fases.
+local Controllers = script:WaitForChild("Controllers")
+
+local carregados: { [string]: any } = {}
+for _, filho in Controllers:GetChildren() do
+	if filho:IsA("ModuleScript") then
+		carregados[filho.Name] = (require :: any)(filho)
+	end
+end
+for nome, c in carregados do
+	if typeof(c.init) == "function" then
+		local ok, erro = pcall(c.init)
+		if not ok then warn(`[Cliente] init de {nome} falhou: {erro}`) end
+	end
+end
+for _, c in carregados do
+	if typeof(c.start) == "function" then
+		task.spawn(c.start)
+	end
+end
+]]></string>
+        </Properties>
+        <Item class="Folder" referent="20">
+          <Properties>
+            <string name="Name">Controllers</string>
+          </Properties>
+          <Item class="ModuleScript" referent="21">
+            <Properties>
+              <string name="Name">Menu</string>
+              <string name="Source"><![CDATA[--!strict
+-- Menu de criação do sobrevivente (mesmas opções da versão web). Abre ao entrar; M abre/fecha.
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Aparencia = require(Shared:WaitForChild("Aparencia") :: ModuleScript) :: any
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local evAparencia = Remotes:WaitForChild("AtualizarAparencia") :: RemoteEvent
+local evTrazer = Remotes:WaitForChild("TrazerMoto") :: RemoteEvent
+
+local Menu = {}
+local jogador = Players.LocalPlayer
+
+local rgb = Color3.fromRGB
+local COR = {
+	painel = rgb(24, 21, 18), borda = rgb(74, 63, 51), ferrugem = rgb(181, 83, 42), areia = rgb(217, 199, 163),
+	apagado = rgb(140, 125, 104), botao = rgb(42, 36, 31), escuro = rgb(18, 15, 13),
+}
+
+local cfg: { [string]: any } = {}
+local gui: ScreenGui
+local painel: Frame
+local lista: ScrollingFrame
+local aberto = true
+local envioPendente = false
+
+local function novo(classe: string, props: { [string]: any }, filhos: { Instance }?): any
+	local i = Instance.new(classe)
+	for k, v in props do
+		(i :: any)[k] = v
+	end
+	for _, f in (filhos or {}) :: { Instance } do
+		f.Parent = i
+	end
+	return i
+end
+
+local function botao(texto: string, ligado: boolean, aoClicar: () -> ()): TextButton
+	local b = novo("TextButton", {
+		Text = texto, Font = Enum.Font.GothamMedium, TextSize = 14, AutoButtonColor = true,
+		TextColor3 = if ligado then rgb(26, 15, 8) else COR.areia,
+		BackgroundColor3 = if ligado then COR.ferrugem else COR.botao,
+		Size = UDim2.new(1, 0, 0, 34),
+	}, { novo("UIStroke", { Color = if ligado then rgb(224, 122, 69) else COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	b.MouseButton1Click:Connect(aoClicar)
+	return b
+end
+
+-- manda a aparência para o servidor (agrupa cliques rápidos)
+local function enviar()
+	if envioPendente then return end
+	envioPendente = true
+	task.delay(0.4, function()
+		envioPendente = false
+		evAparencia:FireServer(cfg)
+	end)
+end
+
+local redesenhar: () -> ()
+
+local function mudar(k: string, v: any)
+	cfg[k] = v
+	if k == "sexo" and v == "f" then cfg.barba = "nenhuma" end
+	enviar()
+	redesenhar()
+end
+
+local function grupo(titulo: string, ordem: number): Frame
+	local g = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = ordem }, {
+		novo("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
+		novo("TextLabel", { Text = string.upper(titulo), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = COR.apagado, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 }),
+	})
+	g.Parent = lista
+	return g
+end
+
+local function linha(pai: Instance, celula: UDim2): Frame
+	return novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = pai }, {
+		novo("UIGridLayout", { CellSize = celula, CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+end
+
+local function opBotoes(titulo: string, k: string, pares: { { any } }, ordem: number)
+	local g = grupo(titulo, ordem)
+	local l = linha(g, UDim2.new(1 / #pares, -6, 0, 34))
+	for i, p in pares do
+		local b = botao(p[2], cfg[k] == p[1], function() mudar(k, p[1]) end)
+		b.LayoutOrder = i
+		b.Parent = l
+	end
+end
+
+local function opCores(titulo: string, k: string, cores: { string }, ordem: number)
+	local g = grupo(titulo, ordem)
+	local l = linha(g, UDim2.fromOffset(30, 30))
+	for i, h in cores do
+		local ligado = cfg[k] == h
+		local b = novo("TextButton", { Text = "", BackgroundColor3 = Color3.fromHex(h), LayoutOrder = i, AutoButtonColor = true }, {
+			novo("UIStroke", { Color = if ligado then COR.areia else rgb(0, 0, 0), Thickness = if ligado then 3 else 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		})
+		b.MouseButton1Click:Connect(function() mudar(k, h) end)
+		b.Parent = l
+	end
+end
+
+local function opCiclo(titulo: string, k: string, pares: { { string } }, ordem: number)
+	local g = grupo(titulo, ordem)
+	local idx = 1
+	for i, p in pares do
+		if p[1] == cfg[k] then idx = i end
+	end
+	local function mv(n: number)
+		mudar(k, pares[(idx - 1 + n) % #pares + 1][1])
+	end
+	local f = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1, Parent = g })
+	local a = botao("◀", false, function() mv(-1) end)
+	a.Size = UDim2.fromOffset(36, 34)
+	a.Parent = f
+	local p = botao("▶", false, function() mv(1) end)
+	p.Size = UDim2.fromOffset(36, 34)
+	p.Position = UDim2.new(1, -36, 0, 0)
+	p.Parent = f
+	novo("TextLabel", {
+		Text = pares[idx][2], Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = COR.areia, BackgroundColor3 = COR.escuro,
+		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 0, 34), Parent = f,
+	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+end
+
+local function titulo(t: string, ordem: number)
+	novo("TextLabel", {
+		Text = t, Font = Enum.Font.Arcade, TextSize = 22, TextColor3 = COR.ferrugem, BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = ordem, Parent = lista,
+	})
+end
+
+redesenhar = function()
+	for _, f in lista:GetChildren() do
+		if not f:IsA("UIListLayout") and not f:IsA("UIPadding") then f:Destroy() end
+	end
+	titulo("CRIAR SOBREVIVENTE", 1)
+	opBotoes("Sexo", "sexo", Aparencia.SEXOS, 2)
+	opCores("Tom de pele", "pele", Aparencia.PELES, 3)
+	opCores("Olhos", "olhos", Aparencia.OLHOS, 4)
+	opCiclo("Cabelo", "cabelo", Aparencia.CABELOS, 5)
+	opCores("Cor do cabelo", "corCabelo", Aparencia.CORES_CABELO, 6)
+	if cfg.sexo == "m" then opCiclo("Barba", "barba", Aparencia.BARBAS, 7) end
+	opCores("Calça", "calca", Aparencia.CALCAS, 8)
+	opBotoes("Desgaste", "desgaste", Aparencia.DESGASTES, 9)
+	titulo("MOTO 160", 10)
+	opCores("Cor da moto", "motoCor", Aparencia.MOTO_CORES, 11)
+	opBotoes("Estado", "motoDesgaste", Aparencia.MOTO_ESTADOS, 12)
+	local acoes = grupo("", 13)
+	local l = linha(acoes, UDim2.new(0.5, -6, 0, 38))
+	local sortear = botao("🎲 Aleatório", false, function()
+		local function s(t: { any }): any return t[math.random(1, #t)] end
+		local sexo = s({ "m", "f" })
+		cfg.sexo = sexo
+		cfg.pele, cfg.olhos, cfg.corCabelo, cfg.calca = s(Aparencia.PELES), s(Aparencia.OLHOS), s(Aparencia.CORES_CABELO), s(Aparencia.CALCAS)
+		cfg.cabelo = s(Aparencia.CABELOS)[1]
+		cfg.barba = if sexo == "m" then s(Aparencia.BARBAS)[1] else "nenhuma"
+		cfg.desgaste, cfg.motoDesgaste, cfg.motoCor = math.random(0, 2), math.random(0, 2), s(Aparencia.MOTO_CORES)
+		enviar()
+		redesenhar()
+	end)
+	sortear.LayoutOrder = 1
+	sortear.Parent = l
+	local trazer = botao("🏍 Trazer moto", false, function() evTrazer:FireServer() end)
+	trazer.LayoutOrder = 2
+	trazer.Parent = l
+	local pronto = botao("Pronto! (M abre de novo)", true, function() Menu.alternar(false) end)
+	pronto.LayoutOrder = 3
+	pronto.Size = UDim2.new(1, 0, 0, 40)
+	pronto.Parent = acoes
+end
+
+function Menu.alternar(v: boolean?)
+	aberto = if v == nil then not aberto else v
+	painel.Visible = aberto
+end
+
+local function criarGui()
+	gui = novo("ScreenGui", { Name = "MenuPersonagem", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	painel = novo("Frame", {
+		Name = "Painel", BackgroundColor3 = COR.painel, BackgroundTransparency = 0.06,
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28), Parent = gui,
+	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2 }), novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900) }) })
+	lista = novo("ScrollingFrame", {
+		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6, ScrollBarImageColor3 = COR.borda, BorderSizePixel = 0, Parent = painel,
+	}, {
+		novo("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		novo("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 16) }),
+	})
+	-- botão fixo para abrir/fechar (útil no celular)
+	local abre = botao("☰", false, function() Menu.alternar() end)
+	abre.AnchorPoint = Vector2.new(1, 1)
+	abre.Position = UDim2.new(1, -14, 1, -14)
+	abre.Size = UDim2.fromOffset(48, 48)
+	abre.TextSize = 22
+	abre.Parent = gui
+	gui.Parent = jogador:WaitForChild("PlayerGui")
+end
+
+function Menu.start()
+	-- aparência atual vem do servidor como atributo (JSON)
+	local json = jogador:GetAttribute("Aparencia")
+	while typeof(json) ~= "string" do
+		jogador:GetAttributeChangedSignal("Aparencia"):Wait()
+		json = jogador:GetAttribute("Aparencia")
+	end
+	local ok, res = pcall(HttpService.JSONDecode, HttpService, json :: string)
+	cfg = if ok and typeof(res) == "table" then res else table.clone(Aparencia.PADRAO)
+	criarGui()
+	redesenhar()
+	ContextActionService:BindAction("MenuPersonagem", function(_, estado)
+		if estado == Enum.UserInputState.Begin then Menu.alternar() end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.M)
+end
+
+return Menu
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="22">
+            <Properties>
+              <string name="Name">Pilotagem</string>
+              <string name="Source"><![CDATA[--!strict
+-- Pilotar a moto: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em teclado, controle e celular),
+-- Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta as constraints.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+
+local Pilotagem = {}
+local jogador = Players.LocalPlayer
+
+local hud: ScreenGui, velTxt: TextLabel, dicaTxt: TextLabel, avisoTxt: TextLabel
+local conexao: RBXScriptConnection? = nil
+
+local function criarHud()
+	hud = Instance.new("ScreenGui")
+	hud.Name = "Velocimetro"
+	hud.ResetOnSpawn = false
+	hud.Enabled = false
+	velTxt = Instance.new("TextLabel")
+	velTxt.BackgroundTransparency = 1
+	velTxt.Position = UDim2.new(0, 24, 1, -110)
+	velTxt.Size = UDim2.fromOffset(260, 60)
+	velTxt.Font = Enum.Font.Arcade
+	velTxt.TextSize = 48
+	velTxt.TextXAlignment = Enum.TextXAlignment.Left
+	velTxt.TextColor3 = Color3.fromRGB(240, 226, 196)
+	velTxt.TextStrokeTransparency = 0.3
+	velTxt.Text = "0 km/h"
+	velTxt.Parent = hud
+	dicaTxt = velTxt:Clone()
+	dicaTxt.Position = UDim2.new(0, 24, 1, -48)
+	dicaTxt.Size = UDim2.new(1, -48, 0, 24)
+	dicaTxt.TextSize = 16
+	dicaTxt.Font = Enum.Font.GothamMedium
+	dicaTxt.Text = "W acelera • S freia/ré • A/D curva • Shift freio • E ou Espaço desce"
+	dicaTxt.Parent = hud
+	avisoTxt = dicaTxt:Clone()
+	avisoTxt.Position = UDim2.new(0.5, -150, 0.3, 0)
+	avisoTxt.Size = UDim2.fromOffset(300, 40)
+	avisoTxt.TextXAlignment = Enum.TextXAlignment.Center
+	avisoTxt.TextSize = 28
+	avisoTxt.Text = ""
+	avisoTxt.Parent = hud
+	hud.Parent = jogador:WaitForChild("PlayerGui")
+end
+
+local function parar()
+	if conexao then
+		conexao:Disconnect()
+		conexao = nil
+	end
+	ContextActionService:UnbindAction("DescerMoto")
+	hud.Enabled = false
+end
+
+local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
+	parar()
+	local raiz = moto.PrimaryPart
+	if not raiz then return end
+	local estab = raiz:FindFirstChild("Estabilizador") :: AlignOrientation?
+	local motor = raiz:FindFirstChild("Motor") :: LinearVelocity?
+	if not estab or not motor then return end
+	local look = raiz.CFrame.LookVector
+	local h = math.atan2(-look.X, -look.Z)
+	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
+	hud.Enabled = true
+
+	ContextActionService:BindAction("DescerMoto", function(_, estado)
+		if estado == Enum.UserInputState.Begin then
+			hum.Jump = true
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.E, Enum.KeyCode.ButtonB)
+	ContextActionService:SetTitle("DescerMoto", "Descer")
+
+	conexao = RunService.Heartbeat:Connect(function(dt: number)
+		local acel = banco.ThrottleFloat -- +1 W, -1 S
+		local vira = banco.SteerFloat -- +1 direita
+		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+		local max = Config.MOTO_VEL_MAX
+		if freio then
+			v -= math.sign(v) * math.min(math.abs(v), Config.MOTO_FREIO * 1.4 * dt)
+		elseif acel > 0 then
+			v += (if v < 0 then Config.MOTO_FREIO else Config.MOTO_ACEL * (1 - v / (max * 1.07))) * acel * dt
+		elseif acel < 0 then
+			v = if v > 0 then math.max(0, v - Config.MOTO_FREIO * dt) else math.max(-Config.MOTO_RE_MAX, v - 9 * dt)
+		else
+			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
+		end
+		v = math.min(v, max)
+		ester += (vira - ester) * math.min(1, dt * 6)
+		local av = math.abs(v)
+		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		incl += (-ester * math.min(1, av / 24) * Config.MOTO_INCLINACAO * math.sign(v) - incl) * math.min(1, dt * 5)
+		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
+		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
+		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
+
+		-- bateu em algo: a velocidade real ficou muito abaixo da pedida
+		local real = raiz.AssemblyLinearVelocity:Dot(dir * math.sign(v))
+		if av > 12 and real < av * 0.35 then
+			tBatida += dt
+			if tBatida > 0.08 then
+				v = -v * 0.25
+				tBatida = 0
+				avisoTxt.Text = "💥 bateu!"
+				tAviso = 1.2
+			end
+		else
+			tBatida = 0
+		end
+		tAviso -= dt
+		if tAviso <= 0 then avisoTxt.Text = "" end
+		velTxt.Text = `{math.floor(av * Config.STUD_KMH + 0.5)} km/h`
+	end)
+end
+
+local function aoPersonagem(char: Model)
+	parar()
+	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
+		if ativo and assento and assento:IsA("VehicleSeat") then
+			local moto = assento.Parent
+			if moto and moto:IsA("Model") and CollectionService:HasTag(moto, "Moto") then
+				iniciar(assento, moto, hum)
+			end
+		else
+			parar()
+		end
+	end)
+end
+
+function Pilotagem.start()
+	criarHud()
+	jogador.CharacterAdded:Connect(aoPersonagem)
+	if jogador.Character then aoPersonagem(jogador.Character) end
+end
+
+return Pilotagem
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="23">
+            <Properties>
+              <string name="Name">Rodas</string>
+              <string name="Source"><![CDATA[--!strict
+-- Gira as rodas e vira o guidão de TODAS as motos (efeito só visual, roda em cada cliente).
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local MotoModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MotoModelo") :: ModuleScript) :: any
+
+local Rodas = {}
+
+type Estado = { giro: number, ester: number }
+local estados: { [Instance]: Estado } = {}
+
+local function junta(m: Instance, parte: string, nome: string): Motor6D?
+	local p = m:FindFirstChild(parte)
+	local j = p and p:FindFirstChild(nome)
+	return if j and j:IsA("Motor6D") then j else nil
+end
+
+function Rodas.start()
+	CollectionService:GetInstanceRemovedSignal("Moto"):Connect(function(m)
+		estados[m] = nil
+	end)
+	local raio = MotoModelo.RAIO_RODA * Config.MOTO_ESCALA
+	RunService.PreSimulation:Connect(function(dt: number)
+		for _, m in CollectionService:GetTagged("Moto") do
+			if not m:IsA("Model") then continue end
+			local raiz = m.PrimaryPart
+			if not raiz then continue end
+			local e = estados[m]
+			if not e then
+				e = { giro = 0, ester = 0 }
+				estados[m] = e
+			end
+			local v = raiz.AssemblyLinearVelocity:Dot(raiz.CFrame.LookVector)
+			e.giro = (e.giro + v * dt / raio) % (math.pi * 2)
+			local banco = m:FindFirstChild("Banco")
+			local alvo = if banco and banco:IsA("VehicleSeat") and banco.Occupant then banco.SteerFloat else 0
+			e.ester += (alvo - e.ester) * math.min(1, dt * 6)
+			local jF, jT, jG = junta(m, "RodaF", "JRodaF"), junta(m, "RodaT", "JRodaT"), junta(m, "Garfo", "JGarfo")
+			if jF then jF.Transform = CFrame.Angles(e.giro, 0, 0) end
+			if jT then jT.Transform = CFrame.Angles(e.giro, 0, 0) end
+			if jG then jG.Transform = CFrame.Angles(0, -e.ester * 0.45, 0) end
+		end
+	end)
+end
+
+return Rodas
+]]></string>
+            </Properties>
+          </Item>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

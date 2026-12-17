@@ -1,0 +1,269 @@
+--!strict
+-- Cada jogador ganha uma moto 160 com a cor/estado que escolheu.
+-- Física arcade: uma caixa invisível (Raiz) desliza no chão; AlignOrientation mantém em pé/inclina,
+-- LinearVelocity (plano XZ) empurra. Quem está sentado vira dono da física e pilota pelo cliente.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Types = require(Shared.Types)
+local MotoModelo = require(Shared.MotoModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Motos = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local motos: { [Player]: Model } = {}
+local reconstruirDepois: { [Model]: boolean } = {}
+
+local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = Vector3.one * 0.2
+	p.CFrame = cf
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Parent = pai
+	return p
+end
+
+local function junta(nome: string, pai: BasePart, filho: BasePart)
+	local m = Instance.new("Motor6D")
+	m.Name = nome
+	m.Part0 = pai
+	m.Part1 = filho
+	m.C0 = pai.CFrame:ToObjectSpace(filho.CFrame)
+	m.Parent = filho
+end
+
+local function yawDe(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function postura(yaw: number): CFrame
+	-- parada: inclinada para o lado do descanso
+	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, -Config.MOTO_DESCANSO)
+end
+
+-- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
+local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
+	local E = Config.MOTO_ESCALA
+	local partes = MotoModelo.montar(c.motoCor, c.motoDesgaste)
+	local modelo = Instance.new("Model")
+	modelo.Name = "Moto160_" .. dono.Name
+	local web = cf * GIRO -- sistema de pixels do modelo
+
+	local raiz = Instance.new("Part")
+	raiz.Name = "Raiz"
+	raiz.Size = Vector3.new(1.6, 1.4, 7.4)
+	raiz.CFrame = cf * CFrame.new(0, 0.7, 0)
+	raiz.Transparency = 1
+	raiz.CustomPhysicalProperties = PhysicalProperties.new(2, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
+	raiz.Parent = modelo
+	modelo.PrimaryPart = raiz
+
+	local cfGarfo = web * CFrame.new(MotoModelo.PIVO_GARFO * E) * CFrame.Angles(MotoModelo.INCLINACAO_GARFO, 0, 0)
+	local cfRodaF = cfGarfo * CFrame.new(0, MotoModelo.EIXO_GARFO * E, 0)
+	local cfRodaT = web * CFrame.new(MotoModelo.PIVO_RODA_T * E)
+	local garfo = invisivel("Garfo", cfGarfo, modelo)
+	local rodaF = invisivel("RodaF", cfRodaF, modelo)
+	local rodaT = invisivel("RodaT", cfRodaT, modelo)
+	junta("JGarfo", raiz, garfo)
+	junta("JRodaF", garfo, rodaF)
+	junta("JRodaT", raiz, rodaT)
+
+	local esc = Vector3.one * E
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = modelo
+	for _, cx in partes.quadro do Caixas.criar(cx, web, esc, raiz, visual) end
+	for _, cx in partes.garfo do Caixas.criar(cx, cfGarfo, esc, garfo, visual) end
+	for _, cx in partes.rodaF do Caixas.criar(cx, cfRodaF, esc, rodaF, visual) end
+	for _, cx in partes.rodaT do Caixas.criar(cx, cfRodaT, esc, rodaT, visual) end
+	local descanso = Instance.new("Folder")
+	descanso.Name = "Descanso"
+	descanso.Parent = modelo
+	for _, cx in partes.descanso do Caixas.criar(cx, web, esc, raiz, descanso) end
+
+	local banco = Instance.new("VehicleSeat")
+	banco.Name = "Banco"
+	banco.Size = Vector3.new(1.4, 0.3, 1.8)
+	banco.CFrame = CFrame.new((web * CFrame.new(MotoModelo.BANCO * E)).Position) * cf.Rotation
+	banco.Transparency = 1
+	banco.CanCollide = false
+	banco.Massless = true
+	banco.MaxSpeed = 0
+	banco.Torque = 0
+	banco.HeadsUpDisplay = false
+	banco.Parent = modelo
+	local solda = Instance.new("WeldConstraint")
+	solda.Part0 = raiz
+	solda.Part1 = banco
+	solda.Parent = banco
+
+	local centro = Instance.new("Attachment")
+	centro.Name = "Centro"
+	centro.Parent = raiz
+	local estab = Instance.new("AlignOrientation")
+	estab.Name = "Estabilizador"
+	estab.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	estab.Attachment0 = centro
+	estab.MaxTorque = 1e7
+	estab.Responsiveness = 40
+	estab.CFrame = postura(yawDe(cf))
+	estab.Parent = raiz
+	local motor = Instance.new("LinearVelocity")
+	motor.Name = "Motor"
+	motor.Attachment0 = centro
+	motor.RelativeTo = Enum.ActuatorRelativeTo.World
+	motor.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	motor.PrimaryTangentAxis = Vector3.xAxis
+	motor.SecondaryTangentAxis = Vector3.zAxis
+	motor.MaxForce = 3e4
+	motor.PlaneVelocity = Vector2.zero
+	motor.Parent = raiz
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Pilotar"
+	prompt.ObjectText = "Moto 160"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = raiz
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not banco.Occupant and not hum.SeatPart then
+			banco:Sit(hum)
+		end
+	end)
+
+	local function mostrarDescanso(v: boolean)
+		for _, p in descanso:GetChildren() do
+			if p:IsA("BasePart") then p.Transparency = if v then 0 else 1 end
+		end
+	end
+
+	banco:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = banco.Occupant
+		if hum then
+			prompt.Enabled = false
+			mostrarDescanso(false)
+			local j = Players:GetPlayerFromCharacter(hum.Parent)
+			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
+		else
+			prompt.Enabled = true
+			mostrarDescanso(true)
+			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a moto parou
+			estab.CFrame = postura(yawDe(raiz.CFrame))
+			motor.PlaneVelocity = Vector2.zero
+			pcall(raiz.SetNetworkOwner, raiz, nil)
+			if reconstruirDepois[modelo] then
+				reconstruirDepois[modelo] = nil
+				local d = Players:GetPlayerByUserId(modelo:GetAttribute("Dono") :: number)
+				if d then Motos.reconstruir(d) end
+			end
+		end
+	end)
+
+	modelo:SetAttribute("Dono", dono.UserId)
+	CollectionService:AddTag(modelo, "Moto")
+	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
+	return modelo
+end
+
+local function noChao(cf: CFrame): CFrame
+	return CFrame.new(cf.Position.X, 0, cf.Position.Z) * CFrame.Angles(0, yawDe(cf), 0)
+end
+
+local function ocupada(m: Model): boolean
+	local banco = m:FindFirstChild("Banco")
+	return banco ~= nil and banco:IsA("VehicleSeat") and banco.Occupant ~= nil
+end
+
+-- refaz a moto (nova cor/estado) no mesmo lugar
+function Motos.reconstruir(j: Player)
+	local m = motos[j]
+	if not m or not m.PrimaryPart then return end
+	if ocupada(m) then
+		reconstruirDepois[m] = true
+		return
+	end
+	local cf = noChao(m.PrimaryPart.CFrame)
+	m:Destroy()
+	motos[j] = construir(Personagens.obter(j), cf, j)
+end
+
+local function pertoDe(j: Player): CFrame?
+	local char = j.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp or not hrp:IsA("BasePart") then return nil end
+	return noChao(hrp.CFrame * CFrame.new(6, 0, 0))
+end
+
+function Motos.trazer(j: Player)
+	local cf = pertoDe(j)
+	if not cf then return end
+	local m = motos[j]
+	if not m or not m.Parent or not m.PrimaryPart then
+		motos[j] = construir(Personagens.obter(j), cf, j)
+		return
+	end
+	if ocupada(m) then return end
+	local raiz = m.PrimaryPart
+	m:PivotTo(cf * CFrame.new(0, 0.7, 0))
+	raiz.AssemblyLinearVelocity = Vector3.zero
+	raiz.AssemblyAngularVelocity = Vector3.zero
+	local estab = raiz:FindFirstChild("Estabilizador")
+	if estab and estab:IsA("AlignOrientation") then estab.CFrame = postura(yawDe(cf)) end
+end
+
+function Motos.init()
+	Personagens.aoNascer(function(j: Player, char: Model)
+		local m = motos[j]
+		if m and m.Parent then return end
+		char:WaitForChild("HumanoidRootPart")
+		local cf = pertoDe(j)
+		if cf then motos[j] = construir(Personagens.obter(j), cf, j) end
+	end)
+	Personagens.aoMudar(function(j: Player)
+		Motos.reconstruir(j)
+	end)
+	Rede.on("TrazerMoto", Config.INTERVALO_TRAZER_MOTO, function(j: Player)
+		Motos.trazer(j)
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		local m = motos[j]
+		if m then
+			reconstruirDepois[m] = nil
+			m:Destroy()
+		end
+		motos[j] = nil
+	end)
+end
+
+function Motos.start()
+	-- moto que caiu do mapa volta para perto do dono
+	while true do
+		task.wait(2)
+		for j, m in motos do
+			local raiz = m.PrimaryPart
+			if raiz and raiz.Position.Y < -30 and not ocupada(m) then
+				Motos.trazer(j)
+			end
+		end
+	end
+end
+
+return Motos

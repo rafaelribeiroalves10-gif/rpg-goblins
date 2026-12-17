@@ -1,0 +1,74 @@
+# Fim do Mundo — versão Roblox Studio
+
+Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
+moto 160 em blocos para pilotar e um mapa de terra arrasada.
+
+## Jeito rápido (sem instalar nada)
+
+1. Baixe o arquivo **`FimDoMundo.rbxlx`** desta pasta.
+2. Abra o **Roblox Studio** → *File → Open from File…* → escolha o `FimDoMundo.rbxlx`.
+3. Aperte **Play** (F5).
+
+> Para o visual ficar salvo entre sessões: publique o lugar (*File → Publish to Roblox*) e ligue
+> *Game Settings → Security → Enable Studio Access to API Services*. Sem isso o jogo funciona normal,
+> só não grava a aparência (aparece um aviso amarelo no Output, é esperado).
+
+## Controles
+
+| A pé | Na moto |
+|---|---|
+| WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
+| **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
+| **M** abre/fecha o menu do personagem | **Shift** freio de mão |
+| | **E** ou **Espaço** desce |
+
+No celular: analógico da tela para pilotar, botão "Descer" e o botão ☰ para o menu.
+No controle: analógico, **Y** monta, **B** desce.
+
+No menu: sexo, pele, olhos, cabelo (9 estilos), cor do cabelo, barba (6), calça, desgaste
+(limpo/sujo/detonado), cor e estado da moto, **Aleatório** e **Trazer moto** (se ela ficou longe ou presa).
+
+## Jeito para quem vai programar (Rojo)
+
+O código fica em `src/` e é sincronizado com o Studio pelo [Rojo](https://rojo.space) 7.4:
+
+```bash
+rojo serve          # e no Studio: plugin Rojo → Connect
+rojo build -o FimDoMundo.rbxlx   # gera o arquivo do lugar de novo
+```
+
+Depois de mudar algo em `src/`, rode o `rojo build` de novo para atualizar o `FimDoMundo.rbxlx`.
+
+## Organização
+
+```text
+src/shared   → ReplicatedStorage.Shared
+  Config.luau       números do jogo (velocidade da moto, mapa, respawn...)
+  Types.luau        tipos Aparencia e Caixa
+  Remotes.luau      lista dos RemoteEvents
+  Aparencia.luau    opções + gera as peças do visual (rosto, cabelo, barba, mangas, sujeira)
+  MotoModelo.luau   gera as peças da moto 160
+src/server   → ServerScriptService.Server (único Script)
+  Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
+  Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
+  Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
+  Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
+  Util/Caixas.luau          transforma caixa em pixels em Part soldada
+src/client   → StarterPlayerScripts.Client (único LocalScript)
+  Controllers/Menu.luau       menu de customização
+  Controllers/Pilotagem.luau  física da moto de quem está pilotando + velocímetro
+  Controllers/Rodas.luau      gira rodas e guidão de todas as motos
+```
+
+### Como funciona a moto
+- Uma caixa invisível (`Raiz`) desliza no chão sem atrito; um `AlignOrientation` mantém a moto em pé e inclina nas curvas,
+  e um `LinearVelocity` no plano XZ dá a velocidade.
+- Quem senta no `VehicleSeat` vira dono da física (`SetNetworkOwner`) e o cliente dele calcula aceleração/curva lendo
+  `ThrottleFloat`/`SteerFloat` (por isso funciona igual no teclado, controle e celular).
+- Ao descer, o servidor assume de novo e deixa a moto no descanso lateral onde ela parou.
+
+### Segurança
+- O cliente só manda a aparência escolhida; o servidor aceita apenas valores das listas (`Aparencia.validar`)
+  e limita pedidos (`Rede.on` com intervalo).
+- O movimento da moto é do cliente (como o próprio personagem no Roblox); para um jogo competitivo, adicione checagem
+  de velocidade no servidor.
