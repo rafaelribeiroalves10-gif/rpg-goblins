@@ -1,6 +1,9 @@
 --!strict
--- Efeitos da escopeta para TODOS os jogadores, em blocos: clarão, fumaça, rastros dos chumbos, poeira/sangue no impacto,
--- e a animação da arma (coice, bomba indo e voltando, cartucho cuspido, inclinação na recarga).
+-- Efeitos e animação das armas para TODOS os jogadores, em blocos:
+--   escopeta: clarão, fumaça, coice, bomba indo e voltando, cartucho vermelho, arma de lado na recarga;
+--   pistola: fumaça em pixels saindo do cano e da janela, ferrolho recuando, cápsula dourada, ferrolho travado aberto
+--            sem munição e a troca de carregador (o velho cai no chão, a mão esquerda busca outro no cinto, encaixa
+--            e puxa o ferrolho), sincronizada pelo atributo "RecargaInicio" que o servidor marca.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
@@ -9,13 +12,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
-local PoseEscopeta = require(Shared:WaitForChild("PoseEscopeta") :: ModuleScript) :: any
+local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScript) :: any
+local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 
 local EfeitosArma = {}
 
 local rgb = Color3.fromRGB
-type Estado = { tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean }
+local GIRO = CFrame.Angles(0, math.pi, 0)
+type Estado = {
+	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
+	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
+}
 local estados: { [Tool]: Estado } = {}
 
 local function efeito(tam: Vector3, cf: CFrame, cor: Color3, neon: boolean?): Part
@@ -53,37 +61,52 @@ end
 local function estadoDe(t: Tool): Estado
 	local e = estados[t]
 	if not e then
-		e = { tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true }
+		e = {
+			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil,
+		}
 		estados[t] = e
 	end
 	return e
 end
 
+-- fumaça em pixels: cubinhos cinza que sobem devagar, se espalham e somem
+local function fumacaPixel(pos: Vector3, n: number, tam: number, subida: number)
+	for _ = 1, n do
+		local s = tam * (0.6 + math.random() * 0.8)
+		local f = efeito(Vector3.one * s, CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * tam * 2), rgb(185 + math.random(0, 30), 180, 172))
+		f.Transparency = 0.25
+		local deriva = Vector3.new((math.random() - 0.5) * 0.8, subida * (0.6 + math.random() * 0.8), (math.random() - 0.5) * 0.8)
+		sumir(f, 1 + math.random() * 0.8, { Size = Vector3.one * s * 1.8, CFrame = f.CFrame + deriva })
+	end
+end
+
 local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { boolean })
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
+	local pistola = tool ~= nil and tool:GetAttribute("Tipo") == "pistola"
 	-- clarão do cano
-	local flash = efeito(Vector3.one * 0.7, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
+	local tamFlash = if pistola then 0.35 else 0.7
+	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
 	local luz = Instance.new("PointLight")
 	luz.Color = rgb(255, 180, 90)
-	luz.Brightness = 6
-	luz.Range = 16
+	luz.Brightness = if pistola then 4 else 6
+	luz.Range = if pistola then 10 else 16
 	luz.Parent = flash
-	sumir(flash, 0.07, { Size = Vector3.one * 1.1 })
-	-- fumaça em cubos subindo
-	for _ = 1, 4 do
-		local s = 0.3 + math.random() * 0.3
-		local f = efeito(Vector3.one * s, CFrame.new(origem + Vector3.new(math.random() - 0.5, math.random() * 0.3, math.random() - 0.5) * 0.6), rgb(170, 160, 150))
-		f.Transparency = 0.35
-		sumir(f, 0.9 + math.random() * 0.4, { Size = Vector3.one * s * 2.5, CFrame = f.CFrame + Vector3.new(0, 1.5 + math.random(), 0) })
+	sumir(flash, if pistola then 0.05 else 0.07, { Size = Vector3.one * tamFlash * 1.6 })
+	if pistola then
+		fumacaPixel(origem, 6, 0.12, 1.3)
+	else
+		fumacaPixel(origem, 5, 0.35, 2)
 	end
 	-- rastros e impactos
 	for i, ponto in pontos do
 		if typeof(ponto) ~= "Vector3" then continue end
 		local d = (ponto - origem).Magnitude
 		if d > 0.5 then
-			local r = efeito(Vector3.new(0.06, 0.06, d), CFrame.lookAt(origem, ponto) * CFrame.new(0, 0, -d / 2), rgb(255, 225, 150), true)
+			local grossura = if pistola then 0.04 else 0.06
+			local r = efeito(Vector3.new(grossura, grossura, d), CFrame.lookAt(origem, ponto) * CFrame.new(0, 0, -d / 2), rgb(255, 225, 150), true)
 			r.Transparency = 0.25
-			sumir(r, 0.09)
+			sumir(r, 0.08)
 		end
 		local cor = if carne[i] then rgb(150, 24, 20) else rgb(150, 130, 100)
 		for _ = 1, 3 do
@@ -99,25 +122,62 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	end
 end
 
--- cartucho vermelho cuspido pela janela quando a bomba vai para trás
-local function ejetar(tool: Tool)
+-- cápsula/cartucho cuspido pela janela (direita de quem segura)
+local function ejetar(tool: Tool, pistola: boolean)
 	local corpo = tool:FindFirstChild("Corpo")
 	if not corpo or not corpo:IsA("BasePart") then return end
-	local cf = corpo.CFrame * CFrame.new(0.2, 0.15, -0.1)
 	local c = Instance.new("Part")
-	c.Size = Vector3.new(0.18, 0.18, 0.45)
-	c.CFrame = cf
-	c.Color = rgb(176, 40, 32)
+	c.Size = if pistola then Vector3.new(0.08, 0.08, 0.18) else Vector3.new(0.18, 0.18, 0.45)
+	c.CFrame = corpo.CFrame * (if pistola then CFrame.new(0.12, 0.5, -0.5) else CFrame.new(0.2, 0.15, -0.1))
+	c.Color = if pistola then rgb(214, 170, 60) else rgb(176, 40, 32)
+	c.Material = if pistola then Enum.Material.Metal else Enum.Material.SmoothPlastic
 	c.CanQuery = false
 	c.CanTouch = false
 	c.Parent = workspace
-	c.AssemblyLinearVelocity = corpo.CFrame.RightVector * 9 + Vector3.new(0, 9, 0)
-	c.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), 0)
+	c.AssemblyLinearVelocity = corpo.CFrame.RightVector * (if pistola then 7 else 9) + Vector3.new(0, if pistola then 7 else 9, 0)
+	c.AssemblyAngularVelocity = Vector3.new(math.random(-20, 20), math.random(-20, 20), 0)
 	Debris:AddItem(c, 4)
-	som(Config.SOM_BOMBA, corpo)
+	if pistola then
+		fumacaPixel(c.Position, 2, 0.08, 0.8) -- fumacinha saindo da janela
+	else
+		som(Config.SOM_BOMBA, corpo)
+	end
 end
 
--- ===================== pose de duas mãos (aplicada em todo personagem com a escopeta) =====================
+-- carregador vazio cai no chão (cópia física das peças do carregador)
+local function soltarCarregador(tool: Tool, pecas: { BasePart })
+	local corpo = tool:FindFirstChild("Corpo")
+	if not corpo or not corpo:IsA("BasePart") or #pecas == 0 then return end
+	local m = Instance.new("Model")
+	m.Name = "CarregadorVazio"
+	local primeira: BasePart? = nil
+	for _, p in pecas do
+		local c = p:Clone()
+		for _, f in c:GetChildren() do f:Destroy() end
+		c.CFrame = p.CFrame
+		c.Anchored = false
+		c.Massless = false
+		c.CanCollide = primeira == nil
+		c.LocalTransparencyModifier = 0
+		c.Parent = m
+		if primeira then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = primeira
+			w.Part1 = c
+			w.Parent = c
+		else
+			primeira = c
+		end
+	end
+	m.Parent = workspace
+	if primeira then
+		primeira.AssemblyLinearVelocity = -corpo.CFrame.UpVector * 6 + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 2
+		primeira.AssemblyAngularVelocity = Vector3.new(math.random(-6, 6), math.random(-6, 6), math.random(-6, 6))
+	end
+	Debris:AddItem(m, 10)
+end
+
+-- ===================== poses (aplicadas em todo personagem com arma na mão) =====================
 local posados: { [Model]: boolean } = {}
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -127,13 +187,13 @@ local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
 	local torso = char:FindFirstChild("Torso")
 	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 end
-local function posar(char: Model)
+local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
-	raiz.Transform = PoseEscopeta.transform(raiz, PoseEscopeta.TRONCO)
-	pescoco.Transform = PoseEscopeta.transform(pescoco, PoseEscopeta.cabeca(1 + Config.CABECA_STUDS / 2))
-	ombroD.Transform = PoseEscopeta.transform(ombroD, PoseEscopeta.BRACO_DIREITO)
-	ombroE.Transform = PoseEscopeta.transform(ombroE, PoseEscopeta.BRACO_ESQUERDO)
+	raiz.Transform = PosesArma.transform(raiz, pose.tronco)
+	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
+	ombroD.Transform = PosesArma.transform(ombroD, pose.bracoDireito)
+	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
 end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model)
@@ -149,48 +209,166 @@ local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	return if j and j:IsA("Motor6D") then j else nil
 end
 
+local function suave(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- ===================== escopeta =====================
+local function animarEscopeta(t: Tool, e: Estado, dt: number, agora: number)
+	local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
+	if not jC or not jB then return end
+	local mun = t:GetAttribute("Municao") :: number? or 0
+	if mun > e.ultMun then e.cartucho = agora end -- entrou um cartucho na recarga
+	e.ultMun = mun
+	-- coice: sobe e vai para trás rápido, volta devagar
+	local s = agora - e.tiro
+	local r = if s < 0.04 then s / 0.04 elseif s < 0.3 then 1 - (s - 0.04) / 0.26 else 0
+	-- bomba: vai para trás de 0.3s a 0.45s e volta até 0.6s
+	local b = if s < 0.3 then 0 elseif s < 0.45 then (s - 0.3) / 0.15 elseif s < 0.6 then 1 - (s - 0.45) / 0.15 else 0
+	if s >= 0.42 and not e.ejetou then
+		e.ejetou = true
+		ejetar(t, false)
+	end
+	-- recarga: arma deitada de lado, com um tranco a cada cartucho
+	local alvoInc = if t:GetAttribute("Recarregando") then 1 else 0
+	e.inclina += (alvoInc - e.inclina) * math.min(1, dt * 10)
+	local c = agora - e.cartucho
+	local tranco = if c < 0.15 then math.sin(c / 0.15 * math.pi) * 0.12 else 0
+	jC.Transform = CFrame.new(0, 0.08 * r - tranco * 0.5, 0.35 * r) * CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
+	jB.Transform = CFrame.new(0, 0, EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA * b)
+end
+
+-- ===================== pistola =====================
+local escP = Vector3.new(Config.PISTOLA_ESCALA * Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA)
+local quadroP = GIRO * CFrame.new(-PistolaModelo.PEGA * escP)
+local CENTRO_MAG = (quadroP * CFrame.new(PistolaModelo.CENTRO_CARREGADOR * escP)).Position
+local CURSO_FERROLHO = PistolaModelo.CURSO_FERROLHO * Config.PISTOLA_ESCALA
+local POSE_P = PosesArma.pistola
+-- caminho da mão esquerda na troca de carregador (espaço da HumanoidRootPart), com o tempo de cada ponto
+local mD: Vector3 = POSE_P.maoDireita
+local CAMINHO: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_P.maoEsquerda },
+	{ t = 0.2, p = POSE_P.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) }, -- solta a arma
+	{ t = 0.55, p = Vector3.new(-1.15, -1.0, -0.35) }, -- carregador novo no cinto
+	{ t = 0.65, p = Vector3.new(-1.15, -1.0, -0.35) },
+	{ t = 1.05, p = mD + Vector3.new(0, -0.5, 0.05) }, -- embaixo do cabo
+	{ t = 1.2, p = mD + Vector3.new(0, -0.25, 0.05) }, -- empurra para dentro
+	{ t = 1.3, p = mD + Vector3.new(0, 0.55, -0.15) }, -- mão em cima do ferrolho
+	{ t = 1.45, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa para trás
+	{ t = 1.55, p = mD + Vector3.new(0, 0.55, 0.2) },
+	{ t = 1.8, p = POSE_P.maoEsquerda },
+}
+local function noCaminho(tr: number): Vector3
+	for i = 2, #CAMINHO do
+		local a, b = CAMINHO[i - 1], CAMINHO[i]
+		if tr <= b.t then
+			local k = if b.t > a.t then suave((tr - a.t) / (b.t - a.t)) else 1
+			return a.p:Lerp(b.p, k)
+		end
+	end
+	return POSE_P.maoEsquerda
+end
+
+local function pecasCarregador(t: Tool, e: Estado): { BasePart }
+	if e.pecasMag then return e.pecasMag end
+	local lista: { BasePart } = {}
+	local visual = t:FindFirstChild("Visual")
+	if visual then
+		for _, p in visual:GetChildren() do
+			if p:IsA("BasePart") and p:GetAttribute("Grupo") == "carregador" then table.insert(lista, p) end
+		end
+	end
+	e.pecasMag = lista
+	return lista
+end
+
+-- devolve o CFrame do braço esquerdo (Torso -> Left Arm) quando a recarga está mexendo nele
+local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number): CFrame?
+	local jC, jF, jM = junta(t, "Corpo", "JCorpo"), junta(t, "Ferrolho", "JFerrolho"), junta(t, "Carregador", "JCarregador")
+	local corpo = t:FindFirstChild("Corpo")
+	if not jC or not jF or not jM or not corpo or not corpo:IsA("BasePart") then return nil end
+	local mun = t:GetAttribute("Municao") :: number? or 0
+
+	-- tiro: ferrolho recua e volta rápido; coice curto
+	local s = agora - e.tiro
+	local b = if s < 0.03 then s / 0.03 elseif s < 0.1 then 1 - (s - 0.03) / 0.07 else 0
+	local r = if s < 0.025 then s / 0.025 elseif s < 0.18 then 1 - (s - 0.025) / 0.155 else 0
+	if s >= 0.03 and not e.ejetou then
+		e.ejetou = true
+		ejetar(t, true)
+	end
+	if mun <= 0 and s >= 0.1 then b = 1 end -- sem munição: ferrolho travado aberto
+
+	-- recarga (tempo sincronizado com o servidor)
+	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
+	local tr = workspace:GetServerTimeNow() - inicio
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.PISTOLA_RECARGA
+	if inicio ~= e.recarga then -- começou uma recarga nova
+		e.recarga = inicio
+		e.caiu = false
+		e.vazia = mun <= 0
+	end
+	local pecas = pecasCarregador(t, e)
+	local bracoE: CFrame? = nil
+	local magT = CFrame.identity
+	local esconder = false
+	local inclina = 0
+	if recarregando then
+		inclina = suave(tr / 0.2) * (1 - suave((tr - 1.6) / 0.2))
+		-- ferrolho: travado aberto até soltar (se estava vazia) e puxado no fim
+		if e.vazia and tr < 1.55 then b = 1 end
+		if tr >= 1.3 and tr < 1.45 then b = math.max(b, (tr - 1.3) / 0.15) elseif tr >= 1.45 and tr < 1.55 then b = 1 end
+		-- carregador velho cai
+		if tr >= 0.2 and not e.caiu then
+			e.caiu = true
+			soltarCarregador(t, pecas)
+		end
+		esconder = tr >= 0.2 and tr < 0.55
+		-- mão esquerda
+		local alvo = noCaminho(tr)
+		bracoE = PosesArma.bracoEsquerdoPara(POSE_P, alvo)
+		-- carregador novo na mão esquerda até encaixar
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if tr >= 0.55 and tr < 1.2 and raiz and raiz:IsA("BasePart") then
+			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_P, bracoE)
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_MAG))
+			magT = if tr < 1.05 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 1.05) / 0.15))
+		end
+	end
+	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+
+	jC.Transform = CFrame.new(0, 0.03 * r, 0.12 * r) * CFrame.Angles(0.35 * r + 0.25 * inclina, 0, 0.5 * inclina)
+	jF.Transform = CFrame.new(0, 0, CURSO_FERROLHO * b)
+	jM.Transform = magT
+	return bracoE
+end
+
 function EfeitosArma.start()
 	evEfeito.OnClientEvent:Connect(aoTiro)
-	CollectionService:GetInstanceRemovedSignal("Escopeta"):Connect(function(t)
+	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
 		if t:IsA("Tool") then estados[t] = nil end
 	end)
-	local curso = EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
-		for _, t in CollectionService:GetTagged("Escopeta") do
+		local agora = os.clock()
+		for _, t in CollectionService:GetTagged("Arma") do
 			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+			local tipo = t:GetAttribute("Tipo")
+			local e = estadoDe(t)
 			local char = t.Parent
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			if char and char:IsA("Model") and hum and hum.Health > 0 and not hum.Sit then
-				posar(char)
-				agoraPosados[char] = true
+			local modelo = if char and char:IsA("Model") then char else nil
+			local bracoE: CFrame? = nil
+			if tipo == "pistola" then
+				bracoE = animarPistola(t, e, modelo, agora)
+			else
+				animarEscopeta(t, e, dt, agora)
 			end
-			local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
-			if not jC or not jB then continue end
-			local e = estadoDe(t)
-			local agora = os.clock()
-			local mun = t:GetAttribute("Municao") :: number? or 0
-			if mun > e.ultMun then e.cartucho = agora end -- entrou um cartucho na recarga
-			e.ultMun = mun
-
-			-- coice: sobe e vai para trás rápido, volta devagar
-			local s = agora - e.tiro
-			local r = if s < 0.04 then s / 0.04 elseif s < 0.3 then 1 - (s - 0.04) / 0.26 else 0
-			-- bomba: vai para trás de 0.3s a 0.45s e volta até 0.6s
-			local b = if s < 0.3 then 0 elseif s < 0.45 then (s - 0.3) / 0.15 elseif s < 0.6 then 1 - (s - 0.45) / 0.15 else 0
-			if s >= 0.42 and not e.ejetou then
-				e.ejetou = true
-				ejetar(t)
+			if modelo and hum and hum.Health > 0 and not hum.Sit then
+				posar(modelo, if tipo == "pistola" then PosesArma.pistola else PosesArma.escopeta, bracoE)
+				agoraPosados[modelo] = true
 			end
-			-- recarga: arma deitada de lado, com um tranco a cada cartucho
-			local alvoInc = if t:GetAttribute("Recarregando") then 1 else 0
-			e.inclina += (alvoInc - e.inclina) * math.min(1, dt * 10)
-			local c = agora - e.cartucho
-			local tranco = if c < 0.15 then math.sin(c / 0.15 * math.pi) * 0.12 else 0
-
-			jC.Transform = CFrame.new(0, 0.08 * r - tranco * 0.5, 0.35 * r)
-				* CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
-			jB.Transform = CFrame.new(0, 0, curso * b)
 		end
 		for char in posados do
 			if not agoraPosados[char] then soltar(char) end

@@ -1,6 +1,6 @@
 --!strict
--- Escopeta: monta a ferramenta em blocos, entrega a cada nascimento e decide os tiros NO SERVIDOR
--- (o cliente só diz para onde está mirando).
+-- Armas (escopeta e pistola): monta as ferramentas em blocos, entrega a cada nascimento e decide os tiros
+-- NO SERVIDOR (o cliente só diz para onde está mirando).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,8 +8,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
-local PoseEscopeta = require(Shared.PoseEscopeta)
+local PistolaModelo = require(Shared.PistolaModelo)
+local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -17,9 +19,55 @@ local Personagens = require(script.Parent.Personagens)
 local Armas = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
-local TAG = "Escopeta"
+local TAG = "Arma"
 local rng = Random.new()
-local modelo: Tool? = nil
+
+type Def = {
+	nome: string,
+	dica: string,
+	chumbos: number,
+	espalhamento: number,
+	alcance: number,
+	dano: number,
+	cadencia: number,
+	capacidade: number,
+	recarga: "cartucho" | "carregador",
+	tempoRecarga: number,
+	pose: PosesArma.Pose,
+	esc: Vector3, -- studs por pixel em cada eixo
+	pega: Vector3,
+	cano: Vector3,
+	partes: () -> Types.Partes,
+	-- partes móveis: nome da lista -> { pivô, junta, pivô pai }
+	moveis: { { lista: string, pivo: string, junta: string } },
+}
+
+local DEFS: { [string]: Def } = {
+	escopeta = {
+		nome = "Escopeta", dica = "Escopeta — clique atira, R recarrega",
+		chumbos = Config.ESCOPETA_CHUMBOS, espalhamento = Config.ESCOPETA_ESPALHAMENTO, alcance = Config.ESCOPETA_ALCANCE,
+		dano = Config.ESCOPETA_DANO, cadencia = Config.ESCOPETA_CADENCIA, capacidade = Config.ESCOPETA_CAPACIDADE,
+		recarga = "cartucho", tempoRecarga = Config.ESCOPETA_RECARGA, pose = PosesArma.escopeta,
+		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA), pega = EscopetaModelo.PEGA, cano = EscopetaModelo.CANO,
+		partes = EscopetaModelo.montar,
+		moveis = { { lista = "bomba", pivo = "Bomba", junta = "JBomba" } },
+	},
+	pistola = {
+		nome = "Pistola", dica = "Pistola — clique atira, R troca o carregador",
+		chumbos = 1, espalhamento = Config.PISTOLA_ESPALHAMENTO, alcance = Config.PISTOLA_ALCANCE,
+		dano = Config.PISTOLA_DANO, cadencia = Config.PISTOLA_CADENCIA, capacidade = Config.PISTOLA_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.PISTOLA_RECARGA, pose = PosesArma.pistola,
+		esc = Vector3.new(Config.PISTOLA_ESCALA * Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA), pega = PistolaModelo.PEGA, cano = PistolaModelo.CANO,
+		partes = PistolaModelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
+		},
+	},
+}
+local ORDEM = { "escopeta", "pistola" } -- ordem na mochila (teclas 1 e 2)
+
+local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
 
 local function pivo(nome: string, pai: Instance): Part
@@ -44,64 +92,75 @@ local function junta(nome: string, a: BasePart, b: BasePart)
 	m.Parent = b
 end
 
-local function construir(): Tool
-	local E = Config.ESCOPETA_ESCALA
+local function construir(tipo: string): Tool
+	local d = DEFS[tipo]
 	local tool = Instance.new("Tool")
-	tool.Name = "Escopeta"
-	tool.ToolTip = "Escopeta — clique atira, R recarrega"
+	tool.Name = d.nome
+	tool.ToolTip = d.dica
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.Grip = PoseEscopeta.GRIP
+	tool.Grip = d.pose.grip
 
 	local handle = pivo("Handle", tool)
 	handle.Size = Vector3.one * 0.4
 	local corpo = pivo("Corpo", tool)
-	local bomba = pivo("Bomba", tool)
 	junta("JCorpo", handle, corpo)
-	junta("JBomba", corpo, bomba)
 
 	-- mão em PEGA, frente para -Z
-	local G = E * Config.ESCOPETA_GROSSURA
-	local esc = Vector3.new(G, G, E)
-	local quadro = GIRO * CFrame.new(-EscopetaModelo.PEGA * esc)
+	local esc = d.esc
+	local quadro = GIRO * CFrame.new(-d.pega * esc)
 	local visual = Instance.new("Folder")
 	visual.Name = "Visual"
 	visual.Parent = tool
-	local partes = EscopetaModelo.montar()
+	local partes = d.partes()
 	for _, cx in partes.corpo do Caixas.criar(cx, quadro, esc, corpo, visual) end
-	for _, cx in partes.bomba do Caixas.criar(cx, quadro, esc, bomba, visual) end
+	for _, mv in d.moveis do
+		local p = pivo(mv.pivo, tool)
+		junta(mv.junta, corpo, p)
+		for _, cx in partes[mv.lista] do
+			Caixas.criar(cx, quadro, esc, p, visual):SetAttribute("Grupo", mv.lista)
+		end
+	end
 
 	local cano = Instance.new("Attachment")
 	cano.Name = "Cano"
-	cano.Position = (quadro * CFrame.new(EscopetaModelo.CANO * esc)).Position
+	cano.Position = (quadro * CFrame.new(d.cano * esc)).Position
 	cano.Parent = corpo
 
-	tool:SetAttribute("Municao", Config.ESCOPETA_CAPACIDADE)
+	tool:SetAttribute("Tipo", tipo)
+	tool:SetAttribute("Municao", d.capacidade)
+	tool:SetAttribute("Capacidade", d.capacidade)
+	tool:SetAttribute("Cadencia", d.cadencia)
 	tool:SetAttribute("Recarregando", false)
 	CollectionService:AddTag(tool, TAG)
 	return tool
 end
 
--- escopeta que o jogador está segurando agora (ou nil)
-local function empunhada(j: Player): (Tool?, Model?, Humanoid?)
+-- arma que o jogador está segurando agora (ou nil)
+local function empunhada(j: Player): (Tool?, Def?, Model?, Humanoid?)
 	local char = j.Character
-	if not char then return nil, nil, nil end
+	if not char then return nil, nil, nil, nil end
 	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.Health <= 0 then return nil, nil, nil end
+	if not hum or hum.Health <= 0 then return nil, nil, nil, nil end
 	local tool = char:FindFirstChildOfClass("Tool")
-	if not tool or not CollectionService:HasTag(tool, TAG) then return nil, nil, nil end
-	return tool, char, hum
+	if not tool or not CollectionService:HasTag(tool, TAG) then return nil, nil, nil, nil end
+	local d = DEFS[tool:GetAttribute("Tipo") :: string]
+	if not d then return nil, nil, nil, nil end
+	return tool, d, char, hum
 end
 
 local function atirar(j: Player, alvo: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
-	local tool, char, hum = empunhada(j)
-	if not tool or not char or not hum then return end
+	local tool, d, char, hum = empunhada(j)
+	if not tool or not d or not char or not hum then return end
 	local agora = os.clock()
-	if agora - (ultimoTiro[tool] or 0) < Config.ESCOPETA_CADENCIA - 0.05 then return end
+	if agora - (ultimoTiro[tool] or 0) < d.cadencia - 0.05 then return end
 	local mun = tool:GetAttribute("Municao") :: number? or 0
 	if mun <= 0 then return end
-	tool:SetAttribute("Recarregando", false) -- atirar interrompe a recarga
+	if tool:GetAttribute("Recarregando") then
+		if d.recarga == "carregador" then return end -- no meio da troca de carregador não atira
+		tool:SetAttribute("Recarregando", false) -- na escopeta, atirar interrompe a recarga
+	end
 
 	-- origem: boca do cano, se ela estiver perto do corpo (senão usa a cabeça)
 	local raiz = char:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -126,24 +185,24 @@ local function atirar(j: Player, alvo: any)
 	params.FilterDescendantsInstances = ignorar
 
 	local base = CFrame.lookAt(origem, origem + dir)
-	local S, A = Config.ESCOPETA_ESPALHAMENTO, Config.ESCOPETA_ALCANCE
+	local S, A = d.espalhamento, d.alcance
 	local pontos: { Vector3 } = {}
 	local carne: { boolean } = {}
 	local danoPorAlvo: { [Humanoid]: number } = {}
-	for _ = 1, Config.ESCOPETA_CHUMBOS do
-		local d = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
-		local res = workspace:Raycast(origem, d * A, params)
-		local ponto = if res then res.Position else origem + d * A
+	for _ = 1, d.chumbos do
+		local dd = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
+		local res = workspace:Raycast(origem, dd * A, params)
+		local ponto = if res then res.Position else origem + dd * A
 		local acertouCarne = false
 		if res then
 			local m = res.Instance:FindFirstAncestorOfClass("Model")
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
-				danoPorAlvo[outro] = (danoPorAlvo[outro] or 0) + Config.ESCOPETA_DANO * queda
+				danoPorAlvo[outro] = (danoPorAlvo[outro] or 0) + d.dano * queda
 				acertouCarne = true
 			elseif not res.Instance.Anchored then
-				res.Instance:ApplyImpulse(d * 8 * res.Instance.AssemblyMass)
+				res.Instance:ApplyImpulse(dd * 8 * res.Instance.AssemblyMass)
 			end
 		end
 		table.insert(pontos, ponto)
@@ -159,35 +218,47 @@ local function atirar(j: Player, alvo: any)
 end
 
 local function recarregar(j: Player)
-	local tool, char = empunhada(j)
-	if not tool or not char then return end
+	local tool, d, char = empunhada(j)
+	if not tool or not d or not char then return end
 	if tool:GetAttribute("Recarregando") then return end
-	if (tool:GetAttribute("Municao") :: number? or 0) >= Config.ESCOPETA_CAPACIDADE then return end
+	if (tool:GetAttribute("Municao") :: number? or 0) >= d.capacidade then return end
 	tool:SetAttribute("Recarregando", true)
+	tool:SetAttribute("RecargaInicio", workspace:GetServerTimeNow()) -- os clientes sincronizam a animação
 	task.spawn(function()
-		while true do
-			task.wait(Config.ESCOPETA_RECARGA)
-			-- parou se atirou, guardou a arma ou morreu
-			if not tool:GetAttribute("Recarregando") or tool.Parent ~= char then break end
+		if d.recarga == "carregador" then
+			-- troca o carregador inteiro no fim da animação (se não guardou a arma nem morreu)
+			task.wait(d.tempoRecarga)
 			local hum = char:FindFirstChildOfClass("Humanoid")
-			if not hum or hum.Health <= 0 then break end
-			local mun = (tool:GetAttribute("Municao") :: number? or 0) + 1
-			tool:SetAttribute("Municao", mun)
-			if mun >= Config.ESCOPETA_CAPACIDADE then break end
+			if tool:GetAttribute("Recarregando") and tool.Parent == char and hum and hum.Health > 0 then
+				tool:SetAttribute("Municao", d.capacidade)
+			end
+		else
+			while true do
+				task.wait(d.tempoRecarga)
+				-- parou se atirou, guardou a arma ou morreu
+				if not tool:GetAttribute("Recarregando") or tool.Parent ~= char then break end
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health <= 0 then break end
+				local mun = (tool:GetAttribute("Municao") :: number? or 0) + 1
+				tool:SetAttribute("Municao", mun)
+				if mun >= d.capacidade then break end
+			end
 		end
 		tool:SetAttribute("Recarregando", false)
 	end)
 end
 
 function Armas.init()
-	modelo = construir()
-	Rede.on("Atirar", 0.15, atirar)
+	for _, tipo in ORDEM do
+		modelos[tipo] = construir(tipo)
+	end
+	Rede.on("Atirar", 0.1, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
-		local m = modelo
-		if mochila and m then
-			m:Clone().Parent = mochila
+		if not mochila then return end
+		for _, tipo in ORDEM do
+			modelos[tipo]:Clone().Parent = mochila
 		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
@@ -197,8 +268,10 @@ function Armas.init()
 	RunService.Heartbeat:Connect(function()
 		for _, t in CollectionService:GetTagged(TAG) do
 			if not t:IsA("Tool") then continue end
+			local d = DEFS[t:GetAttribute("Tipo") :: string]
+			if not d then continue end
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
-			local grip = if hum and hum.Sit then PoseEscopeta.GRIP_UMA_MAO else PoseEscopeta.GRIP
+			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end
 		end
 	end)

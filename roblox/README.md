@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** pega/guarda a escopeta | **E** ou **Espaço** desce |
+| **1** escopeta, **2** pistola | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
@@ -29,6 +29,14 @@ mão direita no cabo e esquerda na bomba (`PoseEscopeta.luau`); montado na moto,
 recarga de um cartucho por vez. Animação: coice, bomba vai e volta cuspindo o cartucho vermelho, arma deita de lado
 na recarga. Efeitos em cubos: clarão, fumaça, rastros, poeira ou sangue no impacto.
 Três **bonecos de treino** ficam na frente do nascimento: piscam ao levar tiro, desmontam e voltam em 6 s.
+### Pistola
+Pistola de polímero no estilo Glock em blocos (sem marca): ferrolho com serrilhado, janela de ejeção, massas de mira,
+trilho, cabo texturizado. 15 tiros, semiautomática, segurada com as duas mãos (braços esticados convergindo).
+Tiro: ferrolho recua, coice curto, clarão, **fumaça em pixels** saindo do cano e da janela e cápsula dourada voando.
+Sem munição o ferrolho fica **travado aberto**. **R** troca o carregador (1,8 s, sincronizado entre todos): a arma
+inclina, o carregador vazio **cai no chão** com física, a mão esquerda busca outro no cinto, encaixa no cabo e puxa o
+ferrolho. Números em `Config.luau` (PISTOLA_*); caminho da mão em `Controllers/EfeitosArma.luau` (CAMINHO).
+
 ### Zumbis
 Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
 **Andarilho** (sorriso com sangue, camisa azul rasgada), **Operário** (boca aberta, capacete e colete),
@@ -81,14 +89,15 @@ src/shared   → ReplicatedStorage.Shared
   Aparencia.luau    opções + gera as peças do visual (rosto, cabelo, barba, mangas, sujeira)
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
+  PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
   ZumbiModelo.luau    tipos de zumbi e as peças de cada um (rosto pixel art, roupas, ferimentos)
-  PoseEscopeta.luau   pose de duas mãos (ângulos do tronco, ombros, pescoço e Grip)
+  PosesArma.luau      poses de duas mãos de cada arma (tronco, ombros, pescoço, Grip) e o braço que alcança um ponto
 src/server   → ServerScriptService.Server (único Script)
   Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
-  Systems/Armas.luau        monta a escopeta, entrega no nascimento, tiro e recarga no servidor
+  Systems/Armas.luau        monta escopeta e pistola, entrega no nascimento, tiro e recarga no servidor
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
@@ -98,8 +107,8 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
   Controllers/Pilotagem.luau  física da moto de quem está pilotando + velocímetro
   Controllers/Rodas.luau      gira rodas e guidão de todas as motos
-  Controllers/Escopeta.luau   clique/R, mira, HUD de cartuchos, coice na câmera
-  Controllers/EfeitosArma.luau efeitos e animação da escopeta de todos os jogadores
+  Controllers/ControleArmas.luau clique/R, mira, HUD de munição de cada arma, coice na câmera
+  Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
 ```

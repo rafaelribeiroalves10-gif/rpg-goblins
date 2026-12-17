@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;font-family:'Pixelify Sans',monospace;colo
 #botoes{position:fixed;left:0;right:0;bottom:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
 #botoes button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;background:rgba(30,26,22,.92);color:#d9c7a3;border:2px solid #4a3f33;cursor:pointer}
 #botoes button.on{background:#b5532a;border-color:#e07a45;color:#1a0f08}
-#legenda{position:fixed;left:16px;bottom:72px;font-size:15px;color:#efe3c6;text-shadow:0 2px 0 #000;max-width:520px}
+#legenda{position:fixed;left:16px;bottom:136px;font-size:15px;color:#efe3c6;text-shadow:0 2px 0 #000;max-width:520px}
 </style>
 </head>
 <body>
@@ -306,6 +306,64 @@ function desenharZumbi(id,x,z){
   for(const b of Zd.partes[n]||[])caixa(b,M);
  }
 }
+// ---- pistola (blocos exportados de PistolaModelo.luau) e a troca de carregador (mesma conta de PosesArma/EfeitosArma) ----
+const PISTOLA={"partes":{"carregador":[{"o":[-1,-4.5,-2.8],"s":[2,4.5,4.2],"c":"#2a2b2e","r":0.05},{"o":[-0.6,0,-2],"s":[1.2,0.6,3.2],"c":"#c9a23a","r":0.05},{"o":[-1.35,-5.3,-3.3],"s":[2.7,0.8,5.2],"c":"#1b1c1f","r":0.05}],"ferrolho":[{"o":[-1.4,4,-3],"s":[2.8,3.5,17],"c":"#2f3135","r":0.05},{"o":[-1.45,4.4,-2.6],"s":[2.9,2.8,0.35],"c":"#151618","r":0.05},{"o":[-1.45,4.4,-1.7],"s":[2.9,2.8,0.35],"c":"#151618","r":0.05},{"o":[-1.45,4.4,-0.8],"s":[2.9,2.8,0.35],"c":"#151618","r":0.05},{"o":[-1.45,4.4,0.1],"s":[2.9,2.8,0.35],"c":"#151618","r":0.05},{"o":[-1.45,6.6,6],"s":[1.05,0.95,3.5],"c":"#0d0d0e","r":0.05},{"o":[-0.55,5.6,6.3],"s":[0.5,0.6,2.8],"c":"#b08a3a","r":0.05},{"o":[-0.6,5,14],"s":[1.2,1.2,0.05],"c":"#050505","r":0.05},{"o":[-0.3,7.5,12.5],"s":[0.6,0.7,0.8],"c":"#151618","r":0.05},{"o":[-0.12,7.75,13.25],"s":[0.24,0.24,0.06],"c":"#f2f2e8","r":0.05},{"o":[-1,7.5,-2.5],"s":[0.7,0.7,1],"c":"#151618","r":0.05},{"o":[0.3,7.5,-2.5],"s":[0.7,0.7,1],"c":"#151618","r":0.05},{"o":[-0.1,7.55,-2.51],"s":[0.06,0.24,0.06],"c":"#f2f2e8","r":0.05},{"o":[0.65,7.55,-2.51],"s":[0.06,0.24,0.06],"c":"#f2f2e8","r":0.05},{"o":[1.42,5.2,3],"s":[0.03,0.4,4],"c":"#5a5c62","r":0.05},{"o":[-0.8,7.52,1],"s":[1.2,0.03,0.5],"c":"#5a5c62","r":0.05},{"o":[1.42,4.5,10],"s":[0.03,1,1.2],"c":"#7a3e1f","r":0.05}],"corpo":[{"o":[-1.3,2,-2],"s":[2.6,2,15],"c":"#26272b","r":0.05},{"o":[-1.35,2,9],"s":[2.7,0.4,0.6],"c":"#1b1c1f","r":0.05},{"o":[-1.35,2,10.5],"s":[2.7,0.4,0.6],"c":"#1b1c1f","r":0.05},{"o":[-1.35,2,12],"s":[2.7,0.4,0.6],"c":"#1b1c1f","r":0.05},{"o":[-0.4,-1.8,2],"s":[0.8,0.6,3.8],"c":"#26272b","r":0.05},{"o":[-0.4,-1.8,5.2],"s":[0.8,3.8,0.6],"c":"#26272b","r":0.05},{"o":[-0.3,-0.9,3.2],"s":[0.6,2.2,0.6],"c":"#151618","r":0.05},{"o":[-0.15,-0.5,3.75],"s":[0.3,1.2,0.2],"c":"#5a5c62","r":0.05},{"o":[-1.3,-1.5,-2.5],"s":[2.6,3.5,5],"c":"#26272b","r":0.05},{"o":[-1.3,-4.5,-3.2],"s":[2.6,3,5],"c":"#26272b","r":0.05},{"o":[-1.3,1,-3.5],"s":[2.6,1.5,1.5],"c":"#26272b","r":0.05},{"o":[-1.33,-0.8,-1.5],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[-1.33,-2.6,-2.2],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[-1.33,-3.8,-1],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[-1.33,-1.9,0.3],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[-1.33,-4.2,-2.6],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[1.3,-0.8,-1.5],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[1.3,-2.6,-2.2],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[1.3,-3.8,-1],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[1.3,-1.9,0.3],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[1.3,-4.2,-2.6],"s":[0.03,0.8,0.8],"c":"#1b1c1f","r":0.05},{"o":[-1.32,-2.9,-3.1],"s":[2.64,0.5,0.5],"c":"#1b1c1f","r":0.05}]},"pega":[0,-1.5,-0.5],"cano":[0,5.6,14.2],"centroMag":[0,-2.25,-0.7],"curso":5};
+const ESC_P=[.06*1.6,.06,.06];
+function criarPose(beta,mD,mE){const tronco=Mt.ry(-beta);
+ const bD=bracoPose(pos(Mt.mul(tronco,Mt.tr(1,.5,0))),mD,[-.5,.5,0]),bE=bracoPose(pos(Mt.mul(tronco,Mt.tr(-1,.5,0))),mE,[.5,.5,0]);
+ return{beta,tronco,bD,bE,mD,mE,cabeca:Mt.tr(0,1.8,0),pernaD:muls(tronco,Mt.tr(.5,-2,0)),pernaE:muls(tronco,Mt.tr(-.5,-2,0)),arma:Mt.tr(...mD)}}
+const POSE_P=criarPose(0,[.05,.42,-1.26],[-.1,.25,-1.18]);
+const suave=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const mDp=POSE_P.mD;
+const CAMINHO=[[0,POSE_P.mE],[.2,V.add(POSE_P.mE,[-.1,-.25,.15])],[.55,[-1.15,-1,-.35]],[.65,[-1.15,-1,-.35]],[1.05,V.add(mDp,[0,-.5,.05])],[1.2,V.add(mDp,[0,-.25,.05])],[1.3,V.add(mDp,[0,.55,-.15])],[1.45,V.add(mDp,[0,.55,.2])],[1.55,V.add(mDp,[0,.55,.2])],[1.8,POSE_P.mE]];
+function noCaminho(t){for(let i=1;i<CAMINHO.length;i++){const[a,pa]=CAMINHO[i-1],[b,pb]=CAMINHO[i];if(t<=b){const k=b>a?suave((t-a)/(b-a)):1;return pa.map((v,j)=>v+(pb[j]-v)*k)}}return POSE_P.mE}
+const GIRO=Mt.ry(Math.PI);
+const pistolaVisual=(frame)=>muls(frame,GIRO,Mt.sc3(...ESC_P),Mt.tr(...PISTOLA.pega.map(v=>-v)));
+const CENTRO_MAG=aplica(pistolaVisual(Mt.tr(0,0,0)),PISTOLA.centroMag);
+function desenharPistola(corpoFrame,ferrolho,magFrame){
+ const M=pistolaVisual(corpoFrame);for(const b of PISTOLA.partes.corpo)caixa(b,M);
+ const F=Mt.mul(M,Mt.tr(0,0,-PISTOLA.curso*ferrolho));for(const b of PISTOLA.partes.ferrolho)caixa(b,F);
+ if(magFrame!==null){const G=pistolaVisual(magFrame||corpoFrame);for(const b of PISTOLA.partes.carregador)caixa(b,G)}
+}
+const rotDe=M=>{const r=[...M];r[12]=r[13]=r[14]=0;return r};
+// personagem com a pistola; tr = segundos da troca de carregador (ou -1 parado)
+function desenharComPistola(cfg,x,tr,tiro){
+ const P=cfg.modelo.partes,w=cfg.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(x,3,0),Mt.ry(Math.PI));
+ let bE=POSE_P.bE,inc=0,ferrolho=0,mag,cair=null;
+ if(tr>=0){
+  inc=suave(tr/.2)*(1-suave((tr-1.6)/.2));
+  bE=bracoPose([-1,.5,0],noCaminho(tr),[.5,.5,0]);
+  ferrolho=tr<1.55?1:0; // estava vazia: ferrolho travado aberto até soltar
+  if(tr>=.2&&tr<.55){mag=null;cair=tr}
+ }
+ const cf={tronco:POSE_P.tronco,cabeca:POSE_P.cabeca,bracoE:POSE_P.bD,bracoD:bE,pernaE:POSE_P.pernaD,pernaD:POSE_P.pernaE};
+ for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
+  const M=muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
+ const corpo=muls(mundo,POSE_P.arma,Mt.rx(.25*inc),Mt.rz(.5*inc));
+ if(tr>=.55&&tr<1.2){ // carregador novo na mão esquerda
+  const mao=aplica(mundo,aplica(bE,[0,-1,0]));
+  const naMao=muls(Mt.tr(...mao),rotDe(corpo),Mt.tr(...CENTRO_MAG.map(v=>-v)));
+  mag=tr<1.05?naMao:naMao;
+ }
+ if(tiro){ferrolho=.65;desenharTiro(corpo)}
+ desenharPistola(corpo,ferrolho,mag===undefined?corpo:mag);
+ if(cair!==null){ // carregador velho caindo
+  const queda=muls(corpo,Mt.tr(0,-.9-(cair-.2)*3,0),Mt.rx(.5));desenharPistola0Mag(queda);
+ }
+}
+// momento do tiro congelado: clarão, fumaça em pixels saindo do cano e da janela, cápsula voando
+const FUMACA=Array.from({length:16},(_,i)=>({d:i/15,lado:Math.sin(i*2.3)*.18,alt:Math.cos(i*1.7)*.1+(i/15)*.55,t:.05+((i*37)%7)/70,cinza:180+((i*53)%40)}));
+function desenharTiro(corpo){
+ const V0=pistolaVisual(corpo),boca=aplica(V0,PISTOLA.cano),frente=V.un(V.sub(aplica(V0,[0,5.6,20]),boca)),janela=aplica(V0,[-.9,7.6,8]);
+ caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#ffc04a',r:0},muls(Mt.tr(...V.add(boca,V.mul(frente,.1))),Mt.rx(.6),Mt.ry(.7),Mt.sc3(.16,.16,.16)));
+ for(const f of FUMACA){const p=V.add(V.add(boca,V.mul(frente,.15+f.d*.7)),[f.lado,f.alt,0]),k=f.t*(1+f.d*1.5)*.5;
+  const c='#'+[f.cinza,f.cinza-4,f.cinza-10].map(v=>v.toString(16).padStart(2,'0')).join('');
+  caixa({o:[-.5,-.5,-.5],s:[1,1,1],c,r:0},muls(Mt.tr(...p),Mt.ry(f.d*3),Mt.sc3(k,k,k)))}
+ for(let i=0;i<3;i++){const p=V.add(janela,[.08*i,.12+.1*i,0]);caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#c8c4bd',r:0},muls(Mt.tr(...p),Mt.sc3(.05,.05,.05)))}
+ const cap=V.add(janela,[-.35,.3,.05]);caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#d6aa3c',r:.05},muls(Mt.tr(...cap),Mt.rz(.8),Mt.rx(.5),Mt.sc3(.05,.05,.11)));
+}
+function desenharPistola0Mag(frame){const G=pistolaVisual(frame);for(const b of PISTOLA.partes.carregador)caixa(b,G)}
+const PISTOLEIROS=[{x:20,tr:-1,tiro:true},{x:24.5,tr:.38},{x:29,tr:.9}];
 const VISTAS=[
  {id:'tudo',nome:'Tudo junto',alvo:[2,2.5,0],dist:27,yaw:.05,pitch:.22,txt:'Três sobreviventes, a moto 160, a escopeta no caixote e o boneco de treino, lado a lado na escala do Roblox.'},
  {id:'personagens',nome:'Sobreviventes',alvo:[-5.5,3,0],dist:14,yaw:.15,pitch:.12,txt:'R6 com cabeça em cubo de 1,6 stud. Rosto, cabelo, barba, mangas, botina e sujeira são blocos soldados no corpo.'},
@@ -314,6 +372,9 @@ const VISTAS=[
  {id:'escopeta',nome:'Escopeta',alvo:[10,1.1,.5],dist:4.6,yaw:.55,pitch:.35,txt:'Escopeta de bomba: coronha com fita adesiva, cano e tubo de aço com ferrugem, bomba de madeira com frisos.'},
  {id:'zumbis',nome:'Zumbis',alvo:[-2.6,3.6,-24],dist:16,yaw:0,pitch:.1,txt:'Andarilho, Operário, Corredor e Brutamontes: R6 quadrado, pele verde, rosto clássico do Roblox em pixel art (olhos ovais e sorriso), roupas rasgadas e sangue.'},
  {id:'rostos',nome:'Rostos dos zumbis',alvo:[-2.4,5.4,-24],dist:13,yaw:0,pitch:.14,txt:'Sorriso clássico manchado de sangue, boca aberta com dentes, caolho de sorriso torto e o Brutamontes bravo de dentes cerrados.'},
+ {id:'pistola',nome:'Pistola',alvo:[33.5,1,.1],dist:2.8,yaw:.55,pitch:.5,txt:'Pistola de polímero estilo Glock em blocos: ferrolho com serrilhado, janela de ejeção, massas de mira, trilho, cabo texturizado e o carregador saindo pela base.'},
+ {id:'pistoleiros',nome:'Com a pistola',alvo:[24.5,3.3,-.6],dist:12.5,yaw:-1.05,pitch:.12,txt:'Duas mãos, braços esticados. Troca de carregador: o vazio cai (meio), a mão esquerda traz o novo do cinto e encaixa (direita); o ferrolho fica travado aberto até soltar.'},
+ {id:'tiro',nome:'Tiro da pistola',alvo:[19.95,3.5,1.9],dist:3.3,yaw:1.05,pitch:.18,txt:'Momento do tiro: ferrolho recuando, clarão, fumaça em pixels saindo do cano e da janela de ejeção e a cápsula dourada voando para a direita.'},
  {id:'boneco',nome:'Boneco de treino',alvo:[13.5,3.2,0],dist:8.5,yaw:.25,pitch:.1,txt:'Espantalho de saco com olhos em X costurados e alvo no peito. Pisca ao levar tiro e se desmonta.'},
 ];
 let vista=VISTAS[0];
@@ -375,6 +436,9 @@ function quadro(){
  caixa(CHAO,Mt.sc3(.25,.25,.25));
  SOBREVIVENTES.forEach(desenharSobrevivente);
  desenharMoto();
+ PISTOLEIROS.forEach(p=>desenharComPistola(SOBREVIVENTES[0],p.x,p.tr,p.tiro));
+ const cx2=muls(Mt.tr(33.5,0,0),Mt.sc3(.1,.1,.1));caixa(CAIXOTE,cx2);
+ desenharPistola(muls(Mt.tr(33.5,.92,0),Mt.rz(Math.PI/2),Mt.ry(.0)),0,undefined);
  for(const[id,x]of FILA_ZUMBIS)desenharZumbi(id,x,-24);
  const cx=muls(Mt.tr(10,0,0),Mt.sc3(.1,.1,.1));caixa(CAIXOTE,cx);
  desenharEscopeta(muls(Mt.tr(10,1.02,-.4),Mt.rz(Math.PI/2)));
