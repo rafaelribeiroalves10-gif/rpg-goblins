@@ -14,6 +14,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
 local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
+local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 
@@ -87,7 +88,8 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
-	local pistola = tipo == "pistola" or revolver -- revólver usa o clarão/fumaça de arma curta
+	local fuzil = tipo == "fuzil"
+	local pistola = tipo == "pistola" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
 	-- clarão do cano
 	local tamFlash = if pistola then 0.35 else 0.7
 	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
@@ -108,6 +110,8 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			fumacaPixel(fresta + corpo.CFrame.RightVector * 0.15, 3, 0.09, 0.9)
 			fumacaPixel(fresta - corpo.CFrame.RightVector * 0.15, 3, 0.09, 0.9)
 		end
+	elseif fuzil then
+		fumacaPixel(origem, 4, 0.13, 1.5)
 	elseif pistola then
 		fumacaPixel(origem, 6, 0.12, 1.3)
 	else
@@ -520,6 +524,95 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 	return bracoE
 end
 
+-- ===================== fuzil =====================
+local escF = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA)
+local quadroF = GIRO * CFrame.new(-FuzilModelo.PEGA * escF)
+local CENTRO_MAG_F = (quadroF * CFrame.new(FuzilModelo.CENTRO_CARREGADOR * escF)).Position
+local CURSO_F = FuzilModelo.CURSO_FERROLHO * Config.FUZIL_ESCALA
+local POSE_F = PosesArma.fuzil
+local mF: Vector3 = POSE_F.maoDireita
+local CINTO_F = Vector3.new(-0.75, -1, -0.55) -- cinto, com o tronco virado de lado
+local NO_CARREGADOR = mF + Vector3.new(0, -0.45, -0.55)
+local NA_ALAVANCA = mF + Vector3.new(0.2, 0.35, -0.85)
+-- mão esquerda: puxa o carregador e solta, busca outro no cinto, encaixa e puxa a alavanca de manejo
+local CAMINHO_F: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_F.maoEsquerda },
+	{ t = 0.25, p = NO_CARREGADOR },
+	{ t = 0.45, p = NO_CARREGADOR + Vector3.new(0, -0.35, 0.1) },
+	{ t = 0.8, p = CINTO_F },
+	{ t = 0.95, p = CINTO_F },
+	{ t = 1.35, p = NO_CARREGADOR + Vector3.new(0, -0.3, 0.05) },
+	{ t = 1.5, p = NO_CARREGADOR },
+	{ t = 1.7, p = NA_ALAVANCA },
+	{ t = 1.85, p = NA_ALAVANCA + Vector3.new(0, 0, 0.4) },
+	{ t = 1.95, p = NA_ALAVANCA + Vector3.new(0, 0, 0.4) },
+	{ t = 2.2, p = POSE_F.maoEsquerda },
+}
+local function percorrer(cam: { { t: number, p: Vector3 } }, tr: number): Vector3
+	for i = 2, #cam do
+		local a, b = cam[i - 1], cam[i]
+		if tr <= b.t then
+			local k = if b.t > a.t then suave((tr - a.t) / (b.t - a.t)) else 1
+			return a.p:Lerp(b.p, k)
+		end
+	end
+	return cam[#cam].p
+end
+
+local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFrame?
+	local jC, jF, jM = junta(t, "Corpo", "JCorpo"), junta(t, "Ferrolho", "JFerrolho"), junta(t, "Carregador", "JCarregador")
+	local corpo = t:FindFirstChild("Corpo")
+	if not jC or not jF or not jM or not corpo or not corpo:IsA("BasePart") then return nil end
+
+	-- cada tiro: alavanca bate para trás, coice curto, cápsula para a direita
+	local s = agora - e.tiro
+	local b = if s < 0.02 then s / 0.02 elseif s < 0.07 then 1 - (s - 0.02) / 0.05 else 0
+	local r = if s < 0.02 then s / 0.02 elseif s < 0.1 then 1 - (s - 0.02) / 0.08 else 0
+	if s >= 0.02 and not e.ejetou then
+		e.ejetou = true
+		ejetar(t, true)
+	end
+
+	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
+	local tr = workspace:GetServerTimeNow() - inicio
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.FUZIL_RECARGA
+	if inicio ~= e.recarga then
+		e.recarga = inicio
+		e.caiu = false
+	end
+	local pecas = pecasCarregador(t, e)
+	local bracoE: CFrame? = nil
+	local magT = CFrame.identity
+	local esconder, inclina = false, 0
+	if recarregando then
+		inclina = janela(tr, 0, 0.2, 2.0, 2.2)
+		if tr >= 1.7 and tr < 1.85 then b = (tr - 1.7) / 0.15 elseif tr >= 1.85 and tr < 1.95 then b = 1 end
+		bracoE = PosesArma.bracoEsquerdoPara(POSE_F, percorrer(CAMINHO_F, tr))
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local naMao: CFrame? = nil
+		if raiz and raiz:IsA("BasePart") then
+			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_F, bracoE)
+			naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_MAG_F))
+		end
+		if naMao and tr >= 0.25 and tr < 0.45 then
+			magT = CFrame.identity:Lerp(naMao, suave((tr - 0.25) / 0.05)) -- puxa o carregador velho
+		elseif tr >= 0.45 and not e.caiu then
+			e.caiu = true
+			soltarCarregador(t, pecas) -- e solta no chão
+		end
+		esconder = tr >= 0.45 and tr < 0.95
+		if naMao and tr >= 0.95 and tr < 1.5 then
+			magT = if tr < 1.35 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 1.35) / 0.15)) -- novo, encaixando
+		end
+	end
+	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+
+	jC.Transform = CFrame.new(0, 0.02 * r, 0.08 * r) * CFrame.Angles(0.12 * r + 0.1 * inclina, 0, 0.4 * inclina)
+	jF.Transform = CFrame.new(0, 0, CURSO_F * b)
+	jM.Transform = magT
+	return bracoE
+end
+
 function EfeitosArma.start()
 	evEfeito.OnClientEvent:Connect(aoTiro)
 	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
@@ -540,6 +633,8 @@ function EfeitosArma.start()
 				bracoE = animarPistola(t, e, modelo, agora)
 			elseif tipo == "revolver" then
 				bracoE = animarRevolver(t, e, modelo, agora)
+			elseif tipo == "fuzil" then
+				bracoE = animarFuzil(t, e, modelo, agora)
 			else
 				animarEscopeta(t, e, dt, agora)
 			end

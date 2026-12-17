@@ -47,6 +47,15 @@ local Config = {
 	REVOLVER_ALCANCE = 180,
 	REVOLVER_DANO = 55,
 	REVOLVER_RECARGA = 2.6, -- abre o tambor, ejeta, carregador rápido, fecha
+	-- fuzil (automático: segure o clique)
+	FUZIL_ESCALA = 0.1,
+	FUZIL_GROSSURA = 1.4, -- só na largura
+	FUZIL_CAPACIDADE = 30,
+	FUZIL_CADENCIA = 0.1, -- 600 tiros por minuto
+	FUZIL_ESPALHAMENTO = 0.02,
+	FUZIL_ALCANCE = 220,
+	FUZIL_DANO = 28,
+	FUZIL_RECARGA = 2.2,
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

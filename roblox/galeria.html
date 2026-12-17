@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;font-family:'Pixelify Sans',monospace;colo
 #botoes{position:fixed;left:0;right:0;bottom:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
 #botoes button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;background:rgba(30,26,22,.92);color:#d9c7a3;border:2px solid #4a3f33;cursor:pointer}
 #botoes button.on{background:#b5532a;border-color:#e07a45;color:#1a0f08}
-#legenda{position:fixed;left:16px;bottom:136px;font-size:15px;color:#efe3c6;text-shadow:0 2px 0 #000;max-width:520px}
+#legenda{position:fixed;left:16px;top:112px;font-size:15px;color:#efe3c6;text-shadow:0 2px 0 #000;max-width:520px}
 </style>
 </head>
 <body>
@@ -411,6 +411,40 @@ function desenharComRevolver(cfg,x,tr,tiro){
 }
 function caixaLista(l,M){for(const b of l)caixa(b,M)}
 const PISTOLEIROS_R=[{x:39,tr:-1,tiro:true},{x:43.5,tr:.7},{x:48,tr:1.62}];
+// ---- fuzil (blocos exportados de FuzilModelo.luau) e a troca de carregador (mesma conta de EfeitosArma) ----
+const FUZ={"partes":{"carregador":[{"o":[-0.8,-3,3],"s":[1.6,3,3],"c":"#8a3a1e","r":0.05},{"o":[-0.8,-5.5,3.6],"s":[1.6,2.5,3],"c":"#8a3a1e","r":0.05},{"o":[-0.8,-7.6,4.4],"s":[1.6,2.1,3],"c":"#8a3a1e","r":0.05},{"o":[-0.85,-8.1,4.6],"s":[1.7,0.5,3.1],"c":"#151618","r":0.05},{"o":[-0.83,-2,4],"s":[1.66,0.25,0.3],"c":"#6a2a14","r":0.05},{"o":[-0.83,-4.5,4],"s":[1.66,0.25,0.3],"c":"#6a2a14","r":0.05},{"o":[-0.83,-6.7,4],"s":[1.66,0.25,0.3],"c":"#6a2a14","r":0.05},{"o":[-0.5,0,3.3],"s":[1,0.3,2.4],"c":"#c9a23a","r":0.05}],"ferrolho":[{"o":[-1.6,1.9,6.5],"s":[0.6,0.6,1.2],"c":"#45484e","r":0.05},{"o":[-1.1,2.1,4],"s":[0.12,0.3,3],"c":"#2c2e32","r":0.05}],"corpo":[{"o":[-1,0,-4],"s":[2,3,13],"c":"#2c2e32","r":0.05},{"o":[-0.9,3,-3.5],"s":[1.8,0.6,12],"c":"#45484e","r":0.05},{"o":[-0.95,3.6,-3],"s":[1.9,0.12,0.4],"c":"#151618","r":0.05},{"o":[-0.95,3.6,-2.2],"s":[1.9,0.12,0.4],"c":"#151618","r":0.05},{"o":[-0.95,3.6,-1.4],"s":[1.9,0.12,0.4],"c":"#151618","r":0.05},{"o":[-0.5,3.6,7.5],"s":[1,0.8,1.5],"c":"#2c2e32","r":0.05},{"o":[-1.02,1.8,1.5],"s":[0.05,1.2,3.5],"c":"#151618","r":0.05},{"o":[-1.05,2.4,-2],"s":[0.05,0.5,4.5],"c":"#45484e","r":0.05},{"o":[-0.9,-1.5,-13],"s":[1.8,3.5,9],"c":"#7a4a28","r":0.05},{"o":[-0.9,-2.2,-13],"s":[1.8,0.8,5],"c":"#7a4a28","r":0.05},{"o":[-0.95,-2.3,-13.6],"s":[1.9,4.6,0.6],"c":"#151618","r":0.05},{"o":[-0.93,-0.6,-11.5],"s":[0.03,0.4,5],"c":"#5a3519","r":0.05},{"o":[0.9,-0.6,-11.5],"s":[0.03,0.4,5],"c":"#5a3519","r":0.05},{"o":[-0.8,-3,-2.6],"s":[1.6,3,2.2],"c":"#8a3a1e","r":0.05},{"o":[-0.8,-4.8,-3.2],"s":[1.6,1.9,2.2],"c":"#8a3a1e","r":0.05},{"o":[-0.3,-1.6,-0.4],"s":[0.6,0.4,3.2],"c":"#2c2e32","r":0.05},{"o":[-0.3,-1.6,2.6],"s":[0.6,1.6,0.4],"c":"#2c2e32","r":0.05},{"o":[-0.25,-1.2,0.6],"s":[0.5,1.2,0.4],"c":"#151618","r":0.05},{"o":[-1.1,0.4,9],"s":[2.2,2.4,8],"c":"#7a4a28","r":0.05},{"o":[-1.13,0.9,10],"s":[2.26,1.4,0.35],"c":"#5a3519","r":0.05},{"o":[-1.13,0.9,11.5],"s":[2.26,1.4,0.35],"c":"#5a3519","r":0.05},{"o":[-1.13,0.9,13],"s":[2.26,1.4,0.35],"c":"#5a3519","r":0.05},{"o":[-1.13,0.9,14.5],"s":[2.26,1.4,0.35],"c":"#5a3519","r":0.05},{"o":[-0.8,3,9],"s":[1.6,1.2,7],"c":"#7a4a28","r":0.05},{"o":[-0.45,1.2,17],"s":[0.9,0.9,6.5],"c":"#2c2e32","r":0.05},{"o":[-0.6,1.2,16],"s":[1.2,2.6,1.2],"c":"#2c2e32","r":0.05},{"o":[-0.6,2.1,20.5],"s":[1.2,2.2,1],"c":"#2c2e32","r":0.05},{"o":[-0.12,4.3,20.8],"s":[0.24,0.5,0.24],"c":"#151618","r":0.05},{"o":[-0.55,1.15,23.5],"s":[1.1,1,1.7],"c":"#45484e","r":0.05},{"o":[-0.3,1.35,25.2],"s":[0.6,0.6,0.05],"c":"#050505","r":0.05},{"o":[-1.15,0.35,15.6],"s":[2.3,2.5,0.9],"c":"#8d8d88","r":0.05},{"o":[0.98,0.6,5],"s":[0.04,1.2,1.6],"c":"#7a3e1f","r":0.05}]},"pega":[0,-1.6,-1.5],"cano":[0,1.65,25.2],"centroMag":[0,-3.8,4.6],"janela":[-1,2.3,3],"curso":5};
+const ESC_F=[.14,.1,.1];
+const fuzVisual=frame=>muls(frame,GIRO,Mt.sc3(...ESC_F),Mt.tr(...FUZ.pega.map(v=>-v)));
+const POSE_F=criarPose(Math.PI/4,[.26,.34,-.8],[.26,.6,-1.9]);
+const mF=POSE_F.mD,CINTO_F=[-.75,-1,-.55],NO_CAR=V.add(mF,[0,-.45,-.55]),NA_ALAV=V.add(mF,[.2,.35,-.85]);
+const CAM_F=[[0,POSE_F.mE],[.25,NO_CAR],[.45,V.add(NO_CAR,[0,-.35,.1])],[.8,CINTO_F],[.95,CINTO_F],[1.35,V.add(NO_CAR,[0,-.3,.05])],[1.5,NO_CAR],[1.7,NA_ALAV],[1.85,V.add(NA_ALAV,[0,0,.4])],[1.95,V.add(NA_ALAV,[0,0,.4])],[2.2,POSE_F.mE]];
+function noCamF(t){for(let i=1;i<CAM_F.length;i++){const[a,pa]=CAM_F[i-1],[b,pb]=CAM_F[i];if(t<=b){const k=b>a?suave((t-a)/(b-a)):1;return pa.map((v,j)=>v+(pb[j]-v)*k)}}return POSE_F.mE}
+const CENTRO_MAG_F=aplica(fuzVisual(Mt.tr(0,0,0)),FUZ.centroMag);
+function desenharFuzil(corpo,ferrolho,mag){
+ const M=fuzVisual(corpo);caixaLista(FUZ.partes.corpo,M);caixaLista(FUZ.partes.ferrolho,Mt.mul(M,Mt.tr(0,0,-FUZ.curso*ferrolho)));
+ if(mag!==null)caixaLista(FUZ.partes.carregador,fuzVisual(mag||corpo));
+}
+function desenharComFuzil(cfg,x,tr,tiro){
+ const P=cfg.modelo.partes,w=cfg.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(x,3,0),Mt.ry(Math.PI));
+ let bE=POSE_F.bE,inc=0,ferrolho=0,mag;
+ const ombroE=pos(Mt.mul(POSE_F.tronco,Mt.tr(-1,.5,0)));
+ if(tr>=0){inc=janela(tr,0,.2,2,2.2);bE=bracoPose(ombroE,noCamF(tr),[.5,.5,0]);if(tr>=1.7&&tr<1.85)ferrolho=(tr-1.7)/.15;else if(tr>=1.85&&tr<1.95)ferrolho=1}
+ const cf={tronco:POSE_F.tronco,cabeca:POSE_F.cabeca,bracoE:POSE_F.bD,bracoD:bE,pernaE:POSE_F.pernaD,pernaD:POSE_F.pernaE};
+ for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
+  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+ const corpo=muls(mundo,POSE_F.arma,Mt.rx((tiro?.1:0)+.1*inc),Mt.rz(.4*inc));
+ if(tr>=0){const mao=aplica(mundo,aplica(bE,[0,-1,0])),naMao=muls(Mt.tr(...mao),rotDe(corpo),Mt.tr(...CENTRO_MAG_F.map(v=>-v)));
+  if(tr>=.45&&tr<.95){mag=null;const queda=muls(corpo,Mt.tr(.05,-.5-(tr-.45)*3,.1),Mt.rx(.7));caixaLista(FUZ.partes.carregador,fuzVisual(queda))}
+  else if((tr>=.25&&tr<.45)||(tr>=.95&&tr<1.35))mag=naMao}
+ if(tiro){ferrolho=.8;const V0=fuzVisual(corpo),boca=aplica(V0,FUZ.cano),frente=V.un(V.sub(aplica(V0,[0,1.65,30]),boca)),jan=aplica(V0,FUZ.janela);
+  cuboR('#ffc04a',muls(Mt.tr(...V.add(boca,V.mul(frente,.14))),Mt.rx(.6),Mt.ry(.7),Mt.sc3(.24,.24,.24)));
+  for(const f of FUMACA){const p=V.add(V.add(boca,V.mul(frente,.15+f.d*.9)),[f.lado,f.alt,0]),k=f.t*(1+f.d*1.5)*.5;
+   const c='#'+[f.cinza,f.cinza-4,f.cinza-10].map(v=>v.toString(16).padStart(2,'0')).join('');cuboR(c,muls(Mt.tr(...p),Mt.ry(f.d*3),Mt.sc3(k,k,k)))}
+  for(let i=0;i<3;i++){const p=V.add(jan,[-.25-.35*i,.2+.18*i-.06*i*i,.05*i]);cuboR('#d6aa3c',muls(Mt.tr(...p),Mt.rz(i),Mt.rx(.5*i),Mt.sc3(.06,.06,.15)))} // cápsulas em sequência
+ }
+ desenharFuzil(corpo,ferrolho,mag===undefined?corpo:mag);
+}
+const FUZILEIROS=[{x:58,tr:-1,tiro:true},{x:62.5,tr:.6},{x:67,tr:1.2}];
 const VISTAS=[
  {id:'tudo',nome:'Tudo junto',alvo:[2,2.5,0],dist:27,yaw:.05,pitch:.22,txt:'Três sobreviventes, a moto 160, a escopeta no caixote e o boneco de treino, lado a lado na escala do Roblox.'},
  {id:'personagens',nome:'Sobreviventes',alvo:[-5.5,3,0],dist:14,yaw:.15,pitch:.12,txt:'R6 com cabeça em cubo de 1,6 stud. Rosto, cabelo, barba, mangas, botina e sujeira são blocos soldados no corpo.'},
@@ -425,6 +459,8 @@ const VISTAS=[
  {id:'revolver',nome:'Revólver',alvo:[52,1.05,.1],dist:3.2,yaw:.55,pitch:.5,txt:'Revólver de 6 tiros em blocos: aço oxidado gasto, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora e cabo de madeira com veios.'},
  {id:'revolveres',nome:'Recarga do tambor',alvo:[43.5,3.3,-.6],dist:12.5,yaw:-1.05,pitch:.12,txt:'Tiro: cão cai e o tambor gira 60°, com fumaça no cano e no vão do tambor. Recarga: o tambor abre para o lado, a arma aponta para cima e as 6 cápsulas caem; a mão traz o carregador rápido e encaixa atrás do tambor.'},
  {id:'tambor',nome:'Tambor aberto',alvo:[43.45,3.9,1.35],dist:3,yaw:.45,pitch:.08,txt:'Tambor aberto no guindaste, sem as balas, e as cápsulas vazias caindo.'},
+ {id:'fuzil',nome:'Fuzil',alvo:[71.5,.95,.4],dist:5,yaw:.6,pitch:.55,txt:'Fuzil de assalto estilo AK em blocos: coronha e guarda-mão de madeira, cabo e carregador curvo de baquelite, freio de boca, fita no guarda-mão e ferrugem.'},
+ {id:'fuzileiros',nome:'Fuzil em ação',alvo:[62.5,3.4,-.4],dist:13.5,yaw:-1.05,pitch:.12,txt:'Automático: alavanca de manejo batendo, cápsulas em sequência e fumaça em pixels. Recarga: puxa o carregador curvo e solta no chão (meio), traz outro do cinto (direita), encaixa e puxa a alavanca.'},
  {id:'boneco',nome:'Boneco de treino',alvo:[13.5,3.2,0],dist:8.5,yaw:.25,pitch:.1,txt:'Espantalho de saco com olhos em X costurados e alvo no peito. Pisca ao levar tiro e se desmonta.'},
 ];
 let vista=VISTAS[0];
@@ -486,6 +522,9 @@ function quadro(){
  caixa(CHAO,Mt.sc3(.25,.25,.25));
  SOBREVIVENTES.forEach(desenharSobrevivente);
  desenharMoto();
+ FUZILEIROS.forEach(p=>desenharComFuzil(SOBREVIVENTES[0],p.x,p.tr,p.tiro));
+ caixa(CAIXOTE,muls(Mt.tr(71.5,0,0),Mt.sc3(.1,.1,.1)));
+ desenharFuzil(muls(Mt.tr(71.5,.95,.4),Mt.rz(Math.PI/2)),0,undefined);
  PISTOLEIROS_R.forEach(p=>desenharComRevolver(SOBREVIVENTES[0],p.x,p.tr,p.tiro));
  caixa(CAIXOTE,muls(Mt.tr(52,0,0),Mt.sc3(.1,.1,.1)));
  desenharRevolver(muls(Mt.tr(52,.92,.2),Mt.rz(Math.PI/2)),0,0,-.6,false);

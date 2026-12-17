@@ -12,6 +12,7 @@ local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
+local FuzilModelo = require(Shared.FuzilModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -34,6 +35,7 @@ type Def = {
 	capacidade: number,
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
+	automatica: boolean?,
 	pose: PosesArma.Pose,
 	esc: Vector3, -- studs por pixel em cada eixo
 	pega: Vector3,
@@ -79,8 +81,21 @@ local DEFS: { [string]: Def } = {
 			{ lista = "cao", pivo = "Cao", junta = "JCao", origem = RevolverModelo.CAO },
 		},
 	},
+	fuzil = {
+		nome = "Fuzil", dica = "Fuzil — segure o clique (automático), R troca o carregador",
+		chumbos = 1, espalhamento = Config.FUZIL_ESPALHAMENTO, alcance = Config.FUZIL_ALCANCE,
+		dano = Config.FUZIL_DANO, cadencia = Config.FUZIL_CADENCIA, capacidade = Config.FUZIL_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.FUZIL_RECARGA, pose = PosesArma.fuzil, automatica = true,
+		esc = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA),
+		pega = FuzilModelo.PEGA, cano = FuzilModelo.CANO,
+		partes = FuzilModelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
+		},
+	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver" } -- ordem na mochila (teclas 1, 2 e 3)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil" } -- ordem na mochila (teclas 1 a 4)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -156,6 +171,7 @@ local function construir(tipo: string): Tool
 	tool:SetAttribute("Municao", d.capacidade)
 	tool:SetAttribute("Capacidade", d.capacidade)
 	tool:SetAttribute("Cadencia", d.cadencia)
+	tool:SetAttribute("Automatica", d.automatica == true)
 	tool:SetAttribute("Recarregando", false)
 	CollectionService:AddTag(tool, TAG)
 	return tool
@@ -179,7 +195,7 @@ local function atirar(j: Player, alvo: any)
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not char or not hum then return end
 	local agora = os.clock()
-	if agora - (ultimoTiro[tool] or 0) < d.cadencia - 0.05 then return end
+	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end -- folga para a variação da rede
 	local mun = tool:GetAttribute("Municao") :: number? or 0
 	if mun <= 0 then return end
 	if tool:GetAttribute("Recarregando") then
@@ -277,7 +293,7 @@ function Armas.init()
 	for _, tipo in ORDEM do
 		modelos[tipo] = construir(tipo)
 	end
-	Rede.on("Atirar", 0.1, atirar)
+	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)

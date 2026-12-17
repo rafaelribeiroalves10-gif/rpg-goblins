@@ -23,6 +23,7 @@ local empunhada: Tool? = nil
 local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
 local conexoesHud: { RBXScriptConnection } = {}
+local segurando = false -- botão de atirar apertado (armas automáticas)
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -57,6 +58,7 @@ local function montarIcones(t: Tool)
 	local pistola = t:GetAttribute("Tipo") ~= "escopeta" -- pistola e revólver: balas douradas
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
 	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
+	if cap > 15 then w, h, passo = 4, 20, 7 end -- fuzil: 30 balas finas
 	caixa.Size = UDim2.fromOffset(math.max(cap * passo + 12, 150), h + 34)
 	estadoTxt.Position = UDim2.fromOffset(8, h + 12)
 	for i = 1, cap do
@@ -86,7 +88,7 @@ local function atualizarHud()
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola"
-	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
 		elseif mun == 0 then "VAZIA - R"
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  R RECARREGA`
 end
@@ -113,6 +115,7 @@ local function tentarAtirar()
 	local agora = os.clock()
 	if agora - ultimo < ((t:GetAttribute("Cadencia") :: number?) or 0.9) then return end
 	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
+		segurando = false
 		evRecarregar:FireServer()
 		return
 	end
@@ -120,7 +123,7 @@ local function tentarAtirar()
 	ultimo = agora
 	evAtirar:FireServer(mouse.Hit.Position)
 	local tipo = t:GetAttribute("Tipo")
-	coice(if tipo == "pistola" then 0.45 elseif tipo == "revolver" then 0.8 else 1)
+	coice(if tipo == "pistola" then 0.45 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1)
 end
 
 local function equipar(t: Tool)
@@ -141,6 +144,7 @@ end
 
 local function guardar()
 	empunhada = nil
+	segurando = false
 	mouse.Icon = ""
 	hud.Enabled = false
 	for _, c in conexoesHud do c:Disconnect() end
@@ -153,7 +157,11 @@ local function ligar(t: Instance)
 	ligadas[t] = true
 	t.Equipped:Connect(function() equipar(t) end)
 	t.Unequipped:Connect(guardar)
-	t.Activated:Connect(tentarAtirar)
+	t.Activated:Connect(function()
+		segurando = true
+		tentarAtirar()
+	end)
+	t.Deactivated:Connect(function() segurando = false end)
 	t.Destroying:Connect(function()
 		ligadas[t] = nil
 		if empunhada == t then guardar() end
@@ -167,6 +175,11 @@ end
 
 function ControleArmas.start()
 	criarHud()
+	-- automática: enquanto o botão estiver apertado, continua atirando na cadência da arma
+	RunService.Heartbeat:Connect(function()
+		local t = empunhada
+		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
+	end)
 	observar(jogador:WaitForChild("Backpack"))
 	jogador.CharacterAdded:Connect(function(char)
 		guardar()
