@@ -15,8 +15,10 @@ local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleSc
 local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
+local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
+local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
 
 local EfeitosArma = {}
 
@@ -25,7 +27,8 @@ local GIRO = CFrame.Angles(0, math.pi, 0)
 type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
-	disparos: number, giro: number, rapido: Model?, -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
+	disparos: number, giro: number, rapido: Model?,
+	golpe: number, combo: number, -- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
 }
 local estados: { [Tool]: Estado } = {}
 
@@ -66,7 +69,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1,
 		}
 		estados[t] = e
 	end
@@ -207,12 +210,12 @@ local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
 	local torso = char:FindFirstChild("Torso")
 	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 end
-local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?)
+local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
 	raiz.Transform = PosesArma.transform(raiz, pose.tronco)
 	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
-	ombroD.Transform = PosesArma.transform(ombroD, pose.bracoDireito)
+	ombroD.Transform = PosesArma.transform(ombroD, bracoDireito or pose.bracoDireito)
 	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
 end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
@@ -613,7 +616,69 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 	return bracoE
 end
 
+-- ===================== faca =====================
+local escK = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA)
+local PONTA_K = (GIRO * CFrame.new(-FacaModelo.PEGA * escK) * CFrame.new(FacaModelo.PONTA * escK)).Position
+local POSE_K = PosesArma.faca
+local mK: Vector3 = POSE_K.maoDireita
+-- caminho da mão direita em cada golpe do combo (espaço da HumanoidRootPart)
+local GOLPES: { { { t: number, p: Vector3 } } } = {
+	{ -- 1: corte da direita para a esquerda
+		{ t = 0, p = mK }, { t = 0.08, p = Vector3.new(0.95, 0.7, -0.55) }, { t = 0.2, p = Vector3.new(0.15, 0.35, -1.45) },
+		{ t = 0.28, p = Vector3.new(-0.65, -0.05, -0.75) }, { t = 0.42, p = mK },
+	},
+	{ -- 2: corte de volta (costas da mão)
+		{ t = 0, p = mK }, { t = 0.08, p = Vector3.new(-0.55, 0.55, -0.85) }, { t = 0.2, p = Vector3.new(0.15, 0.25, -1.45) },
+		{ t = 0.28, p = Vector3.new(0.95, -0.05, -0.55) }, { t = 0.42, p = mK },
+	},
+	{ -- 3: estocada (mais forte)
+		{ t = 0, p = mK }, { t = 0.12, p = Vector3.new(0.55, 0.25, -0.45) }, { t = 0.22, p = Vector3.new(0.15, 0.3, -1.6) },
+		{ t = 0.32, p = Vector3.new(0.15, 0.3, -1.6) }, { t = 0.5, p = mK },
+	},
+}
+
+-- rastro da lâmina: cubinhos claros na ponta que somem rápido
+local function rastro(pos: Vector3)
+	local p = efeito(Vector3.one * 0.12, CFrame.new(pos), rgb(235, 235, 230))
+	p.Transparency = 0.3
+	sumir(p, 0.16, { Size = Vector3.one * 0.04 })
+end
+
+local function animarFaca(t: Tool, e: Estado, agora: number): CFrame?
+	local s = agora - e.golpe
+	local cam = GOLPES[e.combo] or GOLPES[1]
+	local fim = cam[#cam].t
+	if s < 0 or s > fim then return nil end
+	local alvo = percorrer(cam, s)
+	-- rastro na ponta enquanto a lâmina corta
+	if s > 0.06 and s < fim - 0.12 then
+		local corpo = t:FindFirstChild("Corpo")
+		if corpo and corpo:IsA("BasePart") then rastro((corpo.CFrame * CFrame.new(PONTA_K)).Position) end
+	end
+	return PosesArma.bracoDireitoPara(POSE_K, alvo)
+end
+
+-- golpe: começo da animação (pontos = nil) ou acerto (pontos = onde o sangue espirra)
+local function aoGolpe(_atacante: Player, tool: Tool?, combo: number, pontos: { Vector3 }?)
+	if typeof(pontos) == "table" then
+		for _, ponto in pontos do
+			if typeof(ponto) ~= "Vector3" then continue end
+			for _ = 1, 6 do
+				local c = efeito(Vector3.one * (0.1 + math.random() * 0.12), CFrame.new(ponto), rgb(140 + math.random(0, 30), 22, 18))
+				sumir(c, 0.5, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.9, math.random() - 0.5) * 1.8) })
+			end
+		end
+		return
+	end
+	if tool and tool:IsA("Tool") and typeof(combo) == "number" then
+		local e = estadoDe(tool)
+		e.golpe = os.clock()
+		e.combo = math.clamp(math.floor(combo), 1, 3)
+	end
+end
+
 function EfeitosArma.start()
+	evGolpe.OnClientEvent:Connect(aoGolpe)
 	evEfeito.OnClientEvent:Connect(aoTiro)
 	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
 		if t:IsA("Tool") then estados[t] = nil end
@@ -629,17 +694,20 @@ function EfeitosArma.start()
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			local modelo = if char and char:IsA("Model") then char else nil
 			local bracoE: CFrame? = nil
+			local bracoD: CFrame? = nil
 			if tipo == "pistola" then
 				bracoE = animarPistola(t, e, modelo, agora)
 			elseif tipo == "revolver" then
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "faca" then
+				bracoD = animarFaca(t, e, agora)
 			else
 				animarEscopeta(t, e, dt, agora)
 			end
 			if modelo and hum and hum.Health > 0 and not hum.Sit then
-				posar(modelo, if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola, bracoE)
+				posar(modelo, if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola, bracoE, bracoD)
 				agoraPosados[modelo] = true
 			end
 		end

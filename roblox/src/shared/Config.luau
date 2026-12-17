@@ -56,6 +56,13 @@ local Config = {
 	FUZIL_ALCANCE = 220,
 	FUZIL_DANO = 28,
 	FUZIL_RECARGA = 2.2,
+	-- faca (combo de 3: corte, corte de volta, estocada)
+	FACA_ESCALA = 0.055,
+	FACA_GROSSURA = 1.8, -- só na largura
+	FACA_INTERVALO = 0.42, -- segundos entre golpes
+	FACA_COMBO_JANELA = 0.9, -- tempo para emendar o próximo golpe do combo
+	FACA_DANO = { 30, 30, 50 },
+	FACA_ALCANCE = 5.5,
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

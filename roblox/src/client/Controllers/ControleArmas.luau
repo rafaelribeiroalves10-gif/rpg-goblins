@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAtirar = Remotes:WaitForChild("Atirar") :: RemoteEvent
 local evRecarregar = Remotes:WaitForChild("Recarregar") :: RemoteEvent
+local evGolpear = Remotes:WaitForChild("Golpear") :: RemoteEvent
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -88,6 +89,10 @@ local function atualizarHud()
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola"
+	if t:GetAttribute("Melee") then
+		estadoTxt.Text = "CLIQUE GOLPEIA - COMBO DE 3"
+		return
+	end
 	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
 		elseif mun == 0 then "VAZIA - R"
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  R RECARREGA`
@@ -114,6 +119,11 @@ local function tentarAtirar()
 	if not t then return end
 	local agora = os.clock()
 	if agora - ultimo < ((t:GetAttribute("Cadencia") :: number?) or 0.9) then return end
+	if t:GetAttribute("Melee") then -- faca: só pede o golpe, o servidor decide combo e acerto
+		ultimo = agora
+		evGolpear:FireServer()
+		return
+	end
 	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
 		segurando = false
 		evRecarregar:FireServer()
@@ -128,7 +138,7 @@ end
 
 local function equipar(t: Tool)
 	empunhada = t
-	mouse.Icon = "rbxasset://textures/GunCursor.png"
+	mouse.Icon = if t:GetAttribute("Melee") then "" else "rbxasset://textures/GunCursor.png"
 	mouse.TargetFilter = workspace:FindFirstChild("Motos")
 	montarIcones(t)
 	hud.Enabled = true

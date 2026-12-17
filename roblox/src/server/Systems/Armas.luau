@@ -13,6 +13,7 @@ local EscopetaModelo = require(Shared.EscopetaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
+local FacaModelo = require(Shared.FacaModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -36,6 +37,8 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
+	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
 	pose: PosesArma.Pose,
 	esc: Vector3, -- studs por pixel em cada eixo
 	pega: Vector3,
@@ -94,8 +97,18 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	faca = {
+		nome = "Faca", dica = "Faca — clique golpeia (combo de 3: corte, corte, estocada)",
+		chumbos = 0, espalhamento = 0, alcance = Config.FACA_ALCANCE, dano = 0, cadencia = Config.FACA_INTERVALO,
+		capacidade = 0, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.faca, melee = true,
+		grip = CFrame.identity, -- lâmina continuando o braço: aponta para onde o braço aponta (corte e estocada)
+		esc = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA),
+		pega = FacaModelo.PEGA, cano = FacaModelo.PONTA,
+		partes = FacaModelo.montar,
+		moveis = {},
+	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil" } -- ordem na mochila (teclas 1 a 4)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca" } -- ordem na mochila (teclas 1 a 5)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -129,7 +142,7 @@ local function construir(tipo: string): Tool
 	tool.ToolTip = d.dica
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.Grip = d.pose.grip
+	tool.Grip = d.grip or d.pose.grip
 
 	local handle = pivo("Handle", tool)
 	handle.Size = Vector3.one * 0.4
@@ -172,6 +185,7 @@ local function construir(tipo: string): Tool
 	tool:SetAttribute("Capacidade", d.capacidade)
 	tool:SetAttribute("Cadencia", d.cadencia)
 	tool:SetAttribute("Automatica", d.automatica == true)
+	tool:SetAttribute("Melee", d.melee == true)
 	tool:SetAttribute("Recarregando", false)
 	CollectionService:AddTag(tool, TAG)
 	return tool
@@ -258,6 +272,52 @@ local function atirar(j: Player, alvo: any)
 	Rede.todos("EfeitoTiro", j, tool, origem, pontos, carne)
 end
 
+-- ===================== faca: golpes corpo a corpo =====================
+type Combo = { ultimo: number, combo: number }
+local combos: { [Tool]: Combo } = {}
+
+local function golpear(j: Player)
+	local tool, d, char, hum = empunhada(j)
+	if not tool or not d or not d.melee or not char or not hum then return end
+	local agora = os.clock()
+	local c: Combo = combos[tool] or { ultimo = -9, combo = 0 }
+	combos[tool] = c
+	if agora - c.ultimo < Config.FACA_INTERVALO - 0.06 then return end
+	c.combo = if agora - c.ultimo < Config.FACA_COMBO_JANELA then c.combo % 3 + 1 else 1
+	c.ultimo = agora
+	local combo = c.combo
+	Rede.todos("EfeitoGolpe", j, tool, combo, nil) -- todos começam a animação
+	task.delay(if combo == 3 then 0.18 else 0.14, function() -- momento em que a lâmina passa na frente
+		local raiz = char:FindFirstChild("HumanoidRootPart")
+		if tool.Parent ~= char or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") then return end
+		local frente = raiz.CFrame.LookVector
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignorar: { Instance } = { char }
+		local motos = workspace:FindFirstChild("Motos")
+		if motos then table.insert(ignorar, motos) end
+		params.FilterDescendantsInstances = ignorar
+		local atingidos: { [Humanoid]: boolean } = {}
+		local pontos: { Vector3 } = {}
+		for _, p in workspace:GetPartBoundsInRadius(raiz.Position + frente * 2.6, 3.2, params) do
+			local m = p:FindFirstAncestorOfClass("Model")
+			local h = m and m:FindFirstChildOfClass("Humanoid")
+			local rel = p.Position - raiz.Position
+			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
+				atingidos[h] = true
+				h:TakeDamage(Config.FACA_DANO[combo])
+				table.insert(pontos, p.Position)
+				local alvo = m:FindFirstChild("HumanoidRootPart")
+				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then
+					alvo:ApplyImpulse((frente * (if combo == 3 then 18 else 10) + Vector3.new(0, 6, 0)) * alvo.AssemblyMass)
+				end
+				if #pontos >= 2 then break end -- no máximo 2 por golpe
+			end
+		end
+		if #pontos > 0 then Rede.todos("EfeitoGolpe", j, tool, combo, pontos) end
+	end)
+end
+
 local function recarregar(j: Player)
 	local tool, d, char = empunhada(j)
 	if not tool or not d or not char then return end
@@ -295,6 +355,7 @@ function Armas.init()
 	end
 	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
+	Rede.on("Golpear", 0.2, golpear)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
 		if not mochila then return end
@@ -303,7 +364,10 @@ function Armas.init()
 		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
-		if t:IsA("Tool") then ultimoTiro[t] = nil end
+		if t:IsA("Tool") then
+			ultimoTiro[t] = nil
+			combos[t] = nil
+		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
 	RunService.Heartbeat:Connect(function()
@@ -312,7 +376,7 @@ function Armas.init()
 			local d = DEFS[t:GetAttribute("Tipo") :: string]
 			if not d then continue end
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
-			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.pose.grip
+			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.grip or d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end
 		end
 	end)
