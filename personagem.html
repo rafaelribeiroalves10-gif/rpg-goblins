@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sobrevivente — Criação de Personagem</title>
-<meta name="claude:search" content="Criador de personagem 3D em blocos, no estilo voxel, para um jogo de sobrevivência pós-apocalíptico. Você escolhe sexo, tom de pele, olhos, cabelo, barba, calça e o nível de sujeira da camiseta branca, gira o modelo e vê ele andar por uma terra arrasada com entulho e poeira.">
+<meta name="claude:search" content="Criador de personagem 3D em blocos, com moto de rua 160 em blocos que ele pode pilotar, no estilo voxel, para um jogo de sobrevivência pós-apocalíptico. Você escolhe sexo, tom de pele, olhos, cabelo, barba, calça e o nível de sujeira da camiseta branca, gira o modelo e vê ele andar por uma terra arrasada com entulho e poeira.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--cinza:#1d1b19;--painel:rgba(24,21,18,.92);--borda:#4a3f33;--ferrugem:#b5532a;--areia:#d9c7a3;--apagado:#8c7d68;--verde:#7d8b4a}
@@ -33,6 +33,8 @@ input[type=text]:focus{border-color:var(--ferrugem)}
 .ciclo .bt{flex:0 0 34px;font-size:16px}
 .ciclo span{flex:1;text-align:center;font-size:15px;background:#120f0d;border:2px solid var(--borda);padding:5px}
 .acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.acoes .largo{grid-column:1/-1}
+#ui h3{font-size:15px;color:var(--ferrugem);letter-spacing:2px;border-top:2px dashed var(--borda);padding-top:10px;margin:4px 0 10px}
 .acoes .bt{padding:8px 4px}
 #salvo{font-size:12px;color:var(--verde);text-align:center;margin-top:8px;min-height:15px}
 @media (max-width:760px){
@@ -49,6 +51,7 @@ input[type=text]:focus{border-color:var(--ferrugem)}
  <div class="acoes">
   <button class="bt" id="btAleatorio">🎲 Aleatório</button>
   <button class="bt" id="btAndar">▶ Andar</button>
+  <button class="bt largo" id="btMontar">🏍 Montar na moto</button>
   <button class="bt" id="btPadrao">⟲ Padrão</button>
   <button class="bt" id="btExportar">⤓ Exportar</button>
  </div>
@@ -62,6 +65,7 @@ const CORES_CAB=['#1c1512','#3b2416','#6b4426','#a8763c','#d8b46a','#8a3b1e','#8
 const OLHOS=['#3b2a1f','#7a5a2a','#2f5a8a','#3f6b3a','#6b6f73'];
 const CALCAS=['#3d5373','#8a7a55','#2b2b2e','#4d5638'];
 const CABELOS=[['careca','Careca'],['raspado','Raspado'],['curto','Curto'],['baguncado','Bagunçado'],['moicano','Moicano'],['medio','Médio'],['longo','Longo'],['rabo','Rabo de cavalo'],['coque','Coque']];
+const MOTO_CORES=['#b3221c','#1f1f22','#1f4f9a','#e6e6e0','#5b5d5f','#4d5638'];
 const BARBAS=[['nenhuma','Nenhuma'],['rala','Por fazer'],['bigode','Bigode'],['cavanhaque','Cavanhaque'],['cheia','Cheia'],['lenhador','Lenhador']];
 const OPC=[
  {k:'nome',t:'Nome',tipo:'texto'},
@@ -73,8 +77,11 @@ const OPC=[
  {k:'barba',t:'Barba',tipo:'ciclo',v:BARBAS,so:'m'},
  {k:'calca',t:'Calça',tipo:'cor',v:CALCAS},
  {k:'desgaste',t:'Desgaste',tipo:'bot',v:[[0,'Limpo'],[1,'Sujo'],[2,'Detonado']]},
+ {tipo:'titulo',t:'MOTO 160'},
+ {k:'motoCor',t:'Cor da moto',tipo:'cor',v:MOTO_CORES},
+ {k:'motoDesgaste',t:'Estado',tipo:'bot',v:[[0,'Nova'],[1,'Rodada'],[2,'Enferrujada']]},
 ];
-const PADRAO={nome:'Sobrevivente',sexo:'m',pele:PELES[1],olhos:OLHOS[0],cabelo:'curto',corCabelo:CORES_CAB[1],barba:'rala',calca:CALCAS[0],desgaste:1};
+const PADRAO={nome:'Sobrevivente',sexo:'m',pele:PELES[1],olhos:OLHOS[0],cabelo:'curto',corCabelo:CORES_CAB[1],barba:'rala',calca:CALCAS[0],desgaste:1,motoCor:MOTO_CORES[0],motoDesgaste:1};
 let cfg=Object.assign({},PADRAO);
 try{const s=JSON.parse(localStorage.getItem(CHAVE));if(s)cfg=Object.assign({},PADRAO,s)}catch(e){}
 
@@ -166,10 +173,84 @@ function montar(c){
  return{partes:P,pivos:{cabeca:[0,24,0],tronco:[0,12,0],bracoE:[-ba,22,0],bracoD:[ba,22,0],pernaE:[-2,12,0],pernaD:[2,12,0]},altura:32};
 }
 
+// ===================== MOTO 160 DE RUA (estilo blocos) =====================
+// Partes: quadro (fixo), garfo (pivô na caixa de direção, inclinado), rodaF/rodaT (giram em x), descanso.
+function montarMoto(m){
+ const P={quadro:[],garfo:[],rodaF:[],rodaT:[],descanso:[]};
+ const d=+m.motoDesgaste,cor=m.motoCor,fer='#7a3e1f',sujo='#5e4a30',preto='#1c1c1e',pneu='#19191a',alu='#9c9c97',alu2='#b8b8b2';
+ const cromo=d==2?'#8f877b':'#cdd0d4',pint=d==2?mix(cor,fer,.22):d==1?mix(cor,'#6b5a45',.1):cor;
+ const B=(L,x,y,z,sx,sy,sz,c,r=.06,i=0)=>L.push({o:[x-i,y-i,z-i],s:[sx+2*i,sy+2*i,sz+2*i],c,r});
+ const Q=P.quadro,G=P.garfo;
+ // --- rodas (centro na origem da parte) ---
+ for(const L of[P.rodaF,P.rodaT]){
+  B(L,-1,-5.5,-2.5,2,11,5,pneu,.1);B(L,-1,-2.5,-5.5,2,5,11,pneu,.1);B(L,-1,-4.5,-4.5,2,9,9,pneu,.1);
+  for(const x of[-1.15,1]){
+   const A=(y,z,sy,sz,c=cromo)=>B(L,x,y,z,.15,sy,sz,c,.05);
+   A(-3.8,-3.8,7.6,.7);A(-3.8,3.1,7.6,.7);A(-3.8,-3.8,.7,7.6);A(3.1,-3.8,.7,7.6); // aro
+   A(-3.8,-.3,7.6,.6,alu);A(-.3,-3.8,.6,7.6,alu);A(-1,-1,2,2,'#55555a');         // raios e cubo
+  }
+  B(L,1.15,-1.8,-1.8,.3,3.6,3.6,alu,.06); // tambor do freio
+ }
+ B(P.rodaT,-1.45,-2.6,-2.6,.3,5.2,5.2,'#3a3a3c',.1); // coroa
+ // --- garfo, farol, painel e guidão (eixo da roda em y=-12) ---
+ for(const s of[-1,1]){B(G,s*1.6-.45,-12,-.45,.9,7,.9,alu,.05);B(G,s*1.6-.4,-5.2,-.4,.8,5,.8,cromo,.04)}
+ B(G,-2.3,-.6,-1,4.6,1,2,preto,.05);
+ B(G,-1.3,-6.2,-3.5,2.6,.5,7,pint,.06);B(G,-1.3,-8.6,3.5,2.6,2.9,.5,pint,.06);           // paralama dianteiro
+ if(d>=1)B(G,-1.35,-8.6,3.6,2.7,1.2,.5,mix(pint,sujo,.5),.15);
+ B(G,-2,-3,.8,4,4,2.6,preto,.05);B(G,-2.15,-3.15,3.2,4.3,4.3,.25,cromo,.04);
+ B(G,-1.6,-2.6,3.4,3.2,3.2,.15,d==2?'#a9a083':'#f4e8ad',d==2?.25:.04);                  // farol
+ for(const s of[-1,1]){B(G,s>0?2:-3,-1.6,1.4,1,.4,.4,preto);B(G,s>0?3:-4,-1.8,1.1,1,.8,1.2,'#e08a1e',.03)} // piscas
+ B(G,-1.6,.4,-.4,3.2,1.6,1.8,preto,.04);B(G,-1.1,2,-.1,2.2,.12,1.2,'#d6dacb',.08);       // painel
+ B(G,-1.9,.4,-1.1,.6,1.8,.6,preto);B(G,1.3,.4,-1.1,.6,1.8,.6,preto);
+ B(G,-6.5,2,-1.2,13,.6,.6,cromo,.04);                                                    // guidão
+ for(const s of[-1,1]){
+  B(G,s>0?4.6:-6.9,1.85,-1.35,2.3,.9,.9,'#111111',.12);                                 // manoplas
+  B(G,s>0?3.1:-5.3,2.15,-.3,2.2,.3,.35,alu,.04);                                         // manetes
+  B(G,s*4-.15,2.4,-1,.3,4,.3,preto);B(G,s*4-1.1,6.2,-1.3,2.2,1.5,.5,preto,.04);         // retrovisores
+ }
+ // --- tanque, banco, laterais e rabeta ---
+ B(Q,-3,15,1,6,4,7,pint,.06);B(Q,-2.5,19,2,5,.6,5,pint,.06);B(Q,-.8,19.5,4.2,1.6,.35,1.6,cromo,.04);
+ const faixa=cor==='#e6e6e0'?'#2a2a2c':'#ecebe4';
+ for(const s of[-1,1]){B(Q,s>0?3:-3.06,16.4,2,.06,.7,5.5,faixa,.04);B(Q,s>0?3:-3.06,17.3,4.5,.06,.4,3,faixa,.04)}
+ B(Q,-2.6,15,-9.5,5.2,1.8,10.5,'#151515',.1);B(Q,-2.4,16.8,-9.3,4.8,.4,4.5,'#151515',.1);  // banco
+ if(d==2)B(Q,-1,16.81,-5,2,.06,2.2,'#c9b89a',.2);                                         // espuma aparecendo
+ B(Q,-3,11,-6,6,4,6,pint,.06);                                                           // tampas laterais
+ B(Q,-2.5,14,-14,5,2,5,pint,.06);B(Q,-1.5,14.3,-14.6,3,1.3,.6,'#c4261c',.04);           // rabeta e lanterna
+ B(Q,-1.3,11.4,-17,2.6,.5,9,preto,.06);                                                  // paralama traseiro
+ B(Q,-.3,12,-15.6,.6,2.4,.6,preto);B(Q,-2.2,11,-16,4.4,2.6,.2,d>=1?mix('#dcdcd4',sujo,.3):'#dcdcd4',.12);
+ B(Q,-2.2,13,-16.06,4.4,.6,.1,'#1f4f9a',.05);B(Q,-1.8,11.5,-16.08,3.6,.9,.05,'#2a2a2a',.6); // placa
+ for(const s of[-1,1]){B(Q,s>0?2.5:-3.5,14.6,-13.6,1,.8,1,'#e08a1e',.03)}
+ // bagageiro
+ for(const s of[-1,1]){B(Q,s>0?2.4:-2.8,16.2,-14,.4,.4,4.6,preto);B(Q,s>0?2.4:-2.8,15,-13.8,.4,1.2,.4,preto)}
+ for(const z of[-13.8,-11.8,-9.8])B(Q,-2.8,16.2,z,5.6,.4,.4,preto);
+ // --- chassi e motor ---
+ B(Q,-1,15.5,7,2,3,2,preto);B(Q,-.8,13,5,1.6,4,2.5,preto);B(Q,-.8,10,4,1.6,3,2,preto);
+ B(Q,-2.5,5,-2,5,5.5,7,alu,.1);                                                          // bloco
+ B(Q,-1.6,7,3,3.2,5.5,2,'#5d5d5a',.08);for(let i=0;i<5;i++)B(Q,-2.2,7+i*1.1,2.5,4.4,.6,3,'#7c7c78',.06); // cilindro e aletas
+ B(Q,-2,12,2.5,4,1.2,3,alu,.08);B(Q,2.5,5.8,-1,.5,3.5,4.5,alu2,.06);B(Q,-3,6,0,.5,3,3,alu2,.06);
+ B(Q,-1.5,10.5,-2,3,2,2.5,preto);                                                        // carburador/filtro
+ if(d>=1)B(Q,-2.55,5,-2,5.1,1.2,7.1,mix(alu,sujo,.5),.2);
+ // escapamento (lado direito)
+ B(Q,1.2,5,4.5,1.2,4,1.2,cromo,.04);B(Q,1.2,5,4.5,2.6,1.2,1.2,cromo,.04);B(Q,2.6,5,-6,1.2,1.2,11.7,cromo,.04);
+ B(Q,2.8,5.5,-15,2.4,2.8,9.5,d==2?'#4a3a30':'#2a2a2c',.1);B(Q,3,5.8,-15.4,2,2.2,.4,cromo,.04);B(Q,5.2,5.7,-13,.3,2.4,6,cromo,.04);
+ // balança, amortecedores, corrente, pedaleiras
+ for(const s of[-1,1]){
+  const x=s>0?1.5:-2.3;
+  B(Q,x,5,-11.5,.8,1.3,11.5,preto);
+  B(Q,x,6.5,-9.5,.8,8.5,.8,'#b02a20',.08);B(Q,x+.15,6.5,-9.35,.5,8.5,.5,cromo,.04,.05);
+  B(Q,s>0?2.5:-4.5,5.8,.5,2,.5,1,preto);B(Q,s>0?2.3:-4.3,7,-7,2,.5,.8,preto);
+ }
+ B(Q,-2.7,5.8,-11,.4,1.6,10.5,preto);
+ if(d==2){B(Q,-3.06,16,5,.06,1.2,1.5,fer,.25);B(Q,.5,19.61,3,1.5,.06,1.2,fer,.25);B(Q,3,12,-4,.06,1.5,2,fer,.25);B(Q,-2.55,14.5,-12,.06,1,2,fer,.25)}
+ B(P.descanso,-4.4,0,-1,.6,6.5,.6,preto);
+ return{partes:P,pivos:{garfo:[0,17,8],rodaT:[0,5.5,-11.5]},inclinacaoGarfo:-.3,eixoGarfo:-12,raioRoda:5.5,banco:[0,16.8,-3.5],escala:1.2};
+}
+
 // ===================== MATEMÁTICA =====================
 const Mt={
  mul(a,b){const r=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];r[i*4+j]=s}return r},
  tr:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],
+ sc:k=>[k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1],
  rx:a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]},
  ry:a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]},
  rz:a=>{const c=Math.cos(a),s=Math.sin(a);return[c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]},
@@ -228,9 +309,10 @@ const FIXOS=[
 const POEIRA=Array.from({length:60},()=>({x:(rnd()-.5)*120,y:rnd()*40,z:(rnd()-.5)*120,v:.5+rnd()}));
 const PO={o:[0,0,0],s:[.35,.35,.35],c:'#e2cfa8',r:0};
 const SOMBRA={o:[-6,.03,-4],s:[12,.05,8],c:'#000000',r:0};
+const SOMBRA_MOTO={o:[-4,.04,-17],s:[8,.05,34],c:'#000000',r:0};
 
 // ===================== ESTADO / CÂMERA =====================
-let modelo=montar(cfg),andando=false;
+let modelo=montar(cfg),moto=montarMoto(cfg),andando=false,montado=false;
 const cam={yaw:.35,pitch:.16,dist:68};
 let mouse={x:.5,y:.5},cabYaw=0,cabPitch=0,arrasto=null;
 tela.addEventListener('pointerdown',e=>{arrasto={x:e.clientX,y:e.clientY};tela.setPointerCapture(e.pointerId)});
@@ -257,11 +339,18 @@ function quadro(ms){
  gl.uniformMatrix4fv(U.u_vp,false,Mt.mul(proj,Mt.olhar(eye,alvo)));
  gl.uniform3fv(U.u_luz,[.5,.9,.45]);gl.uniform3fv(U.u_cam,eye);gl.uniform3fv(U.u_nev,rgb(NEVOA));
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const I=Mt.tr(0,0,0),pz=andando?t*VEL:0;
+ const vel=montado?VEL*3:VEL,I=Mt.tr(0,0,0),pz=andando?t*vel:0;
  // cenário
  caixa(CHAO,I,1,[0,0,pz]);
  for(const e of ENTULHO){let z=((e.z+pz+150)%300+300)%300-150;caixa(e.b,muls(Mt.tr(e.x,0,z),Mt.ry(e.rot)))}
  for(const b of FIXOS){if(!andando)caixa(b,I)}
+ // moto: estacionada no descanso ou com o personagem montado
+ const MV=moto.pivos,giro=andando&&montado?t*vel/(moto.raioRoda*moto.escala):0,vib=montado?Math.sin(t*60)*.04:0;
+ const mBase=muls(montado?Mt.tr(0,vib,0):muls(Mt.tr(-20,0,4),Mt.ry(.55),Mt.rz(.09)),Mt.sc(moto.escala));
+ const mGarfo=muls(mBase,Mt.tr(...MV.garfo),Mt.rx(moto.inclinacaoGarfo));
+ const MM={quadro:mBase,garfo:mGarfo,rodaF:muls(mGarfo,Mt.tr(0,moto.eixoGarfo,0),Mt.rx(giro)),rodaT:muls(mBase,Mt.tr(...MV.rodaT),Mt.rx(giro)),descanso:mBase};
+ const verMoto=montado||!andando;
+ if(verMoto)for(const k in moto.partes){if(k==='descanso'&&montado)continue;for(const b of moto.partes[k])caixa(b,MM[k])}
  // personagem
  const P=modelo.partes,V=modelo.pivos;
  const sw=andando?Math.sin(t*8)*.75:0,resp=Math.sin(t*2.2)*.035;
@@ -269,7 +358,7 @@ function quadro(ms){
  cabYaw+=(Math.max(-.7,Math.min(.7,ty))-cabYaw)*.08;cabPitch+=(Math.max(-.35,Math.min(.4,tp))-cabPitch)*.08;
  const bob=andando?-Math.abs(Math.sin(t*8))*.35:0;
  const raiz=Mt.tr(0,bob,0);
- const M={
+ let M={
   tronco:muls(raiz,Mt.tr(...V.tronco),Mt.tr(0,resp*4,0)),
   cabeca:muls(raiz,Mt.tr(...V.cabeca),Mt.tr(0,resp*4,0),Mt.ry(andando?0:cabYaw),Mt.rx(andando?.05:cabPitch)),
   bracoE:muls(raiz,Mt.tr(...V.bracoE),Mt.rx(sw*.8),Mt.rz(-.04-resp)),
@@ -277,10 +366,17 @@ function quadro(ms){
   pernaE:muls(Mt.tr(...V.pernaE),Mt.rx(-sw)),
   pernaD:muls(Mt.tr(...V.pernaD),Mt.rx(sw)),
  };
+ if(montado){ // pose de pilotagem: sentado no banco, mãos no guidão, pés nas pedaleiras
+  const bc=moto.banco.map(v=>v*moto.escala),r0=muls(Mt.tr(0,vib,0),Mt.tr(0,bc[1]-12,bc[2])),corpo=muls(r0,Mt.tr(...V.tronco),Mt.rx(.28));
+  M={tronco:corpo,cabeca:muls(corpo,Mt.tr(0,12,0),Mt.ry(cabYaw*.5),Mt.rx(-.26+cabPitch*.5)),
+   bracoE:muls(corpo,Mt.tr(V.bracoE[0],10,0),Mt.rx(-1.15),Mt.rz(-.05)),bracoD:muls(corpo,Mt.tr(V.bracoD[0],10,0),Mt.rx(-1.15),Mt.rz(.05)),
+   pernaE:muls(r0,Mt.tr(...V.pernaE),Mt.rx(-.45),Mt.rz(-.3)),pernaD:muls(r0,Mt.tr(...V.pernaD),Mt.rx(-.45),Mt.rz(.3))};
+ }
  for(const k in P)for(const b of P[k])caixa(b,M[k]);
  // transparentes: sombra e poeira
  gl.enable(gl.BLEND);gl.depthMask(false);
- caixa(SOMBRA,I,.35);
+ if(!montado)caixa(SOMBRA,I,.35);
+ if(verMoto)caixa(SOMBRA_MOTO,mBase,.35);
  for(const p of POEIRA){const x=p.x+Math.sin(t*.3*p.v+p.z)*4,y=(p.y+t*p.v*.6)%40,z=((p.z+pz*.9+60)%120+120)%120-60;caixa(PO,Mt.tr(x,y,z),.45)}
  gl.depthMask(true);gl.disable(gl.BLEND);
  requestAnimationFrame(quadro);
@@ -292,7 +388,7 @@ const $=id=>document.getElementById(id);
 function avisar(txt){$('salvo').textContent=txt;clearTimeout(avisar.t);avisar.t=setTimeout(()=>$('salvo').textContent='',1500)}
 function aplicar(salvar=true){
  if(cfg.sexo==='f')cfg.barba='nenhuma';
- modelo=montar(cfg);
+ modelo=montar(cfg);moto=montarMoto(cfg);
  $('nomeTopo').textContent=(cfg.nome||'Sobrevivente').toUpperCase();
  if(salvar){localStorage.setItem(CHAVE,JSON.stringify(cfg));avisar('✔ salvo automaticamente')}
 }
@@ -300,6 +396,7 @@ function montarUI(){
  const box=$('opcoes');box.innerHTML='';
  for(const o of OPC){
   if(o.so&&cfg.sexo!==o.so)continue;
+  if(o.tipo==='titulo'){const h=document.createElement('h3');h.textContent=o.t;box.appendChild(h);continue}
   const g=document.createElement('div');g.className='grupo';g.innerHTML=`<label>${o.t}</label>`;
   if(o.tipo==='texto'){const i=document.createElement('input');i.type='text';i.maxLength=16;i.value=cfg[o.k];i.oninput=()=>{cfg[o.k]=i.value;aplicar()};g.appendChild(i)}
   if(o.tipo==='bot'){const d=document.createElement('div');d.className='botoes';for(const[v,n]of o.v){const b=document.createElement('button');b.className='bt'+(cfg[o.k]==v?' on':'');b.textContent=n;b.onclick=()=>{cfg[o.k]=v;aplicar();montarUI()};d.appendChild(b)}g.appendChild(d)}
@@ -319,19 +416,20 @@ const sorteia=a=>a[Math.floor(Math.random()*a.length)];
 $('btAleatorio').onclick=()=>{
  const sx=sorteia(['m','f']);
  Object.assign(cfg,{sexo:sx,pele:sorteia(PELES),olhos:sorteia(OLHOS),corCabelo:sorteia(CORES_CAB),calca:sorteia(CALCAS),desgaste:sorteia([0,1,2]),
-  cabelo:sorteia(sx==='f'?['medio','longo','rabo','coque','curto','baguncado']:CABELOS.map(c=>c[0])),barba:sx==='m'?sorteia(BARBAS)[0]:'nenhuma'});
+  cabelo:sorteia(sx==='f'?['medio','longo','rabo','coque','curto','baguncado']:CABELOS.map(c=>c[0])),barba:sx==='m'?sorteia(BARBAS)[0]:'nenhuma',motoCor:sorteia(MOTO_CORES),motoDesgaste:sorteia([0,1,2])});
  aplicar();montarUI();
 };
 $('btPadrao').onclick=()=>{cfg=Object.assign({},PADRAO);aplicar();montarUI()};
 $('btAndar').onclick=()=>{andando=!andando;$('btAndar').textContent=andando?'■ Parar':'▶ Andar';$('btAndar').classList.toggle('on',andando)};
+$('btMontar').onclick=()=>{montado=!montado;$('btMontar').textContent=montado?'🚶 Descer da moto':'🏍 Montar na moto';$('btMontar').classList.toggle('on',montado)};
 $('btExportar').onclick=()=>{
- const dados={versao:1,personagem:cfg,modelo:montar(cfg)};
+ const dados={versao:1,personagem:cfg,modelo:montar(cfg),moto:montarMoto(cfg)};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:'application/json'}));
  a.download=(cfg.nome||'sobrevivente').toLowerCase().replace(/[^a-z0-9]+/g,'_')+'.json';try{a.click()}catch(e){}
  navigator.clipboard?.writeText(JSON.stringify(dados)).then(()=>avisar('⤓ JSON exportado e copiado'),()=>avisar('⤓ JSON exportado'));
 };
 // acesso para o jogo: window.PERSONAGEM.montar(cfg) devolve as caixas de cada parte
-window.PERSONAGEM={montar,get cfg(){return cfg}};
+window.PERSONAGEM={montar,montarMoto,get cfg(){return cfg}};
 montarUI();aplicar(false);
 </script>
 </body>
