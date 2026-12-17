@@ -44,6 +44,16 @@ local Config = {
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 
+	-- dia, noite e hordas
+	HORA_INICIAL = 16, -- o jogo começa às 16h (primeira noite em ~1 min e meio)
+	DIA_SEGUNDOS = 360, -- quanto dura o dia (6h30 às 18h30) em segundos reais
+	NOITE_SEGUNDOS = 240, -- quanto dura a noite
+	HORDA_BASE = 26, -- zumbis ao mesmo tempo na 1ª noite
+	HORDA_POR_NOITE = 8, -- a mais a cada noite
+	HORDA_MAXIMO = 60,
+	HORDA_DISTANCIA_NASCER = { 35, 90 },
+	HORDA_VELOCIDADE = 1.15, -- multiplicador de velocidade dos zumbis da horda
+
 	-- atropelar zumbi de moto
 	ATROPELO_VEL_MIN = 12, -- studs/s (~12 km/h) para contar como atropelo
 	ATROPELO_DANO_POR_VEL = 4.5, -- dano = (velocidade - 8) * isto  (60 studs/s -> ~234)

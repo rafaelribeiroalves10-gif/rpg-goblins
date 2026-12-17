@@ -10,7 +10,7 @@ local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Efeit
 
 local AnimZumbi = {}
 
-type Estado = { fase: number, semente: number, lado: number }
+type Estado = { fase: number, semente: number, lado: number, tFogo: number }
 local estados: { [Instance]: Estado } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
@@ -21,6 +21,29 @@ end
 -- gira a parte em torno do próprio centro (R no espaço da Part1)
 local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
+end
+
+-- chama em blocos: cubos laranja/amarelo que sobem e somem
+local CORES_FOGO = { Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 140, 30), Color3.fromRGB(230, 70, 20) }
+local function chama(pos: Vector3)
+	local s = 0.25 + math.random() * 0.35
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = CORES_FOGO[math.random(1, #CORES_FOGO)]
+	p.Size = Vector3.one * s
+	p.CFrame = CFrame.new(pos)
+	p.Parent = workspace
+	TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + math.random(), (math.random() - 0.5) * 0.6)),
+		Size = Vector3.one * s * 0.3,
+		Transparency = 0.6,
+	}):Play()
+	Debris:AddItem(p, 0.6)
 end
 
 -- respingo em cubos: sangue e poeira voando na direção da moto
@@ -75,7 +98,7 @@ function AnimZumbi.start()
 			if not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") or not torso then continue end
 			local e = estados[m]
 			if not e then
-				e = { fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1 }
+				e = { fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
 				estados[m] = e
 			end
 			local escala = raiz.Size.Y / 2
@@ -84,6 +107,13 @@ function AnimZumbi.start()
 			local passo = math.min(1, v / 6)
 			local perna = math.sin(e.fase) * 0.55 * passo
 			local s = t + e.semente
+			if m:GetAttribute("Queimando") then
+				e.tFogo += dt
+				while e.tFogo > 0.05 do
+					e.tFogo -= 0.05
+					chama((torso :: BasePart).Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
+				end
+			end
 
 			-- golpe: 0 -> 1 -> 0 em 0,45 s
 			local dA = agoraServidor - ((m:GetAttribute("Ataque") :: number?) or -99)

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
+local Ciclo = require(script.Parent.Ciclo)
 
 local Zumbis = {}
 
@@ -28,14 +29,24 @@ type Estado = {
 	ultimaPos: Vector3,
 	tParado: number,
 	ultimoAtropelo: number,
+	horda: boolean,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
 local pasta: Folder
 
-local function sortearTipo(): string
+-- à noite vêm mais corredores; brutamontes a partir da 2ª horda
+local SORTEIO_NOITE: { { tipo: string, chance: number } } = {
+	{ tipo = "andarilho", chance = 0.35 },
+	{ tipo = "operario", chance = 0.2 },
+	{ tipo = "corredor", chance = 0.3 },
+	{ tipo = "brutamontes", chance = 0.15 },
+}
+local function sortearTipo(noite: boolean, horda: number): string
+	local tabela: { { tipo: string, chance: number } } = if noite then SORTEIO_NOITE else ZumbiModelo.SORTEIO
 	local r, soma = rng:NextNumber(), 0
-	for _, par in ZumbiModelo.SORTEIO do
+	if noite and horda < 2 then r *= 0.85 end -- sem brutamontes na primeira noite
+	for _, par in tabela do
 		soma += par.chance
 		if r <= soma then return par.tipo end
 	end
@@ -72,7 +83,7 @@ local function desmontar(m: Model)
 	Debris:AddItem(m, 8)
 end
 
-local function criar(id: string, pos: Vector3)
+local function criar(id: string, pos: Vector3, horda: boolean?)
 	local b = base
 	if not b then return end
 	local t = ZumbiModelo.TIPOS[id]
@@ -94,6 +105,7 @@ local function criar(id: string, pos: Vector3)
 	hum.MaxHealth = t.vida
 	hum.Health = t.vida
 	hum.WalkSpeed = t.velocidade * 0.45
+	if horda then m:SetAttribute("Horda", true) end
 	hum.DisplayName = "Zumbi " .. t.nome
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.NameDisplayDistance = 40
@@ -105,7 +117,7 @@ local function criar(id: string, pos: Vector3)
 
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
-		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0,
+		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -120,9 +132,8 @@ local function criar(id: string, pos: Vector3)
 end
 
 -- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
-local function pontoNascer(): Vector3?
+local function pontoNascer(mn: number, mx: number): Vector3?
 	local alvos = alvosVivos()
-	local mn, mx = Config.ZUMBIS_DISTANCIA_NASCER[1], Config.ZUMBIS_DISTANCIA_NASCER[2]
 	for _ = 1, 12 do
 		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
 		local ang, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx)
@@ -139,14 +150,15 @@ end
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	local pos = e.raiz.Position
 	-- procura o jogador mais perto
-	local faro = if agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
+	-- a horda sabe onde todo mundo está
+	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
 		if d < dist then melhor, dist = a, d end
 	end
 	if melhor then
-		e.hum.WalkSpeed = e.tipo.velocidade
+		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1)
 		e.hum:MoveTo(melhor.Position)
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
 		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
@@ -180,6 +192,18 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		e.tParado = 0
 	end
 	e.ultimaPos = pos
+end
+
+-- amanheceu: zumbi da horda pega fogo e morre em alguns segundos
+local function queimar(m: Model, e: Estado)
+	m:SetAttribute("Queimando", true)
+	task.spawn(function()
+		for _ = 1, 6 do
+			task.wait(0.8)
+			if e.hum.Health <= 0 or not m.Parent then return end
+			e.hum:TakeDamage(e.hum.MaxHealth / 5)
+		end
+	end)
 end
 
 -- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
@@ -217,10 +241,18 @@ function Zumbis.start()
 	if hum then hum.RigType = Enum.HumanoidRigType.R6 end
 	base = b
 	local proxNascer = 0
+	local eraNoite = false
 	while true do
 		task.wait(0.2)
 		local agora = os.clock()
 		local alvos = alvosVivos()
+		local ciclo = Ciclo.estado()
+		if eraNoite and not ciclo.noite then
+			for m, e in vivos do
+				if e.horda then queimar(m, e) end
+			end
+		end
+		eraNoite = ciclo.noite
 		local n = 0
 		for m, e in vivos do
 			n += 1
@@ -240,10 +272,18 @@ function Zumbis.start()
 			end
 			pensar(m, e, alvos, agora)
 		end
-		if n < Config.ZUMBIS_MAX and agora > proxNascer then
-			proxNascer = agora + 1.5
-			local p = pontoNascer()
-			if p then criar(sortearTipo(), p) end
+		local maximo = Config.ZUMBIS_MAX
+		local intervalo = 1.5
+		local dist = Config.ZUMBIS_DISTANCIA_NASCER
+		if ciclo.noite then
+			maximo = math.min(Config.HORDA_BASE + (ciclo.horda - 1) * Config.HORDA_POR_NOITE, Config.HORDA_MAXIMO)
+			intervalo = 0.35
+			dist = Config.HORDA_DISTANCIA_NASCER
+		end
+		if n < maximo and agora > proxNascer and #alvos > 0 then
+			proxNascer = agora + intervalo
+			local p = pontoNascer(dist[1], dist[2])
+			if p then criar(sortearTipo(ciclo.noite, ciclo.horda), p, ciclo.noite) end
 		end
 	end
 end

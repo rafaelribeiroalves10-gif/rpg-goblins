@@ -314,6 +314,16 @@ local Config = {
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 
+	-- dia, noite e hordas
+	HORA_INICIAL = 16, -- o jogo começa às 16h (primeira noite em ~1 min e meio)
+	DIA_SEGUNDOS = 360, -- quanto dura o dia (6h30 às 18h30) em segundos reais
+	NOITE_SEGUNDOS = 240, -- quanto dura a noite
+	HORDA_BASE = 26, -- zumbis ao mesmo tempo na 1ª noite
+	HORDA_POR_NOITE = 8, -- a mais a cada noite
+	HORDA_MAXIMO = 60,
+	HORDA_DISTANCIA_NASCER = { 35, 90 },
+	HORDA_VELOCIDADE = 1.15, -- multiplicador de velocidade dos zumbis da horda
+
 	-- atropelar zumbi de moto
 	ATROPELO_VEL_MIN = 12, -- studs/s (~12 km/h) para contar como atropelo
 	ATROPELO_DANO_POR_VEL = 4.5, -- dano = (velocidade - 8) * isto  (60 studs/s -> ~234)
@@ -1120,6 +1130,93 @@ return Armas
         </Item>
         <Item class="ModuleScript" referent="16">
           <Properties>
+            <string name="Name">Ciclo</string>
+            <string name="Source"><![CDATA[--!strict
+-- Dia e noite: avança o relógio do Lighting, escurece o céu à noite e conta as hordas.
+-- Outros sistemas leem Ciclo.estado(); os clientes leem os atributos "Noite" e "Horda" do workspace.
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Ciclo = {}
+
+export type Estado = { noite: boolean, horda: number, escuro: number }
+local estado: Estado = { noite = false, horda = 0, escuro = 0 }
+
+local AMANHECER, ANOITECER = 6.5, 18.5
+
+function Ciclo.estado(): Estado
+	return estado
+end
+
+local function ehNoite(h: number): boolean
+	return h >= ANOITECER or h < AMANHECER
+end
+
+-- 0 de dia, 1 no meio da noite, com transição de ~1h no entardecer e no amanhecer
+local function escuridao(h: number): number
+	if h >= AMANHECER + 1 and h <= ANOITECER - 1 then return 0 end
+	if h > ANOITECER - 1 and h < ANOITECER + 0.5 then return (h - (ANOITECER - 1)) / 1.5 end
+	if h > AMANHECER - 0.5 and h < AMANHECER + 1 then return 1 - (h - (AMANHECER - 0.5)) / 1.5 end
+	return 1
+end
+
+function Ciclo.start()
+	Lighting.ClockTime = Config.HORA_INICIAL
+	-- cores de dia (as que o Mapa deixou) e de noite
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	local dia = {
+		brilho = Lighting.Brightness, amb = Lighting.Ambient, ext = Lighting.OutdoorAmbient,
+		atmCor = if atm then atm.Color else Color3.new(), atmDec = if atm then atm.Decay else Color3.new(),
+		tint = if cc then cc.TintColor else Color3.new(1, 1, 1),
+	}
+	local noite = {
+		brilho = 0.6, amb = Color3.fromRGB(22, 24, 34), ext = Color3.fromRGB(42, 48, 72),
+		atmCor = Color3.fromRGB(52, 54, 72), atmDec = Color3.fromRGB(30, 30, 44), tint = Color3.fromRGB(190, 205, 255),
+	}
+	workspace:SetAttribute("Noite", false)
+	workspace:SetAttribute("Horda", 0)
+
+	local ultimo = os.clock()
+	while true do
+		task.wait(0.25)
+		local agora = os.clock()
+		local dt = agora - ultimo
+		ultimo = agora
+		local h = Lighting.ClockTime
+		-- de dia anda 12h em DIA_SEGUNDOS; de noite 12h em NOITE_SEGUNDOS
+		local horasPorSeg = 12 / (if ehNoite(h) then Config.NOITE_SEGUNDOS else Config.DIA_SEGUNDOS)
+		h = (h + dt * horasPorSeg) % 24
+		Lighting.ClockTime = h
+
+		local k = escuridao(h)
+		estado.escuro = k
+		Lighting.Brightness = dia.brilho + (noite.brilho - dia.brilho) * k
+		Lighting.Ambient = dia.amb:Lerp(noite.amb, k)
+		Lighting.OutdoorAmbient = dia.ext:Lerp(noite.ext, k)
+		if atm then
+			atm.Color = dia.atmCor:Lerp(noite.atmCor, k)
+			atm.Decay = dia.atmDec:Lerp(noite.atmDec, k)
+		end
+		if cc then cc.TintColor = dia.tint:Lerp(noite.tint, k) end
+
+		local n = ehNoite(h)
+		if n ~= estado.noite then
+			estado.noite = n
+			if n then estado.horda += 1 end
+			workspace:SetAttribute("Horda", estado.horda)
+			workspace:SetAttribute("Noite", n)
+		end
+	end
+end
+
+return Ciclo
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="17">
+          <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
 -- Gera a terra arrasada: chão, entulho, ruínas, barris, ponto de nascimento e a luz empoeirada.
@@ -1275,7 +1372,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -1297,6 +1394,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Zumbis = require(script.Parent.Zumbis)
+local Ciclo = require(script.Parent.Ciclo)
 
 local Motos = {}
 
@@ -1370,6 +1468,17 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	local rodaF = invisivel("RodaF", cfRodaF, modelo)
 	local rodaT = invisivel("RodaT", cfRodaT, modelo)
 	junta("JGarfo", raiz, garfo)
+	-- farol: o garfo está no sistema do modelo (frente = +Z local), por isso a face "Back"
+	local farol = Instance.new("SpotLight")
+	farol.Name = "Farol"
+	farol.Face = Enum.NormalId.Back
+	farol.Brightness = 5
+	farol.Range = 45
+	farol.Angle = 55
+	farol.Color = Color3.fromRGB(255, 236, 190)
+	farol.Shadows = true
+	farol.Enabled = Ciclo.estado().escuro > 0.3
+	farol.Parent = garfo
 	junta("JRodaF", garfo, rodaF)
 	junta("JRodaT", raiz, rodaT)
 
@@ -1587,6 +1696,12 @@ function Motos.start()
 	-- moto que caiu do mapa volta para perto do dono
 	while true do
 		task.wait(2)
+		local acesa = Ciclo.estado().escuro > 0.3
+		for _, m in motos do
+			local g = m:FindFirstChild("Garfo")
+			local f = g and g:FindFirstChild("Farol")
+			if f and f:IsA("SpotLight") then f.Enabled = acesa end
+		end
 		for j, m in motos do
 			local raiz = m.PrimaryPart
 			if raiz and raiz.Position.Y < -30 and not ocupada(m) then
@@ -1600,7 +1715,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="19">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -1753,7 +1868,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -1815,7 +1930,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -1832,6 +1947,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
+local Ciclo = require(script.Parent.Ciclo)
 
 local Zumbis = {}
 
@@ -1848,14 +1964,24 @@ type Estado = {
 	ultimaPos: Vector3,
 	tParado: number,
 	ultimoAtropelo: number,
+	horda: boolean,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
 local pasta: Folder
 
-local function sortearTipo(): string
+-- à noite vêm mais corredores; brutamontes a partir da 2ª horda
+local SORTEIO_NOITE: { { tipo: string, chance: number } } = {
+	{ tipo = "andarilho", chance = 0.35 },
+	{ tipo = "operario", chance = 0.2 },
+	{ tipo = "corredor", chance = 0.3 },
+	{ tipo = "brutamontes", chance = 0.15 },
+}
+local function sortearTipo(noite: boolean, horda: number): string
+	local tabela: { { tipo: string, chance: number } } = if noite then SORTEIO_NOITE else ZumbiModelo.SORTEIO
 	local r, soma = rng:NextNumber(), 0
-	for _, par in ZumbiModelo.SORTEIO do
+	if noite and horda < 2 then r *= 0.85 end -- sem brutamontes na primeira noite
+	for _, par in tabela do
 		soma += par.chance
 		if r <= soma then return par.tipo end
 	end
@@ -1892,7 +2018,7 @@ local function desmontar(m: Model)
 	Debris:AddItem(m, 8)
 end
 
-local function criar(id: string, pos: Vector3)
+local function criar(id: string, pos: Vector3, horda: boolean?)
 	local b = base
 	if not b then return end
 	local t = ZumbiModelo.TIPOS[id]
@@ -1914,6 +2040,7 @@ local function criar(id: string, pos: Vector3)
 	hum.MaxHealth = t.vida
 	hum.Health = t.vida
 	hum.WalkSpeed = t.velocidade * 0.45
+	if horda then m:SetAttribute("Horda", true) end
 	hum.DisplayName = "Zumbi " .. t.nome
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.NameDisplayDistance = 40
@@ -1925,7 +2052,7 @@ local function criar(id: string, pos: Vector3)
 
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
-		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0,
+		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -1940,9 +2067,8 @@ local function criar(id: string, pos: Vector3)
 end
 
 -- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
-local function pontoNascer(): Vector3?
+local function pontoNascer(mn: number, mx: number): Vector3?
 	local alvos = alvosVivos()
-	local mn, mx = Config.ZUMBIS_DISTANCIA_NASCER[1], Config.ZUMBIS_DISTANCIA_NASCER[2]
 	for _ = 1, 12 do
 		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
 		local ang, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx)
@@ -1959,14 +2085,15 @@ end
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	local pos = e.raiz.Position
 	-- procura o jogador mais perto
-	local faro = if agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
+	-- a horda sabe onde todo mundo está
+	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
 		if d < dist then melhor, dist = a, d end
 	end
 	if melhor then
-		e.hum.WalkSpeed = e.tipo.velocidade
+		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1)
 		e.hum:MoveTo(melhor.Position)
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
 		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
@@ -2000,6 +2127,18 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		e.tParado = 0
 	end
 	e.ultimaPos = pos
+end
+
+-- amanheceu: zumbi da horda pega fogo e morre em alguns segundos
+local function queimar(m: Model, e: Estado)
+	m:SetAttribute("Queimando", true)
+	task.spawn(function()
+		for _ = 1, 6 do
+			task.wait(0.8)
+			if e.hum.Health <= 0 or not m.Parent then return end
+			e.hum:TakeDamage(e.hum.MaxHealth / 5)
+		end
+	end)
 end
 
 -- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
@@ -2037,10 +2176,18 @@ function Zumbis.start()
 	if hum then hum.RigType = Enum.HumanoidRigType.R6 end
 	base = b
 	local proxNascer = 0
+	local eraNoite = false
 	while true do
 		task.wait(0.2)
 		local agora = os.clock()
 		local alvos = alvosVivos()
+		local ciclo = Ciclo.estado()
+		if eraNoite and not ciclo.noite then
+			for m, e in vivos do
+				if e.horda then queimar(m, e) end
+			end
+		end
+		eraNoite = ciclo.noite
 		local n = 0
 		for m, e in vivos do
 			n += 1
@@ -2060,10 +2207,18 @@ function Zumbis.start()
 			end
 			pensar(m, e, alvos, agora)
 		end
-		if n < Config.ZUMBIS_MAX and agora > proxNascer then
-			proxNascer = agora + 1.5
-			local p = pontoNascer()
-			if p then criar(sortearTipo(), p) end
+		local maximo = Config.ZUMBIS_MAX
+		local intervalo = 1.5
+		local dist = Config.ZUMBIS_DISTANCIA_NASCER
+		if ciclo.noite then
+			maximo = math.min(Config.HORDA_BASE + (ciclo.horda - 1) * Config.HORDA_POR_NOITE, Config.HORDA_MAXIMO)
+			intervalo = 0.35
+			dist = Config.HORDA_DISTANCIA_NASCER
+		end
+		if n < maximo and agora > proxNascer and #alvos > 0 then
+			proxNascer = agora + intervalo
+			local p = pontoNascer(dist[1], dist[2])
+			if p then criar(sortearTipo(ciclo.noite, ciclo.horda), p, ciclo.noite) end
 		end
 	end
 end
@@ -2076,11 +2231,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="21">
+      <Item class="Folder" referent="22">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -2119,7 +2274,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -2215,15 +2370,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="24">
+  <Item class="StarterPlayer" referent="25">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="25">
+    <Item class="StarterPlayerScripts" referent="26">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="26">
+      <Item class="LocalScript" referent="27">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -2249,11 +2404,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="27">
+        <Item class="Folder" referent="28">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="28">
+          <Item class="ModuleScript" referent="29">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -2268,7 +2423,7 @@ local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Efeit
 
 local AnimZumbi = {}
 
-type Estado = { fase: number, semente: number, lado: number }
+type Estado = { fase: number, semente: number, lado: number, tFogo: number }
 local estados: { [Instance]: Estado } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
@@ -2279,6 +2434,29 @@ end
 -- gira a parte em torno do próprio centro (R no espaço da Part1)
 local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
+end
+
+-- chama em blocos: cubos laranja/amarelo que sobem e somem
+local CORES_FOGO = { Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 140, 30), Color3.fromRGB(230, 70, 20) }
+local function chama(pos: Vector3)
+	local s = 0.25 + math.random() * 0.35
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = CORES_FOGO[math.random(1, #CORES_FOGO)]
+	p.Size = Vector3.one * s
+	p.CFrame = CFrame.new(pos)
+	p.Parent = workspace
+	TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + math.random(), (math.random() - 0.5) * 0.6)),
+		Size = Vector3.one * s * 0.3,
+		Transparency = 0.6,
+	}):Play()
+	Debris:AddItem(p, 0.6)
 end
 
 -- respingo em cubos: sangue e poeira voando na direção da moto
@@ -2333,7 +2511,7 @@ function AnimZumbi.start()
 			if not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") or not torso then continue end
 			local e = estados[m]
 			if not e then
-				e = { fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1 }
+				e = { fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
 				estados[m] = e
 			end
 			local escala = raiz.Size.Y / 2
@@ -2342,6 +2520,13 @@ function AnimZumbi.start()
 			local passo = math.min(1, v / 6)
 			local perna = math.sin(e.fase) * 0.55 * passo
 			local s = t + e.semente
+			if m:GetAttribute("Queimando") then
+				e.tFogo += dt
+				while e.tFogo > 0.05 do
+					e.tFogo -= 0.05
+					chama((torso :: BasePart).Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
+				end
+			end
 
 			-- golpe: 0 -> 1 -> 0 em 0,45 s
 			local dA = agoraServidor - ((m:GetAttribute("Ataque") :: number?) or -99)
@@ -2369,7 +2554,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="29">
+          <Item class="ModuleScript" referent="30">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -2577,7 +2762,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="30">
+          <Item class="ModuleScript" referent="31">
             <Properties>
               <string name="Name">Escopeta</string>
               <string name="Source"><![CDATA[--!strict
@@ -2748,7 +2933,94 @@ return Escopeta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="31">
+          <Item class="ModuleScript" referent="32">
+            <Properties>
+              <string name="Name">HudCiclo</string>
+              <string name="Source"><![CDATA[--!strict
+-- Relógio no topo da tela e os avisos grandes de "a horda está chegando" / "você sobreviveu".
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+
+local HudCiclo = {}
+local jogador = Players.LocalPlayer
+
+local function texto(pai: Instance, props: { [string]: any }): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.Arcade
+	t.TextStrokeTransparency = 0.2
+	t.TextColor3 = Color3.fromRGB(240, 226, 196)
+	for k, v in props do
+		(t :: any)[k] = v
+	end
+	t.Parent = pai
+	return t
+end
+
+function HudCiclo.start()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Ciclo"
+	gui.ResetOnSpawn = false
+	gui.Parent = jogador:WaitForChild("PlayerGui")
+
+	local relogio = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(360, 30), TextSize = 26 })
+	local info = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = Color3.fromRGB(220, 120, 100) })
+	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 46, TextTransparency = 1, TextStrokeTransparency = 1 })
+
+	local function mostrar(msg: string, cor: Color3)
+		aviso.Text = msg
+		aviso.TextColor3 = cor
+		aviso.TextTransparency, aviso.TextStrokeTransparency = 0, 0.2
+		task.delay(4, function()
+			if aviso.Text == msg then
+				TweenService:Create(aviso, TweenInfo.new(1.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			end
+		end)
+	end
+
+	workspace:GetAttributeChangedSignal("Noite"):Connect(function()
+		local h = (workspace:GetAttribute("Horda") :: number?) or 0
+		if workspace:GetAttribute("Noite") then
+			mostrar(`NOITE {h}\nA HORDA ESTÁ CHEGANDO`, Color3.fromRGB(230, 70, 55))
+		elseif h > 0 then
+			mostrar(`AMANHECEU\nVOCÊ SOBREVIVEU À NOITE {h}`, Color3.fromRGB(245, 205, 90))
+		end
+	end)
+
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		acc += dt
+		if acc < 0.25 then return end
+		acc = 0
+		local h = Lighting.ClockTime
+		local hh, mm = math.floor(h), math.floor((h % 1) * 60)
+		local noite = workspace:GetAttribute("Noite") == true
+		relogio.Text = string.format("%s %02d:%02d", if noite then "LUA" else "SOL", hh, mm)
+		if noite then
+			local n = 0
+			for _, z in CollectionService:GetTagged("Zumbi") do
+				if z:GetAttribute("Horda") then
+					local hum = z:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 then n += 1 end
+				end
+			end
+			info.Text = `NOITE {(workspace:GetAttribute("Horda") :: number?) or 0} - HORDA: {n} ZUMBIS`
+		else
+			-- quanto falta para escurecer (18h30)
+			local falta = (18.5 - h) % 24
+			info.Text = if falta < 3 then string.format("ANOITECE EM %dh%02d", math.floor(falta), math.floor((falta % 1) * 60)) else ""
+		end
+	end)
+end
+
+return HudCiclo
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="33">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -2977,7 +3249,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="32">
+          <Item class="ModuleScript" referent="34">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -3176,7 +3448,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="33">
+          <Item class="ModuleScript" referent="35">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

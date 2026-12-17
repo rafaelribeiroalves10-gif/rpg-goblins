@@ -17,6 +17,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Zumbis = require(script.Parent.Zumbis)
+local Ciclo = require(script.Parent.Ciclo)
 
 local Motos = {}
 
@@ -90,6 +91,17 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	local rodaF = invisivel("RodaF", cfRodaF, modelo)
 	local rodaT = invisivel("RodaT", cfRodaT, modelo)
 	junta("JGarfo", raiz, garfo)
+	-- farol: o garfo está no sistema do modelo (frente = +Z local), por isso a face "Back"
+	local farol = Instance.new("SpotLight")
+	farol.Name = "Farol"
+	farol.Face = Enum.NormalId.Back
+	farol.Brightness = 5
+	farol.Range = 45
+	farol.Angle = 55
+	farol.Color = Color3.fromRGB(255, 236, 190)
+	farol.Shadows = true
+	farol.Enabled = Ciclo.estado().escuro > 0.3
+	farol.Parent = garfo
 	junta("JRodaF", garfo, rodaF)
 	junta("JRodaT", raiz, rodaT)
 
@@ -307,6 +319,12 @@ function Motos.start()
 	-- moto que caiu do mapa volta para perto do dono
 	while true do
 		task.wait(2)
+		local acesa = Ciclo.estado().escuro > 0.3
+		for _, m in motos do
+			local g = m:FindFirstChild("Garfo")
+			local f = g and g:FindFirstChild("Farol")
+			if f and f:IsA("SpotLight") then f.Enabled = acesa end
+		end
 		for j, m in motos do
 			local raiz = m.PrimaryPart
 			if raiz and raiz.Position.Y < -30 and not ocupada(m) then
