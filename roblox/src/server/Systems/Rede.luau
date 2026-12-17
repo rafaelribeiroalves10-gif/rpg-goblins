@@ -39,4 +39,11 @@ function Rede.on(nome: string, intervalo: number, handler: (Player, ...any) -> (
 	end)
 end
 
+-- servidor -> todos os clientes
+function Rede.todos(nome: string, ...: any)
+	local ev = eventos[nome]
+	assert(ev, `Remote desconhecido: {nome}`)
+	ev:FireAllClients(...)
+end
+
 return Rede

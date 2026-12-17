@@ -20,7 +20,15 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| | **E** ou **Espaço** desce |
+| **1** pega/guarda a escopeta | **E** ou **Espaço** desce |
+| **Clique** atira, **R** recarrega | |
+
+### Escopeta
+Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). 6 cartuchos, 8 chumbos por tiro,
+recarga de um cartucho por vez. Animação: coice, bomba vai e volta cuspindo o cartucho vermelho, arma deita de lado
+na recarga. Efeitos em cubos: clarão, fumaça, rastros, poeira ou sangue no impacto.
+Três **bonecos de treino** ficam na frente do nascimento: piscam ao levar tiro, desmontam e voltam em 6 s.
+Sem som por padrão: coloque um `rbxassetid://` seu em `Config.SOM_TIRO` / `Config.SOM_BOMBA`.
 
 No celular: analógico da tela para pilotar, botão "Descer" e o botão ☰ para o menu.
 No controle: analógico, **Y** monta, **B** desce.
@@ -48,16 +56,21 @@ src/shared   → ReplicatedStorage.Shared
   Remotes.luau      lista dos RemoteEvents
   Aparencia.luau    opções + gera as peças do visual (rosto, cabelo, barba, mangas, sujeira)
   MotoModelo.luau   gera as peças da moto 160
+  EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
 src/server   → ServerScriptService.Server (único Script)
   Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
+  Systems/Armas.luau        monta a escopeta, entrega no nascimento, tiro e recarga no servidor
+  Systems/Alvos.luau        bonecos de treino
   Util/Caixas.luau          transforma caixa em pixels em Part soldada
 src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
   Controllers/Pilotagem.luau  física da moto de quem está pilotando + velocímetro
   Controllers/Rodas.luau      gira rodas e guidão de todas as motos
+  Controllers/Escopeta.luau   clique/R, mira, HUD de cartuchos, coice na câmera
+  Controllers/EfeitosArma.luau efeitos e animação da escopeta de todos os jogadores
 ```
 
 ### Como funciona a moto
@@ -70,5 +83,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
 ### Segurança
 - O cliente só manda a aparência escolhida; o servidor aceita apenas valores das listas (`Aparencia.validar`)
   e limita pedidos (`Rede.on` com intervalo).
+- Tiro: o cliente manda só o ponto mirado; o servidor confere arma na mão, vida, munição e cadência,
+  sorteia os chumbos e aplica o dano.
 - O movimento da moto é do cliente (como o próprio personagem no Roblox); para um jogo competitivo, adicione checagem
   de velocidade no servidor.

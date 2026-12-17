@@ -290,6 +290,21 @@ local Config = {
 	INTERVALO_APARENCIA = 0.3,
 	INTERVALO_TRAZER_MOTO = 3,
 
+	-- escopeta (1 px do modelo = ESCOPETA_ESCALA studs)
+	ESCOPETA_ESCALA = 0.1,
+	ESCOPETA_GROSSURA = 1.5, -- engrossa largura/altura (visual mais "quadradão")
+	ESCOPETA_CAPACIDADE = 6, -- cartuchos no tubo
+	ESCOPETA_CADENCIA = 0.9, -- segundos entre tiros (tempo da bomba)
+	ESCOPETA_CHUMBOS = 8,
+	ESCOPETA_ESPALHAMENTO = 0.07, -- rad
+	ESCOPETA_ALCANCE = 140, -- studs
+	ESCOPETA_DANO = 12, -- por chumbo, cai até 40% no alcance máximo
+	ESCOPETA_RECARGA = 0.45, -- segundos por cartucho
+	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
+	SOM_BOMBA = "",
+	ALVO_VIDA = 100,
+	ALVO_VOLTA = 6, -- segundos para o boneco de treino voltar
+
 	-- mapa
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,
@@ -302,6 +317,70 @@ return Config
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">EscopetaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Escopeta de bomba em blocos. Pixels, frente = +Z (vira -Z no Roblox), mão no ponto PEGA.
+-- Partes: corpo (fixo) e bomba (desliza para trás ao engatilhar).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local EscopetaModelo = {}
+
+EscopetaModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- onde a mão segura (cabo)
+EscopetaModelo.CANO = Vector3.new(0, 2, 24.3) -- boca do cano
+EscopetaModelo.CURSO_BOMBA = 3 -- px que a bomba anda para trás
+
+local hex = Color3.fromHex
+local METAL = Enum.Material.Metal
+local MADEIRA = Enum.Material.Wood
+
+function EscopetaModelo.montar(): Types.Partes
+	local P: Types.Partes = { corpo = {}, bomba = {} }
+	local madeira, madeiraEsc = hex("#6e4a2c"), hex("#4f3420")
+	local aco, acoClaro, ferrugem = hex("#2e2f33"), hex("#4a4c52"), hex("#7a3e1f")
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	local C, M = P.corpo, P.bomba
+
+	-- coronha e cabo
+	B(C, -1, -2.5, -14, 2, 3.5, 9.5, madeira, MADEIRA)
+	B(C, -1, -3.5, -14, 2, 1.2, 4, madeira, MADEIRA)
+	B(C, -1.05, -3.6, -14.6, 2.1, 5.2, 0.6, hex("#1c1c1e"))
+	B(C, -0.9, -3, -5, 1.8, 3.5, 2.5, madeira, MADEIRA)
+	B(C, -1.08, -2.6, -9.2, 2.16, 3.72, 1.4, hex("#8d8d88"), Enum.Material.Fabric) -- fita adesiva
+	B(C, -1.08, -2.6, -11.6, 2.16, 3.72, 0.5, hex("#8d8d88"), Enum.Material.Fabric)
+	-- receptor, gatilho
+	B(C, -1.1, -0.5, -3, 2.2, 3, 8, aco, METAL)
+	B(C, -1.15, 1, 0, 0.05, 1, 3, hex("#111111")) -- janela de ejeção (lado direito de quem segura)
+	B(C, -0.3, -1.8, -1.2, 0.6, 0.3, 2.8, aco, METAL); B(C, -0.3, -1.8, 1.3, 0.6, 1.3, 0.3, aco, METAL)
+	B(C, -0.2, -1.4, 0.3, 0.4, 0.9, 0.3, acoClaro, METAL)
+	-- cano, tubo de cartuchos, mira
+	B(C, -0.7, 1.3, 5, 1.4, 1.4, 19.3, aco, METAL)
+	B(C, -0.75, 1.25, 23.8, 1.5, 1.5, 0.5, acoClaro, METAL)
+	B(C, -0.2, 2.7, 23.4, 0.4, 0.4, 0.4, hex("#c9a23a"), METAL)
+	B(C, -0.6, -0.1, 5, 1.2, 1.4, 16, aco, METAL)
+	B(C, -0.65, -0.15, 21, 1.3, 1.5, 0.6, acoClaro, METAL)
+	B(C, -0.75, -0.2, 19, 1.5, 2.95, 0.6, acoClaro, METAL)
+	-- ferrugem
+	B(C, -0.74, 1.5, 14, 0.04, 0.8, 2, ferrugem, Enum.Material.CorrodedMetal)
+	B(C, 0.7, 1.6, 7, 0.04, 0.6, 1.5, ferrugem, Enum.Material.CorrodedMetal)
+	B(C, -1.12, 0.2, 2, 0.04, 1, 1.2, ferrugem, Enum.Material.CorrodedMetal)
+
+	-- bomba (guarda-mão que desliza)
+	B(M, -1.05, -0.6, 8, 2.1, 2.2, 7, madeira, MADEIRA)
+	for _, z in { 9, 10.5, 12, 13.5 } do B(M, -1.1, -0.65, z, 2.2, 2.3, 0.35, madeiraEsc, MADEIRA) end
+	B(M, -1.05, 0.2, 4.6, 0.15, 0.6, 3.5, acoClaro, METAL); B(M, 0.9, 0.2, 4.6, 0.15, 0.6, 3.5, acoClaro, METAL)
+	return P
+end
+
+return EscopetaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -427,18 +506,18 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -472,11 +551,11 @@ return {}
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="8">
+  <Item class="ServerScriptService" referent="9">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="9">
+    <Item class="Script" referent="10">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -503,11 +582,307 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="10">
+      <Item class="Folder" referent="11">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="11">
+        <Item class="ModuleScript" referent="12">
+          <Properties>
+            <string name="Name">Alvos</string>
+            <string name="Source"><![CDATA[--!strict
+-- Bonecos de treino em blocos (espantalho de saco) perto do nascimento.
+-- Piscam ao levar tiro, desmontam ao "morrer" e voltam depois de alguns segundos.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Alvos = {}
+
+local rgb = Color3.fromRGB
+local POSICOES = { Vector3.new(-9, 0, -16), Vector3.new(0, 0, -20), Vector3.new(9, 0, -16) }
+
+local function bloco(pai: Instance, nome: string, tam: Vector3, cf: CFrame, cor: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Anchored = true
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = pai
+	return p
+end
+
+local criar: (Vector3) -> ()
+
+criar = function(pos: Vector3)
+	local m = Instance.new("Model")
+	m.Name = "BonecoDeTreino"
+	local cf = CFrame.lookAt(pos, Vector3.new(0, pos.Y, 0)) -- de frente para o nascimento
+	local madeira, saco = rgb(110, 74, 44), rgb(176, 150, 104)
+	bloco(m, "Poste", Vector3.new(0.6, 3, 0.6), cf * CFrame.new(0, 1.5, 0), madeira, Enum.Material.Wood)
+	bloco(m, "Base", Vector3.new(2.4, 0.4, 2.4), cf * CFrame.new(0, 0.2, 0), madeira, Enum.Material.Wood)
+	bloco(m, "Torso", Vector3.new(2, 2.2, 1), cf * CFrame.new(0, 4, 0), saco, Enum.Material.Fabric)
+	bloco(m, "Braco", Vector3.new(4.6, 0.5, 0.5), cf * CFrame.new(0, 4.6, 0), madeira, Enum.Material.Wood)
+	local cabeca = bloco(m, "Head", Vector3.new(1.6, 1.6, 1.6), cf * CFrame.new(0, 5.9, 0), saco, Enum.Material.Fabric)
+	-- olhos em X costurados e boca, como pixels na frente do saco
+	local frente = cabeca.CFrame * CFrame.new(0, 0, -0.81)
+	for _, x in { -0.4, 0.4 } do
+		bloco(m, "Olho", Vector3.new(0.4, 0.1, 0.02), frente * CFrame.new(x, 0.25, 0) * CFrame.Angles(0, 0, 0.785), rgb(40, 28, 20), Enum.Material.Fabric)
+		bloco(m, "Olho", Vector3.new(0.4, 0.1, 0.02), frente * CFrame.new(x, 0.25, 0) * CFrame.Angles(0, 0, -0.785), rgb(40, 28, 20), Enum.Material.Fabric)
+	end
+	bloco(m, "Boca", Vector3.new(0.8, 0.12, 0.02), frente * CFrame.new(0, -0.35, 0), rgb(40, 28, 20), Enum.Material.Fabric)
+	bloco(m, "Alvo", Vector3.new(0.8, 0.8, 0.04), cf * CFrame.new(0, 4.1, -0.52), rgb(170, 40, 30), Enum.Material.SmoothPlastic)
+
+	local hum = Instance.new("Humanoid")
+	hum.RequiresNeck = false
+	hum.MaxHealth = Config.ALVO_VIDA
+	hum.Health = Config.ALVO_VIDA
+	hum.DisplayName = "Boneco de treino"
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
+	hum.Parent = m
+	m.PrimaryPart = cabeca
+	m.Parent = workspace:FindFirstChild("Mapa") or workspace
+
+	-- pisca branco ao levar tiro
+	local vida = hum.Health
+	local cores: { [BasePart]: Color3 } = {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then cores[p] = p.Color end
+	end
+	hum.HealthChanged:Connect(function(nova)
+		if nova < vida then
+			for p in cores do p.Color = Color3.new(1, 1, 1) end
+			task.delay(0.08, function()
+				for p, c in cores do if p.Parent then p.Color = c end end
+			end)
+		end
+		vida = nova
+	end)
+	hum.Died:Connect(function()
+		-- desmonta: cada bloco voa para um lado
+		for p in cores do
+			p.Anchored = false
+			p:ApplyImpulse(Vector3.new(math.random(-20, 20), math.random(15, 35), math.random(-20, 20)) * p.AssemblyMass)
+		end
+		Debris:AddItem(m, Config.ALVO_VOLTA)
+		task.delay(Config.ALVO_VOLTA, criar, pos)
+	end)
+end
+
+function Alvos.start()
+	for _, p in POSICOES do criar(p) end
+end
+
+return Alvos
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="13">
+          <Properties>
+            <string name="Name">Armas</string>
+            <string name="Source"><![CDATA[--!strict
+-- Escopeta: monta a ferramenta em blocos, entrega a cada nascimento e decide os tiros NO SERVIDOR
+-- (o cliente só diz para onde está mirando).
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local EscopetaModelo = require(Shared.EscopetaModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Armas = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local TAG = "Escopeta"
+local rng = Random.new()
+local modelo: Tool? = nil
+local ultimoTiro: { [Tool]: number } = {}
+
+local function pivo(nome: string, pai: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = Vector3.one * 0.2
+	p.CFrame = CFrame.identity
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Parent = pai
+	return p
+end
+
+local function junta(nome: string, a: BasePart, b: BasePart)
+	local m = Instance.new("Motor6D")
+	m.Name = nome
+	m.Part0 = a
+	m.Part1 = b
+	m.Parent = b
+end
+
+local function construir(): Tool
+	local E = Config.ESCOPETA_ESCALA
+	local tool = Instance.new("Tool")
+	tool.Name = "Escopeta"
+	tool.ToolTip = "Escopeta — clique atira, R recarrega"
+	tool.CanBeDropped = false
+	tool.RequiresHandle = true
+	tool.Grip = CFrame.identity
+
+	local handle = pivo("Handle", tool)
+	handle.Size = Vector3.one * 0.4
+	local corpo = pivo("Corpo", tool)
+	local bomba = pivo("Bomba", tool)
+	junta("JCorpo", handle, corpo)
+	junta("JBomba", corpo, bomba)
+
+	-- mão em PEGA, frente para -Z
+	local G = E * Config.ESCOPETA_GROSSURA
+	local esc = Vector3.new(G, G, E)
+	local quadro = GIRO * CFrame.new(-EscopetaModelo.PEGA * esc)
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = tool
+	local partes = EscopetaModelo.montar()
+	for _, cx in partes.corpo do Caixas.criar(cx, quadro, esc, corpo, visual) end
+	for _, cx in partes.bomba do Caixas.criar(cx, quadro, esc, bomba, visual) end
+
+	local cano = Instance.new("Attachment")
+	cano.Name = "Cano"
+	cano.Position = (quadro * CFrame.new(EscopetaModelo.CANO * esc)).Position
+	cano.Parent = corpo
+
+	tool:SetAttribute("Municao", Config.ESCOPETA_CAPACIDADE)
+	tool:SetAttribute("Recarregando", false)
+	CollectionService:AddTag(tool, TAG)
+	return tool
+end
+
+-- escopeta que o jogador está segurando agora (ou nil)
+local function empunhada(j: Player): (Tool?, Model?, Humanoid?)
+	local char = j.Character
+	if not char then return nil, nil, nil end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return nil, nil, nil end
+	local tool = char:FindFirstChildOfClass("Tool")
+	if not tool or not CollectionService:HasTag(tool, TAG) then return nil, nil, nil end
+	return tool, char, hum
+end
+
+local function atirar(j: Player, alvo: any)
+	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
+	local tool, char, hum = empunhada(j)
+	if not tool or not char or not hum then return end
+	local agora = os.clock()
+	if agora - (ultimoTiro[tool] or 0) < Config.ESCOPETA_CADENCIA - 0.05 then return end
+	local mun = tool:GetAttribute("Municao") :: number? or 0
+	if mun <= 0 then return end
+	tool:SetAttribute("Recarregando", false) -- atirar interrompe a recarga
+
+	-- origem: boca do cano, se ela estiver perto do corpo (senão usa a cabeça)
+	local raiz = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local cabeca = char:FindFirstChild("Head") :: BasePart?
+	if not raiz or not cabeca then return end
+	local corpo = tool:FindFirstChild("Corpo")
+	local cano = corpo and corpo:FindFirstChild("Cano")
+	local origem = cabeca.Position
+	if cano and cano:IsA("Attachment") and (cano.WorldPosition - raiz.Position).Magnitude < 10 then
+		origem = cano.WorldPosition
+	end
+	local dir = alvo - origem
+	dir = if dir.Magnitude > 0.1 then dir.Unit else raiz.CFrame.LookVector
+
+	local ignorar: { Instance } = { char }
+	local motos = workspace:FindFirstChild("Motos")
+	if motos then table.insert(ignorar, motos) end
+	local assento = hum.SeatPart
+	if assento and assento.Parent then table.insert(ignorar, assento.Parent) end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignorar
+
+	local base = CFrame.lookAt(origem, origem + dir)
+	local S, A = Config.ESCOPETA_ESPALHAMENTO, Config.ESCOPETA_ALCANCE
+	local pontos: { Vector3 } = {}
+	local carne: { boolean } = {}
+	local danoPorAlvo: { [Humanoid]: number } = {}
+	for _ = 1, Config.ESCOPETA_CHUMBOS do
+		local d = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
+		local res = workspace:Raycast(origem, d * A, params)
+		local ponto = if res then res.Position else origem + d * A
+		local acertouCarne = false
+		if res then
+			local m = res.Instance:FindFirstAncestorOfClass("Model")
+			local outro = m and m:FindFirstChildOfClass("Humanoid")
+			if outro and outro ~= hum and outro.Health > 0 then
+				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
+				danoPorAlvo[outro] = (danoPorAlvo[outro] or 0) + Config.ESCOPETA_DANO * queda
+				acertouCarne = true
+			elseif not res.Instance.Anchored then
+				res.Instance:ApplyImpulse(d * 8 * res.Instance.AssemblyMass)
+			end
+		end
+		table.insert(pontos, ponto)
+		table.insert(carne, acertouCarne)
+	end
+	for outro, dano in danoPorAlvo do
+		outro:TakeDamage(dano)
+	end
+
+	ultimoTiro[tool] = agora
+	tool:SetAttribute("Municao", mun - 1)
+	Rede.todos("EfeitoTiro", j, tool, origem, pontos, carne)
+end
+
+local function recarregar(j: Player)
+	local tool, char = empunhada(j)
+	if not tool or not char then return end
+	if tool:GetAttribute("Recarregando") then return end
+	if (tool:GetAttribute("Municao") :: number? or 0) >= Config.ESCOPETA_CAPACIDADE then return end
+	tool:SetAttribute("Recarregando", true)
+	task.spawn(function()
+		while true do
+			task.wait(Config.ESCOPETA_RECARGA)
+			-- parou se atirou, guardou a arma ou morreu
+			if not tool:GetAttribute("Recarregando") or tool.Parent ~= char then break end
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 then break end
+			local mun = (tool:GetAttribute("Municao") :: number? or 0) + 1
+			tool:SetAttribute("Municao", mun)
+			if mun >= Config.ESCOPETA_CAPACIDADE then break end
+		end
+		tool:SetAttribute("Recarregando", false)
+	end)
+end
+
+function Armas.init()
+	modelo = construir()
+	Rede.on("Atirar", 0.15, atirar)
+	Rede.on("Recarregar", 0.4, recarregar)
+	Personagens.aoNascer(function(j: Player)
+		local mochila = j:WaitForChild("Backpack", 10)
+		local m = modelo
+		if mochila and m then
+			m:Clone().Parent = mochila
+		end
+	end)
+	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
+		if t:IsA("Tool") then ultimoTiro[t] = nil end
+	end)
+end
+
+return Armas
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="14">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -605,6 +980,7 @@ function Mapa.init()
 	spawn.CFrame = CFrame.new(0, 0.5, 0)
 	spawn.Anchored = true
 	spawn.CanCollide = false
+	spawn.CanQuery = false
 	spawn.Transparency = 1
 	spawn.Neutral = true
 	spawn.Duration = 0
@@ -663,7 +1039,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="12">
+        <Item class="ModuleScript" referent="15">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -938,7 +1314,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="13">
+        <Item class="ModuleScript" referent="16">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -1151,7 +1527,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="14">
+        <Item class="ModuleScript" referent="17">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -1195,16 +1571,23 @@ function Rede.on(nome: string, intervalo: number, handler: (Player, ...any) -> (
 	end)
 end
 
+-- servidor -> todos os clientes
+function Rede.todos(nome: string, ...: any)
+	local ev = eventos[nome]
+	assert(ev, `Remote desconhecido: {nome}`)
+	ev:FireAllClients(...)
+end
+
 return Rede
 ]]></string>
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="15">
+      <Item class="Folder" referent="18">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="16">
+        <Item class="ModuleScript" referent="19">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -1246,15 +1629,15 @@ return Caixas
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="17">
+  <Item class="StarterPlayer" referent="20">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="18">
+    <Item class="StarterPlayerScripts" referent="21">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="19">
+      <Item class="LocalScript" referent="22">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -1280,11 +1663,352 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="20">
+        <Item class="Folder" referent="23">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="21">
+          <Item class="ModuleScript" referent="24">
+            <Properties>
+              <string name="Name">EfeitosArma</string>
+              <string name="Source"><![CDATA[--!strict
+-- Efeitos da escopeta para TODOS os jogadores, em blocos: clarão, fumaça, rastros dos chumbos, poeira/sangue no impacto,
+-- e a animação da arma (coice, bomba indo e voltando, cartucho cuspido, inclinação na recarga).
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
+local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
+
+local EfeitosArma = {}
+
+local rgb = Color3.fromRGB
+type Estado = { tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean }
+local estados: { [Tool]: Estado } = {}
+
+local function efeito(tam: Vector3, cf: CFrame, cor: Color3, neon: boolean?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	p.Parent = workspace
+	return p
+end
+
+local function sumir(p: Part, tempo: number, extra: { [string]: any }?)
+	local alvo: { [string]: any } = { Transparency = 1 }
+	for k, v in (extra or {}) :: { [string]: any } do alvo[k] = v end
+	TweenService:Create(p, TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), alvo):Play()
+	Debris:AddItem(p, tempo + 0.05)
+end
+
+local function som(id: string, onde: Instance)
+	if id == "" then return end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = 0.8
+	s.Parent = onde
+	s:Play()
+	Debris:AddItem(s, 3)
+end
+
+local function estadoDe(t: Tool): Estado
+	local e = estados[t]
+	if not e then
+		e = { tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true }
+		estados[t] = e
+	end
+	return e
+end
+
+local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { boolean })
+	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
+	-- clarão do cano
+	local flash = efeito(Vector3.one * 0.7, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
+	local luz = Instance.new("PointLight")
+	luz.Color = rgb(255, 180, 90)
+	luz.Brightness = 6
+	luz.Range = 16
+	luz.Parent = flash
+	sumir(flash, 0.07, { Size = Vector3.one * 1.1 })
+	-- fumaça em cubos subindo
+	for _ = 1, 4 do
+		local s = 0.3 + math.random() * 0.3
+		local f = efeito(Vector3.one * s, CFrame.new(origem + Vector3.new(math.random() - 0.5, math.random() * 0.3, math.random() - 0.5) * 0.6), rgb(170, 160, 150))
+		f.Transparency = 0.35
+		sumir(f, 0.9 + math.random() * 0.4, { Size = Vector3.one * s * 2.5, CFrame = f.CFrame + Vector3.new(0, 1.5 + math.random(), 0) })
+	end
+	-- rastros e impactos
+	for i, ponto in pontos do
+		if typeof(ponto) ~= "Vector3" then continue end
+		local d = (ponto - origem).Magnitude
+		if d > 0.5 then
+			local r = efeito(Vector3.new(0.06, 0.06, d), CFrame.lookAt(origem, ponto) * CFrame.new(0, 0, -d / 2), rgb(255, 225, 150), true)
+			r.Transparency = 0.25
+			sumir(r, 0.09)
+		end
+		local cor = if carne[i] then rgb(150, 24, 20) else rgb(150, 130, 100)
+		for _ = 1, 3 do
+			local c = efeito(Vector3.one * (0.12 + math.random() * 0.12), CFrame.new(ponto), cor)
+			sumir(c, 0.45, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 1.6) })
+		end
+	end
+	if tool and tool:IsA("Tool") then
+		local e = estadoDe(tool)
+		e.tiro = os.clock()
+		e.ejetou = false
+		som(Config.SOM_TIRO, flash)
+	end
+end
+
+-- cartucho vermelho cuspido pela janela quando a bomba vai para trás
+local function ejetar(tool: Tool)
+	local corpo = tool:FindFirstChild("Corpo")
+	if not corpo or not corpo:IsA("BasePart") then return end
+	local cf = corpo.CFrame * CFrame.new(0.2, 0.15, -0.1)
+	local c = Instance.new("Part")
+	c.Size = Vector3.new(0.18, 0.18, 0.45)
+	c.CFrame = cf
+	c.Color = rgb(176, 40, 32)
+	c.CanQuery = false
+	c.CanTouch = false
+	c.Parent = workspace
+	c.AssemblyLinearVelocity = corpo.CFrame.RightVector * 9 + Vector3.new(0, 9, 0)
+	c.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), 0)
+	Debris:AddItem(c, 4)
+	som(Config.SOM_BOMBA, corpo)
+end
+
+local function junta(t: Tool, parte: string, nome: string): Motor6D?
+	local p = t:FindFirstChild(parte)
+	local j = p and p:FindFirstChild(nome)
+	return if j and j:IsA("Motor6D") then j else nil
+end
+
+function EfeitosArma.start()
+	evEfeito.OnClientEvent:Connect(aoTiro)
+	CollectionService:GetInstanceRemovedSignal("Escopeta"):Connect(function(t)
+		if t:IsA("Tool") then estados[t] = nil end
+	end)
+	local curso = EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA
+	RunService.PreSimulation:Connect(function(dt: number)
+		for _, t in CollectionService:GetTagged("Escopeta") do
+			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+			local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
+			if not jC or not jB then continue end
+			local e = estadoDe(t)
+			local agora = os.clock()
+			local mun = t:GetAttribute("Municao") :: number? or 0
+			if mun > e.ultMun then e.cartucho = agora end -- entrou um cartucho na recarga
+			e.ultMun = mun
+
+			-- coice: sobe e vai para trás rápido, volta devagar
+			local s = agora - e.tiro
+			local r = if s < 0.04 then s / 0.04 elseif s < 0.3 then 1 - (s - 0.04) / 0.26 else 0
+			-- bomba: vai para trás de 0.3s a 0.45s e volta até 0.6s
+			local b = if s < 0.3 then 0 elseif s < 0.45 then (s - 0.3) / 0.15 elseif s < 0.6 then 1 - (s - 0.45) / 0.15 else 0
+			if s >= 0.42 and not e.ejetou then
+				e.ejetou = true
+				ejetar(t)
+			end
+			-- recarga: arma deitada de lado, com um tranco a cada cartucho
+			local alvoInc = if t:GetAttribute("Recarregando") then 1 else 0
+			e.inclina += (alvoInc - e.inclina) * math.min(1, dt * 10)
+			local c = agora - e.cartucho
+			local tranco = if c < 0.15 then math.sin(c / 0.15 * math.pi) * 0.12 else 0
+
+			jC.Transform = CFrame.new(0, 0.08 * r - tranco * 0.5, 0.35 * r)
+				* CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
+			jB.Transform = CFrame.new(0, 0, curso * b)
+		end
+	end)
+end
+
+return EfeitosArma
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="25">
+            <Properties>
+              <string name="Name">Escopeta</string>
+              <string name="Source"><![CDATA[--!strict
+-- Controles da escopeta de quem joga: clique atira (manda só a mira), R recarrega, HUD de cartuchos, coice na câmera.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local evAtirar = Remotes:WaitForChild("Atirar") :: RemoteEvent
+local evRecarregar = Remotes:WaitForChild("Recarregar") :: RemoteEvent
+
+local Escopeta = {}
+local jogador = Players.LocalPlayer
+local mouse = jogador:GetMouse()
+local TAG = "Escopeta"
+
+local hud: ScreenGui
+local cartuchos: { Frame } = {}
+local estadoTxt: TextLabel
+local empunhada: Tool? = nil
+local ligadas: { [Tool]: boolean } = {}
+local ultimo = 0
+local conexoesHud: { RBXScriptConnection } = {}
+
+local function criarHud()
+	hud = Instance.new("ScreenGui")
+	hud.Name = "Municao"
+	hud.ResetOnSpawn = false
+	hud.Enabled = false
+	local caixa = Instance.new("Frame")
+	caixa.AnchorPoint = Vector2.new(1, 1)
+	caixa.Position = UDim2.new(1, -76, 1, -16)
+	caixa.Size = UDim2.fromOffset(Config.ESCOPETA_CAPACIDADE * 20 + 12, 64)
+	caixa.BackgroundColor3 = Color3.fromRGB(24, 21, 18)
+	caixa.BackgroundTransparency = 0.2
+	caixa.Parent = hud
+	local borda = Instance.new("UIStroke")
+	borda.Color = Color3.fromRGB(74, 63, 51)
+	borda.Thickness = 2
+	borda.Parent = caixa
+	-- cada cartucho: corpo vermelho + base de latão (em blocos)
+	for i = 1, Config.ESCOPETA_CAPACIDADE do
+		local c = Instance.new("Frame")
+		c.BorderSizePixel = 0
+		c.Size = UDim2.fromOffset(14, 30)
+		c.Position = UDim2.fromOffset(8 + (i - 1) * 20, 8)
+		c.BackgroundColor3 = Color3.fromRGB(176, 40, 32)
+		c.Parent = caixa
+		local base = Instance.new("Frame")
+		base.BorderSizePixel = 0
+		base.Size = UDim2.new(1, 0, 0, 8)
+		base.Position = UDim2.new(0, 0, 1, -8)
+		base.BackgroundColor3 = Color3.fromRGB(201, 162, 58)
+		base.Parent = c
+		cartuchos[i] = c
+	end
+	estadoTxt = Instance.new("TextLabel")
+	estadoTxt.BackgroundTransparency = 1
+	estadoTxt.Position = UDim2.fromOffset(8, 42)
+	estadoTxt.Size = UDim2.new(1, -16, 0, 18)
+	estadoTxt.Font = Enum.Font.Arcade
+	estadoTxt.TextSize = 16
+	estadoTxt.TextXAlignment = Enum.TextXAlignment.Left
+	estadoTxt.TextColor3 = Color3.fromRGB(217, 199, 163)
+	estadoTxt.Text = ""
+	estadoTxt.Parent = caixa
+	hud.Parent = jogador:WaitForChild("PlayerGui")
+end
+
+local function atualizarHud()
+	local t = empunhada
+	if not t then return end
+	local mun = t:GetAttribute("Municao") :: number? or 0
+	for i, c in cartuchos do
+		c.BackgroundTransparency = if i <= mun then 0 else 0.85
+		local base = c:FindFirstChildOfClass("Frame")
+		if base then base.BackgroundTransparency = c.BackgroundTransparency end
+	end
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then "RECARREGANDO" elseif mun == 0 then "VAZIA - R" else "R RECARREGA"
+end
+
+-- coice: levanta a câmera um pouco e volta
+local function coice()
+	local t0 = os.clock()
+	local nome = "CoiceEscopeta"
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local e = os.clock() - t0
+		if e > 0.25 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local f = if e < 0.04 then e / 0.04 else 1 - (e - 0.04) / 0.21
+		cam.CFrame *= CFrame.Angles(0.06 * f, (math.random() - 0.5) * 0.01 * f, 0)
+	end)
+end
+
+local function tentarAtirar()
+	local t = empunhada
+	if not t then return end
+	local agora = os.clock()
+	if agora - ultimo < Config.ESCOPETA_CADENCIA then return end
+	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
+		evRecarregar:FireServer()
+		return
+	end
+	ultimo = agora
+	evAtirar:FireServer(mouse.Hit.Position)
+	coice()
+end
+
+local function equipar(t: Tool)
+	empunhada = t
+	mouse.Icon = "rbxasset://textures/GunCursor.png"
+	mouse.TargetFilter = workspace:FindFirstChild("Motos")
+	hud.Enabled = true
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	atualizarHud()
+	ContextActionService:BindAction("RecarregarEscopeta", function(_, estado)
+		if estado == Enum.UserInputState.Begin then evRecarregar:FireServer() end
+		return Enum.ContextActionResult.Sink
+	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
+	ContextActionService:SetTitle("RecarregarEscopeta", "R")
+end
+
+local function guardar()
+	empunhada = nil
+	mouse.Icon = ""
+	hud.Enabled = false
+	for _, c in conexoesHud do c:Disconnect() end
+	table.clear(conexoesHud)
+	ContextActionService:UnbindAction("RecarregarEscopeta")
+end
+
+local function ligar(t: Instance)
+	if not t:IsA("Tool") or not CollectionService:HasTag(t, TAG) or ligadas[t] then return end
+	ligadas[t] = true
+	t.Equipped:Connect(function() equipar(t) end)
+	t.Unequipped:Connect(guardar)
+	t.Activated:Connect(tentarAtirar)
+	t.Destroying:Connect(function()
+		ligadas[t] = nil
+		if empunhada == t then guardar() end
+	end)
+end
+
+local function observar(pasta: Instance)
+	for _, f in pasta:GetChildren() do ligar(f) end
+	pasta.ChildAdded:Connect(ligar)
+end
+
+function Escopeta.start()
+	criarHud()
+	observar(jogador:WaitForChild("Backpack"))
+	jogador.CharacterAdded:Connect(function(char)
+		guardar()
+		observar(char)
+		observar(jogador:WaitForChild("Backpack"))
+	end)
+	if jogador.Character then observar(jogador.Character) end
+end
+
+return Escopeta
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="26">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -1513,7 +2237,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="22">
+          <Item class="ModuleScript" referent="27">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -1662,7 +2386,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="23">
+          <Item class="ModuleScript" referent="28">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

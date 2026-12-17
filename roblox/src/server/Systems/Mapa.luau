@@ -93,6 +93,7 @@ function Mapa.init()
 	spawn.CFrame = CFrame.new(0, 0.5, 0)
 	spawn.Anchored = true
 	spawn.CanCollide = false
+	spawn.CanQuery = false
 	spawn.Transparency = 1
 	spawn.Neutral = true
 	spawn.Duration = 0

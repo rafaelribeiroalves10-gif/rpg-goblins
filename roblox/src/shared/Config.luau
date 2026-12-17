@@ -20,6 +20,21 @@ local Config = {
 	INTERVALO_APARENCIA = 0.3,
 	INTERVALO_TRAZER_MOTO = 3,
 
+	-- escopeta (1 px do modelo = ESCOPETA_ESCALA studs)
+	ESCOPETA_ESCALA = 0.1,
+	ESCOPETA_GROSSURA = 1.5, -- engrossa largura/altura (visual mais "quadradão")
+	ESCOPETA_CAPACIDADE = 6, -- cartuchos no tubo
+	ESCOPETA_CADENCIA = 0.9, -- segundos entre tiros (tempo da bomba)
+	ESCOPETA_CHUMBOS = 8,
+	ESCOPETA_ESPALHAMENTO = 0.07, -- rad
+	ESCOPETA_ALCANCE = 140, -- studs
+	ESCOPETA_DANO = 12, -- por chumbo, cai até 40% no alcance máximo
+	ESCOPETA_RECARGA = 0.45, -- segundos por cartucho
+	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
+	SOM_BOMBA = "",
+	ALVO_VIDA = 100,
+	ALVO_VOLTA = 6, -- segundos para o boneco de treino voltar
+
 	-- mapa
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,
