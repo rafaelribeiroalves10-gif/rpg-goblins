@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sobrevivente — Criação de Personagem</title>
-<meta name="claude:search" content="Criador de personagem 3D em blocos, com moto de rua 160 em blocos que ele pode pilotar, no estilo voxel, para um jogo de sobrevivência pós-apocalíptico. Você escolhe sexo, tom de pele, olhos, cabelo, barba, calça e o nível de sujeira da camiseta branca, gira o modelo e vê ele andar por uma terra arrasada com entulho e poeira.">
+<meta name="claude:search" content="Criador de personagem 3D em blocos, com moto de rua 160 em blocos que ele pilota com WASD por um mapa sem fim, no estilo voxel, para um jogo de sobrevivência pós-apocalíptico. Você escolhe sexo, tom de pele, olhos, cabelo, barba, calça e o nível de sujeira da camiseta branca, gira o modelo e vê ele andar por uma terra arrasada com entulho e poeira.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--cinza:#1d1b19;--painel:rgba(24,21,18,.92);--borda:#4a3f33;--ferrugem:#b5532a;--areia:#d9c7a3;--apagado:#8c7d68;--verde:#7d8b4a}
@@ -15,7 +15,14 @@ html,body{height:100%;overflow:hidden;font-family:'Pixelify Sans',monospace;colo
 #titulo{position:fixed;left:20px;top:16px;pointer-events:none;text-shadow:0 2px 0 #000}
 #titulo h1{font-size:30px;letter-spacing:3px;color:#e9dcc0}
 #titulo div{font-size:14px;color:var(--apagado);letter-spacing:2px}
-#dica{position:fixed;left:20px;bottom:14px;font-size:13px;color:#d8c6a6;opacity:.7;pointer-events:none;text-shadow:0 1px 0 #000}
+#dica{position:fixed;left:20px;bottom:14px;font-size:13px;color:#d8c6a6;opacity:.8;pointer-events:none;text-shadow:0 1px 0 #000}
+#vel{position:fixed;left:20px;bottom:36px;font-size:40px;color:#f0e2c4;pointer-events:none;text-shadow:0 3px 0 #000}
+#btPainel{position:fixed;right:14px;top:14px;width:44px;height:44px;z-index:3;font-size:20px;padding:0}
+#ui{z-index:2}#ui h2{padding-right:48px}
+#toque{display:none;position:fixed;left:12px;bottom:12px;z-index:4;grid-template-columns:repeat(3,58px);gap:6px}
+#toque button{height:58px;background:rgba(30,26,22,.8);border:2px solid var(--borda);color:var(--areia);font:inherit;font-size:22px;touch-action:none}
+#toque [data-k=w]{grid-column:2}#toque [data-k=a]{grid-row:2;grid-column:1}#toque [data-k=s]{grid-row:2;grid-column:2}#toque [data-k=d]{grid-row:2;grid-column:3}#toque #btE{grid-row:1;grid-column:3}
+@media (pointer:coarse){#toque{display:grid}#dica{display:none}#vel{left:auto;right:20px;bottom:20px}}
 #ui{position:fixed;right:14px;top:14px;bottom:14px;width:300px;background:var(--painel);border:2px solid var(--borda);box-shadow:0 0 0 2px #000,6px 6px 0 rgba(0,0,0,.4);padding:14px;overflow-y:auto}
 #ui h2{font-size:18px;color:var(--ferrugem);letter-spacing:2px;border-bottom:2px dashed var(--borda);padding-bottom:6px;margin-bottom:10px}
 .grupo{margin-bottom:12px}
@@ -45,13 +52,15 @@ input[type=text]:focus{border-color:var(--ferrugem)}
 </head>
 <body>
 <canvas id="tela"></canvas>
-<div id="titulo"><h1 id="nomeTopo">SOBREVIVENTE</h1><div>DIA 1 — DEPOIS DO FIM</div></div>
-<div id="dica">arraste para girar • roda do mouse para zoom</div>
+<div id="titulo"><h1 id="nomeTopo">SOBREVIVENTE</h1><div>DIA 1 — DEPOIS DO FIM • WASD para andar, E para a moto</div></div>
+<div id="dica"></div>
+<div id="vel"></div>
+<button class="bt" id="btPainel" title="Mostrar/esconder painel (H)">☰</button>
+<div id="toque"><button data-k="a">◀</button><button data-k="w">▲</button><button data-k="s">▼</button><button data-k="d">▶</button><button id="btE">E</button></div>
 <div id="ui"><h2>CRIAR SOBREVIVENTE</h2><div id="opcoes"></div>
  <div class="acoes">
   <button class="bt" id="btAleatorio">🎲 Aleatório</button>
-  <button class="bt" id="btAndar">▶ Andar</button>
-  <button class="bt largo" id="btMontar">🏍 Montar na moto</button>
+  <button class="bt" id="btMontar">🏍 Montar na moto (E)</button>
   <button class="bt" id="btPadrao">⟲ Padrão</button>
   <button class="bt" id="btExportar">⤓ Exportar</button>
  </div>
@@ -292,95 +301,174 @@ function caixa(b,M,alfa=1,rol=ZERO){
 // ===================== CENÁRIO (terra arrasada) =====================
 const NEVOA='#9c7a5c';
 let semente=7;const rnd=()=>(semente=(semente*16807)%2147483647)/2147483647;
-const CHAO={o:[-260,-1,-260],s:[520,1,520],c:'#5a5148',r:.18};
-const ENTULHO=[];
-for(let i=0;i<70;i++){
- let x=(rnd()-.5)*260,z=(rnd()-.5)*300;if(Math.abs(x)<16&&Math.abs(z)<16)x+=x<0?-20:20;
+const CHAO={o:[-400,-1,-400],s:[800,1,800],c:'#5a5148',r:.18};
+// entulho espalhado num quadrado de LADO px que se repete em volta do jogador (mapa sem fim)
+const LADO=600,ENTULHO=[];
+for(let i=0;i<190;i++){
+ let x=(rnd()-.5)*LADO,z=(rnd()-.5)*LADO;if(Math.hypot(x,z)<40){i--;continue}
  const t=rnd(),cor=t<.5?['#6d6a66','#7d776f','#5c5752'][i%3]:t<.75?'#6e4a32':'#4a4440';
- const sx=2+rnd()*6,sy=1+rnd()*(t<.2?14:4),sz=2+rnd()*6;
- ENTULHO.push({x,z,b:{o:[0,0,0],s:[sx,sy,sz],c:cor,r:.15},rot:rnd()*3});
+ const sx=2+rnd()*7,sy=1+rnd()*(t<.2?16:4),sz=2+rnd()*7;
+ ENTULHO.push({x,z,b:{o:[-sx/2,0,-sz/2],s:[sx,sy,sz],c:cor,r:.15},rot:rnd()*3,raio:Math.max(sx,sz)*.55,solido:sy>2.5});
 }
-// barril enferrujado e muro quebrado perto do personagem
+// barril enferrujado e muro quebrado perto do início
 const FIXOS=[
  {o:[13,0,-6],s:[6,9,6],c:'#7a3e1f',r:.2},{o:[12.8,2,-6.2],s:[6.4,1,6.4],c:'#4e2a16',r:.1},{o:[12.8,6.5,-6.2],s:[6.4,1,6.4],c:'#4e2a16',r:.1},
  {o:[-26,0,-22],s:[30,14,4],c:'#77716a',r:.18},{o:[-26,14,-22],s:[12,6,4],c:'#77716a',r:.18},{o:[-30,0,-22],s:[4,4,4],c:'#6a645e',r:.18},{o:[-12,14,-22],s:[5,2,4],c:'#77716a',r:.18},
  {o:[-18,0,-14],s:[3,2,4],c:'#6d6a66',r:.15},{o:[-9,0,-12],s:[2,1,2],c:'#6d6a66',r:.15},
 ];
-const POEIRA=Array.from({length:60},()=>({x:(rnd()-.5)*120,y:rnd()*40,z:(rnd()-.5)*120,v:.5+rnd()}));
+const POEIRA=Array.from({length:70},()=>({x:(rnd()-.5)*120,y:rnd()*40,z:(rnd()-.5)*120,v:.5+rnd()}));
 const PO={o:[0,0,0],s:[.35,.35,.35],c:'#e2cfa8',r:0};
 const SOMBRA={o:[-6,.03,-4],s:[12,.05,8],c:'#000000',r:0};
 const SOMBRA_MOTO={o:[-4,.04,-17],s:[8,.05,34],c:'#000000',r:0};
 
 // ===================== ESTADO / CÂMERA =====================
-let modelo=montar(cfg),moto=montarMoto(cfg),andando=false,montado=false;
+let modelo=montar(cfg),moto=montarMoto(cfg),montado=false;
+const J={x:0,z:0,h:0,v:0,fase:0};                         // jogador a pé (h = direção, v = velocidade em px/s)
+const MT={x:-20,z:4,h:.55,v:0,giro:0,ester:0,incl:0};     // moto no mundo
 const cam={yaw:.35,pitch:.16,dist:68};
-let mouse={x:.5,y:.5},cabYaw=0,cabPitch=0,arrasto=null;
+let mouse={x:.5,y:.5},cabYaw=0,cabPitch=0,arrasto=null,tAgora=0,tArrasto=-9,tAnt=0,painel=true;
+const teclas={};
 tela.addEventListener('pointerdown',e=>{arrasto={x:e.clientX,y:e.clientY};tela.setPointerCapture(e.pointerId)});
 tela.addEventListener('pointerup',()=>arrasto=null);
 tela.addEventListener('pointermove',e=>{
  mouse={x:e.clientX/innerWidth,y:e.clientY/innerHeight};
- if(arrasto){cam.yaw-=(e.clientX-arrasto.x)*.008;cam.pitch=Math.max(-.15,Math.min(1.2,cam.pitch+(e.clientY-arrasto.y)*.006));arrasto={x:e.clientX,y:e.clientY}}
+ if(arrasto){tArrasto=tAgora;cam.yaw-=(e.clientX-arrasto.x)*.008;cam.pitch=Math.max(-.15,Math.min(1.2,cam.pitch+(e.clientY-arrasto.y)*.006));arrasto={x:e.clientX,y:e.clientY}}
 });
-tela.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(24,Math.min(120,cam.dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+tela.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(24,Math.min(140,cam.dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+const MAPA={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',ShiftLeft:'shift',ShiftRight:'shift',Space:'freio'};
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT')return;
+ if(MAPA[e.code]){teclas[MAPA[e.code]]=true;e.preventDefault()}
+ if(e.code==='KeyE'&&!e.repeat)alternarMoto();
+ if(e.code==='KeyH'&&!e.repeat)alternarPainel();
+});
+addEventListener('keyup',e=>{if(MAPA[e.code])teclas[MAPA[e.code]]=false});
+addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false});
 
 function redimensionar(){const r=Math.min(devicePixelRatio||1,2);tela.width=innerWidth*r;tela.height=innerHeight*r;gl.viewport(0,0,tela.width,tela.height)}
 addEventListener('resize',redimensionar);redimensionar();
 
+// ===================== FÍSICA SIMPLES =====================
+const dobra=(a,c)=>((a-c+LADO/2)%LADO+LADO)%LADO-LADO/2+c;     // posição do entulho repetida em volta de c
+const difAng=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+let CIRC=[];
+function obstaculos(F){
+ CIRC=[];
+ for(const e of ENTULHO)if(e.solido){const x=dobra(e.x,F.x),z=dobra(e.z,F.z);if(Math.abs(x-F.x)<60&&Math.abs(z-F.z)<60)CIRC.push({x,z,r:e.raio})}
+ if(!montado)for(const o of[-11,0,11])CIRC.push({x:MT.x+Math.sin(MT.h)*o*1.2,z:MT.z+Math.cos(MT.h)*o*1.2,r:4});
+}
+function empurra(o,r){ // tira o ponto de dentro dos obstáculos; devolve true se bateu
+ let bateu=false;
+ for(const c of CIRC){const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz),m=r+c.r;if(d<m&&d>.001){o.x=c.x+dx/d*m;o.z=c.z+dz/d*m;bateu=true}}
+ for(const b of FIXOS)if(b.s[1]>=2&&b.o[1]===0){
+  const cx=Math.max(b.o[0],Math.min(o.x,b.o[0]+b.s[0])),cz=Math.max(b.o[2],Math.min(o.z,b.o[2]+b.s[2])),dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);
+  if(d<r){if(d<.001){o.z=b.o[2]+b.s[2]+r}else{o.x=cx+dx/d*r;o.z=cz+dz/d*r}bateu=true}
+ }
+ return bateu;
+}
+function fisica(dt){
+ const fw=(teclas.w?1:0)-(teclas.s?1:0),vira=(teclas.a?1:0)-(teclas.d?1:0);
+ if(montado){
+  const M=MT;
+  if(teclas.freio)M.v-=Math.sign(M.v)*Math.min(Math.abs(M.v),320*dt);
+  else if(fw>0)M.v+=(M.v<0?260:110*(1-M.v/320))*dt;
+  else if(fw<0)M.v=M.v>0?Math.max(0,M.v-220*dt):Math.max(-35,M.v-45*dt);
+  else M.v-=Math.sign(M.v)*Math.min(Math.abs(M.v),(20+.12*Math.abs(M.v))*dt);
+  M.v=Math.min(M.v,300);
+  M.ester+=(vira-M.ester)*Math.min(1,dt*6);
+  const av=Math.abs(M.v);
+  M.h+=M.ester*1.9*Math.min(1,av/50)*(1-.45*Math.min(1,av/300))*Math.sign(M.v)*dt;
+  M.incl+=(-M.ester*Math.min(1,av/120)*.38*Math.sign(M.v)-M.incl)*Math.min(1,dt*5);
+  M.x+=Math.sin(M.h)*M.v*dt;M.z+=Math.cos(M.h)*M.v*dt;
+  M.giro+=M.v*dt/(moto.raioRoda*moto.escala);
+  let bateu=false;
+  for(const o of[-12,0,12]){const p={x:M.x+Math.sin(M.h)*o,z:M.z+Math.cos(M.h)*o},ax=p.x,az=p.z;if(empurra(p,o?3.5:4.5)){M.x+=p.x-ax;M.z+=p.z-az;bateu=true}}
+  if(bateu&&av>20){M.v*=-.25;avisar('💥 bateu!')}
+  J.x=M.x;J.z=M.z;J.h=M.h;
+ }else{
+  const max=fw>0?(teclas.shift?85:45):fw<0?-25:0;
+  J.v+=(max-J.v)*Math.min(1,dt*8);
+  J.h+=vira*2.6*dt;
+  J.x+=Math.sin(J.h)*J.v*dt;J.z+=Math.cos(J.h)*J.v*dt;
+  empurra(J,4);
+  J.fase+=J.v*dt*.17;
+ }
+}
+function alternarMoto(){
+ if(montado){
+  const c=Math.cos(MT.h),s=Math.sin(MT.h),lx=-12,lz=0;
+  J.x=MT.x+lx*c+lz*s;J.z=MT.z-lx*s+lz*c;J.h=MT.h;J.v=0;
+  MT.v=0;MT.ester=0;MT.incl=0;montado=false;
+ }else{
+  if(Math.hypot(J.x-MT.x,J.z-MT.z)>26){avisar('Chegue perto da moto pra subir');return}
+  montado=true;J.v=0;
+ }
+ const b=document.getElementById('btMontar');b.textContent=montado?'🚶 Descer da moto (E)':'🏍 Montar na moto (E)';b.classList.toggle('on',montado);
+}
+function alternarPainel(){painel=!painel;document.getElementById('ui').style.display=painel?'':'none';document.getElementById('btPainel').classList.toggle('on',!painel)}
+
 // ===================== QUADRO =====================
-const VEL=14;
 function quadro(ms){
- const t=ms/1000;
- const asp=tela.width/tela.height,larga=innerWidth>760;
- const alvo=[0,16,0];
- const eye=[Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,16+Math.sin(cam.pitch)*cam.dist,Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
+ const t=ms/1000,dt=Math.min(.05,Math.max(0,t-tAnt));tAnt=t;tAgora=t;
+ const F=montado?MT:J;
+ obstaculos(F);fisica(dt);
+ const vel=montado?MT.v:J.v;
+ // câmera: vai sozinha para trás do jogador quando ele se move (a não ser que o mouse tenha girado há pouco)
+ if(Math.abs(vel)>5&&t-tArrasto>1.5){cam.yaw+=difAng(Math.PI,cam.yaw)*Math.min(1,dt*2);cam.pitch+=((montado?.3:.22)-cam.pitch)*Math.min(1,dt*1.5)}
+ const asp=tela.width/tela.height,larga=innerWidth>760&&painel;
+ const alvo=[F.x,16,F.z],yw=F.h+cam.yaw,dist=cam.dist+(montado?Math.abs(MT.v)*.06:0);
+ const eye=[F.x+Math.sin(yw)*Math.cos(cam.pitch)*dist,16+Math.sin(cam.pitch)*dist,F.z+Math.cos(yw)*Math.cos(cam.pitch)*dist];
  let proj=Mt.persp(.8,asp,.5,600);
  if(larga)proj=Mt.mul(Mt.tr(-314/innerWidth,0,0),proj); // desloca para não ficar atrás do painel
- else proj=Mt.mul(Mt.tr(0,.35,0),proj);
+ else if(painel)proj=Mt.mul(Mt.tr(0,.35,0),proj);
  gl.uniformMatrix4fv(U.u_vp,false,Mt.mul(proj,Mt.olhar(eye,alvo)));
  gl.uniform3fv(U.u_luz,[.5,.9,.45]);gl.uniform3fv(U.u_cam,eye);gl.uniform3fv(U.u_nev,rgb(NEVOA));
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const vel=montado?VEL*3:VEL,I=Mt.tr(0,0,0),pz=andando?t*vel:0;
- // cenário
- caixa(CHAO,I,1,[0,0,pz]);
- for(const e of ENTULHO){let z=((e.z+pz+150)%300+300)%300-150;caixa(e.b,muls(Mt.tr(e.x,0,z),Mt.ry(e.rot)))}
- for(const b of FIXOS){if(!andando)caixa(b,I)}
- // moto: estacionada no descanso ou com o personagem montado
- const MV=moto.pivos,giro=andando&&montado?t*vel/(moto.raioRoda*moto.escala):0,vib=montado?Math.sin(t*60)*.04:0;
- const mBase=muls(montado?Mt.tr(0,vib,0):muls(Mt.tr(-20,0,4),Mt.ry(.55),Mt.rz(.09)),Mt.sc(moto.escala));
- const mGarfo=muls(mBase,Mt.tr(...MV.garfo),Mt.rx(moto.inclinacaoGarfo));
- const MM={quadro:mBase,garfo:mGarfo,rodaF:muls(mGarfo,Mt.tr(0,moto.eixoGarfo,0),Mt.rx(giro)),rodaT:muls(mBase,Mt.tr(...MV.rodaT),Mt.rx(giro)),descanso:mBase};
- const verMoto=montado||!andando;
- if(verMoto)for(const k in moto.partes){if(k==='descanso'&&montado)continue;for(const b of moto.partes[k])caixa(b,MM[k])}
+ const I=Mt.tr(0,0,0);
+ // cenário: chão acompanha o jogador mas a textura fica presa ao mundo
+ caixa(CHAO,Mt.tr(F.x,0,F.z),1,[F.x,0,F.z]);
+ for(const e of ENTULHO)caixa(e.b,muls(Mt.tr(dobra(e.x,F.x),0,dobra(e.z,F.z)),Mt.ry(e.rot)));
+ for(const b of FIXOS)caixa(b,I);
+ // moto
+ const MV=moto.pivos,vib=montado?Math.sin(t*60)*.04:0,E=moto.escala;
+ const mPos=montado?muls(Mt.tr(MT.x,vib,MT.z),Mt.ry(MT.h),Mt.rz(MT.incl)):muls(Mt.tr(MT.x,0,MT.z),Mt.ry(MT.h),Mt.rz(.09));
+ const mBase=Mt.mul(mPos,Mt.sc(E));
+ const mGarfo=muls(mBase,Mt.tr(...MV.garfo),Mt.rx(moto.inclinacaoGarfo),Mt.ry(MT.ester*.45));
+ const MM={quadro:mBase,garfo:mGarfo,rodaF:muls(mGarfo,Mt.tr(0,moto.eixoGarfo,0),Mt.rx(MT.giro)),rodaT:muls(mBase,Mt.tr(...MV.rodaT),Mt.rx(MT.giro)),descanso:mBase};
+ for(const k in moto.partes){if(k==='descanso'&&montado)continue;for(const b of moto.partes[k])caixa(b,MM[k])}
  // personagem
- const P=modelo.partes,V=modelo.pivos;
- const sw=andando?Math.sin(t*8)*.75:0,resp=Math.sin(t*2.2)*.035;
+ const P=modelo.partes,V=modelo.pivos,anda=Math.min(1,Math.abs(J.v)/30);
+ const sw=Math.sin(J.fase)*.75*anda,resp=Math.sin(t*2.2)*.035,parado=anda<.1;
  const ty=(mouse.x-.4)*.6,tp=(mouse.y-.45)*.35;
- cabYaw+=(Math.max(-.7,Math.min(.7,ty))-cabYaw)*.08;cabPitch+=(Math.max(-.35,Math.min(.4,tp))-cabPitch)*.08;
- const bob=andando?-Math.abs(Math.sin(t*8))*.35:0;
- const raiz=Mt.tr(0,bob,0);
+ cabYaw+=((parado?Math.max(-.7,Math.min(.7,ty)):0)-cabYaw)*.08;cabPitch+=((parado?Math.max(-.35,Math.min(.4,tp)):0)-cabPitch)*.08;
+ const raiz=muls(Mt.tr(J.x,-Math.abs(Math.sin(J.fase))*.35*anda,J.z),Mt.ry(J.h));
  let M={
   tronco:muls(raiz,Mt.tr(...V.tronco),Mt.tr(0,resp*4,0)),
-  cabeca:muls(raiz,Mt.tr(...V.cabeca),Mt.tr(0,resp*4,0),Mt.ry(andando?0:cabYaw),Mt.rx(andando?.05:cabPitch)),
+  cabeca:muls(raiz,Mt.tr(...V.cabeca),Mt.tr(0,resp*4,0),Mt.ry(cabYaw),Mt.rx(cabPitch)),
   bracoE:muls(raiz,Mt.tr(...V.bracoE),Mt.rx(sw*.8),Mt.rz(-.04-resp)),
   bracoD:muls(raiz,Mt.tr(...V.bracoD),Mt.rx(-sw*.8),Mt.rz(.04+resp)),
-  pernaE:muls(Mt.tr(...V.pernaE),Mt.rx(-sw)),
-  pernaD:muls(Mt.tr(...V.pernaD),Mt.rx(sw)),
+  pernaE:muls(raiz,Mt.tr(...V.pernaE),Mt.rx(-sw)),
+  pernaD:muls(raiz,Mt.tr(...V.pernaD),Mt.rx(sw)),
  };
  if(montado){ // pose de pilotagem: sentado no banco, mãos no guidão, pés nas pedaleiras
-  const bc=moto.banco.map(v=>v*moto.escala),r0=muls(Mt.tr(0,vib,0),Mt.tr(0,bc[1]-12,bc[2])),corpo=muls(r0,Mt.tr(...V.tronco),Mt.rx(.28));
-  M={tronco:corpo,cabeca:muls(corpo,Mt.tr(0,12,0),Mt.ry(cabYaw*.5),Mt.rx(-.26+cabPitch*.5)),
-   bracoE:muls(corpo,Mt.tr(V.bracoE[0],10,0),Mt.rx(-1.15),Mt.rz(-.05)),bracoD:muls(corpo,Mt.tr(V.bracoD[0],10,0),Mt.rx(-1.15),Mt.rz(.05)),
+  const bc=moto.banco.map(v=>v*E),r0=muls(mPos,Mt.tr(0,bc[1]-12,bc[2])),corpo=muls(r0,Mt.tr(...V.tronco),Mt.rx(.28+Math.min(.12,MT.v/2500)));
+  M={tronco:corpo,cabeca:muls(corpo,Mt.tr(0,12,0),Mt.ry(MT.ester*.25),Mt.rx(-.3)),
+   bracoE:muls(corpo,Mt.tr(V.bracoE[0],10,0),Mt.ry(-MT.ester*.12),Mt.rx(-1.15-MT.ester*.08),Mt.rz(-.05)),bracoD:muls(corpo,Mt.tr(V.bracoD[0],10,0),Mt.ry(-MT.ester*.12),Mt.rx(-1.15+MT.ester*.08),Mt.rz(.05)),
    pernaE:muls(r0,Mt.tr(...V.pernaE),Mt.rx(-.45),Mt.rz(-.3)),pernaD:muls(r0,Mt.tr(...V.pernaD),Mt.rx(-.45),Mt.rz(.3))};
  }
  for(const k in P)for(const b of P[k])caixa(b,M[k]);
  // transparentes: sombra e poeira
  gl.enable(gl.BLEND);gl.depthMask(false);
- if(!montado)caixa(SOMBRA,I,.35);
- if(verMoto)caixa(SOMBRA_MOTO,mBase,.35);
- for(const p of POEIRA){const x=p.x+Math.sin(t*.3*p.v+p.z)*4,y=(p.y+t*p.v*.6)%40,z=((p.z+pz*.9+60)%120+120)%120-60;caixa(PO,Mt.tr(x,y,z),.45)}
+ if(!montado)caixa(SOMBRA,muls(Mt.tr(J.x,0,J.z),Mt.ry(J.h)),.35);
+ caixa(SOMBRA_MOTO,muls(Mt.tr(MT.x,0,MT.z),Mt.ry(MT.h),Mt.sc(E)),.35);
+ for(const p of POEIRA){const x=((p.x+Math.sin(t*.3*p.v+p.z)*4-F.x+60)%120+120)%120-60+F.x,y=(p.y+t*p.v*.6)%40,z=((p.z-F.z+60)%120+120)%120-60+F.z;caixa(PO,Mt.tr(x,y,z),.45)}
  gl.depthMask(true);gl.disable(gl.BLEND);
+ // HUD
+ hudVel.textContent=montado?Math.round(Math.abs(MT.v)*.055*3.6)+' km/h':'';
+ dica.textContent=montado?'W acelera • S freia/ré • A/D curva • Espaço freio • E desce • H painel':'WASD anda • Shift corre • E sobe na moto • H painel • arraste gira a câmera';
  requestAnimationFrame(quadro);
 }
+const hudVel=document.getElementById('vel'),dica=document.getElementById('dica');
 requestAnimationFrame(quadro);
 
 // ===================== INTERFACE =====================
@@ -420,8 +508,10 @@ $('btAleatorio').onclick=()=>{
  aplicar();montarUI();
 };
 $('btPadrao').onclick=()=>{cfg=Object.assign({},PADRAO);aplicar();montarUI()};
-$('btAndar').onclick=()=>{andando=!andando;$('btAndar').textContent=andando?'■ Parar':'▶ Andar';$('btAndar').classList.toggle('on',andando)};
-$('btMontar').onclick=()=>{montado=!montado;$('btMontar').textContent=montado?'🚶 Descer da moto':'🏍 Montar na moto';$('btMontar').classList.toggle('on',montado)};
+$('btMontar').onclick=()=>{$('btMontar').blur();alternarMoto()};
+$('btPainel').onclick=alternarPainel;
+document.querySelectorAll('#toque [data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();teclas[k]=true};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>teclas[k]=false});
+$('btE').onclick=alternarMoto;
 $('btExportar').onclick=()=>{
  const dados={versao:1,personagem:cfg,modelo:montar(cfg),moto:montarMoto(cfg)};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:'application/json'}));
@@ -429,7 +519,7 @@ $('btExportar').onclick=()=>{
  navigator.clipboard?.writeText(JSON.stringify(dados)).then(()=>avisar('⤓ JSON exportado e copiado'),()=>avisar('⤓ JSON exportado'));
 };
 // acesso para o jogo: window.PERSONAGEM.montar(cfg) devolve as caixas de cada parte
-window.PERSONAGEM={montar,montarMoto,get cfg(){return cfg}};
+window.PERSONAGEM={montar,montarMoto,get cfg(){return cfg},jogador:J,moto:MT,teclas,alternarMoto};
 montarUI();aplicar(false);
 </script>
 </body>
