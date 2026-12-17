@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sobrevivente — Criação de Personagem</title>
+<meta name="claude:search" content="Criador de personagem 3D em blocos, no estilo voxel, para um jogo de sobrevivência pós-apocalíptico. Você escolhe sexo, tom de pele, olhos, cabelo, barba, calça e o nível de sujeira da camiseta branca, gira o modelo e vê ele andar por uma terra arrasada com entulho e poeira.">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--cinza:#1d1b19;--painel:rgba(24,21,18,.92);--borda:#4a3f33;--ferrugem:#b5532a;--areia:#d9c7a3;--apagado:#8c7d68;--verde:#7d8b4a}
@@ -326,7 +327,8 @@ $('btAndar').onclick=()=>{andando=!andando;$('btAndar').textContent=andando?'■
 $('btExportar').onclick=()=>{
  const dados={versao:1,personagem:cfg,modelo:montar(cfg)};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(dados)],{type:'application/json'}));
- a.download=(cfg.nome||'sobrevivente').toLowerCase().replace(/[^a-z0-9]+/g,'_')+'.json';a.click();avisar('⤓ JSON exportado');
+ a.download=(cfg.nome||'sobrevivente').toLowerCase().replace(/[^a-z0-9]+/g,'_')+'.json';try{a.click()}catch(e){}
+ navigator.clipboard?.writeText(JSON.stringify(dados)).then(()=>avisar('⤓ JSON exportado e copiado'),()=>avisar('⤓ JSON exportado'));
 };
 // acesso para o jogo: window.PERSONAGEM.montar(cfg) devolve as caixas de cada parte
 window.PERSONAGEM={montar,get cfg(){return cfg}};
