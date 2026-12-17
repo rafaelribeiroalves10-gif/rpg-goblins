@@ -44,6 +44,10 @@ local Config = {
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 
+	-- atropelar zumbi de moto
+	ATROPELO_VEL_MIN = 12, -- studs/s (~12 km/h) para contar como atropelo
+	ATROPELO_DANO_POR_VEL = 4.5, -- dano = (velocidade - 8) * isto  (60 studs/s -> ~234)
+
 	-- mapa
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,

@@ -8,12 +8,17 @@ local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local evAtropelou = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Atropelou") :: RemoteEvent
 
 local Pilotagem = {}
 local jogador = Players.LocalPlayer
 
 local hud: ScreenGui, velTxt: TextLabel, dicaTxt: TextLabel, avisoTxt: TextLabel
 local conexao: RBXScriptConnection? = nil
+local impacto: number? = nil -- fator de perda de velocidade do último atropelo (o servidor avisa)
+local atropelados = 0
+local placar: TextLabel
+local tAvisoAtropelo = 0
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -45,6 +50,14 @@ local function criarHud()
 	avisoTxt.TextSize = 28
 	avisoTxt.Text = ""
 	avisoTxt.Parent = hud
+	placar = dicaTxt:Clone()
+	placar.Position = UDim2.new(0, 24, 1, -146)
+	placar.Size = UDim2.fromOffset(300, 30)
+	placar.Font = Enum.Font.Arcade
+	placar.TextSize = 22
+	placar.TextColor3 = Color3.fromRGB(190, 220, 150)
+	placar.Text = ""
+	placar.Parent = hud
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -92,6 +105,11 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
 		v = math.min(v, max)
+		if impacto then -- atropelou: perde velocidade e não conta como batida
+			v *= impacto
+			impacto = nil
+			tBatida = -0.3
+		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
 		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
@@ -114,7 +132,12 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 			tBatida = 0
 		end
 		tAviso -= dt
-		if tAviso <= 0 then avisoTxt.Text = "" end
+		tAvisoAtropelo -= dt
+		if tAvisoAtropelo > 0 then
+			avisoTxt.Text = "💀 ATROPELOU!"
+		elseif tAviso <= 0 then
+			avisoTxt.Text = ""
+		end
 		velTxt.Text = `{math.floor(av * Config.STUD_KMH + 0.5)} km/h`
 	end)
 end
@@ -134,8 +157,35 @@ local function aoPersonagem(char: Model)
 	end)
 end
 
+-- tranco na câmera ao atropelar
+local function tranco(forca: number)
+	local t0 = os.clock()
+	local nome = "TrancoAtropelo"
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local e = os.clock() - t0
+		if e > 0.3 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = (1 - e / 0.3) * forca
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * 0.04 * f, (math.random() - 0.5) * 0.04 * f, 0)
+	end)
+end
+
 function Pilotagem.start()
 	criarHud()
+	evAtropelou.OnClientEvent:Connect(function(morreu: boolean, tipo: string?)
+		if not conexao then return end
+		-- Brutamontes segura muito mais a moto
+		local pesado = tipo == "brutamontes"
+		impacto = if morreu then (if pesado then 0.55 else 0.85) else (if pesado then 0.3 else 0.6)
+		tranco(if pesado then 2 else 1)
+		if morreu then
+			atropelados += 1
+			placar.Text = `ATROPELADOS: {atropelados}`
+			tAvisoAtropelo = 1
+		end
+	end)
 	jogador.CharacterAdded:Connect(aoPersonagem)
 	if jogador.Character then aoPersonagem(jogador.Character) end
 end

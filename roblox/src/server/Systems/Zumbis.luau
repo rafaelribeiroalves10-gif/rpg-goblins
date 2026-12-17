@@ -3,6 +3,7 @@
 -- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -26,6 +27,7 @@ type Estado = {
 	irritadoAte: number,
 	ultimaPos: Vector3,
 	tParado: number,
+	ultimoAtropelo: number,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
@@ -58,11 +60,13 @@ local function desmontar(m: Model)
 			d:Destroy()
 		end
 	end
+	local empurrao = (m:GetAttribute("Empurrao") :: Vector3?) or Vector3.zero -- atropelado: os blocos voam para a frente
 	for _, nome in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
 		local p = m:FindFirstChild(nome)
 		if p and p:IsA("BasePart") then
 			p.CanCollide = true
-			p:ApplyImpulse(Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12 * p.AssemblyMass)
+			local sorte = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12
+			p:ApplyImpulse((sorte + empurrao * rng:NextNumber(0.5, 0.9) + Vector3.new(0, empurrao.Magnitude * 0.35, 0)) * p.AssemblyMass)
 		end
 	end
 	Debris:AddItem(m, 8)
@@ -80,6 +84,9 @@ local function criar(id: string, pos: Vector3)
 	local vis = ZumbiModelo.montar(id)
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = "Zumbis" end -- a moto passa por dentro; o atropelo é calculado
+	end
 	m:PivotTo(CFrame.new(pos + Vector3.new(0, 3 * t.escala + 0.2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
 
 	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -98,7 +105,7 @@ local function criar(id: string, pos: Vector3)
 
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
-		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0,
+		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -175,7 +182,30 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	e.ultimaPos = pos
 end
 
+-- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
+-- Devolve (morreu, tipo) ou nil se este zumbi já foi atropelado há pouco.
+function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, string?)
+	local e = vivos[m]
+	local agora = os.clock()
+	if not e or e.hum.Health <= 0 or agora - e.ultimoAtropelo < 0.6 then return nil, nil end
+	e.ultimoAtropelo = agora
+	e.irritadoAte = agora + 10
+	m:SetAttribute("Empurrao", dir * vel)
+	e.hum:TakeDamage(math.max(0, vel - 8) * Config.ATROPELO_DANO_POR_VEL)
+	local morreu = e.hum.Health <= 0
+	if not morreu then
+		-- sobreviveu: é arremessado e fica caído um pouco
+		e.hum.PlatformStand = true
+		e.raiz:ApplyImpulse((dir * vel * 0.55 + Vector3.new(0, 22, 0)) * e.raiz.AssemblyMass)
+		task.delay(1.3, function()
+			if e.hum.Health > 0 then e.hum.PlatformStand = false end
+		end)
+	end
+	return morreu, (m:GetAttribute("Tipo") :: string?)
+end
+
 function Zumbis.init()
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"
 	pasta.Parent = workspace

@@ -4,6 +4,8 @@
 -- LinearVelocity (plano XZ) empurra. Quem está sentado vira dono da física e pilota pelo cliente.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -14,6 +16,7 @@ local MotoModelo = require(Shared.MotoModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Zumbis = require(script.Parent.Zumbis)
 
 local Motos = {}
 
@@ -54,6 +57,14 @@ local function postura(yaw: number): CFrame
 	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, -Config.MOTO_DESCANSO)
 end
 
+-- piloto entra no grupo da moto (não bate nos zumbis) e volta ao normal quando desce
+local function grupoPiloto(char: Instance?, grupo: string)
+	if not char then return end
+	for _, p in char:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = grupo end
+	end
+end
+
 -- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
 local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	local E = Config.MOTO_ESCALA
@@ -68,6 +79,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	raiz.CFrame = cf * CFrame.new(0, 0.7, 0)
 	raiz.Transparency = 1
 	raiz.CustomPhysicalProperties = PhysicalProperties.new(2, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
+	raiz.CollisionGroup = "Motos"
 	raiz.Parent = modelo
 	modelo.PrimaryPart = raiz
 
@@ -155,14 +167,19 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 		end
 	end
 
+	local piloto: Instance? = nil
 	banco:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local hum = banco.Occupant
 		if hum then
+			piloto = hum.Parent
+			grupoPiloto(piloto, "Motos")
 			prompt.Enabled = false
 			mostrarDescanso(false)
 			local j = Players:GetPlayerFromCharacter(hum.Parent)
 			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
 		else
+			grupoPiloto(piloto, "Default")
+			piloto = nil
 			prompt.Enabled = true
 			mostrarDescanso(true)
 			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a moto parou
@@ -229,7 +246,40 @@ function Motos.trazer(j: Player)
 	if estab and estab:IsA("AlignOrientation") then estab.CFrame = postura(yawDe(cf)) end
 end
 
+-- atropelo: zumbis na frente (ou atrás, de ré) da moto em movimento levam dano pela velocidade
+local function atropelos()
+	for _, m in motos do
+		local raiz = m.PrimaryPart
+		local banco = m:FindFirstChild("Banco")
+		if not raiz or not banco or not banco:IsA("VehicleSeat") or not banco.Occupant then continue end
+		local v = raiz.AssemblyLinearVelocity
+		local horiz = Vector3.new(v.X, 0, v.Z)
+		local vel = horiz.Magnitude
+		if vel < Config.ATROPELO_VEL_MIN then continue end
+		local dir = horiz.Unit
+		local motorista = Players:GetPlayerFromCharacter(banco.Occupant.Parent)
+		for _, z in CollectionService:GetTagged("Zumbi") do
+			if not z:IsA("Model") then continue end
+			local alvo = z:FindFirstChild("HumanoidRootPart")
+			if not alvo or not alvo:IsA("BasePart") then continue end
+			local meiaLargura = alvo.Size.X / 2
+			local rel = raiz.CFrame:PointToObjectSpace(alvo.Position)
+			if math.abs(rel.X) < 0.8 + meiaLargura and math.abs(rel.Y) < 4 and math.abs(rel.Z) < 3.7 + meiaLargura then
+				local morreu, tipo = Zumbis.atropelar(z, dir, vel)
+				if morreu ~= nil then
+					if motorista then Rede.para(motorista, "Atropelou", morreu, tipo, vel) end
+					Rede.todos("EfeitoAtropelo", alvo.Position, dir * vel)
+				end
+			end
+		end
+	end
+end
+
 function Motos.init()
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Motos")
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
+	PhysicsService:CollisionGroupSetCollidable("Motos", "Zumbis", false)
+	RunService.Heartbeat:Connect(atropelos)
 	Personagens.aoNascer(function(j: Player, char: Model)
 		local m = motos[j]
 		if m and m.Parent then return end

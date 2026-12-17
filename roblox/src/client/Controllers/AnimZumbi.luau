@@ -3,6 +3,10 @@
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoAtropelo") :: RemoteEvent
 
 local AnimZumbi = {}
 
@@ -19,7 +23,44 @@ local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
 end
 
+-- respingo em cubos: sangue e poeira voando na direção da moto
+local function respingo(pos: Vector3, impulso: Vector3)
+	if typeof(pos) ~= "Vector3" or typeof(impulso) ~= "Vector3" then return end
+	local dir = if impulso.Magnitude > 0.1 then impulso.Unit else Vector3.zAxis
+	for i = 1, 14 do
+		local sangue = i <= 9
+		local s = if sangue then 0.15 + math.random() * 0.2 else 0.35 + math.random() * 0.35
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = Vector3.one * s
+		p.Color = if sangue then Color3.fromRGB(120 + math.random(0, 40), 20, 16) else Color3.fromRGB(150, 130, 100)
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5))
+		p.Parent = workspace
+		local lado = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 4
+		local fim = pos + dir * (2 + math.random() * 5) + lado + Vector3.new(0, if sangue then math.random() * 2 else 1 + math.random() * 2, 0)
+		if sangue then fim = Vector3.new(fim.X, 0.08, fim.Z) end -- o sangue cai no chão
+		local tempo = if sangue then 0.35 else 0.8
+		TweenService:Create(p, TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.new(fim) * (if sangue then CFrame.Angles(0, math.random() * 3, 0) else CFrame.Angles(math.random() * 3, math.random() * 3, 0)),
+			Size = if sangue then Vector3.new(s * 2, 0.05, s * 2) else Vector3.one * s * 2.5,
+			Transparency = if sangue then 0 else 1,
+		}):Play()
+		if sangue then
+			task.delay(2.5, function()
+				TweenService:Create(p, TweenInfo.new(1.5), { Transparency = 1 }):Play()
+			end)
+		end
+		Debris:AddItem(p, if sangue then 4.2 else 1)
+	end
+end
+
 function AnimZumbi.start()
+	evAtropelo.OnClientEvent:Connect(respingo)
 	CollectionService:GetInstanceRemovedSignal("Zumbi"):Connect(function(m)
 		estados[m] = nil
 	end)

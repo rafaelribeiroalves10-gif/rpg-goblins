@@ -37,6 +37,13 @@ Nascem longe dos jogadores (até 18 no mapa), vagam, correm atrás de quem chega
 e atacam de perto. Ao morrer, desmontam em blocos. Animação nos clientes: braços para a frente, pernas arrastando,
 cabeça torta e golpe. Números em `Config.luau` (ZUMBIS_*) e vida/velocidade/dano por tipo em `ZumbiModelo.luau`.
 
+### Atropelar zumbi
+De moto acima de ~12 km/h, zumbi na frente (ou atrás, de ré) é atropelado: dano = (velocidade − 8) × 4,5
+(a 60 km/h ≈ 234, mata todos menos o Brutamontes). Quem morre voa em blocos para a frente; quem sobrevive é
+arremessado e fica caído ~1 s. A moto perde velocidade (bem mais no Brutamontes), a câmera dá um tranco e o
+velocímetro conta os atropelados. Sangue e poeira em cubos para todo mundo. Moto e zumbi ficam em grupos de
+colisão que não se tocam (`Motos`/`Zumbis`), então a moto não quica no corpo: o impacto é calculado no servidor.
+
 Sem som por padrão: coloque um `rbxassetid://` seu em `Config.SOM_TIRO` / `Config.SOM_BOMBA`.
 
 No celular: analógico da tela para pilotar, botão "Descer" e o botão ☰ para o menu.

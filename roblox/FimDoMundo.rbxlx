@@ -314,6 +314,10 @@ local Config = {
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 
+	-- atropelar zumbi de moto
+	ATROPELO_VEL_MIN = 12, -- studs/s (~12 km/h) para contar como atropelo
+	ATROPELO_DANO_POR_VEL = 4.5, -- dano = (velocidade - 8) * isto  (60 studs/s -> ~234)
+
 	-- mapa
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,
@@ -577,8 +581,8 @@ return PoseEscopeta
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo" }
 return NOMES
 ]]></string>
         </Properties>
@@ -1280,6 +1284,8 @@ return Mapa
 -- LinearVelocity (plano XZ) empurra. Quem está sentado vira dono da física e pilota pelo cliente.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -1290,6 +1296,7 @@ local MotoModelo = require(Shared.MotoModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Zumbis = require(script.Parent.Zumbis)
 
 local Motos = {}
 
@@ -1330,6 +1337,14 @@ local function postura(yaw: number): CFrame
 	return CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, -Config.MOTO_DESCANSO)
 end
 
+-- piloto entra no grupo da moto (não bate nos zumbis) e volta ao normal quando desce
+local function grupoPiloto(char: Instance?, grupo: string)
+	if not char then return end
+	for _, p in char:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = grupo end
+	end
+end
+
 -- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
 local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	local E = Config.MOTO_ESCALA
@@ -1344,6 +1359,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	raiz.CFrame = cf * CFrame.new(0, 0.7, 0)
 	raiz.Transparency = 1
 	raiz.CustomPhysicalProperties = PhysicalProperties.new(2, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
+	raiz.CollisionGroup = "Motos"
 	raiz.Parent = modelo
 	modelo.PrimaryPart = raiz
 
@@ -1431,14 +1447,19 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 		end
 	end
 
+	local piloto: Instance? = nil
 	banco:GetPropertyChangedSignal("Occupant"):Connect(function()
 		local hum = banco.Occupant
 		if hum then
+			piloto = hum.Parent
+			grupoPiloto(piloto, "Motos")
 			prompt.Enabled = false
 			mostrarDescanso(false)
 			local j = Players:GetPlayerFromCharacter(hum.Parent)
 			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
 		else
+			grupoPiloto(piloto, "Default")
+			piloto = nil
 			prompt.Enabled = true
 			mostrarDescanso(true)
 			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a moto parou
@@ -1505,7 +1526,40 @@ function Motos.trazer(j: Player)
 	if estab and estab:IsA("AlignOrientation") then estab.CFrame = postura(yawDe(cf)) end
 end
 
+-- atropelo: zumbis na frente (ou atrás, de ré) da moto em movimento levam dano pela velocidade
+local function atropelos()
+	for _, m in motos do
+		local raiz = m.PrimaryPart
+		local banco = m:FindFirstChild("Banco")
+		if not raiz or not banco or not banco:IsA("VehicleSeat") or not banco.Occupant then continue end
+		local v = raiz.AssemblyLinearVelocity
+		local horiz = Vector3.new(v.X, 0, v.Z)
+		local vel = horiz.Magnitude
+		if vel < Config.ATROPELO_VEL_MIN then continue end
+		local dir = horiz.Unit
+		local motorista = Players:GetPlayerFromCharacter(banco.Occupant.Parent)
+		for _, z in CollectionService:GetTagged("Zumbi") do
+			if not z:IsA("Model") then continue end
+			local alvo = z:FindFirstChild("HumanoidRootPart")
+			if not alvo or not alvo:IsA("BasePart") then continue end
+			local meiaLargura = alvo.Size.X / 2
+			local rel = raiz.CFrame:PointToObjectSpace(alvo.Position)
+			if math.abs(rel.X) < 0.8 + meiaLargura and math.abs(rel.Y) < 4 and math.abs(rel.Z) < 3.7 + meiaLargura then
+				local morreu, tipo = Zumbis.atropelar(z, dir, vel)
+				if morreu ~= nil then
+					if motorista then Rede.para(motorista, "Atropelou", morreu, tipo, vel) end
+					Rede.todos("EfeitoAtropelo", alvo.Position, dir * vel)
+				end
+			end
+		end
+	end
+end
+
 function Motos.init()
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Motos")
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
+	PhysicsService:CollisionGroupSetCollidable("Motos", "Zumbis", false)
+	RunService.Heartbeat:Connect(atropelos)
 	Personagens.aoNascer(function(j: Player, char: Model)
 		local m = motos[j]
 		if m and m.Parent then return end
@@ -1743,6 +1797,13 @@ function Rede.on(nome: string, intervalo: number, handler: (Player, ...any) -> (
 	end)
 end
 
+-- servidor -> um cliente
+function Rede.para(jogador: Player, nome: string, ...: any)
+	local ev = eventos[nome]
+	assert(ev, `Remote desconhecido: {nome}`)
+	ev:FireClient(jogador, ...)
+end
+
 -- servidor -> todos os clientes
 function Rede.todos(nome: string, ...: any)
 	local ev = eventos[nome]
@@ -1762,6 +1823,7 @@ return Rede
 -- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -1785,6 +1847,7 @@ type Estado = {
 	irritadoAte: number,
 	ultimaPos: Vector3,
 	tParado: number,
+	ultimoAtropelo: number,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
@@ -1817,11 +1880,13 @@ local function desmontar(m: Model)
 			d:Destroy()
 		end
 	end
+	local empurrao = (m:GetAttribute("Empurrao") :: Vector3?) or Vector3.zero -- atropelado: os blocos voam para a frente
 	for _, nome in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
 		local p = m:FindFirstChild(nome)
 		if p and p:IsA("BasePart") then
 			p.CanCollide = true
-			p:ApplyImpulse(Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12 * p.AssemblyMass)
+			local sorte = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12
+			p:ApplyImpulse((sorte + empurrao * rng:NextNumber(0.5, 0.9) + Vector3.new(0, empurrao.Magnitude * 0.35, 0)) * p.AssemblyMass)
 		end
 	end
 	Debris:AddItem(m, 8)
@@ -1839,6 +1904,9 @@ local function criar(id: string, pos: Vector3)
 	local vis = ZumbiModelo.montar(id)
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = "Zumbis" end -- a moto passa por dentro; o atropelo é calculado
+	end
 	m:PivotTo(CFrame.new(pos + Vector3.new(0, 3 * t.escala + 0.2, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
 
 	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -1857,7 +1925,7 @@ local function criar(id: string, pos: Vector3)
 
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
-		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0,
+		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -1934,7 +2002,30 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	e.ultimaPos = pos
 end
 
+-- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
+-- Devolve (morreu, tipo) ou nil se este zumbi já foi atropelado há pouco.
+function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, string?)
+	local e = vivos[m]
+	local agora = os.clock()
+	if not e or e.hum.Health <= 0 or agora - e.ultimoAtropelo < 0.6 then return nil, nil end
+	e.ultimoAtropelo = agora
+	e.irritadoAte = agora + 10
+	m:SetAttribute("Empurrao", dir * vel)
+	e.hum:TakeDamage(math.max(0, vel - 8) * Config.ATROPELO_DANO_POR_VEL)
+	local morreu = e.hum.Health <= 0
+	if not morreu then
+		-- sobreviveu: é arremessado e fica caído um pouco
+		e.hum.PlatformStand = true
+		e.raiz:ApplyImpulse((dir * vel * 0.55 + Vector3.new(0, 22, 0)) * e.raiz.AssemblyMass)
+		task.delay(1.3, function()
+			if e.hum.Health > 0 then e.hum.PlatformStand = false end
+		end)
+	end
+	return morreu, (m:GetAttribute("Tipo") :: string?)
+end
+
 function Zumbis.init()
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"
 	pasta.Parent = workspace
@@ -2170,6 +2261,10 @@ end
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoAtropelo") :: RemoteEvent
 
 local AnimZumbi = {}
 
@@ -2186,7 +2281,44 @@ local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
 end
 
+-- respingo em cubos: sangue e poeira voando na direção da moto
+local function respingo(pos: Vector3, impulso: Vector3)
+	if typeof(pos) ~= "Vector3" or typeof(impulso) ~= "Vector3" then return end
+	local dir = if impulso.Magnitude > 0.1 then impulso.Unit else Vector3.zAxis
+	for i = 1, 14 do
+		local sangue = i <= 9
+		local s = if sangue then 0.15 + math.random() * 0.2 else 0.35 + math.random() * 0.35
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = Vector3.one * s
+		p.Color = if sangue then Color3.fromRGB(120 + math.random(0, 40), 20, 16) else Color3.fromRGB(150, 130, 100)
+		p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5))
+		p.Parent = workspace
+		local lado = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 4
+		local fim = pos + dir * (2 + math.random() * 5) + lado + Vector3.new(0, if sangue then math.random() * 2 else 1 + math.random() * 2, 0)
+		if sangue then fim = Vector3.new(fim.X, 0.08, fim.Z) end -- o sangue cai no chão
+		local tempo = if sangue then 0.35 else 0.8
+		TweenService:Create(p, TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.new(fim) * (if sangue then CFrame.Angles(0, math.random() * 3, 0) else CFrame.Angles(math.random() * 3, math.random() * 3, 0)),
+			Size = if sangue then Vector3.new(s * 2, 0.05, s * 2) else Vector3.one * s * 2.5,
+			Transparency = if sangue then 0 else 1,
+		}):Play()
+		if sangue then
+			task.delay(2.5, function()
+				TweenService:Create(p, TweenInfo.new(1.5), { Transparency = 1 }):Play()
+			end)
+		end
+		Debris:AddItem(p, if sangue then 4.2 else 1)
+	end
+end
+
 function AnimZumbi.start()
+	evAtropelo.OnClientEvent:Connect(respingo)
 	CollectionService:GetInstanceRemovedSignal("Zumbi"):Connect(function(m)
 		estados[m] = nil
 	end)
@@ -2858,12 +2990,17 @@ local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local evAtropelou = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Atropelou") :: RemoteEvent
 
 local Pilotagem = {}
 local jogador = Players.LocalPlayer
 
 local hud: ScreenGui, velTxt: TextLabel, dicaTxt: TextLabel, avisoTxt: TextLabel
 local conexao: RBXScriptConnection? = nil
+local impacto: number? = nil -- fator de perda de velocidade do último atropelo (o servidor avisa)
+local atropelados = 0
+local placar: TextLabel
+local tAvisoAtropelo = 0
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -2895,6 +3032,14 @@ local function criarHud()
 	avisoTxt.TextSize = 28
 	avisoTxt.Text = ""
 	avisoTxt.Parent = hud
+	placar = dicaTxt:Clone()
+	placar.Position = UDim2.new(0, 24, 1, -146)
+	placar.Size = UDim2.fromOffset(300, 30)
+	placar.Font = Enum.Font.Arcade
+	placar.TextSize = 22
+	placar.TextColor3 = Color3.fromRGB(190, 220, 150)
+	placar.Text = ""
+	placar.Parent = hud
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -2942,6 +3087,11 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
 		v = math.min(v, max)
+		if impacto then -- atropelou: perde velocidade e não conta como batida
+			v *= impacto
+			impacto = nil
+			tBatida = -0.3
+		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
 		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
@@ -2964,7 +3114,12 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 			tBatida = 0
 		end
 		tAviso -= dt
-		if tAviso <= 0 then avisoTxt.Text = "" end
+		tAvisoAtropelo -= dt
+		if tAvisoAtropelo > 0 then
+			avisoTxt.Text = "💀 ATROPELOU!"
+		elseif tAviso <= 0 then
+			avisoTxt.Text = ""
+		end
 		velTxt.Text = `{math.floor(av * Config.STUD_KMH + 0.5)} km/h`
 	end)
 end
@@ -2984,8 +3139,35 @@ local function aoPersonagem(char: Model)
 	end)
 end
 
+-- tranco na câmera ao atropelar
+local function tranco(forca: number)
+	local t0 = os.clock()
+	local nome = "TrancoAtropelo"
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local e = os.clock() - t0
+		if e > 0.3 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = (1 - e / 0.3) * forca
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * 0.04 * f, (math.random() - 0.5) * 0.04 * f, 0)
+	end)
+end
+
 function Pilotagem.start()
 	criarHud()
+	evAtropelou.OnClientEvent:Connect(function(morreu: boolean, tipo: string?)
+		if not conexao then return end
+		-- Brutamontes segura muito mais a moto
+		local pesado = tipo == "brutamontes"
+		impacto = if morreu then (if pesado then 0.55 else 0.85) else (if pesado then 0.3 else 0.6)
+		tranco(if pesado then 2 else 1)
+		if morreu then
+			atropelados += 1
+			placar.Text = `ATROPELADOS: {atropelados}`
+			tAvisoAtropelo = 1
+		end
+	end)
 	jogador.CharacterAdded:Connect(aoPersonagem)
 	if jogador.Character then aoPersonagem(jogador.Character) end
 end
