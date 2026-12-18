@@ -109,12 +109,15 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		local vira = banco.SteerFloat -- +1 direita
 		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 		local max = P.max
+		-- pista molhada (Systems/Tempo): freia e acelera pior
+		local molhada = workspace:GetAttribute("Umidade") :: number? or 0
+		local fr, ac = P.freio * (1 - 0.35 * molhada), P.acel * (1 - 0.25 * molhada)
 		if freio then
-			v -= math.sign(v) * math.min(math.abs(v), P.freio * 1.4 * dt)
+			v -= math.sign(v) * math.min(math.abs(v), fr * 1.4 * dt)
 		elseif acel > 0 then
-			v += (if v < 0 then P.freio else P.acel * (1 - v / (max * 1.07))) * acel * dt
+			v += (if v < 0 then fr else ac * (1 - v / (max * 1.07))) * acel * dt
 		elseif acel < 0 then
-			v = if v > 0 then math.max(0, v - P.freio * dt) else math.max(-P.re, v - 9 * dt)
+			v = if v > 0 then math.max(0, v - fr * dt) else math.max(-P.re, v - 9 * dt)
 		else
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
@@ -126,7 +129,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
-		h -= ester * P.giro * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		h -= ester * P.giro * (1 - 0.2 * molhada) * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
 		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
 		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)

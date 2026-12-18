@@ -22,6 +22,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Inventario = require(script.Parent.Inventario)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
 
 local Roupas = {}
 
@@ -38,6 +39,7 @@ end
 local function limites(nome: string, w: number): (Vector3, Vector3)
 	local L = Aparencia.LIMITES
 	if nome == "tronco" then return L.tronco.min, L.tronco.max end
+	if nome == "cabeca" then return L.cabeca.min, L.cabeca.max end
 	if nome == "bracoE" or nome == "bracoD" then
 		return Vector3.new(-w / 2, L.braco.min.Y, L.braco.min.Z), Vector3.new(w / 2, L.braco.max.Y, L.braco.max.Z)
 	end
@@ -125,7 +127,26 @@ end
 
 -- ===================== clima =====================
 local function temperatura(h: number): number
-	return 18 + 14 * math.cos((h - 14) / 24 * 2 * math.pi) -- 14h ~32°C, 2h ~4°C
+	local base = 18 + 14 * math.cos((h - 14) / 24 * 2 * math.pi) -- 14h ~32°C, 2h ~4°C
+	-- chuva e nuvem esfriam (Systems/Tempo)
+	local chuva = workspace:GetAttribute("Chuva") :: number? or 0
+	local nuvem = workspace:GetAttribute("Nuvem") :: number? or 0
+	return base - Config.CHUVA_TEMPERATURA * math.max(chuva, nuvem * 0.5)
+end
+
+-- quanto da chuva a roupa vestida segura (a melhor peça de cima + um pouco das outras)
+local function impermeavel(char: Model): number
+	local melhor, resto = 0, 0
+	for _, lugar in LUGARES do
+		local v = RoupaModelo.IMPERMEAVEL[vestida(char, lugar) or ""] or 0
+		if v > melhor then
+			resto += melhor * 0.3
+			melhor = v
+		else
+			resto += v * 0.3
+		end
+	end
+	return math.min(0.95, melhor + resto)
 end
 
 local filtroTeto = RaycastParams.new()
@@ -157,8 +178,26 @@ local function passoClima(dt: number)
 		if not char or not hum or hum.Health <= 0 then continue end
 		local teto = abrigado(char)
 		local a = if teto then Config.CLIMA_ABRIGO else 0
-		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0))
-		local frio = math.max(0, frioAmb - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		-- molhado: na chuva sem teto molha (menos com capa/parka); fora dela seca (mais rápido no calor e no abrigo)
+		local chuva = workspace:GetAttribute("Chuva") :: number? or 0
+		local molhado = char:GetAttribute("Molhado") :: number? or 0
+		if chuva > 0.05 and not teto then
+			molhado = math.min(100, molhado + Config.MOLHAR * chuva * (1 - impermeavel(char)) * dt)
+		else
+			molhado = math.max(0, molhado - Config.SECAR * (1 + calorAmb * 0.5 + (if teto then 1 else 0)) * dt)
+		end
+		local m = math.floor(molhado)
+		if char:GetAttribute("Molhado") ~= m then char:SetAttribute("Molhado", m) end
+		local encharcado = molhado / 100
+		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
+		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		-- parado na chuva forte: bebe a água que cai
+		if chuva > 0.4 and not teto and hum.MoveDirection.Magnitude < 0.1 then
+			if Sobrevivencia.beberChuva(char, Config.BEBER_CHUVA * chuva * dt) and ultimoAviso[j] ~= "chuva" then
+				ultimoAviso[j] = "chuva"
+				aviso(j, "BEBENDO ÁGUA DA CHUVA")
+			end
+		end
 		calor = math.floor(calor * 10 + 0.5) / 10
 		frio = math.floor(frio * 10 + 0.5) / 10
 		if char:GetAttribute("Calor") ~= calor then char:SetAttribute("Calor", calor) end

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.4.0)
+## Versão beta (0.5.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -224,7 +224,7 @@ picareta, antena e lama (`Shared/ViaturaModelo.luau`, montada por `Systems/Viatu
   para o lugar. Números em `Config.luau` (VIATURA_*).
 
 ### Roupas, temperatura e clima
-**14 roupas achadas pelo mapa** (pilhas no chão e às vezes de zumbi), em blocos e vestidas por cima do personagem
+**15 roupas achadas pelo mapa** (pilhas no chão e às vezes de zumbi), em blocos e vestidas por cima do personagem
 (`Shared/RoupaModelo.luau`, `Systems/Roupas.luau`). **USAR** no inventário veste; a que estava no lugar volta para o
 inventário. A aba **ROUPAS** do inventário mostra o que está vestido em cada lugar, a função e o total, com **TIRAR**.
 Morreu: as roupas caem no chão.
@@ -238,6 +238,7 @@ Morreu: as roupas caem no chão.
 | | Jaqueta de couro | frio +2, **defesa 15%**, calor -1 |
 | | Parka de inverno (gola de pelo) | **frio +4**, bolsos +2, defesa 5%, calor -2 |
 | | Jaqueta de campanha camuflada | frio +2, bolsos +2, defesa 6%, calor -1 |
+| | Capa de chuva com capuz | segura 85% da chuva, frio +1, calor -1 |
 | Calça | Calça leve de tactel | calor +1 |
 | | Calça jeans | frio +1, defesa 5% |
 | | Calça cargo tática | **bolsos +2**, frio +1, defesa 5% |
@@ -256,6 +257,25 @@ Morreu: as roupas caem no chão.
   - Frio: fome cai mais rápido e a respiração solta fumaça; 2+: treme abraçado, anda mais devagar, a vida não volta,
     bordas de gelo na tela; acima de 3,5: **hipotermia** (perde vida).
 - Números em `Config.luau` (CALOR_*, FRIO_*, CLIMA_*, ROUPA_DEFESA_MAX) e em `RoupaModelo.luau` (cada peça).
+
+### Chuva e tempo
+O céu muda sozinho entre **limpo, nublado, chuva, tempestade e neblina** (cada um dura uns minutos e passa para o
+próximo com chances; a mudança é aos poucos). Nome do tempo e vento embaixo do relógio. Decidido no servidor
+(`Systems/Tempo.luau`); o visual é do cliente (`Controllers/Chuva.luau`).
+- **Visual:** gotas em blocos caindo em volta da câmera, inclinadas pelo vento, que param no teto (embaixo de um prédio
+  não chove) e respingam; poças espelhadas que aparecem com o chão molhado e secam depois; gotas escorrendo na tela;
+  nuvens escurecem e acinzentam o céu; neblina engrossa a atmosfera. Na **tempestade**, **raios** em zigue-zague com
+  galhos, clarão, marca queimada e o tranco do trovão chegando depois (sons opcionais em `Config.SOM_CHUVA/SOM_TROVAO`).
+- **Molhado** (barra azul no HUD): na chuva, sem teto, molha; fora dela seca (mais rápido no calor e no abrigo).
+  Molhado sente **mais frio** (até +1,5 nível) e a chuva baixa a temperatura em até 6°C. Roupas seguram a chuva:
+  **capa de chuva com capuz** (nova, 85%), parka 55%, jaqueta camuflada 35%, couro 30%. Quem está molhado pinga.
+- **Beber água da chuva:** parado na chuva forte, sem teto, a sede volta aos poucos.
+- **Zumbis:** a chuva **abafa os tiros** (escutam até 40% mais perto) e na **neblina enxergam 40% menos**.
+- **Pista molhada:** moto e viatura freiam, aceleram e viram pior.
+- **Raio:** cai perto de algum jogador; quem estiver a menos de 6 studs (jogador ou zumbi) leva 45 de dano e é jogado.
+  O trovão chama os zumbis.
+- Painel de teste → MUNDO → TEMPO: LIMPO / CHUVA / TEMPESTADE / NEBLINA. Números em `Config.luau` (CHUVA_*, MOLHAR,
+  SECAR, MOLHADO_FRIO, BEBER_CHUVA, RAIO_*, TEMPO_PRIMEIRA_TROCA).
 
 ### Metralhadora de reparo (item que se instala na viatura)
 Metralhadora 7,62 em blocos (sem marca), **item separado** (`Shared/MetralhadoraModelo.luau`, `Systems/Metralhadoras.luau`,
@@ -445,6 +465,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Viaturas.luau     viaturas 4x4: bancos, embarque (E/F/G), carroceria para ir em pé, física, faróis e atropelo
   Systems/Metralhadoras.luau instalar/tirar a metralhadora na viatura, atirador, mira, tiros e troca de fita
   Systems/Roupas.luau       vestir/tirar roupas (desenho no corpo, funções somadas), temperatura e clima
+  Systems/Tempo.luau        tempo: limpo/nublado/chuva/tempestade/neblina, vento, chão molhado e raios
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -466,6 +487,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
   Controllers/PainelTeste.luau versão na tela e painel de teste da beta (P), com os erros para mandar
   Controllers/Metralhadora.luau giro/recuo/fita/tampa da metralhadora, clarão, cápsulas e elos, mira e HUD do atirador
+  Controllers/Chuva.luau      gotas, respingos, poças, gotas na tela, raios e trovão
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```
 

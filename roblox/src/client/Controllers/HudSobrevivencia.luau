@@ -35,6 +35,7 @@ local flash: Frame
 local cor: ColorCorrectionEffect
 local infec: Barra
 local termo: Barra
+local molhado: Barra
 local clima: ColorCorrectionEffect
 local bordasGelo: { Frame } = {}
 local turvo: BlurEffect
@@ -140,6 +141,12 @@ local function criar()
 		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
 	end)
 	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	-- molhado (só aparece molhado)
+	molhado = barra(linha, 416, "MOLHADO", rgb(90, 140, 200), function(c) -- gotas em blocos
+		bloco(c, 9, 8, 4, 6, rgb(127, 180, 214)); bloco(c, 17, 12, 4, 6, rgb(127, 180, 214)); bloco(c, 11, 18, 4, 5, rgb(127, 180, 214))
+	end)
+	molhado.caixa.Position = UDim2.fromOffset(416, 36)
+	molhado.caixa.Visible = false
 	-- bordas de gelo (frio)
 	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
 		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
@@ -256,6 +263,10 @@ local function atualizar()
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
 	termo.texto.Text = `{T}°C {estado}`
 	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	local mo = char:GetAttribute("Molhado") :: number? or 0
+	molhado.caixa.Visible = mo > 0
+	molhado.cheia.Size = UDim2.new(mo / 100, 0, 1, 0)
+	molhado.texto.Text = if mo >= 70 then `ENCHARCADO {mo}%` else `MOLHADO {mo}%`
 	local g = math.clamp(frio / 4, 0, 1)
 	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end
 	local q = math.clamp(quente / 4, 0, 1)

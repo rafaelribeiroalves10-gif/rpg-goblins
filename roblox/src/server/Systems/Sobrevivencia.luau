@@ -67,6 +67,14 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 	return true
 end
 
+-- água da chuva (Roupas, parado na chuva): a sede volta um pouco; true se ainda tinha sede
+function Sobrevivencia.beberChuva(char: Model, quanto: number): boolean
+	local e = estados[char]
+	if not e or e.sede >= 99.5 then return false end
+	e.sede = math.min(100, e.sede + quanto)
+	return true
+end
+
 -- painel de teste da beta: põe fome, sede e fôlego num valor (nil = deixa como está)
 function Sobrevivencia.definir(char: Model, fome: number?, sede: number?, folego: number?)
 	local e = estados[char]

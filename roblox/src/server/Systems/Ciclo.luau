@@ -37,7 +37,9 @@ function Ciclo.start()
 		brilho = Lighting.Brightness, amb = Lighting.Ambient, ext = Lighting.OutdoorAmbient,
 		atmCor = if atm then atm.Color else Color3.new(), atmDec = if atm then atm.Decay else Color3.new(),
 		tint = if cc then cc.TintColor else Color3.new(1, 1, 1),
+		dens = if atm then atm.Density else 0.4, haze = if atm then atm.Haze else 2,
 	}
+	local CINZA = Color3.fromRGB(150, 150, 155)
 	local noite = {
 		brilho = 0.6, amb = Color3.fromRGB(22, 24, 34), ext = Color3.fromRGB(42, 48, 72),
 		atmCor = Color3.fromRGB(52, 54, 72), atmDec = Color3.fromRGB(30, 30, 44), tint = Color3.fromRGB(190, 205, 255),
@@ -59,12 +61,17 @@ function Ciclo.start()
 
 		local k = escuridao(h)
 		estado.escuro = k
-		Lighting.Brightness = dia.brilho + (noite.brilho - dia.brilho) * k
-		Lighting.Ambient = dia.amb:Lerp(noite.amb, k)
-		Lighting.OutdoorAmbient = dia.ext:Lerp(noite.ext, k)
+		-- tempo (Systems/Tempo): nuvem escurece e acinzenta, neblina engrossa a atmosfera
+		local nuvem = workspace:GetAttribute("Nuvem") :: number? or 0
+		local neb = workspace:GetAttribute("Neblina") :: number? or 0
+		Lighting.Brightness = (dia.brilho + (noite.brilho - dia.brilho) * k) * (1 - 0.45 * nuvem)
+		Lighting.Ambient = dia.amb:Lerp(noite.amb, k):Lerp(CINZA:Lerp(noite.amb, k), nuvem * 0.4)
+		Lighting.OutdoorAmbient = dia.ext:Lerp(noite.ext, k):Lerp(CINZA:Lerp(noite.ext, k), nuvem * 0.5)
 		if atm then
-			atm.Color = dia.atmCor:Lerp(noite.atmCor, k)
+			atm.Color = dia.atmCor:Lerp(noite.atmCor, k):Lerp(CINZA:Lerp(noite.atmCor, k), math.max(nuvem * 0.6, neb * 0.8))
 			atm.Decay = dia.atmDec:Lerp(noite.atmDec, k)
+			atm.Density = dia.dens + 0.1 * nuvem + 0.38 * neb
+			atm.Haze = dia.haze + 1.5 * nuvem + 4 * neb
 		end
 		if cc then cc.TintColor = dia.tint:Lerp(noite.tint, k) end
 

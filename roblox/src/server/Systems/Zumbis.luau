@@ -192,6 +192,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	-- procura o jogador mais perto
 	-- a horda sabe onde todo mundo está
 	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
+	faro *= 1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0) -- na neblina enxergam menos
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude

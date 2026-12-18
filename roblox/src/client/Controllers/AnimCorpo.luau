@@ -472,6 +472,24 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 			vistos[char] = true
 		end
+		-- molhado fora da chuva: pingando dos braços e da roupa
+		local mo = char:GetAttribute("Molhado") :: number? or 0
+		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then
+			ultimoSuor[char] = agora
+			local braco = char:FindFirstChild(if math.random() < 0.5 then "Left Arm" else "Right Arm")
+			if braco and braco:IsA("BasePart") then
+				local g = Instance.new("Part")
+				g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
+				g.Size = Vector3.new(0.06, 0.1, 0.06)
+				g.Color = rgb(170, 195, 215)
+				g.Transparency = 0.3
+				local de = (braco.CFrame * CFrame.new(0, -1, 0)).Position
+				g.CFrame = CFrame.new(de)
+				g.Parent = workspace
+				TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
+				Debris:AddItem(g, 0.55)
+			end
+		end
 		if calorN >= 2 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimoSuor[char] or 0) > 0.6 then
 			ultimoSuor[char] = agora
 			local g = Instance.new("Part")

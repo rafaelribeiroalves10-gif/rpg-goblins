@@ -30,6 +30,8 @@ function HudCiclo.start()
 
 	local relogio = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(360, 30), TextSize = 26 })
 	local info = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = Color3.fromRGB(220, 120, 100) })
+	local tempoTxt = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(170, 200, 225) })
+	local NOMES_TEMPO = { limpo = "CÉU LIMPO", nublado = "NUBLADO", chuva = "CHUVA", tempestade = "TEMPESTADE!", neblina = "NEBLINA" } :: { [string]: string }
 	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 46, TextTransparency = 1, TextStrokeTransparency = 1 })
 
 	local function mostrar(msg: string, cor: Color3)
@@ -61,6 +63,10 @@ function HudCiclo.start()
 		local hh, mm = math.floor(h), math.floor((h % 1) * 60)
 		local noite = workspace:GetAttribute("Noite") == true
 		relogio.Text = string.format("%s %02d:%02d", if noite then "LUA" else "SOL", hh, mm)
+		-- tempo (Systems/Tempo) e o vento
+		local t = workspace:GetAttribute("Tempo") :: string? or "limpo"
+		local v = Vector2.new(workspace:GetAttribute("VentoX") :: number? or 0, workspace:GetAttribute("VentoZ") :: number? or 0).Magnitude
+		tempoTxt.Text = (NOMES_TEMPO[t] or "") .. (if v > 8 then string.format("  ·  VENTO %d KM/H", math.floor(v * 3)) else "")
 		if noite then
 			local n = 0
 			for _, z in CollectionService:GetTagged("Zumbi") do

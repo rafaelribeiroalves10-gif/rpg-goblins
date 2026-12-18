@@ -22,6 +22,7 @@ local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Vida = require(script.Parent.Vida)
 local Infeccao = require(script.Parent.Infeccao)
 local Zumbis = require(script.Parent.Zumbis)
+local Tempo = require(script.Parent.Tempo)
 
 local Teste = {}
 
@@ -117,6 +118,9 @@ local function comando(j: Player, cmd: any, arg: any)
 			hum.Sit = false
 			char:PivotTo(CFrame.new(p))
 		end
+	elseif cmd == "tempo" and typeof(arg) == "string" then
+		Tempo.forcar(arg)
+		aviso(j, `TEMPO: {string.upper(arg)} (MUDA AOS POUCOS)`)
 	elseif cmd == "hora" and typeof(arg) == "number" then
 		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
 	elseif cmd == "zumbis" and typeof(arg) == "number" then

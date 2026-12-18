@@ -666,7 +666,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.4.0-beta",
+	VERSAO = "0.5.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -702,6 +702,18 @@ local Config = {
 	CALOR_DANO = 0.3, -- vida por segundo com calor acima de 3,5 (insolação)
 	FRIO_DANO = 0.35, -- vida por segundo com frio acima de 3,5 (hipotermia)
 	ROUPA_DEFESA_MAX = 0.35, -- no máximo isto das mordidas/cortes a roupa segura
+	-- tempo (chuva, tempestade, neblina): ver Systems/Tempo
+	TEMPO_PRIMEIRA_TROCA = 150, -- segundos de céu limpo no começo
+	CHUVA_TEMPERATURA = 6, -- °C a menos com chuva forte (nublado: metade disso)
+	MOLHAR = 9, -- % de molhado por segundo na chuva forte, sem abrigo e sem roupa impermeável
+	SECAR = 2, -- % por segundo secando (mais rápido no calor e embaixo de teto)
+	MOLHADO_FRIO = 1.5, -- níveis de frio a mais quando encharcado (100%)
+	BEBER_CHUVA = 0.6, -- sede que volta por segundo parado na chuva forte (bebendo água da chuva)
+	RAIO_INTERVALO = { 5, 14 }, -- segundos entre raios na tempestade
+	RAIO_DISTANCIA = { 25, 140 }, -- de algum jogador
+	RAIO_DANO = 45,
+	SOM_CHUVA = "", -- "rbxassetid://..." de um som de chuva em loop (opcional)
+	SOM_TROVAO = "",
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min
@@ -3328,8 +3340,8 @@ return Receitas
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio" }
 return NOMES
 ]]></string>
         </Properties>
@@ -3478,6 +3490,7 @@ RoupaModelo.LISTA = {
 	R("jaqueta_couro", "Jaqueta de couro", "jaqueta", -1, 2, 0.15, 0, 0, 1, 0.6, "#3a2a20", "#b9bcc0"),
 	R("parka", "Parka de inverno", "jaqueta", -2, 4, 0.05, 2, 0, 1, 0.5, "#55613f", "#d8cdb0"),
 	R("jaqueta_militar", "Jaqueta de campanha camuflada", "jaqueta", -1, 2, 0.06, 2, 0, 1, 0.5, "#5a6440", "#3e4628"),
+	R("capa_chuva", "Capa de chuva com capuz", "jaqueta", -1, 1, 0, 0, 0, 1, 0.6, "#d8b62a", "#9a7e18"),
 	-- calças (por cima da calça do personagem, até a botina)
 	R("calca_leve", "Calça leve de tactel", "calca", 1, 0, 0, 0, 0, 1, 1.0, "#a8a49a", "#7a776e"),
 	R("jeans", "Calça jeans", "calca", 0, 1, 0.05, 0, 0, 1, 1.0, "#2f4a6e", "#c9a23a"),
@@ -3489,6 +3502,12 @@ RoupaModelo.LISTA = {
 	R("bota_neve", "Bota de neve forrada", "calcado", -1, 2, 0, 0, -1, 1.05, 0.5, "#5a3e28", "#e0d6c0"),
 } :: { Roupa }
 
+-- quanto da chuva a peça segura (0..1): quem usa fica molhado mais devagar
+RoupaModelo.IMPERMEAVEL = {
+	capa_chuva = 0.85, parka = 0.55, jaqueta_militar = 0.35, jaqueta_couro = 0.3, moletom = 0.05,
+	coturno = 0.08, bota_neve = 0.1, calca_termica = 0.08,
+} :: { [string]: number }
+
 RoupaModelo.POR_ID = {} :: { [string]: Roupa }
 for _, r in RoupaModelo.LISTA do RoupaModelo.POR_ID[r.id] = r end
 
@@ -3496,6 +3515,8 @@ for _, r in RoupaModelo.LISTA do RoupaModelo.POR_ID[r.id] = r end
 function RoupaModelo.resumo(r: Roupa): string
 	local t: { string } = {}
 	if r.calor ~= 0 then table.insert(t, `CALOR {if r.calor > 0 then "+" else ""}{r.calor}`) end
+	local imp = RoupaModelo.IMPERMEAVEL[r.id]
+	if imp and imp >= 0.3 then table.insert(t, `CHUVA {math.floor(imp * 100 + 0.5)}%`) end
 	if r.frio ~= 0 then table.insert(t, `FRIO +{r.frio}`) end
 	if r.defesa > 0 then table.insert(t, `DEFESA {math.floor(r.defesa * 100 + 0.5)}%`) end
 	if r.bolsos > 0 then table.insert(t, `BOLSOS +{r.bolsos}`) end
@@ -3510,7 +3531,7 @@ local function mix(a: Color3, b: Color3, t: number): Color3 return a:Lerp(b, t) 
 
 function RoupaModelo.montar(id: string, w: number): Types.Partes
 	local r = RoupaModelo.POR_ID[id]
-	local P: Types.Partes = { tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
+	local P: Types.Partes = { cabeca = {}, tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
 	if not r then return P end
 	local cor, cor2 = hex(r.cor), hex(r.cor2)
 	local esc, claro, preto = mix(cor, hex("#000000"), 0.25), mix(cor, hex("#ffffff"), 0.18), hex("#1a1a1a")
@@ -3579,6 +3600,20 @@ function RoupaModelo.montar(id: string, w: number): Types.Partes
 			F(-2.8, 6, 0.8, 0.8, mix(cor, hex("#ffffff"), 0.25), i + 0.02) -- arranhões
 			F(2.2, 1.5, 1.2, 0.5, mix(cor, hex("#ffffff"), 0.25), i + 0.02)
 			for _, A in bracos do B(A, -w / 2, -4, -2, w, 0.5, 4, claro, i + 0.03, COURO) end
+		elseif id == "capa_chuva" then
+			-- capa amarela de PVC: comprida (desce até a coxa), botões de pressão, capuz em volta da cabeça
+			B(T, -4, 0, -2, 8, 12, 4, cor, i, Enum.Material.SmoothPlastic)
+			for _, L in pernas do B(L, -2, -3.5, -2, 4, 3.5, 4, cor, i, Enum.Material.SmoothPlastic) end
+			for y = 2, 10, 2.6 do F(-0.3, y, 0.6, 0.6, cor2, i + 0.02) end
+			F(-0.15, 0, 0.3, 11.4, cor2, i)
+			for _, A in bracos do B(A, -w / 2, -9.5, -2, w, 1, 4, cor2, i + 0.05, Enum.Material.SmoothPlastic) end
+			local C = P.cabeca
+			B(C, -4, 0, -4, 8, 8.6, 0.6, cor, 0.35, Enum.Material.SmoothPlastic) -- capuz: trás
+			B(C, -4.6, 0, -4, 0.6, 8.6, 6.5, cor, 0.35, Enum.Material.SmoothPlastic) -- lados
+			B(C, 4, 0, -4, 0.6, 8.6, 6.5, cor, 0.35, Enum.Material.SmoothPlastic)
+			B(C, -4, 8, -4, 8, 0.6, 7, cor, 0.35, Enum.Material.SmoothPlastic) -- topo com aba
+			B(C, -4.4, 8.3, 2.8, 8.8, 0.4, 1.6, cor2, 0.3, Enum.Material.SmoothPlastic)
+			B(C, -0.2, 0, 2.6, 0.4, 1.6, 0.2, cor2) -- cordão
 		elseif id == "parka" then
 			for k = 0, 4 do B(T, -4, 1.5 + k * 2.2, -2, 8, 0.3, 4, esc, i + 0.05) end -- gomos acolchoados
 			for _, A in bracos do for k = 0, 3 do B(A, -w / 2, -8 + k * 2.5, -2, w, 0.3, 4, esc, i + 0.05) end end
@@ -5043,7 +5078,9 @@ function Ciclo.start()
 		brilho = Lighting.Brightness, amb = Lighting.Ambient, ext = Lighting.OutdoorAmbient,
 		atmCor = if atm then atm.Color else Color3.new(), atmDec = if atm then atm.Decay else Color3.new(),
 		tint = if cc then cc.TintColor else Color3.new(1, 1, 1),
+		dens = if atm then atm.Density else 0.4, haze = if atm then atm.Haze else 2,
 	}
+	local CINZA = Color3.fromRGB(150, 150, 155)
 	local noite = {
 		brilho = 0.6, amb = Color3.fromRGB(22, 24, 34), ext = Color3.fromRGB(42, 48, 72),
 		atmCor = Color3.fromRGB(52, 54, 72), atmDec = Color3.fromRGB(30, 30, 44), tint = Color3.fromRGB(190, 205, 255),
@@ -5065,12 +5102,17 @@ function Ciclo.start()
 
 		local k = escuridao(h)
 		estado.escuro = k
-		Lighting.Brightness = dia.brilho + (noite.brilho - dia.brilho) * k
-		Lighting.Ambient = dia.amb:Lerp(noite.amb, k)
-		Lighting.OutdoorAmbient = dia.ext:Lerp(noite.ext, k)
+		-- tempo (Systems/Tempo): nuvem escurece e acinzenta, neblina engrossa a atmosfera
+		local nuvem = workspace:GetAttribute("Nuvem") :: number? or 0
+		local neb = workspace:GetAttribute("Neblina") :: number? or 0
+		Lighting.Brightness = (dia.brilho + (noite.brilho - dia.brilho) * k) * (1 - 0.45 * nuvem)
+		Lighting.Ambient = dia.amb:Lerp(noite.amb, k):Lerp(CINZA:Lerp(noite.amb, k), nuvem * 0.4)
+		Lighting.OutdoorAmbient = dia.ext:Lerp(noite.ext, k):Lerp(CINZA:Lerp(noite.ext, k), nuvem * 0.5)
 		if atm then
-			atm.Color = dia.atmCor:Lerp(noite.atmCor, k)
+			atm.Color = dia.atmCor:Lerp(noite.atmCor, k):Lerp(CINZA:Lerp(noite.atmCor, k), math.max(nuvem * 0.6, neb * 0.8))
 			atm.Decay = dia.atmDec:Lerp(noite.atmDec, k)
+			atm.Density = dia.dens + 0.1 * nuvem + 0.38 * neb
+			atm.Haze = dia.haze + 1.5 * nuvem + 4 * neb
 		end
 		if cc then cc.TintColor = dia.tint:Lerp(noite.tint, k) end
 
@@ -8237,6 +8279,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Inventario = require(script.Parent.Inventario)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
 
 local Roupas = {}
 
@@ -8253,6 +8296,7 @@ end
 local function limites(nome: string, w: number): (Vector3, Vector3)
 	local L = Aparencia.LIMITES
 	if nome == "tronco" then return L.tronco.min, L.tronco.max end
+	if nome == "cabeca" then return L.cabeca.min, L.cabeca.max end
 	if nome == "bracoE" or nome == "bracoD" then
 		return Vector3.new(-w / 2, L.braco.min.Y, L.braco.min.Z), Vector3.new(w / 2, L.braco.max.Y, L.braco.max.Z)
 	end
@@ -8340,7 +8384,26 @@ end
 
 -- ===================== clima =====================
 local function temperatura(h: number): number
-	return 18 + 14 * math.cos((h - 14) / 24 * 2 * math.pi) -- 14h ~32°C, 2h ~4°C
+	local base = 18 + 14 * math.cos((h - 14) / 24 * 2 * math.pi) -- 14h ~32°C, 2h ~4°C
+	-- chuva e nuvem esfriam (Systems/Tempo)
+	local chuva = workspace:GetAttribute("Chuva") :: number? or 0
+	local nuvem = workspace:GetAttribute("Nuvem") :: number? or 0
+	return base - Config.CHUVA_TEMPERATURA * math.max(chuva, nuvem * 0.5)
+end
+
+-- quanto da chuva a roupa vestida segura (a melhor peça de cima + um pouco das outras)
+local function impermeavel(char: Model): number
+	local melhor, resto = 0, 0
+	for _, lugar in LUGARES do
+		local v = RoupaModelo.IMPERMEAVEL[vestida(char, lugar) or ""] or 0
+		if v > melhor then
+			resto += melhor * 0.3
+			melhor = v
+		else
+			resto += v * 0.3
+		end
+	end
+	return math.min(0.95, melhor + resto)
 end
 
 local filtroTeto = RaycastParams.new()
@@ -8372,8 +8435,26 @@ local function passoClima(dt: number)
 		if not char or not hum or hum.Health <= 0 then continue end
 		local teto = abrigado(char)
 		local a = if teto then Config.CLIMA_ABRIGO else 0
-		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0))
-		local frio = math.max(0, frioAmb - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		-- molhado: na chuva sem teto molha (menos com capa/parka); fora dela seca (mais rápido no calor e no abrigo)
+		local chuva = workspace:GetAttribute("Chuva") :: number? or 0
+		local molhado = char:GetAttribute("Molhado") :: number? or 0
+		if chuva > 0.05 and not teto then
+			molhado = math.min(100, molhado + Config.MOLHAR * chuva * (1 - impermeavel(char)) * dt)
+		else
+			molhado = math.max(0, molhado - Config.SECAR * (1 + calorAmb * 0.5 + (if teto then 1 else 0)) * dt)
+		end
+		local m = math.floor(molhado)
+		if char:GetAttribute("Molhado") ~= m then char:SetAttribute("Molhado", m) end
+		local encharcado = molhado / 100
+		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
+		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		-- parado na chuva forte: bebe a água que cai
+		if chuva > 0.4 and not teto and hum.MoveDirection.Magnitude < 0.1 then
+			if Sobrevivencia.beberChuva(char, Config.BEBER_CHUVA * chuva * dt) and ultimoAviso[j] ~= "chuva" then
+				ultimoAviso[j] = "chuva"
+				aviso(j, "BEBENDO ÁGUA DA CHUVA")
+			end
+		end
 		calor = math.floor(calor * 10 + 0.5) / 10
 		frio = math.floor(frio * 10 + 0.5) / 10
 		if char:GetAttribute("Calor") ~= calor then char:SetAttribute("Calor", calor) end
@@ -8509,6 +8590,14 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 			aviso(j, if e.fome >= 99 then "SATISFEITO" else `+{fome} DE COMIDA` .. (if sede < 0 then " (DEU SEDE)" else ""))
 		end
 	end)
+	return true
+end
+
+-- água da chuva (Roupas, parado na chuva): a sede volta um pouco; true se ainda tinha sede
+function Sobrevivencia.beberChuva(char: Model, quanto: number): boolean
+	local e = estados[char]
+	if not e or e.sede >= 99.5 then return false end
+	e.sede = math.min(100, e.sede + quanto)
 	return true
 end
 
@@ -8685,6 +8774,162 @@ return Sobrevivencia
         </Item>
         <Item class="ModuleScript" referent="53">
           <Properties>
+            <string name="Name">Tempo</string>
+            <string name="Source"><![CDATA[--!strict
+-- Tempo (clima do céu), decidido NO SERVIDOR: LIMPO, NUBLADO, CHUVA, TEMPESTADE e NEBLINA, que se alternam sozinhos
+-- (cada um dura uns minutos e passa para outro com chances). Os números mudam devagar (transição de ~25 s) e vão
+-- para o workspace para todo mundo: Tempo (nome), Nuvem, Chuva, Neblina (0..1), VentoX/VentoZ (studs/s) e Umidade
+-- (0..1, o chão molhado: sobe com a chuva e seca devagar depois).
+-- Quem usa: Ciclo (céu escuro, neblina), Roupas (temperatura mais baixa, ficar molhado, beber água da chuva),
+-- Zumbis (enxergam menos na neblina), Barulho (a chuva abafa os tiros), Pilotagem (pista molhada derrapa) e os
+-- clientes (Controllers/Chuva: gotas, respingos, poças e raios).
+-- Na TEMPESTADE caem raios perto dos jogadores (Rede "Raio"): quem estiver a menos de 6 studs leva dano e é jogado.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Rede = require(script.Parent.Rede)
+
+local Tempo = {}
+
+type Estado = { nuvem: number, chuva: number, neblina: number, vento: number, raios: boolean, dur: { number } }
+local ESTADOS: { [string]: Estado } = {
+	limpo = { nuvem = 0, chuva = 0, neblina = 0, vento = 2, raios = false, dur = { 180, 360 } },
+	nublado = { nuvem = 0.65, chuva = 0, neblina = 0.1, vento = 6, raios = false, dur = { 120, 240 } },
+	chuva = { nuvem = 0.85, chuva = 0.6, neblina = 0.2, vento = 10, raios = false, dur = { 120, 240 } },
+	tempestade = { nuvem = 1, chuva = 1, neblina = 0.3, vento = 22, raios = true, dur = { 90, 180 } },
+	neblina = { nuvem = 0.5, chuva = 0, neblina = 0.9, vento = 1, raios = false, dur = { 120, 200 } },
+}
+-- para onde cada um pode ir (e com que chance)
+local PROXIMO: { [string]: { { id: string, p: number } } } = {
+	limpo = { { id = "nublado", p = 0.6 }, { id = "neblina", p = 0.2 }, { id = "limpo", p = 0.2 } },
+	nublado = { { id = "chuva", p = 0.45 }, { id = "limpo", p = 0.35 }, { id = "tempestade", p = 0.1 }, { id = "neblina", p = 0.1 } },
+	chuva = { { id = "tempestade", p = 0.3 }, { id = "nublado", p = 0.5 }, { id = "chuva", p = 0.2 } },
+	tempestade = { { id = "chuva", p = 0.7 }, { id = "nublado", p = 0.3 } },
+	neblina = { { id = "limpo", p = 0.5 }, { id = "nublado", p = 0.5 } },
+}
+
+local rng = Random.new()
+local atual = "limpo"
+local trocaEm = 0
+local valores = { nuvem = 0, chuva = 0, neblina = 0, vento = 2, umidade = 0 }
+local direcaoVento = rng:NextNumber(0, math.pi * 2)
+local proxRaio = 0
+
+local function publicar(nome: string, v: number)
+	local r = math.floor(v * 100 + 0.5) / 100
+	if workspace:GetAttribute(nome) ~= r then workspace:SetAttribute(nome, r) end
+end
+
+-- muda o tempo na hora (painel de teste) ou deixa sortear o próximo
+function Tempo.forcar(id: string)
+	if not ESTADOS[id] then return end
+	atual = id
+	local e = ESTADOS[id]
+	trocaEm = os.clock() + rng:NextNumber(e.dur[1], e.dur[2])
+	workspace:SetAttribute("Tempo", id)
+end
+
+function Tempo.estado(): string return atual end
+
+local function sortearProximo()
+	local r, soma = rng:NextNumber(), 0
+	for _, op in PROXIMO[atual] do
+		soma += op.p
+		if r <= soma then
+			Tempo.forcar(op.id)
+			return
+		end
+	end
+	Tempo.forcar("limpo")
+end
+
+-- raio: cai perto de um jogador qualquer; machuca e joga quem estiver muito perto (jogador ou zumbi)
+local filtroRaio = RaycastParams.new()
+filtroRaio.FilterType = Enum.RaycastFilterType.Exclude
+local function raio()
+	local vivos: { BasePart } = {}
+	for _, j in Players:GetPlayers() do
+		local r = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") then table.insert(vivos, r) end
+	end
+	if #vivos == 0 then return end
+	local alvo = vivos[rng:NextInteger(1, #vivos)]
+	local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(Config.RAIO_DISTANCIA[1], Config.RAIO_DISTANCIA[2])
+	local topo = alvo.Position + Vector3.new(math.cos(a) * d, 300, math.sin(a) * d)
+	local res = workspace:Raycast(topo, Vector3.new(0, -400, 0), filtroRaio)
+	local ponto = if res then res.Position else Vector3.new(topo.X, 0, topo.Z)
+	Rede.todos("Raio", ponto)
+	Barulho.fazer(ponto, 250) -- o trovão chama os zumbis
+	local corpos: { Instance } = {}
+	for _, j in Players:GetPlayers() do
+		if j.Character then table.insert(corpos, j.Character) end
+	end
+	local zumbis = workspace:FindFirstChild("Zumbis")
+	if zumbis then
+		for _, z in zumbis:GetChildren() do table.insert(corpos, z) end
+	end
+	for _, c in corpos do
+		local m = c:FindFirstChildOfClass("Humanoid")
+		if m and m.Health > 0 then
+			local r = c:FindFirstChild("HumanoidRootPart")
+			if r and r:IsA("BasePart") and (r.Position - ponto).Magnitude < 6 then
+				m:TakeDamage(Config.RAIO_DANO)
+				r:ApplyImpulse(((r.Position - ponto).Unit + Vector3.new(0, 1, 0)) * 60 * r.AssemblyMass)
+			end
+		end
+	end
+end
+
+local function passo(dt: number)
+	local agora = os.clock()
+	if agora >= trocaEm then sortearProximo() end
+	local alvo = ESTADOS[atual]
+	local k = math.min(1, dt / 25)
+	valores.nuvem += (alvo.nuvem - valores.nuvem) * k
+	valores.chuva += (alvo.chuva - valores.chuva) * k
+	valores.neblina += (alvo.neblina - valores.neblina) * k
+	valores.vento += (alvo.vento - valores.vento) * k
+	-- chão molhado: enche com a chuva, seca devagar (mais rápido sem nuvem)
+	if valores.chuva > 0.1 then
+		valores.umidade = math.min(1, valores.umidade + valores.chuva * dt / 40)
+	else
+		valores.umidade = math.max(0, valores.umidade - dt / 90 * (1 + (1 - valores.nuvem)))
+	end
+	direcaoVento += rng:NextNumber(-0.02, 0.02) * dt
+	publicar("Nuvem", valores.nuvem)
+	publicar("Chuva", valores.chuva)
+	publicar("Neblina", valores.neblina)
+	publicar("Umidade", valores.umidade)
+	publicar("VentoX", math.cos(direcaoVento) * valores.vento)
+	publicar("VentoZ", math.sin(direcaoVento) * valores.vento)
+	if alvo.raios and valores.chuva > 0.7 and agora >= proxRaio then
+		proxRaio = agora + rng:NextNumber(Config.RAIO_INTERVALO[1], Config.RAIO_INTERVALO[2])
+		raio()
+	end
+end
+
+function Tempo.init()
+	workspace:SetAttribute("Tempo", atual)
+	trocaEm = os.clock() + Config.TEMPO_PRIMEIRA_TROCA
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.5 then return end
+		passo(acc)
+		acc = 0
+	end)
+end
+
+return Tempo
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="54">
+          <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
 -- Painel de teste da versão beta (o cliente abre com P). Só funciona com Config.BETA e para quem pode testar:
@@ -8710,6 +8955,7 @@ local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Vida = require(script.Parent.Vida)
 local Infeccao = require(script.Parent.Infeccao)
 local Zumbis = require(script.Parent.Zumbis)
+local Tempo = require(script.Parent.Tempo)
 
 local Teste = {}
 
@@ -8805,6 +9051,9 @@ local function comando(j: Player, cmd: any, arg: any)
 			hum.Sit = false
 			char:PivotTo(CFrame.new(p))
 		end
+	elseif cmd == "tempo" and typeof(arg) == "string" then
+		Tempo.forcar(arg)
+		aviso(j, `TEMPO: {string.upper(arg)} (MUDA AOS POUCOS)`)
 	elseif cmd == "hora" and typeof(arg) == "number" then
 		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
 	elseif cmd == "zumbis" and typeof(arg) == "number" then
@@ -8870,7 +9119,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -9218,7 +9467,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -9489,7 +9738,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -9686,6 +9935,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	-- procura o jogador mais perto
 	-- a horda sabe onde todo mundo está
 	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
+	faro *= 1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0) -- na neblina enxergam menos
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
@@ -9847,11 +10097,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="57">
+      <Item class="Folder" referent="58">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -9867,6 +10117,7 @@ end
 
 -- barulho em `pos` que dá para ouvir até `raio` studs
 function Barulho.fazer(pos: Vector3, raio: number)
+	raio *= 1 - 0.4 * (workspace:GetAttribute("Chuva") :: number? or 0) -- a chuva abafa
 	for _, f in ouvintes do task.spawn(f, pos, raio) end
 end
 
@@ -9874,7 +10125,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -9913,7 +10164,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -10009,15 +10260,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="61">
+  <Item class="StarterPlayer" referent="62">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="62">
+    <Item class="StarterPlayerScripts" referent="63">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="63">
+      <Item class="LocalScript" referent="64">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -10043,11 +10294,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="64">
+        <Item class="Folder" referent="65">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -10524,6 +10775,24 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 			vistos[char] = true
 		end
+		-- molhado fora da chuva: pingando dos braços e da roupa
+		local mo = char:GetAttribute("Molhado") :: number? or 0
+		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then
+			ultimoSuor[char] = agora
+			local braco = char:FindFirstChild(if math.random() < 0.5 then "Left Arm" else "Right Arm")
+			if braco and braco:IsA("BasePart") then
+				local g = Instance.new("Part")
+				g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
+				g.Size = Vector3.new(0.06, 0.1, 0.06)
+				g.Color = rgb(170, 195, 215)
+				g.Transparency = 0.3
+				local de = (braco.CFrame * CFrame.new(0, -1, 0)).Position
+				g.CFrame = CFrame.new(de)
+				g.Parent = workspace
+				TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
+				Debris:AddItem(g, 0.55)
+			end
+		end
 		if calorN >= 2 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimoSuor[char] or 0) > 0.6 then
 			ultimoSuor[char] = agora
 			local g = Instance.new("Part")
@@ -10600,7 +10869,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -10746,7 +11015,298 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="68">
+            <Properties>
+              <string name="Name">Chuva</string>
+              <string name="Source"><![CDATA[--!strict
+-- Chuva e raios no cliente (o tempo vem do servidor: Systems/Tempo, atributos no workspace).
+--   Gotas em blocos finos caindo em volta da câmera, inclinadas pelo vento; cada uma para onde bater (chão, teto,
+--   viatura) e às vezes respinga. Quantidade pela força da chuva (Chuva 0..1). Embaixo de teto não chove em você.
+--   Poças escuras e espelhadas aparecem perto da câmera conforme o chão molha (Umidade) e somem quando seca.
+--   Na chuva (sem teto em cima da câmera), gotas escorrem pela tela.
+--   Raio (Rede "Raio"): risco em zigue-zague do céu até o ponto, com galhos, clarão na tela, luz no chão e, depois de
+--   um tempo que depende da distância, o tranco do trovão na câmera. Sons opcionais em Config.SOM_CHUVA / SOM_TROVAO.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local evRaio = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Raio") :: RemoteEvent
+
+local Chuva = {}
+
+local jogador = Players.LocalPlayer
+local rgb = Color3.fromRGB
+local MAX_GOTAS = 260
+local RAIO_AREA = 55
+local MAX_POCAS = 28
+
+type Gota = { parte: BasePart, pos: Vector3, chao: number, ativa: boolean }
+local gotas: { Gota } = {}
+local pocas: { BasePart } = {}
+local pasta: Folder
+local filtro = RaycastParams.new()
+filtro.FilterType = Enum.RaycastFilterType.Exclude
+local respingosNoSegundo = 0
+local tremor = 0
+
+local function peca(tam: Vector3, cor: Color3, mat: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	return p
+end
+
+local function vento(): Vector3
+	return Vector3.new(workspace:GetAttribute("VentoX") :: number? or 0, 0, workspace:GetAttribute("VentoZ") :: number? or 0)
+end
+
+-- sorteia onde a gota começa (em cima da câmera) e onde ela vai parar
+local function nascer(g: Gota, centro: Vector3)
+	local a, d = math.random() * math.pi * 2, math.sqrt(math.random()) * RAIO_AREA
+	g.pos = centro + Vector3.new(math.cos(a) * d, 18 + math.random() * 30, math.sin(a) * d)
+	local res = workspace:Raycast(g.pos, Vector3.new(0, -200, 0), filtro)
+	g.chao = if res then res.Position.Y else g.pos.Y - 200
+end
+
+local function respingo(pos: Vector3)
+	if respingosNoSegundo > 40 then return end
+	respingosNoSegundo += 1
+	for k = 1, 2 do
+		local p = peca(Vector3.new(0.12, 0.05, 0.12), rgb(190, 205, 220))
+		p.Transparency = 0.3
+		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.05, 0))
+		p.Parent = pasta
+		local a = math.random() * math.pi * 2
+		TweenService:Create(p, TweenInfo.new(0.22), {
+			CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 0.4 * k, 0.25, math.sin(a) * 0.4 * k)), Transparency = 1,
+		}):Play()
+		Debris:AddItem(p, 0.25)
+	end
+end
+
+-- poça num ponto de chão perto da câmera
+local function porPoca(p: BasePart, centro: Vector3)
+	for _ = 1, 4 do
+		local a, d = math.random() * math.pi * 2, 6 + math.random() * 45
+		local de = centro + Vector3.new(math.cos(a) * d, 30, math.sin(a) * d)
+		local res = workspace:Raycast(de, Vector3.new(0, -80, 0), filtro)
+		if res and res.Normal.Y > 0.9 then
+			p.Size = Vector3.new(1.5 + math.random() * 4, 0.04, 1.5 + math.random() * 3.5)
+			p.CFrame = CFrame.new(res.Position + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, math.random() * 3, 0)
+			return
+		end
+	end
+	p.CFrame = CFrame.new(0, -500, 0)
+end
+
+-- ===================== raio =====================
+local clarao: ColorCorrectionEffect
+local function raio(ponto: Vector3)
+	local cor = rgb(225, 232, 255)
+	local topo = ponto + Vector3.new((math.random() - 0.5) * 40, 260, (math.random() - 0.5) * 40)
+	local function risco(de: Vector3, ate: Vector3, grossura: number, partes: number)
+		local anterior = de
+		for k = 1, partes do
+			local t = k / partes
+			local alvo = de:Lerp(ate, t)
+			if k < partes then alvo += Vector3.new((math.random() - 0.5) * 14, 0, (math.random() - 0.5) * 14) end
+			local dist = (alvo - anterior).Magnitude
+			local s = peca(Vector3.new(grossura, grossura, dist), cor, Enum.Material.Neon)
+			s.CFrame = CFrame.lookAt(anterior, alvo) * CFrame.new(0, 0, -dist / 2)
+			s.Parent = pasta
+			TweenService:Create(s, TweenInfo.new(0.35), { Transparency = 1 }):Play()
+			Debris:AddItem(s, 0.4)
+			anterior = alvo
+		end
+	end
+	risco(topo, ponto, 0.6, 12)
+	for _ = 1, 3 do -- galhos
+		local de = topo:Lerp(ponto, 0.2 + math.random() * 0.5)
+		risco(de, de + Vector3.new((math.random() - 0.5) * 60, -40 - math.random() * 40, (math.random() - 0.5) * 60), 0.3, 5)
+	end
+	local luz = peca(Vector3.one, cor, Enum.Material.Neon)
+	luz.Transparency = 1
+	luz.CFrame = CFrame.new(ponto + Vector3.new(0, 3, 0))
+	local pl = Instance.new("PointLight")
+	pl.Color = cor
+	pl.Range = 60
+	pl.Brightness = 8
+	pl.Parent = luz
+	luz.Parent = pasta
+	Debris:AddItem(luz, 0.3)
+	-- marca queimada no chão
+	local marca = peca(Vector3.new(3, 0.04, 3), rgb(30, 26, 22))
+	marca.CFrame = CFrame.new(ponto + Vector3.new(0, 0.03, 0))
+	marca.Parent = pasta
+	TweenService:Create(marca, TweenInfo.new(20), { Transparency = 1 }):Play()
+	Debris:AddItem(marca, 20)
+	-- clarão na tela (piscando duas vezes)
+	clarao.Brightness = 0.7
+	TweenService:Create(clarao, TweenInfo.new(0.12), { Brightness = 0.1 }):Play()
+	task.delay(0.15, function()
+		clarao.Brightness = 0.5
+		TweenService:Create(clarao, TweenInfo.new(0.4), { Brightness = 0 }):Play()
+	end)
+	-- trovão: chega depois (1 stud ~ 0,28 m; som a 343 m/s)
+	local cam = workspace.CurrentCamera
+	local dist = (cam.CFrame.Position - ponto).Magnitude
+	task.delay(dist * 0.28 / 343, function()
+		tremor = math.max(tremor, math.clamp(1 - dist / 400, 0.15, 1))
+		if Config.SOM_TROVAO ~= "" then
+			local som = Instance.new("Sound")
+			som.SoundId = Config.SOM_TROVAO
+			som.Volume = math.clamp(1.4 - dist / 300, 0.3, 1.2)
+			som.Parent = SoundService
+			som:Play()
+			Debris:AddItem(som, 8)
+		end
+	end)
+end
+
+-- ===================== gotas na tela =====================
+local telaGotas: { Frame } = {}
+local function criarTela()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ChuvaTela"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	for _ = 1, 14 do
+		local f = Instance.new("Frame")
+		f.BackgroundColor3 = rgb(200, 215, 230)
+		f.BackgroundTransparency = 1
+		f.BorderSizePixel = 0
+		f.Size = UDim2.fromOffset(5, 9)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(1, 0)
+		c.Parent = f
+		f.Parent = gui
+		table.insert(telaGotas, f)
+	end
+	gui.Parent = jogador:WaitForChild("PlayerGui")
+end
+
+local function escorrer(f: Frame)
+	f.Position = UDim2.fromScale(math.random(), math.random() * 0.7)
+	f.Size = UDim2.fromOffset(math.random(4, 8), math.random(7, 14))
+	f.BackgroundTransparency = 0.55
+	TweenService:Create(f, TweenInfo.new(0.8 + math.random() * 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Position = f.Position + UDim2.fromScale(0, 0.1 + math.random() * 0.25), BackgroundTransparency = 1,
+	}):Play()
+end
+
+function Chuva.start()
+	pasta = Instance.new("Folder")
+	pasta.Name = "ChuvaLocal"
+	pasta.Parent = workspace
+	clarao = Instance.new("ColorCorrectionEffect")
+	clarao.Name = "Relampago"
+	clarao.Parent = Lighting
+	criarTela()
+	for _ = 1, MAX_GOTAS do
+		local p = peca(Vector3.new(0.06, 0.06, 1.2), rgb(175, 192, 210), Enum.Material.Glass)
+		p.Transparency = 0.45
+		p.CFrame = CFrame.new(0, -500, 0)
+		p.Parent = pasta
+		table.insert(gotas, { parte = p :: BasePart, pos = Vector3.new(0, -500, 0), chao = -600, ativa = false })
+	end
+	for _ = 1, MAX_POCAS do
+		local p = peca(Vector3.new(3, 0.04, 3), rgb(55, 62, 72), Enum.Material.Glass)
+		p.Reflectance = 0.3
+		p.Transparency = 1
+		p.CFrame = CFrame.new(0, -500, 0)
+		p.Parent = pasta
+		table.insert(pocas, p)
+	end
+	local somChuva: Sound? = nil
+	if Config.SOM_CHUVA ~= "" then
+		local s = Instance.new("Sound")
+		s.SoundId = Config.SOM_CHUVA
+		s.Looped = true
+		s.Volume = 0
+		s.Parent = SoundService
+		s:Play()
+		somChuva = s
+	end
+	evRaio.OnClientEvent:Connect(function(ponto: any)
+		if typeof(ponto) == "Vector3" then raio(ponto) end
+	end)
+
+	local accPocas, accTela, accSeg = 0, 0, 0
+	local partes: { BasePart } = {}
+	local quadros: { CFrame } = {}
+	RunService.PreRender:Connect(function(dt: number)
+		local cam = workspace.CurrentCamera
+		local centro = cam.CFrame.Position
+		local forca = workspace:GetAttribute("Chuva") :: number? or 0
+		local ativas = math.floor(MAX_GOTAS * math.clamp(forca, 0, 1))
+		local vel = Vector3.new(0, -75, 0) + vento() * 1.2
+		filtro.FilterDescendantsInstances = { pasta }
+		accSeg += dt
+		if accSeg > 1 then
+			accSeg = 0
+			respingosNoSegundo = 0
+		end
+		table.clear(partes)
+		table.clear(quadros)
+		for i, g in gotas do
+			if i <= ativas then
+				if not g.ativa or g.pos.Y <= g.chao or (Vector2.new(g.pos.X - centro.X, g.pos.Z - centro.Z)).Magnitude > RAIO_AREA * 1.3 then
+					if g.ativa and g.pos.Y <= g.chao and math.random() < 0.25 then respingo(Vector3.new(g.pos.X, g.chao, g.pos.Z)) end
+					g.ativa = true
+					nascer(g, centro)
+				end
+				g.pos += vel * dt
+				table.insert(partes, g.parte)
+				table.insert(quadros, CFrame.lookAt(g.pos, g.pos + vel))
+			elseif g.ativa then
+				g.ativa = false
+				table.insert(partes, g.parte)
+				table.insert(quadros, CFrame.new(0, -500, 0))
+			end
+		end
+		if #partes > 0 then workspace:BulkMoveTo(partes, quadros, Enum.BulkMoveMode.FireCFrameChanged) end
+		-- poças: aparecem com o chão molhado, perto da câmera
+		accPocas += dt
+		if accPocas > 0.5 then
+			accPocas = 0
+			local umidade = workspace:GetAttribute("Umidade") :: number? or 0
+			for _, p in pocas do
+				if umidade < 0.05 then
+					p.Transparency = 1
+				else
+					if (Vector2.new(p.Position.X - centro.X, p.Position.Z - centro.Z)).Magnitude > 70 then porPoca(p, centro) end
+					p.Transparency = 1 - 0.7 * umidade
+				end
+			end
+			if somChuva then somChuva.Volume = forca * 0.6 end
+		end
+		-- gotas escorrendo na tela (só sem teto em cima da câmera)
+		accTela += dt
+		if forca > 0.15 and accTela > 0.5 / forca then
+			accTela = 0
+			local teto = workspace:Raycast(centro, Vector3.new(0, 60, 0), filtro)
+			if not teto then escorrer(telaGotas[math.random(1, #telaGotas)]) end
+		end
+	end)
+	RunService:BindToRenderStep("TrovaoTremor", Enum.RenderPriority.Camera.Value + 4, function(dt: number)
+		if tremor <= 0 then return end
+		tremor = math.max(0, tremor - dt * 1.5)
+		local f = tremor * 0.02
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * f, (math.random() - 0.5) * f, 0)
+	end)
+end
+
+return Chuva
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -11104,7 +11664,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -12206,7 +12766,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -12241,6 +12801,8 @@ function HudCiclo.start()
 
 	local relogio = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(360, 30), TextSize = 26 })
 	local info = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = Color3.fromRGB(220, 120, 100) })
+	local tempoTxt = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(170, 200, 225) })
+	local NOMES_TEMPO = { limpo = "CÉU LIMPO", nublado = "NUBLADO", chuva = "CHUVA", tempestade = "TEMPESTADE!", neblina = "NEBLINA" } :: { [string]: string }
 	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 46, TextTransparency = 1, TextStrokeTransparency = 1 })
 
 	local function mostrar(msg: string, cor: Color3)
@@ -12272,6 +12834,10 @@ function HudCiclo.start()
 		local hh, mm = math.floor(h), math.floor((h % 1) * 60)
 		local noite = workspace:GetAttribute("Noite") == true
 		relogio.Text = string.format("%s %02d:%02d", if noite then "LUA" else "SOL", hh, mm)
+		-- tempo (Systems/Tempo) e o vento
+		local t = workspace:GetAttribute("Tempo") :: string? or "limpo"
+		local v = Vector2.new(workspace:GetAttribute("VentoX") :: number? or 0, workspace:GetAttribute("VentoZ") :: number? or 0).Magnitude
+		tempoTxt.Text = (NOMES_TEMPO[t] or "") .. (if v > 8 then string.format("  ·  VENTO %d KM/H", math.floor(v * 3)) else "")
 		if noite then
 			local n = 0
 			for _, z in CollectionService:GetTagged("Zumbi") do
@@ -12293,7 +12859,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -12451,7 +13017,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -12491,6 +13057,7 @@ local flash: Frame
 local cor: ColorCorrectionEffect
 local infec: Barra
 local termo: Barra
+local molhado: Barra
 local clima: ColorCorrectionEffect
 local bordasGelo: { Frame } = {}
 local turvo: BlurEffect
@@ -12596,6 +13163,12 @@ local function criar()
 		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
 	end)
 	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	-- molhado (só aparece molhado)
+	molhado = barra(linha, 416, "MOLHADO", rgb(90, 140, 200), function(c) -- gotas em blocos
+		bloco(c, 9, 8, 4, 6, rgb(127, 180, 214)); bloco(c, 17, 12, 4, 6, rgb(127, 180, 214)); bloco(c, 11, 18, 4, 5, rgb(127, 180, 214))
+	end)
+	molhado.caixa.Position = UDim2.fromOffset(416, 36)
+	molhado.caixa.Visible = false
 	-- bordas de gelo (frio)
 	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
 		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
@@ -12712,6 +13285,10 @@ local function atualizar()
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
 	termo.texto.Text = `{T}°C {estado}`
 	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	local mo = char:GetAttribute("Molhado") :: number? or 0
+	molhado.caixa.Visible = mo > 0
+	molhado.cheia.Size = UDim2.new(mo / 100, 0, 1, 0)
+	molhado.texto.Text = if mo >= 70 then `ENCHARCADO {mo}%` else `MOLHADO {mo}%`
 	local g = math.clamp(frio / 4, 0, 1)
 	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end
 	local q = math.clamp(quente / 4, 0, 1)
@@ -12751,7 +13328,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -13397,7 +13974,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -13626,7 +14203,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -13970,7 +14547,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -14142,7 +14719,9 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
-		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "LOOT AQUI", cmd = "loot" },
+		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" },
+		{ nome = "TEMPO: LIMPO", cmd = "tempo", arg = "limpo" }, { nome = "TEMPO: CHUVA", cmd = "tempo", arg = "chuva" },
+		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
 	local diag = Instance.new("Frame")
 	diag.BackgroundColor3 = rgb(16, 14, 12)
@@ -14208,7 +14787,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -14322,12 +14901,15 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		local vira = banco.SteerFloat -- +1 direita
 		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 		local max = P.max
+		-- pista molhada (Systems/Tempo): freia e acelera pior
+		local molhada = workspace:GetAttribute("Umidade") :: number? or 0
+		local fr, ac = P.freio * (1 - 0.35 * molhada), P.acel * (1 - 0.25 * molhada)
 		if freio then
-			v -= math.sign(v) * math.min(math.abs(v), P.freio * 1.4 * dt)
+			v -= math.sign(v) * math.min(math.abs(v), fr * 1.4 * dt)
 		elseif acel > 0 then
-			v += (if v < 0 then P.freio else P.acel * (1 - v / (max * 1.07))) * acel * dt
+			v += (if v < 0 then fr else ac * (1 - v / (max * 1.07))) * acel * dt
 		elseif acel < 0 then
-			v = if v > 0 then math.max(0, v - P.freio * dt) else math.max(-P.re, v - 9 * dt)
+			v = if v > 0 then math.max(0, v - fr * dt) else math.max(-P.re, v - 9 * dt)
 		else
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
@@ -14339,7 +14921,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
-		h -= ester * P.giro * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		h -= ester * P.giro * (1 - 0.2 * molhada) * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
 		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
 		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
@@ -14424,7 +15006,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

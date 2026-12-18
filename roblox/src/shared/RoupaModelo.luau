@@ -48,6 +48,7 @@ RoupaModelo.LISTA = {
 	R("jaqueta_couro", "Jaqueta de couro", "jaqueta", -1, 2, 0.15, 0, 0, 1, 0.6, "#3a2a20", "#b9bcc0"),
 	R("parka", "Parka de inverno", "jaqueta", -2, 4, 0.05, 2, 0, 1, 0.5, "#55613f", "#d8cdb0"),
 	R("jaqueta_militar", "Jaqueta de campanha camuflada", "jaqueta", -1, 2, 0.06, 2, 0, 1, 0.5, "#5a6440", "#3e4628"),
+	R("capa_chuva", "Capa de chuva com capuz", "jaqueta", -1, 1, 0, 0, 0, 1, 0.6, "#d8b62a", "#9a7e18"),
 	-- calças (por cima da calça do personagem, até a botina)
 	R("calca_leve", "Calça leve de tactel", "calca", 1, 0, 0, 0, 0, 1, 1.0, "#a8a49a", "#7a776e"),
 	R("jeans", "Calça jeans", "calca", 0, 1, 0.05, 0, 0, 1, 1.0, "#2f4a6e", "#c9a23a"),
@@ -59,6 +60,12 @@ RoupaModelo.LISTA = {
 	R("bota_neve", "Bota de neve forrada", "calcado", -1, 2, 0, 0, -1, 1.05, 0.5, "#5a3e28", "#e0d6c0"),
 } :: { Roupa }
 
+-- quanto da chuva a peça segura (0..1): quem usa fica molhado mais devagar
+RoupaModelo.IMPERMEAVEL = {
+	capa_chuva = 0.85, parka = 0.55, jaqueta_militar = 0.35, jaqueta_couro = 0.3, moletom = 0.05,
+	coturno = 0.08, bota_neve = 0.1, calca_termica = 0.08,
+} :: { [string]: number }
+
 RoupaModelo.POR_ID = {} :: { [string]: Roupa }
 for _, r in RoupaModelo.LISTA do RoupaModelo.POR_ID[r.id] = r end
 
@@ -66,6 +73,8 @@ for _, r in RoupaModelo.LISTA do RoupaModelo.POR_ID[r.id] = r end
 function RoupaModelo.resumo(r: Roupa): string
 	local t: { string } = {}
 	if r.calor ~= 0 then table.insert(t, `CALOR {if r.calor > 0 then "+" else ""}{r.calor}`) end
+	local imp = RoupaModelo.IMPERMEAVEL[r.id]
+	if imp and imp >= 0.3 then table.insert(t, `CHUVA {math.floor(imp * 100 + 0.5)}%`) end
 	if r.frio ~= 0 then table.insert(t, `FRIO +{r.frio}`) end
 	if r.defesa > 0 then table.insert(t, `DEFESA {math.floor(r.defesa * 100 + 0.5)}%`) end
 	if r.bolsos > 0 then table.insert(t, `BOLSOS +{r.bolsos}`) end
@@ -80,7 +89,7 @@ local function mix(a: Color3, b: Color3, t: number): Color3 return a:Lerp(b, t) 
 
 function RoupaModelo.montar(id: string, w: number): Types.Partes
 	local r = RoupaModelo.POR_ID[id]
-	local P: Types.Partes = { tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
+	local P: Types.Partes = { cabeca = {}, tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
 	if not r then return P end
 	local cor, cor2 = hex(r.cor), hex(r.cor2)
 	local esc, claro, preto = mix(cor, hex("#000000"), 0.25), mix(cor, hex("#ffffff"), 0.18), hex("#1a1a1a")
@@ -149,6 +158,20 @@ function RoupaModelo.montar(id: string, w: number): Types.Partes
 			F(-2.8, 6, 0.8, 0.8, mix(cor, hex("#ffffff"), 0.25), i + 0.02) -- arranhões
 			F(2.2, 1.5, 1.2, 0.5, mix(cor, hex("#ffffff"), 0.25), i + 0.02)
 			for _, A in bracos do B(A, -w / 2, -4, -2, w, 0.5, 4, claro, i + 0.03, COURO) end
+		elseif id == "capa_chuva" then
+			-- capa amarela de PVC: comprida (desce até a coxa), botões de pressão, capuz em volta da cabeça
+			B(T, -4, 0, -2, 8, 12, 4, cor, i, Enum.Material.SmoothPlastic)
+			for _, L in pernas do B(L, -2, -3.5, -2, 4, 3.5, 4, cor, i, Enum.Material.SmoothPlastic) end
+			for y = 2, 10, 2.6 do F(-0.3, y, 0.6, 0.6, cor2, i + 0.02) end
+			F(-0.15, 0, 0.3, 11.4, cor2, i)
+			for _, A in bracos do B(A, -w / 2, -9.5, -2, w, 1, 4, cor2, i + 0.05, Enum.Material.SmoothPlastic) end
+			local C = P.cabeca
+			B(C, -4, 0, -4, 8, 8.6, 0.6, cor, 0.35, Enum.Material.SmoothPlastic) -- capuz: trás
+			B(C, -4.6, 0, -4, 0.6, 8.6, 6.5, cor, 0.35, Enum.Material.SmoothPlastic) -- lados
+			B(C, 4, 0, -4, 0.6, 8.6, 6.5, cor, 0.35, Enum.Material.SmoothPlastic)
+			B(C, -4, 8, -4, 8, 0.6, 7, cor, 0.35, Enum.Material.SmoothPlastic) -- topo com aba
+			B(C, -4.4, 8.3, 2.8, 8.8, 0.4, 1.6, cor2, 0.3, Enum.Material.SmoothPlastic)
+			B(C, -0.2, 0, 2.6, 0.4, 1.6, 0.2, cor2) -- cordão
 		elseif id == "parka" then
 			for k = 0, 4 do B(T, -4, 1.5 + k * 2.2, -2, 8, 0.3, 4, esc, i + 0.05) end -- gomos acolchoados
 			for _, A in bracos do for k = 0, 3 do B(A, -w / 2, -8 + k * 2.5, -2, w, 0.3, 4, esc, i + 0.05) end end

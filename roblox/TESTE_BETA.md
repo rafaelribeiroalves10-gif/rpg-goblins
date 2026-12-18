@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.4.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.5.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela e (novo na 0.4.0) as roupas com temperatura. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura e (novo na 0.5.0) a chuva e o tempo. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.4.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.5.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -113,6 +113,16 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Painel → MUNDO → MEIO-DIA (CALOR): sede cai mais rápido, suor; com parka de dia vira insolação.
 - [ ] Tênis deixa mais rápido; jaqueta de couro faz a mordida tirar menos vida.
 - [ ] Morrer: as roupas ficam no chão onde caiu.
+
+### Chuva e tempo (novo na 0.5.0)
+- [ ] Painel → MUNDO → TEMPO: CHUVA: o céu escurece aos poucos, as gotas caem inclinadas, respingam, poças aparecem;
+      embaixo do teto da farmácia não chove em você. Embaixo do relógio aparece "CHUVA".
+- [ ] Barra MOLHADO sobe na chuva e desce no abrigo; molhado dá mais frio. Capa de chuva (ITENS) quase não molha.
+- [ ] Parado na chuva: "BEBENDO ÁGUA DA CHUVA" e a sede sobe.
+- [ ] TEMPO: TEMPESTADE: raios caem por perto (clarão, trovão, marca no chão); perto demais machuca.
+- [ ] TEMPO: NEBLINA: não se vê longe; zumbis demoram a te ver.
+- [ ] Na chuva, moto e viatura derrapam mais. Tiros com chuva chamam menos zumbis.
+- [ ] O jogo continua liso com chuva forte (são até 260 gotas em volta da câmera).
 
 ### Desempenho
 - [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).

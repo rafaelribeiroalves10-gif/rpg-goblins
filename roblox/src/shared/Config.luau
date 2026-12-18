@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.4.0-beta",
+	VERSAO = "0.5.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -39,6 +39,18 @@ local Config = {
 	CALOR_DANO = 0.3, -- vida por segundo com calor acima de 3,5 (insolação)
 	FRIO_DANO = 0.35, -- vida por segundo com frio acima de 3,5 (hipotermia)
 	ROUPA_DEFESA_MAX = 0.35, -- no máximo isto das mordidas/cortes a roupa segura
+	-- tempo (chuva, tempestade, neblina): ver Systems/Tempo
+	TEMPO_PRIMEIRA_TROCA = 150, -- segundos de céu limpo no começo
+	CHUVA_TEMPERATURA = 6, -- °C a menos com chuva forte (nublado: metade disso)
+	MOLHAR = 9, -- % de molhado por segundo na chuva forte, sem abrigo e sem roupa impermeável
+	SECAR = 2, -- % por segundo secando (mais rápido no calor e embaixo de teto)
+	MOLHADO_FRIO = 1.5, -- níveis de frio a mais quando encharcado (100%)
+	BEBER_CHUVA = 0.6, -- sede que volta por segundo parado na chuva forte (bebendo água da chuva)
+	RAIO_INTERVALO = { 5, 14 }, -- segundos entre raios na tempestade
+	RAIO_DISTANCIA = { 25, 140 }, -- de algum jogador
+	RAIO_DANO = 45,
+	SOM_CHUVA = "", -- "rbxassetid://..." de um som de chuva em loop (opcional)
+	SOM_TROVAO = "",
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min

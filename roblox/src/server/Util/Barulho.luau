@@ -11,6 +11,7 @@ end
 
 -- barulho em `pos` que dá para ouvir até `raio` studs
 function Barulho.fazer(pos: Vector3, raio: number)
+	raio *= 1 - 0.4 * (workspace:GetAttribute("Chuva") :: number? or 0) -- a chuva abafa
 	for _, f in ouvintes do task.spawn(f, pos, raio) end
 end
 
