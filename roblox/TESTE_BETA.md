@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.10.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.11.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar, as ruas e quarteirões da cidade e (novo na 0.10.0) a favela no morro. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar, as ruas e quarteirões da cidade, a favela no morro e (novo na 0.11.0) a estrada saindo da cidade. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.10.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.11.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,13 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Estrada saindo da cidade (novo na 0.11.0)
+- [ ] Pega a avenida z = -55 para o leste: a cidade acaba e começa a rodovia (pórtico BR 101).
+- [ ] O engarrafamento fecha as faixas de saída; passa de moto/viatura pela contramão e pela passagem da barreira.
+- [ ] Sobe e desce o viaduto de viatura pela metade que sobrou (se a rampa estiver virada, me avise); o trem embaixo.
+- [ ] Acha loot nos caixotes da barreira, no caminhão tombado, no trem e na cabine do pedágio.
+- [ ] O jogo continua liso andando pela estrada.
 
 ### Favela no morro (novo na 0.10.0)
 - [ ] IR PARA → FAVELA (PÉ DO MORRO): a barricada de pneus, o carro queimado e MORRO no muro; a rua sobe o morro.

@@ -16,6 +16,7 @@ local Types = require(script.Parent.Types)
 local RuinaModelo = require(script.Parent.RuinaModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
+local EstradaModelo = require(script.Parent.EstradaModelo)
 local Config = require(script.Parent.Config)
 
 type Caixa = Types.Caixa
@@ -43,6 +44,7 @@ PredioModelo.TIPOS = {
 	torre = { nome = "Torre tombada", w = 188, d = 42, andares = 10, cx = -2.5, cz = -4 },
 	shopping = { nome = "Shopping desabado", w = 126, d = 107, andares = 3, cx = 2, cz = 16 },
 	favela = { nome = "Favela do morro", w = 284, d = 256, andares = 7, cx = 0, cz = -26 }, -- Shared/FavelaModelo
+	estrada = { nome = "Rodovia BR 101", w = 680, d = 90, andares = 1, cx = 340, cz = 0 }, -- Shared/EstradaModelo
 } :: { [string]: { nome: string, w: number, d: number, andares: number, cx: number?, cz: number? } }
 
 PredioModelo.ANDAR = 9 -- studs por andar
@@ -57,6 +59,7 @@ PredioModelo.LUGARES = {
 	{ tipo = "torre", pos = Vector3.new(181, 0, -25) }, -- caiu atravessada na rua de x = 130
 	{ tipo = "shopping", pos = Vector3.new(-215, 0, -185) }, -- o estacionamento dá na rua dos prédios
 	{ tipo = "favela", pos = Vector3.new(0, 0, 330) }, -- o morro ao norte; a rua de subida continua a rua x = 35
+	{ tipo = "estrada", pos = Vector3.new(340, 0, -55) }, -- a rodovia continua a avenida z = -55 para o leste
 }
 
 -- `p` cai dentro (ou a `margem` studs) de algum prédio?
@@ -544,6 +547,7 @@ function PredioModelo.montar(tipo: string): Modelo
 	elseif tipo == "torre" then return RuinaModelo.torre()
 	elseif tipo == "shopping" then return RuinaModelo.shopping()
 	elseif tipo == "favela" then return FavelaModelo.montar()
+	elseif tipo == "estrada" then return EstradaModelo.montar()
 	else return PredioModelo.farmacia() end
 end
 

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.10.0)
+## Versão beta (0.11.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -314,6 +314,23 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
 - O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
   Números em `Config.luau` (METRALHADORA_*).
 
+### Estrada saindo da cidade (BR 101)
+A rodovia continua a avenida z = -55 para o leste, de x = 340 até a beira do mapa (680 studs)
+(`Shared/EstradaModelo.luau`, montada pelo `Systems/Predios.luau`). São ~1.200 peças.
+- **Pista de 26:** 2 faixas para cada lado (o lado +Z é o de saída), faixa amarela dupla, faixas tracejadas,
+  acostamento, buracos e rachaduras, defensas metálicas em uns trechos, capim seco dos lados.
+- **A fuga:** o **engarrafamento** nas faixas de saída (carros batidos, queimados, de porta aberta, uma ambulância,
+  um ônibus; às vezes loot largado do lado) até a **barreira do exército** — blocos de concreto em toda a pista menos
+  uma passagem na contramão, sacos de areia, contêiner, guarita, barracas e caixotes militares com loot.
+- **Viaduto** sobre a **linha de trem**: rampas de 40 (WedgePart), tabuleiro a 10 de altura, pilares, guarda-corpo. A
+  metade da contramão desabou em cima dos trilhos (dá para passar pela outra metade). O trem parado embaixo, com um
+  vagão descarrilado (loot do lado).
+- **Caminhão tombado** atravessado na contramão (carga espalhada, loot), **cratera** de explosão e o **pedágio**
+  (cobertura com o letreiro PEDAGIO, cabines, cancelas inteira/levantada/quebrada, loot na cabine).
+- Pórtico verde **BR 101** na saída e **CIDADE** na volta, marcos de km, outdoor rasgado, torres de transmissão com
+  os cabos, postes de telefone, cerca de pasto e árvores secas.
+- Painel de teste → IR PARA → ESTRADA (SAÍDA) / ESTRADA: VIADUTO / ESTRADA: PEDÁGIO.
+
 ### Favela no morro
 Ao norte da cidade (`Shared/FavelaModelo.luau`, montada pelo `Systems/Predios.luau` como os outros prédios; o meio do
 morro fica em (0, 330)). A rua x = 35 da cidade continua como a **rua de subida**. São ~4.800 peças.
@@ -523,6 +540,7 @@ src/shared   → ReplicatedStorage.Shared
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
+  EstradaModelo.luau  a rodovia saindo da cidade: engarrafamento, barreira, viaduto e trem, pedágio, placas
   FavelaModelo.luau   favela no morro: relevo em patamares, becos e escadarias, rua em rampas, casas e lugares
   CidadeModelo.luau   ruas e quarteirões da cidade: planta dos lotes (dentro/ocupado) e os blocos
   RuinaModelo.luau    prédios caídos para entrar: hotel desabado, torre tombada e shopping (andares, escadas, loot)

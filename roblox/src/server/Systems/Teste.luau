@@ -44,6 +44,9 @@ local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
 	if nome == "centro" then return Vector3.new(48, 4, -42) end -- cruzamento da avenida
 	if nome == "parque" then return Vector3.new(82, 4, 100) end
+	if nome == "estrada" then return Vector3.new(360, 4, -60) end -- saída da cidade
+	if nome == "viaduto" then return Vector3.new(340 + 280, 14, -50) end
+	if nome == "pedagio" then return Vector3.new(340 + 470, 4, -50) end
 	if nome == "favela" then return Vector3.new(FavelaModelo.RUA_X, 4, 330 + FavelaModelo.ENTRADA_Z - 20) end -- pé do morro
 	if nome == "favelaTopo" then return Vector3.new(6, FavelaModelo.alturaEm(6, -12) + 4, 330 - 12) end -- campinho
 	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end
