@@ -143,6 +143,23 @@ local Config = {
 	REMEDIO_DURACAO = 30,
 	KIT_CURA = 70, -- kit de primeiros socorros: estanca qualquer ferida
 	KIT_TEMPO = 6,
+	-- infecção do zumbi: mordida que passa do colete pode infectar. Sobe de 0 a 100 em INFECCAO_DURACAO s:
+	--   0-30 incubação | 30-60 febre (sede 1,5x, vida não volta, tontura) | 60-90 grave (tosse, fôlego pela metade,
+	--   veias, visão turva) | 90-100 terminal (perde vida). Em 100 morre; quem morre infectado levanta como zumbi.
+	INFECCAO_CHANCE = 0.3, -- por mordida
+	INFECCAO_MINIMO = 4, -- dano mínimo da mordida (depois do colete) para poder infectar
+	INFECCAO_DURACAO = 600,
+	INFECCAO_MORDIDA = 12, -- já infectado: cada mordida nova piora isto
+	INFECCAO_LIMPAR = 15, -- kit de primeiros socorros usado antes disto limpa a ferida e cura
+	INFECCAO_TOSSE = { 10, 16 }, -- segundos entre tosses (grave)
+	INFECCAO_TOSSE_DANO = 2,
+	INFECCAO_TERMINAL_DANO = 0.6, -- vida por segundo no estágio terminal
+	INFECCAO_VIRAR = 2.5, -- segundos até o corpo levantar como zumbi (antes do renascer, que é em 3 s)
+	ANTIBIOTICO_SEGURA = 180, -- antibiótico: a infecção para de subir por isto e baixa ANTIBIOTICO_BAIXA
+	ANTIBIOTICO_BAIXA = 10,
+	ANTIBIOTICO_TEMPO = 1.4,
+	SORO_TEMPO = 2.5, -- soro antiviral: injeta no braço e cura a infecção
+	SORO_BRUTAMONTES = 0.35, -- chance do brutamontes morto deixar um soro
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve

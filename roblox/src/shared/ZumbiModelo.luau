@@ -14,6 +14,7 @@ export type Tipo = {
 	velocidade: number,
 	dano: number,
 	escala: number,
+	unico: boolean?, -- zumbi de jogador que morreu infectado (o tipo some quando ele morre)
 }
 
 local ZumbiModelo = {}

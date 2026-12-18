@@ -16,6 +16,8 @@ local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Ciclo = require(script.Parent.Ciclo)
 local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
+local Infeccao = require(script.Parent.Infeccao)
+local Personagens = require(script.Parent.Personagens)
 
 local Zumbis = {}
 
@@ -88,9 +90,9 @@ local function desmontar(m: Model)
 	Debris:AddItem(m, 8)
 end
 
-local function criar(id: string, pos: Vector3, horda: boolean?)
+local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local b = base
-	if not b then return end
+	if not b then return nil end
 	local t = ZumbiModelo.TIPOS[id]
 	local m = b:Clone()
 	m.Name = "Zumbi"
@@ -134,8 +136,38 @@ local function criar(id: string, pos: Vector3, horda: boolean?)
 	hum.Died:Connect(function()
 		vivos[m] = nil
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
+		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
+			Inventario.largarNoChao(raiz.Position + Vector3.new(1.5, -2.5, 0), "soro", 1) -- carregava um soro
+		end
+		if t.unico then ZumbiModelo.TIPOS[id] = nil end -- zumbi de jogador: o tipo era só dele
 		desmontar(m)
 	end)
+	return m
+end
+
+-- jogador que morreu infectado levanta como zumbi: pele esverdeada a partir da dele, a calça dele, regata suja,
+-- e o nome dele em cima ("Zumbi Fulano")
+local function virarZumbi(j: Player, cf: CFrame)
+	local ap = Personagens.obter(j)
+	local pele = Color3.fromHex(ap.pele):Lerp(Color3.fromHex("#7f9a62"), 0.6)
+	local id = `jogador_{j.UserId}_{math.floor(os.clock())}`
+	ZumbiModelo.TIPOS[id] = {
+		nome = j.DisplayName, pele = "#" .. pele:ToHex(), camisa = "#c9c0a8", calca = ap.calca,
+		vida = 120, velocidade = 9, dano = 15, escala = 1, unico = true,
+	}
+	local m = criar(id, cf.Position - Vector3.new(0, 3, 0), false)
+	if not m then return end
+	m:PivotTo(CFrame.new(cf.Position + Vector3.new(0, 0.2, 0)) * cf.Rotation)
+	local e = vivos[m]
+	if e then e.irritadoAte = os.clock() + 15 end -- levanta com fome: enxerga longe
+	-- levanta devagar: fica parado um instante
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = true
+		task.delay(1.2, function()
+			if hum.Health > 0 then hum.PlatformStand = false end
+		end)
+	end
 end
 
 -- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
@@ -241,6 +273,7 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 function Zumbis.init()
+	Infeccao.definirVirar(virarZumbi)
 	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
 	Barulho.ouvir(function(origem: Vector3, raio: number)
 		local agora = os.clock()

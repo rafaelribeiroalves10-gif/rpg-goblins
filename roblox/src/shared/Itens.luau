@@ -140,6 +140,54 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
+		id = "antibiotico", nome = "Antibiótico", desc = "Usar: segura a infecção da mordida por 3 min (não piora) e baixa um pouco. Não cura.",
+		pilha = 4, usavel = true, loot = { min = 1, max = 2, peso = 0.9 }, escala = 0.1,
+		icone = {
+			{ 2, 3, 12, 10, hex("#c9cdd2") }, { 4, 4, 3, 2, hex("#b02a20") }, { 4, 6, 3, 2, hex("#f2ede0") },
+			{ 9, 4, 3, 2, hex("#b02a20") }, { 9, 6, 3, 2, hex("#f2ede0") }, { 4, 9, 3, 2, hex("#b02a20") },
+			{ 4, 11, 3, 1, hex("#f2ede0") }, { 9, 9, 3, 3, hex("#8e9399") }, { 2, 13, 12, 1, hex("#8e9399") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -2, 6, 0.3, 4, hex("#c9cdd2"), Enum.Material.Foil) -- cartela de alumínio
+			for i = 0, 2 do
+				for k = 0, 1 do
+					local x, z = -2.3 + i * 1.7, -1.4 + k * 1.6
+					if not (i == 2 and k == 1) then -- uma já foi tomada
+						B(x, 0.3, z, 1.1, 0.5, 0.6, hex("#b02a20"), Enum.Material.SmoothPlastic) -- cápsula metade vermelha
+						B(x, 0.3, z + 0.6, 1.1, 0.5, 0.6, hex("#f2ede0"), Enum.Material.SmoothPlastic) -- metade branca
+					else
+						B(x, 0.3, z, 1.1, 0.06, 1.2, hex("#8e9399"), Enum.Material.Foil) -- buraco rasgado
+					end
+				end
+			end
+			B(-3, 0.3, 1.7, 6, 0.06, 0.3, hex("#3f7fb0")) -- faixa azul impressa
+			return L
+		end,
+	},
+	{
+		id = "soro", nome = "Soro antiviral", desc = "Usar: injeta no braço e cura a infecção da mordida. Raro (às vezes o brutamontes deixa um).",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.25 }, escala = 0.1,
+		icone = {
+			{ 1, 7, 10, 3, hex("#d8e6e8") }, { 2, 7, 7, 3, hex("#5ec26a") }, { 11, 8, 3, 1, hex("#9aa0a6") },
+			{ 14, 8, 2, 1, hex("#e9e4d6") }, { 0, 6, 1, 5, hex("#3a3d41") }, { 3, 5, 3, 1, hex("#e88a2a") },
+			{ 3, 11, 3, 1, hex("#e88a2a") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -0.6, 0.6, 1.2, 1.2, hex("#d8e6e8"), Enum.Material.Glass) -- tubo (ponta de trás, vazia)
+			B(-2.4, 0, -0.6, 4.2, 1.2, 1.2, hex("#5ec26a"), Enum.Material.Glass) -- soro verde aparecendo pelo tubo
+			B(1.8, 0, -0.6, 0.7, 1.2, 1.2, hex("#d8e6e8"), Enum.Material.Glass) -- bico
+			for i = 0, 3 do B(-1.9 + i * 1, 1.2, -0.25, 0.12, 0.04, 0.5, hex("#f2ede0")) end -- marcas de medida
+			B(-4.6, 0.1, -0.5, 1.6, 1, 1, hex("#e88a2a"), Enum.Material.Plastic) -- êmbolo laranja
+			B(-5, 0, -0.9, 0.4, 1.2, 1.8, hex("#3a3d41"), Enum.Material.Plastic)
+			B(-1, 0, -1.2, 0.6, 1.2, 2.4, hex("#e88a2a"), Enum.Material.Plastic) -- aba de apoio dos dedos
+			B(2.5, 0.45, -0.15, 1.8, 0.3, 0.3, hex("#9aa0a6"), Enum.Material.Metal) -- agulha
+			B(1.2, 0, 1.2, 1.6, 0.5, 0.5, hex("#e9e4d6"), Enum.Material.Plastic) -- capinha da agulha, tirada
+			return L
+		end,
+	},
+	{
 		id = "granada", nome = "Granada", desc = "Arma: não vai no inventário, vai direto pendurada no quadril (tecla 8).",
 		pilha = 3, usavel = false, loot = { min = 1, max = 1, peso = 1 }, escala = 0.065,
 		icone = {

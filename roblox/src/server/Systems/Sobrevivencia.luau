@@ -82,7 +82,8 @@ local function passo(dt: number)
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
-			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1)
+			local inf = char:GetAttribute("Infeccao") :: number? or 0
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1)
 			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
@@ -99,7 +100,8 @@ local function passo(dt: number)
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * dt)
+		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * dt)
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end

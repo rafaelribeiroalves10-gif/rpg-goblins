@@ -6,6 +6,7 @@
 --   SANGRAMENTO_FECHA s; forte só com bandagem (vira leve) ou kit (estanca).
 --   Cura: bandagem (+25, estanca leve), analgésico (+30 devagar em 30 s) e kit de primeiros socorros (+70, estanca
 --   tudo). Durante o uso guarda a arma e anda devagar; a vida sobe aos poucos.
+--   Antibiótico e soro (contra a infecção da mordida) usam o mesmo caminho; o efeito é do Infeccao.
 --   Vida baixa (< VIDA_MANCANDO): manca e não corre (a velocidade quem aplica é o Sobrevivencia).
 -- Atributos no personagem: Sangrando (1/2 ou nada), Remedio (true enquanto faz efeito), Curando (hora do servidor),
 -- CurandoCom (id do item), CuraTempo (s), Ataduras (quantas faixas no braço) — os clientes animam e mostram no HUD.
@@ -17,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Infeccao = require(script.Parent.Infeccao)
 
 local Vida = {}
 
@@ -48,6 +50,7 @@ function Vida.ferido(hum: Humanoid, dano: number, tipo: string)
 	local e = estados[char]
 	if not e or dano <= 0 then return end
 	e.ultimoDano = os.clock()
+	if tipo == "mordida" then Infeccao.mordida(char, dano) end -- pode infectar
 	if hum.Health <= 0 or dano < Config.SANGRAMENTO_MINIMO then return end
 	local chance = (Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0
 	if rng:NextNumber() > chance then return end
@@ -96,7 +99,10 @@ local CURAS: { [string]: Cura } = {
 	bandagem = { cura = Config.BANDAGEM_CURA, tempo = Config.BANDAGEM_TEMPO, nome = "BANDAGEM" },
 	remedio = { cura = Config.REMEDIO_CURA, tempo = Config.REMEDIO_TEMPO, nome = "ANALGÉSICO" },
 	kit = { cura = Config.KIT_CURA, tempo = Config.KIT_TEMPO, nome = "KIT" },
+	antibiotico = { cura = 0, tempo = Config.ANTIBIOTICO_TEMPO, nome = "ANTIBIÓTICO" }, -- contra a infecção
+	soro = { cura = 0, tempo = Config.SORO_TEMPO, nome = "SORO" },
 }
+local CONTRA_INFECCAO: { [string]: boolean } = { antibiotico = true, soro = true }
 
 function Vida.ehCura(id: string): boolean return CURAS[id] ~= nil end
 
@@ -104,6 +110,8 @@ function Vida.ehCura(id: string): boolean return CURAS[id] ~= nil end
 function Vida.melhorCura(char: Model, tem: (string) -> boolean): string?
 	local e = estados[char]
 	if not e then return nil end
+	local inf = Infeccao.nivel(char)
+	if inf > 0 and inf < Config.INFECCAO_LIMPAR and tem("kit") then return "kit" end -- mordida nova: dá para limpar
 	local ordem: { string } = if e.sangra >= 2 then { "kit", "bandagem", "remedio" }
 		elseif e.sangra == 1 then { "bandagem", "kit", "remedio" }
 		elseif e.hum.MaxHealth - e.hum.Health >= 45 then { "kit", "bandagem", "remedio" }
@@ -122,7 +130,9 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	if e.curando or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
 	local hum = e.hum
 	local cheia = hum.Health >= hum.MaxHealth - 0.5
-	if id == "remedio" then
+	if CONTRA_INFECCAO[id] then
+		if not Infeccao.podeTratar(j, char, id) then return false end
+	elseif id == "remedio" then
 		if os.clock() < e.remedioAte then
 			aviso(j, "O ANALGÉSICO AINDA ESTÁ FAZENDO EFEITO")
 			return false
@@ -131,7 +141,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			aviso(j, "VIDA CHEIA")
 			return false
 		end
-	elseif cheia and e.sangra == 0 then
+	elseif cheia and e.sangra == 0 and not (id == "kit" and Infeccao.nivel(char) > 0) then -- o kit também limpa mordida
 		aviso(j, "VIDA CHEIA")
 		return false
 	end
@@ -141,15 +151,17 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	char:SetAttribute("CuraTempo", c.tempo)
 	char:SetAttribute("Curando", workspace:GetServerTimeNow())
 	task.spawn(function()
-		local passos = if id == "remedio" then 1 else math.max(1, math.floor(c.tempo * 4))
+		local passos = if id == "remedio" or CONTRA_INFECCAO[id] then 1 else math.max(1, math.floor(c.tempo * 4))
 		for _ = 1, passos do
 			task.wait(c.tempo / passos)
 			if estados[char] ~= e or hum.Health <= 0 then return end
-			if id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
+			if c.cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
 		end
 		e.curando = false
 		char:SetAttribute("Curando", nil)
-		if id == "remedio" then
+		if CONTRA_INFECCAO[id] then
+			Infeccao.tratar(j, char, id)
+		elseif id == "remedio" then
 			e.remedioAte = os.clock() + Config.REMEDIO_DURACAO
 			e.remedioPorSeg = c.cura / Config.REMEDIO_DURACAO
 			aviso(j, "ANALGÉSICO: A VIDA VAI SUBINDO DEVAGAR")
@@ -161,6 +173,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			aviso(j, if antes > 0 and e.sangra == 0 then "SANGRAMENTO ESTANCADO"
 				elseif e.sangra > 0 then "AINDA SANGRANDO: USE OUTRA BANDAGEM OU UM KIT"
 				else `+{c.cura} DE VIDA`)
+			if id == "kit" then Infeccao.tratar(j, char, "kit") end -- limpa a mordida (se ainda dá tempo)
 		end
 		publicar(char, e)
 	end)
@@ -186,7 +199,8 @@ local function passo(dt: number)
 		-- vida voltando sozinha (devagar e só até VIDA_REGEN_ATE)
 		local fome = char:GetAttribute("Fome") :: number? or 100
 		local sede = char:GetAttribute("Sede") :: number? or 100
-		if e.sangra == 0 and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
+		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- com febre a vida não volta sozinha
+		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
 			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
 		end

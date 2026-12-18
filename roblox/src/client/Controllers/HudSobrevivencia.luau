@@ -3,6 +3,8 @@
 -- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
 --       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
 --       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
+-- Infecção (só aparece infectado): vírus em blocos e barra verde embaixo da vida, com o estágio. Febre: a câmera
+--       balança (tontura) e a tela fica esverdeada; grave: visão turva; terminal: tudo pior.
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
@@ -29,6 +31,10 @@ local bordas: { Frame } = {}
 local bordasV: { Frame } = {} -- vermelhas (pouca vida)
 local flash: Frame
 local cor: ColorCorrectionEffect
+local infec: Barra
+local turvo: BlurEffect
+local tontura = 0 -- força do balanço da câmera (radianos)
+local ESTAGIOS = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
 local vidaAntes = -1
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
@@ -116,6 +122,13 @@ local function criar()
 	marca.BackgroundTransparency = 0.35
 	marca.ZIndex = 2
 	vida.texto.ZIndex = 3
+	-- infecção: embaixo da vida, só quando infectado
+	infec = barra(linha, 0, "INFECÇÃO", rgb(94, 170, 70), function(c) -- vírus em blocos
+		bloco(c, 10, 10, 10, 10, rgb(94, 170, 70)); bloco(c, 13, 6, 4, 3, rgb(70, 130, 50)); bloco(c, 13, 21, 4, 3, rgb(70, 130, 50))
+		bloco(c, 6, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 21, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 12, 12, 2, 2, rgb(160, 220, 120))
+	end)
+	infec.caixa.Position = UDim2.fromOffset(0, 36)
+	infec.caixa.Visible = false
 	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
@@ -131,6 +144,10 @@ local function criar()
 	cor = Instance.new("ColorCorrectionEffect")
 	cor.Name = "VidaBaixa"
 	cor.Parent = Lighting
+	turvo = Instance.new("BlurEffect")
+	turvo.Name = "Infeccao"
+	turvo.Size = 0
+	turvo.Parent = Lighting
 end
 
 local function atualizar()
@@ -179,12 +196,33 @@ local function atualizar()
 	for _, b in bordasV do b.BackgroundTransparency = 1 - vermelho * 0.7 end
 	cor.Saturation = -0.7 * baixa
 	cor.Contrast = 0.1 * baixa
+	-- infecção
+	local inf = if h > 0 then char:GetAttribute("Infeccao") :: number? or 0 else 0
+	local est = if inf <= 0 then 0 elseif inf < 30 then 1 elseif inf < 60 then 2 elseif inf < 90 then 3 else 4
+	infec.caixa.Visible = est > 0
+	if est > 0 then
+		infec.cheia.Size = UDim2.new(inf / 100, 0, 1, 0)
+		infec.cheia.BackgroundColor3 = if est >= 3 and pisca then rgb(60, 110, 40) else rgb(94, 170, 70)
+		infec.texto.Text = `{ESTAGIOS[est]} {math.floor(inf)}%` .. (if char:GetAttribute("InfeccaoSegura") then " (SEGURA)" else "")
+	end
+	local k = ({ [0] = 0, 0, 0.3, 0.55, 0.85 })[est] :: number
+	cor.TintColor = Color3.new(1, 1, 1):Lerp(rgb(185, 235, 165), k)
+	local onda = math.abs(math.sin(os.clock() * 0.8))
+	turvo.Size = if est >= 3 then (if est == 4 then 6 else 2) + onda * 4 else 0
+	tontura = ({ [0] = 0, 0, 0.012, 0.025, 0.045 })[est] :: number
 end
 
 function HudSobrevivencia.start()
 	pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) end)
 	criar()
 	jogador.CharacterAdded:Connect(function() vidaAntes = -1 end)
+	-- tontura da febre: a câmera balança devagar (depois da câmera do Roblox, todo quadro)
+	RunService:BindToRenderStep("TonturaInfeccao", Enum.RenderPriority.Camera.Value + 1, function()
+		if tontura <= 0 then return end
+		local cam = workspace.CurrentCamera
+		local t = os.clock()
+		cam.CFrame *= CFrame.Angles(math.sin(t * 0.9) * tontura * 0.4, math.sin(t * 0.6) * tontura * 0.5, math.sin(t * 0.75) * tontura)
+	end)
 	ContextActionService:BindAction("Correr", function(_, estado)
 		if estado == Enum.UserInputState.Begin then
 			evCorrer:FireServer(true)

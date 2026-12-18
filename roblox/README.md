@@ -183,6 +183,25 @@ Geometria e encaixes em `Shared/Acessorios.luau`; instalar/tirar em `Systems/Ofi
   a cada passo, não corre), as bordas da tela pulsam vermelho no ritmo do coração e a cor da tela some.
 - Tudo no servidor (`Systems/Vida.luau`); números em `Config.luau` (VIDA_*, SANGRAMENTO_*, BANDAGEM_*, REMEDIO_*, KIT_*).
 
+### Infecção do zumbi
+- **Mordida infecta:** mordida de zumbi que passa do colete (4+ de dano) tem **30%** de chance de infectar; fica a
+  marca da mordida com os dentes no braço ou no ombro. Já infectado, cada mordida nova piora +12.
+- **Piora sozinha** (0 → 100% em 10 min), em estágios (barra verde com vírus embaixo da vida, só aparece infectado):
+  1. **Incubação** (0–30%): só a marca. Dá para **limpar a mordida com o kit de primeiros socorros** até 15%.
+  2. **Febre** (30–60%): sede cai 1,5x, a vida não volta sozinha, tontura (a câmera balança) e tela esverdeada.
+  3. **Grave** (60–90%): tosse a cada 10–16 s (curva o corpo com a mão na boca, perde 2 de vida), fôlego volta pela
+     metade, veias escuras nos braços e no pescoço, visão turva.
+  4. **Terminal** (90–100%): perde 0,6 de vida por segundo, tremendo, tudo mais verde e turvo. Em 100% morre.
+- **Quem morre infectado (de qualquer jeito) levanta como zumbi**: o corpo some e no lugar levanta um "Zumbi
+  <nome do jogador>", com a pele dele esverdeada e a calça dele, que vai atrás de quem estiver perto.
+- **Remédios** (usar no inventário):
+  - **Antibiótico** (cartela, achado pelo mapa): a infecção **para de piorar por 3 min** e baixa 10%. Não cura.
+  - **Soro antiviral** (seringa com líquido verde, raro): injeta no braço e **cura**. Às vezes (35%) o
+    **brutamontes** morto deixa um.
+  - **Kit de primeiros socorros**: limpa a mordida e cura só no comecinho (até 15%); depois, só soro. **H** usa o
+    kit sozinho se a mordida ainda dá para limpar.
+- Tudo no servidor (`Systems/Infeccao.luau`); números em `Config.luau` (INFECCAO_*, ANTIBIOTICO_*, SORO_*).
+
 ### Cinto com suspensório
 Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas, **porta-carregador de
 pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
@@ -325,6 +344,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Porte.luau        onde prender cada arma, mão presa, armas no chão pelo mapa e os blocos das armas guardadas no corpo
   Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
   Systems/Vida.luau         vida sem regeneração padrão, sangramento, bandagem/analgésico/kit e ataduras
+  Systems/Infeccao.luau     infecção da mordida: estágios, tosse, veias, antibiótico/soro e virar zumbi ao morrer
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -341,8 +361,8 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
-  Controllers/AnimCorpo.luau  beber, comer, se tratar, sangue pingando, mancar, cansado e correr, por cima das poses
-  Controllers/HudSobrevivencia.luau barras de vida, fome, sede e fôlego, clarão do dano, bordas vermelhas e o Shift para correr
+  Controllers/AnimCorpo.luau  beber, comer, se tratar, injetar soro, tossir, tremer, sangue pingando, mancar, cansado e correr, por cima das poses
+  Controllers/HudSobrevivencia.luau barras de vida, infecção, fome, sede e fôlego, tontura/tela verde/visão turva, clarão do dano, bordas vermelhas e o Shift para correr
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```

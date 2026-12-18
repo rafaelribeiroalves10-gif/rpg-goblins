@@ -9,7 +9,9 @@
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
 --                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
---   pouca vida: anda mancando (o corpo cai para um lado a cada passo).
+--   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
+--   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
+--             boca e solta gotinhas) e, no estágio terminal, tremedeira.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -31,6 +33,7 @@ local mexidos: { [Model]: boolean } = {}
 local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
+local tosseVista: { [Model]: number } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -195,6 +198,18 @@ local function curaNaMao(char: Model, id: string): BasePart?
 		grudar(p, peca(Vector3.new(0.5, 0.04, 0.12), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(1.1, 0.5, 0.06), rgb(36, 87, 58), Enum.Material.Fabric), CFrame.new(0, 0.42, 0.4) * CFrame.Angles(math.rad(-25), 0, 0)) -- tampa aberta
 		grudar(p, peca(Vector3.new(0.3, 0.12, 0.3), rgb(233, 228, 214), Enum.Material.Fabric), CFrame.new(-0.25, 0.25, -0.15)) -- rolo de gaze
+	elseif id == "antibiotico" then
+		p = peca(Vector3.new(0.3, 0.04, 0.22), rgb(201, 205, 210), Enum.Material.Foil) -- cartela
+		grudar(braco, p, CFrame.new(0, -1.06, -0.12))
+		grudar(p, peca(Vector3.new(0.1, 0.05, 0.06), rgb(176, 42, 32), Enum.Material.SmoothPlastic), CFrame.new(-0.07, 0.04, 0))
+	elseif id == "soro" then
+		-- seringa apontando para a frente da mão (agulha para a frente)
+		p = peca(Vector3.new(0.12, 0.12, 0.5), rgb(216, 230, 232), Enum.Material.Glass)
+		p.Transparency = 0.55 -- tubo transparente: dá para ver o soro saindo
+		grudar(braco, p, CFrame.new(0, -1.05, -0.2))
+		grudar(p, peca(Vector3.new(0.09, 0.09, 0.36), rgb(94, 194, 106), Enum.Material.Neon), CFrame.new(0, 0, -0.02))
+		grudar(p, peca(Vector3.new(0.12, 0.12, 0.14), rgb(232, 138, 42), Enum.Material.Plastic), CFrame.new(0, 0, 0.3))
+		grudar(p, peca(Vector3.new(0.03, 0.03, 0.2), rgb(154, 160, 166), Enum.Material.Metal), CFrame.new(0, 0, -0.35))
 	elseif id == "remedio" then
 		p = peca(Vector3.new(0.2, 0.32, 0.2), rgb(217, 120, 42), Enum.Material.Glass)
 		grudar(braco, p, CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
@@ -323,7 +338,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local T = char:GetAttribute("CuraTempo") :: number? or 3
 			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
 			local item = curaNaMao(char, com)
-			if com == "remedio" then
+			if com == "remedio" or com == "antibiotico" then
 				-- frasco à boca; no fim, a cabeça joga para trás para engolir
 				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
@@ -331,7 +346,18 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.45 * engole, 0, 0))
 			else
 				local descansoE = Vector3.new(-1.5, -1, 0)
-				if com == "kit" then
+				if com == "soro" then
+					-- braço esquerdo na frente; a mão direita leva a seringa até ele e aperta o êmbolo
+					local maoE = descansoE:Lerp(Vector3.new(-0.2, -0.2, -1.15), k)
+					local aperta = suave((s - T * 0.4) / (T * 0.25))
+					local maoD = DESCANSO_D:Lerp(Vector3.new(0.35, 0.1 - aperta * 0.12, -1.05), k)
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+					if item then -- o soro vai entrando: o líquido some
+						local liq = item:FindFirstChildWhichIsA("Part")
+						if liq then liq.Transparency = math.clamp(aperta, 0, 0.9) end
+					end
+				elseif com == "kit" then
 					-- bolsa aberta na esquerda; a direita vai até ela e volta aplicando no braço esquerdo
 					local maoE = descansoE:Lerp(Vector3.new(-0.45, -0.35, -1.35), k)
 					local vai = (math.sin(s * 4.5) + 1) / 2
@@ -357,6 +383,41 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		tirarCura(char)
+
+		-- ===== infecção: tosse e tremedeira =====
+		local tosse = char:GetAttribute("Tosse") :: number?
+		local st = if tosse then agoraServ - tosse else 99
+		if st < 1.3 then
+			local forte = 1 - suave(st / 1.3)
+			local solavanco = math.abs(math.sin(st * 16)) * forte
+			local curva = CFrame.Angles(-0.12 - 0.22 * solavanco, 0, 0)
+			jRaiz.Transform = if posado then jRaiz.Transform * curva else PosesArma.transform(jRaiz, curva)
+			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.25 * solavanco, 0, 0))
+			if not posado then -- mão esquerda na boca
+				local k = suave(math.min(st, 1.3 - st) / 0.25)
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.15, 1.15, -0.7), k)))
+			end
+			local cabeca = char:FindFirstChild("Head")
+			if tosse and tosseVista[char] ~= tosse and cabeca and cabeca:IsA("BasePart") then
+				tosseVista[char] = tosse
+				for _ = 1, 6 do -- gotinhas escuras saindo da boca
+					local f = peca(Vector3.one * (0.05 + math.random() * 0.05), rgb(70, 90, 50), Enum.Material.SmoothPlastic)
+					f.Anchored = true
+					local boca = (cabeca.CFrame * CFrame.new(0, -0.3, -0.85)).Position
+					f.CFrame = CFrame.new(boca)
+					f.Parent = workspace
+					local alvo = boca + cabeca.CFrame.LookVector * (0.8 + math.random() * 0.8) + Vector3.new((math.random() - 0.5) * 0.6, -1.2 - math.random(), (math.random() - 0.5) * 0.6)
+					TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(alvo), Transparency = 1 }):Play()
+					Debris:AddItem(f, 0.6)
+				end
+			end
+			vistos[char] = true
+		end
+		if (char:GetAttribute("Infeccao") :: number? or 0) >= 90 then -- terminal: tremendo
+			local tr = CFrame.Angles((math.random() - 0.5) * 0.05, (math.random() - 0.5) * 0.04, (math.random() - 0.5) * 0.05)
+			jRaiz.Transform = if posado or vistos[char] then jRaiz.Transform * tr else PosesArma.transform(jRaiz, tr)
+			vistos[char] = true
+		end
 
 		-- ===== pouca vida: mancando =====
 		if hum.Health < Config.VIDA_MANCANDO and movendo then

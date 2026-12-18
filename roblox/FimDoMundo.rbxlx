@@ -806,6 +806,23 @@ local Config = {
 	REMEDIO_DURACAO = 30,
 	KIT_CURA = 70, -- kit de primeiros socorros: estanca qualquer ferida
 	KIT_TEMPO = 6,
+	-- infecção do zumbi: mordida que passa do colete pode infectar. Sobe de 0 a 100 em INFECCAO_DURACAO s:
+	--   0-30 incubação | 30-60 febre (sede 1,5x, vida não volta, tontura) | 60-90 grave (tosse, fôlego pela metade,
+	--   veias, visão turva) | 90-100 terminal (perde vida). Em 100 morre; quem morre infectado levanta como zumbi.
+	INFECCAO_CHANCE = 0.3, -- por mordida
+	INFECCAO_MINIMO = 4, -- dano mínimo da mordida (depois do colete) para poder infectar
+	INFECCAO_DURACAO = 600,
+	INFECCAO_MORDIDA = 12, -- já infectado: cada mordida nova piora isto
+	INFECCAO_LIMPAR = 15, -- kit de primeiros socorros usado antes disto limpa a ferida e cura
+	INFECCAO_TOSSE = { 10, 16 }, -- segundos entre tosses (grave)
+	INFECCAO_TOSSE_DANO = 2,
+	INFECCAO_TERMINAL_DANO = 0.6, -- vida por segundo no estágio terminal
+	INFECCAO_VIRAR = 2.5, -- segundos até o corpo levantar como zumbi (antes do renascer, que é em 3 s)
+	ANTIBIOTICO_SEGURA = 180, -- antibiótico: a infecção para de subir por isto e baixa ANTIBIOTICO_BAIXA
+	ANTIBIOTICO_BAIXA = 10,
+	ANTIBIOTICO_TEMPO = 1.4,
+	SORO_TEMPO = 2.5, -- soro antiviral: injeta no braço e cura a infecção
+	SORO_BRUTAMONTES = 0.35, -- chance do brutamontes morto deixar um soro
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
@@ -1466,6 +1483,54 @@ local DEFS: { Item } = {
 			B(-2, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T); B(1.4, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T)
 			B(-2, 5.2, -0.4, 4, 0.5, 0.8, hex("#1e1f1c"), T) -- alça
 			B(4, 0.6, -1.8, 0.5, 2.4, 1, hex("#24573a"), T) -- bolso do lado
+			return L
+		end,
+	},
+	{
+		id = "antibiotico", nome = "Antibiótico", desc = "Usar: segura a infecção da mordida por 3 min (não piora) e baixa um pouco. Não cura.",
+		pilha = 4, usavel = true, loot = { min = 1, max = 2, peso = 0.9 }, escala = 0.1,
+		icone = {
+			{ 2, 3, 12, 10, hex("#c9cdd2") }, { 4, 4, 3, 2, hex("#b02a20") }, { 4, 6, 3, 2, hex("#f2ede0") },
+			{ 9, 4, 3, 2, hex("#b02a20") }, { 9, 6, 3, 2, hex("#f2ede0") }, { 4, 9, 3, 2, hex("#b02a20") },
+			{ 4, 11, 3, 1, hex("#f2ede0") }, { 9, 9, 3, 3, hex("#8e9399") }, { 2, 13, 12, 1, hex("#8e9399") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -2, 6, 0.3, 4, hex("#c9cdd2"), Enum.Material.Foil) -- cartela de alumínio
+			for i = 0, 2 do
+				for k = 0, 1 do
+					local x, z = -2.3 + i * 1.7, -1.4 + k * 1.6
+					if not (i == 2 and k == 1) then -- uma já foi tomada
+						B(x, 0.3, z, 1.1, 0.5, 0.6, hex("#b02a20"), Enum.Material.SmoothPlastic) -- cápsula metade vermelha
+						B(x, 0.3, z + 0.6, 1.1, 0.5, 0.6, hex("#f2ede0"), Enum.Material.SmoothPlastic) -- metade branca
+					else
+						B(x, 0.3, z, 1.1, 0.06, 1.2, hex("#8e9399"), Enum.Material.Foil) -- buraco rasgado
+					end
+				end
+			end
+			B(-3, 0.3, 1.7, 6, 0.06, 0.3, hex("#3f7fb0")) -- faixa azul impressa
+			return L
+		end,
+	},
+	{
+		id = "soro", nome = "Soro antiviral", desc = "Usar: injeta no braço e cura a infecção da mordida. Raro (às vezes o brutamontes deixa um).",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.25 }, escala = 0.1,
+		icone = {
+			{ 1, 7, 10, 3, hex("#d8e6e8") }, { 2, 7, 7, 3, hex("#5ec26a") }, { 11, 8, 3, 1, hex("#9aa0a6") },
+			{ 14, 8, 2, 1, hex("#e9e4d6") }, { 0, 6, 1, 5, hex("#3a3d41") }, { 3, 5, 3, 1, hex("#e88a2a") },
+			{ 3, 11, 3, 1, hex("#e88a2a") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -0.6, 0.6, 1.2, 1.2, hex("#d8e6e8"), Enum.Material.Glass) -- tubo (ponta de trás, vazia)
+			B(-2.4, 0, -0.6, 4.2, 1.2, 1.2, hex("#5ec26a"), Enum.Material.Glass) -- soro verde aparecendo pelo tubo
+			B(1.8, 0, -0.6, 0.7, 1.2, 1.2, hex("#d8e6e8"), Enum.Material.Glass) -- bico
+			for i = 0, 3 do B(-1.9 + i * 1, 1.2, -0.25, 0.12, 0.04, 0.5, hex("#f2ede0")) end -- marcas de medida
+			B(-4.6, 0.1, -0.5, 1.6, 1, 1, hex("#e88a2a"), Enum.Material.Plastic) -- êmbolo laranja
+			B(-5, 0, -0.9, 0.4, 1.2, 1.8, hex("#3a3d41"), Enum.Material.Plastic)
+			B(-1, 0, -1.2, 0.6, 1.2, 2.4, hex("#e88a2a"), Enum.Material.Plastic) -- aba de apoio dos dedos
+			B(2.5, 0.45, -0.15, 1.8, 0.3, 0.3, hex("#9aa0a6"), Enum.Material.Metal) -- agulha
+			B(1.2, 0, 1.2, 1.6, 0.5, 0.5, hex("#e9e4d6"), Enum.Material.Plastic) -- capinha da agulha, tirada
 			return L
 		end,
 	},
@@ -2688,6 +2753,7 @@ export type Tipo = {
 	velocidade: number,
 	dano: number,
 	escala: number,
+	unico: boolean?, -- zumbi de jogador que morreu infectado (o tipo some quando ele morre)
 }
 
 local ZumbiModelo = {}
@@ -4316,6 +4382,259 @@ return Craft
         </Item>
         <Item class="ModuleScript" referent="36">
           <Properties>
+            <string name="Name">Infeccao</string>
+            <string name="Source"><![CDATA[--!strict
+-- Infecção do zumbi (decidida NO SERVIDOR).
+--   Mordida de zumbi que passa do colete (INFECCAO_MINIMO+ de dano) infecta com chance INFECCAO_CHANCE; já
+--   infectado, cada mordida nova piora INFECCAO_MORDIDA. A infecção sobe sozinha de 0 a 100 em INFECCAO_DURACAO s:
+--     1 incubação (0-30): só a marca da mordida;
+--     2 febre (30-60): sede cai 1,5x, a vida não volta sozinha, tontura (câmera balança), tela esverdeada;
+--     3 grave (60-90): tosse de tempos em tempos (perde vida), fôlego volta pela metade, veias escuras no corpo,
+--       visão turva;
+--     4 terminal (90-100): perde vida sem parar, tremendo. Em 100 morre.
+--   Quem morre infectado (de qualquer jeito) levanta como zumbi depois de INFECCAO_VIRAR s, com a roupa dele.
+--   Remédios: antibiótico (segura a infecção por um tempo e baixa um pouco), soro antiviral (cura) e o kit de
+--   primeiros socorros, que limpa a ferida e cura se usado bem no começo (antes de INFECCAO_LIMPAR).
+-- Atributos no personagem: Infeccao (0..100, inteiro; nada = sadio), InfeccaoSegura (antibiótico fazendo efeito),
+-- Tosse (hora do servidor da última tosse) — os clientes mostram no HUD e animam.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Infeccao = {}
+
+type Estado = { hum: Humanoid, nivel: number, seguraAte: number, proxTosse: number, estagio: number, veias: boolean }
+local estados: { [Model]: Estado } = {}
+local rng = Random.new()
+local virar: ((Player, CFrame) -> ())? = nil
+
+local NOMES_ESTAGIO = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
+Infeccao.NOMES_ESTAGIO = NOMES_ESTAGIO
+
+local function aviso(j: Player?, texto: string)
+	if j then Rede.para(j, "AvisoInventario", texto) end
+end
+
+local function estagioDe(n: number): number
+	return if n <= 0 then 0 elseif n < 30 then 1 elseif n < 60 then 2 elseif n < 90 then 3 else 4
+end
+
+-- marquinha soldada num membro (some com ele)
+local function marca(membro: BasePart, nome: string, tam: Vector3, pos: CFrame, cor: Color3, mat: Enum.Material?)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow = false, false, false, true, false
+	p.CFrame = membro.CFrame * pos
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = membro, p, pos
+	w.Parent = p
+	p.Parent = membro
+end
+
+-- mordida: mancha vermelha com os dentes marcados, num braço ou no ombro
+local function marcaMordida(char: Model)
+	local nomes = { "Left Arm", "Right Arm", "Torso" }
+	local membro = char:FindFirstChild(nomes[rng:NextInteger(1, #nomes)])
+	if not membro or not membro:IsA("BasePart") then return end
+	local y = if membro.Name == "Torso" then 0.6 else rng:NextNumber(-0.4, 0.5)
+	local lado = if membro.Name == "Left Arm" then -1 else 1
+	local x = if membro.Name == "Torso" then 0.55 * lado else 0.505 * lado
+	local cf = if membro.Name == "Torso" then CFrame.new(x, y, -0.51) else CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.pi / 2 * lado, 0)
+	marca(membro, "Mordida", Vector3.new(0.45, 0.4, 0.03), cf, Color3.fromHex("#6a1410"))
+	for i = 0, 3 do -- dentes: dois arcos de pontinhos
+		local dx = -0.15 + i * 0.1
+		marca(membro, "Mordida", Vector3.new(0.05, 0.05, 0.04), cf * CFrame.new(dx, 0.12, -0.01), Color3.fromHex("#e9d9c0"))
+		marca(membro, "Mordida", Vector3.new(0.05, 0.05, 0.04), cf * CFrame.new(dx, -0.12, -0.01), Color3.fromHex("#e9d9c0"))
+	end
+end
+
+-- veias escuras subindo pelos braços e pelo pescoço (estágio grave)
+local function marcarVeias(char: Model, liga: boolean)
+	for _, d in char:GetDescendants() do
+		if d.Name == "Veia" then d:Destroy() end
+	end
+	if not liga then return end
+	local cor = Color3.fromHex("#2f3a24")
+	for _, nome in { "Left Arm", "Right Arm" } do
+		local b = char:FindFirstChild(nome)
+		if b and b:IsA("BasePart") then
+			for i = 0, 2 do
+				local x = (i - 1) * 0.28
+				marca(b, "Veia", Vector3.new(0.06, 0.9 + i * 0.2, 0.03), CFrame.new(x, 0.3 - i * 0.15, -0.505) * CFrame.Angles(0, 0, (i - 1) * 0.25), cor)
+			end
+		end
+	end
+	local t = char:FindFirstChild("Torso")
+	if t and t:IsA("BasePart") then
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(-0.3, 0.75, -0.505) * CFrame.Angles(0, 0, 0.3), cor)
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(0.32, 0.75, -0.505) * CFrame.Angles(0, 0, -0.25), cor)
+	end
+end
+
+local function publicar(char: Model, e: Estado)
+	local n = if e.nivel > 0 then math.max(1, math.floor(e.nivel)) else nil
+	if char:GetAttribute("Infeccao") ~= n then char:SetAttribute("Infeccao", n) end
+	local s = if e.nivel > 0 and os.clock() < e.seguraAte then true else nil
+	if char:GetAttribute("InfeccaoSegura") ~= s then char:SetAttribute("InfeccaoSegura", s) end
+end
+
+local function curar(char: Model, e: Estado)
+	e.nivel = 0
+	e.seguraAte = 0
+	e.estagio = 0
+	if e.veias then
+		e.veias = false
+		marcarVeias(char, false)
+	end
+	publicar(char, e)
+end
+
+-- chamado pelo Vida.ferido quando um zumbi morde (`dano` = o que passou do colete)
+function Infeccao.mordida(char: Model, dano: number)
+	local e = estados[char]
+	if not e or e.hum.Health <= 0 or dano < Config.INFECCAO_MINIMO then return end
+	local j = Players:GetPlayerFromCharacter(char)
+	if e.nivel > 0 then
+		e.nivel = math.min(99, e.nivel + Config.INFECCAO_MORDIDA)
+		aviso(j, "OUTRA MORDIDA: A INFECÇÃO PIOROU")
+	elseif rng:NextNumber() < Config.INFECCAO_CHANCE then
+		e.nivel = 1
+		e.estagio = 1
+		marcaMordida(char)
+		aviso(j, "FOI INFECTADO PELA MORDIDA! USE UM KIT LOGO OU ACHE ANTIBIÓTICO/SORO")
+	end
+	publicar(char, e)
+end
+
+function Infeccao.nivel(char: Model): number
+	local e = estados[char]
+	return if e then e.nivel else 0
+end
+
+-- o item serve agora? (avisa o motivo se não)
+function Infeccao.podeTratar(j: Player, char: Model, id: string): boolean
+	local e = estados[char]
+	if not e then return false end
+	if e.nivel <= 0 then
+		aviso(j, "VOCÊ NÃO ESTÁ INFECTADO")
+		return false
+	end
+	if id == "antibiotico" and os.clock() < e.seguraAte then
+		aviso(j, "O ANTIBIÓTICO AINDA ESTÁ FAZENDO EFEITO")
+		return false
+	end
+	return true
+end
+
+-- fim do uso de antibiótico, soro ou kit (o kit só limpa se a infecção ainda está no começo)
+function Infeccao.tratar(j: Player, char: Model, id: string)
+	local e = estados[char]
+	if not e or e.nivel <= 0 then return end
+	if id == "soro" then
+		curar(char, e)
+		aviso(j, "SORO ANTIVIRAL: INFECÇÃO CURADA")
+	elseif id == "antibiotico" then
+		e.nivel = math.max(1, e.nivel - Config.ANTIBIOTICO_BAIXA)
+		e.seguraAte = os.clock() + Config.ANTIBIOTICO_SEGURA
+		aviso(j, "ANTIBIÓTICO: A INFECÇÃO PAROU DE PIORAR POR 3 MIN")
+		publicar(char, e)
+	elseif id == "kit" then
+		if e.nivel < Config.INFECCAO_LIMPAR then
+			curar(char, e)
+			aviso(j, "LIMPOU A MORDIDA A TEMPO: INFECÇÃO CURADA")
+		else
+			aviso(j, "TARDE DEMAIS PARA LIMPAR A MORDIDA: SÓ SORO CURA")
+		end
+	end
+end
+
+-- Zumbis diz como levantar o corpo de quem morreu infectado
+function Infeccao.definirVirar(f: (Player, CFrame) -> ())
+	virar = f
+end
+
+local function passo(dt: number)
+	local agora = os.clock()
+	local agoraServ = workspace:GetServerTimeNow()
+	for char, e in estados do
+		local hum = e.hum
+		if e.nivel <= 0 or hum.Health <= 0 or not char.Parent then continue end
+		if agora >= e.seguraAte then e.nivel = math.min(100, e.nivel + 100 / Config.INFECCAO_DURACAO * dt) end
+		local est = estagioDe(e.nivel)
+		local j = Players:GetPlayerFromCharacter(char)
+		if est > e.estagio then
+			if est == 2 then aviso(j, "FEBRE: A INFECÇÃO ESTÁ PIORANDO")
+			elseif est == 3 then aviso(j, "INFECÇÃO GRAVE: ACHE UM SORO ANTIVIRAL")
+			elseif est == 4 then aviso(j, "VOCÊ ESTÁ VIRANDO ZUMBI...") end
+		end
+		e.estagio = est
+		if est >= 3 and not e.veias then
+			e.veias = true
+			marcarVeias(char, true)
+		elseif est < 3 and e.veias then
+			e.veias = false
+			marcarVeias(char, false)
+		end
+		if est >= 3 and agora >= e.proxTosse then
+			e.proxTosse = agora + rng:NextNumber(Config.INFECCAO_TOSSE[1], Config.INFECCAO_TOSSE[2])
+			char:SetAttribute("Tosse", agoraServ)
+			hum:TakeDamage(Config.INFECCAO_TOSSE_DANO)
+		end
+		if est >= 4 then hum:TakeDamage(Config.INFECCAO_TERMINAL_DANO * dt) end
+		if e.nivel >= 100 then hum.Health = 0 end
+		publicar(char, e)
+	end
+end
+
+function Infeccao.init()
+	Personagens.aoNascer(function(j: Player, char: Model)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") then return end
+		local e: Estado = { hum = hum, nivel = 0, seguraAte = 0, proxTosse = 0, estagio = 0, veias = false }
+		estados[char] = e
+		hum.Died:Connect(function()
+			estados[char] = nil
+			if e.nivel <= 0 then return end
+			-- morreu infectado: o corpo some e levanta um zumbi no lugar
+			local raiz = char:FindFirstChild("HumanoidRootPart")
+			local cf = if raiz and raiz:IsA("BasePart") then raiz.CFrame else nil
+			aviso(j, "VOCÊ MORREU INFECTADO... E VAI LEVANTAR COMO ZUMBI")
+			task.delay(Config.INFECCAO_VIRAR, function()
+				local r = char:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") then cf = r.CFrame end
+				for _, d in char:GetDescendants() do
+					if d:IsA("BasePart") then d.Transparency = 1 elseif d:IsA("Decal") then d.Transparency = 1 end
+				end
+				if cf and virar then virar(j, cf) end
+			end)
+		end)
+		char.Destroying:Connect(function() estados[char] = nil end)
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		if j.Character then estados[j.Character] = nil end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.25 then return end
+		passo(acc)
+		acc = 0
+	end)
+end
+
+return Infeccao
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="37">
+          <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
 -- Inventário do jogador (decidido NO SERVIDOR): uma lista de espaços, cada um com uma pilha de um item.
@@ -4661,7 +4980,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -4818,7 +5137,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -4928,7 +5247,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -5271,7 +5590,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -5361,7 +5680,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -5514,7 +5833,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -5979,7 +6298,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -6041,7 +6360,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -6128,7 +6447,8 @@ local function passo(dt: number)
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
-			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1)
+			local inf = char:GetAttribute("Infeccao") :: number? or 0
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1)
 			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
@@ -6145,7 +6465,8 @@ local function passo(dt: number)
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * dt)
+		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * dt)
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
@@ -6266,7 +6587,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -6277,6 +6598,7 @@ return Sobrevivencia
 --   SANGRAMENTO_FECHA s; forte só com bandagem (vira leve) ou kit (estanca).
 --   Cura: bandagem (+25, estanca leve), analgésico (+30 devagar em 30 s) e kit de primeiros socorros (+70, estanca
 --   tudo). Durante o uso guarda a arma e anda devagar; a vida sobe aos poucos.
+--   Antibiótico e soro (contra a infecção da mordida) usam o mesmo caminho; o efeito é do Infeccao.
 --   Vida baixa (< VIDA_MANCANDO): manca e não corre (a velocidade quem aplica é o Sobrevivencia).
 -- Atributos no personagem: Sangrando (1/2 ou nada), Remedio (true enquanto faz efeito), Curando (hora do servidor),
 -- CurandoCom (id do item), CuraTempo (s), Ataduras (quantas faixas no braço) — os clientes animam e mostram no HUD.
@@ -6288,6 +6610,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Infeccao = require(script.Parent.Infeccao)
 
 local Vida = {}
 
@@ -6319,6 +6642,7 @@ function Vida.ferido(hum: Humanoid, dano: number, tipo: string)
 	local e = estados[char]
 	if not e or dano <= 0 then return end
 	e.ultimoDano = os.clock()
+	if tipo == "mordida" then Infeccao.mordida(char, dano) end -- pode infectar
 	if hum.Health <= 0 or dano < Config.SANGRAMENTO_MINIMO then return end
 	local chance = (Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0
 	if rng:NextNumber() > chance then return end
@@ -6367,7 +6691,10 @@ local CURAS: { [string]: Cura } = {
 	bandagem = { cura = Config.BANDAGEM_CURA, tempo = Config.BANDAGEM_TEMPO, nome = "BANDAGEM" },
 	remedio = { cura = Config.REMEDIO_CURA, tempo = Config.REMEDIO_TEMPO, nome = "ANALGÉSICO" },
 	kit = { cura = Config.KIT_CURA, tempo = Config.KIT_TEMPO, nome = "KIT" },
+	antibiotico = { cura = 0, tempo = Config.ANTIBIOTICO_TEMPO, nome = "ANTIBIÓTICO" }, -- contra a infecção
+	soro = { cura = 0, tempo = Config.SORO_TEMPO, nome = "SORO" },
 }
+local CONTRA_INFECCAO: { [string]: boolean } = { antibiotico = true, soro = true }
 
 function Vida.ehCura(id: string): boolean return CURAS[id] ~= nil end
 
@@ -6375,6 +6702,8 @@ function Vida.ehCura(id: string): boolean return CURAS[id] ~= nil end
 function Vida.melhorCura(char: Model, tem: (string) -> boolean): string?
 	local e = estados[char]
 	if not e then return nil end
+	local inf = Infeccao.nivel(char)
+	if inf > 0 and inf < Config.INFECCAO_LIMPAR and tem("kit") then return "kit" end -- mordida nova: dá para limpar
 	local ordem: { string } = if e.sangra >= 2 then { "kit", "bandagem", "remedio" }
 		elseif e.sangra == 1 then { "bandagem", "kit", "remedio" }
 		elseif e.hum.MaxHealth - e.hum.Health >= 45 then { "kit", "bandagem", "remedio" }
@@ -6393,7 +6722,9 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	if e.curando or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
 	local hum = e.hum
 	local cheia = hum.Health >= hum.MaxHealth - 0.5
-	if id == "remedio" then
+	if CONTRA_INFECCAO[id] then
+		if not Infeccao.podeTratar(j, char, id) then return false end
+	elseif id == "remedio" then
 		if os.clock() < e.remedioAte then
 			aviso(j, "O ANALGÉSICO AINDA ESTÁ FAZENDO EFEITO")
 			return false
@@ -6402,7 +6733,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			aviso(j, "VIDA CHEIA")
 			return false
 		end
-	elseif cheia and e.sangra == 0 then
+	elseif cheia and e.sangra == 0 and not (id == "kit" and Infeccao.nivel(char) > 0) then -- o kit também limpa mordida
 		aviso(j, "VIDA CHEIA")
 		return false
 	end
@@ -6412,15 +6743,17 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	char:SetAttribute("CuraTempo", c.tempo)
 	char:SetAttribute("Curando", workspace:GetServerTimeNow())
 	task.spawn(function()
-		local passos = if id == "remedio" then 1 else math.max(1, math.floor(c.tempo * 4))
+		local passos = if id == "remedio" or CONTRA_INFECCAO[id] then 1 else math.max(1, math.floor(c.tempo * 4))
 		for _ = 1, passos do
 			task.wait(c.tempo / passos)
 			if estados[char] ~= e or hum.Health <= 0 then return end
-			if id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
+			if c.cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
 		end
 		e.curando = false
 		char:SetAttribute("Curando", nil)
-		if id == "remedio" then
+		if CONTRA_INFECCAO[id] then
+			Infeccao.tratar(j, char, id)
+		elseif id == "remedio" then
 			e.remedioAte = os.clock() + Config.REMEDIO_DURACAO
 			e.remedioPorSeg = c.cura / Config.REMEDIO_DURACAO
 			aviso(j, "ANALGÉSICO: A VIDA VAI SUBINDO DEVAGAR")
@@ -6432,6 +6765,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			aviso(j, if antes > 0 and e.sangra == 0 then "SANGRAMENTO ESTANCADO"
 				elseif e.sangra > 0 then "AINDA SANGRANDO: USE OUTRA BANDAGEM OU UM KIT"
 				else `+{c.cura} DE VIDA`)
+			if id == "kit" then Infeccao.tratar(j, char, "kit") end -- limpa a mordida (se ainda dá tempo)
 		end
 		publicar(char, e)
 	end)
@@ -6457,7 +6791,8 @@ local function passo(dt: number)
 		-- vida voltando sozinha (devagar e só até VIDA_REGEN_ATE)
 		local fome = char:GetAttribute("Fome") :: number? or 100
 		local sede = char:GetAttribute("Sede") :: number? or 100
-		if e.sangra == 0 and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
+		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- com febre a vida não volta sozinha
+		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
 			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
 		end
@@ -6503,7 +6838,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -6524,6 +6859,8 @@ local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Ciclo = require(script.Parent.Ciclo)
 local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
+local Infeccao = require(script.Parent.Infeccao)
+local Personagens = require(script.Parent.Personagens)
 
 local Zumbis = {}
 
@@ -6596,9 +6933,9 @@ local function desmontar(m: Model)
 	Debris:AddItem(m, 8)
 end
 
-local function criar(id: string, pos: Vector3, horda: boolean?)
+local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local b = base
-	if not b then return end
+	if not b then return nil end
 	local t = ZumbiModelo.TIPOS[id]
 	local m = b:Clone()
 	m.Name = "Zumbi"
@@ -6642,8 +6979,38 @@ local function criar(id: string, pos: Vector3, horda: boolean?)
 	hum.Died:Connect(function()
 		vivos[m] = nil
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
+		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
+			Inventario.largarNoChao(raiz.Position + Vector3.new(1.5, -2.5, 0), "soro", 1) -- carregava um soro
+		end
+		if t.unico then ZumbiModelo.TIPOS[id] = nil end -- zumbi de jogador: o tipo era só dele
 		desmontar(m)
 	end)
+	return m
+end
+
+-- jogador que morreu infectado levanta como zumbi: pele esverdeada a partir da dele, a calça dele, regata suja,
+-- e o nome dele em cima ("Zumbi Fulano")
+local function virarZumbi(j: Player, cf: CFrame)
+	local ap = Personagens.obter(j)
+	local pele = Color3.fromHex(ap.pele):Lerp(Color3.fromHex("#7f9a62"), 0.6)
+	local id = `jogador_{j.UserId}_{math.floor(os.clock())}`
+	ZumbiModelo.TIPOS[id] = {
+		nome = j.DisplayName, pele = "#" .. pele:ToHex(), camisa = "#c9c0a8", calca = ap.calca,
+		vida = 120, velocidade = 9, dano = 15, escala = 1, unico = true,
+	}
+	local m = criar(id, cf.Position - Vector3.new(0, 3, 0), false)
+	if not m then return end
+	m:PivotTo(CFrame.new(cf.Position + Vector3.new(0, 0.2, 0)) * cf.Rotation)
+	local e = vivos[m]
+	if e then e.irritadoAte = os.clock() + 15 end -- levanta com fome: enxerga longe
+	-- levanta devagar: fica parado um instante
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = true
+		task.delay(1.2, function()
+			if hum.Health > 0 then hum.PlatformStand = false end
+		end)
+	end
 end
 
 -- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
@@ -6749,6 +7116,7 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 function Zumbis.init()
+	Infeccao.definirVirar(virarZumbi)
 	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
 	Barulho.ouvir(function(origem: Vector3, raio: number)
 		local agora = os.clock()
@@ -6827,11 +7195,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="47">
+      <Item class="Folder" referent="48">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -6854,7 +7222,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -6893,7 +7261,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -6989,15 +7357,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="51">
+  <Item class="StarterPlayer" referent="52">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="52">
+    <Item class="StarterPlayerScripts" referent="53">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="53">
+      <Item class="LocalScript" referent="54">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -7023,11 +7391,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="54">
+        <Item class="Folder" referent="55">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -7041,7 +7409,9 @@ end
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
 --                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
---   pouca vida: anda mancando (o corpo cai para um lado a cada passo).
+--   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
+--   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
+--             boca e solta gotinhas) e, no estágio terminal, tremedeira.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -7063,6 +7433,7 @@ local mexidos: { [Model]: boolean } = {}
 local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
+local tosseVista: { [Model]: number } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -7227,6 +7598,18 @@ local function curaNaMao(char: Model, id: string): BasePart?
 		grudar(p, peca(Vector3.new(0.5, 0.04, 0.12), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(1.1, 0.5, 0.06), rgb(36, 87, 58), Enum.Material.Fabric), CFrame.new(0, 0.42, 0.4) * CFrame.Angles(math.rad(-25), 0, 0)) -- tampa aberta
 		grudar(p, peca(Vector3.new(0.3, 0.12, 0.3), rgb(233, 228, 214), Enum.Material.Fabric), CFrame.new(-0.25, 0.25, -0.15)) -- rolo de gaze
+	elseif id == "antibiotico" then
+		p = peca(Vector3.new(0.3, 0.04, 0.22), rgb(201, 205, 210), Enum.Material.Foil) -- cartela
+		grudar(braco, p, CFrame.new(0, -1.06, -0.12))
+		grudar(p, peca(Vector3.new(0.1, 0.05, 0.06), rgb(176, 42, 32), Enum.Material.SmoothPlastic), CFrame.new(-0.07, 0.04, 0))
+	elseif id == "soro" then
+		-- seringa apontando para a frente da mão (agulha para a frente)
+		p = peca(Vector3.new(0.12, 0.12, 0.5), rgb(216, 230, 232), Enum.Material.Glass)
+		p.Transparency = 0.55 -- tubo transparente: dá para ver o soro saindo
+		grudar(braco, p, CFrame.new(0, -1.05, -0.2))
+		grudar(p, peca(Vector3.new(0.09, 0.09, 0.36), rgb(94, 194, 106), Enum.Material.Neon), CFrame.new(0, 0, -0.02))
+		grudar(p, peca(Vector3.new(0.12, 0.12, 0.14), rgb(232, 138, 42), Enum.Material.Plastic), CFrame.new(0, 0, 0.3))
+		grudar(p, peca(Vector3.new(0.03, 0.03, 0.2), rgb(154, 160, 166), Enum.Material.Metal), CFrame.new(0, 0, -0.35))
 	elseif id == "remedio" then
 		p = peca(Vector3.new(0.2, 0.32, 0.2), rgb(217, 120, 42), Enum.Material.Glass)
 		grudar(braco, p, CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
@@ -7355,7 +7738,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local T = char:GetAttribute("CuraTempo") :: number? or 3
 			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
 			local item = curaNaMao(char, com)
-			if com == "remedio" then
+			if com == "remedio" or com == "antibiotico" then
 				-- frasco à boca; no fim, a cabeça joga para trás para engolir
 				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
@@ -7363,7 +7746,18 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.45 * engole, 0, 0))
 			else
 				local descansoE = Vector3.new(-1.5, -1, 0)
-				if com == "kit" then
+				if com == "soro" then
+					-- braço esquerdo na frente; a mão direita leva a seringa até ele e aperta o êmbolo
+					local maoE = descansoE:Lerp(Vector3.new(-0.2, -0.2, -1.15), k)
+					local aperta = suave((s - T * 0.4) / (T * 0.25))
+					local maoD = DESCANSO_D:Lerp(Vector3.new(0.35, 0.1 - aperta * 0.12, -1.05), k)
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+					if item then -- o soro vai entrando: o líquido some
+						local liq = item:FindFirstChildWhichIsA("Part")
+						if liq then liq.Transparency = math.clamp(aperta, 0, 0.9) end
+					end
+				elseif com == "kit" then
 					-- bolsa aberta na esquerda; a direita vai até ela e volta aplicando no braço esquerdo
 					local maoE = descansoE:Lerp(Vector3.new(-0.45, -0.35, -1.35), k)
 					local vai = (math.sin(s * 4.5) + 1) / 2
@@ -7389,6 +7783,41 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		tirarCura(char)
+
+		-- ===== infecção: tosse e tremedeira =====
+		local tosse = char:GetAttribute("Tosse") :: number?
+		local st = if tosse then agoraServ - tosse else 99
+		if st < 1.3 then
+			local forte = 1 - suave(st / 1.3)
+			local solavanco = math.abs(math.sin(st * 16)) * forte
+			local curva = CFrame.Angles(-0.12 - 0.22 * solavanco, 0, 0)
+			jRaiz.Transform = if posado then jRaiz.Transform * curva else PosesArma.transform(jRaiz, curva)
+			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.25 * solavanco, 0, 0))
+			if not posado then -- mão esquerda na boca
+				local k = suave(math.min(st, 1.3 - st) / 0.25)
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.15, 1.15, -0.7), k)))
+			end
+			local cabeca = char:FindFirstChild("Head")
+			if tosse and tosseVista[char] ~= tosse and cabeca and cabeca:IsA("BasePart") then
+				tosseVista[char] = tosse
+				for _ = 1, 6 do -- gotinhas escuras saindo da boca
+					local f = peca(Vector3.one * (0.05 + math.random() * 0.05), rgb(70, 90, 50), Enum.Material.SmoothPlastic)
+					f.Anchored = true
+					local boca = (cabeca.CFrame * CFrame.new(0, -0.3, -0.85)).Position
+					f.CFrame = CFrame.new(boca)
+					f.Parent = workspace
+					local alvo = boca + cabeca.CFrame.LookVector * (0.8 + math.random() * 0.8) + Vector3.new((math.random() - 0.5) * 0.6, -1.2 - math.random(), (math.random() - 0.5) * 0.6)
+					TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(alvo), Transparency = 1 }):Play()
+					Debris:AddItem(f, 0.6)
+				end
+			end
+			vistos[char] = true
+		end
+		if (char:GetAttribute("Infeccao") :: number? or 0) >= 90 then -- terminal: tremendo
+			local tr = CFrame.Angles((math.random() - 0.5) * 0.05, (math.random() - 0.5) * 0.04, (math.random() - 0.5) * 0.05)
+			jRaiz.Transform = if posado or vistos[char] then jRaiz.Transform * tr else PosesArma.transform(jRaiz, tr)
+			vistos[char] = true
+		end
 
 		-- ===== pouca vida: mancando =====
 		if hum.Health < Config.VIDA_MANCANDO and movendo then
@@ -7451,7 +7880,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -7597,7 +8026,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -7955,7 +8384,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -9057,7 +9486,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -9144,7 +9573,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -9302,7 +9731,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -9310,6 +9739,8 @@ return HudColete
 -- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
 --       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
 --       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
+-- Infecção (só aparece infectado): vírus em blocos e barra verde embaixo da vida, com o estágio. Febre: a câmera
+--       balança (tontura) e a tela fica esverdeada; grave: visão turva; terminal: tudo pior.
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
@@ -9336,6 +9767,10 @@ local bordas: { Frame } = {}
 local bordasV: { Frame } = {} -- vermelhas (pouca vida)
 local flash: Frame
 local cor: ColorCorrectionEffect
+local infec: Barra
+local turvo: BlurEffect
+local tontura = 0 -- força do balanço da câmera (radianos)
+local ESTAGIOS = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
 local vidaAntes = -1
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
@@ -9423,6 +9858,13 @@ local function criar()
 	marca.BackgroundTransparency = 0.35
 	marca.ZIndex = 2
 	vida.texto.ZIndex = 3
+	-- infecção: embaixo da vida, só quando infectado
+	infec = barra(linha, 0, "INFECÇÃO", rgb(94, 170, 70), function(c) -- vírus em blocos
+		bloco(c, 10, 10, 10, 10, rgb(94, 170, 70)); bloco(c, 13, 6, 4, 3, rgb(70, 130, 50)); bloco(c, 13, 21, 4, 3, rgb(70, 130, 50))
+		bloco(c, 6, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 21, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 12, 12, 2, 2, rgb(160, 220, 120))
+	end)
+	infec.caixa.Position = UDim2.fromOffset(0, 36)
+	infec.caixa.Visible = false
 	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
@@ -9438,6 +9880,10 @@ local function criar()
 	cor = Instance.new("ColorCorrectionEffect")
 	cor.Name = "VidaBaixa"
 	cor.Parent = Lighting
+	turvo = Instance.new("BlurEffect")
+	turvo.Name = "Infeccao"
+	turvo.Size = 0
+	turvo.Parent = Lighting
 end
 
 local function atualizar()
@@ -9486,12 +9932,33 @@ local function atualizar()
 	for _, b in bordasV do b.BackgroundTransparency = 1 - vermelho * 0.7 end
 	cor.Saturation = -0.7 * baixa
 	cor.Contrast = 0.1 * baixa
+	-- infecção
+	local inf = if h > 0 then char:GetAttribute("Infeccao") :: number? or 0 else 0
+	local est = if inf <= 0 then 0 elseif inf < 30 then 1 elseif inf < 60 then 2 elseif inf < 90 then 3 else 4
+	infec.caixa.Visible = est > 0
+	if est > 0 then
+		infec.cheia.Size = UDim2.new(inf / 100, 0, 1, 0)
+		infec.cheia.BackgroundColor3 = if est >= 3 and pisca then rgb(60, 110, 40) else rgb(94, 170, 70)
+		infec.texto.Text = `{ESTAGIOS[est]} {math.floor(inf)}%` .. (if char:GetAttribute("InfeccaoSegura") then " (SEGURA)" else "")
+	end
+	local k = ({ [0] = 0, 0, 0.3, 0.55, 0.85 })[est] :: number
+	cor.TintColor = Color3.new(1, 1, 1):Lerp(rgb(185, 235, 165), k)
+	local onda = math.abs(math.sin(os.clock() * 0.8))
+	turvo.Size = if est >= 3 then (if est == 4 then 6 else 2) + onda * 4 else 0
+	tontura = ({ [0] = 0, 0, 0.012, 0.025, 0.045 })[est] :: number
 end
 
 function HudSobrevivencia.start()
 	pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) end)
 	criar()
 	jogador.CharacterAdded:Connect(function() vidaAntes = -1 end)
+	-- tontura da febre: a câmera balança devagar (depois da câmera do Roblox, todo quadro)
+	RunService:BindToRenderStep("TonturaInfeccao", Enum.RenderPriority.Camera.Value + 1, function()
+		if tontura <= 0 then return end
+		local cam = workspace.CurrentCamera
+		local t = os.clock()
+		cam.CFrame *= CFrame.Angles(math.sin(t * 0.9) * tontura * 0.4, math.sin(t * 0.6) * tontura * 0.5, math.sin(t * 0.75) * tontura)
+	end)
 	ContextActionService:BindAction("Correr", function(_, estado)
 		if estado == Enum.UserInputState.Begin then
 			evCorrer:FireServer(true)
@@ -9513,7 +9980,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -10092,7 +10559,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -10321,7 +10788,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -10520,7 +10987,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
