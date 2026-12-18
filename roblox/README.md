@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.11.0)
+## Versão beta (0.12.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -314,6 +314,22 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
 - O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
   Números em `Config.luau` (METRALHADORA_*).
 
+### Elevado (viaduto da cidade)
+O elevado passa por cima da rua x = -130, de sul a norte (`Shared/ViadutoModelo.luau`, montado pelo
+`Systems/Predios.luau`). São ~300 peças.
+- Tabuleiro de 18 de largura a **14 de altura**, de z = -250 a 100, com uma **rampa** (WedgePart) de 40 em cada ponta
+  descendo para a própria rua. As ruas z = -105, -55 e 55 passam por baixo; os **pilares em T** ficam no meio da rua e
+  fora dos cruzamentos (a rua de baixo continua com as duas mãos livres), pichados e manchados.
+- Em cima: faixa amarela, faixas de borda, juntas de dilatação, mureta de concreto, postes altos, carros largados (um
+  atravessado, com loot), o **ônibus que furou a mureta** e ficou com metade para fora (loot) e o pórtico verde
+  **CENTRO**.
+- O **vão entre z = 10 e 35 desabou**: caiu inclinado, uma ponta na rua e a outra presa lá em cima — virou uma
+  rampa para subir no elevado pelo meio (carro esmagado embaixo com loot, vergalhões, entulho). Do outro lado ficou a
+  beirada quebrada.
+- **Embaixo do elevado:** o acampamento de quem morava ali (barracas de lona, colchões, papelão, tambor de fogo,
+  carrinho de supermercado, varal entre os pilares) com 2 loots.
+- Painel de teste → IR PARA → ELEVADO (EM CIMA) / EMBAIXO DO ELEVADO.
+
 ### Estrada saindo da cidade (BR 101)
 A rodovia continua a avenida z = -55 para o leste, de x = 340 até a beira do mapa (680 studs)
 (`Shared/EstradaModelo.luau`, montada pelo `Systems/Predios.luau`). São ~1.200 peças.
@@ -540,6 +556,7 @@ src/shared   → ReplicatedStorage.Shared
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
+  ViadutoModelo.luau  o elevado da cidade: tabuleiro, rampas, pilares, vão desabado, ônibus pendurado, acampamento
   EstradaModelo.luau  a rodovia saindo da cidade: engarrafamento, barreira, viaduto e trem, pedágio, placas
   FavelaModelo.luau   favela no morro: relevo em patamares, becos e escadarias, rua em rampas, casas e lugares
   CidadeModelo.luau   ruas e quarteirões da cidade: planta dos lotes (dentro/ocupado) e os blocos

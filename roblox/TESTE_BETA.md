@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.11.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.12.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar, as ruas e quarteirões da cidade, a favela no morro e (novo na 0.11.0) a estrada saindo da cidade. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar, as ruas e quarteirões da cidade, a favela no morro, a estrada saindo da cidade e (novo na 0.12.0) o elevado da cidade. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.11.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.12.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,12 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Elevado da cidade (novo na 0.12.0)
+- [ ] Sobe o elevado de moto/viatura pela rampa da ponta sul (rua x = -130, perto de z = -290) e anda lá em cima.
+- [ ] O vão que caiu: dá para descer/subir por ele; a beirada quebrada do outro lado tem 14 de altura.
+- [ ] Embaixo: as ruas que cruzam passam livres; o acampamento (IR PARA → EMBAIXO DO ELEVADO) tem loot.
+- [ ] O ônibus pendurado na mureta tem loot do lado de dentro.
 
 ### Estrada saindo da cidade (novo na 0.11.0)
 - [ ] Pega a avenida z = -55 para o leste: a cidade acaba e começa a rodovia (pórtico BR 101).

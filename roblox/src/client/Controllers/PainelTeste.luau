@@ -164,6 +164,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
 		{ nome = "FOGUEIRA DO ACAMPAMENTO", cmd = "ir", arg = "fogueira" },
 		{ nome = "CENTRO (AVENIDA)", cmd = "ir", arg = "centro" }, { nome = "PARQUE", cmd = "ir", arg = "parque" },
+		{ nome = "ELEVADO (EM CIMA)", cmd = "ir", arg = "elevado" }, { nome = "EMBAIXO DO ELEVADO", cmd = "ir", arg = "embaixoElevado" },
 		{ nome = "ESTRADA (SAÍDA)", cmd = "ir", arg = "estrada" }, { nome = "ESTRADA: VIADUTO", cmd = "ir", arg = "viaduto" },
 		{ nome = "ESTRADA: PEDÁGIO", cmd = "ir", arg = "pedagio" },
 		{ nome = "FAVELA (PÉ DO MORRO)", cmd = "ir", arg = "favela" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "favelaTopo" },
