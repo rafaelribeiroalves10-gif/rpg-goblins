@@ -10,6 +10,9 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAtirar = Remotes:WaitForChild("Atirar") :: RemoteEvent
 local evRecarregar = Remotes:WaitForChild("Recarregar") :: RemoteEvent
 local evGolpear = Remotes:WaitForChild("Golpear") :: RemoteEvent
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -25,6 +28,52 @@ local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
 local conexoesHud: { RBXScriptConnection } = {}
 local segurando = false -- botão de atirar apertado (armas automáticas)
+
+-- mira da granada: arco de pontinhos até onde ela vai cair e um quadrado no chão (só quem joga vê)
+local PONTOS_ARCO = 18
+local pastaMira = Instance.new("Folder")
+pastaMira.Name = "MiraGranada"
+local pontosArco: { Part } = {}
+local function pecaMira(tam: Vector3, cor: Color3): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = cor
+	p.Transparency = 0.35
+	p.Size = tam
+	p.Parent = pastaMira
+	return p
+end
+for i = 1, PONTOS_ARCO do pontosArco[i] = pecaMira(Vector3.one * 0.16, Color3.fromRGB(255, 230, 150)) end
+local alvoMira: { Part } = {}
+for i = 1, 4 do alvoMira[i] = pecaMira(if i <= 2 then Vector3.new(2.4, 0.08, 0.2) else Vector3.new(0.2, 0.08, 2.4), Color3.fromRGB(220, 60, 40)) end
+
+local function atualizarMira()
+	local t = empunhada
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local mostrar = t ~= nil and t:GetAttribute("Arremesso") == true and (t:GetAttribute("Municao") :: number? or 0) > 0
+		and os.clock() - ultimo > Config.GRANADA_SOLTA and raiz ~= nil and raiz:IsA("BasePart")
+	if not mostrar or not raiz or not raiz:IsA("BasePart") then
+		pastaMira.Parent = nil
+		return
+	end
+	local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
+	local g = workspace.Gravity
+	local v, fim, tempo = GranadaModelo.arremesso(origem, mouse.Hit.Position, g, Config.GRANADA_ALCANCE)
+	for i, p in pontosArco do
+		local k = tempo * i / (PONTOS_ARCO + 1)
+		p.CFrame = CFrame.new(origem + v * k - Vector3.new(0, 0.5 * g * k * k, 0))
+	end
+	local cf = CFrame.new(fim + Vector3.new(0, 0.1, 0))
+	alvoMira[1].CFrame = cf * CFrame.new(0, 0, -1.1); alvoMira[2].CFrame = cf * CFrame.new(0, 0, 1.1)
+	alvoMira[3].CFrame = cf * CFrame.new(-1.1, 0, 0); alvoMira[4].CFrame = cf * CFrame.new(1.1, 0, 0)
+	pastaMira.Parent = workspace
+end
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -57,9 +106,11 @@ local function montarIcones(t: Tool)
 	for _, i in icones do i:Destroy() end
 	table.clear(icones)
 	local pistola = t:GetAttribute("Tipo") ~= "escopeta" -- pistola e revólver: balas douradas
+	local granada = t:GetAttribute("Arremesso") == true
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
 	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
 	if cap > 15 then w, h, passo = 4, 20, 7 end -- fuzil: 30 balas finas
+	if granada then w, h, passo = 18, 22, 26 end
 	caixa.Size = UDim2.fromOffset(math.max(cap * passo + 12, 150), h + 34)
 	estadoTxt.Position = UDim2.fromOffset(8, h + 12)
 	for i = 1, cap do
@@ -67,13 +118,13 @@ local function montarIcones(t: Tool)
 		c.BorderSizePixel = 0
 		c.Size = UDim2.fromOffset(w, h)
 		c.Position = UDim2.fromOffset(8 + (i - 1) * passo, 8)
-		c.BackgroundColor3 = if pistola then Color3.fromRGB(214, 170, 60) else Color3.fromRGB(176, 40, 32)
+		c.BackgroundColor3 = if granada then Color3.fromRGB(77, 90, 44) elseif pistola then Color3.fromRGB(214, 170, 60) else Color3.fromRGB(176, 40, 32)
 		c.Parent = caixa
 		local base = Instance.new("Frame")
 		base.BorderSizePixel = 0
-		base.Size = UDim2.new(1, 0, 0, if pistola then 6 else 8)
-		base.Position = if pistola then UDim2.new() else UDim2.new(0, 0, 1, -8) -- ponta da bala em cima / base do cartucho embaixo
-		base.BackgroundColor3 = if pistola then Color3.fromRGB(150, 110, 60) else Color3.fromRGB(201, 162, 58)
+		base.Size = if granada then UDim2.new(0.5, 0, 0, 6) else UDim2.new(1, 0, 0, if pistola then 6 else 8)
+		base.Position = if granada then UDim2.new(0.25, 0, 0, -6) elseif pistola then UDim2.new() else UDim2.new(0, 0, 1, -8) -- espoleta / ponta da bala em cima / base do cartucho embaixo
+		base.BackgroundColor3 = if granada then Color3.fromRGB(111, 115, 120) elseif pistola then Color3.fromRGB(150, 110, 60) else Color3.fromRGB(201, 162, 58)
 		base.Parent = c
 		icones[i] = c
 	end
@@ -89,6 +140,10 @@ local function atualizarHud()
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40"
+	if t:GetAttribute("Arremesso") then
+		estadoTxt.Text = if mun <= 0 then "SEM GRANADA - ESPERE" else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  CLIQUE ARREMESSA`
+		return
+	end
 	if t:GetAttribute("Melee") then
 		estadoTxt.Text = if t:GetAttribute("Tipo") == "machado" then "CLIQUE GOLPEIA - COMBO DE 2" else "CLIQUE GOLPEIA - COMBO DE 3"
 		return
@@ -124,6 +179,12 @@ local function tentarAtirar()
 		evGolpear:FireServer()
 		return
 	end
+	if t:GetAttribute("Arremesso") then -- granada: o servidor faz o arco para onde o mouse aponta
+		if (t:GetAttribute("Municao") :: number? or 0) <= 0 then return end
+		ultimo = agora
+		evAtirar:FireServer(mouse.Hit.Position)
+		return
+	end
 	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
 		segurando = false
 		evRecarregar:FireServer()
@@ -139,7 +200,7 @@ end
 local function equipar(t: Tool)
 	empunhada = t
 	mouse.Icon = if t:GetAttribute("Melee") then "" else "rbxasset://textures/GunCursor.png"
-	mouse.TargetFilter = workspace:FindFirstChild("Motos")
+	mouse.TargetFilter = if t:GetAttribute("Arremesso") then pastaMira else workspace:FindFirstChild("Motos")
 	montarIcones(t)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
@@ -190,6 +251,7 @@ function ControleArmas.start()
 		local t = empunhada
 		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
 	end)
+	RunService.RenderStepped:Connect(atualizarMira)
 	observar(jogador:WaitForChild("Backpack"))
 	jogador.CharacterAdded:Connect(function(char)
 		guardar()

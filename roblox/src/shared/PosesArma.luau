@@ -102,5 +102,12 @@ do
 end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
 PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.6, -1.9))
+-- granada: no punho direito na frente do peito, mão esquerda segurando a argola (a granada continua o braço)
+do
+	local giro = 0.15
+	local ombro = (CFrame.Angles(0, -giro, 0) * CFrame.new(1, 0.5, 0)).Position
+	local maoD = ombro + Vector3.new(-0.35, -0.35, -1).Unit * PosesArma.ALCANCE
+	PosesArma.granada = PosesArma.criar(giro, maoD, Vector3.new(0.1, 0.25, -1.2))
+end
 
 return PosesArma

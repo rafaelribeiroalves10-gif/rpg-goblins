@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40 | **E** ou **Espaço** desce |
+| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40, **8** granada | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
@@ -44,6 +44,15 @@ cano. 10 tiros, 32 de dano, mais lenta e mais forte que a outra pistola. No tiro
 reengatilha. **R** (1,7 s): o carregador cai, a mão traz outro do cinto e encaixa, e — como na 1911 — o **dedão aperta
 o retém do ferrolho**, que fecha sozinho (sem puxar). Números em `Config.luau` (P40_*); caminho da mão em
 `EfeitosArma.luau` (PISTOLAS.pistola40).
+
+### Granada
+Granada de mão "abacaxi" em blocos: corpo verde-oliva em gomos, faixa amarela, espoleta de metal, colher e argola.
+3 no bolso, volta uma a cada 30 s. Segurando a granada, um **arco de pontinhos** mostra onde ela vai cair (até 70 studs).
+**Clique**: a mão esquerda arranca o pino (a argola cai no chão), o braço vai para trás da cabeça e joga por cima; a
+colher salta e a granada quica pelo chão. **Explode 3 s depois**: clarão, bola de fogo em cubos, anel de poeira, terra
+voando, fumaça preta e marca queimada no chão, com tremor de câmera para quem está perto. Dano 160 no centro caindo até
+0 a 16 studs, empurra quem sobrevive e os zumbis que morrem se desmontam voando; parede no meio protege. Cuidado: pega
+em você também, e se morrer ou guardar com o pino puxado ela cai no seu pé. Números em `Config.luau` (GRANADA_*).
 
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
@@ -103,7 +112,7 @@ arremessado e fica caído ~1 s. A moto perde velocidade (bem mais no Brutamontes
 velocímetro conta os atropelados. Sangue e poeira em cubos para todo mundo. Moto e zumbi ficam em grupos de
 colisão que não se tocam (`Motos`/`Zumbis`), então a moto não quica no corpo: o impacto é calculado no servidor.
 
-Sem som por padrão: coloque um `rbxassetid://` seu em `Config.SOM_TIRO` / `Config.SOM_BOMBA`.
+Sem som por padrão: coloque um `rbxassetid://` seu em `Config.SOM_TIRO` / `Config.SOM_BOMBA` / `Config.SOM_EXPLOSAO`.
 
 No celular: analógico da tela para pilotar, botão "Descer" e o botão ☰ para o menu.
 No controle: analógico, **Y** monta, **B** desce.
@@ -133,6 +142,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)

@@ -523,6 +523,50 @@ function desenharComP40(cfg,x,tr){
  desenharP40(corpo,ferrolho,mag===undefined?corpo:mag,-.6);
 }
 const P40S=[{x:117,tr:-1},{x:121.5,tr:.85},{x:126,tr:1.32}];
+// ---- granada (blocos exportados de GranadaModelo.luau) e o arremesso (mesma conta de PosesArma/EfeitosArma) ----
+const GRAN={"partes":{"argola":[{"o":[1.5,6.75,-0.25],"s":[1.7,0.45,0.5],"c":"#9aa0a6","r":0.05},{"o":[3.1,8.1,-1.4],"s":[0.35,0.35,2.8],"c":"#b9b29a","r":0.05},{"o":[3.1,5.4,-1.4],"s":[0.35,0.35,2.8],"c":"#b9b29a","r":0.05},{"o":[3.1,5.4,-1.4],"s":[0.35,3.05,0.35],"c":"#b9b29a","r":0.05},{"o":[3.1,5.4,1.05],"s":[0.35,3.05,0.35],"c":"#b9b29a","r":0.05}],"colher":[{"o":[-2.3,8.6,-0.9],"s":[3.1,0.45,1.8],"c":"#7d7a52","r":0.05},{"o":[-2.3,5.8,-0.9],"s":[0.45,3.25,1.8],"c":"#7d7a52","r":0.05},{"o":[-3.3,4.6,-0.9],"s":[1.45,1.2,1.8],"c":"#7d7a52","r":0.05},{"o":[-4.6,3.6,-0.9],"s":[1.75,1.2,1.8],"c":"#7d7a52","r":0.05},{"o":[-4.6,-2.4,-0.9],"s":[0.45,6.6,1.8],"c":"#7d7a52","r":0.05},{"o":[-2.4,6.4,-1.1],"s":[0.25,1.4,2.2],"c":"#3a3d41","r":0.05},{"o":[-4.65,-2.4,-0.6],"s":[0.06,0.8,1.2],"c":"#5a5838","r":0.05}],"corpo":[{"o":[-3.5,-4.5,-3.5],"s":[7,8.5,7],"c":"#2b3318","r":0.05},{"o":[-3.25,-4.2,3.5],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[-3.25,-4.2,-4.1],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[3.5,-4.2,-3.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-4.1,-4.2,-3.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-1,-4.2,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[-1,-4.2,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-4.2,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-4.2,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[1.25,-4.2,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[1.25,-4.2,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-4.2,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-4.2,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[3.1,-4,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,-4,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[3.1,-4,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,-4,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.25,-2.15,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[-3.25,-2.15,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-2.15,-3.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-2.15,-3.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-1,-2.15,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[-1,-2.15,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-2.15,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-2.15,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[1.25,-2.15,3.5],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[1.25,-2.15,-4.1],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[3.5,-2.15,1.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-4.1,-2.15,1.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[3.1,-1.95,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,-1.95,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[3.1,-1.95,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,-1.95,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.25,-0.1,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[-3.25,-0.1,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-0.1,-3.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-0.1,-3.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-1,-0.1,3.5],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[-1,-0.1,-4.1],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[3.5,-0.1,-1],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-4.1,-0.1,-1],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[1.25,-0.1,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[1.25,-0.1,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,-0.1,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,-0.1,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[3.1,0.1,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,0.1,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[3.1,0.1,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,0.1,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.25,1.95,3.5],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[-3.25,1.95,-4.1],"s":[2,1.8,0.6],"c":"#64733a","r":0.05},{"o":[3.5,1.95,-3.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-4.1,1.95,-3.25],"s":[0.6,1.8,2],"c":"#64733a","r":0.05},{"o":[-1,1.95,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[-1,1.95,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,1.95,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,1.95,-1],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[1.25,1.95,3.5],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[1.25,1.95,-4.1],"s":[2,1.8,0.6],"c":"#4d5a2c","r":0.05},{"o":[3.5,1.95,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[-4.1,1.95,1.25],"s":[0.6,1.8,2],"c":"#4d5a2c","r":0.05},{"o":[3.1,2.15,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,2.15,3.1],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[3.1,2.15,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-3.8,2.15,-3.8],"s":[0.7,1.4,0.7],"c":"#4d5a2c","r":0.05},{"o":[-2.8,4,-2.8],"s":[5.6,0.8,5.6],"c":"#4d5a2c","r":0.05},{"o":[-2.8,-5.2,-2.8],"s":[5.6,0.8,5.6],"c":"#4d5a2c","r":0.05},{"o":[-1,-5.6,-1],"s":[2,0.4,2],"c":"#3a3d41","r":0.05},{"o":[4.08,-2.1,-1.5],"s":[0.06,0.6,1.2],"c":"#7a3e1f","r":0.05},{"o":[-1.5,0,4.12],"s":[1.4,0.5,0.06],"c":"#7a3e1f","r":0.05},{"o":[-4.13,1.9,1],"s":[0.06,0.8,0.9],"c":"#8a9358","r":0.05},{"o":[-1.3,4.8,-1.3],"s":[2.6,1,2.6],"c":"#c9a23a","r":0.05},{"o":[-1.6,5.8,-1.6],"s":[3.2,2.3,3.2],"c":"#6f7378","r":0.05},{"o":[-1.1,8.1,-1.1],"s":[2.2,0.5,2.2],"c":"#9aa0a6","r":0.05}]},"pega":[0,0,-2],"centro":[0,1.5,0]};
+const ESC_G=[.065,.065,.065],G_GRAV=196.2,SOLTURA=[.6,1.3,-1.3];
+const granVisual=frame=>muls(frame,GIRO,Mt.sc3(...ESC_G),Mt.tr(...GRAN.pega.map(v=>-v)));
+const POSE_G=(()=>{const g=.15,ombro=pos(Mt.mul(Mt.ry(-g),Mt.tr(1,.5,0))),mD=V.add(ombro,V.mul(V.un([-.35,-.35,-1]),Math.hypot(.5,1.5)));
+ return Object.assign(criarPose(g,mD,[.1,.25,-1.2]),{ombroD:ombro,ombroE:pos(Mt.mul(Mt.ry(-g),Mt.tr(-1,.5,0)))})})();
+const ARR_D=[[0,POSE_G.mD],[.15,POSE_G.mD],[.32,[1.15,1.75,.85]],[.42,[1.15,1.8,.9]],[.5,SOLTURA],[.62,[-.1,-.2,-1.2]],[1.05,POSE_G.mD]];
+const ARR_E=[[0,POSE_G.mE],[.07,POSE_G.mE],[.17,[-.75,.35,-1.05]],[.35,[-.4,.8,-1.5]],[.5,[-.45,.7,-1.45]],[.62,[-1,-.4,-.5]],[1.05,POSE_G.mE]];
+function noCamG(cam,t){for(let i=1;i<cam.length;i++){const[a,pa]=cam[i-1],[b,pb]=cam[i];if(t<=b){const k=b>a?suave((t-a)/(b-a)):1;return pa.map((v,j)=>v+(pb[j]-v)*k)}}return cam[cam.length-1][1]}
+// mesma conta de GranadaModelo.arremesso (alvo a 14 studs, no chão)
+const ALVO_G=[0,-3,-14],D_G=V.sub(ALVO_G,SOLTURA),T_G=.25+Math.hypot(D_G[0],D_G[2])/70,VEL_G=V.add(V.mul(D_G,1/T_G),[0,.5*G_GRAV*T_G,0]);
+function desenharComGranada(cfg,x,s){
+ const P=cfg.modelo.partes,w=cfg.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(x,3,0),Mt.ry(Math.PI));
+ const bD=bracoPose(POSE_G.ombroD,noCamG(ARR_D,s),[-.5,.5,0]),bE=bracoPose(POSE_G.ombroE,noCamG(ARR_E,s),[.5,.5,0]);
+ const cf={tronco:POSE_G.tronco,cabeca:POSE_G.cabeca,bracoE:bD,bracoD:bE,pernaE:POSE_G.pernaD,pernaD:POSE_G.pernaE};
+ for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
+  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+ if(s<.5){const M=granVisual(muls(mundo,facaNaMao(bD)));caixaLista(GRAN.partes.corpo,M);caixaLista(GRAN.partes.colher,M);if(s<.15)caixaLista(GRAN.partes.argola,M)}
+ else{ // no ar, seguindo o arco; a colher salta para o lado
+  const dt=s-.5,p=V.add(V.add(SOLTURA,V.mul(VEL_G,dt)),[0,-.5*G_GRAV*dt*dt,0]);
+  const M=muls(mundo,Mt.tr(...p),Mt.rx(dt*9),Mt.rz(dt*4),Mt.sc3(...ESC_G),Mt.tr(...GRAN.centro.map(v=>-v)));caixaLista(GRAN.partes.corpo,M);
+  for(let k=1;k<=6;k++){const tk=dt*k/7,q=V.add(V.add(SOLTURA,V.mul(VEL_G,tk)),[0,-.5*G_GRAV*tk*tk,0]);cuboR('#c9c4b8',muls(mundo,Mt.tr(...q),Mt.sc3(.07,.07,.07)))}
+  const c=V.add(SOLTURA,[1.2*dt*10,.9*dt*10-.5*40*dt*dt,-.4*dt*10]);
+  caixaLista(GRAN.partes.colher,muls(mundo,Mt.tr(...c),Mt.rz(dt*20),Mt.rx(dt*11),Mt.sc3(...ESC_G),Mt.tr(...GRAN.centro.map(v=>-v))));
+ }
+ if(s>=.15){ // argola caindo da mão esquerda
+  const dt=Math.min(s-.15,.45),mE=aplica(bE,[0,-1,0]),p=V.add(mE,[-1.2*dt,Math.max(-3+.05-mE[1],1.5*dt-.5*60*dt*dt),0]);
+  caixaLista(GRAN.partes.argola,muls(mundo,Mt.tr(...p),Mt.rx(dt*14),Mt.sc3(...ESC_G),Mt.tr(-3.2,-6.9,0)));
+ }
+}
+const GRANADEIROS=[{x:136,s:.03},{x:140.5,s:.4},{x:145,s:.58}];
+// explosão congelada no meio (mesmos ingredientes do EfeitosArma: fogo, fumaça, poeira, terra e marca no chão)
+const rndG=i=>{const v=Math.sin(i*12.9898+78.233)*43758.5453;return v-Math.floor(v)};
+function desenharExplosao(x,z){
+ const cores=['#ffe678','#ffa028','#e65014','#b4280f'];
+ for(let i=0;i<3;i++)caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#1c1a17',r:.2},muls(Mt.tr(x,.03+.01*i,z),Mt.ry(i*.7),Mt.sc3(16*(.25+i*.08),.05,16*(.4-i*.06))));
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=4.6+rndG(i)*1.5,k=.6+rndG(i+50)*.6;caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#96805f',r:.2},muls(Mt.tr(x+Math.cos(a)*r,.4+rndG(i+9)*.4,z+Math.sin(a)*r),Mt.ry(a),Mt.sc3(k,k,k)),.8)}
+ for(let i=0;i<34;i++){const d=V.un([rndG(i)-.5,rndG(i+100)*.9+.1,rndG(i+200)-.5]),r=rndG(i+300)*2.8,k=.5+rndG(i+400)*1.1;
+  caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:cores[i%4],r:.05},muls(Mt.tr(x+d[0]*r,1+d[1]*r,z+d[2]*r),Mt.rx(rndG(i+5)*3),Mt.ry(rndG(i+6)*3),Mt.sc3(k,k,k)))}
+ caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#fff5c8',r:.02},muls(Mt.tr(x,1.2,z),Mt.sc3(1.8,1.8,1.8)));
+ for(let i=0;i<14;i++){const k=.2+rndG(i+600)*.25;caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:['#5c4a36','#78746c','#3c3228'][i%3],r:.2},muls(Mt.tr(x+(rndG(i+700)-.5)*9,2+rndG(i+800)*4,z+(rndG(i+900)-.5)*9),Mt.rx(i),Mt.sc3(k,k,k)))}
+ for(let i=0;i<30;i++){const k=.7+rndG(i+1000)*1.2,c=Math.floor(25+rndG(i+1100)*45),h=c.toString(16).padStart(2,'0');
+  caixa({o:[-.5,-.5,-.5],s:[1,1,1],c:'#'+h+h+h,r:.15},muls(Mt.tr(x+(rndG(i+1200)-.5)*5,2.6+rndG(i+1300)*6,z+(rndG(i+1400)-.5)*5),Mt.ry(rndG(i)*3),Mt.sc3(k,k,k)),.88)}
+}
 const VISTAS=[
  {id:'tudo',nome:'Tudo junto',alvo:[2,2.5,0],dist:27,yaw:.05,pitch:.22,txt:'Três sobreviventes, a moto 160, a escopeta no caixote e o boneco de treino, lado a lado na escala do Roblox.'},
  {id:'personagens',nome:'Sobreviventes',alvo:[-5.5,3,0],dist:14,yaw:.15,pitch:.12,txt:'R6 com cabeça em cubo de 1,6 stud. Rosto, cabelo, barba, mangas, botina e sujeira são blocos soldados no corpo.'},
@@ -544,6 +588,9 @@ const VISTAS=[
  {id:'machado',nome:'Machado',alvo:[110.2,.25,-2.6],dist:4.4,yaw:.55,pitch:.8,txt:'Machado de bombeiro em blocos: cabeça vermelha descascada com fio de aço afiado e ponta de picareta, cabo comprido de madeira com veios e fita na pegada, ferrugem e sangue.'},
  {id:'machadeiros',nome:'Golpes de machado',alvo:[101.5,3.6,.2],dist:12.5,yaw:-.8,pitch:.12,txt:'Duas mãos no cabo. Golpe de cima para baixo: levanta acima da cabeça (meio) e desce com o rastro em pixels do fio (direita). O segundo golpe do combo é lateral.'},
  {id:'p40',nome:'Pistola .40 (1911)',alvo:[130.5,.95,.2],dist:2.5,yaw:-.55,pitch:.55,txt:'Pistola .40 no estilo 1911 de serviço, sem marca: aço oxidado, cão aparente, rabo de castor, trava do polegar e retém do ferrolho do lado esquerdo, talas quadriculadas com parafusos e bucha do cano.'},
+ {id:'granada',nome:'Granada',alvo:[149.4,.95,.3],dist:3,yaw:-.55,pitch:.55,txt:'Granada de mão "abacaxi" em blocos: corpo verde-oliva em gomos com tinta gasta e ferrugem, faixa amarela no pescoço, espoleta de metal, colher do lado de fora da mão e argola com pino do lado de dentro.'},
+ {id:'granadeiros',nome:'Arremesso',alvo:[141,3.2,2.5],dist:16,yaw:-.42,pitch:.14,txt:'A mão esquerda arranca o pino (a argola cai), o braço vai para trás da cabeça apontando o outro para o alvo e joga por cima: a granada sai em arco e a colher salta. No jogo um arco de pontinhos mostra onde ela vai cair.'},
+ {id:'explosao',nome:'Explosão',alvo:[161,3,-1],dist:18,yaw:.35,pitch:.2,txt:'Explode 3 s depois de sair da mão: clarão, bola de fogo em cubos, anel de poeira correndo no chão, terra voando, fumaça preta subindo e marca queimada. Dano cai com a distância e parede no meio protege.'},
  {id:'p40s',nome:'Recarga da .40',alvo:[121.5,3.3,-.6],dist:12.5,yaw:-1.05,pitch:.12,txt:'Duas mãos como a outra pistola. Recarga 1911: ferrolho travado aberto, carregador novo vindo do cinto (meio) e o dedão apertando o retém do ferrolho para ele fechar sozinho (direita).'},
  {id:'boneco',nome:'Boneco de treino',alvo:[13.5,3.2,0],dist:8.5,yaw:.25,pitch:.1,txt:'Espantalho de saco com olhos em X costurados e alvo no peito. Pisca ao levar tiro e se desmonta.'},
 ];
@@ -607,6 +654,10 @@ function quadro(){
  SOBREVIVENTES.forEach(desenharSobrevivente);
  desenharMoto();
  P40S.forEach(p=>desenharComP40(SOBREVIVENTES[0],p.x,p.tr));
+ GRANADEIROS.forEach(p=>desenharComGranada(SOBREVIVENTES[0],p.x,p.s));
+ caixa(CAIXOTE,muls(Mt.tr(149.5,0,0),Mt.sc3(.1,.1,.1)));
+ {const M=muls(Mt.tr(149.5,.8+.065*5.6,.1),Mt.ry(.5),Mt.sc3(...ESC_G));caixaLista(GRAN.partes.corpo,M);caixaLista(GRAN.partes.colher,M);caixaLista(GRAN.partes.argola,M)}
+ {const M=muls(Mt.tr(148.75,.8+.065*4.1,.95),Mt.rz(Math.PI/2),Mt.ry(1.2),Mt.sc3(...ESC_G));caixaLista(GRAN.partes.corpo,M);caixaLista(GRAN.partes.colher,M);caixaLista(GRAN.partes.argola,M)}
  caixa(CAIXOTE,muls(Mt.tr(130.5,0,0),Mt.sc3(.1,.1,.1)));
  desenharP40(muls(Mt.tr(130.5,.92,.2),Mt.rz(-Math.PI/2)),0,undefined,-.6);
  MACHADEIROS.forEach(p=>desenharComMachado(SOBREVIVENTES[0],p.x,p.combo,p.s));
@@ -627,6 +678,7 @@ function quadro(){
  const cx=muls(Mt.tr(10,0,0),Mt.sc3(.1,.1,.1));caixa(CAIXOTE,cx);
  desenharEscopeta(muls(Mt.tr(10,1.02,-.4),Mt.rz(Math.PI/2)));
  const bm=muls(Mt.tr(13.5,0,0),Mt.sc3(.1,.1,.1));for(const b of BONECO)caixa(b,bm);
+ desenharExplosao(161,-1); // por último: tem blocos translúcidos
  requestAnimationFrame(quadro);
 }
 irPara(VISTAS[0]);requestAnimationFrame(quadro);

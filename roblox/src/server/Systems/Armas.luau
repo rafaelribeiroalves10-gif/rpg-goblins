@@ -1,5 +1,5 @@
 --!strict
--- Armas (escopeta e pistola): monta as ferramentas em blocos, entrega a cada nascimento e decide os tiros
+-- Armas (armas de fogo, corpo a corpo e granada): monta as ferramentas em blocos, entrega a cada nascimento e decide os tiros
 -- NO SERVIDOR (o cliente só diz para onde está mirando).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -16,6 +16,7 @@ local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
+local GranadaModelo = require(Shared.GranadaModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -40,6 +41,7 @@ type Def = {
 	tempoRecarga: number,
 	automatica: boolean?,
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
+	arremesso: boolean?, -- granada: o clique arremessa
 	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
 	-- corpo a corpo: cada golpe do combo { dano, atraso até o acerto, empurrão }; janela para emendar o combo
 	golpes: { { dano: number, atraso: number, empurrao: number } }?,
@@ -147,8 +149,20 @@ local DEFS: { [string]: Def } = {
 			{ dano = Config.MACHADO_DANO[2], atraso = 0.38, empurrao = 26 },
 		},
 	},
+	granada = {
+		nome = "Granada", dica = "Granada — clique puxa o pino e arremessa (siga o arco da mira)",
+		chumbos = 0, espalhamento = 0, alcance = Config.GRANADA_ALCANCE, dano = 0, cadencia = Config.GRANADA_INTERVALO,
+		capacidade = Config.GRANADA_CAPACIDADE, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.granada,
+		arremesso = true, grip = CFrame.identity, -- a granada fica no punho, continuando o braço
+		esc = Vector3.one * Config.GRANADA_ESCALA, pega = GranadaModelo.PEGA, cano = GranadaModelo.CENTRO,
+		partes = GranadaModelo.montar,
+		moveis = {
+			{ lista = "colher", pivo = "Colher", junta = "JColher" },
+			{ lista = "argola", pivo = "Argola", junta = "JArgola" },
+		},
+	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40" } -- ordem na mochila (teclas 1 a 7)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -226,6 +240,7 @@ local function construir(tipo: string): Tool
 	tool:SetAttribute("Cadencia", d.cadencia)
 	tool:SetAttribute("Automatica", d.automatica == true)
 	tool:SetAttribute("Melee", d.melee == true)
+	tool:SetAttribute("Arremesso", d.arremesso == true)
 	tool:SetAttribute("Recarregando", false)
 	CollectionService:AddTag(tool, TAG)
 	return tool
@@ -244,10 +259,123 @@ local function empunhada(j: Player): (Tool?, Def?, Model?, Humanoid?)
 	return tool, d, char, hum
 end
 
+-- ===================== granada =====================
+local pastaGranadas: Folder
+
+-- estouro: dano e empurrão caindo com a distância; parede (peça ancorada) no meio protege quase tudo
+local function explodir(pos: Vector3)
+	local R = Config.GRANADA_RAIO
+	Rede.todos("EfeitoExplosao", pos, R)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { pastaGranadas }
+	local vistos: { [Instance]: boolean } = {}
+	local centro = pos + Vector3.new(0, 0.6, 0)
+	for _, p in workspace:GetPartBoundsInRadius(pos, R, params) do
+		local m = p:FindFirstAncestorOfClass("Model")
+		local h = m and m:FindFirstChildOfClass("Humanoid")
+		if h and m then
+			if vistos[m] then continue end
+			vistos[m] = true
+			if h.Health <= 0 then continue end
+			local raiz = m:FindFirstChild("HumanoidRootPart")
+			local alvo: BasePart = if raiz and raiz:IsA("BasePart") then raiz else p
+			local rel = alvo.Position - centro
+			local f = math.clamp(1 - (rel.Magnitude - 3) / (R - 3), 0, 1)
+			if f <= 0 then continue end
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { m, pastaGranadas }
+			local res = workspace:Raycast(centro, rel, rp)
+			if res and res.Instance.Anchored then f *= 0.2 end
+			local plano = Vector3.new(rel.X, 0, rel.Z)
+			local dir = if plano.Magnitude > 0.1 then plano.Unit else Vector3.zero
+			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * Config.GRANADA_EMPURRAO * f
+			m:SetAttribute("Empurrao", empurrao) -- zumbi que morrer se desmonta voando para longe
+			h:TakeDamage(Config.GRANADA_DANO * f)
+			if h.Health > 0 then
+				if not alvo.Anchored then alvo:ApplyImpulse(empurrao * 0.5 * alvo.AssemblyMass) end
+				task.delay(0.5, function() -- sobreviveu: o próximo tiro não deve arremessar os pedaços
+					if h.Health > 0 then m:SetAttribute("Empurrao", nil) end
+				end)
+			end
+		elseif not p.Anchored then
+			local a = p.AssemblyRootPart or p
+			if vistos[a] or a.Anchored then continue end
+			vistos[a] = true
+			local rel = a.Position - centro
+			local f = math.clamp(1 - rel.Magnitude / R, 0, 1)
+			local dir = if rel.Magnitude > 0.1 then rel.Unit else Vector3.yAxis
+			a:ApplyImpulse((dir + Vector3.new(0, 0.8, 0)) * Config.GRANADA_EMPURRAO * f * a.AssemblyMass)
+		end
+	end
+end
+
+-- granada solta no mundo: bola física invisível com os blocos do corpo soldados (a colher já voou)
+local function criarGranada(cf: CFrame, vel: Vector3)
+	local bola = Instance.new("Part")
+	bola.Name = "Granada"
+	bola.Shape = Enum.PartType.Ball
+	bola.Size = Vector3.one * 0.55
+	bola.Transparency = 1
+	bola.CanQuery = false
+	bola.CanTouch = false
+	bola.CustomPhysicalProperties = PhysicalProperties.new(2, 0.8, 0.25, 1, 1)
+	bola.CFrame = cf
+	local esc = Vector3.one * Config.GRANADA_ESCALA
+	local quadro = cf * CFrame.new(-GranadaModelo.CENTRO * esc)
+	for _, cx in GranadaModelo.montar().corpo do Caixas.criar(cx, quadro, esc, bola, bola) end
+	bola.Parent = pastaGranadas
+	bola:SetNetworkOwner(nil)
+	bola.AssemblyLinearVelocity = vel
+	bola.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-4, 4), rng:NextNumber(-8, 8))
+	task.delay(Config.GRANADA_PAVIO, function()
+		if bola.Parent then
+			local pos = bola.Position
+			bola:Destroy()
+			explodir(pos)
+		end
+	end)
+end
+
+local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Model, hum: Humanoid)
+	local agora = os.clock()
+	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end
+	local mun = tool:GetAttribute("Municao") :: number? or 0
+	if mun <= 0 then return end
+	ultimoTiro[tool] = agora
+	tool:SetAttribute("Municao", mun - 1)
+	Rede.todos("EfeitoGolpe", j, tool, 1, nil) -- todos animam: puxa o pino, arma o braço e joga
+	task.delay(Config.GRANADA_SOLTA, function()
+		local raiz = char:FindFirstChild("HumanoidRootPart")
+		if not raiz or not raiz:IsA("BasePart") then return end
+		if hum.Health <= 0 or tool.Parent ~= char then
+			-- morreu ou guardou com o pino puxado: a granada cai no pé
+			criarGranada(raiz.CFrame * CFrame.new(0.6, -1.5, -0.8), Vector3.new(0, 4, 0))
+			return
+		end
+		local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
+		local cabeca = char:FindFirstChild("Head")
+		if cabeca and cabeca:IsA("BasePart") then -- não sai do outro lado de uma parede colada no rosto
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { char, pastaGranadas }
+			local res = workspace:Raycast(cabeca.Position, origem - cabeca.Position, rp)
+			if res then origem = res.Position + res.Normal * 0.35 end
+		end
+		local vel = GranadaModelo.arremesso(origem, alvo, workspace.Gravity, d.alcance)
+		criarGranada(CFrame.lookAt(origem, origem + vel), vel)
+	end)
+end
+
 local function atirar(j: Player, alvo: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not char or not hum then return end
+	if d.arremesso then
+		arremessar(alvo, j, tool, d, char, hum)
+		return
+	end
 	local agora = os.clock()
 	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end -- folga para a variação da rede
 	local mun = tool:GetAttribute("Municao") :: number? or 0
@@ -362,7 +490,7 @@ end
 
 local function recarregar(j: Player)
 	local tool, d, char = empunhada(j)
-	if not tool or not d or not char then return end
+	if not tool or not d or not char or d.arremesso then return end
 	if tool:GetAttribute("Recarregando") then return end
 	if (tool:GetAttribute("Municao") :: number? or 0) >= d.capacidade then return end
 	tool:SetAttribute("Recarregando", true)
@@ -391,7 +519,31 @@ local function recarregar(j: Player)
 	end)
 end
 
+local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
+
 function Armas.init()
+	pastaGranadas = Instance.new("Folder")
+	pastaGranadas.Name = "Granadas"
+	pastaGranadas.Parent = workspace
+	-- granadas voltam aos poucos para o bolso
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, t in CollectionService:GetTagged(TAG) do
+				if not t:IsA("Tool") or not DEFS[t:GetAttribute("Tipo") :: string] or not DEFS[t:GetAttribute("Tipo") :: string].arremesso then continue end
+				local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
+				if mun >= cap then
+					repor[t] = 0
+					continue
+				end
+				repor[t] = (repor[t] or 0) + 1
+				if repor[t] >= Config.GRANADA_REPOR then
+					repor[t] = 0
+					t:SetAttribute("Municao", mun + 1)
+				end
+			end
+		end
+	end)
 	for _, tipo in ORDEM do
 		modelos[tipo] = construir(tipo)
 	end
@@ -409,6 +561,7 @@ function Armas.init()
 		if t:IsA("Tool") then
 			ultimoTiro[t] = nil
 			combos[t] = nil
+			repor[t] = nil
 		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)

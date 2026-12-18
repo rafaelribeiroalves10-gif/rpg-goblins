@@ -4,6 +4,7 @@
 --   pistola: fumaça em pixels saindo do cano e da janela, ferrolho recuando, cápsula dourada, ferrolho travado aberto
 --            sem munição e a troca de carregador (o velho cai no chão, a mão esquerda busca outro no cinto, encaixa
 --            e puxa o ferrolho), sincronizada pelo atributo "RecargaInicio" que o servidor marca.
+--   granada: puxa o pino (a argola cai), arma o braço e joga; a colher salta e a explosão é em cubos de fogo e fumaça.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
@@ -18,9 +19,11 @@ local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleSc
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
+local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
+local evExplosao = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoExplosao") :: RemoteEvent
 
 local EfeitosArma = {}
 
@@ -30,7 +33,8 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
-	golpe: number, combo: number, -- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
+	golpe: number, combo: number, pino: boolean, colher: boolean, -- granada: pino já puxado / colher já voou nesse arremesso
+	-- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
 }
 local estados: { [Tool]: Estado } = {}
 
@@ -71,7 +75,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 		}
 		estados[t] = e
 	end
@@ -735,12 +739,196 @@ local function aoGolpe(_atacante: Player, tool: Tool?, combo: number, pontos: { 
 	if tool and tool:IsA("Tool") and typeof(combo) == "number" then
 		local e = estadoDe(tool)
 		e.golpe = os.clock()
+		e.pino, e.colher = false, false
 		e.combo = math.clamp(math.floor(combo), 1, 3) -- o caminho de cada arma cai no primeiro se não existir
+	end
+end
+
+-- ===================== granada =====================
+local POSE_G = PosesArma.granada
+local SOLTA = Config.GRANADA_SOLTA
+local FIM_G = 1.05
+-- mão direita: segura no peito, arma o braço para trás da cabeça, joga por cima e acompanha
+local ARREMESSO_D: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_G.maoDireita }, { t = 0.15, p = POSE_G.maoDireita }, { t = 0.32, p = Vector3.new(1.15, 1.75, 0.85) },
+	{ t = 0.42, p = Vector3.new(1.15, 1.8, 0.9) }, { t = SOLTA, p = GranadaModelo.SOLTURA }, { t = 0.62, p = Vector3.new(-0.1, -0.2, -1.2) },
+	{ t = FIM_G, p = POSE_G.maoDireita },
+}
+-- mão esquerda: arranca o pino para o lado, aponta para o alvo e desce no arremesso
+local ARREMESSO_E: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_G.maoEsquerda }, { t = 0.07, p = POSE_G.maoEsquerda }, { t = 0.17, p = Vector3.new(-0.75, 0.35, -1.05) },
+	{ t = 0.35, p = Vector3.new(-0.4, 0.8, -1.5) }, { t = SOLTA, p = Vector3.new(-0.45, 0.7, -1.45) },
+	{ t = 0.62, p = Vector3.new(-1, -0.4, -0.5) }, { t = FIM_G, p = POSE_G.maoEsquerda },
+}
+
+-- cópia física de peças da ferramenta (argola que cai, colher que voa)
+local function soltarCopia(pecas: { BasePart }, vel: Vector3, giro: Vector3)
+	if #pecas == 0 then return end
+	local m = Instance.new("Model")
+	m.Name = "PecaGranada"
+	local primeira: BasePart? = nil
+	for _, p in pecas do
+		local c = p:Clone()
+		for _, f in c:GetChildren() do f:Destroy() end
+		c.CFrame = p.CFrame
+		c.Anchored = false
+		c.Massless = false
+		c.CanCollide = primeira == nil
+		c.LocalTransparencyModifier = 0
+		c.Parent = m
+		if primeira then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = primeira
+			w.Part1 = c
+			w.Parent = c
+		else
+			primeira = c
+		end
+	end
+	m.Parent = workspace
+	if primeira then
+		primeira.AssemblyLinearVelocity = vel
+		primeira.AssemblyAngularVelocity = giro
+	end
+	Debris:AddItem(m, 8)
+end
+
+local function animarGranada(t: Tool, e: Estado, char: Model?, agora: number): (CFrame?, CFrame?)
+	local s = agora - e.golpe
+	local mun = t:GetAttribute("Municao") :: number? or 0
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local frente = if raiz and raiz:IsA("BasePart") then raiz.CFrame else CFrame.identity
+	if s >= 0.15 and not e.pino then -- pino arrancado: a argola cai do lado esquerdo
+		e.pino = true
+		soltarCopia(pecasGrupo(t, "argola"), -frente.RightVector * 4 + Vector3.new(0, 3, 0), Vector3.new(math.random(-9, 9), math.random(-9, 9), 0))
+	end
+	if s >= SOLTA and not e.colher then -- a colher salta quando a granada sai da mão
+		e.colher = true
+		soltarCopia(pecasGrupo(t, "colher"), frente.RightVector * 6 + frente.LookVector * 4 + Vector3.new(0, 7, 0), Vector3.new(math.random(-25, 25), math.random(-25, 25), math.random(-25, 25)))
+	end
+	-- some da mão do arremesso até pegar a próxima (e fica vazia sem granada no bolso)
+	local esconder = s >= SOLTA and (s < FIM_G or mun <= 0)
+	local semPino = esconder or (s >= 0.15 and s < FIM_G)
+	local visual = t:FindFirstChild("Visual")
+	if visual then
+		for _, p in visual:GetChildren() do
+			if p:IsA("BasePart") then
+				local oculto = if p:GetAttribute("Grupo") == "argola" then semPino else esconder
+				p.LocalTransparencyModifier = if oculto then 1 else 0
+			end
+		end
+	end
+	if s < 0 or s > FIM_G then return nil, nil end
+	return PosesArma.bracoDireitoPara(POSE_G, percorrer(ARREMESSO_D, s)), PosesArma.bracoEsquerdoPara(POSE_G, percorrer(ARREMESSO_E, s))
+end
+
+-- explosão em pixels: clarão, bola de fogo em cubos, anel de poeira, fumaça preta subindo, terra voando e marca no chão
+local jogadorLocal = game:GetService("Players").LocalPlayer
+local function tremer(forca: number)
+	local t0 = os.clock()
+	local nome = "TremorExplosao"
+	RunService:UnbindFromRenderStep(nome)
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 2, function()
+		local e = os.clock() - t0
+		if e > 0.6 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = forca * (1 - e / 0.6)
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * 0.05 * f, (math.random() - 0.5) * 0.05 * f, (math.random() - 0.5) * 0.03 * f)
+	end)
+end
+
+local function aoExplosao(pos: Vector3, raio: number)
+	if typeof(pos) ~= "Vector3" or typeof(raio) ~= "number" then return end
+	raio = math.clamp(raio, 2, 40)
+	-- chão embaixo (para a poeira e a marca)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local granadas = workspace:FindFirstChild("Granadas")
+	rp.FilterDescendantsInstances = if granadas then { granadas } else {}
+	local chao = workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -6, 0), rp)
+	local base = if chao then chao.Position else pos
+	-- clarão
+	local flash = efeito(Vector3.one * 3, CFrame.new(pos + Vector3.new(0, 1, 0)), rgb(255, 245, 200), true)
+	local luz = Instance.new("PointLight")
+	luz.Color = rgb(255, 170, 80)
+	luz.Brightness = 12
+	luz.Range = raio * 3
+	luz.Parent = flash
+	sumir(flash, 0.25, { Size = Vector3.one * raio * 0.5 })
+	-- bola de fogo
+	for _ = 1, 28 do
+		local tam = 0.6 + math.random() * 1.4
+		local cor = ({ rgb(255, 230, 120), rgb(255, 160, 40), rgb(230, 80, 20), rgb(180, 40, 15) })[math.random(1, 4)]
+		local c = efeito(Vector3.one * tam, CFrame.new(pos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), cor, true)
+		local dir = Vector3.new(math.random() - 0.5, math.random() * 0.9 + 0.1, math.random() - 0.5).Unit
+		sumir(c, 0.35 + math.random() * 0.35, { CFrame = c.CFrame + dir * raio * (0.15 + math.random() * 0.25), Size = Vector3.one * tam * 0.3 })
+	end
+	-- fumaça preta subindo
+	for _ = 1, 22 do
+		local tam = 1 + math.random() * 1.5
+		local cinza = math.random(25, 70)
+		local c = efeito(Vector3.one * tam, CFrame.new(pos + Vector3.new((math.random() - 0.5) * 3, 1 + math.random() * 2, (math.random() - 0.5) * 3)), rgb(cinza, cinza - 5, cinza - 10))
+		c.Transparency = 0.15
+		local subida = Vector3.new((math.random() - 0.5) * 5, 5 + math.random() * 7, (math.random() - 0.5) * 5)
+		sumir(c, 2.4 + math.random() * 1.6, { CFrame = c.CFrame + subida, Size = Vector3.one * tam * 2.4 })
+	end
+	-- anel de poeira correndo pelo chão
+	for i = 1, 24 do
+		local a = i / 24 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local c = efeito(Vector3.one * (0.7 + math.random() * 0.5), CFrame.new(base + dir * 1.2 + Vector3.new(0, 0.4, 0)), rgb(150, 128, 98))
+		c.Transparency = 0.2
+		sumir(c, 0.7, { CFrame = CFrame.new(base + dir * raio * 0.85 + Vector3.new(0, 0.8, 0)), Size = Vector3.one * 1.8 })
+	end
+	-- terra e pedrinhas voando (físicas)
+	for _ = 1, 12 do
+		local c = Instance.new("Part")
+		c.Size = Vector3.one * (0.2 + math.random() * 0.3)
+		c.CFrame = CFrame.new(base + Vector3.new(0, 0.6, 0))
+		c.Color = ({ rgb(92, 74, 54), rgb(120, 116, 108), rgb(60, 50, 40) })[math.random(1, 3)]
+		c.CanQuery = false
+		c.CanTouch = false
+		c.Parent = workspace
+		c.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 40, 25 + math.random() * 25, (math.random() - 0.5) * 40)
+		c.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), math.random(-15, 15))
+		Debris:AddItem(c, 4)
+	end
+	-- marca queimada no chão (blocos escuros que somem devagar)
+	if chao then
+		local cf = CFrame.lookAt(base, base + chao.Normal) * CFrame.Angles(-math.pi / 2, 0, 0)
+		for i = 1, 3 do
+			local m = efeito(Vector3.new(raio * (0.25 + i * 0.08), 0.05, raio * (0.4 - i * 0.06)), cf * CFrame.new(0, 0.03 * i, 0) * CFrame.Angles(0, i * 0.7, 0), rgb(22 + i * 6, 20 + i * 4, 18))
+			m.Transparency = 0.1
+			task.delay(8, function() sumir(m, 4) end)
+		end
+	end
+	som(Config.SOM_EXPLOSAO, flash)
+	-- tremor de câmera para quem está perto
+	local char = jogadorLocal.Character
+	local cabeca = char and char:FindFirstChild("Head")
+	if cabeca and cabeca:IsA("BasePart") then
+		local d = (cabeca.Position - pos).Magnitude
+		if d < raio * 4 then tremer(math.clamp(1 - d / (raio * 4), 0, 1) * 2.2) end
+	end
+end
+
+-- espoleta queimando: fiapinho de fumaça saindo da granada no ar
+local ultimaFumaca = 0
+local function fumacaGranadas(agora: number)
+	if agora - ultimaFumaca < 0.08 then return end
+	ultimaFumaca = agora
+	local pasta = workspace:FindFirstChild("Granadas")
+	if not pasta then return end
+	for _, g in pasta:GetChildren() do
+		if g:IsA("BasePart") then fumacaPixel(g.Position, 1, 0.1, 0.6) end
 	end
 end
 
 function EfeitosArma.start()
 	evGolpe.OnClientEvent:Connect(aoGolpe)
+	evExplosao.OnClientEvent:Connect(aoExplosao)
 	evEfeito.OnClientEvent:Connect(aoTiro)
 	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
 		if t:IsA("Tool") then estados[t] = nil end
@@ -748,6 +936,7 @@ function EfeitosArma.start()
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
 		local agora = os.clock()
+		fumacaGranadas(agora)
 		for _, t in CollectionService:GetTagged("Arma") do
 			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
 			local tipo = t:GetAttribute("Tipo")
@@ -763,6 +952,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "granada" then
+				bracoD, bracoE = animarGranada(t, e, modelo, agora)
 			elseif tipo == "faca" or tipo == "machado" then
 				bracoD, bracoE = animarMelee(t, e, agora, MELEE[tipo :: string])
 			else

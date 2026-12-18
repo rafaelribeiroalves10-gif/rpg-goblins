@@ -349,6 +349,17 @@ local Config = {
 	MACHADO_COMBO_JANELA = 1.4,
 	MACHADO_DANO = { 75, 60 },
 	MACHADO_ALCANCE = 7,
+	GRANADA_ESCALA = 0.065,
+	GRANADA_CAPACIDADE = 3, -- granadas no bolso
+	GRANADA_REPOR = 30, -- segundos para ganhar mais uma (até a capacidade)
+	GRANADA_INTERVALO = 1.1, -- entre arremessos
+	GRANADA_SOLTA = 0.5, -- segundos da animação até sair da mão
+	GRANADA_ALCANCE = 70, -- studs na horizontal
+	GRANADA_PAVIO = 3, -- segundos do arremesso até explodir
+	GRANADA_RAIO = 16,
+	GRANADA_DANO = 160, -- no centro (cai até 0 na borda; parede no meio protege)
+	GRANADA_EMPURRAO = 70,
+	SOM_EXPLOSAO = "",
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
@@ -636,6 +647,101 @@ return FuzilModelo
       </Item>
       <Item class="ModuleScript" referent="8">
         <Properties>
+          <string name="Name">GranadaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Granada de mão "abacaxi" em blocos: corpo verde-oliva em gomos, espoleta de metal, colher (alavanca) do lado de fora
+-- da mão e argola com pino do lado de dentro (a mão esquerda puxa). Pixels, frente = +Z, cima = +Y.
+-- Partes: corpo, colher (sai voando no arremesso) e argola (puxada antes de jogar).
+-- Também a conta do arremesso (mesma no servidor e na mira do cliente).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local GranadaModelo = {}
+
+GranadaModelo.PEGA = Vector3.new(0, 0, -2) -- ponta da mão (a granada fica no punho)
+GranadaModelo.CENTRO = Vector3.new(0, 1.5, 0) -- centro do volume (para a granada solta no mundo)
+GranadaModelo.SOLTURA = Vector3.new(0.6, 1.3, -1.3) -- onde ela sai da mão no arremesso (espaço da HumanoidRootPart)
+
+local hex = Color3.fromHex
+local METAL = Enum.Material.Metal
+
+function GranadaModelo.montar(): Types.Partes
+	local P: Types.Partes = { corpo = {}, colher = {}, argola = {} }
+	local oliva, olivaClaro, sulco = hex("#4d5a2c"), hex("#64733a"), hex("#2b3318")
+	local aco, acoClaro, acoEsc = hex("#6f7378"), hex("#9aa0a6"), hex("#3a3d41")
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	local C, K, A = P.corpo, P.colher, P.argola
+
+	-- ===== corpo em gomos (o "abacaxi") =====
+	B(C, -3.5, -4.5, -3.5, 7, 8.5, 7, sulco) -- miolo escuro: vira os sulcos entre os gomos
+	for linha = 0, 3 do
+		local y = -4.2 + linha * 2.05
+		for col = 0, 2 do
+			local p = -3.25 + col * 2.25
+			local c = if (linha + col) % 3 == 0 then olivaClaro else oliva -- tinta gasta em alguns gomos
+			B(C, p, y, 3.5, 2, 1.8, 0.6, c); B(C, p, y, -4.1, 2, 1.8, 0.6, c) -- frente e trás
+			B(C, 3.5, y, p, 0.6, 1.8, 2, c); B(C, -4.1, y, p, 0.6, 1.8, 2, c) -- lados
+		end
+		B(C, 3.1, y + 0.2, 3.1, 0.7, 1.4, 0.7, oliva); B(C, -3.8, y + 0.2, 3.1, 0.7, 1.4, 0.7, oliva) -- quinas arredondando
+		B(C, 3.1, y + 0.2, -3.8, 0.7, 1.4, 0.7, oliva); B(C, -3.8, y + 0.2, -3.8, 0.7, 1.4, 0.7, oliva)
+	end
+	B(C, -2.8, 4, -2.8, 5.6, 0.8, 5.6, oliva) -- ombro de cima
+	B(C, -2.8, -5.2, -2.8, 5.6, 0.8, 5.6, oliva) -- fundo
+	B(C, -1, -5.6, -1, 2, 0.4, 2, acoEsc) -- bujão do fundo
+	B(C, 4.08, -2.1, -1.5, 0.06, 0.6, 1.2, hex("#7a3e1f"), Enum.Material.CorrodedMetal) -- ferrugem
+	B(C, -1.5, 0, 4.12, 1.4, 0.5, 0.06, hex("#7a3e1f"), Enum.Material.CorrodedMetal)
+	B(C, -4.13, 1.9, 1, 0.06, 0.8, 0.9, hex("#8a9358")) -- tinta descascada
+
+	-- ===== espoleta =====
+	B(C, -1.3, 4.8, -1.3, 2.6, 1, 2.6, hex("#c9a23a"), METAL) -- pescoço com faixa amarela (carga explosiva)
+	B(C, -1.6, 5.8, -1.6, 3.2, 2.3, 3.2, aco, METAL)
+	B(C, -1.1, 8.1, -1.1, 2.2, 0.5, 2.2, acoClaro, METAL) -- percussor
+
+	-- ===== colher (lado de fora da mão, -X) =====
+	local colher = hex("#7d7a52")
+	B(K, -2.3, 8.6, -0.9, 3.1, 0.45, 1.8, colher, METAL) -- dobra por cima da espoleta
+	B(K, -2.3, 5.8, -0.9, 0.45, 3.25, 1.8, colher, METAL) -- desce colada na espoleta
+	B(K, -3.3, 4.6, -0.9, 1.45, 1.2, 1.8, colher, METAL) -- abre em degraus por cima do ombro
+	B(K, -4.6, 3.6, -0.9, 1.75, 1.2, 1.8, colher, METAL)
+	B(K, -4.6, -2.4, -0.9, 0.45, 6.6, 1.8, colher, METAL) -- encostada no corpo
+	B(K, -2.4, 6.4, -1.1, 0.25, 1.4, 2.2, hex("#3a3d41"), METAL) -- dobradiça
+	B(K, -4.65, -2.4, -0.6, 0.06, 0.8, 1.2, hex("#5a5838"), METAL) -- pontinha gasta
+
+	-- ===== argola e pino (lado de dentro, +X) =====
+	local argola = hex("#b9b29a")
+	B(A, 1.5, 6.75, -0.25, 1.7, 0.45, 0.5, acoClaro, METAL) -- pino atravessando a espoleta
+	B(A, 3.1, 8.1, -1.4, 0.35, 0.35, 2.8, argola, METAL)
+	B(A, 3.1, 5.4, -1.4, 0.35, 0.35, 2.8, argola, METAL)
+	B(A, 3.1, 5.4, -1.4, 0.35, 3.05, 0.35, argola, METAL)
+	B(A, 3.1, 5.4, 1.05, 0.35, 3.05, 0.35, argola, METAL)
+	return P
+end
+
+-- velocidade inicial para a granada sair de `origem` e cair em `alvo` (limitado a `alcance` studs na horizontal).
+-- Arremesso em arco: quanto mais longe, mais alto e mais demorado. Devolve (velocidade, alvo usado, tempo de voo).
+function GranadaModelo.arremesso(origem: Vector3, alvo: Vector3, gravidade: number, alcance: number): (Vector3, Vector3, number)
+	local d = alvo - origem
+	local h = Vector3.new(d.X, 0, d.Z)
+	local dist = h.Magnitude
+	if dist > alcance then
+		d = h.Unit * alcance + Vector3.new(0, math.clamp(d.Y, -alcance, 10), 0)
+		dist = alcance
+	end
+	d = Vector3.new(d.X, math.clamp(d.Y, -60, 25), d.Z)
+	local t = 0.25 + dist / 70
+	local v = d / t + Vector3.new(0, 0.5 * gravidade * t, 0)
+	return v, origem + d, t
+end
+
+return GranadaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Machado de bombeiro em blocos: cabeça vermelha descascada com fio de aço afiado e ponta de picareta,
@@ -701,7 +807,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -827,7 +933,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -911,7 +1017,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -982,7 +1088,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -1089,23 +1195,30 @@ do
 end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
 PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.6, -1.9))
+-- granada: no punho direito na frente do peito, mão esquerda segurando a argola (a granada continua o braço)
+do
+	local giro = 0.15
+	local ombro = (CFrame.Angles(0, -giro, 0) * CFrame.new(1, 0.5, 0)).Position
+	local maoD = ombro + Vector3.new(-0.35, -0.35, -1).Unit * PosesArma.ALCANCE
+	PosesArma.granada = PosesArma.criar(giro, maoD, Vector3.new(0.1, 0.25, -1.2))
+end
 
 return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1196,7 +1309,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -1228,7 +1341,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1385,11 +1498,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="17">
+  <Item class="ServerScriptService" referent="18">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="18">
+    <Item class="Script" referent="19">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -1416,11 +1529,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="19">
+      <Item class="Folder" referent="20">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -1514,11 +1627,11 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="21">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
--- Armas (escopeta e pistola): monta as ferramentas em blocos, entrega a cada nascimento e decide os tiros
+-- Armas (armas de fogo, corpo a corpo e granada): monta as ferramentas em blocos, entrega a cada nascimento e decide os tiros
 -- NO SERVIDOR (o cliente só diz para onde está mirando).
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
@@ -1535,6 +1648,7 @@ local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
+local GranadaModelo = require(Shared.GranadaModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -1559,6 +1673,7 @@ type Def = {
 	tempoRecarga: number,
 	automatica: boolean?,
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
+	arremesso: boolean?, -- granada: o clique arremessa
 	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
 	-- corpo a corpo: cada golpe do combo { dano, atraso até o acerto, empurrão }; janela para emendar o combo
 	golpes: { { dano: number, atraso: number, empurrao: number } }?,
@@ -1666,8 +1781,20 @@ local DEFS: { [string]: Def } = {
 			{ dano = Config.MACHADO_DANO[2], atraso = 0.38, empurrao = 26 },
 		},
 	},
+	granada = {
+		nome = "Granada", dica = "Granada — clique puxa o pino e arremessa (siga o arco da mira)",
+		chumbos = 0, espalhamento = 0, alcance = Config.GRANADA_ALCANCE, dano = 0, cadencia = Config.GRANADA_INTERVALO,
+		capacidade = Config.GRANADA_CAPACIDADE, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.granada,
+		arremesso = true, grip = CFrame.identity, -- a granada fica no punho, continuando o braço
+		esc = Vector3.one * Config.GRANADA_ESCALA, pega = GranadaModelo.PEGA, cano = GranadaModelo.CENTRO,
+		partes = GranadaModelo.montar,
+		moveis = {
+			{ lista = "colher", pivo = "Colher", junta = "JColher" },
+			{ lista = "argola", pivo = "Argola", junta = "JArgola" },
+		},
+	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40" } -- ordem na mochila (teclas 1 a 7)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -1745,6 +1872,7 @@ local function construir(tipo: string): Tool
 	tool:SetAttribute("Cadencia", d.cadencia)
 	tool:SetAttribute("Automatica", d.automatica == true)
 	tool:SetAttribute("Melee", d.melee == true)
+	tool:SetAttribute("Arremesso", d.arremesso == true)
 	tool:SetAttribute("Recarregando", false)
 	CollectionService:AddTag(tool, TAG)
 	return tool
@@ -1763,10 +1891,123 @@ local function empunhada(j: Player): (Tool?, Def?, Model?, Humanoid?)
 	return tool, d, char, hum
 end
 
+-- ===================== granada =====================
+local pastaGranadas: Folder
+
+-- estouro: dano e empurrão caindo com a distância; parede (peça ancorada) no meio protege quase tudo
+local function explodir(pos: Vector3)
+	local R = Config.GRANADA_RAIO
+	Rede.todos("EfeitoExplosao", pos, R)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { pastaGranadas }
+	local vistos: { [Instance]: boolean } = {}
+	local centro = pos + Vector3.new(0, 0.6, 0)
+	for _, p in workspace:GetPartBoundsInRadius(pos, R, params) do
+		local m = p:FindFirstAncestorOfClass("Model")
+		local h = m and m:FindFirstChildOfClass("Humanoid")
+		if h and m then
+			if vistos[m] then continue end
+			vistos[m] = true
+			if h.Health <= 0 then continue end
+			local raiz = m:FindFirstChild("HumanoidRootPart")
+			local alvo: BasePart = if raiz and raiz:IsA("BasePart") then raiz else p
+			local rel = alvo.Position - centro
+			local f = math.clamp(1 - (rel.Magnitude - 3) / (R - 3), 0, 1)
+			if f <= 0 then continue end
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { m, pastaGranadas }
+			local res = workspace:Raycast(centro, rel, rp)
+			if res and res.Instance.Anchored then f *= 0.2 end
+			local plano = Vector3.new(rel.X, 0, rel.Z)
+			local dir = if plano.Magnitude > 0.1 then plano.Unit else Vector3.zero
+			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * Config.GRANADA_EMPURRAO * f
+			m:SetAttribute("Empurrao", empurrao) -- zumbi que morrer se desmonta voando para longe
+			h:TakeDamage(Config.GRANADA_DANO * f)
+			if h.Health > 0 then
+				if not alvo.Anchored then alvo:ApplyImpulse(empurrao * 0.5 * alvo.AssemblyMass) end
+				task.delay(0.5, function() -- sobreviveu: o próximo tiro não deve arremessar os pedaços
+					if h.Health > 0 then m:SetAttribute("Empurrao", nil) end
+				end)
+			end
+		elseif not p.Anchored then
+			local a = p.AssemblyRootPart or p
+			if vistos[a] or a.Anchored then continue end
+			vistos[a] = true
+			local rel = a.Position - centro
+			local f = math.clamp(1 - rel.Magnitude / R, 0, 1)
+			local dir = if rel.Magnitude > 0.1 then rel.Unit else Vector3.yAxis
+			a:ApplyImpulse((dir + Vector3.new(0, 0.8, 0)) * Config.GRANADA_EMPURRAO * f * a.AssemblyMass)
+		end
+	end
+end
+
+-- granada solta no mundo: bola física invisível com os blocos do corpo soldados (a colher já voou)
+local function criarGranada(cf: CFrame, vel: Vector3)
+	local bola = Instance.new("Part")
+	bola.Name = "Granada"
+	bola.Shape = Enum.PartType.Ball
+	bola.Size = Vector3.one * 0.55
+	bola.Transparency = 1
+	bola.CanQuery = false
+	bola.CanTouch = false
+	bola.CustomPhysicalProperties = PhysicalProperties.new(2, 0.8, 0.25, 1, 1)
+	bola.CFrame = cf
+	local esc = Vector3.one * Config.GRANADA_ESCALA
+	local quadro = cf * CFrame.new(-GranadaModelo.CENTRO * esc)
+	for _, cx in GranadaModelo.montar().corpo do Caixas.criar(cx, quadro, esc, bola, bola) end
+	bola.Parent = pastaGranadas
+	bola:SetNetworkOwner(nil)
+	bola.AssemblyLinearVelocity = vel
+	bola.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-4, 4), rng:NextNumber(-8, 8))
+	task.delay(Config.GRANADA_PAVIO, function()
+		if bola.Parent then
+			local pos = bola.Position
+			bola:Destroy()
+			explodir(pos)
+		end
+	end)
+end
+
+local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Model, hum: Humanoid)
+	local agora = os.clock()
+	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end
+	local mun = tool:GetAttribute("Municao") :: number? or 0
+	if mun <= 0 then return end
+	ultimoTiro[tool] = agora
+	tool:SetAttribute("Municao", mun - 1)
+	Rede.todos("EfeitoGolpe", j, tool, 1, nil) -- todos animam: puxa o pino, arma o braço e joga
+	task.delay(Config.GRANADA_SOLTA, function()
+		local raiz = char:FindFirstChild("HumanoidRootPart")
+		if not raiz or not raiz:IsA("BasePart") then return end
+		if hum.Health <= 0 or tool.Parent ~= char then
+			-- morreu ou guardou com o pino puxado: a granada cai no pé
+			criarGranada(raiz.CFrame * CFrame.new(0.6, -1.5, -0.8), Vector3.new(0, 4, 0))
+			return
+		end
+		local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
+		local cabeca = char:FindFirstChild("Head")
+		if cabeca and cabeca:IsA("BasePart") then -- não sai do outro lado de uma parede colada no rosto
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances = { char, pastaGranadas }
+			local res = workspace:Raycast(cabeca.Position, origem - cabeca.Position, rp)
+			if res then origem = res.Position + res.Normal * 0.35 end
+		end
+		local vel = GranadaModelo.arremesso(origem, alvo, workspace.Gravity, d.alcance)
+		criarGranada(CFrame.lookAt(origem, origem + vel), vel)
+	end)
+end
+
 local function atirar(j: Player, alvo: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not char or not hum then return end
+	if d.arremesso then
+		arremessar(alvo, j, tool, d, char, hum)
+		return
+	end
 	local agora = os.clock()
 	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end -- folga para a variação da rede
 	local mun = tool:GetAttribute("Municao") :: number? or 0
@@ -1881,7 +2122,7 @@ end
 
 local function recarregar(j: Player)
 	local tool, d, char = empunhada(j)
-	if not tool or not d or not char then return end
+	if not tool or not d or not char or d.arremesso then return end
 	if tool:GetAttribute("Recarregando") then return end
 	if (tool:GetAttribute("Municao") :: number? or 0) >= d.capacidade then return end
 	tool:SetAttribute("Recarregando", true)
@@ -1910,7 +2151,31 @@ local function recarregar(j: Player)
 	end)
 end
 
+local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
+
 function Armas.init()
+	pastaGranadas = Instance.new("Folder")
+	pastaGranadas.Name = "Granadas"
+	pastaGranadas.Parent = workspace
+	-- granadas voltam aos poucos para o bolso
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, t in CollectionService:GetTagged(TAG) do
+				if not t:IsA("Tool") or not DEFS[t:GetAttribute("Tipo") :: string] or not DEFS[t:GetAttribute("Tipo") :: string].arremesso then continue end
+				local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
+				if mun >= cap then
+					repor[t] = 0
+					continue
+				end
+				repor[t] = (repor[t] or 0) + 1
+				if repor[t] >= Config.GRANADA_REPOR then
+					repor[t] = 0
+					t:SetAttribute("Municao", mun + 1)
+				end
+			end
+		end
+	end)
 	for _, tipo in ORDEM do
 		modelos[tipo] = construir(tipo)
 	end
@@ -1928,6 +2193,7 @@ function Armas.init()
 		if t:IsA("Tool") then
 			ultimoTiro[t] = nil
 			combos[t] = nil
+			repor[t] = nil
 		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
@@ -1947,7 +2213,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -2034,7 +2300,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -2191,7 +2457,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -2534,7 +2800,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -2687,7 +2953,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -2749,7 +3015,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -3050,11 +3316,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="28">
+      <Item class="Folder" referent="29">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -3093,7 +3359,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -3189,15 +3455,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="31">
+  <Item class="StarterPlayer" referent="32">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="32">
+    <Item class="StarterPlayerScripts" referent="33">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="33">
+      <Item class="LocalScript" referent="34">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -3223,11 +3489,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="34">
+        <Item class="Folder" referent="35">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="35">
+          <Item class="ModuleScript" referent="36">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -3373,7 +3639,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="36">
+          <Item class="ModuleScript" referent="37">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -3388,6 +3654,9 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAtirar = Remotes:WaitForChild("Atirar") :: RemoteEvent
 local evRecarregar = Remotes:WaitForChild("Recarregar") :: RemoteEvent
 local evGolpear = Remotes:WaitForChild("Golpear") :: RemoteEvent
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -3403,6 +3672,52 @@ local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
 local conexoesHud: { RBXScriptConnection } = {}
 local segurando = false -- botão de atirar apertado (armas automáticas)
+
+-- mira da granada: arco de pontinhos até onde ela vai cair e um quadrado no chão (só quem joga vê)
+local PONTOS_ARCO = 18
+local pastaMira = Instance.new("Folder")
+pastaMira.Name = "MiraGranada"
+local pontosArco: { Part } = {}
+local function pecaMira(tam: Vector3, cor: Color3): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = cor
+	p.Transparency = 0.35
+	p.Size = tam
+	p.Parent = pastaMira
+	return p
+end
+for i = 1, PONTOS_ARCO do pontosArco[i] = pecaMira(Vector3.one * 0.16, Color3.fromRGB(255, 230, 150)) end
+local alvoMira: { Part } = {}
+for i = 1, 4 do alvoMira[i] = pecaMira(if i <= 2 then Vector3.new(2.4, 0.08, 0.2) else Vector3.new(0.2, 0.08, 2.4), Color3.fromRGB(220, 60, 40)) end
+
+local function atualizarMira()
+	local t = empunhada
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local mostrar = t ~= nil and t:GetAttribute("Arremesso") == true and (t:GetAttribute("Municao") :: number? or 0) > 0
+		and os.clock() - ultimo > Config.GRANADA_SOLTA and raiz ~= nil and raiz:IsA("BasePart")
+	if not mostrar or not raiz or not raiz:IsA("BasePart") then
+		pastaMira.Parent = nil
+		return
+	end
+	local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
+	local g = workspace.Gravity
+	local v, fim, tempo = GranadaModelo.arremesso(origem, mouse.Hit.Position, g, Config.GRANADA_ALCANCE)
+	for i, p in pontosArco do
+		local k = tempo * i / (PONTOS_ARCO + 1)
+		p.CFrame = CFrame.new(origem + v * k - Vector3.new(0, 0.5 * g * k * k, 0))
+	end
+	local cf = CFrame.new(fim + Vector3.new(0, 0.1, 0))
+	alvoMira[1].CFrame = cf * CFrame.new(0, 0, -1.1); alvoMira[2].CFrame = cf * CFrame.new(0, 0, 1.1)
+	alvoMira[3].CFrame = cf * CFrame.new(-1.1, 0, 0); alvoMira[4].CFrame = cf * CFrame.new(1.1, 0, 0)
+	pastaMira.Parent = workspace
+end
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -3435,9 +3750,11 @@ local function montarIcones(t: Tool)
 	for _, i in icones do i:Destroy() end
 	table.clear(icones)
 	local pistola = t:GetAttribute("Tipo") ~= "escopeta" -- pistola e revólver: balas douradas
+	local granada = t:GetAttribute("Arremesso") == true
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
 	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
 	if cap > 15 then w, h, passo = 4, 20, 7 end -- fuzil: 30 balas finas
+	if granada then w, h, passo = 18, 22, 26 end
 	caixa.Size = UDim2.fromOffset(math.max(cap * passo + 12, 150), h + 34)
 	estadoTxt.Position = UDim2.fromOffset(8, h + 12)
 	for i = 1, cap do
@@ -3445,13 +3762,13 @@ local function montarIcones(t: Tool)
 		c.BorderSizePixel = 0
 		c.Size = UDim2.fromOffset(w, h)
 		c.Position = UDim2.fromOffset(8 + (i - 1) * passo, 8)
-		c.BackgroundColor3 = if pistola then Color3.fromRGB(214, 170, 60) else Color3.fromRGB(176, 40, 32)
+		c.BackgroundColor3 = if granada then Color3.fromRGB(77, 90, 44) elseif pistola then Color3.fromRGB(214, 170, 60) else Color3.fromRGB(176, 40, 32)
 		c.Parent = caixa
 		local base = Instance.new("Frame")
 		base.BorderSizePixel = 0
-		base.Size = UDim2.new(1, 0, 0, if pistola then 6 else 8)
-		base.Position = if pistola then UDim2.new() else UDim2.new(0, 0, 1, -8) -- ponta da bala em cima / base do cartucho embaixo
-		base.BackgroundColor3 = if pistola then Color3.fromRGB(150, 110, 60) else Color3.fromRGB(201, 162, 58)
+		base.Size = if granada then UDim2.new(0.5, 0, 0, 6) else UDim2.new(1, 0, 0, if pistola then 6 else 8)
+		base.Position = if granada then UDim2.new(0.25, 0, 0, -6) elseif pistola then UDim2.new() else UDim2.new(0, 0, 1, -8) -- espoleta / ponta da bala em cima / base do cartucho embaixo
+		base.BackgroundColor3 = if granada then Color3.fromRGB(111, 115, 120) elseif pistola then Color3.fromRGB(150, 110, 60) else Color3.fromRGB(201, 162, 58)
 		base.Parent = c
 		icones[i] = c
 	end
@@ -3467,6 +3784,10 @@ local function atualizarHud()
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40"
+	if t:GetAttribute("Arremesso") then
+		estadoTxt.Text = if mun <= 0 then "SEM GRANADA - ESPERE" else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  CLIQUE ARREMESSA`
+		return
+	end
 	if t:GetAttribute("Melee") then
 		estadoTxt.Text = if t:GetAttribute("Tipo") == "machado" then "CLIQUE GOLPEIA - COMBO DE 2" else "CLIQUE GOLPEIA - COMBO DE 3"
 		return
@@ -3502,6 +3823,12 @@ local function tentarAtirar()
 		evGolpear:FireServer()
 		return
 	end
+	if t:GetAttribute("Arremesso") then -- granada: o servidor faz o arco para onde o mouse aponta
+		if (t:GetAttribute("Municao") :: number? or 0) <= 0 then return end
+		ultimo = agora
+		evAtirar:FireServer(mouse.Hit.Position)
+		return
+	end
 	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
 		segurando = false
 		evRecarregar:FireServer()
@@ -3517,7 +3844,7 @@ end
 local function equipar(t: Tool)
 	empunhada = t
 	mouse.Icon = if t:GetAttribute("Melee") then "" else "rbxasset://textures/GunCursor.png"
-	mouse.TargetFilter = workspace:FindFirstChild("Motos")
+	mouse.TargetFilter = if t:GetAttribute("Arremesso") then pastaMira else workspace:FindFirstChild("Motos")
 	montarIcones(t)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
@@ -3568,6 +3895,7 @@ function ControleArmas.start()
 		local t = empunhada
 		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
 	end)
+	RunService.RenderStepped:Connect(atualizarMira)
 	observar(jogador:WaitForChild("Backpack"))
 	jogador.CharacterAdded:Connect(function(char)
 		guardar()
@@ -3581,7 +3909,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="37">
+          <Item class="ModuleScript" referent="38">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -3590,6 +3918,7 @@ return ControleArmas
 --   pistola: fumaça em pixels saindo do cano e da janela, ferrolho recuando, cápsula dourada, ferrolho travado aberto
 --            sem munição e a troca de carregador (o velho cai no chão, a mão esquerda busca outro no cinto, encaixa
 --            e puxa o ferrolho), sincronizada pelo atributo "RecargaInicio" que o servidor marca.
+--   granada: puxa o pino (a argola cai), arma o braço e joga; a colher salta e a explosão é em cubos de fogo e fumaça.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
@@ -3604,9 +3933,11 @@ local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleSc
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
+local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
+local evExplosao = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoExplosao") :: RemoteEvent
 
 local EfeitosArma = {}
 
@@ -3616,7 +3947,8 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
-	golpe: number, combo: number, -- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
+	golpe: number, combo: number, pino: boolean, colher: boolean, -- granada: pino já puxado / colher já voou nesse arremesso
+	-- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
 }
 local estados: { [Tool]: Estado } = {}
 
@@ -3657,7 +3989,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 		}
 		estados[t] = e
 	end
@@ -4321,12 +4653,196 @@ local function aoGolpe(_atacante: Player, tool: Tool?, combo: number, pontos: { 
 	if tool and tool:IsA("Tool") and typeof(combo) == "number" then
 		local e = estadoDe(tool)
 		e.golpe = os.clock()
+		e.pino, e.colher = false, false
 		e.combo = math.clamp(math.floor(combo), 1, 3) -- o caminho de cada arma cai no primeiro se não existir
+	end
+end
+
+-- ===================== granada =====================
+local POSE_G = PosesArma.granada
+local SOLTA = Config.GRANADA_SOLTA
+local FIM_G = 1.05
+-- mão direita: segura no peito, arma o braço para trás da cabeça, joga por cima e acompanha
+local ARREMESSO_D: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_G.maoDireita }, { t = 0.15, p = POSE_G.maoDireita }, { t = 0.32, p = Vector3.new(1.15, 1.75, 0.85) },
+	{ t = 0.42, p = Vector3.new(1.15, 1.8, 0.9) }, { t = SOLTA, p = GranadaModelo.SOLTURA }, { t = 0.62, p = Vector3.new(-0.1, -0.2, -1.2) },
+	{ t = FIM_G, p = POSE_G.maoDireita },
+}
+-- mão esquerda: arranca o pino para o lado, aponta para o alvo e desce no arremesso
+local ARREMESSO_E: { { t: number, p: Vector3 } } = {
+	{ t = 0, p = POSE_G.maoEsquerda }, { t = 0.07, p = POSE_G.maoEsquerda }, { t = 0.17, p = Vector3.new(-0.75, 0.35, -1.05) },
+	{ t = 0.35, p = Vector3.new(-0.4, 0.8, -1.5) }, { t = SOLTA, p = Vector3.new(-0.45, 0.7, -1.45) },
+	{ t = 0.62, p = Vector3.new(-1, -0.4, -0.5) }, { t = FIM_G, p = POSE_G.maoEsquerda },
+}
+
+-- cópia física de peças da ferramenta (argola que cai, colher que voa)
+local function soltarCopia(pecas: { BasePart }, vel: Vector3, giro: Vector3)
+	if #pecas == 0 then return end
+	local m = Instance.new("Model")
+	m.Name = "PecaGranada"
+	local primeira: BasePart? = nil
+	for _, p in pecas do
+		local c = p:Clone()
+		for _, f in c:GetChildren() do f:Destroy() end
+		c.CFrame = p.CFrame
+		c.Anchored = false
+		c.Massless = false
+		c.CanCollide = primeira == nil
+		c.LocalTransparencyModifier = 0
+		c.Parent = m
+		if primeira then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = primeira
+			w.Part1 = c
+			w.Parent = c
+		else
+			primeira = c
+		end
+	end
+	m.Parent = workspace
+	if primeira then
+		primeira.AssemblyLinearVelocity = vel
+		primeira.AssemblyAngularVelocity = giro
+	end
+	Debris:AddItem(m, 8)
+end
+
+local function animarGranada(t: Tool, e: Estado, char: Model?, agora: number): (CFrame?, CFrame?)
+	local s = agora - e.golpe
+	local mun = t:GetAttribute("Municao") :: number? or 0
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local frente = if raiz and raiz:IsA("BasePart") then raiz.CFrame else CFrame.identity
+	if s >= 0.15 and not e.pino then -- pino arrancado: a argola cai do lado esquerdo
+		e.pino = true
+		soltarCopia(pecasGrupo(t, "argola"), -frente.RightVector * 4 + Vector3.new(0, 3, 0), Vector3.new(math.random(-9, 9), math.random(-9, 9), 0))
+	end
+	if s >= SOLTA and not e.colher then -- a colher salta quando a granada sai da mão
+		e.colher = true
+		soltarCopia(pecasGrupo(t, "colher"), frente.RightVector * 6 + frente.LookVector * 4 + Vector3.new(0, 7, 0), Vector3.new(math.random(-25, 25), math.random(-25, 25), math.random(-25, 25)))
+	end
+	-- some da mão do arremesso até pegar a próxima (e fica vazia sem granada no bolso)
+	local esconder = s >= SOLTA and (s < FIM_G or mun <= 0)
+	local semPino = esconder or (s >= 0.15 and s < FIM_G)
+	local visual = t:FindFirstChild("Visual")
+	if visual then
+		for _, p in visual:GetChildren() do
+			if p:IsA("BasePart") then
+				local oculto = if p:GetAttribute("Grupo") == "argola" then semPino else esconder
+				p.LocalTransparencyModifier = if oculto then 1 else 0
+			end
+		end
+	end
+	if s < 0 or s > FIM_G then return nil, nil end
+	return PosesArma.bracoDireitoPara(POSE_G, percorrer(ARREMESSO_D, s)), PosesArma.bracoEsquerdoPara(POSE_G, percorrer(ARREMESSO_E, s))
+end
+
+-- explosão em pixels: clarão, bola de fogo em cubos, anel de poeira, fumaça preta subindo, terra voando e marca no chão
+local jogadorLocal = game:GetService("Players").LocalPlayer
+local function tremer(forca: number)
+	local t0 = os.clock()
+	local nome = "TremorExplosao"
+	RunService:UnbindFromRenderStep(nome)
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 2, function()
+		local e = os.clock() - t0
+		if e > 0.6 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = forca * (1 - e / 0.6)
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * 0.05 * f, (math.random() - 0.5) * 0.05 * f, (math.random() - 0.5) * 0.03 * f)
+	end)
+end
+
+local function aoExplosao(pos: Vector3, raio: number)
+	if typeof(pos) ~= "Vector3" or typeof(raio) ~= "number" then return end
+	raio = math.clamp(raio, 2, 40)
+	-- chão embaixo (para a poeira e a marca)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local granadas = workspace:FindFirstChild("Granadas")
+	rp.FilterDescendantsInstances = if granadas then { granadas } else {}
+	local chao = workspace:Raycast(pos + Vector3.new(0, 1, 0), Vector3.new(0, -6, 0), rp)
+	local base = if chao then chao.Position else pos
+	-- clarão
+	local flash = efeito(Vector3.one * 3, CFrame.new(pos + Vector3.new(0, 1, 0)), rgb(255, 245, 200), true)
+	local luz = Instance.new("PointLight")
+	luz.Color = rgb(255, 170, 80)
+	luz.Brightness = 12
+	luz.Range = raio * 3
+	luz.Parent = flash
+	sumir(flash, 0.25, { Size = Vector3.one * raio * 0.5 })
+	-- bola de fogo
+	for _ = 1, 28 do
+		local tam = 0.6 + math.random() * 1.4
+		local cor = ({ rgb(255, 230, 120), rgb(255, 160, 40), rgb(230, 80, 20), rgb(180, 40, 15) })[math.random(1, 4)]
+		local c = efeito(Vector3.one * tam, CFrame.new(pos + Vector3.new(0, 0.8, 0)) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), cor, true)
+		local dir = Vector3.new(math.random() - 0.5, math.random() * 0.9 + 0.1, math.random() - 0.5).Unit
+		sumir(c, 0.35 + math.random() * 0.35, { CFrame = c.CFrame + dir * raio * (0.15 + math.random() * 0.25), Size = Vector3.one * tam * 0.3 })
+	end
+	-- fumaça preta subindo
+	for _ = 1, 22 do
+		local tam = 1 + math.random() * 1.5
+		local cinza = math.random(25, 70)
+		local c = efeito(Vector3.one * tam, CFrame.new(pos + Vector3.new((math.random() - 0.5) * 3, 1 + math.random() * 2, (math.random() - 0.5) * 3)), rgb(cinza, cinza - 5, cinza - 10))
+		c.Transparency = 0.15
+		local subida = Vector3.new((math.random() - 0.5) * 5, 5 + math.random() * 7, (math.random() - 0.5) * 5)
+		sumir(c, 2.4 + math.random() * 1.6, { CFrame = c.CFrame + subida, Size = Vector3.one * tam * 2.4 })
+	end
+	-- anel de poeira correndo pelo chão
+	for i = 1, 24 do
+		local a = i / 24 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local c = efeito(Vector3.one * (0.7 + math.random() * 0.5), CFrame.new(base + dir * 1.2 + Vector3.new(0, 0.4, 0)), rgb(150, 128, 98))
+		c.Transparency = 0.2
+		sumir(c, 0.7, { CFrame = CFrame.new(base + dir * raio * 0.85 + Vector3.new(0, 0.8, 0)), Size = Vector3.one * 1.8 })
+	end
+	-- terra e pedrinhas voando (físicas)
+	for _ = 1, 12 do
+		local c = Instance.new("Part")
+		c.Size = Vector3.one * (0.2 + math.random() * 0.3)
+		c.CFrame = CFrame.new(base + Vector3.new(0, 0.6, 0))
+		c.Color = ({ rgb(92, 74, 54), rgb(120, 116, 108), rgb(60, 50, 40) })[math.random(1, 3)]
+		c.CanQuery = false
+		c.CanTouch = false
+		c.Parent = workspace
+		c.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 40, 25 + math.random() * 25, (math.random() - 0.5) * 40)
+		c.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), math.random(-15, 15))
+		Debris:AddItem(c, 4)
+	end
+	-- marca queimada no chão (blocos escuros que somem devagar)
+	if chao then
+		local cf = CFrame.lookAt(base, base + chao.Normal) * CFrame.Angles(-math.pi / 2, 0, 0)
+		for i = 1, 3 do
+			local m = efeito(Vector3.new(raio * (0.25 + i * 0.08), 0.05, raio * (0.4 - i * 0.06)), cf * CFrame.new(0, 0.03 * i, 0) * CFrame.Angles(0, i * 0.7, 0), rgb(22 + i * 6, 20 + i * 4, 18))
+			m.Transparency = 0.1
+			task.delay(8, function() sumir(m, 4) end)
+		end
+	end
+	som(Config.SOM_EXPLOSAO, flash)
+	-- tremor de câmera para quem está perto
+	local char = jogadorLocal.Character
+	local cabeca = char and char:FindFirstChild("Head")
+	if cabeca and cabeca:IsA("BasePart") then
+		local d = (cabeca.Position - pos).Magnitude
+		if d < raio * 4 then tremer(math.clamp(1 - d / (raio * 4), 0, 1) * 2.2) end
+	end
+end
+
+-- espoleta queimando: fiapinho de fumaça saindo da granada no ar
+local ultimaFumaca = 0
+local function fumacaGranadas(agora: number)
+	if agora - ultimaFumaca < 0.08 then return end
+	ultimaFumaca = agora
+	local pasta = workspace:FindFirstChild("Granadas")
+	if not pasta then return end
+	for _, g in pasta:GetChildren() do
+		if g:IsA("BasePart") then fumacaPixel(g.Position, 1, 0.1, 0.6) end
 	end
 end
 
 function EfeitosArma.start()
 	evGolpe.OnClientEvent:Connect(aoGolpe)
+	evExplosao.OnClientEvent:Connect(aoExplosao)
 	evEfeito.OnClientEvent:Connect(aoTiro)
 	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
 		if t:IsA("Tool") then estados[t] = nil end
@@ -4334,6 +4850,7 @@ function EfeitosArma.start()
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
 		local agora = os.clock()
+		fumacaGranadas(agora)
 		for _, t in CollectionService:GetTagged("Arma") do
 			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
 			local tipo = t:GetAttribute("Tipo")
@@ -4349,6 +4866,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "granada" then
+				bracoD, bracoE = animarGranada(t, e, modelo, agora)
 			elseif tipo == "faca" or tipo == "machado" then
 				bracoD, bracoE = animarMelee(t, e, agora, MELEE[tipo :: string])
 			else
@@ -4370,7 +4889,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -4457,7 +4976,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -4686,7 +5205,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -4885,7 +5404,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
