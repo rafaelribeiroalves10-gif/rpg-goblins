@@ -1,6 +1,8 @@
 --!strict
--- Pilotar a moto: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em teclado, controle e celular),
--- Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta as constraints.
+-- Pilotar a moto ou dirigir a viatura 4x4: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em
+-- teclado, controle e celular), Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta
+-- as constraints. A viatura usa os números VIATURA_* (mais pesada: acelera e vira menos, não inclina nas curvas e
+-- perde menos velocidade quando atropela).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -70,7 +72,18 @@ local function parar()
 	hud.Enabled = false
 end
 
-local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
+type Params = { max: number, acel: number, freio: number, re: number, giro: number, incl: number, pesada: boolean }
+local MOTO: Params = {
+	max = Config.MOTO_VEL_MAX, acel = Config.MOTO_ACEL, freio = Config.MOTO_FREIO, re = Config.MOTO_RE_MAX,
+	giro = Config.MOTO_GIRO, incl = Config.MOTO_INCLINACAO, pesada = false,
+}
+local VIATURA: Params = {
+	max = Config.VIATURA_VEL_MAX, acel = Config.VIATURA_ACEL, freio = Config.VIATURA_FREIO, re = Config.VIATURA_RE_MAX,
+	giro = Config.VIATURA_GIRO, incl = 0, pesada = true,
+}
+local pesadaAtual = false
+
+local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params)
 	parar()
 	local raiz = moto.PrimaryPart
 	if not raiz then return end
@@ -80,6 +93,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 	local look = raiz.CFrame.LookVector
 	local h = math.atan2(-look.X, -look.Z)
 	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
+	pesadaAtual = P.pesada
 	hud.Enabled = true
 
 	ContextActionService:BindAction("DescerMoto", function(_, estado)
@@ -94,13 +108,13 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 		local acel = banco.ThrottleFloat -- +1 W, -1 S
 		local vira = banco.SteerFloat -- +1 direita
 		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
-		local max = Config.MOTO_VEL_MAX
+		local max = P.max
 		if freio then
-			v -= math.sign(v) * math.min(math.abs(v), Config.MOTO_FREIO * 1.4 * dt)
+			v -= math.sign(v) * math.min(math.abs(v), P.freio * 1.4 * dt)
 		elseif acel > 0 then
-			v += (if v < 0 then Config.MOTO_FREIO else Config.MOTO_ACEL * (1 - v / (max * 1.07))) * acel * dt
+			v += (if v < 0 then P.freio else P.acel * (1 - v / (max * 1.07))) * acel * dt
 		elseif acel < 0 then
-			v = if v > 0 then math.max(0, v - Config.MOTO_FREIO * dt) else math.max(-Config.MOTO_RE_MAX, v - 9 * dt)
+			v = if v > 0 then math.max(0, v - P.freio * dt) else math.max(-P.re, v - 9 * dt)
 		else
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
@@ -112,8 +126,8 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
-		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
-		incl += (-ester * math.min(1, av / 24) * Config.MOTO_INCLINACAO * math.sign(v) - incl) * math.min(1, dt * 5)
+		h -= ester * P.giro * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
 		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
 		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
@@ -147,9 +161,11 @@ local function aoPersonagem(char: Model)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
 		if ativo and assento and assento:IsA("VehicleSeat") then
-			local moto = assento.Parent
-			if moto and moto:IsA("Model") and CollectionService:HasTag(moto, "Moto") then
-				iniciar(assento, moto, hum)
+			local m = assento.Parent
+			if m and m:IsA("Model") and CollectionService:HasTag(m, "Moto") then
+				iniciar(assento, m, hum, MOTO)
+			elseif m and m:IsA("Model") and CollectionService:HasTag(m, "Viatura") then
+				iniciar(assento, m, hum, VIATURA)
 			end
 		else
 			parar()
@@ -176,10 +192,11 @@ function Pilotagem.start()
 	criarHud()
 	evAtropelou.OnClientEvent:Connect(function(morreu: boolean, tipo: string?)
 		if not conexao then return end
-		-- Brutamontes segura muito mais a moto
+		-- Brutamontes segura muito mais a moto; a viatura quase não sente
 		local pesado = tipo == "brutamontes"
 		impacto = if morreu then (if pesado then 0.55 else 0.85) else (if pesado then 0.3 else 0.6)
-		tranco(if pesado then 2 else 1)
+		if pesadaAtual then impacto = 1 - (1 - (impacto :: number)) * 0.3 end
+		tranco(if pesado then 2 elseif pesadaAtual then 0.6 else 1)
 		if morreu then
 			atropelados += 1
 			placar.Text = `ATROPELADOS: {atropelados}`

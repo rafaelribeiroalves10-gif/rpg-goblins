@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.1.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.2.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e (novo na 0.2.0) a viatura 4x4 de 8 lugares. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
-2. Escolha `FimDoMundo_beta_0.1.0.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.1.0-beta · P: PAINEL DE TESTE`.
+2. Escolha `FimDoMundo_beta.rbxlx`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.2.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -34,7 +34,7 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 | ITENS | Põe no inventário qualquer item: comida, água, remédios, acessórios, munição, sucata, pano. |
 | VIDA, FOME E SEDE | Curar tudo, tomar 20/60 de dano, sangrar leve/forte, fome e sede em 10, cansar, modo deus. |
 | INFECÇÃO | Pula direto para mordida nova (10%), febre (40%), grave (70%), terminal (95%), virar zumbi (99%) ou cura. |
-| IR PARA | Teleporta: nascimento, poço, bancada, farmácia (fora e dentro), cada prédio e o telhado do de 10 andares. |
+| IR PARA | Teleporta: nascimento, poço, bancada, farmácia (fora e dentro), cada prédio, o telhado do de 10 andares e a viatura 4x4. |
 | MUNDO | Meio-dia, quase noite, noite (horda), amanhecer, 5 zumbis perto, um brutamontes, matar zumbis, loot aqui. |
 | Embaixo | Versão, o que tem no mapa, sistemas que falharam ao iniciar e os últimos erros do servidor e do cliente. |
 
@@ -82,6 +82,15 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Entrar na farmácia pela porta e achar remédios nas gôndolas e no balcão (voltam 90 s depois).
 - [ ] Subir a escada de mão do prédio de 10 andares até o telhado e achar os itens lá em cima.
 - [ ] Nenhum item, arma, zumbi ou entulho nasce dentro das paredes.
+
+### Viatura 4x4 (novo na 0.2.0)
+- [ ] Há 3 viaturas paradas pelo mapa (uma perto do nascimento, uma na rua dos prédios); no painel, IR PARA → VIATURA 4X4.
+- [ ] **E** perto dela: senta no volante. **F**: sobe no lugar livre mais perto (cabine ou carroceria).
+- [ ] Dirigir: W/S acelera e freia/ré, A/D curva, Shift freio de mão, velocímetro na tela; as 4 rodas giram e as da
+      frente viram.
+- [ ] Cabem 8: motorista + 3 na cabine + 4 nos bancos da carroceria (dois de cada lado). Com 8, aparece "VIATURA LOTADA".
+- [ ] Atropelar zumbis (mata mais fácil que a moto) e atirar sentado na carroceria.
+- [ ] Espaço (ou E, para o motorista) desce. À noite os faróis acendem.
 
 ### Desempenho
 - [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).

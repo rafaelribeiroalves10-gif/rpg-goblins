@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.1.0-beta",
+	VERSAO = "0.2.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -20,6 +20,18 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	-- viatura 4x4 do exército (sem toldo): 4 na cabine + 4 na carroceria; fica parada pelo mapa, qualquer um pega
+	VIATURA_VEL_MAX = 52, -- studs/s (~52 km/h)
+	VIATURA_ACEL = 13,
+	VIATURA_FREIO = 36,
+	VIATURA_RE_MAX = 10,
+	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
+	VIATURA_ATROPELO = 1.4, -- atropela com mais força que a moto (é bem mais pesada)
+	VIATURAS_NO_MAPA = {
+		{ pos = Vector3.new(26, 0, -30), giro = 0.5 }, -- perto do nascimento
+		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios
+		{ pos = Vector3.new(140, 0, 90), giro = 2.4 },
+	},
 	STUD_KMH = 1.008, -- 1 stud ≈ 0,28 m
 
 	-- rede

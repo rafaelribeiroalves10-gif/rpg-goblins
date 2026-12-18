@@ -3,8 +3,8 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.1.0)
-`FimDoMundo_beta_0.1.0.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
+## Versão beta (0.2.0)
+`FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
 e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Roteiro completo em
@@ -209,6 +209,19 @@ Geometria e encaixes em `Shared/Acessorios.luau`; instalar/tirar em `Systems/Ofi
     kit sozinho se a mordida ainda dá para limpar.
 - Tudo no servidor (`Systems/Infeccao.luau`); números em `Config.luau` (INFECCAO_*, ANTIBIOTICO_*, SORO_*).
 
+### Viatura 4x4 (8 lugares)
+Viatura do exército em blocos, no estilo das utilitárias militares brasileiras e **sem toldo** (sem marca e sem
+emblema): cabine dupla aberta, para-brisa de moldura em pé, santantônio, carroceria com dois bancos de madeira um de
+frente para o outro, para-choque com guincho e ganchos, grade nos faróis, pneus de terreno, estepe, galões, pá e
+picareta, antena e lama (`Shared/ViaturaModelo.luau`, montada por `Systems/Viaturas.luau`).
+- **8 lugares:** motorista + 3 na cabine e **4 na carroceria**. **E** perto dela dirige; **F** sobe no lugar livre
+  mais perto; Espaço desce. Na carroceria dá para atirar sentado.
+- **Dirigir:** igual à moto (W/S, A/D, Shift freio, velocímetro), mas mais pesada: até ~52 km/h, acelera e vira
+  menos, não inclina. Atropela zumbi com mais força e quase não perde velocidade; as 4 rodas giram e as da frente
+  viram; faróis acendem à noite.
+- Ficam **3 viaturas paradas pelo mapa** (`Config.VIATURAS_NO_MAPA`), de qualquer um; se cair do mapa vazia, volta
+  para o lugar. Números em `Config.luau` (VIATURA_*).
+
 ### Prédios e farmácia
 Uma rua ao norte do nascimento (andando reto para a frente, uns 80 a 140 studs) com três prédios abandonados e uma
 farmácia, todos em blocos (`Shared/PredioModelo.luau`, montados por `Systems/Predios.luau`):
@@ -351,6 +364,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  ViaturaModelo.luau  viatura 4x4 do exército em blocos (corpo, 4 rodas e os 8 lugares)
   PredioModelo.luau   prédios de 5, 10 e 15 andares e a farmácia em blocos (+ onde ficam no mapa)
   IA2Modelo.luau      gera as peças do fuzil 5,56 estilo IA2 (corpo + ferrolho + carregador)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)
@@ -373,6 +387,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Infeccao.luau     infecção da mordida: estágios, tosse, veias, antibiótico/soro e virar zumbi ao morrer
   Systems/Predios.luau      monta os prédios e a farmácia no mapa (paredes, escada de mão, loot fixo)
   Systems/Teste.luau        painel de teste da beta (comandos no servidor) e registro de erros
+  Systems/Viaturas.luau     viaturas 4x4 de 8 lugares: bancos, embarque (E/F), física, faróis e atropelo
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -383,8 +398,8 @@ src/server   → ServerScriptService.Server (único Script)
   Util/VisualR6.luau        rig R6 com cabeça em cubo + cola as caixas (usado por jogador e zumbi)
 src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
-  Controllers/Pilotagem.luau  física da moto de quem está pilotando + velocímetro
-  Controllers/Rodas.luau      gira rodas e guidão de todas as motos
+  Controllers/Pilotagem.luau  física da moto e da viatura de quem está dirigindo + velocímetro
+  Controllers/Rodas.luau      gira rodas e guidão das motos e as 4 rodas das viaturas
   Controllers/ControleArmas.luau clique/R, mira, HUD de munição de cada arma, coice na câmera
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)

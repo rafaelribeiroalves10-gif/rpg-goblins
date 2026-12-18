@@ -1,10 +1,12 @@
 --!strict
--- Gira as rodas e vira o guidão de TODAS as motos (efeito só visual, roda em cada cliente).
+-- Gira as rodas e vira o guidão de TODAS as motos e as 4 rodas das viaturas, com as da frente virando
+-- (efeito só visual, roda em cada cliente).
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local MotoModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MotoModelo") :: ModuleScript) :: any
+local ViaturaModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViaturaModelo") :: ModuleScript) :: any
 
 local Rodas = {}
 
@@ -18,9 +20,12 @@ local function junta(m: Instance, parte: string, nome: string): Motor6D?
 end
 
 function Rodas.start()
-	CollectionService:GetInstanceRemovedSignal("Moto"):Connect(function(m)
-		estados[m] = nil
-	end)
+	for _, tag in { "Moto", "Viatura" } do
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m)
+			estados[m] = nil
+		end)
+	end
+	local raioV = ViaturaModelo.RAIO_RODA
 	local raio = MotoModelo.RAIO_RODA * Config.MOTO_ESCALA
 	RunService.PreSimulation:Connect(function(dt: number)
 		for _, m in CollectionService:GetTagged("Moto") do
@@ -41,6 +46,28 @@ function Rodas.start()
 			if jF then jF.Transform = CFrame.Angles(e.giro, 0, 0) end
 			if jT then jT.Transform = CFrame.Angles(e.giro, 0, 0) end
 			if jG then jG.Transform = CFrame.Angles(0, -e.ester * 0.45, 0) end
+		end
+		for _, m in CollectionService:GetTagged("Viatura") do
+			if not m:IsA("Model") then continue end
+			local raiz = m.PrimaryPart
+			if not raiz then continue end
+			local e = estados[m]
+			if not e then
+				e = { giro = 0, ester = 0 }
+				estados[m] = e
+			end
+			local v = raiz.AssemblyLinearVelocity:Dot(raiz.CFrame.LookVector)
+			e.giro = (e.giro + v * dt / raioV) % (math.pi * 2)
+			local banco = m:FindFirstChild("Banco")
+			local alvo = if banco and banco:IsA("VehicleSeat") and banco.Occupant then banco.SteerFloat else 0
+			e.ester += (alvo - e.ester) * math.min(1, dt * 5)
+			for _, nome in { "FE", "FD", "TE", "TD" } do
+				local j = junta(m, "Roda" .. nome, "J" .. nome)
+				if j then
+					local frente = nome == "FE" or nome == "FD"
+					j.Transform = (if frente then CFrame.Angles(0, -e.ester * 0.5, 0) else CFrame.identity) * CFrame.Angles(e.giro, 0, 0)
+				end
+			end
 		end
 	end)
 end

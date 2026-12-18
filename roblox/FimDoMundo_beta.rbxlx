@@ -666,7 +666,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.1.0-beta",
+	VERSAO = "0.2.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -683,6 +683,18 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	-- viatura 4x4 do exército (sem toldo): 4 na cabine + 4 na carroceria; fica parada pelo mapa, qualquer um pega
+	VIATURA_VEL_MAX = 52, -- studs/s (~52 km/h)
+	VIATURA_ACEL = 13,
+	VIATURA_FREIO = 36,
+	VIATURA_RE_MAX = 10,
+	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
+	VIATURA_ATROPELO = 1.4, -- atropela com mais força que a moto (é bem mais pesada)
+	VIATURAS_NO_MAPA = {
+		{ pos = Vector3.new(26, 0, -30), giro = 0.5 }, -- perto do nascimento
+		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios
+		{ pos = Vector3.new(140, 0, 90), giro = 2.4 },
+	},
 	STUD_KMH = 1.008, -- 1 stud ≈ 0,28 m
 
 	-- rede
@@ -3257,6 +3269,222 @@ return {}
       </Item>
       <Item class="ModuleScript" referent="27">
         <Properties>
+          <string name="Name">ViaturaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Viatura 4x4 do exército em blocos, no estilo das utilitárias militares brasileiras (sem marca e sem emblema):
+-- cabine dupla ABERTA (sem toldo), para-brisa de moldura rebatível em pé, santantônio atrás dos bancos, carroceria
+-- com dois bancos de madeira um de frente para o outro, para-choque com guincho, grade de proteção nos faróis,
+-- pneus de terreno, estepe na tampa traseira, galões, pá e picareta na lateral, antena e lama.
+-- Medidas em studs (1 unidade = 1 stud), na escala do personagem R6. Origem no chão, no meio; frente = +Z;
+-- motorista do lado esquerdo (+X).
+--   corpo:  caixas presas no chassi;    rodas: FE/FD (dianteiras, viram) e TE/TD, com o centro em RODAS;
+--   bancos: 8 lugares { pos = onde fica o assento (em cima da almofada), olha = para onde a pessoa olha,
+--           motorista = true no volante }.
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+export type Banco = { pos: Vector3, olha: Vector3, motorista: boolean }
+export type Modelo = { corpo: { Caixa }, rodas: { [string]: { Caixa } }, bancos: { Banco } }
+
+local ViaturaModelo = {}
+
+local hex = Color3.fromHex
+local M = Enum.Material
+
+ViaturaModelo.RAIO_RODA = 1.4
+ViaturaModelo.LARGURA = 6.6
+ViaturaModelo.COMPRIMENTO = 16.4
+-- centro de cada roda (o eixo gira em X)
+ViaturaModelo.RODAS = {
+	FE = Vector3.new(2.75, 1.4, 5.1), FD = Vector3.new(-2.75, 1.4, 5.1),
+	TE = Vector3.new(2.75, 1.4, -5.0), TD = Vector3.new(-2.75, 1.4, -5.0),
+} :: { [string]: Vector3 }
+
+local OLIVA, OLIVA_ESC, OLIVA_CLARO = hex("#566038"), hex("#3e4628"), hex("#6a7448")
+local PRETO, BORRACHA, METAL = hex("#1e1f1c"), hex("#242422"), hex("#6f7378")
+local LAMA, LAMA_SECA, MADEIRA = hex("#5e4c36"), hex("#7a6648"), hex("#7a5a3a")
+
+-- roda com pneu de terreno: miolo arredondado em blocos, garras na banda e cubo com parafusos.
+-- lado = +1 (esquerda, cubo para +X) ou -1
+local function roda(lado: number): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	local r, w = ViaturaModelo.RAIO_RODA, 1.15
+	local x0 = -w / 2
+	-- pneu: três caixas cruzadas fazem o "redondo" em blocos
+	B(x0, -r, -r * 0.62, w, 2 * r, r * 1.24, BORRACHA, M.Rubber)
+	B(x0, -r * 0.62, -r, w, r * 1.24, 2 * r, BORRACHA, M.Rubber)
+	B(x0, -r * 0.88, -r * 0.88, w, r * 1.76, r * 1.76, BORRACHA, M.Rubber)
+	-- garras da banda (8 em volta, um pouco para fora)
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		local cy, cz = math.cos(a) * (r - 0.05), math.sin(a) * (r - 0.05)
+		local alt = (k % 2) * 0.12 -- alternadas
+		B(x0 - 0.04 + alt, cy - 0.22, cz - 0.22, w * 0.45, 0.44, 0.44, PRETO, M.Rubber)
+		B(x0 + w * 0.55 - alt, cy - 0.22, cz - 0.22, w * 0.45, 0.44, 0.44, PRETO, M.Rubber)
+	end
+	-- roda de aço (verde) e cubo
+	local fora = if lado > 0 then w / 2 else -w / 2 - 0.1
+	B(fora, -0.75, -0.75, 0.1, 1.5, 1.5, OLIVA_ESC, M.Metal)
+	B(fora + (if lado > 0 then 0.1 else -0.15), -0.35, -0.35, 0.15, 0.7, 0.7, METAL, M.Metal)
+	for k = 0, 5 do
+		local a = k * math.pi / 3
+		B(fora + (if lado > 0 then 0.1 else -0.06), math.cos(a) * 0.55 - 0.06, math.sin(a) * 0.55 - 0.06, 0.06, 0.12, 0.12, hex("#9aa0a6"), M.Metal)
+	end
+	-- lama seca na parte de baixo
+	B(x0 - 0.02, -r, -r * 0.5, w + 0.04, 0.35, r, LAMA_SECA, M.Sand)
+	return L
+end
+
+function ViaturaModelo.montar(): Modelo
+	local C: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(C, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	-- simétrico nos dois lados (x0 = começo do lado esquerdo, +X)
+	local function par(x0: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		B(x0, y, z, sx, sy, sz, c, mat)
+		B(-x0 - sx, y, z, sx, sy, sz, c, mat)
+	end
+
+	-- ===== chassi, eixos e suspensão =====
+	par(1.2, 1.1, -7.6, 0.6, 0.7, 15.0, PRETO, M.Metal) -- longarinas
+	B(-2.3, 1.15, 4.8, 4.6, 0.5, 0.6, PRETO, M.Metal); B(-2.3, 1.15, -5.3, 4.6, 0.5, 0.6, PRETO, M.Metal) -- eixos
+	B(-0.7, 1.0, 4.2, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal); B(-0.7, 1.0, -5.9, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal) -- diferenciais
+	par(2.0, 1.6, 3.9, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal); par(2.0, 1.6, -6.2, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal) -- feixes de mola
+	B(0.6, 0.9, -7.9, 0.5, 0.5, 3.0, METAL, M.Metal) -- escapamento
+	B(0.65, 0.95, -8.0, 0.4, 0.4, 0.2, PRETO, M.Metal)
+
+	-- ===== frente: para-choque, guincho, grade, capô =====
+	B(-3.2, 1.5, 7.6, 6.4, 0.8, 0.6, OLIVA_ESC, M.Metal) -- para-choque
+	B(-0.9, 1.6, 7.9, 1.8, 0.7, 0.6, PRETO, M.Metal) -- guincho
+	B(-0.7, 1.75, 8.45, 1.4, 0.4, 0.1, hex("#8a8e93"), M.Metal) -- cabo enrolado
+	par(1.9, 1.3, 8.0, 0.4, 0.5, 0.4, hex("#b02a20"), M.Metal) -- ganchos de reboque (vermelhos)
+	B(-2.8, 2.3, 7.3, 5.6, 2.0, 0.4, OLIVA, M.Metal) -- frente do capô
+	for k = 0, 6 do B(-1.5 + k * 0.45, 2.55, 7.68, 0.22, 1.5, 0.08, PRETO, M.Metal) end -- grade de ventilação
+	par(1.7, 3.1, 7.7, 0.9, 0.8, 0.12, hex("#fff2c8"), M.Neon) -- faróis
+	par(1.6, 3.0, 7.75, 1.1, 1.0, 0.06, PRETO, M.Metal) -- aro do farol
+	for k = 0, 2 do par(1.65 + k * 0.32, 2.95, 7.95, 0.08, 1.1, 0.08, PRETO, M.Metal) end -- grade de proteção do farol
+	par(2.05, 2.55, 7.72, 0.5, 0.3, 0.06, hex("#e88a2a"), M.Neon) -- piscas
+	B(-2.8, 2.3, 3.4, 5.6, 1.9, 3.9, OLIVA, M.Metal) -- capô (corpo do motor)
+	B(-2.7, 4.2, 3.6, 5.4, 0.2, 3.7, OLIVA_CLARO, M.Metal) -- tampa do capô
+	B(-0.8, 4.4, 5.0, 1.6, 0.15, 1.6, OLIVA_ESC, M.Metal) -- entrada de ar
+	par(0.5, 4.4, 6.4, 0.15, 0.12, 0.9, PRETO, M.Metal) -- travas do capô
+	B(-1.9, 4.4, 6.8, 1.1, 0.06, 0.5, hex("#d8d4c4")) -- número tático pintado (branco gasto)
+	B(0.8, 4.4, 6.8, 1.1, 0.06, 0.5, hex("#d8d4c4"))
+	-- para-lamas dianteiros largos (por cima das rodas)
+	par(2.6, 3.45, 3.6, 0.9, 0.25, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.6, 3.6, 0.2, 0.9, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.45, 3.6, 0.22, 0.3, 3.3, LAMA, M.Sand) -- lama na borda
+
+	-- ===== cabine dupla aberta =====
+	B(-3.1, 1.8, -2.7, 6.2, 0.45, 6.2, OLIVA_ESC, M.DiamondPlate) -- assoalho
+	par(2.85, 2.2, -2.7, 0.3, 1.9, 6.2, OLIVA, M.Metal) -- laterais (portas baixas)
+	par(2.82, 2.2, 0.55, 0.36, 1.9, 0.08, OLIVA_ESC, M.Metal) -- vão entre as portas
+	par(3.12, 3.5, 2.2, 0.12, 0.2, 0.6, PRETO, M.Metal); par(3.12, 3.5, -1.0, 0.12, 0.2, 0.6, PRETO, M.Metal) -- maçanetas
+	par(2.86, 4.05, -2.7, 0.3, 0.15, 6.2, OLIVA_ESC, M.Metal) -- borda de cima
+	par(3.1, 2.25, -2.6, 0.2, 0.5, 6.0, LAMA, M.Sand) -- lama nas portas
+	B(-2.85, 2.2, 3.1, 5.7, 2.2, 0.3, OLIVA, M.Metal) -- painel / parede corta-fogo
+	B(-2.6, 3.6, 2.7, 5.2, 0.6, 0.6, hex("#2a2c28"), M.Plastic) -- painel de instrumentos
+	B(1.0, 3.75, 2.65, 0.9, 0.4, 0.06, hex("#c9a23a"), M.Neon) -- mostradores (acesos)
+	B(-0.6, 3.65, 2.6, 0.6, 0.3, 0.1, hex("#141414"))
+	-- volante (esquerda) e coluna
+	B(1.35, 3.2, 2.1, 0.25, 0.25, 0.8, PRETO, M.Metal)
+	B(0.85, 3.45, 1.85, 1.25, 1.25, 0.15, PRETO, M.Rubber)
+	B(1.05, 3.65, 1.8, 0.85, 0.85, 0.15, hex("#3a3d41"), M.Metal)
+	B(0.1, 2.25, 1.0, 0.3, 1.0, 0.3, PRETO, M.Metal) -- alavanca de câmbio
+	B(0.05, 3.25, 0.95, 0.4, 0.3, 0.4, hex("#3a3d41"), M.Plastic)
+	-- para-brisa de moldura em pé (sem toldo)
+	par(2.75, 4.0, 3.1, 0.3, 2.4, 0.3, OLIVA_ESC, M.Metal) -- colunas
+	B(-3.05, 6.35, 3.1, 6.1, 0.3, 0.3, OLIVA_ESC, M.Metal) -- barra de cima
+	B(-2.75, 4.0, 3.15, 5.5, 0.25, 0.25, OLIVA_ESC, M.Metal) -- barra de baixo
+	B(-2.7, 4.25, 3.2, 5.4, 2.1, 0.08, hex("#8fb3bf"), M.Glass) -- vidro
+	B(-0.1, 4.25, 3.15, 0.2, 2.1, 0.2, OLIVA_ESC, M.Metal) -- divisão do meio
+	B(1.4, 6.1, 3.28, 0.15, 0.08, 1.1, PRETO, M.Metal) -- limpador
+	par(3.2, 4.4, 3.0, 0.5, 0.4, 0.2, PRETO, M.Metal) -- retrovisores
+	par(3.6, 4.2, 2.9, 0.15, 0.2, 0.15, PRETO, M.Metal)
+	-- bancos: almofada e encosto (verde-escuro, lona)
+	local lona = hex("#4a5034")
+	local function banco(x: number, z: number)
+		B(x - 1.0, 2.6, z - 0.85, 2.0, 0.5, 1.7, lona, M.Fabric)
+		B(x - 1.0, 3.1, z - 1.05, 2.0, 1.9, 0.35, lona, M.Fabric)
+		B(x - 0.9, 3.15, z - 0.75, 1.8, 0.04, 1.4, hex("#3e432c"), M.Fabric) -- costura
+	end
+	banco(1.4, 1.1); banco(-1.4, 1.1) -- frente
+	banco(1.4, -1.6); banco(-1.4, -1.6) -- trás
+	-- santantônio (arco) atrás dos bancos de trás
+	par(2.7, 4.0, -2.75, 0.35, 3.0, 0.35, OLIVA_ESC, M.Metal)
+	B(-3.05, 6.9, -2.75, 6.1, 0.35, 0.35, OLIVA_ESC, M.Metal)
+	B(-3.05, 5.2, -2.75, 6.1, 0.25, 0.25, OLIVA_ESC, M.Metal)
+	par(0.9, 4.0, -2.75, 0.25, 2.9, 0.25, OLIVA_ESC, M.Metal) -- travessas
+	-- alças para segurar
+	par(2.9, 4.2, 0.9, 0.12, 0.12, 1.2, PRETO, M.Metal)
+
+	-- ===== carroceria aberta com dois bancos de frente um para o outro =====
+	B(-3.1, 2.1, -8.0, 6.2, 0.4, 5.3, OLIVA_ESC, M.DiamondPlate) -- piso
+	par(2.85, 2.5, -8.0, 0.3, 1.7, 5.3, OLIVA, M.Metal) -- laterais
+	par(2.86, 4.2, -8.0, 0.3, 0.15, 5.3, OLIVA_ESC, M.Metal) -- borda
+	for k = 0, 2 do par(2.83, 2.6, -7.6 + k * 1.8, 0.34, 1.5, 0.12, OLIVA_ESC, M.Metal) end -- reforços
+	B(-2.85, 2.5, -8.0, 5.7, 1.7, 0.3, OLIVA, M.Metal) -- tampa traseira
+	B(-2.85, 4.2, -8.02, 5.7, 0.15, 0.32, OLIVA_ESC, M.Metal)
+	par(1.6, 3.0, -8.35, 0.5, 0.15, 0.4, PRETO, M.Metal) -- correntes da tampa
+	-- bancos de madeira ao longo das laterais (almofada, ripas e pés)
+	for _, lado in { 1, -1 } do
+		local x0 = if lado > 0 then 1.75 else -2.85
+		B(x0, 3.0, -7.5, 1.1, 0.3, 4.6, MADEIRA, M.WoodPlanks)
+		for k = 0, 3 do B(x0 + 0.05, 3.3, -7.4 + k * 1.15, 1.0, 0.03, 0.08, hex("#5e432a"), M.Wood) end -- vãos das ripas
+		B(x0 + 0.2, 2.5, -7.2, 0.25, 0.5, 0.25, PRETO, M.Metal); B(x0 + 0.2, 2.5, -3.4, 0.25, 0.5, 0.25, PRETO, M.Metal)
+		B(if lado > 0 then 2.55 else -2.85, 3.3, -7.5, 0.3, 0.9, 4.6, lona, M.Fabric) -- encosto de lona
+	end
+	-- estepe na tampa traseira, galões e caixa de munição
+	local cx, cy, cz = 0, 3.6, -8.6
+	B(cx - 1.25, cy - 1.25, cz - 0.3, 2.5, 2.5, 0.6, BORRACHA, M.Rubber)
+	B(cx - 0.85, cy - 1.45, cz - 0.3, 1.7, 2.9, 0.6, BORRACHA, M.Rubber)
+	B(cx - 1.45, cy - 0.85, cz - 0.3, 2.9, 1.7, 0.6, BORRACHA, M.Rubber)
+	B(cx - 0.6, cy - 0.6, cz - 0.4, 1.2, 1.2, 0.15, OLIVA_ESC, M.Metal)
+	B(cx - 0.2, cy - 0.2, cz - 0.5, 0.4, 0.4, 0.15, METAL, M.Metal)
+	par(2.3, 2.4, -8.7, 0.7, 1.2, 0.5, OLIVA_ESC, M.Metal) -- galões nas quinas
+	par(2.45, 3.6, -8.6, 0.4, 0.25, 0.3, PRETO, M.Metal) -- tampas dos galões
+	B(-2.4, 2.5, -2.6 - 1.0, 0.9, 0.6, 0.6, hex("#4d5a2c"), M.Metal) -- caixa de munição no piso
+	-- pá e picareta presas na lateral esquerda
+	B(3.17, 2.9, -7.4, 0.08, 0.2, 4.0, MADEIRA, M.Wood); B(3.17, 2.75, -3.6, 0.08, 0.6, 0.7, METAL, M.Metal)
+	B(3.17, 3.4, -7.0, 0.08, 0.15, 3.4, MADEIRA, M.Wood); B(3.17, 3.1, -7.25, 0.08, 0.8, 0.3, METAL, M.Metal)
+	-- para-lamas traseiros
+	par(2.6, 3.45, -6.6, 0.9, 0.25, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.6, -6.6, 0.2, 0.9, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.45, -6.6, 0.22, 0.3, 3.3, LAMA, M.Sand)
+	-- lanternas, para-choque traseiro, placa sem número e antena
+	par(2.3, 2.6, -8.05, 0.5, 0.4, 0.08, hex("#c23a2e"), M.Neon)
+	B(-3.0, 1.5, -8.4, 6.0, 0.6, 0.4, OLIVA_ESC, M.Metal)
+	B(-0.8, 1.55, -8.45, 1.6, 0.5, 0.06, hex("#d8d4c4"))
+	B(2.9, 4.3, -7.9, 0.12, 6.5, 0.12, PRETO, M.Metal) -- antena (chicote)
+	B(2.85, 4.2, -7.95, 0.25, 0.3, 0.25, hex("#2e2f2c"), M.Metal)
+	-- lama espirrada embaixo da lataria
+	for _, z in { 6.8, 2.0, -2.0, -7.2 } do par(3.12, 1.9, z, 0.1, 0.5, 1.2, LAMA, M.Sand) end
+
+	local rodas = { FE = roda(1), FD = roda(-1), TE = roda(1), TD = roda(-1) }
+	local bancos: { Banco } = {
+		{ pos = Vector3.new(1.4, 3.1, 1.1), olha = Vector3.zAxis, motorista = true },
+		{ pos = Vector3.new(-1.4, 3.1, 1.1), olha = Vector3.zAxis, motorista = false },
+		{ pos = Vector3.new(1.4, 3.1, -1.6), olha = Vector3.zAxis, motorista = false },
+		{ pos = Vector3.new(-1.4, 3.1, -1.6), olha = Vector3.zAxis, motorista = false },
+		-- carroceria: dois de cada lado, olhando para o meio
+		{ pos = Vector3.new(2.05, 3.3, -4.2), olha = -Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(2.05, 3.3, -6.6), olha = -Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(-2.05, 3.3, -4.2), olha = Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(-2.05, 3.3, -6.6), olha = Vector3.xAxis, motorista = false },
+	}
+	return { corpo = C, rodas = rodas, bancos = bancos }
+end
+
+return ViaturaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Zumbis em blocos (mesmo sistema de pixels do sobrevivente: cabeça 8x8x8, tronco 8x12x4, braços/pernas 4x12x4, frente = +Z).
@@ -3413,11 +3641,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="28">
+  <Item class="ServerScriptService" referent="29">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="29">
+    <Item class="Script" referent="30">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -3454,11 +3682,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="30">
+      <Item class="Folder" referent="31">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3552,7 +3780,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -4263,7 +4491,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -4350,7 +4578,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -4445,7 +4673,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -4737,7 +4965,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -4918,7 +5146,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -5186,7 +5414,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -5552,7 +5780,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -5663,7 +5891,11 @@ function Mapa.init()
 	local criados = 0
 	while criados < Config.MAPA_ENTULHO do
 		local x, z = rng:NextNumber(-R, R), rng:NextNumber(-R, R)
-		if Vector2.new(x, z).Magnitude > 30 and not PredioModelo.dentro(Vector3.new(x, 0, z), 8) then
+		local livre = true -- nada em cima de onde as viaturas ficam paradas
+		for _, l in Config.VIATURAS_NO_MAPA do
+			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 14 then livre = false end
+		end
+		if livre and Vector2.new(x, z).Magnitude > 30 and not PredioModelo.dentro(Vector3.new(x, 0, z), 8) then
 			criados += 1
 			local tipo = rng:NextNumber()
 			local alto = tipo < 0.2
@@ -5712,7 +5944,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -5828,7 +6060,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -6171,7 +6403,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -6261,7 +6493,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -6414,7 +6646,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -6885,7 +7117,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -6986,7 +7218,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -7048,7 +7280,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -7287,7 +7519,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -7334,6 +7566,7 @@ local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
 	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
 	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end
+	if nome == "viatura" then return Config.VIATURAS_NO_MAPA[1].pos + Vector3.new(9, 4, 0) end
 	for _, l in PredioModelo.LUGARES do
 		local t = PredioModelo.TIPOS[l.tipo]
 		if nome == l.tipo then return l.pos + Vector3.new(0, 4, t.d / 2 + 8) end -- na calçada, de frente
@@ -7473,7 +7706,323 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
+          <Properties>
+            <string name="Name">Viaturas</string>
+            <string name="Source"><![CDATA[--!strict
+-- Viaturas 4x4 do exército (Shared/ViaturaModelo), paradas em Config.VIATURAS_NO_MAPA; qualquer um pega.
+-- 8 lugares: o motorista (VehicleSeat), 3 na cabine e 4 nos bancos da carroceria (Seat). "Dirigir" (E) senta no
+-- volante; "Subir" (F) senta no lugar livre mais perto. Espaço desce.
+-- Mesma física arcade da moto: caixa invisível (Raiz) sem atrito, AlignOrientation mantém em pé e LinearVelocity
+-- (plano XZ) empurra; quem dirige vira dono da física e o controle é o mesmo do cliente (Pilotagem), com outros
+-- números. Quem está dentro não bate nos zumbis: o atropelo é calculado aqui, com mais força que o da moto.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local ViaturaModelo = require(Shared.ViaturaModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Zumbis = require(script.Parent.Zumbis)
+local Ciclo = require(script.Parent.Ciclo)
+
+local Viaturas = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+type Viatura = { modelo: Model, raiz: BasePart, volante: VehicleSeat, lugares: { Seat }, casa: CFrame, farois: { SpotLight } }
+local viaturas: { Viatura } = {}
+
+local function yawDe(cf: CFrame): number
+	local look = cf.LookVector
+	return math.atan2(-look.X, -look.Z)
+end
+
+local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = Vector3.one * 0.2
+	p.CFrame = cf
+	p.Transparency = 1
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.Parent = pai
+	return p
+end
+
+-- quem está dentro entra no grupo dos veículos (não bate nos zumbis) e volta ao normal quando desce
+local function grupo(char: Instance?, nome: string)
+	if not char then return end
+	for _, p in char:GetDescendants() do
+		if p:IsA("BasePart") then p.CollisionGroup = nome end
+	end
+end
+
+local function ocupantes(v: Viatura): number
+	local n = if v.volante.Occupant then 1 else 0
+	for _, s in v.lugares do
+		if s.Occupant then n += 1 end
+	end
+	return n
+end
+
+-- cf: no chão, olhando para onde a viatura aponta (-Z = frente)
+local function construir(cf: CFrame): Viatura
+	local mod = ViaturaModelo.montar()
+	local modelo = Instance.new("Model")
+	modelo.Name = "Viatura4x4"
+	local web = cf * GIRO -- sistema do modelo (frente = +Z)
+
+	local raiz = Instance.new("Part")
+	raiz.Name = "Raiz"
+	raiz.Size = Vector3.new(ViaturaModelo.LARGURA - 0.4, 2.4, ViaturaModelo.COMPRIMENTO - 0.8)
+	raiz.CFrame = cf * CFrame.new(0, 1.2, 0)
+	raiz.Transparency = 1
+	raiz.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
+	raiz.CollisionGroup = "Motos"
+	raiz.Parent = modelo
+	modelo.PrimaryPart = raiz
+
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = modelo
+	for _, cx in mod.corpo do Caixas.criar(cx, web, Vector3.one, raiz, visual) end
+	-- rodas: peça invisível no centro de cada uma, presa por Motor6D (o cliente gira e vira as da frente)
+	for nome, centro in ViaturaModelo.RODAS do
+		local cfRoda = web * CFrame.new(centro)
+		local p = invisivel("Roda" .. nome, cfRoda, modelo)
+		local m = Instance.new("Motor6D")
+		m.Name = "J" .. nome
+		m.Part0 = raiz
+		m.Part1 = p
+		m.C0 = raiz.CFrame:ToObjectSpace(cfRoda)
+		m.Parent = p
+		for _, cx in mod.rodas[nome] do Caixas.criar(cx, cfRoda, Vector3.one, p, visual) end
+	end
+	-- faróis (acendem à noite)
+	local farois: { SpotLight } = {}
+	for _, x in { 1.9, -1.9 } do
+		local p = invisivel("Farol", web * CFrame.new(x, 3.5, 7.9), modelo)
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = raiz, p
+		w.Parent = p
+		local luz = Instance.new("SpotLight")
+		luz.Face = Enum.NormalId.Back -- frente do modelo (+Z)
+		luz.Brightness = 4
+		luz.Range = 50
+		luz.Angle = 60
+		luz.Color = Color3.fromRGB(255, 236, 190)
+		luz.Shadows = x > 0
+		luz.Enabled = Ciclo.estado().escuro > 0.3
+		luz.Parent = p
+		table.insert(farois, luz)
+	end
+
+	-- lugares
+	local volante: VehicleSeat? = nil
+	local lugares: { Seat } = {}
+	for i, b in mod.bancos do
+		local s: BasePart
+		if b.motorista then
+			local vs = Instance.new("VehicleSeat")
+			vs.MaxSpeed = 0
+			vs.Torque = 0
+			vs.HeadsUpDisplay = false
+			vs.Name = "Banco"
+			volante = vs
+			s = vs
+		else
+			local ss = Instance.new("Seat")
+			ss.Name = "Lugar" .. i
+			table.insert(lugares, ss)
+			s = ss
+		end
+		local pos = b.pos - Vector3.new(0, 0.1, 0)
+		s.Size = Vector3.new(1.6, 0.2, 1.6)
+		s.CFrame = web * CFrame.lookAt(pos, pos + b.olha)
+		s.Transparency = 1
+		s.CanCollide = false
+		s.CanTouch = false -- não senta sozinho encostando; só pelo aviso
+		s.Massless = true
+		s.Parent = modelo
+		local solda = Instance.new("WeldConstraint")
+		solda.Part0 = raiz
+		solda.Part1 = s
+		solda.Parent = s
+	end
+	assert(volante, "viatura sem volante")
+
+	-- física
+	local centro = Instance.new("Attachment")
+	centro.Name = "Centro"
+	centro.Parent = raiz
+	local estab = Instance.new("AlignOrientation")
+	estab.Name = "Estabilizador"
+	estab.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	estab.Attachment0 = centro
+	estab.MaxTorque = 5e7
+	estab.Responsiveness = 30
+	estab.CFrame = CFrame.Angles(0, yawDe(cf), 0)
+	estab.Parent = raiz
+	local motor = Instance.new("LinearVelocity")
+	motor.Name = "Motor"
+	motor.Attachment0 = centro
+	motor.RelativeTo = Enum.ActuatorRelativeTo.World
+	motor.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	motor.PrimaryTangentAxis = Vector3.xAxis
+	motor.SecondaryTangentAxis = Vector3.zAxis
+	motor.MaxForce = 2.5e5
+	motor.PlaneVelocity = Vector2.zero
+	motor.Parent = raiz
+
+	local v: Viatura = { modelo = modelo, raiz = raiz, volante = volante, lugares = lugares, casa = cf, farois = farois }
+
+	-- avisos: dirigir (E) e subir como passageiro (F)
+	local function aviso(texto: string, tecla: Enum.KeyCode, pad: Enum.KeyCode): ProximityPrompt
+		local pr = Instance.new("ProximityPrompt")
+		pr.ActionText = texto
+		pr.ObjectText = "Viatura 4x4"
+		pr.KeyboardKeyCode = tecla
+		pr.GamepadKeyCode = pad
+		pr.HoldDuration = 0
+		pr.MaxActivationDistance = 11
+		pr.RequiresLineOfSight = false
+		pr.Parent = raiz
+		return pr
+	end
+	local dirigir = aviso("Dirigir", Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+	local subir = aviso("Subir (8 lugares)", Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+	subir.UIOffset = Vector2.new(0, 60)
+	local function livre(j: Player): Humanoid?
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health > 0 and not hum.SeatPart then return hum end
+		return nil
+	end
+	dirigir.Triggered:Connect(function(j: Player)
+		local hum = livre(j)
+		if hum and not volante.Occupant then volante:Sit(hum) end
+	end)
+	subir.Triggered:Connect(function(j: Player)
+		local hum = livre(j)
+		local hrp = hum and (hum.Parent :: Instance):FindFirstChild("HumanoidRootPart")
+		if not hum or not hrp or not hrp:IsA("BasePart") then return end
+		local melhor: Seat?, dist = nil, math.huge
+		for _, s in lugares do
+			local d = (s.Position - hrp.Position).Magnitude
+			if not s.Occupant and d < dist then melhor, dist = s, d end
+		end
+		if melhor then
+			melhor:Sit(hum)
+		elseif not volante.Occupant then
+			volante:Sit(hum)
+		else
+			Rede.para(j, "AvisoInventario", "VIATURA LOTADA")
+		end
+	end)
+	local function atualizarAvisos()
+		dirigir.Enabled = volante.Occupant == nil
+		subir.Enabled = ocupantes(v) < 8
+	end
+
+	-- quem senta: grupo de colisão; o motorista vira dono da física
+	local function acompanhar(s: Seat | VehicleSeat)
+		local quem: Instance? = nil
+		s:GetPropertyChangedSignal("Occupant"):Connect(function()
+			local hum = s.Occupant
+			if hum then
+				quem = hum.Parent
+				grupo(quem, "Motos")
+			else
+				grupo(quem, "Default")
+				quem = nil
+			end
+			atualizarAvisos()
+		end)
+	end
+	for _, s in lugares do acompanhar(s) end
+	acompanhar(volante)
+	volante:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = volante.Occupant
+		if hum then
+			local j = Players:GetPlayerFromCharacter(hum.Parent)
+			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
+		else
+			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a viatura parou
+			estab.CFrame = CFrame.Angles(0, yawDe(raiz.CFrame), 0)
+			motor.PlaneVelocity = Vector2.zero
+			pcall(raiz.SetNetworkOwner, raiz, nil)
+		end
+	end)
+
+	CollectionService:AddTag(modelo, "Viatura")
+	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
+	pcall(raiz.SetNetworkOwner, raiz, nil)
+	return v
+end
+
+-- atropelo: zumbis dentro da caixa da viatura em movimento levam dano pela velocidade (mais forte que a moto)
+local function atropelos()
+	for _, v in viaturas do
+		local hum = v.volante.Occupant
+		if not hum then continue end
+		local vel3 = v.raiz.AssemblyLinearVelocity
+		local horiz = Vector3.new(vel3.X, 0, vel3.Z)
+		local vel = horiz.Magnitude
+		if vel < Config.ATROPELO_VEL_MIN then continue end
+		local dir = horiz.Unit
+		local motorista = Players:GetPlayerFromCharacter(hum.Parent)
+		local meiaL, meiaC = ViaturaModelo.LARGURA / 2, ViaturaModelo.COMPRIMENTO / 2
+		for _, z in CollectionService:GetTagged("Zumbi") do
+			if not z:IsA("Model") then continue end
+			local alvo = z:FindFirstChild("HumanoidRootPart")
+			if not alvo or not alvo:IsA("BasePart") then continue end
+			local m = alvo.Size.X / 2
+			local rel = v.raiz.CFrame:PointToObjectSpace(alvo.Position)
+			if math.abs(rel.X) < meiaL + m and math.abs(rel.Y) < 5 and math.abs(rel.Z) < meiaC + m then
+				local morreu, tipo = Zumbis.atropelar(z, dir, vel * Config.VIATURA_ATROPELO)
+				if morreu ~= nil then
+					if motorista then Rede.para(motorista, "Atropelou", morreu, tipo, vel) end
+					Rede.todos("EfeitoAtropelo", alvo.Position, dir * vel)
+				end
+			end
+		end
+	end
+end
+
+function Viaturas.init()
+	RunService.Heartbeat:Connect(atropelos)
+end
+
+function Viaturas.start()
+	for _, lugar in Config.VIATURAS_NO_MAPA do
+		local cf = CFrame.new(lugar.pos) * CFrame.Angles(0, lugar.giro, 0)
+		table.insert(viaturas, construir(cf))
+	end
+	while true do
+		task.wait(2)
+		local acesa = Ciclo.estado().escuro > 0.3
+		for i, v in viaturas do
+			for _, f in v.farois do f.Enabled = acesa end
+			-- caiu do mapa (ou sumiu) e está vazia: volta para onde nasceu
+			if (not v.modelo.Parent or v.raiz.Position.Y < -30) and ocupantes(v) == 0 then
+				v.modelo:Destroy()
+				viaturas[i] = construir(v.casa)
+			end
+		end
+	end
+end
+
+return Viaturas
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -7743,7 +8292,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -8101,11 +8650,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="51">
+      <Item class="Folder" referent="53">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -8128,7 +8677,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8167,7 +8716,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -8263,15 +8812,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="55">
+  <Item class="StarterPlayer" referent="57">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="56">
+    <Item class="StarterPlayerScripts" referent="58">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="57">
+      <Item class="LocalScript" referent="59">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -8297,11 +8846,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="58">
+        <Item class="Folder" referent="60">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -8786,7 +9335,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -8932,7 +9481,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -9290,7 +9839,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -10392,7 +10941,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -10479,7 +11028,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -10637,7 +11186,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -10886,7 +11435,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -11465,7 +12014,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -11694,7 +12243,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -11860,7 +12409,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" }, { nome = "FARMÁCIA", cmd = "ir", arg = "farmacia" },
 		{ nome = "DENTRO DA FARMÁCIA", cmd = "ir", arg = "dentro" }, { nome = "PRÉDIO 5 ANDARES", cmd = "ir", arg = "p5" },
 		{ nome = "PRÉDIO 10 ANDARES", cmd = "ir", arg = "p10" }, { nome = "TELHADO DO 10", cmd = "ir", arg = "telhado" },
-		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" },
+		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
 	})
 	secao(rolagem, 7, "MUNDO", {
 		{ nome = "MEIO-DIA", cmd = "hora", arg = 12 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
@@ -11932,12 +12481,14 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
--- Pilotar a moto: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em teclado, controle e celular),
--- Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta as constraints.
+-- Pilotar a moto ou dirigir a viatura 4x4: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em
+-- teclado, controle e celular), Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta
+-- as constraints. A viatura usa os números VIATURA_* (mais pesada: acelera e vira menos, não inclina nas curvas e
+-- perde menos velocidade quando atropela).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -12007,7 +12558,18 @@ local function parar()
 	hud.Enabled = false
 end
 
-local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
+type Params = { max: number, acel: number, freio: number, re: number, giro: number, incl: number, pesada: boolean }
+local MOTO: Params = {
+	max = Config.MOTO_VEL_MAX, acel = Config.MOTO_ACEL, freio = Config.MOTO_FREIO, re = Config.MOTO_RE_MAX,
+	giro = Config.MOTO_GIRO, incl = Config.MOTO_INCLINACAO, pesada = false,
+}
+local VIATURA: Params = {
+	max = Config.VIATURA_VEL_MAX, acel = Config.VIATURA_ACEL, freio = Config.VIATURA_FREIO, re = Config.VIATURA_RE_MAX,
+	giro = Config.VIATURA_GIRO, incl = 0, pesada = true,
+}
+local pesadaAtual = false
+
+local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params)
 	parar()
 	local raiz = moto.PrimaryPart
 	if not raiz then return end
@@ -12017,6 +12579,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 	local look = raiz.CFrame.LookVector
 	local h = math.atan2(-look.X, -look.Z)
 	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
+	pesadaAtual = P.pesada
 	hud.Enabled = true
 
 	ContextActionService:BindAction("DescerMoto", function(_, estado)
@@ -12031,13 +12594,13 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 		local acel = banco.ThrottleFloat -- +1 W, -1 S
 		local vira = banco.SteerFloat -- +1 direita
 		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
-		local max = Config.MOTO_VEL_MAX
+		local max = P.max
 		if freio then
-			v -= math.sign(v) * math.min(math.abs(v), Config.MOTO_FREIO * 1.4 * dt)
+			v -= math.sign(v) * math.min(math.abs(v), P.freio * 1.4 * dt)
 		elseif acel > 0 then
-			v += (if v < 0 then Config.MOTO_FREIO else Config.MOTO_ACEL * (1 - v / (max * 1.07))) * acel * dt
+			v += (if v < 0 then P.freio else P.acel * (1 - v / (max * 1.07))) * acel * dt
 		elseif acel < 0 then
-			v = if v > 0 then math.max(0, v - Config.MOTO_FREIO * dt) else math.max(-Config.MOTO_RE_MAX, v - 9 * dt)
+			v = if v > 0 then math.max(0, v - P.freio * dt) else math.max(-P.re, v - 9 * dt)
 		else
 			v -= math.sign(v) * math.min(math.abs(v), (4 + 0.12 * math.abs(v)) * dt)
 		end
@@ -12049,8 +12612,8 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid)
 		end
 		ester += (vira - ester) * math.min(1, dt * 6)
 		local av = math.abs(v)
-		h -= ester * Config.MOTO_GIRO * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
-		incl += (-ester * math.min(1, av / 24) * Config.MOTO_INCLINACAO * math.sign(v) - incl) * math.min(1, dt * 5)
+		h -= ester * P.giro * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
+		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
 		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
 		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
@@ -12084,9 +12647,11 @@ local function aoPersonagem(char: Model)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
 		if ativo and assento and assento:IsA("VehicleSeat") then
-			local moto = assento.Parent
-			if moto and moto:IsA("Model") and CollectionService:HasTag(moto, "Moto") then
-				iniciar(assento, moto, hum)
+			local m = assento.Parent
+			if m and m:IsA("Model") and CollectionService:HasTag(m, "Moto") then
+				iniciar(assento, m, hum, MOTO)
+			elseif m and m:IsA("Model") and CollectionService:HasTag(m, "Viatura") then
+				iniciar(assento, m, hum, VIATURA)
 			end
 		else
 			parar()
@@ -12113,10 +12678,11 @@ function Pilotagem.start()
 	criarHud()
 	evAtropelou.OnClientEvent:Connect(function(morreu: boolean, tipo: string?)
 		if not conexao then return end
-		-- Brutamontes segura muito mais a moto
+		-- Brutamontes segura muito mais a moto; a viatura quase não sente
 		local pesado = tipo == "brutamontes"
 		impacto = if morreu then (if pesado then 0.55 else 0.85) else (if pesado then 0.3 else 0.6)
-		tranco(if pesado then 2 else 1)
+		if pesadaAtual then impacto = 1 - (1 - (impacto :: number)) * 0.3 end
+		tranco(if pesado then 2 elseif pesadaAtual then 0.6 else 1)
 		if morreu then
 			atropelados += 1
 			placar.Text = `ATROPELADOS: {atropelados}`
@@ -12131,16 +12697,18 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
--- Gira as rodas e vira o guidão de TODAS as motos (efeito só visual, roda em cada cliente).
+-- Gira as rodas e vira o guidão de TODAS as motos e as 4 rodas das viaturas, com as da frente virando
+-- (efeito só visual, roda em cada cliente).
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local MotoModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MotoModelo") :: ModuleScript) :: any
+local ViaturaModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViaturaModelo") :: ModuleScript) :: any
 
 local Rodas = {}
 
@@ -12154,9 +12722,12 @@ local function junta(m: Instance, parte: string, nome: string): Motor6D?
 end
 
 function Rodas.start()
-	CollectionService:GetInstanceRemovedSignal("Moto"):Connect(function(m)
-		estados[m] = nil
-	end)
+	for _, tag in { "Moto", "Viatura" } do
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m)
+			estados[m] = nil
+		end)
+	end
+	local raioV = ViaturaModelo.RAIO_RODA
 	local raio = MotoModelo.RAIO_RODA * Config.MOTO_ESCALA
 	RunService.PreSimulation:Connect(function(dt: number)
 		for _, m in CollectionService:GetTagged("Moto") do
@@ -12177,6 +12748,28 @@ function Rodas.start()
 			if jF then jF.Transform = CFrame.Angles(e.giro, 0, 0) end
 			if jT then jT.Transform = CFrame.Angles(e.giro, 0, 0) end
 			if jG then jG.Transform = CFrame.Angles(0, -e.ester * 0.45, 0) end
+		end
+		for _, m in CollectionService:GetTagged("Viatura") do
+			if not m:IsA("Model") then continue end
+			local raiz = m.PrimaryPart
+			if not raiz then continue end
+			local e = estados[m]
+			if not e then
+				e = { giro = 0, ester = 0 }
+				estados[m] = e
+			end
+			local v = raiz.AssemblyLinearVelocity:Dot(raiz.CFrame.LookVector)
+			e.giro = (e.giro + v * dt / raioV) % (math.pi * 2)
+			local banco = m:FindFirstChild("Banco")
+			local alvo = if banco and banco:IsA("VehicleSeat") and banco.Occupant then banco.SteerFloat else 0
+			e.ester += (alvo - e.ester) * math.min(1, dt * 5)
+			for _, nome in { "FE", "FD", "TE", "TD" } do
+				local j = junta(m, "Roda" .. nome, "J" .. nome)
+				if j then
+					local frente = nome == "FE" or nome == "FD"
+					j.Transform = (if frente then CFrame.Angles(0, -e.ester * 0.5, 0) else CFrame.identity) * CFrame.Angles(e.giro, 0, 0)
+				end
+			end
 		end
 	end)
 end

@@ -161,7 +161,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" }, { nome = "FARMÁCIA", cmd = "ir", arg = "farmacia" },
 		{ nome = "DENTRO DA FARMÁCIA", cmd = "ir", arg = "dentro" }, { nome = "PRÉDIO 5 ANDARES", cmd = "ir", arg = "p5" },
 		{ nome = "PRÉDIO 10 ANDARES", cmd = "ir", arg = "p10" }, { nome = "TELHADO DO 10", cmd = "ir", arg = "telhado" },
-		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" },
+		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
 	})
 	secao(rolagem, 7, "MUNDO", {
 		{ nome = "MEIO-DIA", cmd = "hora", arg = 12 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
