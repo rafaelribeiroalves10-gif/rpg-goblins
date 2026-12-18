@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.13.0)
+## Versão beta (0.14.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -518,6 +518,17 @@ Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais
 Nascem longe dos jogadores (até 18 no mapa), vagam, correm atrás de quem chega a 80 studs (220 depois de levar tiro)
 e atacam de perto. Ao morrer, desmontam em blocos. Animação nos clientes: braços para a frente, pernas arrastando,
 cabeça torta e golpe. Números em `Config.luau` (ZUMBIS_*) e vida/velocidade/dano por tipo em `ZumbiModelo.luau`.
+
+### Ninhos de zumbi nas ruínas (0.14.0)
+Nas ruínas grandes (hotel, torre tombada, shopping) cada ponto de loot vira um **ninho**, e os prédios caídos da
+cidade também têm ninhos pequenos. Quando alguém chega a `NINHO_ATIVA` (70) studs, o ninho enche de uma vez com um
+**grupo dormindo**: 4 a 7 zumbis nas ruínas grandes (às vezes com um brutamontes de chefe), 2 a 3 nos prédios da
+cidade. Dormindo eles ficam de pé, curvados, braços caídos e cabeça pendurada, respirando devagar. Chegar a
+`NINHO_ACORDA` (16) studs, fazer barulho perto (tiro, explosão) ou acertar um deles **acorda o grupo inteiro**:
+todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem alvo, ficam rondando perto do ninho.
+Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
+No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
+o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
 
 ### Dia, noite e hordas
 O relógio anda (6 min de dia, 4 de noite; começa às 16h, a 1ª noite chega em ~1min15). À noite o céu escurece

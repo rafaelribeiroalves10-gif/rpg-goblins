@@ -1,5 +1,9 @@
 --!strict
 -- Zumbis: nascem longe dos jogadores, vagam, sentem o jogador por perto e atacam corpo a corpo.
+-- Ninhos nas ruínas: quando alguém chega perto de uma ruína (os pontos de loot do hotel, torre, shopping e das ruínas
+-- e baldios da cidade), nasce lá dentro um GRUPO dormindo (de pé, cabeça baixa, parado). Chegou perto, atirou, fez
+-- barulho ou acertou um deles: o grupo inteiro acorda de uma vez (grito) e vem junto; acordados, não se afastam do
+-- ninho sem alvo. Limpou o ninho: ele só enche de novo depois de NINHO_VOLTA s e sem ninguém por perto.
 -- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +23,7 @@ local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
+local Predios = require(script.Parent.Predios)
 
 local Zumbis = {}
 
@@ -38,7 +43,11 @@ type Estado = {
 	horda: boolean,
 	ouviu: Vector3?, -- de onde veio o último tiro que ele escutou
 	ouviuAte: number,
+	ninho: Ninho?, -- de que ninho ele é (nil = vaga pelo mapa)
+	dormindo: boolean,
 }
+-- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
+type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
 local pasta: Folder
@@ -127,7 +136,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -137,6 +146,8 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	end)
 	hum.Died:Connect(function()
 		vivos[m] = nil
+		local nh = e.ninho
+		if nh then nh.mortos += 1 end
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
 		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
 			Inventario.largarNoChao(raiz.Position + Vector3.new(1.5, -2.5, 0), "soro", 1) -- carregava um soro
@@ -188,8 +199,35 @@ local function pontoNascer(mn: number, mx: number): Vector3?
 	return nil
 end
 
+-- o grupo inteiro do ninho acorda de uma vez (os clientes animam o grito)
+local function acordar(nh: Ninho, agora: number)
+	local t = workspace:GetServerTimeNow()
+	for _, m in nh.membros do
+		local e = vivos[m]
+		if e and e.dormindo then
+			e.dormindo = false
+			e.irritadoAte = math.max(e.irritadoAte, agora + 12)
+			m:SetAttribute("Dormindo", nil)
+			m:SetAttribute("Acordou", t)
+		end
+	end
+end
+
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	local pos = e.raiz.Position
+	if e.dormindo then
+		-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
+		local perto = false
+		for _, a in alvos do
+			if (a.Position - pos).Magnitude < Config.NINHO_ACORDA then perto = true end
+		end
+		local nh = e.ninho
+		if nh and (perto or agora < e.irritadoAte or (e.ouviu ~= nil and agora < e.ouviuAte)) then
+			acordar(nh, agora)
+		else
+			return
+		end
+	end
 	-- procura o jogador mais perto
 	-- a horda sabe onde todo mundo está
 	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
@@ -225,7 +263,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		if agora > e.proxVaguear then
 			e.proxVaguear = agora + rng:NextNumber(4, 9)
 			local a = rng:NextNumber(0, math.pi * 2)
-			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(5, 25))
+			local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
+			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
 		end
 	end
 	-- empacou em algum entulho: pula
@@ -275,6 +314,73 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 	return morreu, (m:GetAttribute("Tipo") :: string?)
 end
 
+-- ===== ninhos nas ruínas =====
+local ninhos: { Ninho } = {}
+
+local function cuidarNinhos(alvos: { BasePart }, agora: number)
+	local lista = Predios.ninhos() -- os prédios vão sendo montados aos poucos: a lista cresce
+	for i = #ninhos + 1, #lista do
+		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false })
+	end
+	-- quantos zumbis de ninho estão vivos
+	local total = 0
+	for _, nh in ninhos do
+		local vivosNh: { Model } = {}
+		for _, m in nh.membros do
+			if vivos[m] then table.insert(vivosNh, m) end
+		end
+		if #nh.membros > 0 and #vivosNh == 0 then
+			-- acabou o grupo: se mataram alguém, o ninho fica vazio um tempo; se só sumiram (longe), enche de novo
+			if nh.mortos > 0 then
+				nh.vazioAte = agora + Config.NINHO_VOLTA
+				nh.esperaSair = true
+			end
+			nh.mortos = 0
+		end
+		nh.membros = vivosNh
+		total += #vivosNh
+	end
+	for _, nh in ninhos do
+		if #nh.membros > 0 then continue end
+		-- jogador mais perto (no plano, e sem estar muitos andares acima/abaixo)
+		local maisPerto = math.huge
+		for _, a in alvos do
+			local d = Vector2.new(a.Position.X - nh.pos.X, a.Position.Z - nh.pos.Z).Magnitude
+			if math.abs(a.Position.Y - nh.pos.Y) < 40 and d < maisPerto then maisPerto = d end
+		end
+		if nh.esperaSair then
+			if maisPerto > Config.NINHO_ATIVA * 1.5 then nh.esperaSair = false end
+			continue
+		end
+		if agora < nh.vazioAte or maisPerto > Config.NINHO_ATIVA or maisPerto < 10 then continue end
+		local faixa = if nh.grande then Config.NINHO_GRANDE else Config.NINHO_PEQUENO
+		local n = rng:NextInteger(faixa[1], faixa[2])
+		if total + n > Config.NINHO_MAX then continue end
+		for k = 1, n do
+			local tipo = if nh.grande and k == 1 and rng:NextNumber() < 0.3 then "brutamontes" else sortearTipo(false, 0)
+			local off = if k == 1 then Vector3.zero else Vector3.new(rng:NextNumber(-2.2, 2.2), 0, rng:NextNumber(-2.2, 2.2))
+			local m = criar(tipo, nh.pos + off, false)
+			local e = m and vivos[m]
+			if m and e then
+				e.ninho = nh
+				e.dormindo = true
+				e.casa = nh.pos
+				m:SetAttribute("Dormindo", true)
+				table.insert(nh.membros, m)
+			end
+		end
+		total += #nh.membros
+	end
+end
+
+-- painel de teste: enche de novo todos os ninhos já limpos
+function Zumbis.encherNinhos()
+	for _, nh in ninhos do
+		nh.vazioAte = 0
+		nh.esperaSair = false
+	end
+end
+
 function Zumbis.init()
 	Infeccao.definirVirar(virarZumbi)
 	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
@@ -300,6 +406,7 @@ function Zumbis.start()
 	if hum then hum.RigType = Enum.HumanoidRigType.R6 end
 	base = b
 	local proxNascer = 0
+	local proxNinhos = 0
 	local eraNoite = false
 	while true do
 		task.wait(0.2)
@@ -312,9 +419,9 @@ function Zumbis.start()
 			end
 		end
 		eraNoite = ciclo.noite
-		local n = 0
+		local n = 0 -- só os que vagam (os dos ninhos têm limite próprio)
 		for m, e in vivos do
-			n += 1
+			if not e.ninho then n += 1 end
 			if not m.Parent then
 				vivos[m] = nil
 				continue
@@ -330,6 +437,10 @@ function Zumbis.start()
 				continue
 			end
 			pensar(m, e, alvos, agora)
+		end
+		if agora > proxNinhos then
+			proxNinhos = agora + 1
+			cuidarNinhos(alvos, agora)
 		end
 		local maximo = Config.ZUMBIS_MAX
 		local intervalo = 1.5

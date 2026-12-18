@@ -146,6 +146,9 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "brutamontes" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 25
 		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "ninhos" then
+		Zumbis.encherNinhos()
+		aviso(j, "NINHOS CHEIOS: CHEGUE PERTO DE UMA RUÍNA")
 	elseif cmd == "matarZumbis" then
 		local pasta = workspace:FindFirstChild("Zumbis")
 		if pasta then

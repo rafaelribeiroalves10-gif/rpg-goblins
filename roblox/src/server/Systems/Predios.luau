@@ -13,6 +13,14 @@ local Inventario = require(script.Parent.Inventario)
 
 local Predios = {}
 
+-- ninhos de zumbi: onde os grupos nascem nas ruínas (os mesmos pontos do loot, que ficam no chão lá dentro)
+export type PontoNinho = { pos: Vector3, grande: boolean }
+local ninhos: { PontoNinho } = {}
+local RUINAS_GRANDES: { [string]: boolean } = { hotel = true, torre = true, shopping = true }
+function Predios.ninhos(): { PontoNinho }
+	return ninhos
+end
+
 local rng = Random.new()
 local pasta: Folder
 
@@ -124,6 +132,7 @@ local function montar(tipo: string, pos: Vector3)
 	-- itens: remédios na farmácia, qualquer coisa no telhado
 	local sorteio = if tipo == "farmacia" then sortearFarmacia else sortearQualquer
 	for _, l in mod.loot do
+		if RUINAS_GRANDES[tipo] then table.insert(ninhos, { pos = pos + l, grande = true }) end
 		Inventario.pilhaFixa(pos + l, sorteio, Config.LOOT_VOLTA)
 	end
 end
@@ -143,7 +152,10 @@ function Predios.start()
 	for _, cx in cid.solido do parte(m, cx, Vector3.zero, true) end
 	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
 	m.Parent = pasta
-	for _, l in cid.loot do Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA) end
+	for _, l in cid.loot do
+		Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA)
+		table.insert(ninhos, { pos = l, grande = false })
+	end
 end
 
 return Predios

@@ -1,6 +1,8 @@
 --!strict
 -- Anima todos os zumbis em blocos: braços esticados para a frente balançando, pernas arrastando conforme a velocidade,
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
+-- Zumbi de ninho "Dormindo": de pé, curvado, braços caídos, cabeça pendurada, balançando devagar. "Acordou": o grito
+-- (cabeça para trás, braços para o alto, tronco esticado) por um segundo.
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -123,6 +125,27 @@ function AnimZumbi.start()
 			local oD, oE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
 			local pescoco, cintura = motor(torso, "Neck"), motor(raiz, "RootJoint")
+			if m:GetAttribute("Dormindo") then
+				local resp = math.sin(s * 0.9) * 0.05
+				if oD then oD.Transform = CFrame.Angles(0, 0, 0.12 + resp) end
+				if oE then oE.Transform = CFrame.Angles(0, 0, -0.12 - resp) end
+				if qD then qD.Transform = CFrame.identity end
+				if qE then qE.Transform = CFrame.identity end
+				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(-0.75 + resp, 0, 0.3 * e.lado)) end
+				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(-0.38 + resp * 0.5, 0, math.sin(s * 0.5) * 0.06)) end
+				continue
+			end
+			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)
+			if dG >= 0 and dG < 1 then -- o grito de quem acordou
+				local g = math.sin(dG * math.pi)
+				if oD then oD.Transform = CFrame.Angles(0, 0, 1.45 + g * 1.4) end
+				if oE then oE.Transform = CFrame.Angles(0, 0, -1.3 - g * 1.4) end
+				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(0.55 * g, 0, 0)) end
+				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(0.15 * g, 0, 0)) end
+				if qD then qD.Transform = CFrame.Angles(0, 0, -perna) end
+				if qE then qE.Transform = CFrame.Angles(0, 0, -perna) end
+				continue
+			end
 			if oD then oD.Transform = CFrame.Angles(0, 0, braco + math.sin(e.fase) * 0.12 * passo) end
 			if oE then oE.Transform = CFrame.Angles(0, 0, -(braco - 0.15) + math.sin(e.fase) * 0.12 * passo) end
 			if qD then qD.Transform = CFrame.Angles(0, 0, -perna) end
