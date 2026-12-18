@@ -267,6 +267,95 @@ return Aparencia
       </Item>
       <Item class="ModuleScript" referent="4">
         <Properties>
+          <string name="Name">CapaceteModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Capacete balístico em blocos, no espaço de pixels da CABEÇA do personagem (cubo x -4..4, y 0..8, z -4..4,
+-- frente = +Z). Casco verde-oliva com capa de tecido e elástico, recorte das orelhas, trilhos laterais,
+-- óculos de proteção na frente, jugular com queixeira e fita de identificação atrás.
+-- Também os lugares das marcas de bala (MARCAS: amassados e raspões no casco).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local CapaceteModelo = {}
+
+local hex = Color3.fromHex
+local TECIDO = Enum.Material.Fabric
+
+-- superfícies que podem levar marca: eixo da superfície ("x" ou "z") e valor nesse eixo, faixa do outro eixo
+-- horizontal (h0..h1), faixa de y e sentido para fora (+1/-1)
+export type Marca = { eixo: string, v: number, h0: number, h1: number, y0: number, y1: number, fora: number }
+CapaceteModelo.MARCAS = {
+	{ eixo = "x", v = 4.9, h0 = -3.5, h1 = 1.5, y0 = 6.6, y1 = 9, fora = 1 }, -- lado esquerdo
+	{ eixo = "x", v = -4.9, h0 = -3.5, h1 = 1.5, y0 = 6.6, y1 = 9, fora = -1 }, -- lado direito
+	{ eixo = "z", v = -4.9, h0 = -3.5, h1 = 3.5, y0 = 5, y1 = 9, fora = -1 }, -- nuca
+	{ eixo = "z", v = 4.9, h0 = -4, h1 = 4, y0 = 8.3, y1 = 9.2, fora = 1 }, -- testa, acima dos óculos
+} :: { Marca }
+
+function CapaceteModelo.montar(): Types.Partes
+	local P: Types.Partes = { capacete = {} }
+	local oliva, olivaEsc, olivaClaro = hex("#4f5636"), hex("#3c4229"), hex("#66704a")
+	local preto, trilho = hex("#1e1f1c"), hex("#2c2e2a")
+	local C = P.capacete
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(C, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat or TECIDO })
+	end
+
+	-- ===== casco (em degraus para arredondar) =====
+	B(-4.9, 6.2, -4.9, 9.8, 2.9, 9.8, oliva) -- faixa principal, aba da frente logo acima das sobrancelhas
+	B(-4.5, 9.1, -4.5, 9, 0.9, 9, oliva)
+	B(-3.6, 10, -3.6, 7.2, 0.6, 7.2, oliva) -- topo
+	B(-2.4, 10.6, -2.4, 4.8, 0.25, 4.8, olivaClaro) -- capa gasta no topo
+	-- laterais e nuca descem (recorte das orelhas na frente)
+	for _, x in { 4.4, -4.9 } do
+		B(x, 3.8, -4.9, 0.5, 2.4, 5.6, oliva)
+		B(x, 4.8, 0.7, 0.5, 1.4, 1.2, oliva) -- degrau do recorte
+	end
+	B(-4.9, 3.6, -4.9, 9.8, 2.6, 0.5, oliva) -- nuca
+	B(-4.95, 3.5, -4.95, 9.9, 0.25, 0.6, olivaEsc) -- acabamento de borracha na borda de trás
+	B(-4.95, 6.1, 4.4, 9.9, 0.3, 0.55, olivaEsc) -- borda da aba da frente
+
+	-- ===== capa: elástico em volta com tiras de pano enfiadas =====
+	B(-4.95, 7.5, -4.95, 9.9, 0.6, 9.9, olivaEsc)
+	B(-3.2, 7.3, 4.92, 0.8, 1.6, 0.1, hex("#6e6249")); B(2.6, 7.4, 4.92, 0.6, 1.3, 0.1, hex("#7a6d50"))
+	B(4.92, 7.2, -2.5, 0.1, 1.8, 0.7, hex("#6e6249")); B(-5.02, 7.35, 1, 0.1, 1.5, 0.6, hex("#7a6d50"))
+
+	-- ===== trilhos laterais =====
+	for _, x in { 4.9, -5.15 } do
+		B(x, 6.35, -3.2, 0.25, 0.6, 5.8, trilho, Enum.Material.Plastic)
+		B(x + (if x > 0 then 0.25 else -0.08), 6.45, -0.6, 0.08, 0.4, 0.4, hex("#6b6d66"), Enum.Material.Metal) -- parafuso
+	end
+
+	-- ===== óculos de proteção presos na frente (lentes cor de âmbar, armação preta) =====
+	B(-4.6, 8.15, 4.9, 9.2, 0.55, 0.25, preto) -- tira
+	for _, x in { -3.6, 0.4 } do
+		B(x, 6.8, 4.95, 3.2, 1.9, 0.5, preto)
+		B(x + 0.35, 7.05, 5.3, 2.5, 1.4, 0.2, hex("#a8762c"), Enum.Material.Glass)
+		B(x + 0.5, 7.9, 5.5, 0.8, 0.35, 0.06, hex("#e0c48a"), Enum.Material.Glass) -- brilho
+	end
+	B(-0.4, 7.1, 5, 0.8, 0.8, 0.35, preto) -- ponte
+
+	-- ===== jugular e queixeira =====
+	for _, x in { 4.05, -4.25 } do B(x, 0.2, 1.1, 0.2, 3.7, 0.5, preto) end
+	B(-1.4, -0.3, 3.6, 2.8, 0.7, 0.8, preto) -- queixeira
+	B(-4.25, -0.25, 1.1, 0.2, 0.5, 2.8, preto); B(4.05, -0.25, 1.1, 0.2, 0.5, 2.8, preto)
+
+	-- ===== atrás: fita com tipo sanguíneo e velcro =====
+	B(-2, 4.4, -5, 4, 1, 0.1, hex("#c9bf9f"))
+	for i = 0, 2 do B(-1.6 + i * 1.1, 4.6, -5.05, 0.6, 0.6, 0.06, hex("#7a231b")) end
+	B(-1.5, 6.6, -5, 3, 1.4, 0.1, olivaEsc) -- velcro
+	-- raspões e terra de uso
+	B(3.5, 9.2, 4.55, 1, 0.2, 0.06, olivaClaro); B(4.96, 8.6, -3.8, 0.06, 0.3, 1.4, olivaClaro)
+	B(-4.96, 5, -2, 0.06, 0.8, 1.5, hex("#6b5a44"))
+	return P
+end
+
+return CapaceteModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
           <string name="Name">ColeteModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Colete balístico (porta-placas) em blocos, no espaço de pixels do TRONCO do personagem
@@ -367,7 +456,7 @@ return ColeteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -468,6 +557,12 @@ local Config = {
 	-- parte do dano que o colete segura, por tipo (bala só no tronco; cabeça, braços e pernas passam direto)
 	COLETE_ABSORVE = { bala = 0.8, explosao = 0.5, corte = 0.6, mordida = 0.6 },
 	COLETE_DESGASTE = { bala = 1, explosao = 1.5, corte = 0.8, mordida = 0.6 }, -- durabilidade gasta por ponto segurado
+	CAPACETE_DURABILIDADE = 60,
+	CAPACETE_ESPERA = 40,
+	-- bala só na cabeça; na explosão o capacete segura um pouco do que o colete deixou passar
+	CAPACETE_ABSORVE = { bala = 0.7, explosao = 0.25 },
+	CAPACETE_DESGASTE = { bala = 1, explosao = 1.5 },
+	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
@@ -507,7 +602,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">EscopetaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -571,7 +666,7 @@ return EscopetaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">FacaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -672,7 +767,7 @@ return FacaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">FuzilModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -753,7 +848,7 @@ return FuzilModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -848,7 +943,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -915,7 +1010,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1041,7 +1136,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1125,7 +1220,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1196,7 +1291,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -1315,7 +1410,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -1326,7 +1421,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1417,7 +1512,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -1449,7 +1544,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1606,11 +1701,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="19">
+  <Item class="ServerScriptService" referent="20">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="20">
+    <Item class="Script" referent="21">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -1637,11 +1732,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="21">
+      <Item class="Folder" referent="22">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -1735,7 +1830,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -2319,7 +2414,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -2406,14 +2501,16 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
--- Colete balístico: o jogador veste na caixa de suprimentos perto do nascimento (segurar E).
--- Todo dano em jogador passa por Coletes.dano: o colete segura parte dele (bala só no tronco), ganha furos e,
--- quando a durabilidade acaba, as fivelas soltam e ele cai no chão.
--- Atributos no personagem: Colete (durabilidade que resta) e ColeteMax (os clientes mostram no HUD).
+-- Equipamento de proteção: colete balístico (tronco) e capacete (cabeça), pegos na caixa de suprimentos perto do
+-- nascimento (segurar E = colete, segurar F = capacete).
+-- Todo dano em jogador passa por Coletes.dano: bala no tronco vai no colete, bala na cabeça no capacete (e faz
+-- TIRO_CABECA vezes o dano); mordida e facada só o colete; explosão os dois. Cada peça ganha furos/amassados e,
+-- quando a durabilidade acaba, solta e cai no chão.
+-- Atributos no personagem: Colete/ColeteMax/ColeteEspera e Capacete/CapaceteMax/CapaceteEspera (HUD dos clientes).
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2421,7 +2518,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Types = require(Shared.Types)
 local ColeteModelo = require(Shared.ColeteModelo)
+local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 
@@ -2431,58 +2530,105 @@ export type TipoDano = "bala" | "explosao" | "corte" | "mordida" | "outro"
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local rng = Random.new()
-local ultimaPegada: { [Player]: number } = {}
+local hex = Color3.fromHex
 
--- quadro do espaço de pixels do tronco (o mesmo das roupas em VisualR6)
-local function quadroTronco(tronco: BasePart): (CFrame, Vector3)
-	local L = Aparencia.LIMITES.tronco
-	local esc = tronco.Size / (L.max - L.min)
-	return tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+type Equip = {
+	nome: string, -- nome da pasta no personagem e dos atributos
+	parte: string, -- parte R6 onde é soldado
+	limites: { min: Vector3, max: Vector3 },
+	caixas: () -> { Types.Caixa },
+	max: number,
+	espera: number,
+	absorve: { [string]: number },
+	desgaste: { [string]: number },
+	marcar: (quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance) -> (),
+}
+
+-- furo de bala no tecido do colete: miolo escuro com fiapos claros em volta
+local function furoColete(quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance)
+	local f = ColeteModelo.FUROS[rng:NextInteger(1, #ColeteModelo.FUROS)]
+	local x, y = rng:NextNumber(f[1], f[2]), rng:NextNumber(f[3], f[4])
+	local z = f[5] + (if f[6] > 0 then 0 else -0.08)
+	Caixas.criar({ o = Vector3.new(x - 0.15, y - 0.15, z), s = Vector3.new(0.9, 0.9, 0.08), c = hex("#9a9277"), mat = Enum.Material.Fabric }, quadro, esc, parte, pasta)
+	Caixas.criar({ o = Vector3.new(x, y, z + 0.02 * f[6]), s = Vector3.new(0.6, 0.6, 0.08), c = hex("#141412"), mat = Enum.Material.Fabric }, quadro, esc, parte, pasta)
 end
 
-local function vestir(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
-	local antigo = char:FindFirstChild("Colete")
+-- marca de bala no capacete: raspão claro com o amassado escuro no meio
+local function marcaCapacete(quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance)
+	local m = CapaceteModelo.MARCAS[rng:NextInteger(1, #CapaceteModelo.MARCAS)]
+	local eixo, v, fora = m.eixo, m.v, m.fora
+	local h, y = rng:NextNumber(m.h0, m.h1), rng:NextNumber(m.y0, m.y1)
+	local function caixa(tam: number, esp: number, avanco: number, cor: string, mat: Enum.Material)
+		local base = v + (if fora > 0 then avanco else -avanco - esp)
+		local o = if eixo == "x" then Vector3.new(base, y - tam / 2, h - tam / 2) else Vector3.new(h - tam / 2, y - tam / 2, base)
+		local s = if eixo == "x" then Vector3.new(esp, tam, tam) else Vector3.new(tam, tam, esp)
+		Caixas.criar({ o = o, s = s, c = hex(cor), mat = mat }, quadro, esc, parte, pasta)
+	end
+	caixa(1.1, 0.06, 0, "#8d8f80", Enum.Material.Metal)
+	caixa(0.55, 0.06, 0.02, "#26281f", Enum.Material.Metal)
+end
+
+local EQUIPS: { [string]: Equip } = {
+	colete = {
+		nome = "Colete", parte = "Torso", limites = Aparencia.LIMITES.tronco,
+		caixas = function() return ColeteModelo.montar().colete end,
+		max = Config.COLETE_DURABILIDADE, espera = Config.COLETE_ESPERA,
+		absorve = Config.COLETE_ABSORVE :: any, desgaste = Config.COLETE_DESGASTE :: any,
+		marcar = furoColete,
+	},
+	capacete = {
+		nome = "Capacete", parte = "Head", limites = Aparencia.LIMITES.cabeca,
+		caixas = function() return CapaceteModelo.montar().capacete end,
+		max = Config.CAPACETE_DURABILIDADE, espera = Config.CAPACETE_ESPERA,
+		absorve = Config.CAPACETE_ABSORVE :: any, desgaste = Config.CAPACETE_DESGASTE :: any,
+		marcar = marcaCapacete,
+	},
+}
+local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete = {} }
+
+-- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
+local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
+	local L = e.limites
+	local esc = parte.Size / (L.max - L.min)
+	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+end
+
+local function vestir(char: Model, e: Equip)
+	local parte = char:FindFirstChild(e.parte)
+	if not parte or not parte:IsA("BasePart") then return end
+	local antigo = char:FindFirstChild(e.nome)
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
-	pasta.Name = "Colete"
-	local quadro, esc = quadroTronco(tronco)
-	for _, cx in ColeteModelo.montar().colete do Caixas.criar(cx, quadro, esc, tronco, pasta) end
+	pasta.Name = e.nome
+	local quadro, esc = quadroDe(e, parte)
+	for _, cx in e.caixas() do Caixas.criar(cx, quadro, esc, parte, pasta) end
 	pasta.Parent = char
-	char:SetAttribute("ColeteMax", Config.COLETE_DURABILIDADE)
-	char:SetAttribute("Colete", Config.COLETE_DURABILIDADE)
+	char:SetAttribute(e.nome .. "Max", e.max)
+	char:SetAttribute(e.nome, e.max)
 end
 
--- furo de bala/estilhaço: miolo escuro com fiapos claros em volta, num lugar sorteado do colete
-local function furar(char: Model, n: number)
-	local tronco = char:FindFirstChild("Torso")
-	local pasta = char:FindFirstChild("Colete")
-	if not tronco or not tronco:IsA("BasePart") or not pasta then return end
+local function marcar(char: Model, e: Equip, n: number)
+	local parte = char:FindFirstChild(e.parte)
+	local pasta = char:FindFirstChild(e.nome)
+	if not parte or not parte:IsA("BasePart") or not pasta then return end
 	if #pasta:GetChildren() > 140 then return end -- já está todo furado
-	local quadro, esc = quadroTronco(tronco)
-	for _ = 1, n do
-		local f = ColeteModelo.FUROS[rng:NextInteger(1, #ColeteModelo.FUROS)]
-		local x, y = rng:NextNumber(f[1], f[2]), rng:NextNumber(f[3], f[4])
-		local z = f[5] + (if f[6] > 0 then 0 else -0.08)
-		Caixas.criar({ o = Vector3.new(x - 0.15, y - 0.15, z), s = Vector3.new(0.9, 0.9, 0.08), c = Color3.fromHex("#9a9277"), mat = Enum.Material.Fabric }, quadro, esc, tronco, pasta)
-		Caixas.criar({ o = Vector3.new(x, y, z + 0.02 * f[6]), s = Vector3.new(0.6, 0.6, 0.08), c = Color3.fromHex("#141412"), mat = Enum.Material.Fabric }, quadro, esc, tronco, pasta)
-	end
+	local quadro, esc = quadroDe(e, parte)
+	for _ = 1, n do e.marcar(quadro, esc, parte, pasta) end
 end
 
--- acabou a durabilidade: o colete cai inteiro no chão (cópia física) e some depois de um tempo
-local function quebrar(char: Model)
-	char:SetAttribute("Colete", 0)
-	local pasta = char:FindFirstChild("Colete")
+-- acabou a durabilidade: a peça cai inteira no chão (cópia física) e some depois de um tempo
+local function quebrar(char: Model, e: Equip)
+	char:SetAttribute(e.nome, 0)
+	local pasta = char:FindFirstChild(e.nome)
 	if not pasta then return end
 	local m = Instance.new("Model")
-	m.Name = "ColeteQuebrado"
-	local tronco = char:FindFirstChild("Torso")
+	m.Name = e.nome .. "Quebrado"
+	local parte = char:FindFirstChild(e.parte)
 	local primeira: BasePart? = nil
-	if tronco and tronco:IsA("BasePart") then -- caixa invisível do tamanho do tronco para ele cair e deitar no chão
+	if parte and parte:IsA("BasePart") then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
 		local base = Instance.new("Part")
-		base.Size = tronco.Size + Vector3.new(0.2, 0, 0.6)
-		base.CFrame = tronco.CFrame
+		base.Size = parte.Size + Vector3.new(0.3, 0.2, 0.6)
+		base.CFrame = parte.CFrame
 		base.Transparency = 1
 		base.CanQuery = false
 		base.Parent = m
@@ -2510,37 +2656,83 @@ local function quebrar(char: Model)
 	pasta:Destroy()
 	m.Parent = workspace
 	if primeira then
-		primeira.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-3, 3), 6, rng:NextNumber(-3, 3))
-		primeira.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-4, 4), rng:NextNumber(-4, 4))
+		local pulo = if e.parte == "Head" then 12 else 6 -- o capacete salta da cabeça
+		primeira.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-4, 4), pulo, rng:NextNumber(-4, 4))
+		primeira.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-6, 6), rng:NextNumber(-6, 6))
 	end
 	Debris:AddItem(m, 20)
 end
 
-local PROTEGIDAS = { Torso = true, HumanoidRootPart = true }
+-- a peça `e` segura parte de `dano`; devolve quanto segurou
+local function segurar(char: Model, e: Equip, dano: number, tipo: TipoDano): number
+	local resto = char:GetAttribute(e.nome) :: number? or 0
+	local fator = e.absorve[tipo] or 0
+	if resto <= 0 or fator <= 0 or dano <= 0 then return 0 end
+	local desgaste = e.desgaste[tipo] or 1
+	local segurado = math.min(dano * fator, resto / desgaste)
+	resto -= segurado * desgaste
+	if tipo == "bala" then
+		marcar(char, e, 1)
+	elseif tipo == "explosao" then
+		marcar(char, e, if e.parte == "Head" then 1 else 3)
+	end
+	if resto <= 0.5 then quebrar(char, e) else char:SetAttribute(e.nome, resto) end
+	return segurado
+end
 
--- aplica `dano` no humanoide passando pelo colete (se houver). `parte` = onde a bala pegou (só tiros).
--- Devolve quanto o colete segurou.
+-- aplica `dano` no humanoide passando pelo colete e pelo capacete (se houver). `parte` = onde a bala pegou.
+-- Devolve quanto o equipamento segurou.
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
+	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
+	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent
-	local resto = if char and char:IsA("Model") then char:GetAttribute("Colete") :: number? or 0 else 0
-	local fator = (Config.COLETE_ABSORVE :: any)[tipo] :: number? or 0
-	if tipo == "bala" and parte and not PROTEGIDAS[parte.Name] then
-		fator = 0 -- cabeça, braço ou perna: o colete não ajuda
-	end
 	local segurado = 0
-	if char and char:IsA("Model") and resto > 0 and fator > 0 then
-		local desgaste = (Config.COLETE_DESGASTE :: any)[tipo] :: number? or 1
-		segurado = math.min(dano * fator, resto / desgaste)
-		resto -= segurado * desgaste
-		if tipo == "bala" then furar(char, 1) elseif tipo == "explosao" then furar(char, 3) end
-		if resto <= 0.5 then quebrar(char) else char:SetAttribute("Colete", resto) end
+	if char and char:IsA("Model") then
+		if tipo == "bala" then
+			if cabeca then
+				segurado = segurar(char, EQUIPS.capacete, dano, tipo)
+			elseif not parte or parte.Name == "Torso" or parte.Name == "HumanoidRootPart" then
+				segurado = segurar(char, EQUIPS.colete, dano, tipo)
+			end -- braço ou perna: passa direto
+		else
+			segurado = segurar(char, EQUIPS.colete, dano, tipo)
+			segurado += segurar(char, EQUIPS.capacete, dano - segurado, tipo)
+		end
 	end
 	hum:TakeDamage(dano - segurado)
 	return segurado
 end
 
--- caixa de suprimentos com o colete dobrado em cima e o aviso "segure E"
+-- aviso "segure E/F" da caixa para uma peça
+local function oferecer(id: string, texto: string, tecla: Enum.KeyCode, pai: Instance)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = id
+	prompt.ActionText = texto
+	prompt.ObjectText = "Caixa de suprimentos"
+	prompt.KeyboardKeyCode = tecla
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = pai
+	prompt.Triggered:Connect(function(j: Player)
+		local e = EQUIPS[id]
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum or hum.Health <= 0 then return end
+		if (char:GetAttribute(e.nome) :: number? or 0) >= e.max then return end -- já está com uma inteira
+		local agora = os.clock()
+		local espera = e.espera - (agora - (ultimaPegada[id][j] or -math.huge))
+		if espera > 0 then
+			char:SetAttribute(e.nome .. "Espera", math.ceil(espera) + rng:NextNumber(0, 0.5)) -- o HUD avisa (muda sempre)
+			return
+		end
+		ultimaPegada[id][j] = agora
+		vestir(char, e)
+	end)
+end
+
+-- caixa de suprimentos com o colete dobrado e o capacete em cima
 local function criarCaixa()
 	local base = Instance.new("Part")
 	base.Name = "CaixaSuprimentos"
@@ -2548,49 +2740,36 @@ local function criarCaixa()
 	base.Size = Vector3.new(3.6, 1.6, 2.2)
 	base.Transparency = 1
 	base.CFrame = CFrame.lookAt(Config.COLETE_CAIXA + Vector3.new(0, 0.8, 0), Vector3.new(0, 0.8, 0))
-	local esc = Vector3.one * 0.1
 	local quadro = base.CFrame * CFrame.new(0, -0.8, 0) * GIRO -- frente do modelo virada para o nascimento
 	local visual = Instance.new("Folder")
 	visual.Name = "Visual"
 	visual.Parent = base
 	for _, cx in ColeteModelo.caixa() do
-		local p = Caixas.criar(cx, quadro, esc, base, visual)
-		p.Anchored = true
+		Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true
 	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Vestir colete balístico"
-	prompt.ObjectText = "Caixa de suprimentos"
-	prompt.HoldDuration = 1.2
-	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = base
-	prompt.Triggered:Connect(function(j: Player)
-		local char = j.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not char or not hum or hum.Health <= 0 then return end
-		local agora = os.clock()
-		if (char:GetAttribute("Colete") :: number? or 0) >= Config.COLETE_DURABILIDADE then return end -- já está com um inteiro
-		local espera = Config.COLETE_ESPERA - (agora - (ultimaPegada[j] or -math.huge))
-		if espera > 0 then
-			char:SetAttribute("ColeteEspera", math.ceil(espera) + rng:NextNumber(0, 0.5)) -- o HUD avisa quanto falta (muda sempre)
-			return
-		end
-		ultimaPegada[j] = agora
-		vestir(char)
-	end)
+	-- capacete apoiado em cima, um pouco virado (escala de uma cabeça), sem a jugular pendurada
+	local escC = Vector3.one * (Config.CABECA_STUDS / 8)
+	local quadroC = base.CFrame * CFrame.new(-1, 1.1 - 3.6 * escC.Y, 0.3) * CFrame.Angles(0, 0.6, 0) * GIRO
+	for _, cx in CapaceteModelo.montar().capacete do
+		if cx.o.Y >= 3.4 then Caixas.criar(cx, quadroC, escC, base, visual).Anchored = true end
+	end
+	oferecer("colete", "Vestir colete balístico", Enum.KeyCode.E, base)
+	oferecer("capacete", "Pôr capacete", Enum.KeyCode.F, base)
 	base.Parent = workspace
 end
 
 function Coletes.init()
 	criarCaixa()
-	Players.PlayerRemoving:Connect(function(j) ultimaPegada[j] = nil end)
+	Players.PlayerRemoving:Connect(function(j)
+		for _, t in ultimaPegada do t[j] = nil end
+	end)
 end
 
 return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -2747,7 +2926,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3090,7 +3269,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -3243,7 +3422,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -3305,7 +3484,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -3607,11 +3786,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="31">
+      <Item class="Folder" referent="32">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -3650,7 +3829,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -3746,15 +3925,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="34">
+  <Item class="StarterPlayer" referent="35">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="35">
+    <Item class="StarterPlayerScripts" referent="36">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="36">
+      <Item class="LocalScript" referent="37">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -3780,11 +3959,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="37">
+        <Item class="Folder" referent="38">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="38">
+          <Item class="ModuleScript" referent="39">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -3930,7 +4109,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="40">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -4200,7 +4379,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -5186,7 +5365,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -5273,12 +5452,12 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
--- HUD do colete balístico: ícone em blocos e barra de 10 gomos com a durabilidade, no canto de cima à esquerda.
--- Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
+-- HUD da proteção (colete balístico e capacete): ícone em blocos e barra de 10 gomos com a durabilidade de cada um,
+-- no canto de cima à esquerda. Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
@@ -5287,11 +5466,11 @@ local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
 local gui: ScreenGui
-local caixa: Frame
-local gomos: { Frame } = {}
-local numero: TextLabel
 local aviso: TextLabel
 local conexoes: { RBXScriptConnection } = {}
+
+type Linha = { nome: string, rotulo: string, caixa: Frame, gomos: { Frame }, numero: TextLabel, ultimo: number }
+local linhas: { Linha } = {}
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -5315,38 +5494,63 @@ local function texto(pai: Instance, tam: number, cor: Color3): TextLabel
 	return t
 end
 
-local function criar()
-	gui = Instance.new("ScreenGui")
-	gui.Name = "Colete"
-	gui.ResetOnSpawn = false
-	caixa = Instance.new("Frame")
-	caixa.Position = UDim2.fromOffset(16, 64)
+-- uma linha do HUD (colete ou capacete) com ícone em blocos e barra de 10 gomos
+local function criarLinha(nome: string, rotulo: string, icone: (Frame) -> ()): Linha
+	local caixa = Instance.new("Frame")
 	caixa.Size = UDim2.fromOffset(228, 52)
 	caixa.BackgroundColor3 = rgb(24, 21, 18)
 	caixa.BackgroundTransparency = 0.2
 	caixa.Visible = false
-	caixa.Parent = gui
+	caixa.LayoutOrder = #linhas
+	caixa.Parent = gui:FindFirstChild("Lista")
 	local borda = Instance.new("UIStroke")
 	borda.Color = rgb(74, 63, 51)
 	borda.Thickness = 2
 	borda.Parent = caixa
-	-- ícone do colete em blocos: painel oliva, alças, três bolsos coiote
-	local oliva, coiote = rgb(75, 82, 50), rgb(138, 117, 83)
-	bloco(caixa, 8, 12, 30, 32, oliva)
-	bloco(caixa, 11, 6, 7, 8, oliva); bloco(caixa, 28, 6, 7, 8, oliva)
-	bloco(caixa, 17, 12, 12, 6, rgb(24, 21, 18)) -- gola
-	for i = 0, 2 do bloco(caixa, 10 + i * 9, 32, 8, 10, coiote) end
+	icone(caixa)
 	local titulo = texto(caixa, 14, rgb(217, 199, 163))
-	titulo.Text = "COLETE"
+	titulo.Text = rotulo
 	titulo.Position = UDim2.fromOffset(48, 4)
 	titulo.Size = UDim2.fromOffset(100, 16)
-	numero = texto(caixa, 14, rgb(217, 199, 163))
+	local numero = texto(caixa, 14, rgb(217, 199, 163))
 	numero.Position = UDim2.fromOffset(170, 4)
 	numero.Size = UDim2.fromOffset(50, 16)
 	numero.TextXAlignment = Enum.TextXAlignment.Right
+	local gomos: { Frame } = {}
 	for i = 1, 10 do gomos[i] = bloco(caixa, 48 + (i - 1) * 17, 24, 14, 20, rgb(150, 160, 104)) end
+	local l: Linha = { nome = nome, rotulo = rotulo, caixa = caixa, gomos = gomos, numero = numero, ultimo = 0 }
+	table.insert(linhas, l)
+	return l
+end
+
+local function criar()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Protecao"
+	gui.ResetOnSpawn = false
+	local lista = Instance.new("Frame")
+	lista.Name = "Lista"
+	lista.BackgroundTransparency = 1
+	lista.Position = UDim2.fromOffset(16, 64)
+	lista.Size = UDim2.fromOffset(240, 120)
+	lista.Parent = gui
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = lista
+	local oliva, coiote = rgb(75, 82, 50), rgb(138, 117, 83)
+	criarLinha("Colete", "COLETE", function(c) -- painel oliva, alças, três bolsos coiote
+		bloco(c, 8, 12, 30, 32, oliva)
+		bloco(c, 11, 6, 7, 8, oliva); bloco(c, 28, 6, 7, 8, oliva)
+		bloco(c, 17, 12, 12, 6, rgb(24, 21, 18))
+		for i = 0, 2 do bloco(c, 10 + i * 9, 32, 8, 10, coiote) end
+	end)
+	criarLinha("Capacete", "CAPACETE", function(c) -- casco em degraus com óculos âmbar
+		bloco(c, 14, 8, 18, 5, oliva); bloco(c, 10, 13, 26, 8, oliva); bloco(c, 8, 21, 30, 14, oliva)
+		bloco(c, 11, 22, 10, 7, rgb(168, 118, 44)); bloco(c, 25, 22, 10, 7, rgb(168, 118, 44))
+		bloco(c, 8, 35, 5, 8, oliva); bloco(c, 33, 35, 5, 8, oliva)
+	end)
 	aviso = texto(gui, 18, rgb(235, 120, 90))
-	aviso.Position = UDim2.fromOffset(16, 122)
+	aviso.Position = UDim2.fromOffset(16, 186)
 	aviso.Size = UDim2.fromOffset(400, 20)
 	aviso.TextTransparency = 1
 	aviso.TextStrokeTransparency = 1
@@ -5360,40 +5564,40 @@ local function avisar(msg: string)
 	TweenService:Create(aviso, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 end
 
-local ultimo = 0
-local function atualizar(char: Model)
-	local v = char:GetAttribute("Colete") :: number? or 0
-	local max = char:GetAttribute("ColeteMax") :: number? or 100
-	caixa.Visible = v > 0
+local function atualizar(char: Model, l: Linha)
+	local v = char:GetAttribute(l.nome) :: number? or 0
+	local max = char:GetAttribute(l.nome .. "Max") :: number? or 100
+	l.caixa.Visible = v > 0
 	local frac = math.clamp(v / math.max(max, 1), 0, 1)
-	local cheios = frac * 10
 	local cor = if frac > 0.5 then rgb(150, 160, 104) elseif frac > 0.25 then rgb(214, 170, 60) else rgb(200, 70, 50)
-	for i, g in gomos do
+	for i, g in l.gomos do
 		g.BackgroundColor3 = cor
-		g.BackgroundTransparency = if i <= math.ceil(cheios - 0.001) then 0 else 0.85
+		g.BackgroundTransparency = if i <= math.ceil(frac * 10 - 0.001) then 0 else 0.85
 	end
-	numero.Text = tostring(math.ceil(v))
-	if v < ultimo and v > 0 then -- levou dano: a caixa pisca em vermelho
-		caixa.BackgroundColor3 = rgb(120, 30, 24)
-		TweenService:Create(caixa, TweenInfo.new(0.35), { BackgroundColor3 = rgb(24, 21, 18) }):Play()
-	elseif v <= 0 and ultimo > 0 then
-		avisar("COLETE QUEBROU!")
-	elseif v > 0 and ultimo <= 0 then
-		avisar("COLETE VESTIDO")
+	l.numero.Text = tostring(math.ceil(v))
+	if v < l.ultimo and v > 0 then -- levou dano: a caixa pisca em vermelho
+		l.caixa.BackgroundColor3 = rgb(120, 30, 24)
+		TweenService:Create(l.caixa, TweenInfo.new(0.35), { BackgroundColor3 = rgb(24, 21, 18) }):Play()
+	elseif v <= 0 and l.ultimo > 0 then
+		avisar(`{l.rotulo} QUEBROU!`)
+	elseif v > 0 and l.ultimo <= 0 then
+		avisar(`{l.rotulo} VESTIDO`)
 	end
-	ultimo = v
+	l.ultimo = v
 end
 
 local function ligar(char: Model)
 	for _, c in conexoes do c:Disconnect() end
 	table.clear(conexoes)
-	ultimo = 0
-	table.insert(conexoes, char:GetAttributeChangedSignal("Colete"):Connect(function() atualizar(char) end))
-	table.insert(conexoes, char:GetAttributeChangedSignal("ColeteEspera"):Connect(function()
-		local s = char:GetAttribute("ColeteEspera") :: number?
-		if s then avisar(`OUTRO COLETE EM {math.floor(s)} S`) end
-	end))
-	atualizar(char)
+	for _, l in linhas do
+		l.ultimo = 0
+		table.insert(conexoes, char:GetAttributeChangedSignal(l.nome):Connect(function() atualizar(char, l) end))
+		table.insert(conexoes, char:GetAttributeChangedSignal(l.nome .. "Espera"):Connect(function()
+			local s = char:GetAttribute(l.nome .. "Espera") :: number?
+			if s then avisar(`OUTRO {l.rotulo} EM {math.floor(s)} S`) end
+		end))
+		atualizar(char, l)
+	end
 end
 
 function HudColete.start()
@@ -5406,7 +5610,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -5635,7 +5839,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -5834,7 +6038,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

@@ -96,6 +96,12 @@ local Config = {
 	-- parte do dano que o colete segura, por tipo (bala só no tronco; cabeça, braços e pernas passam direto)
 	COLETE_ABSORVE = { bala = 0.8, explosao = 0.5, corte = 0.6, mordida = 0.6 },
 	COLETE_DESGASTE = { bala = 1, explosao = 1.5, corte = 0.8, mordida = 0.6 }, -- durabilidade gasta por ponto segurado
+	CAPACETE_DURABILIDADE = 60,
+	CAPACETE_ESPERA = 40,
+	-- bala só na cabeça; na explosão o capacete segura um pouco do que o colete deixou passar
+	CAPACETE_ABSORVE = { bala = 0.7, explosao = 0.25 },
+	CAPACETE_DESGASTE = { bala = 1, explosao = 1.5 },
+	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

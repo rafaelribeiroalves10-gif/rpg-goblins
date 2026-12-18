@@ -63,6 +63,14 @@ braços e pernas passam direto), 60% de mordida e facada e 50% de explosão, gas
 segurada faz faísca e deixa um **furo** no colete; estilhaço de granada deixa três. Quando a durabilidade acaba, ele
 solta e **cai no chão**. HUD no canto de cima à esquerda com a barra do colete. Números em `Config.luau` (COLETE_*).
 
+### Capacete
+Capacete balístico em blocos: casco verde-oliva em degraus com capa e elástico (tiras de pano enfiadas), recorte das
+orelhas, trilhos laterais, óculos de proteção âmbar na frente, jugular com queixeira e fita com tipo sanguíneo atrás.
+Na mesma caixa de suprimentos: **segure F** (outro só depois de 40 s). Agora **tiro na cabeça faz 1,5x o dano** (em
+zumbi também); com capacete, 70% da bala na cabeça fica no casco e ainda segura 25% da explosão que o colete deixou
+passar. Durabilidade 60. Cada bala deixa um raspão com amassado no casco; quando acaba, ele **salta da cabeça** e cai.
+Aparece embaixo da barra do colete no HUD. Números em `Config.luau` (CAPACETE_* e TIRO_CABECA).
+
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
 cabo de madeira com veios. Ação dupla (55 de dano): a cada tiro o **cão cai**, sai fumaça em pixels do cano **e do vão
@@ -151,6 +159,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
   ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
@@ -166,7 +175,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
-  Systems/Coletes.luau      caixa de suprimentos, vestir o colete, dano passando pelo colete, furos e colete caindo
+  Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
@@ -180,7 +189,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
-  Controllers/HudColete.luau  barra do colete balístico e avisos (vestiu, quebrou, espera)
+  Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
 ```
 
 ### Como funciona a moto

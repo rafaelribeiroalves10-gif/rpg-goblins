@@ -1,8 +1,10 @@
 --!strict
--- Colete balístico: o jogador veste na caixa de suprimentos perto do nascimento (segurar E).
--- Todo dano em jogador passa por Coletes.dano: o colete segura parte dele (bala só no tronco), ganha furos e,
--- quando a durabilidade acaba, as fivelas soltam e ele cai no chão.
--- Atributos no personagem: Colete (durabilidade que resta) e ColeteMax (os clientes mostram no HUD).
+-- Equipamento de proteção: colete balístico (tronco) e capacete (cabeça), pegos na caixa de suprimentos perto do
+-- nascimento (segurar E = colete, segurar F = capacete).
+-- Todo dano em jogador passa por Coletes.dano: bala no tronco vai no colete, bala na cabeça no capacete (e faz
+-- TIRO_CABECA vezes o dano); mordida e facada só o colete; explosão os dois. Cada peça ganha furos/amassados e,
+-- quando a durabilidade acaba, solta e cai no chão.
+-- Atributos no personagem: Colete/ColeteMax/ColeteEspera e Capacete/CapaceteMax/CapaceteEspera (HUD dos clientes).
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,7 +12,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Types = require(Shared.Types)
 local ColeteModelo = require(Shared.ColeteModelo)
+local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 
@@ -20,58 +24,105 @@ export type TipoDano = "bala" | "explosao" | "corte" | "mordida" | "outro"
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local rng = Random.new()
-local ultimaPegada: { [Player]: number } = {}
+local hex = Color3.fromHex
 
--- quadro do espaço de pixels do tronco (o mesmo das roupas em VisualR6)
-local function quadroTronco(tronco: BasePart): (CFrame, Vector3)
-	local L = Aparencia.LIMITES.tronco
-	local esc = tronco.Size / (L.max - L.min)
-	return tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+type Equip = {
+	nome: string, -- nome da pasta no personagem e dos atributos
+	parte: string, -- parte R6 onde é soldado
+	limites: { min: Vector3, max: Vector3 },
+	caixas: () -> { Types.Caixa },
+	max: number,
+	espera: number,
+	absorve: { [string]: number },
+	desgaste: { [string]: number },
+	marcar: (quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance) -> (),
+}
+
+-- furo de bala no tecido do colete: miolo escuro com fiapos claros em volta
+local function furoColete(quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance)
+	local f = ColeteModelo.FUROS[rng:NextInteger(1, #ColeteModelo.FUROS)]
+	local x, y = rng:NextNumber(f[1], f[2]), rng:NextNumber(f[3], f[4])
+	local z = f[5] + (if f[6] > 0 then 0 else -0.08)
+	Caixas.criar({ o = Vector3.new(x - 0.15, y - 0.15, z), s = Vector3.new(0.9, 0.9, 0.08), c = hex("#9a9277"), mat = Enum.Material.Fabric }, quadro, esc, parte, pasta)
+	Caixas.criar({ o = Vector3.new(x, y, z + 0.02 * f[6]), s = Vector3.new(0.6, 0.6, 0.08), c = hex("#141412"), mat = Enum.Material.Fabric }, quadro, esc, parte, pasta)
 end
 
-local function vestir(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
-	local antigo = char:FindFirstChild("Colete")
+-- marca de bala no capacete: raspão claro com o amassado escuro no meio
+local function marcaCapacete(quadro: CFrame, esc: Vector3, parte: BasePart, pasta: Instance)
+	local m = CapaceteModelo.MARCAS[rng:NextInteger(1, #CapaceteModelo.MARCAS)]
+	local eixo, v, fora = m.eixo, m.v, m.fora
+	local h, y = rng:NextNumber(m.h0, m.h1), rng:NextNumber(m.y0, m.y1)
+	local function caixa(tam: number, esp: number, avanco: number, cor: string, mat: Enum.Material)
+		local base = v + (if fora > 0 then avanco else -avanco - esp)
+		local o = if eixo == "x" then Vector3.new(base, y - tam / 2, h - tam / 2) else Vector3.new(h - tam / 2, y - tam / 2, base)
+		local s = if eixo == "x" then Vector3.new(esp, tam, tam) else Vector3.new(tam, tam, esp)
+		Caixas.criar({ o = o, s = s, c = hex(cor), mat = mat }, quadro, esc, parte, pasta)
+	end
+	caixa(1.1, 0.06, 0, "#8d8f80", Enum.Material.Metal)
+	caixa(0.55, 0.06, 0.02, "#26281f", Enum.Material.Metal)
+end
+
+local EQUIPS: { [string]: Equip } = {
+	colete = {
+		nome = "Colete", parte = "Torso", limites = Aparencia.LIMITES.tronco,
+		caixas = function() return ColeteModelo.montar().colete end,
+		max = Config.COLETE_DURABILIDADE, espera = Config.COLETE_ESPERA,
+		absorve = Config.COLETE_ABSORVE :: any, desgaste = Config.COLETE_DESGASTE :: any,
+		marcar = furoColete,
+	},
+	capacete = {
+		nome = "Capacete", parte = "Head", limites = Aparencia.LIMITES.cabeca,
+		caixas = function() return CapaceteModelo.montar().capacete end,
+		max = Config.CAPACETE_DURABILIDADE, espera = Config.CAPACETE_ESPERA,
+		absorve = Config.CAPACETE_ABSORVE :: any, desgaste = Config.CAPACETE_DESGASTE :: any,
+		marcar = marcaCapacete,
+	},
+}
+local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete = {} }
+
+-- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
+local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
+	local L = e.limites
+	local esc = parte.Size / (L.max - L.min)
+	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+end
+
+local function vestir(char: Model, e: Equip)
+	local parte = char:FindFirstChild(e.parte)
+	if not parte or not parte:IsA("BasePart") then return end
+	local antigo = char:FindFirstChild(e.nome)
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
-	pasta.Name = "Colete"
-	local quadro, esc = quadroTronco(tronco)
-	for _, cx in ColeteModelo.montar().colete do Caixas.criar(cx, quadro, esc, tronco, pasta) end
+	pasta.Name = e.nome
+	local quadro, esc = quadroDe(e, parte)
+	for _, cx in e.caixas() do Caixas.criar(cx, quadro, esc, parte, pasta) end
 	pasta.Parent = char
-	char:SetAttribute("ColeteMax", Config.COLETE_DURABILIDADE)
-	char:SetAttribute("Colete", Config.COLETE_DURABILIDADE)
+	char:SetAttribute(e.nome .. "Max", e.max)
+	char:SetAttribute(e.nome, e.max)
 end
 
--- furo de bala/estilhaço: miolo escuro com fiapos claros em volta, num lugar sorteado do colete
-local function furar(char: Model, n: number)
-	local tronco = char:FindFirstChild("Torso")
-	local pasta = char:FindFirstChild("Colete")
-	if not tronco or not tronco:IsA("BasePart") or not pasta then return end
+local function marcar(char: Model, e: Equip, n: number)
+	local parte = char:FindFirstChild(e.parte)
+	local pasta = char:FindFirstChild(e.nome)
+	if not parte or not parte:IsA("BasePart") or not pasta then return end
 	if #pasta:GetChildren() > 140 then return end -- já está todo furado
-	local quadro, esc = quadroTronco(tronco)
-	for _ = 1, n do
-		local f = ColeteModelo.FUROS[rng:NextInteger(1, #ColeteModelo.FUROS)]
-		local x, y = rng:NextNumber(f[1], f[2]), rng:NextNumber(f[3], f[4])
-		local z = f[5] + (if f[6] > 0 then 0 else -0.08)
-		Caixas.criar({ o = Vector3.new(x - 0.15, y - 0.15, z), s = Vector3.new(0.9, 0.9, 0.08), c = Color3.fromHex("#9a9277"), mat = Enum.Material.Fabric }, quadro, esc, tronco, pasta)
-		Caixas.criar({ o = Vector3.new(x, y, z + 0.02 * f[6]), s = Vector3.new(0.6, 0.6, 0.08), c = Color3.fromHex("#141412"), mat = Enum.Material.Fabric }, quadro, esc, tronco, pasta)
-	end
+	local quadro, esc = quadroDe(e, parte)
+	for _ = 1, n do e.marcar(quadro, esc, parte, pasta) end
 end
 
--- acabou a durabilidade: o colete cai inteiro no chão (cópia física) e some depois de um tempo
-local function quebrar(char: Model)
-	char:SetAttribute("Colete", 0)
-	local pasta = char:FindFirstChild("Colete")
+-- acabou a durabilidade: a peça cai inteira no chão (cópia física) e some depois de um tempo
+local function quebrar(char: Model, e: Equip)
+	char:SetAttribute(e.nome, 0)
+	local pasta = char:FindFirstChild(e.nome)
 	if not pasta then return end
 	local m = Instance.new("Model")
-	m.Name = "ColeteQuebrado"
-	local tronco = char:FindFirstChild("Torso")
+	m.Name = e.nome .. "Quebrado"
+	local parte = char:FindFirstChild(e.parte)
 	local primeira: BasePart? = nil
-	if tronco and tronco:IsA("BasePart") then -- caixa invisível do tamanho do tronco para ele cair e deitar no chão
+	if parte and parte:IsA("BasePart") then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
 		local base = Instance.new("Part")
-		base.Size = tronco.Size + Vector3.new(0.2, 0, 0.6)
-		base.CFrame = tronco.CFrame
+		base.Size = parte.Size + Vector3.new(0.3, 0.2, 0.6)
+		base.CFrame = parte.CFrame
 		base.Transparency = 1
 		base.CanQuery = false
 		base.Parent = m
@@ -99,37 +150,83 @@ local function quebrar(char: Model)
 	pasta:Destroy()
 	m.Parent = workspace
 	if primeira then
-		primeira.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-3, 3), 6, rng:NextNumber(-3, 3))
-		primeira.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(-4, 4), rng:NextNumber(-4, 4))
+		local pulo = if e.parte == "Head" then 12 else 6 -- o capacete salta da cabeça
+		primeira.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-4, 4), pulo, rng:NextNumber(-4, 4))
+		primeira.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-6, 6), rng:NextNumber(-6, 6))
 	end
 	Debris:AddItem(m, 20)
 end
 
-local PROTEGIDAS = { Torso = true, HumanoidRootPart = true }
+-- a peça `e` segura parte de `dano`; devolve quanto segurou
+local function segurar(char: Model, e: Equip, dano: number, tipo: TipoDano): number
+	local resto = char:GetAttribute(e.nome) :: number? or 0
+	local fator = e.absorve[tipo] or 0
+	if resto <= 0 or fator <= 0 or dano <= 0 then return 0 end
+	local desgaste = e.desgaste[tipo] or 1
+	local segurado = math.min(dano * fator, resto / desgaste)
+	resto -= segurado * desgaste
+	if tipo == "bala" then
+		marcar(char, e, 1)
+	elseif tipo == "explosao" then
+		marcar(char, e, if e.parte == "Head" then 1 else 3)
+	end
+	if resto <= 0.5 then quebrar(char, e) else char:SetAttribute(e.nome, resto) end
+	return segurado
+end
 
--- aplica `dano` no humanoide passando pelo colete (se houver). `parte` = onde a bala pegou (só tiros).
--- Devolve quanto o colete segurou.
+-- aplica `dano` no humanoide passando pelo colete e pelo capacete (se houver). `parte` = onde a bala pegou.
+-- Devolve quanto o equipamento segurou.
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
+	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
+	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent
-	local resto = if char and char:IsA("Model") then char:GetAttribute("Colete") :: number? or 0 else 0
-	local fator = (Config.COLETE_ABSORVE :: any)[tipo] :: number? or 0
-	if tipo == "bala" and parte and not PROTEGIDAS[parte.Name] then
-		fator = 0 -- cabeça, braço ou perna: o colete não ajuda
-	end
 	local segurado = 0
-	if char and char:IsA("Model") and resto > 0 and fator > 0 then
-		local desgaste = (Config.COLETE_DESGASTE :: any)[tipo] :: number? or 1
-		segurado = math.min(dano * fator, resto / desgaste)
-		resto -= segurado * desgaste
-		if tipo == "bala" then furar(char, 1) elseif tipo == "explosao" then furar(char, 3) end
-		if resto <= 0.5 then quebrar(char) else char:SetAttribute("Colete", resto) end
+	if char and char:IsA("Model") then
+		if tipo == "bala" then
+			if cabeca then
+				segurado = segurar(char, EQUIPS.capacete, dano, tipo)
+			elseif not parte or parte.Name == "Torso" or parte.Name == "HumanoidRootPart" then
+				segurado = segurar(char, EQUIPS.colete, dano, tipo)
+			end -- braço ou perna: passa direto
+		else
+			segurado = segurar(char, EQUIPS.colete, dano, tipo)
+			segurado += segurar(char, EQUIPS.capacete, dano - segurado, tipo)
+		end
 	end
 	hum:TakeDamage(dano - segurado)
 	return segurado
 end
 
--- caixa de suprimentos com o colete dobrado em cima e o aviso "segure E"
+-- aviso "segure E/F" da caixa para uma peça
+local function oferecer(id: string, texto: string, tecla: Enum.KeyCode, pai: Instance)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = id
+	prompt.ActionText = texto
+	prompt.ObjectText = "Caixa de suprimentos"
+	prompt.KeyboardKeyCode = tecla
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = pai
+	prompt.Triggered:Connect(function(j: Player)
+		local e = EQUIPS[id]
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum or hum.Health <= 0 then return end
+		if (char:GetAttribute(e.nome) :: number? or 0) >= e.max then return end -- já está com uma inteira
+		local agora = os.clock()
+		local espera = e.espera - (agora - (ultimaPegada[id][j] or -math.huge))
+		if espera > 0 then
+			char:SetAttribute(e.nome .. "Espera", math.ceil(espera) + rng:NextNumber(0, 0.5)) -- o HUD avisa (muda sempre)
+			return
+		end
+		ultimaPegada[id][j] = agora
+		vestir(char, e)
+	end)
+end
+
+-- caixa de suprimentos com o colete dobrado e o capacete em cima
 local function criarCaixa()
 	local base = Instance.new("Part")
 	base.Name = "CaixaSuprimentos"
@@ -137,42 +234,29 @@ local function criarCaixa()
 	base.Size = Vector3.new(3.6, 1.6, 2.2)
 	base.Transparency = 1
 	base.CFrame = CFrame.lookAt(Config.COLETE_CAIXA + Vector3.new(0, 0.8, 0), Vector3.new(0, 0.8, 0))
-	local esc = Vector3.one * 0.1
 	local quadro = base.CFrame * CFrame.new(0, -0.8, 0) * GIRO -- frente do modelo virada para o nascimento
 	local visual = Instance.new("Folder")
 	visual.Name = "Visual"
 	visual.Parent = base
 	for _, cx in ColeteModelo.caixa() do
-		local p = Caixas.criar(cx, quadro, esc, base, visual)
-		p.Anchored = true
+		Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true
 	end
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Vestir colete balístico"
-	prompt.ObjectText = "Caixa de suprimentos"
-	prompt.HoldDuration = 1.2
-	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = base
-	prompt.Triggered:Connect(function(j: Player)
-		local char = j.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not char or not hum or hum.Health <= 0 then return end
-		local agora = os.clock()
-		if (char:GetAttribute("Colete") :: number? or 0) >= Config.COLETE_DURABILIDADE then return end -- já está com um inteiro
-		local espera = Config.COLETE_ESPERA - (agora - (ultimaPegada[j] or -math.huge))
-		if espera > 0 then
-			char:SetAttribute("ColeteEspera", math.ceil(espera) + rng:NextNumber(0, 0.5)) -- o HUD avisa quanto falta (muda sempre)
-			return
-		end
-		ultimaPegada[j] = agora
-		vestir(char)
-	end)
+	-- capacete apoiado em cima, um pouco virado (escala de uma cabeça), sem a jugular pendurada
+	local escC = Vector3.one * (Config.CABECA_STUDS / 8)
+	local quadroC = base.CFrame * CFrame.new(-1, 1.1 - 3.6 * escC.Y, 0.3) * CFrame.Angles(0, 0.6, 0) * GIRO
+	for _, cx in CapaceteModelo.montar().capacete do
+		if cx.o.Y >= 3.4 then Caixas.criar(cx, quadroC, escC, base, visual).Anchored = true end
+	end
+	oferecer("colete", "Vestir colete balístico", Enum.KeyCode.E, base)
+	oferecer("capacete", "Pôr capacete", Enum.KeyCode.F, base)
 	base.Parent = workspace
 end
 
 function Coletes.init()
 	criarCaixa()
-	Players.PlayerRemoving:Connect(function(j) ultimaPegada[j] = nil end)
+	Players.PlayerRemoving:Connect(function(j)
+		for _, t in ultimaPegada do t[j] = nil end
+	end)
 end
 
 return Coletes
