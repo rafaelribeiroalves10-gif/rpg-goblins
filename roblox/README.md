@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.5.0)
+## Versão beta (0.6.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -277,6 +277,25 @@ próximo com chances; a mudança é aos poucos). Nome do tempo e vento embaixo d
 - Painel de teste → MUNDO → TEMPO: LIMPO / CHUVA / TEMPESTADE / NEBLINA. Números em `Config.luau` (CHUVA_*, MOLHAR,
   SECAR, MOLHADO_FRIO, BEBER_CHUVA, RAIO_*, TEMPO_PRIMEIRA_TROCA).
 
+### Fogueira para se aquecer
+Decidida no servidor (`Systems/Fogueiras.luau`); as chamas são do cliente (`Controllers/Fogueiras.luau`); modelo em
+blocos em `Shared/FogueiraModelo.luau` (anel de 10 pedras, toras em pirâmide, cinza e brasas).
+- **Lenha** (material novo, achada no loot). **Kit de fogueira**: craft sem bancada, **4 lenha + 1 pano**.
+- **USAR o kit** no inventário monta a fogueira acesa uns passos à frente, em chão reto (fora do veículo). Cada jogador
+  tem no máximo 2; montar a terceira some com a mais velha. Uma fogueira a menos de 5 studs de outra não pode.
+- **Pôr lenha** (segurar E perto): gasta 1 lenha e dá +2 min de fogo (máx. 10 min); também reacende a brasa.
+- **Queima sozinha:** chuva sem teto em cima gasta mais rápido; tempestade forte apaga logo. Apagada, fica a brasa
+  com fumaça por 2 min e depois some.
+- **Calor:** até 14 studs, quanto mais perto e mais forte o fogo, mais o frio cai (até 3,5 níveis: tira até a
+  hipotermia da madrugada). A roupa molhada **seca** rápido perto do fogo. No HUD o termômetro mostra **AQUECENDO**.
+- **Mãos pro fogo:** perto, parado e sem arma na mão, o personagem estende as mãos pro fogo e esfrega.
+- **Visual:** chamas Neon que tremem e se inclinam com o vento, luz laranja piscando com sombra, fagulhas subindo e
+  fumaça levada pelo vento. Pouca lenha = fogo baixo.
+- **Perigo:** pisar dentro queima (jogador e zumbi). À noite a luz **chama os zumbis** de perto (a cada ~8 s).
+- **Acampamento:** ao lado do nascimento tem uma fogueira que nunca apaga (e não chama zumbi).
+- Painel de teste → IR PARA → FOGUEIRA DO ACAMPAMENTO; ITENS → LENHA / KIT DE FOGUEIRA. Números em `Config.luau`
+  (FOGUEIRA_*).
+
 ### Metralhadora de reparo (item que se instala na viatura)
 Metralhadora 7,62 em blocos (sem marca), **item separado** (`Shared/MetralhadoraModelo.luau`, `Systems/Metralhadoras.luau`,
 `Controllers/Metralhadora.luau`): cano longo com aletas e quebra-chama, alça de transporte, manoplas duplas com gatilho
@@ -437,6 +456,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
   RoupaModelo.luau    as 14 roupas: funções, vestidas em blocos por parte do corpo, dobradas no chão e ícones
   MetralhadoraModelo.luau metralhadora de reparo em blocos (anel, berço, arma, tampa, fita)
   ViaturaModelo.luau  viatura 4x4 do exército em blocos (corpo, paredes, 4 rodas, 6 lugares e área em pé)
@@ -465,6 +485,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Viaturas.luau     viaturas 4x4: bancos, embarque (E/F/G), carroceria para ir em pé, física, faróis e atropelo
   Systems/Metralhadoras.luau instalar/tirar a metralhadora na viatura, atirador, mira, tiros e troca de fita
   Systems/Roupas.luau       vestir/tirar roupas (desenho no corpo, funções somadas), temperatura e clima
+  Systems/Fogueiras.luau    fogueiras: montar o kit, pôr lenha, queimar, calor perto, queimadura, chamar zumbi
   Systems/Tempo.luau        tempo: limpo/nublado/chuva/tempestade/neblina, vento, chão molhado e raios
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
@@ -487,6 +508,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
   Controllers/PainelTeste.luau versão na tela e painel de teste da beta (P), com os erros para mandar
   Controllers/Metralhadora.luau giro/recuo/fita/tampa da metralhadora, clarão, cápsulas e elos, mira e HUD do atirador
+  Controllers/Fogueiras.luau  chamas, luz piscando, fagulhas e fumaça das fogueiras
   Controllers/Chuva.luau      gotas, respingos, poças, gotas na tela, raios e trovão
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```

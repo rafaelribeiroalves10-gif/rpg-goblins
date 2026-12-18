@@ -41,6 +41,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- pontos para teleportar (um pouco acima do chão)
 local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
+	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end
 	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
 	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end
 	if nome == "viatura" then return Config.VIATURAS_NO_MAPA[1].pos + Vector3.new(9, 4, 0) end

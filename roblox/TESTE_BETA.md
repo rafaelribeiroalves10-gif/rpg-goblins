@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.5.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.6.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura e (novo na 0.5.0) a chuva e o tempo. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo e (novo na 0.6.0) a fogueira para se aquecer. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.5.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.6.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -123,6 +123,16 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] TEMPO: NEBLINA: não se vê longe; zumbis demoram a te ver.
 - [ ] Na chuva, moto e viatura derrapam mais. Tiros com chuva chamam menos zumbis.
 - [ ] O jogo continua liso com chuva forte (são até 260 gotas em volta da câmera).
+
+### Fogueira (novo na 0.6.0)
+- [ ] Painel → IR PARA → FOGUEIRA DO ACAMPAMENTO: a fogueira está acesa (chamas tremendo, luz, fagulhas, fumaça).
+- [ ] Painel → MUNDO → MADRUGADA (FRIO): longe dela "FRIO"; chegando perto o termômetro vira "AQUECENDO" e o
+      frio some. Parado e sem arma, o boneco estende as mãos pro fogo.
+- [ ] Molhado (TEMPO: CHUVA, depois LIMPO): perto do fogo a barra MOLHADO desce rápido.
+- [ ] ITENS → LENHA (umas 4) e PANO; craft "Kit de fogueira"; USAR o kit: aparece uma fogueira na sua frente.
+- [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
+- [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
+- [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
 
 ### Desempenho
 - [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).

@@ -23,6 +23,7 @@ local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Inventario = require(script.Parent.Inventario)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Fogueiras = require(script.Parent.Fogueiras)
 
 local Roupas = {}
 
@@ -186,11 +187,18 @@ local function passoClima(dt: number)
 		else
 			molhado = math.max(0, molhado - Config.SECAR * (1 + calorAmb * 0.5 + (if teto then 1 else 0)) * dt)
 		end
+
+		-- fogueira perto: esquenta e seca a roupa
+		local raizC = char:FindFirstChild("HumanoidRootPart")
+		local aq = if raizC and raizC:IsA("BasePart") then Fogueiras.calor(raizC.Position) else 0
+		if aq > 0 then molhado = math.max(0, molhado - Config.FOGUEIRA_SECA * (aq / Config.FOGUEIRA_CALOR) * dt) end
+		local aquecendo = if aq > 0.6 then true else nil
+		if char:GetAttribute("Aquecendo") ~= aquecendo then char:SetAttribute("Aquecendo", aquecendo) end
+		local encharcado = molhado / 100
 		local m = math.floor(molhado)
 		if char:GetAttribute("Molhado") ~= m then char:SetAttribute("Molhado", m) end
-		local encharcado = molhado / 100
-		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
-		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		local calor = math.max(0, calorAmb + aq * 0.4 - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
+		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - aq - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
 		-- parado na chuva forte: bebe a água que cai
 		if chuva > 0.4 and not teto and hum.MoveDirection.Magnitude < 0.1 then
 			if Sobrevivencia.beberChuva(char, Config.BEBER_CHUVA * chuva * dt) and ultimoAviso[j] ~= "chuva" then

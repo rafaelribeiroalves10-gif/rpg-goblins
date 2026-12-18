@@ -6,6 +6,7 @@ local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 local RoupaModelo = require(script.Parent.RoupaModelo)
+local FogueiraModelo = require(script.Parent.FogueiraModelo)
 
 type Caixa = Types.Caixa
 
@@ -55,6 +56,18 @@ local DEFS: { Item } = {
 			B(3, 4.5, 0, 1.2, 1.2, 1.2, hex("#c9a23a"), M); B(-3, 3.5, 2, 1, 0.6, 1, hex("#3a3d41"), M) -- porca e parafuso
 			return L
 		end,
+	},
+	{
+		id = "lenha", nome = "Lenha", desc = "Toras secas. Material: monta a fogueira (craft) e, perto de uma, E põe mais lenha nela.",
+		pilha = 10, usavel = false, loot = { min = 1, max = 3, peso = 2.5 }, escala = 0.1,
+		icone = FogueiraModelo.ICONE_LENHA :: Icone,
+		caixas = function() return FogueiraModelo.lenhaNoChao() end,
+	},
+	{
+		id = "fogueira", nome = "Kit de fogueira", desc = "Usar: monta uma fogueira acesa na sua frente. Perto dela o frio passa e a roupa seca.",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.5 }, escala = 0.1,
+		icone = FogueiraModelo.ICONE_KIT :: Icone,
+		caixas = function() return FogueiraModelo.kitNoChao() end,
 	},
 	{
 		id = "pano", nome = "Pano", desc = "Retalhos de tecido dobrados. Material.",

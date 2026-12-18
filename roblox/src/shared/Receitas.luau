@@ -44,6 +44,11 @@ Receitas.LISTA = {
 		bancada = true, tempo = 4,
 	},
 	{
+		id = "fogueira", nome = "Kit de fogueira", desc = "Amarra a lenha com um pano para acender onde precisar.",
+		resultado = "fogueira", qtd = 1, ingredientes = { { id = "lenha", qtd = 4 }, { id = "pano", qtd = 1 } },
+		bancada = false, tempo = 2,
+	},
+	{
 		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
 		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 4 }, { id = "pano", qtd = 2 } },
 		bancada = true, tempo = 3,

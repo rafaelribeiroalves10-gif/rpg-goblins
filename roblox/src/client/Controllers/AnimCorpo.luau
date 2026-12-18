@@ -472,6 +472,13 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 			vistos[char] = true
 		end
+		-- perto da fogueira, parado e de mãos livres: mãos estendidas pro fogo, esfregando de vez em quando
+		if char:GetAttribute("Aquecendo") and not posado and not movendo then
+			local esfrega = math.max(0, math.sin(agora * 0.9)) * math.sin(agora * 16) * 0.12
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(0.35 + esfrega, -0.15, -1.55)))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-0.35 + esfrega, -0.1, -1.55)))
+			vistos[char] = true
+		end
 		-- molhado fora da chuva: pingando dos braços e da roupa
 		local mo = char:GetAttribute("Molhado") :: number? or 0
 		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then

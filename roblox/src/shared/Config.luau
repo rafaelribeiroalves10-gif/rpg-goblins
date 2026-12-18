@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.5.0-beta",
+	VERSAO = "0.6.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -51,6 +51,16 @@ local Config = {
 	RAIO_DANO = 45,
 	SOM_CHUVA = "", -- "rbxassetid://..." de um som de chuva em loop (opcional)
 	SOM_TROVAO = "",
+	-- fogueira: kit no craft (lenha + pano), USAR monta na frente; E põe mais lenha (reacende a brasa)
+	FOGUEIRA_LENHA = 120, -- segundos de fogo por lenha (o kit vem com 2 lenhas acesas)
+	FOGUEIRA_MAX = 600, -- no máximo isto de combustível
+	FOGUEIRA_RAIO = 14, -- até onde esquenta (quanto mais perto, mais)
+	FOGUEIRA_CALOR = 3.5, -- níveis de frio que tira bem do lado do fogo
+	FOGUEIRA_SECA = 6, -- % de molhado que seca por segundo bem do lado
+	FOGUEIRA_QUEIMA = 8, -- dano por segundo pisando no fogo (zumbi também)
+	FOGUEIRA_BRASA = 120, -- segundos que a brasa fica depois de apagar (dá para reacender com lenha)
+	FOGUEIRA_POR_JOGADOR = 2,
+	FOGUEIRA_ACAMPAMENTO = Vector3.new(2, 0, -12), -- uma que nunca apaga, ao lado do nascimento
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min

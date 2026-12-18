@@ -261,6 +261,7 @@ local function atualizar()
 		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
 	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
+	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO 🔥" end
 	termo.texto.Text = `{T}°C {estado}`
 	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
 	local mo = char:GetAttribute("Molhado") :: number? or 0

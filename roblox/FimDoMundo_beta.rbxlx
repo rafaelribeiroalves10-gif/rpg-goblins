@@ -666,7 +666,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.5.0-beta",
+	VERSAO = "0.6.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -714,6 +714,16 @@ local Config = {
 	RAIO_DANO = 45,
 	SOM_CHUVA = "", -- "rbxassetid://..." de um som de chuva em loop (opcional)
 	SOM_TROVAO = "",
+	-- fogueira: kit no craft (lenha + pano), USAR monta na frente; E põe mais lenha (reacende a brasa)
+	FOGUEIRA_LENHA = 120, -- segundos de fogo por lenha (o kit vem com 2 lenhas acesas)
+	FOGUEIRA_MAX = 600, -- no máximo isto de combustível
+	FOGUEIRA_RAIO = 14, -- até onde esquenta (quanto mais perto, mais)
+	FOGUEIRA_CALOR = 3.5, -- níveis de frio que tira bem do lado do fogo
+	FOGUEIRA_SECA = 6, -- % de molhado que seca por segundo bem do lado
+	FOGUEIRA_QUEIMA = 8, -- dano por segundo pisando no fogo (zumbi também)
+	FOGUEIRA_BRASA = 120, -- segundos que a brasa fica depois de apagar (dá para reacender com lenha)
+	FOGUEIRA_POR_JOGADOR = 2,
+	FOGUEIRA_ACAMPAMENTO = Vector3.new(2, 0, -12), -- uma que nunca apaga, ao lado do nascimento
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min
@@ -1115,6 +1125,107 @@ return FacaModelo
       </Item>
       <Item class="ModuleScript" referent="11">
         <Properties>
+          <string name="Name">FogueiraModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Fogueira em blocos (pixels de 0,1 stud, origem no chão, no meio): anel de pedras, toras cruzadas em pirâmide,
+-- cinza e brasas no meio. As chamas, as fagulhas e a fumaça são do cliente (Controllers/Fogueiras), que liga e
+-- apaga pelo atributo "Fogo" (0..1). Também os itens: lenha (material) e o kit de fogueira (lenha amarrada com pano).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local FogueiraModelo = {}
+
+local hex = Color3.fromHex
+local M = Enum.Material
+
+-- chamas (para o cliente): altura, largura, cor, deslocamento x/z em studs, a partir do meio da fogueira
+export type Chama = { a: number, l: number, c: Color3, x: number, z: number }
+FogueiraModelo.CHAMAS = {
+	{ a = 1.6, l = 0.9, c = hex("#ff8a2a"), x = 0, z = 0 },
+	{ a = 1.2, l = 0.7, c = hex("#ffb83a"), x = 0.25, z = 0.15 },
+	{ a = 1.1, l = 0.6, c = hex("#ff6a1a"), x = -0.25, z = -0.1 },
+	{ a = 0.9, l = 0.5, c = hex("#ffd86a"), x = 0.05, z = -0.25 },
+	{ a = 0.8, l = 0.45, c = hex("#ff7a22"), x = -0.1, z = 0.3 },
+	{ a = 0.6, l = 0.35, c = hex("#fff0a0"), x = 0, z = 0 },
+} :: { Chama }
+
+function FogueiraModelo.montar(): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	-- terra queimada e cinza
+	B(-9, 0, -9, 18, 0.2, 18, hex("#2e2722"), M.Ground)
+	B(-6, 0.2, -6, 12, 0.3, 12, hex("#5a5550"), M.Sand)
+	-- anel de pedras (10 pedras de tamanhos diferentes)
+	local cores = { hex("#7d7a72"), hex("#6a675f"), hex("#8d8a82"), hex("#5f5c55") }
+	for k = 0, 9 do
+		local a = k / 10 * math.pi * 2
+		local r = 7.2
+		local t = 2.2 + (k % 3) * 0.6
+		local h = 1.6 + (k % 2) * 0.8
+		B(math.cos(a) * r - t / 2, 0, math.sin(a) * r - t / 2, t, h, t, cores[k % 4 + 1], M.Slate)
+		B(math.cos(a) * r - t / 2 + 0.2, h, math.sin(a) * r - t / 2 + 0.2, t - 0.4, 0.4, t - 0.4, hex("#3a3632"), M.Slate) -- fuligem
+	end
+	-- toras em pirâmide (cruzadas)
+	local tora, toraEsc, cerne = hex("#6b4a2e"), hex("#4a3220"), hex("#c9a46a")
+	B(-5, 0.5, -0.8, 10, 1.6, 1.6, tora, M.Wood); B(-0.8, 0.5, -5, 1.6, 1.6, 10, toraEsc, M.Wood)
+	B(-5.05, 0.5, -0.7, 0.1, 1.4, 1.4, cerne, M.Wood); B(4.95, 0.5, -0.7, 0.1, 1.4, 1.4, cerne, M.Wood)
+	B(-3.5, 2.1, -3.5, 1.4, 1.4, 7, tora, M.Wood); B(2.1, 2.1, -3.5, 1.4, 1.4, 7, toraEsc, M.Wood)
+	B(-3.5, 3.5, -0.7, 7, 1.2, 1.4, tora, M.Wood)
+	B(-0.6, 4.7, -0.6, 1.2, 2.4, 1.2, toraEsc, M.Wood) -- graveto em pé no meio
+	-- brasas e carvão no meio
+	for _, p in { { -2, -1.5 }, { 1.2, 1.6 }, { 2.4, -2.2 }, { -1.4, 2.4 }, { 0.2, -0.2 } } do
+		B(p[1], 0.5, p[2], 1.2, 0.5, 1.2, hex("#d2501e"), M.Neon)
+	end
+	B(-3, 0.5, 2, 1.8, 0.4, 1.2, hex("#1e1a16"), M.Slate); B(1.8, 0.5, -3.2, 1.4, 0.4, 1.6, hex("#1e1a16"), M.Slate)
+	return L
+end
+
+-- ===================== itens =====================
+function FogueiraModelo.lenhaNoChao(): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat or M.Wood })
+	end
+	-- três toras empilhadas
+	B(-4, 0, -1.6, 8, 1.4, 1.4, hex("#6b4a2e")); B(-4, 0, 0.2, 8, 1.4, 1.4, hex("#5e4128"))
+	B(-3.6, 1.4, -0.7, 7.2, 1.3, 1.3, hex("#74512f"))
+	for _, z in { -1.5, 0.3 } do B(-4.05, 0.1, z, 0.1, 1.2, 1.2, hex("#c9a46a")); B(3.95, 0.1, z, 0.1, 1.2, 1.2, hex("#c9a46a")) end
+	B(-3.65, 1.5, -0.6, 0.1, 1.1, 1.1, hex("#c9a46a"))
+	B(-1, 0.6, -1.65, 1.6, 0.3, 0.1, hex("#3e2a1a")) -- casca
+	return L
+end
+
+function FogueiraModelo.kitNoChao(): { Caixa }
+	local L = FogueiraModelo.lenhaNoChao()
+	-- amarrado com um pano vermelho e umas pedras do lado
+	table.insert(L, { o = Vector3.new(-1.2, -0.05, -1.75), s = Vector3.new(0.6, 2.9, 3.4), c = hex("#a3473a"), mat = M.Fabric })
+	table.insert(L, { o = Vector3.new(1.4, -0.05, -1.75), s = Vector3.new(0.6, 2.9, 3.4), c = hex("#a3473a"), mat = M.Fabric })
+	for k = 0, 2 do
+		table.insert(L, { o = Vector3.new(-3 + k * 2.4, 0, 2.2), s = Vector3.new(1.4, 1, 1.2), c = hex("#7d7a72"), mat = M.Slate })
+	end
+	return L
+end
+
+FogueiraModelo.ICONE_LENHA = {
+	{ 1, 9, 14, 3, hex("#6b4a2e") }, { 1, 12, 14, 3, hex("#5e4128") }, { 2, 6, 12, 3, hex("#74512f") },
+	{ 1, 9, 1, 3, hex("#c9a46a") }, { 14, 12, 1, 3, hex("#c9a46a") }, { 2, 6, 1, 3, hex("#c9a46a") },
+} :: { { number | Color3 } }
+
+FogueiraModelo.ICONE_KIT = {
+	{ 2, 10, 12, 3, hex("#6b4a2e") }, { 4, 7, 8, 3, hex("#5e4128") }, { 6, 5, 4, 2, hex("#74512f") },
+	{ 7, 1, 2, 4, hex("#ff8a2a") }, { 6, 3, 1, 2, hex("#ffb83a") }, { 9, 3, 1, 2, hex("#ffb83a") },
+	{ 1, 13, 3, 2, hex("#7d7a72") }, { 12, 13, 3, 2, hex("#7d7a72") }, { 6, 13, 4, 2, hex("#6a675f") },
+} :: { { number | Color3 } }
+
+return FogueiraModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
           <string name="Name">FuzilModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Fuzil de assalto no estilo AK em blocos (sem marca): coronha e guarda-mão de madeira, carregador curvo de baquelite.
@@ -1194,7 +1305,7 @@ return FuzilModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1289,7 +1400,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">IA2Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1395,7 +1506,7 @@ return IA2Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -1406,6 +1517,7 @@ local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 local RoupaModelo = require(script.Parent.RoupaModelo)
+local FogueiraModelo = require(script.Parent.FogueiraModelo)
 
 type Caixa = Types.Caixa
 
@@ -1455,6 +1567,18 @@ local DEFS: { Item } = {
 			B(3, 4.5, 0, 1.2, 1.2, 1.2, hex("#c9a23a"), M); B(-3, 3.5, 2, 1, 0.6, 1, hex("#3a3d41"), M) -- porca e parafuso
 			return L
 		end,
+	},
+	{
+		id = "lenha", nome = "Lenha", desc = "Toras secas. Material: monta a fogueira (craft) e, perto de uma, E põe mais lenha nela.",
+		pilha = 10, usavel = false, loot = { min = 1, max = 3, peso = 2.5 }, escala = 0.1,
+		icone = FogueiraModelo.ICONE_LENHA :: Icone,
+		caixas = function() return FogueiraModelo.lenhaNoChao() end,
+	},
+	{
+		id = "fogueira", nome = "Kit de fogueira", desc = "Usar: monta uma fogueira acesa na sua frente. Perto dela o frio passa e a roupa seca.",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.5 }, escala = 0.1,
+		icone = FogueiraModelo.ICONE_KIT :: Icone,
+		caixas = function() return FogueiraModelo.kitNoChao() end,
 	},
 	{
 		id = "pano", nome = "Pano", desc = "Retalhos de tecido dobrados. Material.",
@@ -1808,7 +1932,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1875,7 +1999,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2019,7 +2143,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2097,7 +2221,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2223,7 +2347,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2307,7 +2431,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2378,7 +2502,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2584,7 +2708,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -2704,7 +2828,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3219,7 +3343,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -3266,6 +3390,11 @@ Receitas.LISTA = {
 		resultado = "kit", qtd = 1,
 		ingredientes = { { id = "bandagem", qtd = 2 }, { id = "remedio", qtd = 1 }, { id = "pano", qtd = 2 } },
 		bancada = true, tempo = 4,
+	},
+	{
+		id = "fogueira", nome = "Kit de fogueira", desc = "Amarra a lenha com um pano para acender onde precisar.",
+		resultado = "fogueira", qtd = 1, ingredientes = { { id = "lenha", qtd = 4 }, { id = "pano", qtd = 1 } },
+		bancada = false, tempo = 2,
 	},
 	{
 		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
@@ -3335,7 +3464,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -3346,7 +3475,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3437,7 +3566,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3759,7 +3888,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -3791,7 +3920,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4028,7 +4157,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4186,11 +4315,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="31">
+  <Item class="ServerScriptService" referent="32">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="32">
+    <Item class="Script" referent="33">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -4227,11 +4356,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="33">
+      <Item class="Folder" referent="34">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -4325,7 +4454,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -5036,7 +5165,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -5130,7 +5259,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -5225,7 +5354,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -5521,7 +5650,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -5702,7 +5831,232 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
+          <Properties>
+            <string name="Name">Fogueiras</string>
+            <string name="Source"><![CDATA[--!strict
+-- Fogueiras (decididas NO SERVIDOR).
+--   O kit de fogueira (craft: 4 lenha + 1 pano) é USADO do inventário: monta a fogueira acesa uns passos à frente,
+--   no chão (cada jogador tem no máximo FOGUEIRA_POR_JOGADOR; a mais velha some). Ela queima o combustível (segundos);
+--   "Pôr lenha" (E, segurar) gasta 1 lenha do inventário e soma FOGUEIRA_LENHA (também reacende a brasa).
+--   Chuva sem teto em cima gasta mais rápido e tempestade forte apaga. Apagada, fica a brasa por FOGUEIRA_BRASA s.
+--   Perto do fogo (Fogueiras.calor): o frio cai (Roupas usa) e a roupa seca; pisar no fogo queima (zumbi também).
+--   À noite a luz chama os zumbis de perto (Barulho). Ao lado do nascimento fica a do acampamento, que nunca apaga.
+-- Atributos na fogueira (Model com a tag "Fogueira"): Fogo (0..1, os clientes desenham as chamas), Combustivel.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local FogueiraModelo = require(ReplicatedStorage.Shared.FogueiraModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Rede = require(script.Parent.Rede)
+local Inventario = require(script.Parent.Inventario)
+
+local Fogueiras = {}
+
+type Fogueira = { modelo: Model, base: BasePart, combustivel: number, eterna: boolean, dono: number, apagouEm: number?, criadaEm: number }
+local fogueiras: { Fogueira } = {}
+local pasta: Folder
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+local function atualizarFogo(f: Fogueira)
+	local fogo = if f.combustivel > 0 then math.clamp(f.combustivel / 60, 0.3, 1) else 0
+	fogo = math.floor(fogo * 20 + 0.5) / 20
+	if f.modelo:GetAttribute("Fogo") ~= fogo then f.modelo:SetAttribute("Fogo", fogo) end
+	f.modelo:SetAttribute("Combustivel", math.floor(f.combustivel))
+end
+
+local function criar(pos: Vector3, combustivel: number, dono: number, eterna: boolean): Fogueira
+	local m = Instance.new("Model")
+	m.Name = if eterna then "FogueiraAcampamento" else "Fogueira"
+	local base = Instance.new("Part")
+	base.Name = "Base"
+	base.Anchored = true
+	base.CanCollide = false
+	base.Transparency = 1
+	base.Size = Vector3.new(2, 0.4, 2)
+	base.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0))
+	base.Parent = m
+	m.PrimaryPart = base
+	local quadro = CFrame.new(pos) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	for _, cx in FogueiraModelo.montar() do
+		local p = Caixas.criar(cx, quadro, Vector3.one * 0.1, base, m)
+		p.Anchored = true
+	end
+	local f: Fogueira = { modelo = m, base = base, combustivel = combustivel, eterna = eterna, dono = dono, apagouEm = nil, criadaEm = os.clock() }
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Pôr lenha"
+	prompt.ObjectText = if eterna then "Fogueira do acampamento" else "Fogueira"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = not eterna
+	prompt.Parent = base
+	prompt.Triggered:Connect(function(j: Player)
+		if f.combustivel >= Config.FOGUEIRA_MAX - Config.FOGUEIRA_LENHA * 0.5 then
+			aviso(j, "A FOGUEIRA JÁ ESTÁ CHEIA DE LENHA")
+			return
+		end
+		if Inventario.contar(j, "lenha") <= 0 then
+			aviso(j, "SEM LENHA (ACHE PELO MAPA)")
+			return
+		end
+		Inventario.remover(j, "lenha", 1)
+		local apagada = f.combustivel <= 0
+		f.combustivel = math.min(Config.FOGUEIRA_MAX, f.combustivel + Config.FOGUEIRA_LENHA)
+		f.apagouEm = nil
+		atualizarFogo(f)
+		aviso(j, if apagada then "REACENDEU A FOGUEIRA" else `+LENHA: {math.floor(f.combustivel / 60)} MIN DE FOGO`)
+	end)
+	m:SetAttribute("Eterna", eterna)
+	CollectionService:AddTag(m, "Fogueira")
+	m.Parent = pasta
+	table.insert(fogueiras, f)
+	atualizarFogo(f)
+	return f
+end
+
+-- quanto de calor (níveis de frio a menos) as fogueiras acesas dão em `pos`
+function Fogueiras.calor(pos: Vector3): number
+	local total = 0
+	for _, f in fogueiras do
+		local fogo = f.modelo:GetAttribute("Fogo") :: number? or 0
+		if fogo > 0 then
+			local d = (f.base.Position - pos).Magnitude
+			if d < Config.FOGUEIRA_RAIO then total += (1 - d / Config.FOGUEIRA_RAIO) * Config.FOGUEIRA_CALOR * (0.4 + 0.6 * fogo) end
+		end
+	end
+	return math.min(total, Config.FOGUEIRA_CALOR * 1.3)
+end
+
+-- monta a fogueira na frente do jogador (USAR o kit)
+local filtro = RaycastParams.new()
+filtro.FilterType = Enum.RaycastFilterType.Exclude
+local function montarKit(j: Player, char: Model): boolean
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not raiz or not raiz:IsA("BasePart") or not hum or hum.SeatPart then
+		aviso(j, "DESÇA DO VEÍCULO PARA MONTAR A FOGUEIRA")
+		return false
+	end
+	local frente = raiz.Position + raiz.CFrame.LookVector * 4
+	local ignorar: { Instance } = { char }
+	for _, nome in { "Motos", "Zumbis", "Itens" } do
+		local fo = workspace:FindFirstChild(nome)
+		if fo then table.insert(ignorar, fo) end
+	end
+	filtro.FilterDescendantsInstances = ignorar
+	local res = workspace:Raycast(frente + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), filtro)
+	if not res or res.Normal.Y < 0.75 then
+		aviso(j, "PRECISA DE CHÃO RETO NA SUA FRENTE")
+		return false
+	end
+	for _, f in fogueiras do
+		if (f.base.Position - res.Position).Magnitude < 5 then
+			aviso(j, "JÁ TEM UMA FOGUEIRA AQUI: PONHA LENHA NELA (E)")
+			return false
+		end
+	end
+	-- limite por jogador: a mais velha some
+	local minhas: { Fogueira } = {}
+	for _, f in fogueiras do
+		if f.dono == j.UserId then table.insert(minhas, f) end
+	end
+	if #minhas >= Config.FOGUEIRA_POR_JOGADOR then
+		table.sort(minhas, function(a, b) return a.criadaEm < b.criadaEm end)
+		minhas[1].modelo:Destroy()
+	end
+	criar(res.Position, Config.FOGUEIRA_LENHA * 2, j.UserId, false)
+	aviso(j, "FOGUEIRA ACESA: E PÕE MAIS LENHA")
+	return true
+end
+
+-- teto em cima da fogueira? (a chuva não apaga)
+local filtroTeto = RaycastParams.new()
+filtroTeto.FilterType = Enum.RaycastFilterType.Exclude
+local function coberta(f: Fogueira): boolean
+	filtroTeto.FilterDescendantsInstances = { f.modelo }
+	local res = workspace:Raycast(f.base.Position + Vector3.new(0, 6, 0), Vector3.new(0, 80, 0), filtroTeto)
+	return res ~= nil and res.Instance.Anchored
+end
+
+local function passo(dt: number, agora: number, chamar: boolean)
+	local chuva = workspace:GetAttribute("Chuva") :: number? or 0
+	local noite = workspace:GetAttribute("Noite") == true
+	local corpos: { Model } = {}
+	for _, j in Players:GetPlayers() do
+		if j.Character then table.insert(corpos, j.Character) end
+	end
+	local zumbis = workspace:FindFirstChild("Zumbis")
+	if zumbis then
+		for _, z in zumbis:GetChildren() do
+			if z:IsA("Model") then table.insert(corpos, z) end
+		end
+	end
+	for i = #fogueiras, 1, -1 do
+		local f = fogueiras[i]
+		if not f.modelo.Parent then
+			table.remove(fogueiras, i)
+			continue
+		end
+		if f.combustivel > 0 and not f.eterna then
+			local taxa = 1
+			if chuva > 0.05 and not coberta(f) then
+				taxa += chuva * 1.5
+				if chuva > 0.85 then taxa += 4 end -- tempestade forte: apaga logo
+			end
+			f.combustivel = math.max(0, f.combustivel - taxa * dt)
+			if f.combustivel <= 0 then f.apagouEm = agora end
+		end
+		atualizarFogo(f)
+		if f.combustivel <= 0 then
+			if f.apagouEm and agora - f.apagouEm > Config.FOGUEIRA_BRASA then
+				f.modelo:Destroy()
+				table.remove(fogueiras, i)
+			end
+			continue
+		end
+		-- pisou no fogo: queima (jogador ou zumbi)
+		local centro = f.base.Position
+		for _, c in corpos do
+			local r = c:FindFirstChild("HumanoidRootPart")
+			local h = c:FindFirstChildOfClass("Humanoid")
+			if r and r:IsA("BasePart") and h and h.Health > 0 then
+				local d = Vector2.new(r.Position.X - centro.X, r.Position.Z - centro.Z).Magnitude
+				if d < 1.6 and r.Position.Y - centro.Y < 4 and not h.SeatPart then h:TakeDamage(Config.FOGUEIRA_QUEIMA * dt) end
+			end
+		end
+		-- à noite a luz chama os zumbis de perto
+		if noite and chamar and not f.eterna then Barulho.fazer(centro, 60) end
+	end
+end
+
+function Fogueiras.init()
+	pasta = Instance.new("Folder")
+	pasta.Name = "Fogueiras"
+	pasta.Parent = workspace
+	Inventario.definirUso("fogueira", montarKit)
+end
+
+function Fogueiras.start()
+	criar(Config.FOGUEIRA_ACAMPAMENTO, Config.FOGUEIRA_MAX, 0, true)
+	local n = 0
+	while true do
+		local dt = task.wait(0.5)
+		n += 1
+		passo(dt, os.clock(), n % 16 == 0) -- chama zumbis a cada ~8 s
+	end
+end
+
+return Fogueiras
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -5970,7 +6324,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -6354,7 +6708,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -6518,7 +6872,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -6911,7 +7265,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -7027,7 +7381,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -7370,7 +7724,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -7460,7 +7814,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -7613,7 +7967,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -8089,7 +8443,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -8190,7 +8544,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -8252,7 +8606,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8280,6 +8634,7 @@ local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Inventario = require(script.Parent.Inventario)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Fogueiras = require(script.Parent.Fogueiras)
 
 local Roupas = {}
 
@@ -8443,11 +8798,18 @@ local function passoClima(dt: number)
 		else
 			molhado = math.max(0, molhado - Config.SECAR * (1 + calorAmb * 0.5 + (if teto then 1 else 0)) * dt)
 		end
+
+		-- fogueira perto: esquenta e seca a roupa
+		local raizC = char:FindFirstChild("HumanoidRootPart")
+		local aq = if raizC and raizC:IsA("BasePart") then Fogueiras.calor(raizC.Position) else 0
+		if aq > 0 then molhado = math.max(0, molhado - Config.FOGUEIRA_SECA * (aq / Config.FOGUEIRA_CALOR) * dt) end
+		local aquecendo = if aq > 0.6 then true else nil
+		if char:GetAttribute("Aquecendo") ~= aquecendo then char:SetAttribute("Aquecendo", aquecendo) end
+		local encharcado = molhado / 100
 		local m = math.floor(molhado)
 		if char:GetAttribute("Molhado") ~= m then char:SetAttribute("Molhado", m) end
-		local encharcado = molhado / 100
-		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
-		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		local calor = math.max(0, calorAmb + aq * 0.4 - a - (char:GetAttribute("RoupaCalor") :: number? or 0) - encharcado)
+		local frio = math.max(0, frioAmb + encharcado * Config.MOLHADO_FRIO - aq - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
 		-- parado na chuva forte: bebe a água que cai
 		if chuva > 0.4 and not teto and hum.MoveDirection.Magnitude < 0.1 then
 			if Sobrevivencia.beberChuva(char, Config.BEBER_CHUVA * chuva * dt) and ultimoAviso[j] ~= "chuva" then
@@ -8521,7 +8883,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -8772,7 +9134,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -8928,7 +9290,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -8974,6 +9336,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- pontos para teleportar (um pouco acima do chão)
 local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
+	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end
 	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
 	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end
 	if nome == "viatura" then return Config.VIATURAS_NO_MAPA[1].pos + Vector3.new(9, 4, 0) end
@@ -9119,7 +9482,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -9467,7 +9830,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -9738,7 +10101,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -10097,11 +10460,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="58">
+      <Item class="Folder" referent="60">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -10125,7 +10488,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -10164,7 +10527,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -10260,15 +10623,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="62">
+  <Item class="StarterPlayer" referent="64">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="63">
+    <Item class="StarterPlayerScripts" referent="65">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="64">
+      <Item class="LocalScript" referent="66">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -10294,11 +10657,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="65">
+        <Item class="Folder" referent="67">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -10775,6 +11138,13 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 			vistos[char] = true
 		end
+		-- perto da fogueira, parado e de mãos livres: mãos estendidas pro fogo, esfregando de vez em quando
+		if char:GetAttribute("Aquecendo") and not posado and not movendo then
+			local esfrega = math.max(0, math.sin(agora * 0.9)) * math.sin(agora * 16) * 0.12
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(0.35 + esfrega, -0.15, -1.55)))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-0.35 + esfrega, -0.1, -1.55)))
+			vistos[char] = true
+		end
 		-- molhado fora da chuva: pingando dos braços e da roupa
 		local mo = char:GetAttribute("Molhado") :: number? or 0
 		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then
@@ -10869,7 +11239,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -11015,7 +11385,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -11306,7 +11676,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -11664,7 +12034,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -12766,7 +13136,184 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
+            <Properties>
+              <string name="Name">Fogueiras</string>
+              <string name="Source"><![CDATA[--!strict
+-- Fogo das fogueiras no cliente (quem decide se está acesa é o servidor: Systems/Fogueiras, atributo "Fogo" 0..1).
+--   Para cada Model com a tag "Fogueira": chamas em blocos Neon (FogueiraModelo.CHAMAS) que tremem e mudam de altura,
+--   luz laranja piscando, fagulhas subindo e fumaça cinza levada pelo vento (VentoX/Z do workspace).
+--   Apagada (Fogo = 0): só o brilho fraco da brasa, que vai sumindo. Longe da câmera (> 140 studs) não anima.
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FogueiraModelo = require(Shared:WaitForChild("FogueiraModelo") :: ModuleScript) :: any
+
+local Fogueiras = {}
+
+local LONGE = 140
+local MAX_FAGULHAS = 10
+local MAX_FUMACA = 8
+
+type Particula = { parte: BasePart, vida: number, dur: number, vel: Vector3, pos: Vector3, tam: number }
+type Fogo = {
+	modelo: Model,
+	base: BasePart,
+	chamas: { { parte: BasePart, a: number, l: number, x: number, z: number, fase: number } },
+	luz: PointLight,
+	fagulhas: { Particula },
+	fumaca: { Particula },
+	acumFag: number,
+	acumFum: number,
+	brilho: number,
+}
+local fogos: { [Model]: Fogo } = {}
+local pasta: Folder
+
+local function peca(tam: Vector3, cor: Color3, mat: Enum.Material, transp: number?): BasePart
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat
+	p.Transparency = transp or 0
+	p.Parent = pasta
+	return p
+end
+
+local function adicionar(m: Instance)
+	if not m:IsA("Model") or fogos[m] then return end
+	local base = m:WaitForChild("Base", 10)
+	if not base or not base:IsA("BasePart") or not m.Parent then return end
+	local chamas = {}
+	for _, c in FogueiraModelo.CHAMAS do
+		local p = peca(Vector3.new(c.l, c.a, c.l), c.c, Enum.Material.Neon, 0.1)
+		table.insert(chamas, { parte = p :: BasePart, a = c.a, l = c.l, x = c.x, z = c.z, fase = math.random() * 10 })
+	end
+	local luz = Instance.new("PointLight")
+	luz.Color = Color3.fromRGB(255, 150, 70)
+	luz.Range = 22
+	luz.Shadows = true
+	luz.Parent = base
+	fogos[m] = { modelo = m, base = base, chamas = chamas, luz = luz, fagulhas = {}, fumaca = {}, acumFag = 0, acumFum = 0, brilho = 0 }
+end
+
+local function remover(m: Instance)
+	local f = fogos[m :: Model]
+	if not f then return end
+	for _, c in f.chamas do c.parte:Destroy() end
+	for _, p in f.fagulhas do p.parte:Destroy() end
+	for _, p in f.fumaca do p.parte:Destroy() end
+	f.luz:Destroy()
+	fogos[m :: Model] = nil
+end
+
+local function passoParticulas(lista: { Particula }, dt: number, fumaca: boolean)
+	for i = #lista, 1, -1 do
+		local p = lista[i]
+		p.vida += dt
+		if p.vida >= p.dur then
+			p.parte:Destroy()
+			table.remove(lista, i)
+		else
+			local t = p.vida / p.dur
+			p.pos += p.vel * dt
+			if fumaca then
+				local s = p.tam * (1 + t * 2.5)
+				p.parte.Size = Vector3.new(s, s, s)
+				p.parte.Transparency = 0.45 + t * 0.55
+			else
+				p.parte.Transparency = t
+			end
+			p.parte.CFrame = CFrame.new(p.pos) * CFrame.Angles(p.vida * 2, p.vida * 3, 0)
+		end
+	end
+end
+
+local function passo(dt: number)
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local agora = os.clock()
+	local vento = Vector3.new(workspace:GetAttribute("VentoX") :: number? or 0, 0, workspace:GetAttribute("VentoZ") :: number? or 0)
+	for m, f in fogos do
+		if not m.Parent then
+			remover(m)
+			continue
+		end
+		local centro = f.base.Position - Vector3.new(0, 0.2, 0)
+		local longe = (cam.CFrame.Position - centro).Magnitude > LONGE
+		local fogo = m:GetAttribute("Fogo") :: number? or 0
+		-- brilho segue o fogo devagar (acende e apaga sem pulo)
+		f.brilho += (fogo - f.brilho) * math.min(1, dt * 2)
+		local b = f.brilho
+		-- chamas
+		for i, c in f.chamas do
+			if b < 0.05 or longe then
+				c.parte.Transparency = 1
+			else
+				local tremeA = 0.75 + 0.25 * math.sin(agora * (7 + i) + c.fase) + 0.12 * math.sin(agora * 17 + c.fase * 3)
+				local alt = c.a * b * tremeA
+				local larg = c.l * (0.7 + 0.3 * b) * (0.9 + 0.1 * math.sin(agora * 11 + c.fase))
+				local inclina = CFrame.Angles(vento.Z * 0.02, 0, -vento.X * 0.02)
+				c.parte.Size = Vector3.new(larg, alt, larg)
+				c.parte.CFrame = CFrame.new(centro + Vector3.new(c.x, 0.35, c.z)) * inclina * CFrame.new(0, alt / 2, 0)
+					* CFrame.Angles(0, agora * (0.6 + i * 0.2) + c.fase, 0)
+				c.parte.Transparency = 0.05 + (1 - b) * 0.4
+			end
+		end
+		-- luz: pisca com o fogo; apagada fica só o brilho da brasa
+		local pisca = 0.85 + 0.15 * math.sin(agora * 13) * math.sin(agora * 7.3)
+		f.luz.Brightness = (0.25 + b * 2.2) * pisca * (if fogo > 0 or b > 0.02 then 1 else 0.4)
+		f.luz.Range = 8 + 16 * b
+		f.luz.Color = if b > 0.1 then Color3.fromRGB(255, 150, 70) else Color3.fromRGB(210, 80, 30)
+		-- fagulhas e fumaça
+		if not longe then
+			if b > 0.1 then
+				f.acumFag += dt * 6 * b
+				while f.acumFag >= 1 and #f.fagulhas < MAX_FAGULHAS do
+					f.acumFag -= 1
+					local p = peca(Vector3.new(0.12, 0.12, 0.12), Color3.fromRGB(255, 190, 80), Enum.Material.Neon)
+					local pos = centro + Vector3.new((math.random() - 0.5) * 0.8, 0.6, (math.random() - 0.5) * 0.8)
+					local vel = Vector3.new((math.random() - 0.5) * 1.2, 3 + math.random() * 3, (math.random() - 0.5) * 1.2) + vento * 0.15
+					table.insert(f.fagulhas, { parte = p, vida = 0, dur = 0.8 + math.random() * 1, vel = vel, pos = pos, tam = 0.12 })
+				end
+				f.acumFag = math.min(f.acumFag, 2)
+			end
+			-- fumaça: mais grossa logo depois de apagar (brasa) e com o fogo baixo
+			local taxaFum = if b > 0.1 then 1.5 + (1 - b) * 1.5 elseif b > 0.01 then 2.5 else 0
+			f.acumFum += dt * taxaFum
+			while f.acumFum >= 1 and #f.fumaca < MAX_FUMACA do
+				f.acumFum -= 1
+				local cinza = 70 + math.random(0, 40)
+				local tam = 0.5 + math.random() * 0.4
+				local p = peca(Vector3.new(tam, tam, tam), Color3.fromRGB(cinza, cinza, cinza), Enum.Material.SmoothPlastic, 0.45)
+				local pos = centro + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + b, (math.random() - 0.5) * 0.6)
+				local vel = Vector3.new((math.random() - 0.5) * 0.4, 1.6 + math.random(), (math.random() - 0.5) * 0.4) + vento * 0.35
+				table.insert(f.fumaca, { parte = p, vida = 0, dur = 3 + math.random() * 2, vel = vel, pos = pos, tam = tam })
+			end
+			f.acumFum = math.min(f.acumFum, 2)
+		end
+		passoParticulas(f.fagulhas, dt, false)
+		passoParticulas(f.fumaca, dt, true)
+	end
+end
+
+function Fogueiras.start()
+	pasta = Instance.new("Folder")
+	pasta.Name = "FogoFogueiras"
+	pasta.Parent = workspace
+	CollectionService:GetInstanceAddedSignal("Fogueira"):Connect(function(m) task.spawn(adicionar, m) end)
+	CollectionService:GetInstanceRemovedSignal("Fogueira"):Connect(remover)
+	for _, m in CollectionService:GetTagged("Fogueira") do task.spawn(adicionar, m) end
+	RunService.RenderStepped:Connect(passo)
+end
+
+return Fogueiras
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -12859,7 +13406,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -13017,7 +13564,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -13283,6 +13830,7 @@ local function atualizar()
 		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
 	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
+	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO 🔥" end
 	termo.texto.Text = `{T}°C {estado}`
 	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
 	local mo = char:GetAttribute("Molhado") :: number? or 0
@@ -13328,7 +13876,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -13974,7 +14522,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -14203,7 +14751,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -14547,7 +15095,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -14714,6 +15262,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "DENTRO DA FARMÁCIA", cmd = "ir", arg = "dentro" }, { nome = "PRÉDIO 5 ANDARES", cmd = "ir", arg = "p5" },
 		{ nome = "PRÉDIO 10 ANDARES", cmd = "ir", arg = "p10" }, { nome = "TELHADO DO 10", cmd = "ir", arg = "telhado" },
 		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
+		{ nome = "FOGUEIRA DO ACAMPAMENTO", cmd = "ir", arg = "fogueira" },
 	})
 	secao(rolagem, 7, "MUNDO", {
 		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
@@ -14787,7 +15336,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -15006,7 +15555,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
