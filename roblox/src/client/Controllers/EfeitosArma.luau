@@ -104,6 +104,31 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	local revolver = tipo == "revolver"
 	local fuzil = tipo == "fuzil"
 	local pistola = tipo == "pistola" or tipo == "pistola40" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
+	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
+		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
+		fumacaPixel(origem, 2, 0.08, 0.8)
+		for i, ponto in pontos do
+			if typeof(ponto) ~= "Vector3" then continue end
+			local d = (ponto - origem).Magnitude
+			if d > 0.5 then
+				local r = efeito(Vector3.new(0.03, 0.03, d), CFrame.lookAt(origem, ponto) * CFrame.new(0, 0, -d / 2), rgb(220, 220, 210), true)
+				r.Transparency = 0.6
+				sumir(r, 0.05)
+			end
+			local cor = if carne[i] == true then rgb(150, 24, 20) elseif carne[i] == "colete" then rgb(80, 86, 54) else rgb(150, 130, 100)
+			for _ = 1, 3 do
+				local c = efeito(Vector3.one * (0.12 + math.random() * 0.12), CFrame.new(ponto), cor)
+				sumir(c, 0.45, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 1.6) })
+			end
+		end
+		if tool:IsA("Tool") then
+			local e = estadoDe(tool)
+			e.tiro = os.clock()
+			e.ejetou = revolver
+			if revolver then e.disparos += 1 end
+		end
+		return
+	end
 	-- clarão do cano
 	local tamFlash = if pistola then 0.35 else 0.7
 	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)

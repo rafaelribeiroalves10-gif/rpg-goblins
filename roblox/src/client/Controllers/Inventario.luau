@@ -14,12 +14,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local RunService = game:GetService("RunService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evUsar = Remotes:WaitForChild("UsarItem") :: RemoteEvent
 local evLargar = Remotes:WaitForChild("LargarItem") :: RemoteEvent
 local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
 local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
+local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 
 local Inventario = {}
@@ -48,6 +50,12 @@ local espacos: { Espaco } = {}
 local selecionado = 0
 local abaInv: Frame
 local abaCraft: Frame
+local abaArmas: Frame
+type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
+local linhasArmas: { LinhaArma } = {}
+local semArmas: TextLabel
+local ARMAS_FOGO = { "pistola", "pistola40", "revolver", "fuzil", "escopeta" }
+local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", revolver = "REVÓLVER", fuzil = "FUZIL", escopeta = "ESCOPETA" }
 local botoesAba: { [string]: TextButton } = {}
 type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
 local linhasCraft: { Linha } = {}
@@ -170,6 +178,7 @@ local function atualizar()
 	local temMochila = char ~= nil and char:GetAttribute("Mochila") == true
 	titulo.Text = `{usados}/{n} ESPAÇOS`
 	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
+		elseif abaAtual == "armas" then "ACESSÓRIOS: MIRAS, SILENCIADOR, LANTERNA, EMPUNHADURA, CARREGADOR."
 		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
 		else `MOCHILA DÁ +{Config.MOCHILA_ESPACOS} E CINTO +{Config.CINTO_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
@@ -237,10 +246,49 @@ atualizarCraft = function()
 	end
 end
 
+-- a ferramenta da arma `tipo` que o jogador tem (na mão, na barra ou guardada)
+local function armaDe(tipo: string): Tool?
+	for _, lugar in { jogador.Character, jogador:FindFirstChildOfClass("Backpack"), jogador:FindFirstChild("ArmasGuardadas") } do
+		if not lugar then continue end
+		for _, t in (lugar :: Instance):GetChildren() do
+			if t:IsA("Tool") and t:GetAttribute("Tipo") == tipo then return t end
+		end
+	end
+	return nil
+end
+
+-- aba ARMAS: uma linha por arma de fogo que o jogador tem, com os encaixes (vazio "+" ou o ícone do acessório)
+local function atualizarArmas()
+	if not abaArmas or not abaArmas.Visible then return end
+	local y = 70
+	local alguma = false
+	for _, l in linhasArmas do
+		local t = armaDe(l.tipo)
+		l.quadro.Visible = t ~= nil
+		if not t then continue end
+		alguma = true
+		l.quadro.Position = UDim2.fromOffset(10, y)
+		y += 62
+		local naMao = jogador.Character ~= nil and t.Parent == jogador.Character
+		l.estado.Text = if t:GetAttribute("Presa") then "PRESA NA MÃO" elseif naMao then "NA MÃO" else "NO CORPO"
+		for slot, s in l.slots do
+			local id = t:GetAttribute("Acc_" .. slot) :: string?
+			if id ~= s.atual then
+				s.atual = id
+				desenharIcone(s.icone, id or "")
+				s.mais.Visible = id == nil
+			end
+		end
+	end
+	semArmas.Visible = not alguma
+end
+
 trocarAba = function(id: string)
 	abaAtual = id
 	abaInv.Visible = id == "inv"
 	abaCraft.Visible = id == "craft"
+	abaArmas.Visible = id == "armas"
+	atualizarArmas()
 	for k, b in botoesAba do
 		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
 		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
@@ -293,10 +341,10 @@ local function criar()
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
 	-- abas
-	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" } } do
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" } } do
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(120, 26)
-		b.Position = UDim2.new(1, -40 - (3 - k) * 126, 0, 6)
+		b.Size = UDim2.fromOffset(100, 26)
+		b.Position = UDim2.new(1, -40 - (4 - k) * 104, 0, 6)
 		b.BorderSizePixel = 0
 		b.Font = Enum.Font.Arcade
 		b.TextSize = 14
@@ -304,7 +352,7 @@ local function criar()
 		b.Parent = painel
 		botoesAba[par[1]] = b
 	end
-	titulo.Size = UDim2.new(1, -330, 0, 24)
+	titulo.Size = UDim2.new(1, -360, 0, 24)
 	titulo.TextSize = 16
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
@@ -315,6 +363,65 @@ local function criar()
 	abaCraft.Size = UDim2.fromScale(1, 1)
 	abaCraft.Visible = false
 	abaCraft.Parent = painel
+	abaArmas = Instance.new("Frame")
+	abaArmas.BackgroundTransparency = 1
+	abaArmas.Size = UDim2.fromScale(1, 1)
+	abaArmas.Visible = false
+	abaArmas.Parent = painel
+	semArmas = texto(abaArmas, 14, APAGADO, { Position = UDim2.fromOffset(12, 80), Size = UDim2.new(1, -24, 0, 40) })
+	semArmas.Text = "NENHUMA ARMA DE FOGO AINDA: ACHE UMA PELO MAPA."
+	for _, tipo in ARMAS_FOGO do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, -20, 0, 56)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Visible = false
+		f.Parent = abaArmas
+		moldura(f, BORDA)
+		local nomeA = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
+		nomeA.Text = NOME_ARMA[tipo]
+		local estado = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(130, 14) })
+		local slots = {}
+		local x = 140
+		for _, slot in Acessorios.SLOTS do
+			if not Acessorios.ENCAIXES[tipo][slot] then continue end
+			local b = Instance.new("TextButton")
+			b.Text = ""
+			b.AutoButtonColor = true
+			b.Size = UDim2.fromOffset(52, 46)
+			b.Position = UDim2.fromOffset(x, 5)
+			b.BackgroundColor3 = rgb(28, 24, 20)
+			b.BorderSizePixel = 0
+			b.Parent = f
+			moldura(b, BORDA)
+			local rotulo = texto(b, 9, APAGADO, { Size = UDim2.new(1, 0, 0, 11), Position = UDim2.fromOffset(0, 1), TextXAlignment = Enum.TextXAlignment.Center })
+			rotulo.Text = Acessorios.NOME_SLOT[slot]
+			local icone = bloco(b, 12, 14, 28, 28, rgb(0, 0, 0))
+			icone.BackgroundTransparency = 1
+			local mais = texto(b, 20, rgb(110, 100, 84), { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
+			mais.Text = "+"
+			local s = { botao = b, icone = icone, mais = mais, atual = nil :: string? }
+			slots[slot] = s
+			b.MouseButton1Click:Connect(function()
+				if s.atual then
+					evAcessorio:FireServer(tipo, slot, "tirar")
+					return
+				end
+				for _, e in espacos do -- o primeiro acessório do inventário que vai nesse encaixe
+					local d = Itens.POR_ID[e.id]
+					if d and d.encaixe == slot then
+						evAcessorio:FireServer(tipo, slot, "por", e.id)
+						return
+					end
+				end
+				avisar(`SEM ACESSÓRIO DE {Acessorios.NOME_SLOT[slot]} NO INVENTÁRIO`)
+			end)
+			x += 58
+		end
+		table.insert(linhasArmas, { tipo = tipo, quadro = f, estado = estado, slots = slots })
+	end
+	local dicaArmas = texto(abaArmas, 11, APAGADO, { Position = UDim2.new(0, 12, 1, -30), Size = UDim2.new(1, -24, 0, 26) })
+	dicaArmas.Text = "ENCAIXE VAZIO (+): PÕE O ACESSÓRIO DO INVENTÁRIO. CHEIO: TIRA. BOTÃO DIREITO MIRA, L LIGA A LANTERNA."
 
 	for i = 1, MAXIMO do
 		local col, lin = (i - 1) % COLUNAS, (i - 1) // COLUNAS
@@ -356,14 +463,24 @@ local function criar()
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
 
 	-- receitas
+	local alturaPainel = 70 + linhas * PASSO + 156
+	local rolagem = Instance.new("ScrollingFrame")
+	rolagem.BackgroundTransparency = 1
+	rolagem.BorderSizePixel = 0
+	rolagem.Position = UDim2.fromOffset(10, 70)
+	rolagem.Size = UDim2.new(1, -20, 0, alturaPainel - 70 - 34)
+	rolagem.CanvasSize = UDim2.fromOffset(0, #Receitas.LISTA * 62)
+	rolagem.ScrollBarThickness = 6
+	rolagem.ScrollBarImageColor3 = rgb(110, 100, 84)
+	rolagem.Parent = abaCraft
 	for k, r in Receitas.LISTA do
-		local y = 70 + (k - 1) * 62
+		local y = (k - 1) * 62
 		local f = Instance.new("Frame")
-		f.Position = UDim2.fromOffset(10, y)
-		f.Size = UDim2.new(1, -20, 0, 56)
+		f.Position = UDim2.fromOffset(0, y)
+		f.Size = UDim2.new(1, -10, 0, 56)
 		f.BackgroundColor3 = rgb(40, 35, 29)
 		f.BorderSizePixel = 0
-		f.Parent = abaCraft
+		f.Parent = rolagem
 		moldura(f, BORDA)
 		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
@@ -390,7 +507,7 @@ local function criar()
 		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
 		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
 	end
-	barra = bloco(abaCraft, 10, 70 + #Receitas.LISTA * 62 + 2, largura - 20, 20, rgb(40, 35, 29))
+	barra = bloco(abaCraft, 10, alturaPainel - 30, largura - 20, 20, rgb(40, 35, 29))
 	moldura(barra, BORDA)
 	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
 	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
@@ -448,6 +565,7 @@ function Inventario.start()
 		if acc < 0.1 or not painel.Visible then return end
 		acc = 0
 		atualizarCraft()
+		atualizarArmas()
 	end)
 	atualizar()
 end

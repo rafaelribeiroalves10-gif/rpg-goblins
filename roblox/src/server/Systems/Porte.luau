@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local PorteModelo = require(Shared.PorteModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
+local Acessorios = require(Shared.Acessorios)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -94,8 +95,34 @@ local function chaoEm(pos: Vector3): Vector3
 	return if res then res.Position else Vector3.new(pos.X, 0, pos.Z)
 end
 
-local pegarArma: (j: Player, tipo: string, qtd: number) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean) -> ()
+type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
+local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?) -> number
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?) -> ()
+
+-- acessórios instalados numa ferramenta
+local function accDe(t: Tool): Acc
+	local r: Acc = {}
+	for _, slot in Acessorios.SLOTS do
+		local id = t:GetAttribute("Acc_" .. slot) :: string?
+		if id then r[slot] = id end
+	end
+	return r
+end
+
+-- blocos dos acessórios em cima da arma desenhada em `quadroArma` (pixels do modelo com escala `esc`)
+local function blocosAcessorios(tipo: string, acc: Acc, quadroArma: CFrame, esc: Vector3, ancora: BasePart, pai: Instance, ancorado: boolean)
+	local encaixes = Acessorios.ENCAIXES[tipo]
+	if not encaixes then return end
+	for slot, id in acc do
+		local e = encaixes[slot]
+		if not e then continue end
+		local q = quadroArma * CFrame.new(e.pos * esc)
+		for _, cx in Acessorios.caixas(id, e) do
+			local p = Caixas.criar(cx, q, Vector3.one * Acessorios.ESC, ancora, pai)
+			if ancorado then p.Anchored = true end
+		end
+	end
+end
 
 local function armaAleatoria(tipo: string, perto: boolean)
 	local ang = rng:NextNumber(0, math.pi * 2)
@@ -104,7 +131,7 @@ local function armaAleatoria(tipo: string, perto: boolean)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
 	local chao = chaoEm(pos)
@@ -123,6 +150,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
 	for _, lista in d.partes() do
 		for _, cx in lista do Caixas.criar(cx, quadro, d.esc, base, base).Anchored = true end
 	end
+	if acc then blocosAcessorios(tipo, acc, quadro, d.esc, base, base, true) end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = `Pegar {d.nome}` .. (if qtd > 1 then ` x{qtd}` else "")
 	prompt.ObjectText = "Arma no chão"
@@ -133,7 +161,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
 	local resto = qtd
 	prompt.Triggered:Connect(function(j: Player)
 		if resto <= 0 or not base.Parent then return end
-		local pegou = pegarArma(j, tipo, resto)
+		local pegou = pegarArma(j, tipo, resto, acc)
 		if pegou <= 0 then return end
 		resto -= pegou
 		if resto > 0 then
@@ -189,7 +217,14 @@ local function montar(j: Player, char: Model)
 			if tipo == "granada" then granada = t end
 		end
 	end
-	for tipo, a in presas do table.insert(partesAss, tipo .. "@" .. a) end
+	local ferrDe: { [string]: Tool } = {}
+	for _, t in ferramentas(j, char) do ferrDe[tipoDe(t)] = t end
+	for tipo, a in presas do
+		local accTxt = {}
+		for slot, id in accDe(ferrDe[tipo]) do table.insert(accTxt, slot .. "=" .. id) end
+		table.sort(accTxt)
+		table.insert(partesAss, tipo .. "@" .. a .. "[" .. table.concat(accTxt, ";") .. "]")
+	end
 	table.sort(partesAss)
 	local ass = table.concat(partesAss, ",") .. "#" .. contarGranadas(granada)
 	if assinaturas[char] == ass and char:FindFirstChild("Porte") then return end
@@ -214,6 +249,7 @@ local function montar(j: Player, char: Model)
 		for _, lista in d.partes() do
 			for _, cx in lista do Caixas.criar(cx, quadro, d.esc, tronco, sub) end
 		end
+		if ferrDe[tipo] then blocosAcessorios(tipo, accDe(ferrDe[tipo]), quadro, d.esc, tronco, sub, false) end
 		sub.Parent = pasta
 	end
 	pasta.Parent = char
@@ -281,8 +317,9 @@ local function reavaliar(j: Player, char: Model)
 		else
 			-- não tem onde ficar nem mão livre: cai no chão
 			local tipo, qtd = tipoDe(t), if tipoDe(t) == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
+			local acc = accDe(t)
 			t:Destroy()
-			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false) end
+			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false, acc) end
 			aviso(j, `{nome(tipo)} CAIU NO CHÃO: SEM ONDE PRENDER`)
 		end
 	end
@@ -291,7 +328,7 @@ local function reavaliar(j: Player, char: Model)
 end
 
 -- pega uma arma do chão (ou granada do loot/craft). Devolve quanto pegou.
-pegarArma = function(j: Player, tipo: string, qtd: number): number
+pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?): number
 	local char = j.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum or hum.Health <= 0 or not Armas.DEFS[tipo] then return 0 end
@@ -322,6 +359,10 @@ pegarArma = function(j: Player, tipo: string, qtd: number): number
 		return 0
 	end
 	local t = Armas.criarFerramenta(tipo)
+	if acc and next(acc) then -- arma achada com acessórios (caiu de alguém)
+		for slot, id in acc do t:SetAttribute("Acc_" .. slot, id) end
+		Armas.montarAcessorios(t)
+	end
 	local pegou = 1
 	if tipo == "granada" then
 		pegou = math.min(qtd, t:GetAttribute("Capacidade") :: number? or 3)
@@ -352,6 +393,11 @@ pegarArma = function(j: Player, tipo: string, qtd: number): number
 end
 Porte.pegarArma = pegarArma
 
+-- remonta as armas guardadas (ex.: mudou acessório)
+function Porte.atualizar(j: Player)
+	if j.Character then montar(j, j.Character) end
+end
+
 function Porte.init()
 	pastaChao = Instance.new("Folder")
 	pastaChao.Name = "ArmasNoChao"
@@ -380,7 +426,7 @@ function Porte.init()
 					if tipo ~= "faca" then
 						local qtd = if tipo == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
 						if qtd > 0 then
-							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false)
+							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false, accDe(t))
 						end
 					end
 				end

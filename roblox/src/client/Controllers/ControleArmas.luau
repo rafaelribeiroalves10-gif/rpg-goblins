@@ -14,6 +14,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
+local TweenService = game:GetService("TweenService")
+local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
+local FOV_NORMAL = 70
+local mirando = false
+
+-- botão direito: mira (aproxima pouco com a mira de ponto e bastante com a luneta)
+local function mirar(liga: boolean, t: Tool?)
+	mirando = liga
+	local camera = workspace.CurrentCamera
+	local mira = t and t:GetAttribute("Acc_mira")
+	local fov = if liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
+	TweenService:Create(camera, TweenInfo.new(0.18), { FieldOfView = fov }):Play()
+end
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -217,7 +231,8 @@ local function tentarAtirar()
 	ultimo = agora
 	evAtirar:FireServer(mouse.Hit.Position)
 	local tipo = t:GetAttribute("Tipo")
-	coice(if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1)
+	local base = if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1
+	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
 
 local function equipar(t: Tool)
@@ -240,6 +255,15 @@ local function equipar(t: Tool)
 		return Enum.ContextActionResult.Sink
 	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("RecarregarArma", "R")
+	ContextActionService:BindAction("MirarArma", function(_, estado)
+		if not t:GetAttribute("Acc_mira") then return Enum.ContextActionResult.Pass end
+		if estado == Enum.UserInputState.Begin then mirar(true, t) elseif estado == Enum.UserInputState.End then mirar(false, t) end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+	ContextActionService:BindAction("LanternaArma", function(_, estado)
+		if estado == Enum.UserInputState.Begin and t:GetAttribute("Acc_lateral") == "lanterna" then evLanterna:FireServer() end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.L)
 end
 
 local function guardar()
@@ -250,6 +274,9 @@ local function guardar()
 	for _, c in conexoesHud do c:Disconnect() end
 	table.clear(conexoesHud)
 	ContextActionService:UnbindAction("RecarregarArma")
+	ContextActionService:UnbindAction("MirarArma")
+	ContextActionService:UnbindAction("LanternaArma")
+	if mirando then mirar(false, nil) end
 end
 
 local function ligar(t: Instance)

@@ -59,6 +59,26 @@ Receitas.LISTA = {
 		bancada = true, tempo = 5,
 		icone = ICONE_CINTO,
 	},
+	{
+		id = "silenciador", nome = "Silenciador caseiro", desc = "Cano de sucata recheado de pano.",
+		resultado = "silenciador", qtd = 1, ingredientes = { { id = "sucata", qtd = 6 }, { id = "pano", qtd = 3 } },
+		bancada = true, tempo = 5,
+	},
+	{
+		id = "lanterna", nome = "Lanterna de arma", desc = "Lanterna velha com abraçadeira de sucata.",
+		resultado = "lanterna", qtd = 1, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "empunhadura", nome = "Empunhadura frontal", desc = "Cabo de sucata com fita de pano.",
+		resultado = "empunhadura", qtd = 1, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "carregador_ext", nome = "Carregador estendido", desc = "Dois carregadores soldados num só.",
+		resultado = "carregador_ext", qtd = 1, ingredientes = { { id = "sucata", qtd = 7 } },
+		bancada = true, tempo = 4,
+	},
 } :: { Receita }
 
 Receitas.POR_ID = {} :: { [string]: Receita }

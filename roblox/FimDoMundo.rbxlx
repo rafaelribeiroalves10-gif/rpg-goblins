@@ -15,6 +15,133 @@
       </Properties>
       <Item class="ModuleScript" referent="3">
         <Properties>
+          <string name="Name">Acessorios</string>
+          <string name="Source"><![CDATA[--!strict
+-- Acessórios das armas (todos em blocos): mira de ponto vermelho, luneta, silenciador, lanterna, empunhadura
+-- frontal e carregador estendido. Cada arma tem encaixes (ENCAIXES) e cada acessório vai num encaixe só.
+-- Os blocos dos acessórios ficam em "pixels de acessório" (ESC = 0,05 stud), com a origem no ponto de montagem da
+-- arma, +Z para a frente (cano) e +Y para cima. O ponto de montagem (`pos`) fica nos pixels do modelo da arma.
+-- Atributos na ferramenta: Acc_mira, Acc_cano, Acc_lateral, Acc_baixo, Acc_carregador (id do acessório ou nil).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local Acessorios = {}
+
+Acessorios.ESC = 0.05
+Acessorios.SLOTS = { "mira", "cano", "lateral", "baixo", "carregador" }
+Acessorios.NOME_SLOT = { mira = "MIRA", cano = "CANO", lateral = "LANTERNA", baixo = "EMPUNH.", carregador = "CARREG." } :: { [string]: string }
+
+export type Def = { nome: string, slot: string, desc: string }
+Acessorios.DEFS = {
+	mira_ponto = { nome = "Mira de ponto vermelho", slot = "mira", desc = "Tiro mais preciso; botão direito aproxima um pouco." },
+	luneta = { nome = "Luneta", slot = "mira", desc = "Bem mais preciso; botão direito dá zoom." },
+	silenciador = { nome = "Silenciador", slot = "cano", desc = "Quase sem barulho e sem clarão: os zumbis longe não escutam. Um pouco menos de dano." },
+	lanterna = { nome = "Lanterna", slot = "lateral", desc = "L acende e apaga (todo mundo vê a luz)." },
+	empunhadura = { nome = "Empunhadura frontal", slot = "baixo", desc = "Menos coice e um pouco mais preciso." },
+	carregador_ext = { nome = "Carregador estendido", slot = "carregador", desc = "+50% de balas no carregador." },
+} :: { [string]: Def }
+
+-- onde cada acessório monta em cada arma (pixels do modelo da arma); `l` = comprimento do silenciador e
+-- `w`/`d`/`h` = tamanho do carregador estendido (pixels de acessório)
+export type Encaixe = { pos: Vector3, l: number?, w: number?, d: number?, h: number? }
+Acessorios.ENCAIXES = {
+	pistola = {
+		mira = { pos = Vector3.new(0, 7.55, 1.5) }, cano = { pos = Vector3.new(0, 5.6, 14.2), l = 11 },
+		lateral = { pos = Vector3.new(0, 0.9, 9) }, carregador = { pos = Vector3.new(0, -5.3, -0.7), w = 5.2, d = 6.2, h = 5 },
+	},
+	pistola40 = {
+		mira = { pos = Vector3.new(0, 7.2, 2) }, cano = { pos = Vector3.new(0, 5.6, 14.95), l = 11 },
+		lateral = { pos = Vector3.new(0, 0.9, 9.5) }, carregador = { pos = Vector3.new(0, -7.1, -1.4), w = 3.8, d = 4.1, h = 5 },
+	},
+	revolver = {
+		mira = { pos = Vector3.new(0, 6.5, 4) }, lateral = { pos = Vector3.new(0, 1.8, 12) },
+	},
+	fuzil = {
+		mira = { pos = Vector3.new(0, 4.4, 2) }, cano = { pos = Vector3.new(0, 1.65, 25.2), l = 15 },
+		lateral = { pos = Vector3.new(-1.56, 2.5, 16) }, baixo = { pos = Vector3.new(0, 0.35, 14) },
+		carregador = { pos = Vector3.new(0, -8.1, 5.3), w = 4.8, d = 9.4, h = 8 },
+	},
+	escopeta = {
+		mira = { pos = Vector3.new(0, 2.5, 0.5) }, lateral = { pos = Vector3.new(-1.17, 2.0, 15) },
+	},
+} :: { [string]: { [string]: Encaixe } }
+
+local hex = Color3.fromHex
+local METAL = Enum.Material.Metal
+
+-- blocos do acessório `id` (pixels de acessório, origem no ponto de montagem). `e` = encaixe (tamanhos)
+function Acessorios.caixas(id: string, e: Encaixe?): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat or METAL })
+	end
+	local preto, cinza, escuro = hex("#1e1f22"), hex("#3a3d42"), hex("#141518")
+	if id == "mira_ponto" then
+		B(-1.2, 0, -2.5, 2.4, 0.8, 5, preto) -- base no trilho
+		B(-1.4, 0.8, -1.5, 2.8, 0.6, 3, cinza); B(-1.4, 3.0, -1.5, 2.8, 0.5, 3, cinza) -- moldura
+		B(-1.4, 1.4, -1.5, 0.5, 1.6, 3, cinza); B(0.9, 1.4, -1.5, 0.5, 1.6, 3, cinza)
+		B(-0.9, 1.4, 1.2, 1.8, 1.6, 0.08, hex("#6fa8b8"), Enum.Material.Glass) -- vidro
+		B(-0.2, 2.0, 1.1, 0.4, 0.4, 0.06, hex("#ff2a20"), Enum.Material.Neon) -- ponto vermelho
+		B(1.4, 1.0, -0.6, 0.5, 0.8, 1.2, escuro) -- botão
+	elseif id == "luneta" then
+		B(-1.2, 0, -4.5, 2.4, 1.6, 1.4, preto); B(-1.2, 0, 2.5, 2.4, 1.6, 1.4, preto) -- anéis
+		B(-1.3, 1.6, -7, 2.6, 2.6, 14, hex("#2a2c2f")) -- tubo
+		B(-1.8, 1.1, 7, 3.6, 3.6, 3, hex("#2a2c2f")) -- objetiva
+		B(-1.6, 1.3, -9.4, 3.2, 3.2, 2.4, hex("#2a2c2f")) -- ocular
+		B(-1.5, 1.4, 10, 3.0, 3.0, 0.06, hex("#5a8fb0"), Enum.Material.Glass)
+		B(-1.3, 1.6, -9.5, 2.6, 2.6, 0.06, hex("#3a5f78"), Enum.Material.Glass)
+		B(-0.6, 4.2, -0.8, 1.2, 1, 1.6, cinza); B(1.3, 2.3, -0.8, 1, 1.2, 1.6, cinza) -- torres de regulagem
+	elseif id == "silenciador" then
+		local l = if e and e.l then e.l else 12
+		B(-1.3, -1.3, 0, 2.6, 2.6, l, hex("#2b2d30"))
+		B(-1.45, -1.45, 0, 2.9, 2.9, 1.2, escuro) -- rosca
+		for z = 3, l - 2, 3 do B(-1.35, -1.35, z, 2.7, 2.7, 0.3, hex("#202225")) end -- anéis
+		B(-0.5, -0.5, l, 1, 1, 0.05, hex("#050505")) -- boca
+	elseif id == "lanterna" then
+		B(-1, -1, -4, 2, 2, 6, preto)
+		B(-1.3, -1.3, 2, 2.6, 2.6, 1.6, cinza) -- cabeça
+		B(-1, -1, 3.62, 2, 2, 0.08, hex("#fff2c8"), Enum.Material.Neon) -- lente
+		B(-0.4, 1, -2.5, 0.8, 0.5, 1, hex("#6f7378")) -- botão
+	elseif id == "empunhadura" then
+		B(-1.2, -0.8, -1.6, 2.4, 0.8, 3.2, preto) -- trava no trilho
+		B(-0.9, -6.5, -1.1, 1.8, 5.7, 2.2, hex("#2a2c2f"), Enum.Material.Plastic)
+		for y = -6, -2, 1.3 do B(-0.95, y, -1.15, 1.9, 0.3, 2.3, escuro, Enum.Material.Plastic) end -- ranhuras
+	elseif id == "carregador_ext" then
+		local w, d, h = if e and e.w then e.w else 4, if e and e.d then e.d else 5, if e and e.h then e.h else 5
+		B(-w / 2, -h, -d / 2, w, h, d, hex("#232427"), Enum.Material.Plastic)
+		B(-w / 2 - 0.2, -h - 0.6, -d / 2 - 0.2, w + 0.4, 0.6, d + 0.4, escuro, Enum.Material.Plastic) -- base
+		B(w / 2 - 0.05, -h + 0.8, -d / 4, 0.1, h - 1.6, d / 2, hex("#3a3d42"), Enum.Material.Plastic) -- janelinha
+	end
+	return L
+end
+
+-- multiplicadores dos acessórios de uma ferramenta (lê os atributos Acc_*)
+export type Efeitos = { espalhamento: number, dano: number, coice: number, capacidade: number, barulho: number, silenciada: boolean }
+function Acessorios.efeitos(t: Instance): Efeitos
+	local r: Efeitos = { espalhamento = 1, dano = 1, coice = 1, capacidade = 1, barulho = 110, silenciada = false }
+	local mira = t:GetAttribute("Acc_mira")
+	if mira == "mira_ponto" then r.espalhamento *= 0.65 elseif mira == "luneta" then r.espalhamento *= 0.5 end
+	if t:GetAttribute("Acc_baixo") == "empunhadura" then
+		r.espalhamento *= 0.85
+		r.coice *= 0.6
+	end
+	if t:GetAttribute("Acc_cano") == "silenciador" then
+		r.dano *= 0.9
+		r.coice *= 0.85
+		r.barulho = 15
+		r.silenciada = true
+	end
+	if t:GetAttribute("Acc_carregador") == "carregador_ext" then r.capacidade = 1.5 end
+	return r
+end
+
+return Acessorios
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
           <string name="Name">Aparencia</string>
           <string name="Source"><![CDATA[--!strict
 -- Opções de customização + geração das caixas do visual (porte do personagem.html).
@@ -265,7 +392,7 @@ return Aparencia
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="4">
+      <Item class="ModuleScript" referent="5">
         <Properties>
           <string name="Name">CapaceteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -354,7 +481,7 @@ return CapaceteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">CintoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -424,7 +551,7 @@ return CintoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">ColeteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -526,7 +653,7 @@ return ColeteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[--!strict
@@ -716,7 +843,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">EscopetaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -780,7 +907,7 @@ return EscopetaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">FacaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -881,7 +1008,7 @@ return FacaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">FuzilModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -962,7 +1089,7 @@ return FuzilModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1057,7 +1184,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -1065,6 +1192,7 @@ return GranadaModelo
 -- e o modelo em blocos de quando está jogado no chão (pixels de 0,1 stud, base no chão, frente = +Z).
 local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
+local Acessorios = require(script.Parent.Acessorios)
 
 type Caixa = Types.Caixa
 
@@ -1075,6 +1203,7 @@ export type Item = {
 	desc: string,
 	pilha: number, -- máximo por espaço
 	usavel: boolean,
+	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
 	fome: number?, -- comida: quanto mata a fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
@@ -1266,6 +1395,45 @@ local DEFS: { Item } = {
 	},
 }
 
+-- acessórios de arma como itens: modelo no chão = os blocos do acessório deitado, um pouco maior
+local function acessorio(id: string, pilha: number, peso: number, icone: Icone): Item
+	local a = Acessorios.DEFS[id]
+	return {
+		id = id, nome = a.nome, desc = a.desc .. " Instale na aba ARMAS do inventário.", pilha = pilha, usavel = false,
+		encaixe = a.slot, loot = { min = 1, max = 1, peso = peso }, escala = 0.07, icone = icone,
+		caixas = function()
+			local L: { Caixa } = {}
+			local cx = Acessorios.caixas(id, nil)
+			local minY = math.huge
+			for _, c in cx do minY = math.min(minY, c.o.Y) end
+			for _, c in cx do table.insert(L, { o = c.o - Vector3.new(0, minY, 0), s = c.s, c = c.c, mat = c.mat }) end
+			return L
+		end,
+	}
+end
+local preto, cinza = hex("#1e1f22"), hex("#3a3d42")
+table.insert(DEFS, acessorio("mira_ponto", 1, 0.8, {
+	{ 2, 11, 12, 2, preto }, { 3, 4, 10, 2, cinza }, { 3, 4, 2, 7, cinza }, { 11, 4, 2, 7, cinza }, { 3, 9, 10, 2, cinza },
+	{ 5, 6, 6, 3, hex("#6fa8b8") }, { 7, 7, 2, 1, hex("#ff2a20") },
+}))
+table.insert(DEFS, acessorio("luneta", 1, 0.4, {
+	{ 1, 5, 14, 4, hex("#2a2c2f") }, { 0, 4, 3, 6, hex("#2a2c2f") }, { 13, 3, 3, 8, hex("#2a2c2f") }, { 14, 4, 2, 6, hex("#5a8fb0") },
+	{ 4, 9, 2, 3, preto }, { 10, 9, 2, 3, preto }, { 7, 3, 2, 2, cinza },
+}))
+table.insert(DEFS, acessorio("silenciador", 1, 0.8, {
+	{ 1, 6, 14, 4, hex("#2b2d30") }, { 1, 5, 2, 6, hex("#141518") }, { 5, 6, 1, 4, hex("#202225") }, { 9, 6, 1, 4, hex("#202225") },
+	{ 15, 7, 1, 2, hex("#050505") },
+}))
+table.insert(DEFS, acessorio("lanterna", 1, 1.2, {
+	{ 2, 6, 9, 4, preto }, { 11, 5, 3, 6, cinza }, { 14, 6, 1, 4, hex("#fff2c8") }, { 4, 4, 2, 2, hex("#6f7378") },
+}))
+table.insert(DEFS, acessorio("empunhadura", 1, 0.9, {
+	{ 4, 2, 8, 3, preto }, { 6, 5, 4, 10, hex("#2a2c2f") }, { 6, 7, 4, 1, hex("#141518") }, { 6, 10, 4, 1, hex("#141518") },
+}))
+table.insert(DEFS, acessorio("carregador_ext", 1, 0.9, {
+	{ 5, 1, 6, 13, hex("#232427") }, { 4, 14, 8, 2, hex("#141518") }, { 10, 4, 1, 7, hex("#3a3d42") }, { 6, 0, 4, 1, hex("#c9a23a") },
+}))
+
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }
 for _, d in DEFS do Itens.POR_ID[d.id] = d end
@@ -1286,7 +1454,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1353,7 +1521,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1431,7 +1599,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1557,7 +1725,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1641,7 +1809,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1712,7 +1880,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1909,7 +2077,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -2028,7 +2196,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -2092,6 +2260,26 @@ Receitas.LISTA = {
 		bancada = true, tempo = 5,
 		icone = ICONE_CINTO,
 	},
+	{
+		id = "silenciador", nome = "Silenciador caseiro", desc = "Cano de sucata recheado de pano.",
+		resultado = "silenciador", qtd = 1, ingredientes = { { id = "sucata", qtd = 6 }, { id = "pano", qtd = 3 } },
+		bancada = true, tempo = 5,
+	},
+	{
+		id = "lanterna", nome = "Lanterna de arma", desc = "Lanterna velha com abraçadeira de sucata.",
+		resultado = "lanterna", qtd = 1, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "empunhadura", nome = "Empunhadura frontal", desc = "Cabo de sucata com fita de pano.",
+		resultado = "empunhadura", qtd = 1, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "carregador_ext", nome = "Carregador estendido", desc = "Dois carregadores soldados num só.",
+		resultado = "carregador_ext", qtd = 1, ingredientes = { { id = "sucata", qtd = 7 } },
+		bancada = true, tempo = 4,
+	},
 } :: { Receita }
 
 Receitas.POR_ID = {} :: { [string]: Receita }
@@ -2101,18 +2289,18 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2203,7 +2391,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -2235,7 +2423,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -2392,11 +2580,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="25">
+  <Item class="ServerScriptService" referent="26">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="26">
+    <Item class="Script" referent="27">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -2423,11 +2611,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="27">
+      <Item class="Folder" referent="28">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -2521,7 +2709,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -2543,6 +2731,8 @@ local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
+local Acessorios = require(Shared.Acessorios)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -2762,6 +2952,7 @@ local function construir(tipo: string): Tool
 	local cano = Instance.new("Attachment")
 	cano.Name = "Cano"
 	cano.Position = (quadro * CFrame.new(d.cano * esc)).Position
+	cano:SetAttribute("Base", cano.Position) -- sem silenciador
 	cano.Parent = corpo
 
 	tool:SetAttribute("Tipo", tipo)
@@ -2944,7 +3135,9 @@ local function atirar(j: Player, alvo: any)
 	params.FilterDescendantsInstances = ignorar
 
 	local base = CFrame.lookAt(origem, origem + dir)
-	local S, A = d.espalhamento, d.alcance
+	local ef = Acessorios.efeitos(tool)
+	local S, A = d.espalhamento * ef.espalhamento, d.alcance
+	Barulho.fazer(origem, ef.barulho) -- zumbis no raio escutam (com silenciador, quase nada)
 	local pontos: { Vector3 } = {}
 	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
 	for _ = 1, d.chumbos do
@@ -2957,7 +3150,7 @@ local function atirar(j: Player, alvo: any)
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
-				local dano = d.dano * queda
+				local dano = d.dano * queda * ef.dano
 				local segurado = Coletes.dano(outro, dano, "bala", res.Instance)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
 			elseif not res.Instance.Anchored then
@@ -3055,6 +3248,72 @@ end
 
 local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
 
+-- refaz os blocos dos acessórios na ferramenta (pela lista de atributos Acc_*): mira, silenciador (o cano vai
+-- para a ponta dele), lanterna (com a luz, apagada), empunhadura e carregador estendido (preso no carregador, que
+-- se mexe na recarga). Ajusta a capacidade do carregador.
+function Armas.montarAcessorios(tool: Tool)
+	local tipo = tool:GetAttribute("Tipo") :: string
+	local d = DEFS[tipo]
+	local encaixes = Acessorios.ENCAIXES[tipo]
+	local visual = tool:FindFirstChild("Visual")
+	local corpo = tool:FindFirstChild("Corpo")
+	if not d or not visual or not corpo or not corpo:IsA("BasePart") then return end
+	for _, p in visual:GetChildren() do
+		if p:GetAttribute("Acessorio") then p:Destroy() end
+	end
+	local esc = d.esc
+	local escA = Vector3.one * Acessorios.ESC
+	local cano = corpo:FindFirstChild("Cano")
+	if cano and cano:IsA("Attachment") then cano.Position = cano:GetAttribute("Base") :: Vector3? or cano.Position end
+	if encaixes then
+		for _, slot in Acessorios.SLOTS do
+			local id = tool:GetAttribute("Acc_" .. slot) :: string?
+			local e = encaixes[slot]
+			if not id or not e then continue end
+			-- o carregador estendido vai preso na peça do carregador (desce e cai junto na recarga)
+			local ancora: BasePart = corpo
+			local pivoMag = tool:FindFirstChild("Carregador")
+			if slot == "carregador" and pivoMag and pivoMag:IsA("BasePart") then ancora = pivoMag end
+			local quadro = ancora.CFrame * GIRO * CFrame.new(-d.pega * esc) * CFrame.new(e.pos * esc)
+			for _, cx in Acessorios.caixas(id, e) do
+				local p = Caixas.criar(cx, quadro, escA, ancora, visual)
+				p:SetAttribute("Acessorio", id)
+				if slot == "carregador" then p:SetAttribute("Grupo", "carregador") end
+				if id == "lanterna" and cx.mat == Enum.Material.Neon then
+					p.Name = "Lente"
+					local luz = Instance.new("SpotLight")
+					luz.Name = "Luz"
+					luz.Face = Enum.NormalId.Back -- a frente da arma é -Z da ferramenta
+					luz.Angle = 50
+					luz.Range = 40
+					luz.Brightness = 3
+					luz.Color = Color3.fromRGB(255, 240, 205)
+					luz.Enabled = tool:GetAttribute("LanternaLigada") == true
+					luz.Parent = p
+				end
+			end
+			if slot == "cano" and cano and cano:IsA("Attachment") then
+				cano.Position += Vector3.new(0, 0, -((e.l or 12) * Acessorios.ESC)) -- a boca passa para a ponta do silenciador
+			end
+		end
+	end
+	local cap = math.floor(d.capacidade * Acessorios.efeitos(tool).capacidade + 0.5)
+	tool:SetAttribute("Capacidade", cap)
+	if (tool:GetAttribute("Municao") :: number? or 0) > cap then tool:SetAttribute("Municao", cap) end
+end
+
+-- liga/desliga a lanterna da arma na mão
+local function lanterna(j: Player)
+	local tool = empunhada(j)
+	if not tool or tool:GetAttribute("Acc_lateral") ~= "lanterna" then return end
+	local liga = not tool:GetAttribute("LanternaLigada")
+	tool:SetAttribute("LanternaLigada", liga)
+	local visual = tool:FindFirstChild("Visual")
+	local lente = visual and visual:FindFirstChild("Lente")
+	local luz = lente and lente:FindFirstChild("Luz")
+	if luz and luz:IsA("SpotLight") then luz.Enabled = liga end
+end
+
 -- uma ferramenta nova da arma `tipo` (cópia do modelo), marcando a hora do saque a cada vez que vai para a mão
 function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
@@ -3092,6 +3351,7 @@ function Armas.init()
 	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
+	Rede.on("Lanterna", 0.25, lanterna)
 	-- só a faca é item inicial (na bainha da perna); as outras armas se acham pelo mapa (sistema Porte)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
@@ -3122,7 +3382,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -3209,7 +3469,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3304,7 +3564,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -3587,7 +3847,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -3768,7 +4028,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -4075,7 +4335,7 @@ local function usar(j: Player, qual: any)
 	local d = Itens.POR_ID[e.id]
 	if not d then return end
 	if not d.usavel then
-		Inventario.aviso(j, `{string.upper(d.nome)} É MATERIAL`)
+		Inventario.aviso(j, if d.encaixe then "INSTALE NA ABA ARMAS" else `{string.upper(d.nome)} É MATERIAL`)
 		return
 	end
 	if d.fome then -- comida: mata a fome (com a animação de comer)
@@ -4142,7 +4402,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -4299,7 +4559,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -4409,7 +4669,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -4752,7 +5012,97 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
+          <Properties>
+            <string name="Name">Oficina</string>
+            <string name="Source"><![CDATA[--!strict
+-- Oficina das armas: põe e tira acessórios (decidido NO SERVIDOR). O cliente manda (tipo da arma, encaixe, "por"
+-- com o id do acessório do inventário, ou "tirar"). Pôr gasta o item do inventário (se já tinha outro no encaixe,
+-- ele volta para o inventário); tirar devolve para o inventário ou, se não couber, larga no chão.
+-- Não mexe em arma no meio da recarga.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Acessorios = require(Shared.Acessorios)
+local Itens = require(Shared.Itens)
+local Rede = require(script.Parent.Rede)
+local Armas = require(script.Parent.Armas)
+local Inventario = require(script.Parent.Inventario)
+local Porte = require(script.Parent.Porte)
+
+local Oficina = {}
+
+-- a arma `tipo` do jogador (na mão, na barra ou guardada enquanto a mão está presa)
+local function armaDe(j: Player, tipo: string): Tool?
+	local lugares: { Instance } = {}
+	if j.Character then table.insert(lugares, j.Character) end
+	for _, nome in { "Backpack", "ArmasGuardadas" } do
+		local f = j:FindFirstChild(nome)
+		if f then table.insert(lugares, f) end
+	end
+	for _, lugar in lugares do
+		for _, t in lugar:GetChildren() do
+			if t:IsA("Tool") and t:GetAttribute("Tipo") == tipo then return t end
+		end
+	end
+	return nil
+end
+
+local function devolver(j: Player, id: string)
+	if Inventario.adicionar(j, id, 1) >= 1 then return end
+	local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+	if raiz and raiz:IsA("BasePart") then
+		Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, id, 1)
+		Inventario.aviso(j, "INVENTÁRIO CHEIO: O ACESSÓRIO FICOU NO CHÃO")
+	end
+end
+
+local function mexer(j: Player, tipo: any, slot: any, acao: any, id: any)
+	if typeof(tipo) ~= "string" or typeof(slot) ~= "string" then return end
+	local encaixes = Acessorios.ENCAIXES[tipo]
+	if not encaixes or not encaixes[slot] then return end
+	local tool = armaDe(j, tipo)
+	if not tool then return end
+	if tool:GetAttribute("Recarregando") then
+		Inventario.aviso(j, "ESPERE A RECARGA TERMINAR")
+		return
+	end
+	local atual = tool:GetAttribute("Acc_" .. slot) :: string?
+	if acao == "tirar" then
+		if not atual then return end
+		tool:SetAttribute("Acc_" .. slot, nil)
+		if atual == "lanterna" then tool:SetAttribute("LanternaLigada", nil) end
+		Armas.montarAcessorios(tool)
+		Porte.atualizar(j)
+		devolver(j, atual)
+		Inventario.aviso(j, `{string.upper(Acessorios.DEFS[atual].nome)} TIRADO`)
+	elseif acao == "por" then
+		if typeof(id) ~= "string" then return end
+		local a = Acessorios.DEFS[id]
+		local item = Itens.POR_ID[id]
+		if not a or not item or a.slot ~= slot then return end
+		if Inventario.contar(j, id) < 1 then
+			Inventario.aviso(j, `SEM {string.upper(a.nome)} NO INVENTÁRIO`)
+			return
+		end
+		Inventario.remover(j, id, 1)
+		tool:SetAttribute("Acc_" .. slot, id)
+		Armas.montarAcessorios(tool)
+		Porte.atualizar(j)
+		if atual then devolver(j, atual) end
+		Inventario.aviso(j, `{string.upper(a.nome)} INSTALADO`)
+	end
+end
+
+function Oficina.init()
+	Rede.on("Acessorio", 0.2, mexer)
+end
+
+return Oficina
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -4905,7 +5255,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -4930,6 +5280,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local PorteModelo = require(Shared.PorteModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
+local Acessorios = require(Shared.Acessorios)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -5004,8 +5355,34 @@ local function chaoEm(pos: Vector3): Vector3
 	return if res then res.Position else Vector3.new(pos.X, 0, pos.Z)
 end
 
-local pegarArma: (j: Player, tipo: string, qtd: number) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean) -> ()
+type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
+local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?) -> number
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?) -> ()
+
+-- acessórios instalados numa ferramenta
+local function accDe(t: Tool): Acc
+	local r: Acc = {}
+	for _, slot in Acessorios.SLOTS do
+		local id = t:GetAttribute("Acc_" .. slot) :: string?
+		if id then r[slot] = id end
+	end
+	return r
+end
+
+-- blocos dos acessórios em cima da arma desenhada em `quadroArma` (pixels do modelo com escala `esc`)
+local function blocosAcessorios(tipo: string, acc: Acc, quadroArma: CFrame, esc: Vector3, ancora: BasePart, pai: Instance, ancorado: boolean)
+	local encaixes = Acessorios.ENCAIXES[tipo]
+	if not encaixes then return end
+	for slot, id in acc do
+		local e = encaixes[slot]
+		if not e then continue end
+		local q = quadroArma * CFrame.new(e.pos * esc)
+		for _, cx in Acessorios.caixas(id, e) do
+			local p = Caixas.criar(cx, q, Vector3.one * Acessorios.ESC, ancora, pai)
+			if ancorado then p.Anchored = true end
+		end
+	end
+end
 
 local function armaAleatoria(tipo: string, perto: boolean)
 	local ang = rng:NextNumber(0, math.pi * 2)
@@ -5014,7 +5391,7 @@ local function armaAleatoria(tipo: string, perto: boolean)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
 	local chao = chaoEm(pos)
@@ -5033,6 +5410,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
 	for _, lista in d.partes() do
 		for _, cx in lista do Caixas.criar(cx, quadro, d.esc, base, base).Anchored = true end
 	end
+	if acc then blocosAcessorios(tipo, acc, quadro, d.esc, base, base, true) end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = `Pegar {d.nome}` .. (if qtd > 1 then ` x{qtd}` else "")
 	prompt.ObjectText = "Arma no chão"
@@ -5043,7 +5421,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
 	local resto = qtd
 	prompt.Triggered:Connect(function(j: Player)
 		if resto <= 0 or not base.Parent then return end
-		local pegou = pegarArma(j, tipo, resto)
+		local pegou = pegarArma(j, tipo, resto, acc)
 		if pegou <= 0 then return end
 		resto -= pegou
 		if resto > 0 then
@@ -5099,7 +5477,14 @@ local function montar(j: Player, char: Model)
 			if tipo == "granada" then granada = t end
 		end
 	end
-	for tipo, a in presas do table.insert(partesAss, tipo .. "@" .. a) end
+	local ferrDe: { [string]: Tool } = {}
+	for _, t in ferramentas(j, char) do ferrDe[tipoDe(t)] = t end
+	for tipo, a in presas do
+		local accTxt = {}
+		for slot, id in accDe(ferrDe[tipo]) do table.insert(accTxt, slot .. "=" .. id) end
+		table.sort(accTxt)
+		table.insert(partesAss, tipo .. "@" .. a .. "[" .. table.concat(accTxt, ";") .. "]")
+	end
 	table.sort(partesAss)
 	local ass = table.concat(partesAss, ",") .. "#" .. contarGranadas(granada)
 	if assinaturas[char] == ass and char:FindFirstChild("Porte") then return end
@@ -5124,6 +5509,7 @@ local function montar(j: Player, char: Model)
 		for _, lista in d.partes() do
 			for _, cx in lista do Caixas.criar(cx, quadro, d.esc, tronco, sub) end
 		end
+		if ferrDe[tipo] then blocosAcessorios(tipo, accDe(ferrDe[tipo]), quadro, d.esc, tronco, sub, false) end
 		sub.Parent = pasta
 	end
 	pasta.Parent = char
@@ -5191,8 +5577,9 @@ local function reavaliar(j: Player, char: Model)
 		else
 			-- não tem onde ficar nem mão livre: cai no chão
 			local tipo, qtd = tipoDe(t), if tipoDe(t) == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
+			local acc = accDe(t)
 			t:Destroy()
-			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false) end
+			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false, acc) end
 			aviso(j, `{nome(tipo)} CAIU NO CHÃO: SEM ONDE PRENDER`)
 		end
 	end
@@ -5201,7 +5588,7 @@ local function reavaliar(j: Player, char: Model)
 end
 
 -- pega uma arma do chão (ou granada do loot/craft). Devolve quanto pegou.
-pegarArma = function(j: Player, tipo: string, qtd: number): number
+pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?): number
 	local char = j.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum or hum.Health <= 0 or not Armas.DEFS[tipo] then return 0 end
@@ -5232,6 +5619,10 @@ pegarArma = function(j: Player, tipo: string, qtd: number): number
 		return 0
 	end
 	local t = Armas.criarFerramenta(tipo)
+	if acc and next(acc) then -- arma achada com acessórios (caiu de alguém)
+		for slot, id in acc do t:SetAttribute("Acc_" .. slot, id) end
+		Armas.montarAcessorios(t)
+	end
 	local pegou = 1
 	if tipo == "granada" then
 		pegou = math.min(qtd, t:GetAttribute("Capacidade") :: number? or 3)
@@ -5262,6 +5653,11 @@ pegarArma = function(j: Player, tipo: string, qtd: number): number
 end
 Porte.pegarArma = pegarArma
 
+-- remonta as armas guardadas (ex.: mudou acessório)
+function Porte.atualizar(j: Player)
+	if j.Character then montar(j, j.Character) end
+end
+
 function Porte.init()
 	pastaChao = Instance.new("Folder")
 	pastaChao.Name = "ArmasNoChao"
@@ -5290,7 +5686,7 @@ function Porte.init()
 					if tipo ~= "faca" then
 						local qtd = if tipo == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
 						if qtd > 0 then
-							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false)
+							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false, accDe(t))
 						end
 					end
 				end
@@ -5313,7 +5709,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -5375,7 +5771,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -5598,7 +5994,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -5615,6 +6011,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Ciclo = require(script.Parent.Ciclo)
 local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
@@ -5635,6 +6032,8 @@ type Estado = {
 	tParado: number,
 	ultimoAtropelo: number,
 	horda: boolean,
+	ouviu: Vector3?, -- de onde veio o último tiro que ele escutou
+	ouviuAte: number,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
@@ -5723,6 +6122,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?)
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
+		ouviu = nil, ouviuAte = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -5779,6 +6179,11 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 				end
 			end)
 		end
+	elseif e.ouviu and agora < e.ouviuAte then
+		-- escutou tiro: vai andando até de onde veio o barulho
+		e.hum.WalkSpeed = e.tipo.velocidade * 0.8
+		e.hum:MoveTo(e.ouviu)
+		if (pos - e.ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
 		if agora > e.proxVaguear then
@@ -5835,6 +6240,17 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 function Zumbis.init()
+	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
+	Barulho.ouvir(function(origem: Vector3, raio: number)
+		local agora = os.clock()
+		for _, e in vivos do
+			if (e.raiz.Position - origem).Magnitude <= raio then
+				e.irritadoAte = math.max(e.irritadoAte, agora + 8)
+				e.ouviu = origem
+				e.ouviuAte = agora + 20
+			end
+		end
+	end)
 	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"
@@ -5902,11 +6318,34 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="43">
+      <Item class="Folder" referent="45">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
+          <Properties>
+            <string name="Name">Barulho</string>
+            <string name="Source"><![CDATA[--!strict
+-- Barulho no mundo (tiros, por enquanto): quem faz chama Barulho.fazer, quem escuta (zumbis) se inscreve com
+-- Barulho.ouvir. Fica em Util para as armas avisarem os zumbis sem um sistema depender do outro.
+local Barulho = {}
+
+local ouvintes: { (Vector3, number) -> () } = {}
+
+function Barulho.ouvir(f: (Vector3, number) -> ())
+	table.insert(ouvintes, f)
+end
+
+-- barulho em `pos` que dá para ouvir até `raio` studs
+function Barulho.fazer(pos: Vector3, raio: number)
+	for _, f in ouvintes do task.spawn(f, pos, raio) end
+end
+
+return Barulho
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -5945,7 +6384,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -6041,15 +6480,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="46">
+  <Item class="StarterPlayer" referent="49">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="47">
+    <Item class="StarterPlayerScripts" referent="50">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="48">
+      <Item class="LocalScript" referent="51">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -6075,11 +6514,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="49">
+        <Item class="Folder" referent="52">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -6354,7 +6793,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="54">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -6500,7 +6939,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -6519,6 +6958,20 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
+local TweenService = game:GetService("TweenService")
+local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
+local FOV_NORMAL = 70
+local mirando = false
+
+-- botão direito: mira (aproxima pouco com a mira de ponto e bastante com a luneta)
+local function mirar(liga: boolean, t: Tool?)
+	mirando = liga
+	local camera = workspace.CurrentCamera
+	local mira = t and t:GetAttribute("Acc_mira")
+	local fov = if liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
+	TweenService:Create(camera, TweenInfo.new(0.18), { FieldOfView = fov }):Play()
+end
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -6722,7 +7175,8 @@ local function tentarAtirar()
 	ultimo = agora
 	evAtirar:FireServer(mouse.Hit.Position)
 	local tipo = t:GetAttribute("Tipo")
-	coice(if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1)
+	local base = if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1
+	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
 
 local function equipar(t: Tool)
@@ -6745,6 +7199,15 @@ local function equipar(t: Tool)
 		return Enum.ContextActionResult.Sink
 	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("RecarregarArma", "R")
+	ContextActionService:BindAction("MirarArma", function(_, estado)
+		if not t:GetAttribute("Acc_mira") then return Enum.ContextActionResult.Pass end
+		if estado == Enum.UserInputState.Begin then mirar(true, t) elseif estado == Enum.UserInputState.End then mirar(false, t) end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+	ContextActionService:BindAction("LanternaArma", function(_, estado)
+		if estado == Enum.UserInputState.Begin and t:GetAttribute("Acc_lateral") == "lanterna" then evLanterna:FireServer() end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.L)
 end
 
 local function guardar()
@@ -6755,6 +7218,9 @@ local function guardar()
 	for _, c in conexoesHud do c:Disconnect() end
 	table.clear(conexoesHud)
 	ContextActionService:UnbindAction("RecarregarArma")
+	ContextActionService:UnbindAction("MirarArma")
+	ContextActionService:UnbindAction("LanternaArma")
+	if mirando then mirar(false, nil) end
 end
 
 local function ligar(t: Instance)
@@ -6809,7 +7275,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -6918,6 +7384,31 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	local revolver = tipo == "revolver"
 	local fuzil = tipo == "fuzil"
 	local pistola = tipo == "pistola" or tipo == "pistola40" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
+	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
+		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
+		fumacaPixel(origem, 2, 0.08, 0.8)
+		for i, ponto in pontos do
+			if typeof(ponto) ~= "Vector3" then continue end
+			local d = (ponto - origem).Magnitude
+			if d > 0.5 then
+				local r = efeito(Vector3.new(0.03, 0.03, d), CFrame.lookAt(origem, ponto) * CFrame.new(0, 0, -d / 2), rgb(220, 220, 210), true)
+				r.Transparency = 0.6
+				sumir(r, 0.05)
+			end
+			local cor = if carne[i] == true then rgb(150, 24, 20) elseif carne[i] == "colete" then rgb(80, 86, 54) else rgb(150, 130, 100)
+			for _ = 1, 3 do
+				local c = efeito(Vector3.one * (0.12 + math.random() * 0.12), CFrame.new(ponto), cor)
+				sumir(c, 0.45, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 1.6) })
+			end
+		end
+		if tool:IsA("Tool") then
+			local e = estadoDe(tool)
+			e.tiro = os.clock()
+			e.ejetou = revolver
+			if revolver then e.disparos += 1 end
+		end
+		return
+	end
 	-- clarão do cano
 	local tamFlash = if pistola then 0.35 else 0.7
 	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
@@ -7886,7 +8377,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -7973,7 +8464,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -8131,7 +8622,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -8277,7 +8768,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -8296,12 +8787,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local RunService = game:GetService("RunService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evUsar = Remotes:WaitForChild("UsarItem") :: RemoteEvent
 local evLargar = Remotes:WaitForChild("LargarItem") :: RemoteEvent
 local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
 local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
+local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 
 local Inventario = {}
@@ -8330,6 +8823,12 @@ local espacos: { Espaco } = {}
 local selecionado = 0
 local abaInv: Frame
 local abaCraft: Frame
+local abaArmas: Frame
+type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
+local linhasArmas: { LinhaArma } = {}
+local semArmas: TextLabel
+local ARMAS_FOGO = { "pistola", "pistola40", "revolver", "fuzil", "escopeta" }
+local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", revolver = "REVÓLVER", fuzil = "FUZIL", escopeta = "ESCOPETA" }
 local botoesAba: { [string]: TextButton } = {}
 type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
 local linhasCraft: { Linha } = {}
@@ -8452,6 +8951,7 @@ local function atualizar()
 	local temMochila = char ~= nil and char:GetAttribute("Mochila") == true
 	titulo.Text = `{usados}/{n} ESPAÇOS`
 	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
+		elseif abaAtual == "armas" then "ACESSÓRIOS: MIRAS, SILENCIADOR, LANTERNA, EMPUNHADURA, CARREGADOR."
 		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
 		else `MOCHILA DÁ +{Config.MOCHILA_ESPACOS} E CINTO +{Config.CINTO_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
@@ -8519,10 +9019,49 @@ atualizarCraft = function()
 	end
 end
 
+-- a ferramenta da arma `tipo` que o jogador tem (na mão, na barra ou guardada)
+local function armaDe(tipo: string): Tool?
+	for _, lugar in { jogador.Character, jogador:FindFirstChildOfClass("Backpack"), jogador:FindFirstChild("ArmasGuardadas") } do
+		if not lugar then continue end
+		for _, t in (lugar :: Instance):GetChildren() do
+			if t:IsA("Tool") and t:GetAttribute("Tipo") == tipo then return t end
+		end
+	end
+	return nil
+end
+
+-- aba ARMAS: uma linha por arma de fogo que o jogador tem, com os encaixes (vazio "+" ou o ícone do acessório)
+local function atualizarArmas()
+	if not abaArmas or not abaArmas.Visible then return end
+	local y = 70
+	local alguma = false
+	for _, l in linhasArmas do
+		local t = armaDe(l.tipo)
+		l.quadro.Visible = t ~= nil
+		if not t then continue end
+		alguma = true
+		l.quadro.Position = UDim2.fromOffset(10, y)
+		y += 62
+		local naMao = jogador.Character ~= nil and t.Parent == jogador.Character
+		l.estado.Text = if t:GetAttribute("Presa") then "PRESA NA MÃO" elseif naMao then "NA MÃO" else "NO CORPO"
+		for slot, s in l.slots do
+			local id = t:GetAttribute("Acc_" .. slot) :: string?
+			if id ~= s.atual then
+				s.atual = id
+				desenharIcone(s.icone, id or "")
+				s.mais.Visible = id == nil
+			end
+		end
+	end
+	semArmas.Visible = not alguma
+end
+
 trocarAba = function(id: string)
 	abaAtual = id
 	abaInv.Visible = id == "inv"
 	abaCraft.Visible = id == "craft"
+	abaArmas.Visible = id == "armas"
+	atualizarArmas()
 	for k, b in botoesAba do
 		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
 		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
@@ -8575,10 +9114,10 @@ local function criar()
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
 	-- abas
-	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" } } do
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" } } do
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(120, 26)
-		b.Position = UDim2.new(1, -40 - (3 - k) * 126, 0, 6)
+		b.Size = UDim2.fromOffset(100, 26)
+		b.Position = UDim2.new(1, -40 - (4 - k) * 104, 0, 6)
 		b.BorderSizePixel = 0
 		b.Font = Enum.Font.Arcade
 		b.TextSize = 14
@@ -8586,7 +9125,7 @@ local function criar()
 		b.Parent = painel
 		botoesAba[par[1]] = b
 	end
-	titulo.Size = UDim2.new(1, -330, 0, 24)
+	titulo.Size = UDim2.new(1, -360, 0, 24)
 	titulo.TextSize = 16
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
@@ -8597,6 +9136,65 @@ local function criar()
 	abaCraft.Size = UDim2.fromScale(1, 1)
 	abaCraft.Visible = false
 	abaCraft.Parent = painel
+	abaArmas = Instance.new("Frame")
+	abaArmas.BackgroundTransparency = 1
+	abaArmas.Size = UDim2.fromScale(1, 1)
+	abaArmas.Visible = false
+	abaArmas.Parent = painel
+	semArmas = texto(abaArmas, 14, APAGADO, { Position = UDim2.fromOffset(12, 80), Size = UDim2.new(1, -24, 0, 40) })
+	semArmas.Text = "NENHUMA ARMA DE FOGO AINDA: ACHE UMA PELO MAPA."
+	for _, tipo in ARMAS_FOGO do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, -20, 0, 56)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Visible = false
+		f.Parent = abaArmas
+		moldura(f, BORDA)
+		local nomeA = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
+		nomeA.Text = NOME_ARMA[tipo]
+		local estado = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(130, 14) })
+		local slots = {}
+		local x = 140
+		for _, slot in Acessorios.SLOTS do
+			if not Acessorios.ENCAIXES[tipo][slot] then continue end
+			local b = Instance.new("TextButton")
+			b.Text = ""
+			b.AutoButtonColor = true
+			b.Size = UDim2.fromOffset(52, 46)
+			b.Position = UDim2.fromOffset(x, 5)
+			b.BackgroundColor3 = rgb(28, 24, 20)
+			b.BorderSizePixel = 0
+			b.Parent = f
+			moldura(b, BORDA)
+			local rotulo = texto(b, 9, APAGADO, { Size = UDim2.new(1, 0, 0, 11), Position = UDim2.fromOffset(0, 1), TextXAlignment = Enum.TextXAlignment.Center })
+			rotulo.Text = Acessorios.NOME_SLOT[slot]
+			local icone = bloco(b, 12, 14, 28, 28, rgb(0, 0, 0))
+			icone.BackgroundTransparency = 1
+			local mais = texto(b, 20, rgb(110, 100, 84), { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
+			mais.Text = "+"
+			local s = { botao = b, icone = icone, mais = mais, atual = nil :: string? }
+			slots[slot] = s
+			b.MouseButton1Click:Connect(function()
+				if s.atual then
+					evAcessorio:FireServer(tipo, slot, "tirar")
+					return
+				end
+				for _, e in espacos do -- o primeiro acessório do inventário que vai nesse encaixe
+					local d = Itens.POR_ID[e.id]
+					if d and d.encaixe == slot then
+						evAcessorio:FireServer(tipo, slot, "por", e.id)
+						return
+					end
+				end
+				avisar(`SEM ACESSÓRIO DE {Acessorios.NOME_SLOT[slot]} NO INVENTÁRIO`)
+			end)
+			x += 58
+		end
+		table.insert(linhasArmas, { tipo = tipo, quadro = f, estado = estado, slots = slots })
+	end
+	local dicaArmas = texto(abaArmas, 11, APAGADO, { Position = UDim2.new(0, 12, 1, -30), Size = UDim2.new(1, -24, 0, 26) })
+	dicaArmas.Text = "ENCAIXE VAZIO (+): PÕE O ACESSÓRIO DO INVENTÁRIO. CHEIO: TIRA. BOTÃO DIREITO MIRA, L LIGA A LANTERNA."
 
 	for i = 1, MAXIMO do
 		local col, lin = (i - 1) % COLUNAS, (i - 1) // COLUNAS
@@ -8638,14 +9236,24 @@ local function criar()
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
 
 	-- receitas
+	local alturaPainel = 70 + linhas * PASSO + 156
+	local rolagem = Instance.new("ScrollingFrame")
+	rolagem.BackgroundTransparency = 1
+	rolagem.BorderSizePixel = 0
+	rolagem.Position = UDim2.fromOffset(10, 70)
+	rolagem.Size = UDim2.new(1, -20, 0, alturaPainel - 70 - 34)
+	rolagem.CanvasSize = UDim2.fromOffset(0, #Receitas.LISTA * 62)
+	rolagem.ScrollBarThickness = 6
+	rolagem.ScrollBarImageColor3 = rgb(110, 100, 84)
+	rolagem.Parent = abaCraft
 	for k, r in Receitas.LISTA do
-		local y = 70 + (k - 1) * 62
+		local y = (k - 1) * 62
 		local f = Instance.new("Frame")
-		f.Position = UDim2.fromOffset(10, y)
-		f.Size = UDim2.new(1, -20, 0, 56)
+		f.Position = UDim2.fromOffset(0, y)
+		f.Size = UDim2.new(1, -10, 0, 56)
 		f.BackgroundColor3 = rgb(40, 35, 29)
 		f.BorderSizePixel = 0
-		f.Parent = abaCraft
+		f.Parent = rolagem
 		moldura(f, BORDA)
 		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
@@ -8672,7 +9280,7 @@ local function criar()
 		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
 		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
 	end
-	barra = bloco(abaCraft, 10, 70 + #Receitas.LISTA * 62 + 2, largura - 20, 20, rgb(40, 35, 29))
+	barra = bloco(abaCraft, 10, alturaPainel - 30, largura - 20, 20, rgb(40, 35, 29))
 	moldura(barra, BORDA)
 	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
 	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
@@ -8730,6 +9338,7 @@ function Inventario.start()
 		if acc < 0.1 or not painel.Visible then return end
 		acc = 0
 		atualizarCraft()
+		atualizarArmas()
 	end)
 	atualizar()
 end
@@ -8738,7 +9347,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -8967,7 +9576,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -9166,7 +9775,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

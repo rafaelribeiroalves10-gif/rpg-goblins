@@ -25,6 +25,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
 | **Shift** (segurar) corre; **E** no poço bebe água | |
+| **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
@@ -109,6 +110,25 @@ achada ou feita no craft segue a mesma regra (o bolso de granadas não se enche 
 Cada arma presa no corpo tem seu **saque**: a mão vai até onde ela está, pega (só aí ela some de lá e aparece na
 mão) e traz até a posição de uso; durante o saque não atira. Regras e vagas em `Shared/PorteModelo.luau`; armas no
 mapa em `Config.luau` (ARMAS_NO_MAPA, ARMAS_PERTO, ARMA_VOLTA).
+
+### Acessórios das armas
+Cada arma de fogo tem **encaixes** e cada acessório vai num encaixe (aparece em blocos na arma, na mão e guardada
+no corpo, e cai junto se a arma cair):
+
+| Acessório | Encaixe | Efeito | Em quais armas |
+|---|---|---|---|
+| Mira de ponto vermelho | mira | -35% de espalhamento; botão direito aproxima um pouco | todas de fogo |
+| Luneta | mira | -50% de espalhamento; botão direito dá zoom | todas menos a escopeta |
+| Silenciador | cano | quase sem barulho e sem clarão (zumbis longe não escutam); -10% de dano, menos coice | Glock, .40, fuzil |
+| Lanterna | lanterna | **L** acende/apaga (todo mundo vê a luz) | todas de fogo |
+| Empunhadura frontal | empunhadura | -40% de coice, -15% de espalhamento | fuzil |
+| Carregador estendido | carregador | +50% de balas | Glock, .40, fuzil |
+
+Tiro faz **barulho**: zumbis num raio de 110 studs escutam, ficam bravos e vão até de onde veio (com silenciador,
+só 15). Acessórios se acham pelo mapa (miras são raras) e alguns se fazem na bancada (silenciador 6 sucata + 3 pano,
+lanterna e empunhadura 3 sucata + 1 pano, carregador estendido 7 sucata). Para instalar: **I** → aba **ARMAS**,
+clique no encaixe vazio (põe o primeiro acessório do inventário que serve) ou no cheio (tira e devolve ao inventário).
+Geometria e encaixes em `Shared/Acessorios.luau`; instalar/tirar em `Systems/Oficina.luau`.
 
 ### Fome, sede e cansaço
 - **Fome** (barra laranja, à esquerda da sede): cai com o tempo (100 → 0 em 15 min; correndo, 1,5x). Abaixo de
@@ -241,6 +261,7 @@ src/shared   → ReplicatedStorage.Shared
   Receitas.luau       receitas de craft (material, bancada ou não, tempo)
   Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
+  Acessorios.luau     acessórios das armas: blocos, encaixes de cada arma e efeitos
   PorteModelo.luau    onde cada arma pode prender (cinto/colete/mochila), vagas, coldres/bainha e o ponto do saque
   CintoModelo.luau    gera o cinto com suspensório (no espaço do tronco) e onde ficam a pistola e a faca guardadas
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
@@ -264,6 +285,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Cintos.luau       pegar o cinto com suspensório (porta-carregadores, cantil, +2 espaços)
   Systems/Porte.luau        onde prender cada arma, mão presa, armas no chão pelo mapa e os blocos das armas guardadas no corpo
   Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
+  Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
   Systems/Alvos.luau        bonecos de treino

@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Ciclo = require(script.Parent.Ciclo)
 local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
@@ -32,6 +33,8 @@ type Estado = {
 	tParado: number,
 	ultimoAtropelo: number,
 	horda: boolean,
+	ouviu: Vector3?, -- de onde veio o último tiro que ele escutou
+	ouviuAte: number,
 }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
@@ -120,6 +123,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?)
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
+		ouviu = nil, ouviuAte = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -176,6 +180,11 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 				end
 			end)
 		end
+	elseif e.ouviu and agora < e.ouviuAte then
+		-- escutou tiro: vai andando até de onde veio o barulho
+		e.hum.WalkSpeed = e.tipo.velocidade * 0.8
+		e.hum:MoveTo(e.ouviu)
+		if (pos - e.ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
 		if agora > e.proxVaguear then
@@ -232,6 +241,17 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 function Zumbis.init()
+	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
+	Barulho.ouvir(function(origem: Vector3, raio: number)
+		local agora = os.clock()
+		for _, e in vivos do
+			if (e.raiz.Position - origem).Magnitude <= raio then
+				e.irritadoAte = math.max(e.irritadoAte, agora + 8)
+				e.ouviu = origem
+				e.ouviuAte = agora + 20
+			end
+		end
+	end)
 	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"

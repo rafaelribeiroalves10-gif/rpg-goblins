@@ -3,6 +3,7 @@
 -- e o modelo em blocos de quando está jogado no chão (pixels de 0,1 stud, base no chão, frente = +Z).
 local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
+local Acessorios = require(script.Parent.Acessorios)
 
 type Caixa = Types.Caixa
 
@@ -13,6 +14,7 @@ export type Item = {
 	desc: string,
 	pilha: number, -- máximo por espaço
 	usavel: boolean,
+	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
 	fome: number?, -- comida: quanto mata a fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
@@ -203,6 +205,45 @@ local DEFS: { Item } = {
 		end,
 	},
 }
+
+-- acessórios de arma como itens: modelo no chão = os blocos do acessório deitado, um pouco maior
+local function acessorio(id: string, pilha: number, peso: number, icone: Icone): Item
+	local a = Acessorios.DEFS[id]
+	return {
+		id = id, nome = a.nome, desc = a.desc .. " Instale na aba ARMAS do inventário.", pilha = pilha, usavel = false,
+		encaixe = a.slot, loot = { min = 1, max = 1, peso = peso }, escala = 0.07, icone = icone,
+		caixas = function()
+			local L: { Caixa } = {}
+			local cx = Acessorios.caixas(id, nil)
+			local minY = math.huge
+			for _, c in cx do minY = math.min(minY, c.o.Y) end
+			for _, c in cx do table.insert(L, { o = c.o - Vector3.new(0, minY, 0), s = c.s, c = c.c, mat = c.mat }) end
+			return L
+		end,
+	}
+end
+local preto, cinza = hex("#1e1f22"), hex("#3a3d42")
+table.insert(DEFS, acessorio("mira_ponto", 1, 0.8, {
+	{ 2, 11, 12, 2, preto }, { 3, 4, 10, 2, cinza }, { 3, 4, 2, 7, cinza }, { 11, 4, 2, 7, cinza }, { 3, 9, 10, 2, cinza },
+	{ 5, 6, 6, 3, hex("#6fa8b8") }, { 7, 7, 2, 1, hex("#ff2a20") },
+}))
+table.insert(DEFS, acessorio("luneta", 1, 0.4, {
+	{ 1, 5, 14, 4, hex("#2a2c2f") }, { 0, 4, 3, 6, hex("#2a2c2f") }, { 13, 3, 3, 8, hex("#2a2c2f") }, { 14, 4, 2, 6, hex("#5a8fb0") },
+	{ 4, 9, 2, 3, preto }, { 10, 9, 2, 3, preto }, { 7, 3, 2, 2, cinza },
+}))
+table.insert(DEFS, acessorio("silenciador", 1, 0.8, {
+	{ 1, 6, 14, 4, hex("#2b2d30") }, { 1, 5, 2, 6, hex("#141518") }, { 5, 6, 1, 4, hex("#202225") }, { 9, 6, 1, 4, hex("#202225") },
+	{ 15, 7, 1, 2, hex("#050505") },
+}))
+table.insert(DEFS, acessorio("lanterna", 1, 1.2, {
+	{ 2, 6, 9, 4, preto }, { 11, 5, 3, 6, cinza }, { 14, 6, 1, 4, hex("#fff2c8") }, { 4, 4, 2, 2, hex("#6f7378") },
+}))
+table.insert(DEFS, acessorio("empunhadura", 1, 0.9, {
+	{ 4, 2, 8, 3, preto }, { 6, 5, 4, 10, hex("#2a2c2f") }, { 6, 7, 4, 1, hex("#141518") }, { 6, 10, 4, 1, hex("#141518") },
+}))
+table.insert(DEFS, acessorio("carregador_ext", 1, 0.9, {
+	{ 5, 1, 6, 13, hex("#232427") }, { 4, 14, 8, 2, hex("#141518") }, { 10, 4, 1, 7, hex("#3a3d42") }, { 6, 0, 4, 1, hex("#c9a23a") },
+}))
 
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }

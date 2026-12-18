@@ -302,7 +302,7 @@ local function usar(j: Player, qual: any)
 	local d = Itens.POR_ID[e.id]
 	if not d then return end
 	if not d.usavel then
-		Inventario.aviso(j, `{string.upper(d.nome)} É MATERIAL`)
+		Inventario.aviso(j, if d.encaixe then "INSTALE NA ABA ARMAS" else `{string.upper(d.nome)} É MATERIAL`)
 		return
 	end
 	if d.fome then -- comida: mata a fome (com a animação de comer)

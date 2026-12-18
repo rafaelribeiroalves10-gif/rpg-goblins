@@ -17,6 +17,8 @@ local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
+local Acessorios = require(Shared.Acessorios)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -236,6 +238,7 @@ local function construir(tipo: string): Tool
 	local cano = Instance.new("Attachment")
 	cano.Name = "Cano"
 	cano.Position = (quadro * CFrame.new(d.cano * esc)).Position
+	cano:SetAttribute("Base", cano.Position) -- sem silenciador
 	cano.Parent = corpo
 
 	tool:SetAttribute("Tipo", tipo)
@@ -418,7 +421,9 @@ local function atirar(j: Player, alvo: any)
 	params.FilterDescendantsInstances = ignorar
 
 	local base = CFrame.lookAt(origem, origem + dir)
-	local S, A = d.espalhamento, d.alcance
+	local ef = Acessorios.efeitos(tool)
+	local S, A = d.espalhamento * ef.espalhamento, d.alcance
+	Barulho.fazer(origem, ef.barulho) -- zumbis no raio escutam (com silenciador, quase nada)
 	local pontos: { Vector3 } = {}
 	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
 	for _ = 1, d.chumbos do
@@ -431,7 +436,7 @@ local function atirar(j: Player, alvo: any)
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
-				local dano = d.dano * queda
+				local dano = d.dano * queda * ef.dano
 				local segurado = Coletes.dano(outro, dano, "bala", res.Instance)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
 			elseif not res.Instance.Anchored then
@@ -529,6 +534,72 @@ end
 
 local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
 
+-- refaz os blocos dos acessórios na ferramenta (pela lista de atributos Acc_*): mira, silenciador (o cano vai
+-- para a ponta dele), lanterna (com a luz, apagada), empunhadura e carregador estendido (preso no carregador, que
+-- se mexe na recarga). Ajusta a capacidade do carregador.
+function Armas.montarAcessorios(tool: Tool)
+	local tipo = tool:GetAttribute("Tipo") :: string
+	local d = DEFS[tipo]
+	local encaixes = Acessorios.ENCAIXES[tipo]
+	local visual = tool:FindFirstChild("Visual")
+	local corpo = tool:FindFirstChild("Corpo")
+	if not d or not visual or not corpo or not corpo:IsA("BasePart") then return end
+	for _, p in visual:GetChildren() do
+		if p:GetAttribute("Acessorio") then p:Destroy() end
+	end
+	local esc = d.esc
+	local escA = Vector3.one * Acessorios.ESC
+	local cano = corpo:FindFirstChild("Cano")
+	if cano and cano:IsA("Attachment") then cano.Position = cano:GetAttribute("Base") :: Vector3? or cano.Position end
+	if encaixes then
+		for _, slot in Acessorios.SLOTS do
+			local id = tool:GetAttribute("Acc_" .. slot) :: string?
+			local e = encaixes[slot]
+			if not id or not e then continue end
+			-- o carregador estendido vai preso na peça do carregador (desce e cai junto na recarga)
+			local ancora: BasePart = corpo
+			local pivoMag = tool:FindFirstChild("Carregador")
+			if slot == "carregador" and pivoMag and pivoMag:IsA("BasePart") then ancora = pivoMag end
+			local quadro = ancora.CFrame * GIRO * CFrame.new(-d.pega * esc) * CFrame.new(e.pos * esc)
+			for _, cx in Acessorios.caixas(id, e) do
+				local p = Caixas.criar(cx, quadro, escA, ancora, visual)
+				p:SetAttribute("Acessorio", id)
+				if slot == "carregador" then p:SetAttribute("Grupo", "carregador") end
+				if id == "lanterna" and cx.mat == Enum.Material.Neon then
+					p.Name = "Lente"
+					local luz = Instance.new("SpotLight")
+					luz.Name = "Luz"
+					luz.Face = Enum.NormalId.Back -- a frente da arma é -Z da ferramenta
+					luz.Angle = 50
+					luz.Range = 40
+					luz.Brightness = 3
+					luz.Color = Color3.fromRGB(255, 240, 205)
+					luz.Enabled = tool:GetAttribute("LanternaLigada") == true
+					luz.Parent = p
+				end
+			end
+			if slot == "cano" and cano and cano:IsA("Attachment") then
+				cano.Position += Vector3.new(0, 0, -((e.l or 12) * Acessorios.ESC)) -- a boca passa para a ponta do silenciador
+			end
+		end
+	end
+	local cap = math.floor(d.capacidade * Acessorios.efeitos(tool).capacidade + 0.5)
+	tool:SetAttribute("Capacidade", cap)
+	if (tool:GetAttribute("Municao") :: number? or 0) > cap then tool:SetAttribute("Municao", cap) end
+end
+
+-- liga/desliga a lanterna da arma na mão
+local function lanterna(j: Player)
+	local tool = empunhada(j)
+	if not tool or tool:GetAttribute("Acc_lateral") ~= "lanterna" then return end
+	local liga = not tool:GetAttribute("LanternaLigada")
+	tool:SetAttribute("LanternaLigada", liga)
+	local visual = tool:FindFirstChild("Visual")
+	local lente = visual and visual:FindFirstChild("Lente")
+	local luz = lente and lente:FindFirstChild("Luz")
+	if luz and luz:IsA("SpotLight") then luz.Enabled = liga end
+end
+
 -- uma ferramenta nova da arma `tipo` (cópia do modelo), marcando a hora do saque a cada vez que vai para a mão
 function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
@@ -566,6 +637,7 @@ function Armas.init()
 	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
+	Rede.on("Lanterna", 0.25, lanterna)
 	-- só a faca é item inicial (na bainha da perna); as outras armas se acham pelo mapa (sistema Porte)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
