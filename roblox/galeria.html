@@ -783,6 +783,7 @@ function desenharTempo(){
  CHUVA_G.forEach((p,i)=>desenharArmado(SOBREVIVENTES[(i+2)%3],p.x,p.giro,p.o));
  // poças escuras espelhadas
  for(let i=0;i<14;i++)caixa({...R,c:'#3a4048'},muls(Mt.tr(808+rndG(i+400)*34,.03,-9+rndG(i+410)*16),Mt.ry(rndG(i+420)*3),Mt.sc3(1.5+rndG(i+430)*4,.04,1.5+rndG(i+440)*3)));
+ if(vista&&vista.id==='neblina')return; // neblina: sem chuva
  // gotas caindo inclinadas pelo vento, e respingos
  for(let i=0;i<520;i++){const x=806+rndG(i+500)*40,y=rndG(i+510)*22,z=-14+rndG(i+520)*26;
   caixa({...R,c:'#b4c4d4'},muls(Mt.tr(x,y,z),Mt.rz(.18),Mt.rx(.08),Mt.sc3(.06,1.2,.06)),.55)}
