@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.12.1)
+## Versão beta (0.13.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -22,8 +22,13 @@ e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Ro
 - O mapa todo tem ~20 mil peças: o `Predios.luau` respira um quadro a cada 1.500 (sem "Script timeout" no Studio).
 - As rampas (WedgePart) da favela, da estrada e do elevado: o servidor mede uma vez para que lado a WedgePart
   sobe (uma cunha de teste e dois raios) e gira todas certas — não depende de suposição.
-- Se o jogo pesar em computador fraco ou celular: Workspace → `StreamingEnabled` liga o carregamento por perto
-  (teste antes: o cliente passa a não ver o que está longe).
+- **StreamingEnabled ligado (0.13.0)** no `default.project.json`: cada jogador só recebe o mapa em volta dele
+  (raio mínimo 128, alvo 512 studs; `StreamingIntegrityMode = MinimumRadiusPause` pausa o jogador até o lugar
+  carregar — o teleporte do painel não cai no vazio; `StreamOutBehavior = Opportunistic` solta o que ficou longe).
+  Moto, viatura (com a metralhadora), zumbis, fogueiras e o boneco de treino são `ModelStreamingMode = Atomic`:
+  chegam inteiros. O cliente já trata o que não chegou (efeitos de tiro/golpe com a arma de quem está longe, a
+  metralhadora de uma viatura longe) e acompanha o que entra e sai pelas tags. Para mudar os raios: Workspace no
+  Studio ou o `default.project.json`.
 
 ## Jeito rápido (sem instalar nada)
 

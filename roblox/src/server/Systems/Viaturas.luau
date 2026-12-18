@@ -282,6 +282,7 @@ local function construir(cf: CFrame): Viatura
 	end)
 
 	CollectionService:AddTag(modelo, "Viatura")
+	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 	return v

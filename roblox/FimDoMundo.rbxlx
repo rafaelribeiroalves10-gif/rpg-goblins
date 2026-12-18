@@ -1131,7 +1131,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.12.1-beta",
+	VERSAO = "0.13.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -7026,6 +7026,7 @@ criar = function(pos: Vector3)
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	hum.Parent = m
 	m.PrimaryPart = cabeca
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = workspace:FindFirstChild("Mapa") or workspace
 
 	-- pisca branco ao levar tiro
@@ -8522,6 +8523,7 @@ local function criar(pos: Vector3, combustivel: number, dono: number, eterna: bo
 	end)
 	m:SetAttribute("Eterna", eterna)
 	CollectionService:AddTag(m, "Fogueira")
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = pasta
 	table.insert(fogueiras, f)
 	atualizarFogo(f)
@@ -10202,6 +10204,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 
 	modelo:SetAttribute("Dono", dono.UserId)
 	CollectionService:AddTag(modelo, "Moto")
+	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
 	return modelo
 end
@@ -12443,6 +12446,7 @@ local function construir(cf: CFrame): Viatura
 	end)
 
 	CollectionService:AddTag(modelo, "Viatura")
+	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 	return v
@@ -12900,6 +12904,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	hum.BreakJointsOnDeath = false
 	m:SetAttribute("Tipo", id)
 	CollectionService:AddTag(m, TAG)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = pasta
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 
@@ -18331,5 +18336,16 @@ return Rodas
         </Item>
       </Item>
     </Item>
+  </Item>
+  <Item class="Workspace" referent="88">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="NeedsPivotMigration">false</bool>
+      <token name="StreamOutBehavior">2</token>
+      <bool name="StreamingEnabled">true</bool>
+      <token name="StreamingIntegrityMode">2</token>
+      <int name="StreamingMinRadius">128</int>
+      <int name="StreamingTargetRadius">512</int>
+    </Properties>
   </Item>
 </roblox>

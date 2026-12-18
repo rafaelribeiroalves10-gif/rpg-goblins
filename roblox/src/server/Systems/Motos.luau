@@ -208,6 +208,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 
 	modelo:SetAttribute("Dono", dono.UserId)
 	CollectionService:AddTag(modelo, "Moto")
+	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
 	return modelo
 end

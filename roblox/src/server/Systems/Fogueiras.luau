@@ -78,6 +78,7 @@ local function criar(pos: Vector3, combustivel: number, dono: number, eterna: bo
 	end)
 	m:SetAttribute("Eterna", eterna)
 	CollectionService:AddTag(m, "Fogueira")
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = pasta
 	table.insert(fogueiras, f)
 	atualizarFogo(f)

@@ -53,6 +53,7 @@ criar = function(pos: Vector3)
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	hum.Parent = m
 	m.PrimaryPart = cabeca
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = workspace:FindFirstChild("Mapa") or workspace
 
 	-- pisca branco ao levar tiro

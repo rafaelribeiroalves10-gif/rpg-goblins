@@ -120,6 +120,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	hum.BreakJointsOnDeath = false
 	m:SetAttribute("Tipo", id)
 	CollectionService:AddTag(m, TAG)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	m.Parent = pasta
 	pcall(raiz.SetNetworkOwner, raiz, nil)
 
