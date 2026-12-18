@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.7.0)
+## Versão beta (0.8.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -315,22 +315,32 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
   Números em `Config.luau` (METRALHADORA_*).
 
 ### Prédios caídos para entrar (hotel, torre tombada e shopping)
-Ruínas grandes e ocas, com andares, escadas, buracos e loot lá dentro (`Shared/RuinaModelo.luau`; montadas pelo
-`Systems/Predios.luau` como os outros prédios; o loot volta `LOOT_VOLTA` s depois de pego). Ficam longe da rua dos
-prédios: hotel (210, -150), torre (200, -40) e shopping (-215, -150).
-- **Hotel desabado (10 andares):** corredor com carpete e quartos (cama, armário em pé ou tombado), janelas quebradas,
-  com tábuas ou com o vidro inteiro, lajes furadas. Do 4º andar para cima a metade direita caiu em degraus: beiradas
-  abertas com vergalhões, pedaços de laje pendurados (dá para subir neles) e um **morro de entulho** em degraus de
-  1 stud do chão até o terraço do 3º andar — sobe por ele e entra pela beirada. Escada em U do saguão até o telhado
-  (caixa d'água). Loot: 2 por andar, saguão, terraço e telhado.
-- **Torre tombada (12 andares deitados, 120 studs):** as lajes viraram paredes com buraco de passagem, as janelas
-  viraram claraboias no teto (com dois pedaços afundados) e vãos nas laterais (a fileira de baixo dá para pular para
-  dentro). Móveis caídos no "chão" e paredes internas que viraram **mezanino** (sobe pelo armário em pé). O toco da
-  base ficou de pé, com entulho em degraus até a laje que sobrou. Entra pela ponta quebrada.
-- **Shopping desabado (3 pisos):** átrio com a claraboia caída, escada em U no átrio até o telhado, guarda-corpo,
-  fonte seca, praça de alimentação; lojas em volta (umas **fechadas**, outras com a **porta de enrolar meio
-  abaixada** — passa por baixo), depósitos nos cantos. O canto da frente à direita desabou em panqueca: as lajes
-  empilhadas viram uma rampa até o 1º piso. Letreiro com uma letra caída.
+Ruínas grandes e ocas, com andares, escadas, buracos e loot (`Shared/RuinaModelo.luau`; montadas pelo
+`Systems/Predios.luau`; o loot volta `LOOT_VOLTA` s depois de pego). Tudo com folga para a câmera de 3ª pessoa:
+andares de 12 a 14 studs, corredores de 8 a 20, portas de 4 x 9, escadas em U com lances de 6 de largura e degraus de
+1 stud (mureta e corrimão no meio, o número do andar pintado). Detalhes em pixel em tudo. Ficam longe da rua dos
+prédios: hotel (210, -150), torre (200, -40) e shopping (-215, -150). Juntas são umas 6.400 peças (as miudezas são
+enfeite: não colidem nem fazem sombra).
+- **Hotel desabado (8 andares de 14):** corredor com carpete de losangos, rodapé, faixa de papel de parede,
+  luminárias (umas penduradas pelo fio), extintor, porta do elevador forçada e placa de saída. Quartos de 12: cama
+  de casal com travesseiros e colcha, criado-mudo com abajur, rack com a TV trincada, armário em pé ou tombado,
+  tapete, quadro, cortinas e uma sacada em cada quarto da frente. Saguão com piso xadrez, recepção (computador,
+  campainha, quadro de chaves), sofás, colunas, vasos, o lustre caído e a porta giratória quebrada. Do 3º andar para
+  cima a metade direita caiu em degraus (vergalhões, lajes penduradas para subir, fios, móveis que caíram) e virou
+  um **morro de entulho** até o terraço do 3º (y = 28) — sobe e entra pela beirada. A escada vai até o telhado.
+- **Torre tombada (10 andares de 14 deitados, 140 de comprido, seção de 28 x 28):** as lajes viraram paredes com um
+  buraco de passagem de 10 x 10 (ladrilhos de um lado, luminária do outro), as janelas viraram claraboias e vãos
+  deitados (a fileira de baixo dá para pular para dentro), as sacadas viraram aletas. Móveis caídos (cama de lado,
+  geladeira deitada, mesa de pernas para cima, sofá virado, armário, TV), **mezaninos** (sobe pelo armário em pé),
+  canos e fios. Toco da base com **SOS** pichado e entulho em degraus até a laje; marca do arrasto, carro esmagado
+  e poste torto do lado.
+- **Shopping desabado (3 pisos de 12):** átrio de 32 x 24 com **duas** escadas até o telhado, guarda-corpo, fonte
+  seca com árvore morta, a claraboia caída. Lojas com placa e ícone em pixel e o interior do tipo: roupas (araras,
+  manequim), eletrônicos, farmácia, lanchonete (cardápio, banquetas, geladeira), mercado (gôndolas, carrinho),
+  livraria, brinquedos (bola, ursinho) e joalheria (vitrines, cofre aberto); umas **fechadas e pichadas**, outras com a
+  **porta de enrolar meio abaixada** (passa por baixo). Praça de alimentação com guarda-sóis, quiosques, bancos,
+  caixa eletrônico, mapa, depósitos nos cantos, ar-condicionado no telhado e estacionamento. O canto da frente à
+  direita desabou em panqueca: a rampa de lajes vai até o 1º piso.
 - Painel de teste → IR PARA → HOTEL DESABADO / HOTEL: TERRAÇO DO 3º / TORRE TOMBADA / DENTRO DA TORRE / SHOPPING.
 
 ### Prédios e farmácia

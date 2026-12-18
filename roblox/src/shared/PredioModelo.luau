@@ -35,9 +35,9 @@ PredioModelo.TIPOS = {
 	p15 = { nome = "Torre (15 andares)", w = 36, d = 28, andares = 15 },
 	farmacia = { nome = "Farmácia", w = 30, d = 22, andares = 1 },
 	-- ruínas grandes para entrar (Shared/RuinaModelo); cx/cz = deslocamento do meio da área (entulho de um lado só)
-	hotel = { nome = "Hotel desabado", w = 98, d = 42, andares = 10, cx = 19.5, cz = 1.5 },
-	torre = { nome = "Torre tombada", w = 164, d = 30, andares = 12, cx = 1, cz = 0 },
-	shopping = { nome = "Shopping desabado", w = 92, d = 66, andares = 3, cx = 4, cz = 3 },
+	hotel = { nome = "Hotel desabado", w = 114, d = 56, andares = 8, cx = 19.5, cz = 4 },
+	torre = { nome = "Torre tombada", w = 188, d = 42, andares = 10, cx = -2.5, cz = -4 },
+	shopping = { nome = "Shopping desabado", w = 126, d = 107, andares = 3, cx = 2, cz = 16 },
 } :: { [string]: { nome: string, w: number, d: number, andares: number, cx: number?, cz: number? } }
 
 PredioModelo.ANDAR = 9 -- studs por andar
