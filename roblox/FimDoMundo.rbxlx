@@ -664,6 +664,12 @@ return ColeteModelo
           <string name="Source"><![CDATA[--!strict
 -- Números de ajuste do jogo (o cliente também lê; validação de verdade fica no servidor).
 local Config = {
+	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
+	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
+	VERSAO = "0.1.0-beta",
+	BETA = true,
+	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
+
 	-- personagem
 	RESPAWN_SEGUNDOS = 3,
 	CABECA_STUDS = 1.6, -- cabeça em cubo (8 px de 0,2 stud)
@@ -3120,8 +3126,8 @@ return Receitas
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste" }
 return NOMES
 ]]></string>
         </Properties>
@@ -3425,15 +3431,25 @@ for _, filho in Systems:GetChildren() do
 		carregados[filho.Name] = (require :: any)(filho)
 	end
 end
+-- erros de init/start ficam guardados para o painel de teste da beta mostrar
+local falhas: { string } = {}
+local function falhou(texto: string)
+	warn(texto)
+	table.insert(falhas, texto)
+	game:GetService("ReplicatedStorage"):SetAttribute("ErrosInit", table.concat(falhas, "\n"))
+end
 for nome, sistema in carregados do
 	if typeof(sistema.init) == "function" then
 		local ok, erro = pcall(sistema.init)
-		if not ok then warn(`[Servidor] init de {nome} falhou: {erro}`) end
+		if not ok then falhou(`[Servidor] init de {nome} falhou: {erro}`) end
 	end
 end
-for _, sistema in carregados do
+for nome, sistema in carregados do
 	if typeof(sistema.start) == "function" then
-		task.spawn(sistema.start)
+		task.spawn(function()
+			local ok, erro = pcall(sistema.start)
+			if not ok then falhou(`[Servidor] start de {nome} falhou: {erro}`) end
+		end)
 	end
 end
 ]]></string>
@@ -4613,6 +4629,7 @@ end
 -- Devolve quanto o equipamento segurou.
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
+	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent
@@ -4632,6 +4649,12 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	hum:TakeDamage(dano - segurado)
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	return segurado
+end
+
+-- veste colete ou capacete novo direto (painel de teste da beta)
+function Coletes.vestirTeste(char: Model, id: string)
+	local e = EQUIPS[id]
+	if e then vestir(char, e) end
 end
 
 -- kit de reparo: devolve durabilidade ao colete e ao capacete que o personagem está usando.
@@ -5068,6 +5091,21 @@ function Infeccao.tratar(j: Player, char: Model, id: string)
 			aviso(j, "TARDE DEMAIS PARA LIMPAR A MORDIDA: SÓ SORO CURA")
 		end
 	end
+end
+
+-- painel de teste da beta: põe a infecção num nível (0 cura)
+function Infeccao.definir(char: Model, nivel: number)
+	local e = estados[char]
+	if not e then return end
+	if nivel <= 0 then
+		curar(char, e)
+		return
+	end
+	if e.nivel <= 0 then marcaMordida(char) end
+	e.nivel = math.min(99.5, nivel)
+	e.seguraAte = 0
+	e.estagio = estagioDe(e.nivel) - 1 -- avisa o estágio no próximo passo
+	publicar(char, e)
 end
 
 -- Zumbis diz como levantar o corpo de quem morreu infectado
@@ -7082,6 +7120,18 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 	return true
 end
 
+-- painel de teste da beta: põe fome, sede e fôlego num valor (nil = deixa como está)
+function Sobrevivencia.definir(char: Model, fome: number?, sede: number?, folego: number?)
+	local e = estados[char]
+	if not e then return end
+	if fome then e.fome = math.clamp(fome, 0, 100) end
+	if sede then e.sede = math.clamp(sede, 0, 100) end
+	if folego then
+		e.folego = math.clamp(folego, 0, 100)
+		e.cansado = false
+	end
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for _, j in Players:GetPlayers() do
@@ -7238,6 +7288,192 @@ return Sobrevivencia
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="48">
+          <Properties>
+            <string name="Name">Teste</string>
+            <string name="Source"><![CDATA[--!strict
+-- Painel de teste da versão beta (o cliente abre com P). Só funciona com Config.BETA e para quem pode testar:
+-- no Studio todo mundo; no servidor do Roblox só o dono do jogo e os UserIds de Config.TESTADORES.
+-- Também guarda os últimos erros do servidor (ReplicatedStorage, atributo "ErrosServidor") para o painel mostrar.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ScriptContext = game:GetService("ScriptContext")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Itens = require(ReplicatedStorage.Shared.Itens)
+local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
+local Rede = require(script.Parent.Rede)
+local Inventario = require(script.Parent.Inventario)
+local Porte = require(script.Parent.Porte)
+local Coletes = require(script.Parent.Coletes)
+local Mochilas = require(script.Parent.Mochilas)
+local Cintos = require(script.Parent.Cintos)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Vida = require(script.Parent.Vida)
+local Infeccao = require(script.Parent.Infeccao)
+local Zumbis = require(script.Parent.Zumbis)
+
+local Teste = {}
+
+local rng = Random.new()
+local erros: { string } = {}
+
+local function podeTestar(j: Player): boolean
+	if not Config.BETA then return false end
+	if RunService:IsStudio() then return true end
+	if game.CreatorType == Enum.CreatorType.User and j.UserId == game.CreatorId then return true end
+	return table.find(Config.TESTADORES, j.UserId) ~= nil
+end
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+-- pontos para teleportar (um pouco acima do chão)
+local function lugar(nome: string): Vector3?
+	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
+	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
+	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end
+	for _, l in PredioModelo.LUGARES do
+		local t = PredioModelo.TIPOS[l.tipo]
+		if nome == l.tipo then return l.pos + Vector3.new(0, 4, t.d / 2 + 8) end -- na calçada, de frente
+		if nome == "telhado" and l.tipo == "p10" then return l.pos + Vector3.new(0, t.andares * PredioModelo.ANDAR + 4, 0) end
+		if nome == "dentro" and l.tipo == "farmacia" then return l.pos + Vector3.new(0, 4, 4) end
+	end
+	return nil
+end
+
+local ARMAS: { string } = { "pistola", "pistola40", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada" }
+
+local function comando(j: Player, cmd: any, arg: any)
+	if typeof(cmd) ~= "string" or not podeTestar(j) then return end
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not raiz or not raiz:IsA("BasePart") then return end
+	if cmd == "item" and typeof(arg) == "string" and Itens.POR_ID[arg] then
+		local d = Itens.POR_ID[arg]
+		local n = Inventario.adicionar(j, arg, if d.calibre then d.pilha else math.min(d.pilha, 3))
+		aviso(j, if n > 0 then `+{n} {string.upper(d.nome)}` else "INVENTÁRIO CHEIO")
+	elseif cmd == "arma" and typeof(arg) == "string" then
+		local lista: { string } = if arg == "todas" then ARMAS else { arg }
+		for _, tipo in lista do
+			Porte.pegarArma(j, tipo, if tipo == "granada" then 3 else 1)
+			local cal = (Config.MUNICAO :: { [string]: string })[tipo]
+			if cal then Inventario.adicionar(j, cal, Itens.POR_ID[cal].pilha) end
+		end
+	elseif cmd == "vestir" then
+		if arg == "colete" or arg == "capacete" then
+			Coletes.vestirTeste(char, arg)
+		elseif arg == "mochila" then
+			Mochilas.vestir(j, char)
+		elseif arg == "cinto" then
+			Cintos.vestir(j, char)
+		elseif arg == "tudo" then
+			Coletes.vestirTeste(char, "colete"); Coletes.vestirTeste(char, "capacete")
+			Mochilas.vestir(j, char); Cintos.vestir(j, char)
+		end
+		task.delay(0.2, Porte.atualizar, j) -- arma presa na mão: agora tem onde prender
+	elseif cmd == "curar" then
+		Vida.curarTudo(char)
+		Infeccao.definir(char, 0)
+		Sobrevivencia.definir(char, 100, 100, 100)
+		aviso(j, "TUDO CURADO")
+	elseif cmd == "dano" and typeof(arg) == "number" then
+		hum:TakeDamage(math.clamp(arg, 1, 200))
+	elseif cmd == "sangrar" and typeof(arg) == "number" then
+		Vida.sangrar(char, arg)
+	elseif cmd == "infectar" and typeof(arg) == "number" then
+		Infeccao.definir(char, arg)
+	elseif cmd == "fome" then
+		Sobrevivencia.definir(char, 10, 10, nil)
+		aviso(j, "FOME E SEDE EM 10")
+	elseif cmd == "cansar" then
+		Sobrevivencia.definir(char, nil, nil, 0)
+	elseif cmd == "deus" then
+		local ff = char:FindFirstChild("ModoDeus")
+		if ff then
+			ff:Destroy()
+			aviso(j, "MODO DEUS DESLIGADO")
+		else
+			local novo = Instance.new("ForceField")
+			novo.Name = "ModoDeus"
+			novo.Visible = false
+			novo.Parent = char
+			aviso(j, "MODO DEUS: NÃO TOMA DANO")
+		end
+	elseif cmd == "ir" and typeof(arg) == "string" then
+		local p = lugar(arg)
+		if p then
+			hum.Sit = false
+			char:PivotTo(CFrame.new(p))
+		end
+	elseif cmd == "hora" and typeof(arg) == "number" then
+		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
+	elseif cmd == "zumbis" and typeof(arg) == "number" then
+		local tipos = { "andarilho", "operario", "corredor", "brutamontes" }
+		for _ = 1, math.clamp(arg, 1, 15) do
+			local a = rng:NextNumber(0, math.pi * 2)
+			local p = raiz.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(22, 34)
+			Zumbis.criar(tipos[rng:NextInteger(1, #tipos)], Vector3.new(p.X, 0, p.Z), false)
+		end
+	elseif cmd == "brutamontes" then
+		local p = raiz.Position + raiz.CFrame.LookVector * 25
+		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "matarZumbis" then
+		local pasta = workspace:FindFirstChild("Zumbis")
+		if pasta then
+			for _, m in pasta:GetChildren() do
+				local h = m:FindFirstChildOfClass("Humanoid")
+				if h then h.Health = 0 end
+			end
+		end
+	elseif cmd == "loot" then
+		for k = 1, 6 do
+			local id, qtd = Itens.sortear(rng)
+			local a = k / 6 * math.pi * 2
+			Inventario.largarNoChao(raiz.Position + Vector3.new(math.cos(a) * 5, -2.5, math.sin(a) * 5), id, qtd)
+		end
+	end
+end
+
+local function guardarErro(texto: string)
+	table.insert(erros, 1, string.sub(texto, 1, 220))
+	if #erros > 12 then table.remove(erros) end
+	ReplicatedStorage:SetAttribute("ErrosServidor", table.concat(erros, "\n"))
+end
+
+function Teste.init()
+	ReplicatedStorage:SetAttribute("Versao", Config.VERSAO)
+	if not Config.BETA then return end
+	Rede.on("Teste", 0.1, comando)
+	ScriptContext.Error:Connect(function(msg: string, pilha: string)
+		local linha = string.match(pilha, "[^\n]+") or ""
+		guardarErro(`{msg} ({linha})`)
+	end)
+	local function marcar(j: Player)
+		j:SetAttribute("Testador", podeTestar(j))
+	end
+	Players.PlayerAdded:Connect(marcar)
+	for _, j in Players:GetPlayers() do marcar(j) end
+end
+
+-- quanto tem no mapa (o painel mostra; ajuda a ver se algum sistema não montou nada)
+function Teste.start()
+	if not Config.BETA then return end
+	task.wait(5)
+	local function contar(nome: string): number
+		local f = workspace:FindFirstChild(nome)
+		return if f then #f:GetChildren() else -1
+	end
+	ReplicatedStorage:SetAttribute("Diagnostico", `itens no chão {contar("Itens")} · prédios {contar("Predios")} · zumbis {contar("Zumbis")} · tipos de zumbi {#ZumbiModelo.SORTEIO}`)
+end
+
+return Teste
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -7422,6 +7658,25 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	return true
 end
 
+-- painel de teste da beta: vida cheia, sem sangrar e sem analgésico
+function Vida.curarTudo(char: Model)
+	local e = estados[char]
+	if not e then return end
+	e.sangra = 0
+	e.remedioAte = 0
+	e.hum.Health = e.hum.MaxHealth
+	publicar(char, e)
+end
+
+-- painel de teste da beta: abre uma ferida (1 leve, 2 forte)
+function Vida.sangrar(char: Model, nivel: number)
+	local e = estados[char]
+	if not e then return end
+	e.sangra = math.clamp(nivel, 0, 2)
+	e.sangraDesde = os.clock()
+	publicar(char, e)
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for char, e in estados do
@@ -7488,7 +7743,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -7846,11 +8101,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="50">
+      <Item class="Folder" referent="51">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -7873,7 +8128,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -7912,7 +8167,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -8008,15 +8263,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="54">
+  <Item class="StarterPlayer" referent="55">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="55">
+    <Item class="StarterPlayerScripts" referent="56">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="56">
+      <Item class="LocalScript" referent="57">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -8042,11 +8297,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="57">
+        <Item class="Folder" referent="58">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -8531,7 +8786,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -8677,7 +8932,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -9035,7 +9290,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -10137,7 +10392,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -10224,7 +10479,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -10382,7 +10637,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -10631,7 +10886,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -11210,7 +11465,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -11439,7 +11694,245 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="68">
+            <Properties>
+              <string name="Name">PainelTeste</string>
+              <string name="Source"><![CDATA[--!strict
+-- Versão beta: número da versão no canto da tela (todo mundo) e o PAINEL DE TESTE (tecla P), só para quem o
+-- servidor marcou como testador (no Studio, o dono do jogo e Config.TESTADORES). Os botões só pedem; quem faz é o
+-- servidor (Systems/Teste). Embaixo, o diagnóstico e os últimos erros do servidor e deste cliente, para tirar print
+-- e mandar.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContextActionService = game:GetService("ContextActionService")
+local ScriptContext = game:GetService("ScriptContext")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
+local evTeste = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teste") :: RemoteEvent
+
+local PainelTeste = {}
+
+local jogador = Players.LocalPlayer
+local rgb = Color3.fromRGB
+local painel: Frame? = nil
+local textoErros: TextLabel
+local errosCliente: { string } = {}
+
+local function texto(pai: Instance, t: string, tam: number, cor: Color3?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.Arcade
+	l.TextSize = tam
+	l.TextColor3 = cor or rgb(240, 230, 205)
+	l.TextStrokeTransparency = 0.4
+	l.Text = t
+	l.Parent = pai
+	return l
+end
+
+type Botao = { nome: string, cmd: string, arg: any }
+
+local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Botao })
+	local caixa = Instance.new("Frame")
+	caixa.BackgroundTransparency = 1
+	caixa.Size = UDim2.new(1, -8, 0, 0)
+	caixa.AutomaticSize = Enum.AutomaticSize.Y
+	caixa.LayoutOrder = ordem
+	caixa.Parent = pai
+	local lista = Instance.new("UIListLayout")
+	lista.SortOrder = Enum.SortOrder.LayoutOrder
+	lista.Padding = UDim.new(0, 4)
+	lista.Parent = caixa
+	local t = texto(caixa, titulo, 14, rgb(214, 170, 60))
+	t.Size = UDim2.new(1, 0, 0, 18)
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	local grade = Instance.new("Frame")
+	grade.BackgroundTransparency = 1
+	grade.Size = UDim2.new(1, 0, 0, 0)
+	grade.AutomaticSize = Enum.AutomaticSize.Y
+	grade.LayoutOrder = 2
+	grade.Parent = caixa
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = UDim2.fromOffset(126, 26)
+	g.CellPadding = UDim2.fromOffset(4, 4)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = grade
+	for i, b in botoes do
+		local bt = Instance.new("TextButton")
+		bt.LayoutOrder = i
+		bt.BackgroundColor3 = rgb(58, 48, 38)
+		bt.BorderSizePixel = 0
+		bt.AutoButtonColor = true
+		bt.Font = Enum.Font.Arcade
+		bt.TextSize = 11
+		bt.TextColor3 = rgb(240, 230, 205)
+		bt.TextWrapped = true
+		bt.Text = b.nome
+		local s = Instance.new("UIStroke")
+		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		s.Color = rgb(90, 76, 60)
+		s.Parent = bt
+		bt.Parent = grade
+		bt.Activated:Connect(function() evTeste:FireServer(b.cmd, b.arg) end)
+	end
+end
+
+local function atualizarErros()
+	if not textoErros then return end
+	local partes: { string } = {}
+	table.insert(partes, `VERSÃO {ReplicatedStorage:GetAttribute("Versao") or Config.VERSAO}`)
+	local diag = ReplicatedStorage:GetAttribute("Diagnostico") :: string?
+	if diag then table.insert(partes, "MAPA: " .. diag) end
+	local init = ReplicatedStorage:GetAttribute("ErrosInit") :: string?
+	local serv = ReplicatedStorage:GetAttribute("ErrosServidor") :: string?
+	table.insert(partes, if init then "FALHAS AO INICIAR:\n" .. init else "SISTEMAS: TODOS INICIARAM")
+	table.insert(partes, if serv then "ERROS DO SERVIDOR:\n" .. serv else "ERROS DO SERVIDOR: NENHUM")
+	table.insert(partes, if #errosCliente > 0 then "ERROS DO CLIENTE:\n" .. table.concat(errosCliente, "\n") else "ERROS DO CLIENTE: NENHUM")
+	textoErros.Text = table.concat(partes, "\n")
+	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then rgb(235, 120, 90) else rgb(150, 210, 120)
+end
+
+local function criarPainel(gui: ScreenGui)
+	local quadro = Instance.new("Frame")
+	painel = quadro
+	quadro.Name = "Painel"
+	quadro.Visible = false
+	quadro.AnchorPoint = Vector2.new(0, 0.5)
+	quadro.Position = UDim2.new(0, 16, 0.5, 0)
+	quadro.Size = UDim2.new(0, 556, 0.8, 0)
+	quadro.BackgroundColor3 = rgb(24, 21, 18)
+	quadro.BackgroundTransparency = 0.08
+	quadro.BorderSizePixel = 0
+	quadro.Parent = gui
+	local s = Instance.new("UIStroke")
+	s.Color = rgb(74, 63, 51)
+	s.Thickness = 2
+	s.Parent = quadro
+	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 16)
+	titulo.Position = UDim2.fromOffset(10, 6)
+	titulo.Size = UDim2.new(1, -20, 0, 22)
+	titulo.TextXAlignment = Enum.TextXAlignment.Left
+	local rolagem = Instance.new("ScrollingFrame")
+	rolagem.BackgroundTransparency = 1
+	rolagem.BorderSizePixel = 0
+	rolagem.Position = UDim2.fromOffset(10, 34)
+	rolagem.Size = UDim2.new(1, -16, 1, -42)
+	rolagem.CanvasSize = UDim2.new()
+	rolagem.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	rolagem.ScrollBarThickness = 6
+	rolagem.Parent = quadro
+	local lista = Instance.new("UIListLayout")
+	lista.SortOrder = Enum.SortOrder.LayoutOrder
+	lista.Padding = UDim.new(0, 10)
+	lista.Parent = rolagem
+
+	secao(rolagem, 1, "ARMAS (VEM COM MUNIÇÃO)", {
+		{ nome = "GLOCK 9MM", cmd = "arma", arg = "pistola" }, { nome = "PISTOLA .40", cmd = "arma", arg = "pistola40" },
+		{ nome = "REVÓLVER .38", cmd = "arma", arg = "revolver" }, { nome = "FUZIL AK", cmd = "arma", arg = "fuzil" },
+		{ nome = "FUZIL 5,56", cmd = "arma", arg = "ia2" }, { nome = "ESCOPETA", cmd = "arma", arg = "escopeta" },
+		{ nome = "MACHADO", cmd = "arma", arg = "machado" }, { nome = "3 GRANADAS", cmd = "arma", arg = "granada" },
+		{ nome = "TODAS", cmd = "arma", arg = "todas" },
+	})
+	secao(rolagem, 2, "EQUIPAMENTO", {
+		{ nome = "COLETE", cmd = "vestir", arg = "colete" }, { nome = "CAPACETE", cmd = "vestir", arg = "capacete" },
+		{ nome = "MOCHILA", cmd = "vestir", arg = "mochila" }, { nome = "CINTO", cmd = "vestir", arg = "cinto" },
+		{ nome = "TUDO", cmd = "vestir", arg = "tudo" },
+	})
+	local itens: { Botao } = {}
+	for _, d in Itens.LISTA do
+		if d.id ~= "granada" then table.insert(itens, { nome = string.upper(d.nome), cmd = "item", arg = d.id }) end
+	end
+	secao(rolagem, 3, "ITENS (VÃO PARA O INVENTÁRIO)", itens)
+	secao(rolagem, 4, "VIDA, FOME E SEDE", {
+		{ nome = "CURAR TUDO", cmd = "curar" }, { nome = "TOMAR 20 DE DANO", cmd = "dano", arg = 20 },
+		{ nome = "TOMAR 60 DE DANO", cmd = "dano", arg = 60 }, { nome = "SANGRAR LEVE", cmd = "sangrar", arg = 1 },
+		{ nome = "SANGRAR FORTE", cmd = "sangrar", arg = 2 }, { nome = "FOME E SEDE EM 10", cmd = "fome" },
+		{ nome = "CANSAR", cmd = "cansar" }, { nome = "MODO DEUS", cmd = "deus" },
+	})
+	secao(rolagem, 5, "INFECÇÃO", {
+		{ nome = "MORDIDA NOVA (10%)", cmd = "infectar", arg = 10 }, { nome = "FEBRE (40%)", cmd = "infectar", arg = 40 },
+		{ nome = "GRAVE (70%)", cmd = "infectar", arg = 70 }, { nome = "TERMINAL (95%)", cmd = "infectar", arg = 95 },
+		{ nome = "VIRAR ZUMBI (99%)", cmd = "infectar", arg = 99.4 }, { nome = "CURAR INFECÇÃO", cmd = "infectar", arg = 0 },
+	})
+	secao(rolagem, 6, "IR PARA", {
+		{ nome = "NASCIMENTO", cmd = "ir", arg = "nascimento" }, { nome = "POÇO", cmd = "ir", arg = "poco" },
+		{ nome = "BANCADA", cmd = "ir", arg = "bancada" }, { nome = "FARMÁCIA", cmd = "ir", arg = "farmacia" },
+		{ nome = "DENTRO DA FARMÁCIA", cmd = "ir", arg = "dentro" }, { nome = "PRÉDIO 5 ANDARES", cmd = "ir", arg = "p5" },
+		{ nome = "PRÉDIO 10 ANDARES", cmd = "ir", arg = "p10" }, { nome = "TELHADO DO 10", cmd = "ir", arg = "telhado" },
+		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" },
+	})
+	secao(rolagem, 7, "MUNDO", {
+		{ nome = "MEIO-DIA", cmd = "hora", arg = 12 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
+		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
+		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
+		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "LOOT AQUI", cmd = "loot" },
+	})
+	local diag = Instance.new("Frame")
+	diag.BackgroundColor3 = rgb(16, 14, 12)
+	diag.BorderSizePixel = 0
+	diag.Size = UDim2.new(1, -8, 0, 0)
+	diag.AutomaticSize = Enum.AutomaticSize.Y
+	diag.LayoutOrder = 8
+	diag.Parent = rolagem
+	textoErros = texto(diag, "", 11)
+	textoErros.Font = Enum.Font.Code
+	textoErros.Size = UDim2.new(1, -12, 0, 0)
+	textoErros.Position = UDim2.fromOffset(6, 6)
+	textoErros.AutomaticSize = Enum.AutomaticSize.Y
+	textoErros.TextWrapped = true
+	textoErros.TextXAlignment = Enum.TextXAlignment.Left
+	textoErros.TextYAlignment = Enum.TextYAlignment.Top
+	local pad = Instance.new("UIPadding")
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.Parent = diag
+	atualizarErros()
+end
+
+function PainelTeste.start()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Beta"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+	gui.Parent = jogador:WaitForChild("PlayerGui")
+	-- versão no canto (todo mundo vê)
+	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 12, rgb(220, 205, 170))
+	v.AnchorPoint = Vector2.new(1, 1)
+	v.Position = UDim2.new(1, -8, 1, -4)
+	v.Size = UDim2.fromOffset(300, 16)
+	v.TextXAlignment = Enum.TextXAlignment.Right
+	v.TextTransparency = 0.25
+	if not Config.BETA then return end
+	-- erros deste cliente
+	ScriptContext.Error:Connect(function(msg: string, pilha: string)
+		local linha = string.match(pilha, "[^\n]+") or ""
+		table.insert(errosCliente, 1, string.sub(`{msg} ({linha})`, 1, 220))
+		if #errosCliente > 8 then table.remove(errosCliente) end
+		atualizarErros()
+	end)
+	for _, nome in { "ErrosInit", "ErrosServidor", "Diagnostico" } do
+		ReplicatedStorage:GetAttributeChangedSignal(nome):Connect(atualizarErros)
+	end
+	-- o servidor diz se este jogador pode testar
+	local function preparar()
+		if jogador:GetAttribute("Testador") ~= true or painel then return end
+		criarPainel(gui)
+		v.Text = `FIM DO MUNDO  v{Config.VERSAO}  ·  P: PAINEL DE TESTE`
+		ContextActionService:BindAction("PainelTeste", function(_, estado)
+			local q = painel
+			if estado == Enum.UserInputState.Begin and q then q.Visible = not q.Visible end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.KeyCode.P)
+	end
+	jogador:GetAttributeChangedSignal("Testador"):Connect(preparar)
+	preparar()
+end
+
+return PainelTeste
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -11638,7 +12131,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

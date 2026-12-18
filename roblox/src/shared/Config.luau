@@ -1,6 +1,12 @@
 --!strict
 -- Números de ajuste do jogo (o cliente também lê; validação de verdade fica no servidor).
 local Config = {
+	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
+	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
+	VERSAO = "0.1.0-beta",
+	BETA = true,
+	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
+
 	-- personagem
 	RESPAWN_SEGUNDOS = 3,
 	CABECA_STUDS = 1.6, -- cabeça em cubo (8 px de 0,2 stud)

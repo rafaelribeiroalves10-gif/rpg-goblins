@@ -8,14 +8,24 @@ for _, filho in Systems:GetChildren() do
 		carregados[filho.Name] = (require :: any)(filho)
 	end
 end
+-- erros de init/start ficam guardados para o painel de teste da beta mostrar
+local falhas: { string } = {}
+local function falhou(texto: string)
+	warn(texto)
+	table.insert(falhas, texto)
+	game:GetService("ReplicatedStorage"):SetAttribute("ErrosInit", table.concat(falhas, "\n"))
+end
 for nome, sistema in carregados do
 	if typeof(sistema.init) == "function" then
 		local ok, erro = pcall(sistema.init)
-		if not ok then warn(`[Servidor] init de {nome} falhou: {erro}`) end
+		if not ok then falhou(`[Servidor] init de {nome} falhou: {erro}`) end
 	end
 end
-for _, sistema in carregados do
+for nome, sistema in carregados do
 	if typeof(sistema.start) == "function" then
-		task.spawn(sistema.start)
+		task.spawn(function()
+			local ok, erro = pcall(sistema.start)
+			if not ok then falhou(`[Servidor] start de {nome} falhou: {erro}`) end
+		end)
 	end
 end

@@ -3,6 +3,13 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
+## Versão beta (0.1.0)
+`FimDoMundo_beta_0.1.0.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
+**P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
+chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
+e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Roteiro completo em
+[`TESTE_BETA.md`](TESTE_BETA.md).
+
 ## Jeito rápido (sem instalar nada)
 
 1. Baixe o arquivo **`FimDoMundo.rbxlx`** desta pasta.
@@ -365,6 +372,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Vida.luau         vida sem regeneração padrão, sangramento, bandagem/analgésico/kit e ataduras
   Systems/Infeccao.luau     infecção da mordida: estágios, tosse, veias, antibiótico/soro e virar zumbi ao morrer
   Systems/Predios.luau      monta os prédios e a farmácia no mapa (paredes, escada de mão, loot fixo)
+  Systems/Teste.luau        painel de teste da beta (comandos no servidor) e registro de erros
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -384,6 +392,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/AnimCorpo.luau  beber, comer, se tratar, injetar soro, tossir, tremer, sangue pingando, mancar, cansado e correr, por cima das poses
   Controllers/HudSobrevivencia.luau barras de vida, infecção, fome, sede e fôlego, tontura/tela verde/visão turva, clarão do dano, bordas vermelhas e o Shift para correr
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
+  Controllers/PainelTeste.luau versão na tela e painel de teste da beta (P), com os erros para mandar
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```
 

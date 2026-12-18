@@ -180,6 +180,25 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	return true
 end
 
+-- painel de teste da beta: vida cheia, sem sangrar e sem analgésico
+function Vida.curarTudo(char: Model)
+	local e = estados[char]
+	if not e then return end
+	e.sangra = 0
+	e.remedioAte = 0
+	e.hum.Health = e.hum.MaxHealth
+	publicar(char, e)
+end
+
+-- painel de teste da beta: abre uma ferida (1 leve, 2 forte)
+function Vida.sangrar(char: Model, nivel: number)
+	local e = estados[char]
+	if not e then return end
+	e.sangra = math.clamp(nivel, 0, 2)
+	e.sangraDesde = os.clock()
+	publicar(char, e)
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for char, e in estados do

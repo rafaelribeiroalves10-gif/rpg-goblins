@@ -1,0 +1,100 @@
+# Fim do Mundo — Beta 0.1.0 (roteiro de teste)
+
+Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
+personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
+zumbis e hordas, prédios e farmácia. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+que precisa de ajuste.
+
+## 1. Como abrir
+
+1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
+2. Escolha `FimDoMundo_beta_0.1.0.rbxlx`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.1.0-beta · P: PAINEL DE TESTE`.
+4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
+
+**Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
+**Start**. Abre um servidor e duas janelas de jogador.
+
+**Testar com amigos no Roblox de verdade:**
+1. **File → Publish to Roblox** (crie um jogo novo).
+2. Em **Game Settings → Permissions**, deixe só para você ou para os amigos que vão testar.
+3. Para o painel de teste aparecer para eles, coloque o UserId de cada um em `src/shared/Config.luau`,
+   em `TESTADORES = { 12345678, 87654321 }`. Depois gere o arquivo de novo (ou peça para eu gerar).
+4. Para salvar a aparência do personagem no Studio: **Game Settings → Security → Enable Studio Access to API
+   Services** (só funciona depois de publicar). Sem isso o jogo funciona, só não salva.
+
+## 2. Painel de teste (tecla P)
+
+Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. Os botões pedem; quem faz é o servidor.
+
+| Parte | O que faz |
+|---|---|
+| ARMAS | Dá cada arma (ou TODAS), já com uma pilha da munição dela. |
+| EQUIPAMENTO | Veste colete, capacete, mochila, cinto ou tudo (para as armas terem onde prender). |
+| ITENS | Põe no inventário qualquer item: comida, água, remédios, acessórios, munição, sucata, pano. |
+| VIDA, FOME E SEDE | Curar tudo, tomar 20/60 de dano, sangrar leve/forte, fome e sede em 10, cansar, modo deus. |
+| INFECÇÃO | Pula direto para mordida nova (10%), febre (40%), grave (70%), terminal (95%), virar zumbi (99%) ou cura. |
+| IR PARA | Teleporta: nascimento, poço, bancada, farmácia (fora e dentro), cada prédio e o telhado do de 10 andares. |
+| MUNDO | Meio-dia, quase noite, noite (horda), amanhecer, 5 zumbis perto, um brutamontes, matar zumbis, loot aqui. |
+| Embaixo | Versão, o que tem no mapa, sistemas que falharam ao iniciar e os últimos erros do servidor e do cliente. |
+
+## 3. Roteiro (marque o que funcionou)
+
+### Personagem e moto
+- [ ] Menu de personagem abre, muda pele/cabelo/barba/roupa e o boneco muda na hora.
+- [ ] Anda com WASD, a câmera segue; a moto aparece e dá para pilotar.
+- [ ] Atropelar zumbi de moto: ele voa ou se desmonta.
+
+### Armas
+- [ ] Nasce só com a faca na bainha da perna.
+- [ ] Sem cinto/colete/mochila, a arma pega fica **presa na mão direita** (não guarda).
+- [ ] Vestindo o equipamento, cada arma vai para o lugar dela no corpo e o saque anima.
+- [ ] Atirar com cada arma (Glock, .40, revólver, AK, 5,56, escopeta), recarregar com R (gasta munição do inventário).
+- [ ] Faca e machado: combo de golpes. Granada: segura, joga e explode.
+- [ ] Aba ARMAS do inventário: pôr mira, luneta, silenciador, lanterna (L liga), empunhadura e carregador estendido.
+- [ ] Botão direito mira; com silenciador os zumbis longe não escutam.
+
+### Inventário e craft
+- [ ] I abre o inventário; usar e largar itens; pegar pilhas no chão (segurar E).
+- [ ] Mochila dá +8 espaços; cinto +2.
+- [ ] Craft (em qualquer lugar e na bancada): bandagem, kit de reparo, granada, mochila, cinto, munição, acessórios,
+      kit de primeiros socorros.
+
+### Sobrevivência
+- [ ] Barras de VIDA, FOME, SEDE e FÔLEGO em cima; Shift corre e cansa.
+- [ ] Comer (lata, barra, maçã, bolacha) e beber (garrafa e poço) com animação.
+- [ ] Vida só volta sozinha até 60; tomar dano pisca a tela de vermelho; abaixo de 25 manca.
+- [ ] Sangramento pinga no chão; H usa a melhor cura (bandagem, analgésico, kit) com animação.
+
+### Infecção
+- [ ] Mordida às vezes infecta (barra verde aparece, marca da mordida no braço).
+- [ ] Febre: câmera balança e tela esverdeada. Grave: tosse, veias, visão turva. Terminal: treme e perde vida.
+- [ ] Kit logo no começo limpa a mordida; antibiótico segura 3 min; soro cura.
+- [ ] Morrer infectado: o corpo some e levanta um "Zumbi <seu nome>" no lugar.
+
+### Zumbis, noite e hordas
+- [ ] Zumbis vagam, sentem o jogador, atacam; tiro chama zumbis de longe.
+- [ ] À noite vem a horda; ao amanhecer os da horda pegam fogo.
+- [ ] Brutamontes às vezes deixa soro antiviral.
+
+### Prédios e farmácia
+- [ ] A rua com a farmácia e os prédios de 5, 10 e 15 andares aparece no mapa e não dá para atravessar as paredes.
+- [ ] Entrar na farmácia pela porta e achar remédios nas gôndolas e no balcão (voltam 90 s depois).
+- [ ] Subir a escada de mão do prédio de 10 andares até o telhado e achar os itens lá em cima.
+- [ ] Nenhum item, arma, zumbi ou entulho nasce dentro das paredes.
+
+### Desempenho
+- [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).
+
+## 4. Achou um problema? Me mande
+
+1. **O que você fez** (ex.: "peguei o fuzil 5,56 sem cinto e apertei R").
+2. **O que aconteceu** e **o que devia acontecer**.
+3. Um **print do painel de teste** com a parte de baixo aberta (os erros aparecem lá) ou da janela **Output**.
+
+## 5. O que provavelmente vai precisar de ajuste
+
+- Posição de braços nas animações (beber, comer, curar, injetar, tossir) e das armas presas no corpo.
+- Força da tontura e do borrão da tela na infecção.
+- Números de jogo (dano, tempo de fome/sede, chance de infecção): todos ficam em `src/shared/Config.luau`.
+- A regeneração padrão do Roblox é desligada com um script vazio "Health"; se a vida voltar até 100 sozinha, me avise.

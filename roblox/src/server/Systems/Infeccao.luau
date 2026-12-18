@@ -170,6 +170,21 @@ function Infeccao.tratar(j: Player, char: Model, id: string)
 	end
 end
 
+-- painel de teste da beta: põe a infecção num nível (0 cura)
+function Infeccao.definir(char: Model, nivel: number)
+	local e = estados[char]
+	if not e then return end
+	if nivel <= 0 then
+		curar(char, e)
+		return
+	end
+	if e.nivel <= 0 then marcaMordida(char) end
+	e.nivel = math.min(99.5, nivel)
+	e.seguraAte = 0
+	e.estagio = estagioDe(e.nivel) - 1 -- avisa o estágio no próximo passo
+	publicar(char, e)
+end
+
 -- Zumbis diz como levantar o corpo de quem morreu infectado
 function Infeccao.definirVirar(f: (Player, CFrame) -> ())
 	virar = f

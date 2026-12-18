@@ -1,0 +1,180 @@
+--!strict
+-- Painel de teste da versão beta (o cliente abre com P). Só funciona com Config.BETA e para quem pode testar:
+-- no Studio todo mundo; no servidor do Roblox só o dono do jogo e os UserIds de Config.TESTADORES.
+-- Também guarda os últimos erros do servidor (ReplicatedStorage, atributo "ErrosServidor") para o painel mostrar.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ScriptContext = game:GetService("ScriptContext")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Itens = require(ReplicatedStorage.Shared.Itens)
+local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
+local Rede = require(script.Parent.Rede)
+local Inventario = require(script.Parent.Inventario)
+local Porte = require(script.Parent.Porte)
+local Coletes = require(script.Parent.Coletes)
+local Mochilas = require(script.Parent.Mochilas)
+local Cintos = require(script.Parent.Cintos)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Vida = require(script.Parent.Vida)
+local Infeccao = require(script.Parent.Infeccao)
+local Zumbis = require(script.Parent.Zumbis)
+
+local Teste = {}
+
+local rng = Random.new()
+local erros: { string } = {}
+
+local function podeTestar(j: Player): boolean
+	if not Config.BETA then return false end
+	if RunService:IsStudio() then return true end
+	if game.CreatorType == Enum.CreatorType.User and j.UserId == game.CreatorId then return true end
+	return table.find(Config.TESTADORES, j.UserId) ~= nil
+end
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+-- pontos para teleportar (um pouco acima do chão)
+local function lugar(nome: string): Vector3?
+	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
+	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
+	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end
+	for _, l in PredioModelo.LUGARES do
+		local t = PredioModelo.TIPOS[l.tipo]
+		if nome == l.tipo then return l.pos + Vector3.new(0, 4, t.d / 2 + 8) end -- na calçada, de frente
+		if nome == "telhado" and l.tipo == "p10" then return l.pos + Vector3.new(0, t.andares * PredioModelo.ANDAR + 4, 0) end
+		if nome == "dentro" and l.tipo == "farmacia" then return l.pos + Vector3.new(0, 4, 4) end
+	end
+	return nil
+end
+
+local ARMAS: { string } = { "pistola", "pistola40", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada" }
+
+local function comando(j: Player, cmd: any, arg: any)
+	if typeof(cmd) ~= "string" or not podeTestar(j) then return end
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not raiz or not raiz:IsA("BasePart") then return end
+	if cmd == "item" and typeof(arg) == "string" and Itens.POR_ID[arg] then
+		local d = Itens.POR_ID[arg]
+		local n = Inventario.adicionar(j, arg, if d.calibre then d.pilha else math.min(d.pilha, 3))
+		aviso(j, if n > 0 then `+{n} {string.upper(d.nome)}` else "INVENTÁRIO CHEIO")
+	elseif cmd == "arma" and typeof(arg) == "string" then
+		local lista: { string } = if arg == "todas" then ARMAS else { arg }
+		for _, tipo in lista do
+			Porte.pegarArma(j, tipo, if tipo == "granada" then 3 else 1)
+			local cal = (Config.MUNICAO :: { [string]: string })[tipo]
+			if cal then Inventario.adicionar(j, cal, Itens.POR_ID[cal].pilha) end
+		end
+	elseif cmd == "vestir" then
+		if arg == "colete" or arg == "capacete" then
+			Coletes.vestirTeste(char, arg)
+		elseif arg == "mochila" then
+			Mochilas.vestir(j, char)
+		elseif arg == "cinto" then
+			Cintos.vestir(j, char)
+		elseif arg == "tudo" then
+			Coletes.vestirTeste(char, "colete"); Coletes.vestirTeste(char, "capacete")
+			Mochilas.vestir(j, char); Cintos.vestir(j, char)
+		end
+		task.delay(0.2, Porte.atualizar, j) -- arma presa na mão: agora tem onde prender
+	elseif cmd == "curar" then
+		Vida.curarTudo(char)
+		Infeccao.definir(char, 0)
+		Sobrevivencia.definir(char, 100, 100, 100)
+		aviso(j, "TUDO CURADO")
+	elseif cmd == "dano" and typeof(arg) == "number" then
+		hum:TakeDamage(math.clamp(arg, 1, 200))
+	elseif cmd == "sangrar" and typeof(arg) == "number" then
+		Vida.sangrar(char, arg)
+	elseif cmd == "infectar" and typeof(arg) == "number" then
+		Infeccao.definir(char, arg)
+	elseif cmd == "fome" then
+		Sobrevivencia.definir(char, 10, 10, nil)
+		aviso(j, "FOME E SEDE EM 10")
+	elseif cmd == "cansar" then
+		Sobrevivencia.definir(char, nil, nil, 0)
+	elseif cmd == "deus" then
+		local ff = char:FindFirstChild("ModoDeus")
+		if ff then
+			ff:Destroy()
+			aviso(j, "MODO DEUS DESLIGADO")
+		else
+			local novo = Instance.new("ForceField")
+			novo.Name = "ModoDeus"
+			novo.Visible = false
+			novo.Parent = char
+			aviso(j, "MODO DEUS: NÃO TOMA DANO")
+		end
+	elseif cmd == "ir" and typeof(arg) == "string" then
+		local p = lugar(arg)
+		if p then
+			hum.Sit = false
+			char:PivotTo(CFrame.new(p))
+		end
+	elseif cmd == "hora" and typeof(arg) == "number" then
+		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
+	elseif cmd == "zumbis" and typeof(arg) == "number" then
+		local tipos = { "andarilho", "operario", "corredor", "brutamontes" }
+		for _ = 1, math.clamp(arg, 1, 15) do
+			local a = rng:NextNumber(0, math.pi * 2)
+			local p = raiz.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(22, 34)
+			Zumbis.criar(tipos[rng:NextInteger(1, #tipos)], Vector3.new(p.X, 0, p.Z), false)
+		end
+	elseif cmd == "brutamontes" then
+		local p = raiz.Position + raiz.CFrame.LookVector * 25
+		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "matarZumbis" then
+		local pasta = workspace:FindFirstChild("Zumbis")
+		if pasta then
+			for _, m in pasta:GetChildren() do
+				local h = m:FindFirstChildOfClass("Humanoid")
+				if h then h.Health = 0 end
+			end
+		end
+	elseif cmd == "loot" then
+		for k = 1, 6 do
+			local id, qtd = Itens.sortear(rng)
+			local a = k / 6 * math.pi * 2
+			Inventario.largarNoChao(raiz.Position + Vector3.new(math.cos(a) * 5, -2.5, math.sin(a) * 5), id, qtd)
+		end
+	end
+end
+
+local function guardarErro(texto: string)
+	table.insert(erros, 1, string.sub(texto, 1, 220))
+	if #erros > 12 then table.remove(erros) end
+	ReplicatedStorage:SetAttribute("ErrosServidor", table.concat(erros, "\n"))
+end
+
+function Teste.init()
+	ReplicatedStorage:SetAttribute("Versao", Config.VERSAO)
+	if not Config.BETA then return end
+	Rede.on("Teste", 0.1, comando)
+	ScriptContext.Error:Connect(function(msg: string, pilha: string)
+		local linha = string.match(pilha, "[^\n]+") or ""
+		guardarErro(`{msg} ({linha})`)
+	end)
+	local function marcar(j: Player)
+		j:SetAttribute("Testador", podeTestar(j))
+	end
+	Players.PlayerAdded:Connect(marcar)
+	for _, j in Players:GetPlayers() do marcar(j) end
+end
+
+-- quanto tem no mapa (o painel mostra; ajuda a ver se algum sistema não montou nada)
+function Teste.start()
+	if not Config.BETA then return end
+	task.wait(5)
+	local function contar(nome: string): number
+		local f = workspace:FindFirstChild(nome)
+		return if f then #f:GetChildren() else -1
+	end
+	ReplicatedStorage:SetAttribute("Diagnostico", `itens no chão {contar("Itens")} · prédios {contar("Predios")} · zumbis {contar("Zumbis")} · tipos de zumbi {#ZumbiModelo.SORTEIO}`)
+end
+
+return Teste

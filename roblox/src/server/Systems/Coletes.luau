@@ -179,6 +179,7 @@ end
 -- Devolve quanto o equipamento segurou.
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
+	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent
@@ -198,6 +199,12 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	hum:TakeDamage(dano - segurado)
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	return segurado
+end
+
+-- veste colete ou capacete novo direto (painel de teste da beta)
+function Coletes.vestirTeste(char: Model, id: string)
+	local e = EQUIPS[id]
+	if e then vestir(char, e) end
 end
 
 -- kit de reparo: devolve durabilidade ao colete e ao capacete que o personagem está usando.

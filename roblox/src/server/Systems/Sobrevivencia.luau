@@ -67,6 +67,18 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 	return true
 end
 
+-- painel de teste da beta: põe fome, sede e fôlego num valor (nil = deixa como está)
+function Sobrevivencia.definir(char: Model, fome: number?, sede: number?, folego: number?)
+	local e = estados[char]
+	if not e then return end
+	if fome then e.fome = math.clamp(fome, 0, 100) end
+	if sede then e.sede = math.clamp(sede, 0, 100) end
+	if folego then
+		e.folego = math.clamp(folego, 0, 100)
+		e.cansado = false
+	end
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for _, j in Players:GetPlayers() do
