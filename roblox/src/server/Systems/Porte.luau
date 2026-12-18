@@ -96,8 +96,8 @@ local function chaoEm(pos: Vector3): Vector3
 end
 
 type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
-local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?) -> ()
+local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?) -> number
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?) -> ()
 
 -- acessórios instalados numa ferramenta
 local function accDe(t: Tool): Acc
@@ -131,7 +131,7 @@ local function armaAleatoria(tipo: string, perto: boolean)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
 	local chao = chaoEm(pos)
@@ -161,7 +161,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 	local resto = qtd
 	prompt.Triggered:Connect(function(j: Player)
 		if resto <= 0 or not base.Parent then return end
-		local pegou = pegarArma(j, tipo, resto, acc)
+		local pegou = pegarArma(j, tipo, resto, acc, mun)
 		if pegou <= 0 then return end
 		resto -= pegou
 		if resto > 0 then
@@ -317,9 +317,9 @@ local function reavaliar(j: Player, char: Model)
 		else
 			-- não tem onde ficar nem mão livre: cai no chão
 			local tipo, qtd = tipoDe(t), if tipoDe(t) == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
-			local acc = accDe(t)
+			local acc, mun = accDe(t), t:GetAttribute("Municao") :: number?
 			t:Destroy()
-			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false, acc) end
+			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false, acc, mun) end
 			aviso(j, `{nome(tipo)} CAIU NO CHÃO: SEM ONDE PRENDER`)
 		end
 	end
@@ -328,7 +328,7 @@ local function reavaliar(j: Player, char: Model)
 end
 
 -- pega uma arma do chão (ou granada do loot/craft). Devolve quanto pegou.
-pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?): number
+pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?): number
 	local char = j.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum or hum.Health <= 0 or not Armas.DEFS[tipo] then return 0 end
@@ -341,13 +341,13 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?): number
 			aviso(j, `VOCÊ JÁ TEM {nome(tipo)}`)
 			return 0
 		end
-		local mun, cap = ja:GetAttribute("Municao") :: number? or 0, ja:GetAttribute("Capacidade") :: number? or 0
-		local n = math.max(0, math.min(qtd, cap - mun))
+		local munG, cap = ja:GetAttribute("Municao") :: number? or 0, ja:GetAttribute("Capacidade") :: number? or 0
+		local n = math.max(0, math.min(qtd, cap - munG))
 		if n <= 0 then
 			aviso(j, "BOLSO DE GRANADAS CHEIO")
 			return 0
 		end
-		ja:SetAttribute("Municao", mun + n)
+		ja:SetAttribute("Municao", munG + n)
 		aviso(j, `+{n} GRANADA`)
 		montar(j, char)
 		return n
@@ -362,6 +362,12 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?): number
 	if acc and next(acc) then -- arma achada com acessórios (caiu de alguém)
 		for slot, id in acc do t:SetAttribute("Acc_" .. slot, id) end
 		Armas.montarAcessorios(t)
+	end
+	if tipo ~= "granada" and (Config.MUNICAO :: any)[tipo] then
+		-- arma de fogo: vem com as balas que estavam nela (caiu de alguém) ou com o carregador meio cheio (achada)
+		local cap = t:GetAttribute("Capacidade") :: number? or 0
+		local carga: { number } = Config.ARMA_ACHADA_CARGA
+		t:SetAttribute("Municao", math.clamp(mun or math.floor(cap * rng:NextNumber(carga[1], carga[2]) + 0.5), 0, cap))
 	end
 	local pegou = 1
 	if tipo == "granada" then
@@ -426,7 +432,7 @@ function Porte.init()
 					if tipo ~= "faca" then
 						local qtd = if tipo == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
 						if qtd > 0 then
-							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false, accDe(t))
+							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false, accDe(t), t:GetAttribute("Municao") :: number?)
 						end
 					end
 				end

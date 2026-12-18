@@ -79,6 +79,19 @@ Receitas.LISTA = {
 		resultado = "carregador_ext", qtd = 1, ingredientes = { { id = "sucata", qtd = 7 } },
 		bancada = true, tempo = 4,
 	},
+	{
+		id = "m9", nome = "Recarregar 9mm x10", desc = "Estojos de sucata, pólvora de fogos velhos.",
+		resultado = "m9", qtd = 10, ingredientes = { { id = "sucata", qtd = 4 } }, bancada = true, tempo = 4,
+	},
+	{
+		id = "m762", nome = "Recarregar 7,62 x10", desc = "Estojos grandes de sucata.",
+		resultado = "m762", qtd = 10, ingredientes = { { id = "sucata", qtd = 6 } }, bancada = true, tempo = 5,
+	},
+	{
+		id = "m12", nome = "Cartuchos calibre 12 x5", desc = "Chumbo de sucata e bucha de pano.",
+		resultado = "m12", qtd = 5, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 4,
+	},
 } :: { Receita }
 
 Receitas.POR_ID = {} :: { [string]: Receita }

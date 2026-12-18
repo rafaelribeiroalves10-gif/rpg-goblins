@@ -501,31 +501,55 @@ local function golpear(j: Player)
 	end)
 end
 
+-- de onde vem a munição (o inventário liga isto no init dele: Armas não pode depender do Inventario)
+local contarMunicao: (Player, string) -> number = function() return math.huge end
+local gastarMunicao: (Player, string, number) -> number = function(_, _, n) return n end
+function Armas.definirMunicao(contar: (Player, string) -> number, gastar: (Player, string, number) -> number)
+	contarMunicao, gastarMunicao = contar, gastar
+end
+
+local function avisar(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+-- recarga gastando munição do inventário (do calibre da arma): carregador completa o que falta com o que tiver;
+-- escopeta e revólver põem um cartucho por vez enquanto tiver
 local function recarregar(j: Player)
 	local tool, d, char = empunhada(j)
-	if not tool or not d or not char or d.arremesso then return end
+	if not tool or not d or not char or d.arremesso or d.melee then return end
 	if tool:GetAttribute("Recarregando") then return end
-	if (tool:GetAttribute("Municao") :: number? or 0) >= d.capacidade then return end
+	local cap = tool:GetAttribute("Capacidade") :: number? or d.capacidade
+	if (tool:GetAttribute("Municao") :: number? or 0) >= cap then return end
+	local calibre = (Config.MUNICAO :: any)[tool:GetAttribute("Tipo")] :: string?
+	if calibre and contarMunicao(j, calibre) <= 0 then
+		avisar(j, `SEM MUNIÇÃO {string.upper((Config.NOME_CALIBRE :: any)[calibre] or calibre)}`)
+		return
+	end
 	tool:SetAttribute("Recarregando", true)
 	tool:SetAttribute("RecargaInicio", workspace:GetServerTimeNow()) -- os clientes sincronizam a animação
 	task.spawn(function()
 		if d.recarga == "carregador" then
-			-- troca o carregador inteiro no fim da animação (se não guardou a arma nem morreu)
+			-- completa o carregador no fim da animação (se não guardou a arma nem morreu), com o que tiver
 			task.wait(d.tempoRecarga)
 			local hum = char:FindFirstChildOfClass("Humanoid")
 			if tool:GetAttribute("Recarregando") and tool.Parent == char and hum and hum.Health > 0 then
-				tool:SetAttribute("Municao", d.capacidade)
+				local mun = tool:GetAttribute("Municao") :: number? or 0
+				local falta = math.max(0, cap - mun)
+				local veio = if calibre then gastarMunicao(j, calibre, math.min(falta, contarMunicao(j, calibre))) else falta
+				tool:SetAttribute("Municao", mun + veio)
 			end
 		else
 			while true do
 				task.wait(d.tempoRecarga)
-				-- parou se atirou, guardou a arma ou morreu
+				-- parou se atirou, guardou a arma, morreu ou acabou a munição
 				if not tool:GetAttribute("Recarregando") or tool.Parent ~= char then break end
 				local hum = char:FindFirstChildOfClass("Humanoid")
 				if not hum or hum.Health <= 0 then break end
+				if calibre and gastarMunicao(j, calibre, 1) < 1 then
+					avisar(j, "ACABOU A MUNIÇÃO")
+					break
+				end
 				local mun = (tool:GetAttribute("Municao") :: number? or 0) + 1
 				tool:SetAttribute("Municao", mun)
-				if mun >= d.capacidade then break end
+				if mun >= cap then break end
 			end
 		end
 		tool:SetAttribute("Recarregando", false)

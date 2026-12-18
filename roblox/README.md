@@ -111,6 +111,15 @@ Cada arma presa no corpo tem seu **saque**: a mão vai até onde ela está, pega
 mão) e traz até a posição de uso; durante o saque não atira. Regras e vagas em `Shared/PorteModelo.luau`; armas no
 mapa em `Config.luau` (ARMAS_NO_MAPA, ARMAS_PERTO, ARMA_VOLTA).
 
+### Munição
+Recarga **gasta munição do inventário**: cada arma usa um calibre — Glock **9mm**, pistola .40 **.40**, revólver
+**.38**, fuzil **7,62** e escopeta **calibre 12**. A troca de carregador completa o que falta com o que tiver; escopeta
+e revólver põem um cartucho por vez enquanto tiver. Sem munição do calibre, não recarrega ("SEM MUNIÇÃO 9MM").
+A munição vem em caixinhas pelo mapa (umas de 9mm e 7,62 perto do nascimento) e se faz na bancada (9mm x10: 4 sucata;
+7,62 x10: 6 sucata; calibre 12 x5: 3 sucata + 1 pano). Arma achada vem com o carregador entre 30% e 100%; arma que
+cai de alguém guarda as balas que tinha. O HUD mostra `balas/capacidade +reserva CALIBRE`.
+Calibres em `Config.luau` (MUNICAO, NOME_CALIBRE, ARMA_ACHADA_CARGA).
+
 ### Acessórios das armas
 Cada arma de fogo tem **encaixes** e cada acessório vai num encaixe (aparece em blocos na arma, na mão e guardada
 no corpo, e cai junto se a arma cair):

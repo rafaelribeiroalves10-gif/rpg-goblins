@@ -160,6 +160,25 @@ local function montarIcones(t: Tool)
 	end
 end
 
+-- munição de reserva (no inventário) do calibre da arma
+local HttpService = game:GetService("HttpService")
+local function calibreDe(t: Tool): string
+	local id = Config.MUNICAO[t:GetAttribute("Tipo")]
+	return if id then string.upper(Config.NOME_CALIBRE[id] or id) else ""
+end
+local function reserva(t: Tool): number
+	local id = Config.MUNICAO[t:GetAttribute("Tipo")]
+	if not id then return 0 end
+	local ok, inv = pcall(function() return HttpService:JSONDecode(jogador:GetAttribute("Inventario") :: string? or "[]") end)
+	local n = 0
+	if ok and typeof(inv) == "table" then
+		for _, e in inv :: { any } do
+			if e.id == id then n += e.qtd end
+		end
+	end
+	return n
+end
+
 local function atualizarHud()
 	local t = empunhada
 	if not t then return end
@@ -184,9 +203,11 @@ local function atualizarHud()
 		estadoTxt.Text = if t:GetAttribute("Tipo") == "machado" then "CLIQUE GOLPEIA - COMBO DE 2" else "CLIQUE GOLPEIA - COMBO DE 3"
 		return
 	end
+	local res = reserva(t)
 	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
-		elseif mun == 0 then "VAZIA - R"
-		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  R RECARREGA`
+		elseif mun == 0 and res == 0 then `SEM MUNIÇÃO {calibreDe(t)}`
+		elseif mun == 0 then `VAZIA - R  (+{res})`
+		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
 end
 
 -- coice: levanta a câmera um pouco e volta
@@ -245,6 +266,7 @@ local function equipar(t: Tool)
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Presa"):Connect(atualizarHud))
+	table.insert(conexoesHud, jogador:GetAttributeChangedSignal("Inventario"):Connect(atualizarHud)) -- reserva de munição
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
 		montarIcones(t)
 		atualizarHud()

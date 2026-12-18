@@ -14,6 +14,7 @@ export type Item = {
 	desc: string,
 	pilha: number, -- máximo por espaço
 	usavel: boolean,
+	calibre: boolean?, -- munição: a recarga gasta direto do inventário
 	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
 	fome: number?, -- comida: quanto mata a fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
@@ -244,6 +245,38 @@ table.insert(DEFS, acessorio("empunhadura", 1, 0.9, {
 table.insert(DEFS, acessorio("carregador_ext", 1, 0.9, {
 	{ 5, 1, 6, 13, hex("#232427") }, { 4, 14, 8, 2, hex("#141518") }, { 10, 4, 1, 7, hex("#3a3d42") }, { 6, 0, 4, 1, hex("#c9a23a") },
 }))
+
+-- munição: caixinha de papelão com faixa da cor do calibre e cartuchos aparecendo; ícone com balas em pé
+local function municao(id: string, nome: string, pilha: number, loot: { min: number, max: number, peso: number }, cor: string, ponta: string, alta: boolean): Item
+	local caixa, corC, corP = hex("#8a7553"), hex(cor), hex(ponta)
+	local hb = if alta then 6 else 4 -- altura da bala no ícone
+	return {
+		id = id, nome = nome, desc = "Munição: a recarga gasta daqui (R com a arma na mão).", pilha = pilha, usavel = false,
+		calibre = true, loot = loot, escala = 0.1,
+		icone = {
+			{ 2, 8, 12, 7, caixa }, { 2, 10, 12, 2, corC },
+			{ 3, 8 - hb, 2, hb, corC }, { 7, 8 - hb, 2, hb, corC }, { 11, 8 - hb, 2, hb, corC },
+			{ 3, 8 - hb - 1, 2, 1, corP }, { 7, 8 - hb - 1, 2, 1, corP }, { 11, 8 - hb - 1, 2, 1, corP },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-2.5, 0, -1.6, 5, 2.4, 3.2, caixa, Enum.Material.Cardboard)
+			B(-2.55, 0.9, -1.65, 5.1, 0.6, 3.3, corC, Enum.Material.Cardboard) -- faixa do calibre
+			B(-2.5, 2.4, -1.6, 2.2, 0.15, 3.2, hex("#6e5c40"), Enum.Material.Cardboard) -- tampa meio aberta
+			for i = 0, 2 do
+				local x = 0.2 + i * 0.75
+				B(x, 2.4, -0.5, 0.5, if alta then 1.6 else 1, 0.5, corC, Enum.Material.Metal) -- cartuchos
+				B(x + 0.1, (if alta then 4 else 3.4), -0.4, 0.3, 0.4, 0.3, corP, Enum.Material.Metal) -- pontas
+			end
+			return L
+		end,
+	}
+end
+table.insert(DEFS, municao("m9", "Munição 9mm", 60, { min = 6, max = 15, peso = 3 }, "#c9a23a", "#8a5a32", false))
+table.insert(DEFS, municao("m40", "Munição .40", 40, { min = 5, max = 10, peso = 1.6 }, "#b8862f", "#6f7378", false))
+table.insert(DEFS, municao("m38", "Munição .38", 36, { min = 4, max = 10, peso = 1.6 }, "#d4b25a", "#9a9ea5", false))
+table.insert(DEFS, municao("m762", "Munição 7,62", 90, { min = 8, max = 20, peso = 2 }, "#a8823e", "#5a4a36", true))
+table.insert(DEFS, municao("m12", "Cartucho calibre 12", 24, { min = 3, max = 8, peso = 2 }, "#b02a20", "#c9a23a", true))
 
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }

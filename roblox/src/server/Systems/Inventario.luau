@@ -20,6 +20,7 @@ local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Porte = require(script.Parent.Porte)
+local Armas = require(script.Parent.Armas)
 
 local Inventario = {}
 
@@ -302,7 +303,9 @@ local function usar(j: Player, qual: any)
 	local d = Itens.POR_ID[e.id]
 	if not d then return end
 	if not d.usavel then
-		Inventario.aviso(j, if d.encaixe then "INSTALE NA ABA ARMAS" else `{string.upper(d.nome)} É MATERIAL`)
+		Inventario.aviso(j, if d.encaixe then "INSTALE NA ABA ARMAS"
+			elseif d.calibre then "MUNIÇÃO: É GASTA NA RECARGA (R)"
+			else `{string.upper(d.nome)} É MATERIAL`)
 		return
 	end
 	if d.fome then -- comida: mata a fome (com a animação de comer)
@@ -357,12 +360,24 @@ function Inventario.init()
 	Rede.on("UsarItem", 0.25, usar)
 	Rede.on("LargarItem", 0.25, largar)
 	Personagens.aoNascer(kitInicial)
+	-- a recarga das armas gasta a munição do inventário
+	Armas.definirMunicao(function(j: Player, id: string): number
+		return Inventario.contar(j, id)
+	end, function(j: Player, id: string, n: number): number
+		local k = math.min(n, Inventario.contar(j, id))
+		if k > 0 then Inventario.remover(j, id, k) end
+		return k
+	end)
 	Players.PlayerRemoving:Connect(function(j) dados[j] = nil end)
 end
 
 function Inventario.start()
 	-- algumas pilhas perto do nascimento e o resto espalhado
 	for k = 1, Config.LOOT_NO_MAPA do pilhaAleatoria(k <= 6) end
+	-- munição das armas que ficam perto do nascimento (Glock e fuzil), para dar para começar
+	criarPilha(Vector3.new(-6, 0, 14), "m9", 15, true, nil)
+	criarPilha(Vector3.new(18, 0, 10), "m762", 20, true, nil)
+	criarPilha(Vector3.new(-18, 0, -14), "m9", 10, true, nil)
 end
 
 return Inventario
