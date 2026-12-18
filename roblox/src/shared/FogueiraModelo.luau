@@ -1,5 +1,5 @@
 --!strict
--- Fogueira em blocos (pixels de 0,1 stud, origem no chão, no meio): anel de pedras, toras cruzadas em pirâmide,
+-- Fogueira em blocos (pixels de ESCALA = 0,18 stud: uns 3,2 studs de pedra a pedra; origem no chão, no meio): anel de pedras, toras cruzadas em pirâmide,
 -- cinza e brasas no meio. As chamas, as fagulhas e a fumaça são do cliente (Controllers/Fogueiras), que liga e
 -- apaga pelo atributo "Fogo" (0..1). Também os itens: lenha (material) e o kit de fogueira (lenha amarrada com pano).
 local Types = require(script.Parent.Types)
@@ -8,18 +8,21 @@ type Caixa = Types.Caixa
 
 local FogueiraModelo = {}
 
+FogueiraModelo.ESCALA = 0.18
+
 local hex = Color3.fromHex
 local M = Enum.Material
 
--- chamas (para o cliente): altura, largura, cor, deslocamento x/z em studs, a partir do meio da fogueira
+-- chamas (para o cliente): altura, largura, cor, deslocamento x/z em studs, a partir do meio da fogueira.
+-- Cada chama é desenhada em 3 andares que afinam para cima: embaixo mais clara (quase branca), em cima mais vermelha.
 export type Chama = { a: number, l: number, c: Color3, x: number, z: number }
 FogueiraModelo.CHAMAS = {
-	{ a = 1.6, l = 0.9, c = hex("#ff8a2a"), x = 0, z = 0 },
-	{ a = 1.2, l = 0.7, c = hex("#ffb83a"), x = 0.25, z = 0.15 },
-	{ a = 1.1, l = 0.6, c = hex("#ff6a1a"), x = -0.25, z = -0.1 },
-	{ a = 0.9, l = 0.5, c = hex("#ffd86a"), x = 0.05, z = -0.25 },
-	{ a = 0.8, l = 0.45, c = hex("#ff7a22"), x = -0.1, z = 0.3 },
-	{ a = 0.6, l = 0.35, c = hex("#fff0a0"), x = 0, z = 0 },
+	{ a = 2.88, l = 1.05, c = hex("#ff8a2a"), x = 0, z = 0 },
+	{ a = 2.16, l = 0.82, c = hex("#ffb83a"), x = 0.45, z = 0.27 },
+	{ a = 1.98, l = 0.7, c = hex("#ff6a1a"), x = -0.45, z = -0.18 },
+	{ a = 1.62, l = 0.59, c = hex("#ffd86a"), x = 0.09, z = -0.45 },
+	{ a = 1.44, l = 0.53, c = hex("#ff7a22"), x = -0.18, z = 0.54 },
+	{ a = 1.08, l = 0.41, c = hex("#fff0a0"), x = 0, z = 0 },
 } :: { Chama }
 
 function FogueiraModelo.montar(): { Caixa }

@@ -19,7 +19,7 @@ type Particula = { parte: BasePart, vida: number, dur: number, vel: Vector3, pos
 type Fogo = {
 	modelo: Model,
 	base: BasePart,
-	chamas: { { parte: BasePart, a: number, l: number, x: number, z: number, fase: number } },
+	chamas: { { partes: { BasePart }, a: number, l: number, x: number, z: number, fase: number } },
 	luz: PointLight,
 	fagulhas: { Particula },
 	fumaca: { Particula },
@@ -47,8 +47,11 @@ local function adicionar(m: Instance)
 	if not base or not base:IsA("BasePart") or not m.Parent then return end
 	local chamas = {}
 	for _, c in FogueiraModelo.CHAMAS do
-		local p = peca(Vector3.new(c.l, c.a, c.l), c.c, Enum.Material.Neon, 0.1)
-		table.insert(chamas, { parte = p :: BasePart, a = c.a, l = c.l, x = c.x, z = c.z, fase = math.random() * 10 })
+		-- 3 andares afinando: embaixo quase branca, no meio a cor, em cima puxando pro vermelho
+		local cores = { c.c:Lerp(Color3.fromRGB(255, 245, 200), 0.45), c.c, c.c:Lerp(Color3.fromRGB(200, 50, 20), 0.45) }
+		local partes: { BasePart } = {}
+		for k = 1, 3 do table.insert(partes, peca(Vector3.new(c.l, c.a / 3, c.l), cores[k], Enum.Material.Neon, 0.1)) end
+		table.insert(chamas, { partes = partes, a = c.a, l = c.l, x = c.x, z = c.z, fase = math.random() * 10 })
 	end
 	local luz = Instance.new("PointLight")
 	luz.Color = Color3.fromRGB(255, 150, 70)
@@ -61,7 +64,9 @@ end
 local function remover(m: Instance)
 	local f = fogos[m :: Model]
 	if not f then return end
-	for _, c in f.chamas do c.parte:Destroy() end
+	for _, c in f.chamas do
+		for _, p in c.partes do p:Destroy() end
+	end
 	for _, p in f.fagulhas do p.parte:Destroy() end
 	for _, p in f.fumaca do p.parte:Destroy() end
 	f.luz:Destroy()
@@ -109,16 +114,21 @@ local function passo(dt: number)
 		-- chamas
 		for i, c in f.chamas do
 			if b < 0.05 or longe then
-				c.parte.Transparency = 1
+				for _, p in c.partes do p.Transparency = 1 end
 			else
 				local tremeA = 0.75 + 0.25 * math.sin(agora * (7 + i) + c.fase) + 0.12 * math.sin(agora * 17 + c.fase * 3)
 				local alt = c.a * b * tremeA
 				local larg = c.l * (0.7 + 0.3 * b) * (0.9 + 0.1 * math.sin(agora * 11 + c.fase))
 				local inclina = CFrame.Angles(vento.Z * 0.02, 0, -vento.X * 0.02)
-				c.parte.Size = Vector3.new(larg, alt, larg)
-				c.parte.CFrame = CFrame.new(centro + Vector3.new(c.x, 0.35, c.z)) * inclina * CFrame.new(0, alt / 2, 0)
-					* CFrame.Angles(0, agora * (0.6 + i * 0.2) + c.fase, 0)
-				c.parte.Transparency = 0.05 + (1 - b) * 0.4
+				local giro = CFrame.Angles(0, agora * (0.6 + i * 0.2) + c.fase, 0)
+				local pe = CFrame.new(centro + Vector3.new(c.x, 0.6, c.z)) * inclina
+				for k, p in c.partes do
+					local h = alt / 3
+					local ondula = math.sin(agora * 9 + c.fase + k * 1.7) * 0.08 * k -- a ponta balança mais
+					p.Size = Vector3.new(larg * (1.12 - k * 0.27), h, larg * (1.12 - k * 0.27))
+					p.CFrame = pe * CFrame.new(ondula, h * (k - 0.5), ondula * 0.6) * giro
+					p.Transparency = 0.05 + (1 - b) * 0.4 + (k - 1) * 0.08
+				end
 			end
 		end
 		-- luz: pisca com o fogo; apagada fica só o brilho da brasa
@@ -133,7 +143,7 @@ local function passo(dt: number)
 				while f.acumFag >= 1 and #f.fagulhas < MAX_FAGULHAS do
 					f.acumFag -= 1
 					local p = peca(Vector3.new(0.12, 0.12, 0.12), Color3.fromRGB(255, 190, 80), Enum.Material.Neon)
-					local pos = centro + Vector3.new((math.random() - 0.5) * 0.8, 0.6, (math.random() - 0.5) * 0.8)
+					local pos = centro + Vector3.new((math.random() - 0.5) * 1.4, 1, (math.random() - 0.5) * 1.4)
 					local vel = Vector3.new((math.random() - 0.5) * 1.2, 3 + math.random() * 3, (math.random() - 0.5) * 1.2) + vento * 0.15
 					table.insert(f.fagulhas, { parte = p, vida = 0, dur = 0.8 + math.random() * 1, vel = vel, pos = pos, tam = 0.12 })
 				end
@@ -147,7 +157,7 @@ local function passo(dt: number)
 				local cinza = 70 + math.random(0, 40)
 				local tam = 0.5 + math.random() * 0.4
 				local p = peca(Vector3.new(tam, tam, tam), Color3.fromRGB(cinza, cinza, cinza), Enum.Material.SmoothPlastic, 0.45)
-				local pos = centro + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + b, (math.random() - 0.5) * 0.6)
+				local pos = centro + Vector3.new((math.random() - 0.5) * 1, 2 + b * 1.5, (math.random() - 0.5) * 1)
 				local vel = Vector3.new((math.random() - 0.5) * 0.4, 1.6 + math.random(), (math.random() - 0.5) * 0.4) + vento * 0.35
 				table.insert(f.fumaca, { parte = p, vida = 0, dur = 3 + math.random() * 2, vel = vel, pos = pos, tam = tam })
 			end

@@ -42,13 +42,13 @@ local function criar(pos: Vector3, combustivel: number, dono: number, eterna: bo
 	base.Anchored = true
 	base.CanCollide = false
 	base.Transparency = 1
-	base.Size = Vector3.new(2, 0.4, 2)
+	base.Size = Vector3.new(3.4, 0.4, 3.4)
 	base.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0))
 	base.Parent = m
 	m.PrimaryPart = base
 	local quadro = CFrame.new(pos) * CFrame.Angles(0, math.random() * math.pi * 2, 0)
 	for _, cx in FogueiraModelo.montar() do
-		local p = Caixas.criar(cx, quadro, Vector3.one * 0.1, base, m)
+		local p = Caixas.criar(cx, quadro, Vector3.one * FogueiraModelo.ESCALA, base, m)
 		p.Anchored = true
 	end
 	local f: Fogueira = { modelo = m, base = base, combustivel = combustivel, eterna = eterna, dono = dono, apagouEm = nil, criadaEm = os.clock() }
@@ -120,7 +120,7 @@ local function montarKit(j: Player, char: Model): boolean
 		return false
 	end
 	for _, f in fogueiras do
-		if (f.base.Position - res.Position).Magnitude < 5 then
+		if (f.base.Position - res.Position).Magnitude < 7 then
 			aviso(j, "JÁ TEM UMA FOGUEIRA AQUI: PONHA LENHA NELA (E)")
 			return false
 		end
@@ -191,7 +191,7 @@ local function passo(dt: number, agora: number, chamar: boolean)
 			local h = c:FindFirstChildOfClass("Humanoid")
 			if r and r:IsA("BasePart") and h and h.Health > 0 then
 				local d = Vector2.new(r.Position.X - centro.X, r.Position.Z - centro.Z).Magnitude
-				if d < 1.6 and r.Position.Y - centro.Y < 4 and not h.SeatPart then h:TakeDamage(Config.FOGUEIRA_QUEIMA * dt) end
+				if d < 2.4 and r.Position.Y - centro.Y < 4 and not h.SeatPart then h:TakeDamage(Config.FOGUEIRA_QUEIMA * dt) end
 			end
 		end
 		-- à noite a luz chama os zumbis de perto
