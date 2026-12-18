@@ -13,6 +13,8 @@ export type Item = {
 	desc: string,
 	pilha: number, -- máximo por espaço
 	usavel: boolean,
+	fome: number?, -- comida: quanto mata a fome
+	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
 	icone: Icone,
 	caixas: () -> { Caixa },
@@ -65,8 +67,8 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
-		id = "comida", nome = "Lata de feijão", desc = "Usar: come e recupera um pouco de vida.",
-		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
+		id = "comida", nome = "Lata de feijão", desc = "Usar: abre e come (fome +35).",
+		pilha = 5, usavel = true, fome = 35, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
 		icone = {
 			{ 4, 3, 8, 11, hex("#9a9c96") }, { 4, 5, 8, 6, hex("#b5532a") }, { 6, 7, 4, 2, hex("#e9e2d0") },
 			{ 4, 2, 8, 1, hex("#c9cbc4") }, { 4, 14, 8, 1, hex("#6f716b") },
@@ -129,6 +131,57 @@ local DEFS: { Item } = {
 			B(-1.6, 0, -1.6, 3.2, 6, 3.2, hex("#7fb4d6"), P); B(-1.65, 1.6, -1.65, 3.3, 2.4, 3.3, hex("#3f7fb0")) -- rótulo
 			B(-1, 6, -1, 2, 1.2, 2, hex("#a8cfe6"), P); B(-0.8, 7.2, -0.8, 1.6, 0.8, 1.6, hex("#2f5f8a"), Enum.Material.Plastic)
 			B(-1.2, 0.5, 1.6, 0.5, 4.5, 0.06, hex("#e6f3fa"), P) -- brilho
+			return L
+		end,
+	},
+	{
+		id = "barra", nome = "Barra de cereal", desc = "Usar: come (fome +15).",
+		pilha = 6, usavel = true, fome = 15, loot = { min = 1, max = 3, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 2, 6, 12, 5, hex("#c9a23a") }, { 2, 6, 3, 5, hex("#8a5a32") }, { 11, 6, 3, 5, hex("#8a5a32") },
+			{ 6, 7, 4, 2, hex("#e9e2d0") }, { 1, 7, 1, 3, hex("#b0882e") }, { 14, 7, 1, 3, hex("#b0882e") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -1, 6, 0.8, 2, hex("#c9a23a"), Enum.Material.Plastic) -- embalagem
+			B(-3.4, 0.1, -0.8, 0.4, 0.6, 1.6, hex("#b0882e"), Enum.Material.Plastic); B(3, 0.1, -0.8, 0.4, 0.6, 1.6, hex("#b0882e"), Enum.Material.Plastic) -- pontas fechadas
+			B(-1, 0.8, -0.6, 2, 0.06, 1.2, hex("#e9e2d0")) -- rótulo
+			B(-2.8, 0.8, -0.9, 1.2, 0.06, 1.8, hex("#8a5a32")) -- pedaço aberto mostrando o cereal
+			return L
+		end,
+	},
+	{
+		id = "maca", nome = "Maçã", desc = "Usar: come (fome +12, sede +8). Meio murcha, mas serve.",
+		pilha = 6, usavel = true, fome = 12, sede = 8, loot = { min = 1, max = 3, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 4, 5, 8, 9, hex("#a8302a") }, { 3, 7, 10, 5, hex("#a8302a") }, { 5, 6, 2, 2, hex("#d9584e") },
+			{ 7, 2, 1, 4, hex("#5a3d26") }, { 8, 2, 3, 2, hex("#5d8a3a") }, { 9, 11, 2, 2, hex("#6b2a1f") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.SmoothPlastic
+			B(-1.6, 0, -1.6, 3.2, 3, 3.2, hex("#a8302a"), M); B(-1.9, 0.5, -1.2, 3.8, 2, 2.4, hex("#a8302a"), M)
+			B(-1.2, 0.5, -1.9, 2.4, 2, 3.8, hex("#a8302a"), M) -- arredondando
+			B(-0.9, 2.2, 1.55, 1, 0.6, 0.1, hex("#d9584e"), M) -- brilho
+			B(-0.15, 3, -0.15, 0.3, 0.9, 0.3, hex("#5a3d26"), Enum.Material.Wood) -- cabinho
+			B(0.15, 3.4, -0.3, 1.1, 0.2, 0.7, hex("#5d8a3a"), Enum.Material.Grass) -- folha
+			B(1.2, 1, 1.4, 0.7, 0.7, 0.3, hex("#6b2a1f"), M) -- machucado
+			return L
+		end,
+	},
+	{
+		id = "bolacha", nome = "Pacote de bolacha", desc = "Usar: come (fome +22), mas é salgada (sede -5).",
+		pilha = 4, usavel = true, fome = 22, sede = -5, loot = { min = 1, max = 2, peso = 2 }, escala = 0.1,
+		icone = {
+			{ 2, 4, 12, 9, hex("#2f6f9a") }, { 2, 4, 12, 2, hex("#24587a") }, { 5, 7, 6, 4, hex("#d9b46a") },
+			{ 6, 8, 1, 1, hex("#a8823e") }, { 9, 9, 1, 1, hex("#a8823e") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -2, 6, 1.6, 4, hex("#2f6f9a"), Enum.Material.Plastic) -- pacote
+			B(-3.05, 1.2, -2.05, 6.1, 0.4, 4.1, hex("#24587a"), Enum.Material.Plastic)
+			B(-1.5, 1.6, -1, 3, 0.06, 2, hex("#d9b46a")) -- desenho da bolacha
+			B(2, 0.2, 2, 1.6, 0.3, 1.6, hex("#d9b46a")); B(2.3, 0.5, 2.3, 0.3, 0.06, 0.3, hex("#a8823e")) -- uma bolacha fora
 			return L
 		end,
 	},

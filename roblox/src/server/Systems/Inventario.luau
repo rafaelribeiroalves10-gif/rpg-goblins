@@ -305,18 +305,20 @@ local function usar(j: Player, qual: any)
 		Inventario.aviso(j, `{string.upper(d.nome)} É MATERIAL`)
 		return
 	end
-	if e.id == "bandagem" or e.id == "comida" then
+	if d.fome then -- comida: mata a fome (com a animação de comer)
+		if (char:GetAttribute("Fome") :: number? or 100) >= 99 then
+			Inventario.aviso(j, "SEM FOME")
+			return
+		end
+		if Sobrevivencia.comer(j, char, d.fome, d.sede or 0, d.id) then gastar(j, i) end
+	elseif e.id == "bandagem" then
 		if char:GetAttribute("Enfaixando") then return end
 		if hum.Health >= hum.MaxHealth then
 			Inventario.aviso(j, "VIDA CHEIA")
 			return
 		end
 		gastar(j, i)
-		if d.id == "bandagem" then
-			curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
-		else
-			curar(char, hum, Config.COMIDA_CURA, 1.2, nil)
-		end
+		curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
 	elseif e.id == "reparo" then
 		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
 			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")

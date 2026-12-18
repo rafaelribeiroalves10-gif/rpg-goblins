@@ -110,7 +110,13 @@ Cada arma presa no corpo tem seu **saque**: a mão vai até onde ela está, pega
 mão) e traz até a posição de uso; durante o saque não atira. Regras e vagas em `Shared/PorteModelo.luau`; armas no
 mapa em `Config.luau` (ARMAS_NO_MAPA, ARMAS_PERTO, ARMA_VOLTA).
 
-### Sede e cansaço
+### Fome, sede e cansaço
+- **Fome** (barra laranja, à esquerda da sede): cai com o tempo (100 → 0 em 15 min; correndo, 1,5x). Abaixo de
+  25 o fôlego volta pela metade; zerada, perde 0,5 de vida por segundo. Comidas (achadas pelo mapa, usar no
+  inventário): **lata de feijão** +35, **pacote de bolacha** +22 (mas é salgada: sede -5), **barra de cereal** +15
+  e **maçã** +12 (e sede +8). Animação: guarda a arma, leva a comida à boca, dá 3 mordidas (a comida vai
+  diminuindo e caem migalhas) e mastiga; o efeito vem no fim. Números em `Config.luau` (FOME_*, COMER_TEMPO) e em
+  `Itens.luau` (campos fome/sede).
 - **Sede** (barra azul em cima, no meio): cai com o tempo (100 → 0 em 10 min; correndo, o dobro). Abaixo de 25
   as bordas da tela escurecem e o fôlego volta pela metade; zerada, perde 1 de vida por segundo. Para beber:
   **garrafa d'água** (achada pelo mapa, usar no inventário: +45) ou o **poço** ao lado do nascimento (segurar E:

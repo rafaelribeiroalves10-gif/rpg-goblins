@@ -648,7 +648,6 @@ local Config = {
 	ITEM_LARGADO_SOME = 180, -- segundos até sumir o que alguém largou no chão
 	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
 	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
-	COMIDA_CURA = 15,
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
@@ -656,6 +655,10 @@ local Config = {
 	-- saque: a mão vai até o coldre/costas (SAQUE_PEGA s) e traz a arma até a posição (SAQUE_TEMPO s no total)
 	SAQUE_TEMPO = 0.55,
 	SAQUE_PEGA = 0.22,
+	-- fome: cai de 100 a 0 em FOME_DURACAO segundos (correndo, 1,5x); zerada tira vida
+	FOME_DURACAO = 900,
+	FOME_DANO = 0.5, -- vida por segundo faminto
+	COMER_TEMPO = 2.2,
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado
@@ -1072,6 +1075,8 @@ export type Item = {
 	desc: string,
 	pilha: number, -- máximo por espaço
 	usavel: boolean,
+	fome: number?, -- comida: quanto mata a fome
+	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
 	icone: Icone,
 	caixas: () -> { Caixa },
@@ -1124,8 +1129,8 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
-		id = "comida", nome = "Lata de feijão", desc = "Usar: come e recupera um pouco de vida.",
-		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
+		id = "comida", nome = "Lata de feijão", desc = "Usar: abre e come (fome +35).",
+		pilha = 5, usavel = true, fome = 35, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
 		icone = {
 			{ 4, 3, 8, 11, hex("#9a9c96") }, { 4, 5, 8, 6, hex("#b5532a") }, { 6, 7, 4, 2, hex("#e9e2d0") },
 			{ 4, 2, 8, 1, hex("#c9cbc4") }, { 4, 14, 8, 1, hex("#6f716b") },
@@ -1188,6 +1193,57 @@ local DEFS: { Item } = {
 			B(-1.6, 0, -1.6, 3.2, 6, 3.2, hex("#7fb4d6"), P); B(-1.65, 1.6, -1.65, 3.3, 2.4, 3.3, hex("#3f7fb0")) -- rótulo
 			B(-1, 6, -1, 2, 1.2, 2, hex("#a8cfe6"), P); B(-0.8, 7.2, -0.8, 1.6, 0.8, 1.6, hex("#2f5f8a"), Enum.Material.Plastic)
 			B(-1.2, 0.5, 1.6, 0.5, 4.5, 0.06, hex("#e6f3fa"), P) -- brilho
+			return L
+		end,
+	},
+	{
+		id = "barra", nome = "Barra de cereal", desc = "Usar: come (fome +15).",
+		pilha = 6, usavel = true, fome = 15, loot = { min = 1, max = 3, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 2, 6, 12, 5, hex("#c9a23a") }, { 2, 6, 3, 5, hex("#8a5a32") }, { 11, 6, 3, 5, hex("#8a5a32") },
+			{ 6, 7, 4, 2, hex("#e9e2d0") }, { 1, 7, 1, 3, hex("#b0882e") }, { 14, 7, 1, 3, hex("#b0882e") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -1, 6, 0.8, 2, hex("#c9a23a"), Enum.Material.Plastic) -- embalagem
+			B(-3.4, 0.1, -0.8, 0.4, 0.6, 1.6, hex("#b0882e"), Enum.Material.Plastic); B(3, 0.1, -0.8, 0.4, 0.6, 1.6, hex("#b0882e"), Enum.Material.Plastic) -- pontas fechadas
+			B(-1, 0.8, -0.6, 2, 0.06, 1.2, hex("#e9e2d0")) -- rótulo
+			B(-2.8, 0.8, -0.9, 1.2, 0.06, 1.8, hex("#8a5a32")) -- pedaço aberto mostrando o cereal
+			return L
+		end,
+	},
+	{
+		id = "maca", nome = "Maçã", desc = "Usar: come (fome +12, sede +8). Meio murcha, mas serve.",
+		pilha = 6, usavel = true, fome = 12, sede = 8, loot = { min = 1, max = 3, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 4, 5, 8, 9, hex("#a8302a") }, { 3, 7, 10, 5, hex("#a8302a") }, { 5, 6, 2, 2, hex("#d9584e") },
+			{ 7, 2, 1, 4, hex("#5a3d26") }, { 8, 2, 3, 2, hex("#5d8a3a") }, { 9, 11, 2, 2, hex("#6b2a1f") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.SmoothPlastic
+			B(-1.6, 0, -1.6, 3.2, 3, 3.2, hex("#a8302a"), M); B(-1.9, 0.5, -1.2, 3.8, 2, 2.4, hex("#a8302a"), M)
+			B(-1.2, 0.5, -1.9, 2.4, 2, 3.8, hex("#a8302a"), M) -- arredondando
+			B(-0.9, 2.2, 1.55, 1, 0.6, 0.1, hex("#d9584e"), M) -- brilho
+			B(-0.15, 3, -0.15, 0.3, 0.9, 0.3, hex("#5a3d26"), Enum.Material.Wood) -- cabinho
+			B(0.15, 3.4, -0.3, 1.1, 0.2, 0.7, hex("#5d8a3a"), Enum.Material.Grass) -- folha
+			B(1.2, 1, 1.4, 0.7, 0.7, 0.3, hex("#6b2a1f"), M) -- machucado
+			return L
+		end,
+	},
+	{
+		id = "bolacha", nome = "Pacote de bolacha", desc = "Usar: come (fome +22), mas é salgada (sede -5).",
+		pilha = 4, usavel = true, fome = 22, sede = -5, loot = { min = 1, max = 2, peso = 2 }, escala = 0.1,
+		icone = {
+			{ 2, 4, 12, 9, hex("#2f6f9a") }, { 2, 4, 12, 2, hex("#24587a") }, { 5, 7, 6, 4, hex("#d9b46a") },
+			{ 6, 8, 1, 1, hex("#a8823e") }, { 9, 9, 1, 1, hex("#a8823e") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -2, 6, 1.6, 4, hex("#2f6f9a"), Enum.Material.Plastic) -- pacote
+			B(-3.05, 1.2, -2.05, 6.1, 0.4, 4.1, hex("#24587a"), Enum.Material.Plastic)
+			B(-1.5, 1.6, -1, 3, 0.06, 2, hex("#d9b46a")) -- desenho da bolacha
+			B(2, 0.2, 2, 1.6, 0.3, 1.6, hex("#d9b46a")); B(2.3, 0.5, 2.3, 0.3, 0.06, 0.3, hex("#a8823e")) -- uma bolacha fora
 			return L
 		end,
 	},
@@ -4022,18 +4078,20 @@ local function usar(j: Player, qual: any)
 		Inventario.aviso(j, `{string.upper(d.nome)} É MATERIAL`)
 		return
 	end
-	if e.id == "bandagem" or e.id == "comida" then
+	if d.fome then -- comida: mata a fome (com a animação de comer)
+		if (char:GetAttribute("Fome") :: number? or 100) >= 99 then
+			Inventario.aviso(j, "SEM FOME")
+			return
+		end
+		if Sobrevivencia.comer(j, char, d.fome, d.sede or 0, d.id) then gastar(j, i) end
+	elseif e.id == "bandagem" then
 		if char:GetAttribute("Enfaixando") then return end
 		if hum.Health >= hum.MaxHealth then
 			Inventario.aviso(j, "VIDA CHEIA")
 			return
 		end
 		gastar(j, i)
-		if d.id == "bandagem" then
-			curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
-		else
-			curar(char, hum, Config.COMIDA_CURA, 1.2, nil)
-		end
+		curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
 	elseif e.id == "reparo" then
 		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
 			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")
@@ -5321,13 +5379,15 @@ return Rede
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
--- Sede e cansaço (decididos NO SERVIDOR).
+-- Fome, sede e cansaço (decididos NO SERVIDOR).
+--   Fome: cai com o tempo (correndo, 1,5x). Abaixo de 25 o fôlego volta pela metade; zerada tira vida.
+--         Come-se a comida do inventário (lata de feijão, barra de cereal, maçã, bolacha) com animação de comer.
 --   Sede: cai com o tempo (correndo, o dobro). Abaixo de 25 o fôlego volta pela metade; zerada tira vida.
 --         Bebe-se com a garrafa d'água do inventário ou no poço perto do nascimento (animação de beber).
 --   Fôlego: segurar Shift corre (o cliente só diz que quer correr) gastando fôlego; pular também gasta. Zerou: fica
 --           cansado (anda devagar, ofegando) até recuperar FOLEGO_VOLTA.
--- Atributos no personagem: Sede, Folego (0..100, inteiros), Correndo, Cansado, Bebendo (hora do servidor) e
--- BebendoDe ("garrafa" ou "caneca") — os clientes animam e mostram no HUD.
+-- Atributos no personagem: Fome, Sede, Folego (0..100, inteiros), Correndo, Cansado, Bebendo/Comendo (hora do
+-- servidor), BebendoDe ("garrafa" ou "caneca") e ComendoQue (id da comida) — os clientes animam e mostram no HUD.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -5342,7 +5402,7 @@ local Personagens = require(script.Parent.Personagens)
 
 local Sobrevivencia = {}
 
-type Estado = { sede: number, folego: number, cansado: boolean, gastou: number, hum: Humanoid }
+type Estado = { fome: number, sede: number, folego: number, cansado: boolean, gastou: number, hum: Humanoid }
 local estados: { [Model]: Estado } = {}
 local querCorrer: { [Player]: boolean } = {}
 
@@ -5351,7 +5411,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
 function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("BebendoDe", de)
 	char:SetAttribute("Bebendo", workspace:GetServerTimeNow())
@@ -5366,6 +5426,27 @@ function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string)
 	return true
 end
 
+-- começa a comer: guarda a arma, leva a comida à boca, morde e mastiga por COMER_TEMPO; só então mata a fome
+-- (e mexe na sede: maçã dá água, bolacha dá sede). false se já está comendo ou bebendo.
+function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number, id: string): boolean
+	local e = estados[char]
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") then return false end
+	e.hum:UnequipTools()
+	char:SetAttribute("ComendoQue", id)
+	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
+	task.delay(Config.COMER_TEMPO, function()
+		char:SetAttribute("Comendo", nil)
+		if estados[char] == e and e.hum.Health > 0 then
+			e.fome = math.min(100, e.fome + fome)
+			e.sede = math.clamp(e.sede + sede, 0, 100)
+			char:SetAttribute("Fome", math.ceil(e.fome))
+			char:SetAttribute("Sede", math.ceil(e.sede))
+			aviso(j, if e.fome >= 99 then "SATISFEITO" else `+{fome} DE COMIDA` .. (if sede < 0 then " (DEU SEDE)" else ""))
+		end
+	end)
+	return true
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for _, j in Players:GetPlayers() do
@@ -5374,13 +5455,14 @@ local function passo(dt: number)
 		if not char or not e or e.hum.Health <= 0 then continue end
 		local hum = e.hum
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
-		local bebendo = char:GetAttribute("Bebendo") ~= nil
+		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
-			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * (if e.sede < 25 then 0.5 else 1) * dt)
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1)
+			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
 			e.cansado = true
@@ -5388,6 +5470,12 @@ local function passo(dt: number)
 		elseif e.cansado and e.folego >= Config.FOLEGO_VOLTA then
 			e.cansado = false
 		end
+		-- fome
+		local antesF = e.fome
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * dt)
+		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
+		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
+		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * dt)
@@ -5400,7 +5488,8 @@ local function passo(dt: number)
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
-		local s, f = math.ceil(e.sede), math.ceil(e.folego)
+		local s, f, fo = math.ceil(e.sede), math.ceil(e.folego), math.ceil(e.fome)
+		if char:GetAttribute("Fome") ~= fo then char:SetAttribute("Fome", fo) end
 		if char:GetAttribute("Sede") ~= s then char:SetAttribute("Sede", s) end
 		if char:GetAttribute("Folego") ~= f then char:SetAttribute("Folego", f) end
 		if char:GetAttribute("Correndo") ~= correndo then char:SetAttribute("Correndo", correndo) end
@@ -5475,9 +5564,10 @@ function Sobrevivencia.init()
 	Personagens.aoNascer(function(_j: Player, char: Model)
 		local hum = char:WaitForChild("Humanoid", 10)
 		if not hum or not hum:IsA("Humanoid") then return end
-		local e: Estado = { sede = 100, folego = 100, cansado = false, gastou = -9, hum = hum }
+		local e: Estado = { fome = 100, sede = 100, folego = 100, cansado = false, gastou = -9, hum = hum }
 		estados[char] = e
 		char:SetAttribute("Sede", 100)
+		char:SetAttribute("Fome", 100)
 		char:SetAttribute("Folego", 100)
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Jumping then
@@ -5995,6 +6085,7 @@ end
               <string name="Source"><![CDATA[--!strict
 -- Animações do corpo de TODOS os personagens (fora as das armas), em cima do que o Roblox e o EfeitosArma fazem:
 --   bebendo: a mão direita leva a garrafa (ou a caneca do poço) até a boca e a cabeça inclina para trás;
+--   comendo: a mão leva a comida à boca, dá mordidas (a comida diminui a cada uma) e a cabeça mastiga;
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
 --   correndo: tronco inclinado para a frente.
@@ -6075,6 +6166,60 @@ local function tirarCopo(char: Model)
 	copos[char] = nil
 end
 
+-- comida na mão direita (formato e cor de cada uma), só neste cliente
+local COMIDAS: { [string]: { tam: Vector3, cor: Color3, mat: Enum.Material } } = {
+	comida = { tam = Vector3.new(0.34, 0.42, 0.34), cor = rgb(181, 83, 42), mat = Enum.Material.Metal }, -- lata aberta
+	barra = { tam = Vector3.new(0.14, 0.55, 0.26), cor = rgb(201, 162, 58), mat = Enum.Material.Plastic },
+	maca = { tam = Vector3.new(0.3, 0.3, 0.3), cor = rgb(168, 48, 42), mat = Enum.Material.SmoothPlastic },
+	bolacha = { tam = Vector3.new(0.3, 0.08, 0.3), cor = rgb(217, 180, 106), mat = Enum.Material.SmoothPlastic },
+}
+local comidas: { [Model]: { parte: BasePart, mordidas: number } } = {}
+
+local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas: number }?
+	local c = comidas[char]
+	if c and c.parte.Parent then return c end
+	local braco = char:FindFirstChild("Right Arm")
+	if not braco or not braco:IsA("BasePart") then return nil end
+	local def = COMIDAS[id] or COMIDAS.comida
+	local p = Instance.new("Part")
+	p.Name = "Comida"
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow = false, false, false, true, false
+	p.Size = def.tam
+	p.Color = def.cor
+	p.Material = def.mat
+	local w = Instance.new("Weld")
+	w.Part0 = braco
+	w.Part1 = p
+	w.C0 = CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	w.Parent = p
+	p.Parent = char
+	local novo: { parte: BasePart, mordidas: number } = { parte = p :: BasePart, mordidas = 0 }
+	comidas[char] = novo
+	return novo
+end
+
+local function tirarComida(char: Model)
+	local c = comidas[char]
+	if c then c.parte:Destroy() end
+	comidas[char] = nil
+end
+
+-- migalhas caindo na mordida
+local function migalhas(pos: Vector3, cor: Color3)
+	for _ = 1, 3 do
+		local f = Instance.new("Part")
+		f.Anchored, f.CanCollide, f.CanQuery, f.CanTouch, f.CastShadow = true, false, false, false, false
+		f.Size = Vector3.one * 0.06
+		f.Color = cor
+		f.CFrame = CFrame.new(pos)
+		f.Parent = workspace
+		TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.5, -1.2, (math.random() - 0.5) * 0.5)), Transparency = 1,
+		}):Play()
+		Debris:AddItem(f, 0.6)
+	end
+end
+
 -- fumacinha de respiração saindo da boca
 local function respirar(cabeca: BasePart)
 	local pos = (cabeca.CFrame * CFrame.new(0, -0.2, -0.95)).Position
@@ -6127,6 +6272,36 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		tirarCopo(char)
 
+		-- ===== comendo: leva à boca, 3 mordidas (a comida diminui) e mastiga =====
+		local inicioC = char:GetAttribute("Comendo") :: number?
+		if inicioC then
+			local s = agoraServ - inicioC
+			local T = Config.COMER_TEMPO
+			local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
+			-- cada mordida: a mão encosta na boca e afasta um pouco
+			local fase = math.clamp((s - 0.35) / (T - 0.65), 0, 1) * 3
+			local mordendo = s > 0.35 and s < T - 0.3
+			local perto = if mordendo then 1 - math.abs(math.sin(fase * math.pi)) * 0.35 else 1
+			local boca = Vector3.new(0.15, 1.15, -0.62)
+			local mao = DESCANSO_D:Lerp(boca + Vector3.new(0.05, -0.2, -0.25) * (1 - perto), k)
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
+			local mastiga = if mordendo then math.abs(math.sin(agora * 11)) * 0.07 else 0
+			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.08 * k - mastiga, 0, 0))
+			jRaiz.Transform = CFrame.identity
+			local c = comidaNaMao(char, char:GetAttribute("ComendoQue") :: string? or "comida")
+			if c then
+				local mordidas = math.clamp(math.floor(fase), 0, 3)
+				if mordidas > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
+					c.mordidas = mordidas
+					c.parte.Size *= 0.78
+					migalhas(c.parte.Position, c.parte.Color)
+				end
+			end
+			vistos[char] = true
+			continue
+		end
+		tirarComida(char)
+
 		-- ===== cansado =====
 		if char:GetAttribute("Cansado") then
 			local cabeca = char:FindFirstChild("Head")
@@ -6163,6 +6338,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	for char in mexidos do
 		if not vistos[char] then
 			tirarCopo(char)
+			tirarComida(char)
 			if not posados[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
 				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder") } do
@@ -7959,7 +8135,8 @@ return HudColete
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
--- HUD de sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- HUD de fome, sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
 local Players = game:GetService("Players")
@@ -7973,6 +8150,7 @@ local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
 type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame }
+local fome: Barra
 local sede: Barra
 local folego: Barra
 local bordas: { Frame } = {}
@@ -8039,13 +8217,17 @@ local function criar()
 	linha.BackgroundTransparency = 1
 	linha.AnchorPoint = Vector2.new(0.5, 0)
 	linha.Position = UDim2.new(0.5, 0, 0, 100)
-	linha.Size = UDim2.fromOffset(404, 30)
+	linha.Size = UDim2.fromOffset(612, 30)
 	linha.Parent = gui
-	sede = barra(linha, 0, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
+	fome = barra(linha, 0, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
+		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
+		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
+	end)
+	sede = barra(linha, 208, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
 		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
 		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
 	end)
-	folego = barra(linha, 208, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
+	folego = barra(linha, 416, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
 		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
 	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -8054,10 +8236,14 @@ end
 local function atualizar()
 	local char = jogador.Character
 	if not char then return end
+	local fo = char:GetAttribute("Fome") :: number? or 100
 	local s = char:GetAttribute("Sede") :: number? or 100
 	local f = char:GetAttribute("Folego") :: number? or 100
 	local cansado = char:GetAttribute("Cansado") == true
 	local pisca = (math.floor(os.clock() * 3) % 2) == 0
+	fome.cheia.Size = UDim2.new(fo / 100, 0, 1, 0)
+	fome.cheia.BackgroundColor3 = if fo < 25 and pisca then rgb(200, 80, 60) else rgb(214, 120, 50)
+	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else "FOME"
 	sede.cheia.Size = UDim2.new(s / 100, 0, 1, 0)
 	sede.cheia.BackgroundColor3 = if s < 25 and pisca then rgb(200, 80, 60) else rgb(80, 150, 210)
 	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else "SEDE"

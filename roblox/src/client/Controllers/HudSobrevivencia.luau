@@ -1,5 +1,6 @@
 --!strict
--- HUD de sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- HUD de fome, sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
 local Players = game:GetService("Players")
@@ -13,6 +14,7 @@ local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
 type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame }
+local fome: Barra
 local sede: Barra
 local folego: Barra
 local bordas: { Frame } = {}
@@ -79,13 +81,17 @@ local function criar()
 	linha.BackgroundTransparency = 1
 	linha.AnchorPoint = Vector2.new(0.5, 0)
 	linha.Position = UDim2.new(0.5, 0, 0, 100)
-	linha.Size = UDim2.fromOffset(404, 30)
+	linha.Size = UDim2.fromOffset(612, 30)
 	linha.Parent = gui
-	sede = barra(linha, 0, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
+	fome = barra(linha, 0, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
+		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
+		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
+	end)
+	sede = barra(linha, 208, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
 		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
 		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
 	end)
-	folego = barra(linha, 208, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
+	folego = barra(linha, 416, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
 		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
 	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -94,10 +100,14 @@ end
 local function atualizar()
 	local char = jogador.Character
 	if not char then return end
+	local fo = char:GetAttribute("Fome") :: number? or 100
 	local s = char:GetAttribute("Sede") :: number? or 100
 	local f = char:GetAttribute("Folego") :: number? or 100
 	local cansado = char:GetAttribute("Cansado") == true
 	local pisca = (math.floor(os.clock() * 3) % 2) == 0
+	fome.cheia.Size = UDim2.new(fo / 100, 0, 1, 0)
+	fome.cheia.BackgroundColor3 = if fo < 25 and pisca then rgb(200, 80, 60) else rgb(214, 120, 50)
+	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else "FOME"
 	sede.cheia.Size = UDim2.new(s / 100, 0, 1, 0)
 	sede.cheia.BackgroundColor3 = if s < 25 and pisca then rgb(200, 80, 60) else rgb(80, 150, 210)
 	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else "SEDE"

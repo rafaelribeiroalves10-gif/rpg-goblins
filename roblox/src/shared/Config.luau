@@ -117,7 +117,6 @@ local Config = {
 	ITEM_LARGADO_SOME = 180, -- segundos até sumir o que alguém largou no chão
 	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
 	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
-	COMIDA_CURA = 15,
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
@@ -125,6 +124,10 @@ local Config = {
 	-- saque: a mão vai até o coldre/costas (SAQUE_PEGA s) e traz a arma até a posição (SAQUE_TEMPO s no total)
 	SAQUE_TEMPO = 0.55,
 	SAQUE_PEGA = 0.22,
+	-- fome: cai de 100 a 0 em FOME_DURACAO segundos (correndo, 1,5x); zerada tira vida
+	FOME_DURACAO = 900,
+	FOME_DANO = 0.5, -- vida por segundo faminto
+	COMER_TEMPO = 2.2,
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado

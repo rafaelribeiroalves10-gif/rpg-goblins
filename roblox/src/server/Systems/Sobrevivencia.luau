@@ -1,11 +1,13 @@
 --!strict
--- Sede e cansaço (decididos NO SERVIDOR).
+-- Fome, sede e cansaço (decididos NO SERVIDOR).
+--   Fome: cai com o tempo (correndo, 1,5x). Abaixo de 25 o fôlego volta pela metade; zerada tira vida.
+--         Come-se a comida do inventário (lata de feijão, barra de cereal, maçã, bolacha) com animação de comer.
 --   Sede: cai com o tempo (correndo, o dobro). Abaixo de 25 o fôlego volta pela metade; zerada tira vida.
 --         Bebe-se com a garrafa d'água do inventário ou no poço perto do nascimento (animação de beber).
 --   Fôlego: segurar Shift corre (o cliente só diz que quer correr) gastando fôlego; pular também gasta. Zerou: fica
 --           cansado (anda devagar, ofegando) até recuperar FOLEGO_VOLTA.
--- Atributos no personagem: Sede, Folego (0..100, inteiros), Correndo, Cansado, Bebendo (hora do servidor) e
--- BebendoDe ("garrafa" ou "caneca") — os clientes animam e mostram no HUD.
+-- Atributos no personagem: Fome, Sede, Folego (0..100, inteiros), Correndo, Cansado, Bebendo/Comendo (hora do
+-- servidor), BebendoDe ("garrafa" ou "caneca") e ComendoQue (id da comida) — os clientes animam e mostram no HUD.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +22,7 @@ local Personagens = require(script.Parent.Personagens)
 
 local Sobrevivencia = {}
 
-type Estado = { sede: number, folego: number, cansado: boolean, gastou: number, hum: Humanoid }
+type Estado = { fome: number, sede: number, folego: number, cansado: boolean, gastou: number, hum: Humanoid }
 local estados: { [Model]: Estado } = {}
 local querCorrer: { [Player]: boolean } = {}
 
@@ -29,7 +31,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
 function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("BebendoDe", de)
 	char:SetAttribute("Bebendo", workspace:GetServerTimeNow())
@@ -44,6 +46,27 @@ function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string)
 	return true
 end
 
+-- começa a comer: guarda a arma, leva a comida à boca, morde e mastiga por COMER_TEMPO; só então mata a fome
+-- (e mexe na sede: maçã dá água, bolacha dá sede). false se já está comendo ou bebendo.
+function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number, id: string): boolean
+	local e = estados[char]
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") then return false end
+	e.hum:UnequipTools()
+	char:SetAttribute("ComendoQue", id)
+	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
+	task.delay(Config.COMER_TEMPO, function()
+		char:SetAttribute("Comendo", nil)
+		if estados[char] == e and e.hum.Health > 0 then
+			e.fome = math.min(100, e.fome + fome)
+			e.sede = math.clamp(e.sede + sede, 0, 100)
+			char:SetAttribute("Fome", math.ceil(e.fome))
+			char:SetAttribute("Sede", math.ceil(e.sede))
+			aviso(j, if e.fome >= 99 then "SATISFEITO" else `+{fome} DE COMIDA` .. (if sede < 0 then " (DEU SEDE)" else ""))
+		end
+	end)
+	return true
+end
+
 local function passo(dt: number)
 	local agora = os.clock()
 	for _, j in Players:GetPlayers() do
@@ -52,13 +75,14 @@ local function passo(dt: number)
 		if not char or not e or e.hum.Health <= 0 then continue end
 		local hum = e.hum
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
-		local bebendo = char:GetAttribute("Bebendo") ~= nil
+		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
-			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * (if e.sede < 25 then 0.5 else 1) * dt)
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1)
+			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
 			e.cansado = true
@@ -66,6 +90,12 @@ local function passo(dt: number)
 		elseif e.cansado and e.folego >= Config.FOLEGO_VOLTA then
 			e.cansado = false
 		end
+		-- fome
+		local antesF = e.fome
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * dt)
+		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
+		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
+		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * dt)
@@ -78,7 +108,8 @@ local function passo(dt: number)
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
-		local s, f = math.ceil(e.sede), math.ceil(e.folego)
+		local s, f, fo = math.ceil(e.sede), math.ceil(e.folego), math.ceil(e.fome)
+		if char:GetAttribute("Fome") ~= fo then char:SetAttribute("Fome", fo) end
 		if char:GetAttribute("Sede") ~= s then char:SetAttribute("Sede", s) end
 		if char:GetAttribute("Folego") ~= f then char:SetAttribute("Folego", f) end
 		if char:GetAttribute("Correndo") ~= correndo then char:SetAttribute("Correndo", correndo) end
@@ -153,9 +184,10 @@ function Sobrevivencia.init()
 	Personagens.aoNascer(function(_j: Player, char: Model)
 		local hum = char:WaitForChild("Humanoid", 10)
 		if not hum or not hum:IsA("Humanoid") then return end
-		local e: Estado = { sede = 100, folego = 100, cansado = false, gastou = -9, hum = hum }
+		local e: Estado = { fome = 100, sede = 100, folego = 100, cansado = false, gastou = -9, hum = hum }
 		estados[char] = e
 		char:SetAttribute("Sede", 100)
+		char:SetAttribute("Fome", 100)
 		char:SetAttribute("Folego", 100)
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Jumping then
