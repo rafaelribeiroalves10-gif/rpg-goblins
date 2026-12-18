@@ -90,7 +90,7 @@ local function atualizarHud()
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola"
 	if t:GetAttribute("Melee") then
-		estadoTxt.Text = "CLIQUE GOLPEIA - COMBO DE 3"
+		estadoTxt.Text = if t:GetAttribute("Tipo") == "machado" then "CLIQUE GOLPEIA - COMBO DE 2" else "CLIQUE GOLPEIA - COMBO DE 3"
 		return
 	end
 	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")

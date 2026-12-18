@@ -14,6 +14,7 @@ local PistolaModelo = require(Shared.PistolaModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
+local MachadoModelo = require(Shared.MachadoModelo)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -39,6 +40,9 @@ type Def = {
 	automatica: boolean?,
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
 	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
+	-- corpo a corpo: cada golpe do combo { dano, atraso até o acerto, empurrão }; janela para emendar o combo
+	golpes: { { dano: number, atraso: number, empurrao: number } }?,
+	janela: number?,
 	pose: PosesArma.Pose,
 	esc: Vector3, -- studs por pixel em cada eixo
 	pega: Vector3,
@@ -106,9 +110,30 @@ local DEFS: { [string]: Def } = {
 		pega = FacaModelo.PEGA, cano = FacaModelo.PONTA,
 		partes = FacaModelo.montar,
 		moveis = {},
+		janela = Config.FACA_COMBO_JANELA,
+		golpes = {
+			{ dano = Config.FACA_DANO[1], atraso = 0.14, empurrao = 10 },
+			{ dano = Config.FACA_DANO[2], atraso = 0.14, empurrao = 10 },
+			{ dano = Config.FACA_DANO[3], atraso = 0.18, empurrao = 18 },
+		},
+	},
+	machado = {
+		nome = "Machado", dica = "Machado — clique golpeia (combo de 2: de cima para baixo e lateral)",
+		chumbos = 0, espalhamento = 0, alcance = Config.MACHADO_ALCANCE, dano = 0, cadencia = Config.MACHADO_INTERVALO,
+		capacidade = 0, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.machado, melee = true,
+		grip = CFrame.identity, -- o machado continua o braço direito
+		esc = Vector3.new(Config.MACHADO_ESCALA * Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA),
+		pega = MachadoModelo.PEGA, cano = MachadoModelo.PONTA,
+		partes = MachadoModelo.montar,
+		moveis = {},
+		janela = Config.MACHADO_COMBO_JANELA,
+		golpes = {
+			{ dano = Config.MACHADO_DANO[1], atraso = 0.42, empurrao = 30 },
+			{ dano = Config.MACHADO_DANO[2], atraso = 0.38, empurrao = 26 },
+		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca" } -- ordem na mochila (teclas 1 a 5)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado" } -- ordem na mochila (teclas 1 a 6)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -272,22 +297,24 @@ local function atirar(j: Player, alvo: any)
 	Rede.todos("EfeitoTiro", j, tool, origem, pontos, carne)
 end
 
--- ===================== faca: golpes corpo a corpo =====================
+-- ===================== corpo a corpo (faca, machado) =====================
 type Combo = { ultimo: number, combo: number }
 local combos: { [Tool]: Combo } = {}
 
 local function golpear(j: Player)
 	local tool, d, char, hum = empunhada(j)
-	if not tool or not d or not d.melee or not char or not hum then return end
+	if not tool or not d or not d.melee or not d.golpes or not char or not hum then return end
+	local golpes = d.golpes
 	local agora = os.clock()
 	local c: Combo = combos[tool] or { ultimo = -9, combo = 0 }
 	combos[tool] = c
-	if agora - c.ultimo < Config.FACA_INTERVALO - 0.06 then return end
-	c.combo = if agora - c.ultimo < Config.FACA_COMBO_JANELA then c.combo % 3 + 1 else 1
+	if agora - c.ultimo < d.cadencia - 0.06 then return end
+	c.combo = if agora - c.ultimo < (d.janela or 1) then c.combo % #golpes + 1 else 1
 	c.ultimo = agora
 	local combo = c.combo
+	local g = golpes[combo]
 	Rede.todos("EfeitoGolpe", j, tool, combo, nil) -- todos começam a animação
-	task.delay(if combo == 3 then 0.18 else 0.14, function() -- momento em que a lâmina passa na frente
+	task.delay(g.atraso, function() -- momento em que a lâmina passa na frente
 		local raiz = char:FindFirstChild("HumanoidRootPart")
 		if tool.Parent ~= char or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") then return end
 		local frente = raiz.CFrame.LookVector
@@ -299,17 +326,17 @@ local function golpear(j: Player)
 		params.FilterDescendantsInstances = ignorar
 		local atingidos: { [Humanoid]: boolean } = {}
 		local pontos: { Vector3 } = {}
-		for _, p in workspace:GetPartBoundsInRadius(raiz.Position + frente * 2.6, 3.2, params) do
+		for _, p in workspace:GetPartBoundsInRadius(raiz.Position + frente * d.alcance * 0.47, d.alcance * 0.58, params) do
 			local m = p:FindFirstAncestorOfClass("Model")
 			local h = m and m:FindFirstChildOfClass("Humanoid")
 			local rel = p.Position - raiz.Position
 			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
 				atingidos[h] = true
-				h:TakeDamage(Config.FACA_DANO[combo])
+				h:TakeDamage(g.dano)
 				table.insert(pontos, p.Position)
 				local alvo = m:FindFirstChild("HumanoidRootPart")
 				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then
-					alvo:ApplyImpulse((frente * (if combo == 3 then 18 else 10) + Vector3.new(0, 6, 0)) * alvo.AssemblyMass)
+					alvo:ApplyImpulse((frente * g.empurrao + Vector3.new(0, 6 + g.empurrao * 0.2, 0)) * alvo.AssemblyMass)
 				end
 				if #pontos >= 2 then break end -- no máximo 2 por golpe
 			end

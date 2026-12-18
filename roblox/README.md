@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca | **E** ou **Espaço** desce |
+| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
@@ -63,6 +63,14 @@ esquerdo em guarda); a lâmina continua o braço.
 corte de volta (30) e estocada (50). Rastro em pixels na ponta da lâmina e sangue em cubos no acerto. O servidor
 decide o acerto: até 2 alvos na frente, a até 5,5 studs, com empurrão. Números em `Config.luau` (FACA_*); caminhos dos
 golpes em `EfeitosArma.luau` (GOLPES).
+
+### Machado
+Machado de bombeiro em blocos: cabeça vermelha descascada com bisel e **fio de aço afiado**, ponta de picareta, cabo
+comprido de madeira com veios, fita preta na pegada, ferrugem e sangue (~3 studs). **Duas mãos**: a mão esquerda
+acompanha o cabo durante o golpe. **Combo de 2**, lento e pesado: de **cima para baixo** (75, levanta acima da cabeça
+e desce) e **lateral** (60), alcance de 7 studs e empurrão forte; rastro em pixels no fio. Números em `Config.luau`
+(MACHADO_*); caminhos dos golpes em `EfeitosArma.luau` (GOLPES_M). As armas corpo a corpo usam a mesma definição
+(`golpes` com dano, atraso e empurrão) em `Systems/Armas.luau`.
 
 ### Zumbis
 Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
@@ -120,6 +128,7 @@ src/shared   → ReplicatedStorage.Shared
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)
   FacaModelo.luau     gera as peças da faca
+  MachadoModelo.luau  gera as peças do machado de bombeiro
   ZumbiModelo.luau    tipos de zumbi e as peças de cada um (rosto pixel art, roupas, ferimentos)
   PosesArma.luau      poses de duas mãos de cada arma (tronco, ombros, pescoço, Grip) e o braço que alcança um ponto
 src/server   → ServerScriptService.Server (único Script)
@@ -127,7 +136,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
-  Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil e faca (golpes corpo a corpo), entrega no nascimento, tiro e recarga no servidor
+  Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca e machado (golpes corpo a corpo), entrega no nascimento, tiro e recarga no servidor
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas

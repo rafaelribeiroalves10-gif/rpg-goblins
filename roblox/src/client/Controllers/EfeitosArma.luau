@@ -16,6 +16,7 @@ local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScri
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
+local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
@@ -644,18 +645,48 @@ local function rastro(pos: Vector3)
 	sumir(p, 0.16, { Size = Vector3.one * 0.04 })
 end
 
-local function animarFaca(t: Tool, e: Estado, agora: number): CFrame?
+-- ===================== machado (duas mãos) =====================
+local escM = Vector3.new(Config.MACHADO_ESCALA * Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA)
+local PONTA_M = (GIRO * CFrame.new(-MachadoModelo.PEGA * escM) * CFrame.new(MachadoModelo.PONTA * escM)).Position
+local POSE_M = PosesArma.machado
+local mM: Vector3 = POSE_M.maoDireita
+local GOLPES_M: { { { t: number, p: Vector3 } } } = {
+	{ -- 1: de cima para baixo (levanta acima da cabeça e desce)
+		{ t = 0, p = mM }, { t = 0.25, p = Vector3.new(0.4, 1.9, 0.1) }, { t = 0.42, p = Vector3.new(0.25, 0.6, -1.4) },
+		{ t = 0.52, p = Vector3.new(0.2, -0.3, -1.2) }, { t = 0.85, p = mM },
+	},
+	{ -- 2: lateral, da direita para a esquerda
+		{ t = 0, p = mM }, { t = 0.2, p = Vector3.new(1.4, 0.6, 0.3) }, { t = 0.38, p = Vector3.new(0.4, 0.5, -1.4) },
+		{ t = 0.5, p = Vector3.new(-1, 0.4, -0.7) }, { t = 0.85, p = mM },
+	},
+}
+
+type Melee = { golpes: { { { t: number, p: Vector3 } } }, pose: any, ponta: Vector3, duasMaos: boolean }
+local MELEE: { [string]: Melee } = {
+	faca = { golpes = GOLPES, pose = POSE_K, ponta = PONTA_K, duasMaos = false },
+	machado = { golpes = GOLPES_M, pose = POSE_M, ponta = PONTA_M, duasMaos = true },
+}
+
+-- golpe corpo a corpo: braço direito segue o caminho do golpe; no machado a mão esquerda acompanha o cabo.
+-- Devolve (braço direito, braço esquerdo) ou nil quando não está golpeando.
+local function animarMelee(t: Tool, e: Estado, agora: number, m: Melee): (CFrame?, CFrame?)
 	local s = agora - e.golpe
-	local cam = GOLPES[e.combo] or GOLPES[1]
+	local cam = m.golpes[e.combo] or m.golpes[1]
 	local fim = cam[#cam].t
-	if s < 0 or s > fim then return nil end
-	local alvo = percorrer(cam, s)
-	-- rastro na ponta enquanto a lâmina corta
-	if s > 0.06 and s < fim - 0.12 then
+	if s < 0 or s > fim then return nil, nil end
+	-- rastro na ponta/fio enquanto corta
+	if s > fim * 0.25 and s < fim * 0.7 then
 		local corpo = t:FindFirstChild("Corpo")
-		if corpo and corpo:IsA("BasePart") then rastro((corpo.CFrame * CFrame.new(PONTA_K)).Position) end
+		if corpo and corpo:IsA("BasePart") then rastro((corpo.CFrame * CFrame.new(m.ponta)).Position) end
 	end
-	return PosesArma.bracoDireitoPara(POSE_K, alvo)
+	local bracoD = PosesArma.bracoDireitoPara(m.pose, percorrer(cam, s))
+	local bracoE: CFrame? = nil
+	if m.duasMaos then
+		local mao = PosesArma.pontaDireita(m.pose, bracoD)
+		local dir = PosesArma.direcaoDireita(m.pose, bracoD)
+		bracoE = PosesArma.bracoEsquerdoPara(m.pose, mao + dir * PosesArma.MAO_ESQUERDA_MACHADO)
+	end
+	return bracoD, bracoE
 end
 
 -- golpe: começo da animação (pontos = nil) ou acerto (pontos = onde o sangue espirra)
@@ -673,7 +704,7 @@ local function aoGolpe(_atacante: Player, tool: Tool?, combo: number, pontos: { 
 	if tool and tool:IsA("Tool") and typeof(combo) == "number" then
 		local e = estadoDe(tool)
 		e.golpe = os.clock()
-		e.combo = math.clamp(math.floor(combo), 1, 3)
+		e.combo = math.clamp(math.floor(combo), 1, 3) -- o caminho de cada arma cai no primeiro se não existir
 	end
 end
 
@@ -701,8 +732,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" then
 				bracoE = animarFuzil(t, e, modelo, agora)
-			elseif tipo == "faca" then
-				bracoD = animarFaca(t, e, agora)
+			elseif tipo == "faca" or tipo == "machado" then
+				bracoD, bracoE = animarMelee(t, e, agora, MELEE[tipo :: string])
 			else
 				animarEscopeta(t, e, dt, agora)
 			end

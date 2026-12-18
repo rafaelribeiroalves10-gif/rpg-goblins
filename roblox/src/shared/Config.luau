@@ -63,6 +63,13 @@ local Config = {
 	FACA_COMBO_JANELA = 0.9, -- tempo para emendar o próximo golpe do combo
 	FACA_DANO = { 30, 30, 50 },
 	FACA_ALCANCE = 5.5,
+	-- machado de bombeiro (duas mãos; combo de 2: de cima para baixo e lateral)
+	MACHADO_ESCALA = 0.08,
+	MACHADO_GROSSURA = 1.5, -- só na largura
+	MACHADO_INTERVALO = 0.85,
+	MACHADO_COMBO_JANELA = 1.4,
+	MACHADO_DANO = { 75, 60 },
+	MACHADO_ALCANCE = 7,
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
