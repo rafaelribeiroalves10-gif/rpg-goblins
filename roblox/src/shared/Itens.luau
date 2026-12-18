@@ -86,7 +86,7 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
-		id = "bandagem", nome = "Bandagem", desc = "Usar (ou H): enfaixa e recupera vida aos poucos.",
+		id = "bandagem", nome = "Bandagem", desc = "Usar (ou H): enfaixa (+25 de vida) e estanca sangramento leve; o forte vira leve.",
 		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 2 }, escala = 0.1,
 		icone = {
 			{ 3, 5, 10, 7, hex("#e9e4d6") }, { 3, 5, 3, 7, hex("#cfc8b6") }, { 8, 6, 2, 5, hex("#a3231a") },
@@ -98,6 +98,44 @@ local DEFS: { Item } = {
 			B(-3, 0, -2, 6, 4, 4, hex("#e9e4d6"), T); B(-3.05, 0.2, -2.05, 1.2, 3.6, 4.1, hex("#cfc8b6"), T) -- rolo
 			B(3, 0, -1, 3, 0.3, 2, hex("#e9e4d6"), T) -- ponta solta
 			B(-0.4, 1.2, 2.02, 0.8, 1.6, 0.05, hex("#a3231a")); B(-0.8, 1.6, 2.02, 1.6, 0.8, 0.05, hex("#a3231a"))
+			return L
+		end,
+	},
+	{
+		id = "remedio", nome = "Analgésico", desc = "Usar: engole um comprimido; a vida sobe devagar (+30 em 30 s). Não estanca sangue.",
+		pilha = 4, usavel = true, loot = { min = 1, max = 2, peso = 1.5 }, escala = 0.1,
+		icone = {
+			{ 5, 5, 6, 10, hex("#d9782a") }, { 4, 2, 8, 3, hex("#e9e4d6") }, { 5, 8, 6, 4, hex("#f2ede0") },
+			{ 7, 9, 2, 2, hex("#3f7fb0") }, { 6, 6, 1, 8, hex("#f0a860") }, { 12, 12, 2, 2, hex("#f2ede0") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-1.4, 0, -1.4, 2.8, 4.2, 2.8, hex("#d9782a"), Enum.Material.Glass) -- frasco laranja
+			B(-1.6, 4.2, -1.6, 3.2, 1.3, 3.2, hex("#e9e4d6"), Enum.Material.Plastic) -- tampa
+			B(-1.45, 1, -1.45, 2.9, 2.2, 2.9, hex("#f2ede0")) -- rótulo
+			B(-0.5, 1.6, 1.46, 1, 1, 0.06, hex("#3f7fb0")) -- faixa azul no rótulo
+			B(-1.2, 0.4, 1.42, 0.4, 3.4, 0.06, hex("#f0a860"), Enum.Material.Glass) -- brilho
+			B(2, 0, 0.5, 0.8, 0.4, 0.8, hex("#f2ede0"), Enum.Material.SmoothPlastic) -- comprimido caído
+			return L
+		end,
+	},
+	{
+		id = "kit", nome = "Kit de primeiros socorros", desc = "Usar (ou H sangrando muito): 6 s se tratando; +70 de vida e estanca qualquer sangramento.",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.6 }, escala = 0.1,
+		icone = {
+			{ 1, 5, 14, 10, hex("#2e6b45") }, { 1, 5, 14, 2, hex("#24573a") }, { 6, 2, 4, 3, hex("#1e1f1c") },
+			{ 7, 7, 2, 6, hex("#f2ede0") }, { 5, 9, 6, 2, hex("#f2ede0") }, { 1, 14, 14, 1, hex("#1a3d28") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local T = Enum.Material.Fabric
+			B(-4, 0, -2.5, 8, 4, 5, hex("#2e6b45"), T) -- bolsa verde
+			B(-4.05, 3.4, -2.55, 8.1, 0.25, 5.1, hex("#1e1f1c"), T) -- zíper
+			B(-0.5, 4, -1.6, 1, 0.08, 3.2, hex("#f2ede0")); B(-1.6, 4, -0.5, 3.2, 0.08, 1, hex("#f2ede0")) -- cruz branca em cima
+			B(-0.4, 0.8, 2.52, 0.8, 2.4, 0.06, hex("#f2ede0")); B(-1.2, 1.6, 2.52, 2.4, 0.8, 0.06, hex("#f2ede0")) -- e na frente
+			B(-2, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T); B(1.4, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T)
+			B(-2, 5.2, -0.4, 4, 0.5, 0.8, hex("#1e1f1c"), T) -- alça
+			B(4, 0.6, -1.8, 0.5, 2.4, 1, hex("#24573a"), T) -- bolso do lado
 			return L
 		end,
 	},

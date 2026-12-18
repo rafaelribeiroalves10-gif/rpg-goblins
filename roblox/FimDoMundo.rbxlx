@@ -784,8 +784,28 @@ local Config = {
 	LOOT_VOLTA = 90, -- segundos para nascer outra pilha quando uma acaba
 	LOOT_ZUMBI = 0.35, -- chance de zumbi morto deixar alguma coisa
 	ITEM_LARGADO_SOME = 180, -- segundos até sumir o que alguém largou no chão
-	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
-	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
+	-- vida e cura: a vida só volta sozinha até VIDA_REGEN_ATE (alimentado, hidratado, sem sangrar e sem levar dano
+	-- há VIDA_REGEN_ESPERA s). O resto só com bandagem, analgésico ou kit de primeiros socorros.
+	VIDA_REGEN = 0.25, -- vida por segundo
+	VIDA_REGEN_ATE = 60,
+	VIDA_REGEN_ESPERA = 12,
+	VIDA_REGEN_FOME = 40, -- fome e sede acima disto para a vida voltar sozinha
+	VIDA_MANCANDO = 25, -- abaixo disto anda mancando e não corre
+	ANDAR_FERIDO = 11,
+	-- sangramento: um golpe que passa do colete pode abrir uma ferida (leve, ou forte se o dano foi grande)
+	SANGRAMENTO_CHANCE = { bala = 0.5, corte = 0.6, mordida = 0.4, explosao = 0.7 },
+	SANGRAMENTO_MINIMO = 6, -- dano mínimo (depois do colete) que abre ferida
+	SANGRAMENTO_FORTE = 22, -- dano de uma vez que abre ferida forte
+	SANGRAMENTO_DANO = { 0.5, 1.4 }, -- vida por segundo (leve, forte)
+	SANGRAMENTO_FECHA = 45, -- ferida leve fecha sozinha depois disto (a forte não fecha)
+	-- itens de cura (a vida sobe aos poucos durante o tempo de uso; anda devagar enquanto se trata)
+	BANDAGEM_CURA = 25, -- e estanca ferida leve (a forte vira leve)
+	BANDAGEM_TEMPO = 3,
+	REMEDIO_CURA = 30, -- analgésico: engole rápido e a vida sobe devagar por REMEDIO_DURACAO s
+	REMEDIO_TEMPO = 1.4,
+	REMEDIO_DURACAO = 30,
+	KIT_CURA = 70, -- kit de primeiros socorros: estanca qualquer ferida
+	KIT_TEMPO = 6,
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
@@ -1396,7 +1416,7 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
-		id = "bandagem", nome = "Bandagem", desc = "Usar (ou H): enfaixa e recupera vida aos poucos.",
+		id = "bandagem", nome = "Bandagem", desc = "Usar (ou H): enfaixa (+25 de vida) e estanca sangramento leve; o forte vira leve.",
 		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 2 }, escala = 0.1,
 		icone = {
 			{ 3, 5, 10, 7, hex("#e9e4d6") }, { 3, 5, 3, 7, hex("#cfc8b6") }, { 8, 6, 2, 5, hex("#a3231a") },
@@ -1408,6 +1428,44 @@ local DEFS: { Item } = {
 			B(-3, 0, -2, 6, 4, 4, hex("#e9e4d6"), T); B(-3.05, 0.2, -2.05, 1.2, 3.6, 4.1, hex("#cfc8b6"), T) -- rolo
 			B(3, 0, -1, 3, 0.3, 2, hex("#e9e4d6"), T) -- ponta solta
 			B(-0.4, 1.2, 2.02, 0.8, 1.6, 0.05, hex("#a3231a")); B(-0.8, 1.6, 2.02, 1.6, 0.8, 0.05, hex("#a3231a"))
+			return L
+		end,
+	},
+	{
+		id = "remedio", nome = "Analgésico", desc = "Usar: engole um comprimido; a vida sobe devagar (+30 em 30 s). Não estanca sangue.",
+		pilha = 4, usavel = true, loot = { min = 1, max = 2, peso = 1.5 }, escala = 0.1,
+		icone = {
+			{ 5, 5, 6, 10, hex("#d9782a") }, { 4, 2, 8, 3, hex("#e9e4d6") }, { 5, 8, 6, 4, hex("#f2ede0") },
+			{ 7, 9, 2, 2, hex("#3f7fb0") }, { 6, 6, 1, 8, hex("#f0a860") }, { 12, 12, 2, 2, hex("#f2ede0") },
+		},
+		caixas = function()
+			local L, B = lista()
+			B(-1.4, 0, -1.4, 2.8, 4.2, 2.8, hex("#d9782a"), Enum.Material.Glass) -- frasco laranja
+			B(-1.6, 4.2, -1.6, 3.2, 1.3, 3.2, hex("#e9e4d6"), Enum.Material.Plastic) -- tampa
+			B(-1.45, 1, -1.45, 2.9, 2.2, 2.9, hex("#f2ede0")) -- rótulo
+			B(-0.5, 1.6, 1.46, 1, 1, 0.06, hex("#3f7fb0")) -- faixa azul no rótulo
+			B(-1.2, 0.4, 1.42, 0.4, 3.4, 0.06, hex("#f0a860"), Enum.Material.Glass) -- brilho
+			B(2, 0, 0.5, 0.8, 0.4, 0.8, hex("#f2ede0"), Enum.Material.SmoothPlastic) -- comprimido caído
+			return L
+		end,
+	},
+	{
+		id = "kit", nome = "Kit de primeiros socorros", desc = "Usar (ou H sangrando muito): 6 s se tratando; +70 de vida e estanca qualquer sangramento.",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.6 }, escala = 0.1,
+		icone = {
+			{ 1, 5, 14, 10, hex("#2e6b45") }, { 1, 5, 14, 2, hex("#24573a") }, { 6, 2, 4, 3, hex("#1e1f1c") },
+			{ 7, 7, 2, 6, hex("#f2ede0") }, { 5, 9, 6, 2, hex("#f2ede0") }, { 1, 14, 14, 1, hex("#1a3d28") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local T = Enum.Material.Fabric
+			B(-4, 0, -2.5, 8, 4, 5, hex("#2e6b45"), T) -- bolsa verde
+			B(-4.05, 3.4, -2.55, 8.1, 0.25, 5.1, hex("#1e1f1c"), T) -- zíper
+			B(-0.5, 4, -1.6, 1, 0.08, 3.2, hex("#f2ede0")); B(-1.6, 4, -0.5, 3.2, 0.08, 1, hex("#f2ede0")) -- cruz branca em cima
+			B(-0.4, 0.8, 2.52, 0.8, 2.4, 0.06, hex("#f2ede0")); B(-1.2, 1.6, 2.52, 2.4, 0.8, 0.06, hex("#f2ede0")) -- e na frente
+			B(-2, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T); B(1.4, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T)
+			B(-2, 5.2, -0.4, 4, 0.5, 0.8, hex("#1e1f1c"), T) -- alça
+			B(4, 0.6, -1.8, 0.5, 2.4, 1, hex("#24573a"), T) -- bolso do lado
 			return L
 		end,
 	},
@@ -2402,6 +2460,12 @@ Receitas.LISTA = {
 	{
 		id = "bandagem", nome = "Bandagem", desc = "Rasga e enrola o pano.", resultado = "bandagem", qtd = 1,
 		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "kit", nome = "Kit de primeiros socorros", desc = "Junta bandagens e analgésico numa bolsa de pano.",
+		resultado = "kit", qtd = 1,
+		ingredientes = { { id = "bandagem", qtd = 2 }, { id = "remedio", qtd = 1 }, { id = "pano", qtd = 2 } },
+		bancada = true, tempo = 4,
 	},
 	{
 		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
@@ -3806,6 +3870,7 @@ local ColeteModelo = require(Shared.ColeteModelo)
 local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Vida = require(script.Parent.Vida)
 
 local Coletes = {}
 
@@ -3984,6 +4049,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 		end
 	end
 	hum:TakeDamage(dano - segurado)
+	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	return segurado
 end
 
@@ -4274,6 +4340,7 @@ local Coletes = require(script.Parent.Coletes)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Porte = require(script.Parent.Porte)
 local Armas = require(script.Parent.Armas)
+local Vida = require(script.Parent.Vida)
 
 local Inventario = {}
 
@@ -4484,52 +4551,7 @@ function Inventario.soltarLoot(pos: Vector3)
 end
 
 -- ===================== usar e largar =====================
--- atadura branca com mancha de sangue no braço esquerdo (uma por bandagem, até 3, subindo o braço)
-local function atadura(char: Model)
-	local braco = char:FindFirstChild("Left Arm")
-	if not braco or not braco:IsA("BasePart") then return end
-	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
-	if n > 3 then return end
-	char:SetAttribute("Ataduras", n)
-	local y = -0.55 + (n - 1) * 0.45
-	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
-		local p = Instance.new("Part")
-		p.Name = "Atadura"
-		p.Size = tam
-		p.Color = cor
-		p.Material = Enum.Material.Fabric
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Massless = true
-		p.CFrame = braco.CFrame * CFrame.new(pos)
-		local w = Instance.new("Weld")
-		w.Part0 = braco
-		w.Part1 = p
-		w.C0 = CFrame.new(pos)
-		w.Parent = p
-		p.Parent = braco
-	end
-	faixa(Vector3.new(1.06, 0.36, 1.06), Vector3.new(0, y, 0), Color3.fromHex("#e9e4d6"))
-	faixa(Vector3.new(0.25, 0.2, 0.04), Vector3.new(rng:NextNumber(-0.25, 0.25), y, -0.54), Color3.fromHex("#8a2a20"))
-end
-
--- vida subindo aos poucos (bandagem e comida); "Enfaixando" marca que já está se tratando
-local function curar(char: Model, hum: Humanoid, total: number, tempo: number, fim: (() -> ())?)
-	char:SetAttribute("Enfaixando", workspace:GetServerTimeNow())
-	task.spawn(function()
-		local passos = 10
-		for _ = 1, passos do
-			task.wait(tempo / passos)
-			if hum.Health <= 0 or not char.Parent then return end
-			hum.Health = math.min(hum.MaxHealth, hum.Health + total / passos)
-		end
-		char:SetAttribute("Enfaixando", nil)
-		if fim then fim() end
-	end)
-end
-
--- `qual` = número do espaço, ou o id de um item (atalho: H usa a primeira bandagem)
+-- `qual` = número do espaço, ou o id de um item, ou "cura" (atalho H: a melhor cura que tiver para o momento)
 local function usar(j: Player, qual: any)
 	local inv = dados[j]
 	local char = j.Character
@@ -4539,6 +4561,14 @@ local function usar(j: Player, qual: any)
 	if typeof(qual) == "number" and qual == math.floor(qual) and qual >= 1 and qual <= #inv then
 		i = qual
 	elseif typeof(qual) == "string" then
+		if qual == "cura" then
+			local melhor = Vida.melhorCura(char, function(id) return Inventario.contar(j, id) > 0 end)
+			if not melhor then
+				Inventario.aviso(j, "SEM BANDAGEM, ANALGÉSICO OU KIT")
+				return
+			end
+			qual = melhor
+		end
 		for k, e in inv do
 			if e.id == qual then
 				i = k
@@ -4567,14 +4597,8 @@ local function usar(j: Player, qual: any)
 			return
 		end
 		if Sobrevivencia.comer(j, char, d.fome, d.sede or 0, d.id) then gastar(j, i) end
-	elseif e.id == "bandagem" then
-		if char:GetAttribute("Enfaixando") then return end
-		if hum.Health >= hum.MaxHealth then
-			Inventario.aviso(j, "VIDA CHEIA")
-			return
-		end
-		gastar(j, i)
-		curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
+	elseif Vida.ehCura(e.id) then -- bandagem, analgésico, kit
+		if Vida.tratar(j, char, e.id) then gastar(j, i) end
 	elseif e.id == "reparo" then
 		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
 			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")
@@ -5877,6 +5901,11 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 	t.AncestryChanged:Connect(function()
 		if t:GetAttribute("Presa") and t.Parent == j:FindFirstChildOfClass("Backpack") then
 			task.defer(function()
+				-- bebendo, comendo ou se tratando: espera acabar para voltar para a mão
+				while char:GetAttribute("Curando") or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") do
+					task.wait(0.1)
+					if hum.Health <= 0 or not char.Parent then return end
+				end
 				if t:GetAttribute("Presa") and t.Parent and t.Parent ~= char and hum.Health > 0 then hum:EquipTool(t) end
 			end)
 		end
@@ -6048,7 +6077,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
 function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("BebendoDe", de)
 	char:SetAttribute("Bebendo", workspace:GetServerTimeNow())
@@ -6067,7 +6096,7 @@ end
 -- (e mexe na sede: maçã dá água, bolacha dá sede). false se já está comendo ou bebendo.
 function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number, id: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("ComendoQue", id)
 	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
@@ -6092,8 +6121,9 @@ local function passo(dt: number)
 		if not char or not e or e.hum.Health <= 0 then continue end
 		local hum = e.hum
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
-		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil
-		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo
+		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Curando") ~= nil
+		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
@@ -6121,7 +6151,8 @@ local function passo(dt: number)
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
 		-- velocidade (na moto não mexe)
 		if not hum.Sit then
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL elseif e.cansado then Config.ANDAR_CANSADO else Config.ANDAR_VEL
+			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
@@ -6236,6 +6267,243 @@ return Sobrevivencia
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="45">
+          <Properties>
+            <string name="Name">Vida</string>
+            <string name="Source"><![CDATA[--!strict
+-- Vida e cura (decididas NO SERVIDOR).
+--   Sem a regeneração padrão do Roblox: a vida só volta sozinha devagar e até Config.VIDA_REGEN_ATE, e só se
+--   estiver alimentado e hidratado, sem sangrar e sem levar dano há VIDA_REGEN_ESPERA s.
+--   Sangramento: dano que passa do colete pode abrir uma ferida (1 = leve, 2 = forte). Leve fecha sozinha depois de
+--   SANGRAMENTO_FECHA s; forte só com bandagem (vira leve) ou kit (estanca).
+--   Cura: bandagem (+25, estanca leve), analgésico (+30 devagar em 30 s) e kit de primeiros socorros (+70, estanca
+--   tudo). Durante o uso guarda a arma e anda devagar; a vida sobe aos poucos.
+--   Vida baixa (< VIDA_MANCANDO): manca e não corre (a velocidade quem aplica é o Sobrevivencia).
+-- Atributos no personagem: Sangrando (1/2 ou nada), Remedio (true enquanto faz efeito), Curando (hora do servidor),
+-- CurandoCom (id do item), CuraTempo (s), Ataduras (quantas faixas no braço) — os clientes animam e mostram no HUD.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local StarterPlayer = game:GetService("StarterPlayer")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Vida = {}
+
+type Estado = {
+	hum: Humanoid,
+	ultimoDano: number,
+	sangra: number, -- 0, 1 (leve) ou 2 (forte)
+	sangraDesde: number,
+	remedioAte: number,
+	remedioPorSeg: number,
+	curando: boolean,
+}
+local estados: { [Model]: Estado } = {}
+local rng = Random.new()
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+local function publicar(char: Model, e: Estado)
+	local s = if e.sangra > 0 then e.sangra else nil
+	if char:GetAttribute("Sangrando") ~= s then char:SetAttribute("Sangrando", s) end
+	local r = if os.clock() < e.remedioAte then true else nil
+	if char:GetAttribute("Remedio") ~= r then char:SetAttribute("Remedio", r) end
+end
+
+-- chamado pelo Coletes.dano depois de aplicar o dano (`dano` = o que passou do colete/capacete)
+function Vida.ferido(hum: Humanoid, dano: number, tipo: string)
+	local char = hum.Parent
+	if not char or not char:IsA("Model") then return end
+	local e = estados[char]
+	if not e or dano <= 0 then return end
+	e.ultimoDano = os.clock()
+	if hum.Health <= 0 or dano < Config.SANGRAMENTO_MINIMO then return end
+	local chance = (Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0
+	if rng:NextNumber() > chance then return end
+	local nivel = if dano >= Config.SANGRAMENTO_FORTE then 2 else 1
+	if nivel > e.sangra then
+		local j = Players:GetPlayerFromCharacter(char)
+		if j then aviso(j, if nivel == 2 then "SANGRANDO MUITO: USE UM KIT OU BANDAGEM (H)" else "SANGRANDO: USE UMA BANDAGEM (H)") end
+	end
+	e.sangra = math.max(e.sangra, nivel)
+	e.sangraDesde = os.clock() -- ferida nova: recomeça a contar para fechar
+	publicar(char, e)
+end
+
+-- atadura branca com mancha de sangue no braço esquerdo (uma por tratamento, até 3, subindo o braço)
+local function atadura(char: Model)
+	local braco = char:FindFirstChild("Left Arm")
+	if not braco or not braco:IsA("BasePart") then return end
+	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
+	if n > 3 then return end
+	char:SetAttribute("Ataduras", n)
+	local y = -0.55 + (n - 1) * 0.45
+	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
+		local p = Instance.new("Part")
+		p.Name = "Atadura"
+		p.Size = tam
+		p.Color = cor
+		p.Material = Enum.Material.Fabric
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = braco.CFrame * CFrame.new(pos)
+		local w = Instance.new("Weld")
+		w.Part0 = braco
+		w.Part1 = p
+		w.C0 = CFrame.new(pos)
+		w.Parent = p
+		p.Parent = braco
+	end
+	faixa(Vector3.new(1.06, 0.36, 1.06), Vector3.new(0, y, 0), Color3.fromHex("#e9e4d6"))
+	faixa(Vector3.new(0.25, 0.2, 0.04), Vector3.new(rng:NextNumber(-0.25, 0.25), y, -0.54), Color3.fromHex("#8a2a20"))
+end
+
+type Cura = { cura: number, tempo: number, nome: string }
+local CURAS: { [string]: Cura } = {
+	bandagem = { cura = Config.BANDAGEM_CURA, tempo = Config.BANDAGEM_TEMPO, nome = "BANDAGEM" },
+	remedio = { cura = Config.REMEDIO_CURA, tempo = Config.REMEDIO_TEMPO, nome = "ANALGÉSICO" },
+	kit = { cura = Config.KIT_CURA, tempo = Config.KIT_TEMPO, nome = "KIT" },
+}
+
+function Vida.ehCura(id: string): boolean return CURAS[id] ~= nil end
+
+-- qual item o atalho H usa: sangrando muito, o kit; sangrando, a bandagem; sem sangrar e pouca vida, o que tiver
+function Vida.melhorCura(char: Model, tem: (string) -> boolean): string?
+	local e = estados[char]
+	if not e then return nil end
+	local ordem: { string } = if e.sangra >= 2 then { "kit", "bandagem", "remedio" }
+		elseif e.sangra == 1 then { "bandagem", "kit", "remedio" }
+		elseif e.hum.MaxHealth - e.hum.Health >= 45 then { "kit", "bandagem", "remedio" }
+		else { "bandagem", "remedio", "kit" }
+	for _, id in ordem do
+		if tem(id) then return id end
+	end
+	return nil
+end
+
+-- começa a usar um item de cura. true = começou (o inventário gasta o item).
+function Vida.tratar(j: Player, char: Model, id: string): boolean
+	local e = estados[char]
+	local c = CURAS[id]
+	if not e or not c or e.hum.Health <= 0 then return false end
+	if e.curando or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
+	local hum = e.hum
+	local cheia = hum.Health >= hum.MaxHealth - 0.5
+	if id == "remedio" then
+		if os.clock() < e.remedioAte then
+			aviso(j, "O ANALGÉSICO AINDA ESTÁ FAZENDO EFEITO")
+			return false
+		end
+		if cheia then
+			aviso(j, "VIDA CHEIA")
+			return false
+		end
+	elseif cheia and e.sangra == 0 then
+		aviso(j, "VIDA CHEIA")
+		return false
+	end
+	hum:UnequipTools()
+	e.curando = true
+	char:SetAttribute("CurandoCom", id)
+	char:SetAttribute("CuraTempo", c.tempo)
+	char:SetAttribute("Curando", workspace:GetServerTimeNow())
+	task.spawn(function()
+		local passos = if id == "remedio" then 1 else math.max(1, math.floor(c.tempo * 4))
+		for _ = 1, passos do
+			task.wait(c.tempo / passos)
+			if estados[char] ~= e or hum.Health <= 0 then return end
+			if id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
+		end
+		e.curando = false
+		char:SetAttribute("Curando", nil)
+		if id == "remedio" then
+			e.remedioAte = os.clock() + Config.REMEDIO_DURACAO
+			e.remedioPorSeg = c.cura / Config.REMEDIO_DURACAO
+			aviso(j, "ANALGÉSICO: A VIDA VAI SUBINDO DEVAGAR")
+		else
+			local antes = e.sangra
+			e.sangra = if id == "kit" then 0 else math.max(0, e.sangra - 1)
+			e.sangraDesde = os.clock()
+			atadura(char)
+			aviso(j, if antes > 0 and e.sangra == 0 then "SANGRAMENTO ESTANCADO"
+				elseif e.sangra > 0 then "AINDA SANGRANDO: USE OUTRA BANDAGEM OU UM KIT"
+				else `+{c.cura} DE VIDA`)
+		end
+		publicar(char, e)
+	end)
+	return true
+end
+
+local function passo(dt: number)
+	local agora = os.clock()
+	for char, e in estados do
+		local hum = e.hum
+		if hum.Health <= 0 or not char.Parent then continue end
+		-- sangramento
+		if e.sangra > 0 then
+			hum:TakeDamage(Config.SANGRAMENTO_DANO[e.sangra] * dt)
+			if e.sangra == 1 and agora - e.sangraDesde > Config.SANGRAMENTO_FECHA then
+				e.sangra = 0
+				local j = Players:GetPlayerFromCharacter(char)
+				if j then aviso(j, "O SANGRAMENTO PAROU SOZINHO") end
+			end
+		end
+		-- analgésico fazendo efeito
+		if agora < e.remedioAte then hum.Health = math.min(hum.MaxHealth, hum.Health + e.remedioPorSeg * dt) end
+		-- vida voltando sozinha (devagar e só até VIDA_REGEN_ATE)
+		local fome = char:GetAttribute("Fome") :: number? or 100
+		local sede = char:GetAttribute("Sede") :: number? or 100
+		if e.sangra == 0 and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
+			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
+			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
+		end
+		publicar(char, e)
+	end
+end
+
+function Vida.init()
+	-- tira a regeneração padrão do Roblox: um script "Health" vazio em StarterCharacterScripts substitui o padrão
+	local scs = StarterPlayer:FindFirstChildOfClass("StarterCharacterScripts")
+	if scs and not scs:FindFirstChild("Health") then
+		local vazio = Instance.new("Script")
+		vazio.Name = "Health"
+		vazio.Parent = scs
+	end
+	Personagens.aoNascer(function(_j: Player, char: Model)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") then return end
+		local e: Estado = { hum = hum, ultimoDano = -99, sangra = 0, sangraDesde = 0, remedioAte = 0, remedioPorSeg = 0, curando = false }
+		estados[char] = e
+		local vida = hum.Health
+		-- dano que não passou pelo Coletes (fome, sede, sangramento) também segura a regeneração
+		hum.HealthChanged:Connect(function(nova)
+			if nova < vida - 0.01 and e.sangra == 0 then e.ultimoDano = os.clock() end
+			vida = nova
+		end)
+		hum.Died:Connect(function() estados[char] = nil end)
+		char.Destroying:Connect(function() estados[char] = nil end)
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		if j.Character then estados[j.Character] = nil end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.2 then return end
+		passo(acc)
+		acc = 0
+	end)
+end
+
+return Vida
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -6559,11 +6827,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="46">
+      <Item class="Folder" referent="47">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -6586,7 +6854,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -6625,7 +6893,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -6721,15 +6989,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="50">
+  <Item class="StarterPlayer" referent="51">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="51">
+    <Item class="StarterPlayerScripts" referent="52">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="52">
+      <Item class="LocalScript" referent="53">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -6755,11 +7023,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="53">
+        <Item class="Folder" referent="54">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -6768,7 +7036,12 @@ end
 --   comendo: a mão leva a comida à boca, dá mordidas (a comida diminui a cada uma) e a cabeça mastiga;
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
---   correndo: tronco inclinado para a frente.
+--   correndo: tronco inclinado para a frente;
+--   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
+--                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
+--                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
+--   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
+--   pouca vida: anda mancando (o corpo cai para um lado a cada passo).
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -6789,6 +7062,7 @@ local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local mexidos: { [Model]: boolean } = {}
 local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
+local ultimaGota: { [Model]: number } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -6918,6 +7192,90 @@ local function respirar(cabeca: BasePart)
 	end
 end
 
+-- item de cura na mão (só neste cliente): rolo de bandagem / frasco de analgésico na direita, kit aberto na esquerda
+local curas: { [Model]: { id: string, parte: BasePart } } = {}
+
+local function peca(tam: Vector3, cor: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow = false, false, false, true, false
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat
+	return p
+end
+
+local function grudar(base: BasePart, p: BasePart, c0: CFrame)
+	local w = Instance.new("Weld")
+	w.Part0, w.Part1, w.C0 = base, p, c0
+	w.Parent = p
+	p.Parent = base
+end
+
+local function curaNaMao(char: Model, id: string): BasePart?
+	local c = curas[char]
+	if c and c.id == id and c.parte.Parent then return c.parte end
+	if c then c.parte:Destroy() end
+	curas[char] = nil
+	local braco = char:FindFirstChild(if id == "kit" then "Left Arm" else "Right Arm")
+	if not braco or not braco:IsA("BasePart") then return nil end
+	local p: Part
+	if id == "kit" then
+		-- bolsa verde aberta, deitada na palma (em pé com o braço esticado para a frente), com a cruz branca
+		p = peca(Vector3.new(1.1, 0.45, 0.8), rgb(46, 107, 69), Enum.Material.Fabric)
+		grudar(braco, p, CFrame.new(0, -1.15, -0.28) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(p, peca(Vector3.new(0.12, 0.04, 0.5), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
+		grudar(p, peca(Vector3.new(0.5, 0.04, 0.12), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
+		grudar(p, peca(Vector3.new(1.1, 0.5, 0.06), rgb(36, 87, 58), Enum.Material.Fabric), CFrame.new(0, 0.42, 0.4) * CFrame.Angles(math.rad(-25), 0, 0)) -- tampa aberta
+		grudar(p, peca(Vector3.new(0.3, 0.12, 0.3), rgb(233, 228, 214), Enum.Material.Fabric), CFrame.new(-0.25, 0.25, -0.15)) -- rolo de gaze
+	elseif id == "remedio" then
+		p = peca(Vector3.new(0.2, 0.32, 0.2), rgb(217, 120, 42), Enum.Material.Glass)
+		grudar(braco, p, CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(p, peca(Vector3.new(0.22, 0.08, 0.22), rgb(233, 228, 214), Enum.Material.Plastic), CFrame.new(0, 0.2, 0))
+	else
+		p = peca(Vector3.new(0.3, 0.3, 0.36), rgb(233, 228, 214), Enum.Material.Fabric) -- rolo de bandagem
+		grudar(braco, p, CFrame.new(0, -1.08, -0.1))
+	end
+	p.Name = "Cura"
+	curas[char] = { id = id, parte = p }
+	return p
+end
+
+local function tirarCura(char: Model)
+	local c = curas[char]
+	if c then c.parte:Destroy() end
+	curas[char] = nil
+end
+
+-- gota de sangue caindo de algum lugar do corpo e deixando uma mancha no chão (some devagar)
+local filtroGota = RaycastParams.new()
+filtroGota.FilterType = Enum.RaycastFilterType.Exclude
+local function gota(char: Model)
+	local nomes = { "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+	local parte = char:FindFirstChild(nomes[math.random(1, #nomes)])
+	if not parte or not parte:IsA("BasePart") then return end
+	local origem = (parte.CFrame * CFrame.new((math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 0.8)).Position
+	filtroGota.FilterDescendantsInstances = { char }
+	local res = workspace:Raycast(origem, Vector3.new(0, -8, 0), filtroGota)
+	local chao = if res then res.Position else origem - Vector3.new(0, 3, 0)
+	local g = peca(Vector3.new(0.09, 0.16, 0.09), rgb(120, 10, 10), Enum.Material.SmoothPlastic)
+	g.Anchored = true
+	g.CFrame = CFrame.new(origem)
+	g.Parent = workspace
+	local queda = math.sqrt(math.max(0.05, (origem.Y - chao.Y)) / 20)
+	TweenService:Create(g, TweenInfo.new(queda, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(chao + Vector3.new(0, 0.08, 0)) }):Play()
+	Debris:AddItem(g, queda + 0.05)
+	task.delay(queda, function()
+		local t = 0.25 + math.random() * 0.35
+		local m = peca(Vector3.new(t, 0.03, t * (0.7 + math.random() * 0.6)), rgb(95, 8, 8), Enum.Material.SmoothPlastic)
+		m.Anchored = true
+		m.Name = "Sangue"
+		m.CFrame = CFrame.new(chao + Vector3.new(0, 0.02, 0)) * CFrame.Angles(0, math.random() * math.pi, 0)
+		m.Parent = workspace
+		TweenService:Create(m, TweenInfo.new(12, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+		Debris:AddItem(m, 12)
+	end)
+end
+
 function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
@@ -6925,7 +7283,14 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		if not char or not hum or hum.Health <= 0 or hum.Sit then continue end
+		if not char or not hum or hum.Health <= 0 then continue end
+		-- sangrando: gotas (forte, mais rápido), até em cima da moto
+		local sangra = char:GetAttribute("Sangrando") :: number?
+		if sangra and agora - (ultimaGota[char] or 0) > (if sangra >= 2 then 0.22 else 0.65) * (0.7 + math.random() * 0.6) then
+			ultimaGota[char] = agora
+			gota(char)
+		end
+		if hum.Sit then continue end
 		local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
 		local jRaiz, jPesc = motor(raiz, "RootJoint"), motor(torso, "Neck")
 		local jD, jE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
@@ -6982,6 +7347,57 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		tirarComida(char)
 
+		-- ===== se tratando =====
+		local inicioT = char:GetAttribute("Curando") :: number?
+		local com = char:GetAttribute("CurandoCom") :: string?
+		if inicioT and com then
+			local s = agoraServ - inicioT
+			local T = char:GetAttribute("CuraTempo") :: number? or 3
+			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
+			local item = curaNaMao(char, com)
+			if com == "remedio" then
+				-- frasco à boca; no fim, a cabeça joga para trás para engolir
+				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
+				local engole = suave((s - T * 0.45) / (T * 0.3)) * k
+				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.45 * engole, 0, 0))
+			else
+				local descansoE = Vector3.new(-1.5, -1, 0)
+				if com == "kit" then
+					-- bolsa aberta na esquerda; a direita vai até ela e volta aplicando no braço esquerdo
+					local maoE = descansoE:Lerp(Vector3.new(-0.45, -0.35, -1.35), k)
+					local vai = (math.sin(s * 4.5) + 1) / 2
+					local maoD = DESCANSO_D:Lerp(Vector3.new(-0.3, -0.05, -1.25):Lerp(Vector3.new(-0.95, 0.15, -0.45), vai), k)
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+				else
+					-- bandagem: antebraço esquerdo na frente, a mão direita dá voltas com o rolo
+					local maoE = descansoE:Lerp(Vector3.new(-0.15, -0.15, -1.15), k)
+					local a = s * 9
+					local volta = Vector3.new(-0.05, -0.05 + math.sin(a) * 0.3, -1.05 + math.cos(a) * 0.3)
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(volta, k)))
+					if item then -- o rolo vai acabando
+						local resto = 1 - math.clamp(s / T, 0, 1) * 0.6
+						item.Size = Vector3.new(0.3, 0.3, 0.36) * resto
+					end
+				end
+				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.4 * k, 0.15 * k, 0))
+			end
+			jRaiz.Transform = CFrame.identity
+			vistos[char] = true
+			continue
+		end
+		tirarCura(char)
+
+		-- ===== pouca vida: mancando =====
+		if hum.Health < Config.VIDA_MANCANDO and movendo then
+			local passo = math.sin(agora * 5.5)
+			local manca = CFrame.new(0, -math.max(0, passo) * 0.18, 0) * CFrame.Angles(-0.12, 0, passo * 0.09)
+			jRaiz.Transform = if posado then jRaiz.Transform * manca else PosesArma.transform(jRaiz, manca)
+			vistos[char] = true
+		end
+
 		-- ===== cansado =====
 		if char:GetAttribute("Cansado") then
 			local cabeca = char:FindFirstChild("Head")
@@ -7019,6 +7435,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if not vistos[char] then
 			tirarCopo(char)
 			tirarComida(char)
+			tirarCura(char)
 			if not posados[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
 				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder") } do
@@ -7034,7 +7451,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -7180,7 +7597,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -7538,7 +7955,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -8640,7 +9057,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -8727,7 +9144,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="59">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -8885,11 +9302,14 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="60">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
--- HUD de fome, sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- HUD de vida, fome, sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
+-- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
+--       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
+--       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
@@ -8897,6 +9317,10 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local evCorrer = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Correr") :: RemoteEvent
 
 local HudSobrevivencia = {}
@@ -8907,7 +9331,12 @@ type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame }
 local fome: Barra
 local sede: Barra
 local folego: Barra
+local vida: Barra
 local bordas: { Frame } = {}
+local bordasV: { Frame } = {} -- vermelhas (pouca vida)
+local flash: Frame
+local cor: ColorCorrectionEffect
+local vidaAntes = -1
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -8954,37 +9383,61 @@ local function criar()
 		{ tam = UDim2.new(0, 90, 1, 0), pos = UDim2.new(1, -90, 0, 0), giro = 180 },
 	}
 	for i, par in lados do
-		local f = Instance.new("Frame")
-		f.Size = par.tam
-		f.Position = par.pos
-		f.BackgroundColor3 = rgb(70, 30, 10)
-		f.BorderSizePixel = 0
-		f.BackgroundTransparency = 1
-		local g = Instance.new("UIGradient")
-		g.Rotation = par.giro
-		g.Transparency = NumberSequence.new(0, 1)
-		g.Parent = f
-		f.Parent = gui
-		bordas[i] = f
+		for _, vermelha in { false, true } do
+			local f = Instance.new("Frame")
+			f.Size = if vermelha then par.tam + (if par.tam.X.Scale == 1 then UDim2.fromOffset(0, 60) else UDim2.fromOffset(60, 0)) else par.tam
+			f.Position = par.pos
+			if vermelha and par.pos.X.Scale == 1 then f.Position = par.pos - UDim2.fromOffset(60, 0) end
+			if vermelha and par.pos.Y.Scale == 1 then f.Position = par.pos - UDim2.fromOffset(0, 60) end
+			f.BackgroundColor3 = if vermelha then rgb(150, 0, 0) else rgb(70, 30, 10)
+			f.BorderSizePixel = 0
+			f.BackgroundTransparency = 1
+			local g = Instance.new("UIGradient")
+			g.Rotation = par.giro
+			g.Transparency = NumberSequence.new(0, 1)
+			g.Parent = f
+			f.Parent = gui
+			if vermelha then bordasV[i] = f else bordas[i] = f end
+		end
 	end
+	-- clarão vermelho do dano
+	flash = Instance.new("Frame")
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundColor3 = rgb(160, 0, 0)
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.Parent = gui
 	local linha = Instance.new("Frame")
 	linha.BackgroundTransparency = 1
 	linha.AnchorPoint = Vector2.new(0.5, 0)
 	linha.Position = UDim2.new(0.5, 0, 0, 100)
-	linha.Size = UDim2.fromOffset(612, 30)
+	linha.Size = UDim2.fromOffset(820, 30)
 	linha.Parent = gui
-	fome = barra(linha, 0, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
+	vida = barra(linha, 0, "VIDA", rgb(176, 48, 40), function(c) -- coração em blocos
+		bloco(c, 7, 8, 7, 7, rgb(200, 50, 45)); bloco(c, 16, 8, 7, 7, rgb(200, 50, 45))
+		bloco(c, 7, 12, 16, 5, rgb(200, 50, 45)); bloco(c, 9, 17, 12, 3, rgb(176, 40, 36)); bloco(c, 12, 20, 6, 3, rgb(150, 30, 28))
+		bloco(c, 9, 10, 2, 2, rgb(240, 140, 130))
+	end)
+	-- marca de até onde a vida volta sozinha
+	local marca = bloco(vida.cheia.Parent :: Frame, math.floor(156 * Config.VIDA_REGEN_ATE / 100), -2, 2, 16, rgb(240, 230, 205))
+	marca.BackgroundTransparency = 0.35
+	marca.ZIndex = 2
+	vida.texto.ZIndex = 3
+	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
 	end)
-	sede = barra(linha, 208, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
+	sede = barra(linha, 416, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
 		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
 		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
 	end)
-	folego = barra(linha, 416, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
+	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
 		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
 	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
+	cor = Instance.new("ColorCorrectionEffect")
+	cor.Name = "VidaBaixa"
+	cor.Parent = Lighting
 end
 
 local function atualizar()
@@ -9006,10 +9459,39 @@ local function atualizar()
 	folego.texto.Text = if cansado then "CANSADO" else "FÔLEGO (SHIFT CORRE)"
 	local forca = if s < 25 then (25 - s) / 25 else 0
 	for _, b in bordas do b.BackgroundTransparency = 1 - forca * 0.55 end
+	-- vida
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	local h = math.max(0, hum.Health)
+	local pct = h / math.max(1, hum.MaxHealth)
+	local sangra = char:GetAttribute("Sangrando") :: number? or 0
+	vida.cheia.Size = UDim2.new(pct, 0, 1, 0)
+	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then rgb(110, 20, 18) elseif pct < 0.25 and pisca then rgb(230, 70, 60) else rgb(176, 48, 40)
+	vida.texto.Text = if h <= 0 then "MORTO"
+		elseif sangra >= 2 then "SANGRANDO MUITO!"
+		elseif sangra == 1 then "SANGRANDO"
+		elseif char:GetAttribute("Remedio") then `VIDA {math.ceil(h)} +ANALGÉSICO`
+		elseif pct < 0.25 then `VIDA {math.ceil(h)} MANCANDO`
+		else `VIDA {math.ceil(h)}`
+	-- levou dano de uma vez: clarão vermelho (o pinga-pinga do sangramento não pisca)
+	if vidaAntes >= 0 and h < vidaAntes - 2.5 then
+		flash.BackgroundTransparency = math.clamp(0.85 - (vidaAntes - h) / 60, 0.45, 0.85)
+		TweenService:Create(flash, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
+	end
+	vidaAntes = h
+	-- pouca vida ou sangrando muito: bordas vermelhas pulsando no ritmo do coração e a cor da tela sumindo
+	local baixa = math.clamp((0.4 - pct) / 0.4, 0, 1)
+	local batida = 0.75 + 0.25 * math.abs(math.sin(os.clock() * (2.5 + baixa * 2)))
+	local vermelho = math.max(baixa, if sangra >= 2 then 0.35 elseif sangra == 1 then 0.15 else 0) * batida
+	for _, b in bordasV do b.BackgroundTransparency = 1 - vermelho * 0.7 end
+	cor.Saturation = -0.7 * baixa
+	cor.Contrast = 0.1 * baixa
 end
 
 function HudSobrevivencia.start()
+	pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) end)
 	criar()
+	jogador.CharacterAdded:Connect(function() vidaAntes = -1 end)
 	ContextActionService:BindAction("Correr", function(_, estado)
 		if estado == Enum.UserInputState.Begin then
 			evCorrer:FireServer(true)
@@ -9021,7 +9503,7 @@ function HudSobrevivencia.start()
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
-		if acc < 0.1 then return end
+		if acc < 0.05 then return end
 		acc = 0
 		atualizar()
 	end)
@@ -9031,14 +9513,14 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="61">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
 -- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo), com duas abas.
 -- INVENTÁRIO: grade de espaços com o ícone em blocos
 -- e a quantidade de cada pilha. Os espaços da mochila aparecem trancados enquanto não tiver uma.
--- Clique num espaço para ver o item e USAR ou LARGAR. H usa uma bandagem direto. Avisos de pegar/cheio embaixo.
+-- Clique num espaço para ver o item e USAR ou LARGAR. H usa a melhor cura que tiver (bandagem, analgésico ou kit). Avisos de pegar/cheio embaixo.
 -- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
 local Players = game:GetService("Players")
@@ -9590,8 +10072,8 @@ function Inventario.start()
 	evAviso.OnClientEvent:Connect(function(msg)
 		if typeof(msg) == "string" then avisar(msg) end
 	end)
-	ContextActionService:BindAction("UsarBandagem", function(_, estado)
-		if estado == Enum.UserInputState.Begin then evUsar:FireServer("bandagem") end
+	ContextActionService:BindAction("UsarCura", function(_, estado)
+		if estado == Enum.UserInputState.Begin then evUsar:FireServer("cura") end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
 	-- barra do craft e distância da bancada (só enquanto a aba está aberta)
@@ -9610,7 +10092,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="62">
+          <Item class="ModuleScript" referent="63">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -9839,7 +10321,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="64">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -10038,7 +10520,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

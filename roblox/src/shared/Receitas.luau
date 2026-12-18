@@ -38,6 +38,12 @@ Receitas.LISTA = {
 		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
 	},
 	{
+		id = "kit", nome = "Kit de primeiros socorros", desc = "Junta bandagens e analgésico numa bolsa de pano.",
+		resultado = "kit", qtd = 1,
+		ingredientes = { { id = "bandagem", qtd = 2 }, { id = "remedio", qtd = 1 }, { id = "pano", qtd = 2 } },
+		bancada = true, tempo = 4,
+	},
+	{
 		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
 		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 4 }, { id = "pano", qtd = 2 } },
 		bancada = true, tempo = 3,

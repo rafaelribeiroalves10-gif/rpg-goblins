@@ -23,7 +23,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | **1, 2, 3…** sacam as armas que você tem (começa só com a faca; o resto se acha pelo mapa) | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 | Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
-| **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
+| **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa a melhor cura que tiver | |
 | **Shift** (segurar) corre; **E** no poço bebe água | |
 | **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
 
@@ -79,8 +79,8 @@ Aparece embaixo da barra do colete no HUD. Números em `Config.luau` (CAPACETE_*
 Todo personagem nasce com um **inventário de 6 espaços** e um kit (1 bandagem e 1 lata de feijão). Cada espaço guarda
 uma pilha de um item: sucata (até 25), pano (15), lata de feijão (5), bandagem (5) e granada (3). Sucata e pano são
 **material**; lata, bandagem e granada dá para **usar**. **I** (ou o botão da mochila no canto esquerdo) abre a tela:
-clique num item para **USAR** ou **LARGAR** (a pilha cai no chão na sua frente). **H** usa uma bandagem direto
-(recupera 35 em 2,5 s e deixa uma atadura no braço); a lata recupera 15; a granada põe mais uma no bolso (tecla 8).
+clique num item para **USAR** ou **LARGAR** (a pilha cai no chão na sua frente). **H** usa a melhor cura que
+você tiver (veja "Vida e cura"); a granada põe mais uma no bolso (tecla 8).
 Os itens ficam em pilhas espalhadas pelo mapa (umas perto do nascimento): **segure E** para pegar o que couber — se não
 couber tudo, o resto fica no chão. Pilha pega volta a nascer em outro lugar; zumbi morto às vezes deixa alguma coisa.
 A **mochila** é um item achado no chão (uma perto do nascimento, mais umas pelo mapa): pegar ela não dá nada além
@@ -164,6 +164,25 @@ Geometria e encaixes em `Shared/Acessorios.luau`; instalar/tirar em `Systems/Ofi
   arma, curva o corpo com as mãos nas coxas. Volta a correr com 35 de fôlego. A "trava do mouse" no Shift foi
   desligada para o Shift ser de correr. Números em `Config.luau` (SEDE_*, FOLEGO_*, CORRER_VEL…).
 
+### Vida e cura
+- **Sem regeneração do Roblox.** A vida só volta sozinha **devagar (0,25/s) e até 60**, e só se fome e sede estiverem
+  acima de 40, sem sangrar e sem levar dano há 12 s. Na barra de **VIDA** (coração, à esquerda da fome) uma marca
+  branca mostra até onde ela volta sozinha; o resto só com item. A barra de vida padrão do Roblox fica escondida.
+- **Sangramento:** golpe, tiro, mordida ou explosão que passa do colete (6+ de dano) pode abrir uma ferida: **leve**
+  (perde 0,5/s, fecha sozinha em 45 s) ou **forte** se o dano foi grande (22+: perde 1,4/s e não fecha sozinha).
+  O sangue pinga do corpo e mancha o chão (some devagar); o HUD mostra SANGRANDO / SANGRANDO MUITO!.
+- **Cura** (usar no inventário ou **H**, que escolhe sozinho: sangrando muito → kit; sangrando → bandagem):
+  - **Bandagem** (2 panos): 3 s enfaixando, +25, estanca ferida leve (a forte vira leve). Animação: o braço esquerdo
+    vai para a frente e a mão direita dá voltas com o rolo, que vai acabando.
+  - **Analgésico** (frasco laranja, achado pelo mapa): engole em 1,4 s e a vida sobe devagar, +30 em 30 s. Não estanca.
+  - **Kit de primeiros socorros** (bolsa verde com cruz branca; mapa ou bancada: 2 bandagens + 1 analgésico +
+    2 panos): 6 s se tratando, +70 e estanca qualquer ferida. Animação: segura a bolsa aberta e aplica no braço.
+  - Enquanto se trata, guarda a arma (a arma presa na mão espera acabar) e anda devagar; cada bandagem/kit deixa uma
+    atadura no braço (até 3).
+- **Feedback:** levou dano de uma vez, a tela pisca vermelho. Abaixo de 25 de vida: **manca** (corpo cai para um lado
+  a cada passo, não corre), as bordas da tela pulsam vermelho no ritmo do coração e a cor da tela some.
+- Tudo no servidor (`Systems/Vida.luau`); números em `Config.luau` (VIDA_*, SANGRAMENTO_*, BANDAGEM_*, REMEDIO_*, KIT_*).
+
 ### Cinto com suspensório
 Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas, **porta-carregador de
 pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
@@ -180,6 +199,7 @@ o material; o que não couber no inventário cai no chão.
 | Receita | Material | Onde | Tempo |
 |---|---|---|---|
 | Bandagem | 2 pano | em qualquer lugar | 2 s |
+| Kit de primeiros socorros | 2 bandagem + 1 analgésico + 2 pano | bancada | 4 s |
 | Kit de reparo | 4 sucata + 2 pano | bancada | 3 s |
 | Granada caseira | 6 sucata + 1 pano | bancada | 4 s |
 | Mochila | 8 pano + 3 sucata | bancada | 5 s (vai direto para as costas) |
@@ -304,6 +324,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Cintos.luau       pegar o cinto com suspensório (porta-carregadores, cantil, +2 espaços)
   Systems/Porte.luau        onde prender cada arma, mão presa, armas no chão pelo mapa e os blocos das armas guardadas no corpo
   Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
+  Systems/Vida.luau         vida sem regeneração padrão, sangramento, bandagem/analgésico/kit e ataduras
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -320,10 +341,10 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
-  Controllers/AnimCorpo.luau  beber, cansado (mãos nas coxas, ofegando) e correr, por cima das poses
-  Controllers/HudSobrevivencia.luau barras de sede e fôlego, bordas da sede e o Shift para correr
+  Controllers/AnimCorpo.luau  beber, comer, se tratar, sangue pingando, mancar, cansado e correr, por cima das poses
+  Controllers/HudSobrevivencia.luau barras de vida, fome, sede e fôlego, clarão do dano, bordas vermelhas e o Shift para correr
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
-  Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa bandagem, avisos de pegar
+  Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```
 
 ### Como funciona a moto

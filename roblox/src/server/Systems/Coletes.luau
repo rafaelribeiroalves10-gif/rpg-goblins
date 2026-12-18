@@ -17,6 +17,7 @@ local ColeteModelo = require(Shared.ColeteModelo)
 local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Vida = require(script.Parent.Vida)
 
 local Coletes = {}
 
@@ -195,6 +196,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 		end
 	end
 	hum:TakeDamage(dano - segurado)
+	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	return segurado
 end
 

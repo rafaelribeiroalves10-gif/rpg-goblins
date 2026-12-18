@@ -31,7 +31,7 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
 function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("BebendoDe", de)
 	char:SetAttribute("Bebendo", workspace:GetServerTimeNow())
@@ -50,7 +50,7 @@ end
 -- (e mexe na sede: maçã dá água, bolacha dá sede). false se já está comendo ou bebendo.
 function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number, id: string): boolean
 	local e = estados[char]
-	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") then return false end
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
 	char:SetAttribute("ComendoQue", id)
 	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
@@ -75,8 +75,9 @@ local function passo(dt: number)
 		if not char or not e or e.hum.Health <= 0 then continue end
 		local hum = e.hum
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
-		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil
-		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo
+		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Curando") ~= nil
+		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
 			e.gastou = agora
@@ -104,7 +105,8 @@ local function passo(dt: number)
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
 		-- velocidade (na moto não mexe)
 		if not hum.Sit then
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL elseif e.cansado then Config.ANDAR_CANSADO else Config.ANDAR_VEL
+			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)

@@ -21,6 +21,7 @@ local Coletes = require(script.Parent.Coletes)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Porte = require(script.Parent.Porte)
 local Armas = require(script.Parent.Armas)
+local Vida = require(script.Parent.Vida)
 
 local Inventario = {}
 
@@ -231,52 +232,7 @@ function Inventario.soltarLoot(pos: Vector3)
 end
 
 -- ===================== usar e largar =====================
--- atadura branca com mancha de sangue no braço esquerdo (uma por bandagem, até 3, subindo o braço)
-local function atadura(char: Model)
-	local braco = char:FindFirstChild("Left Arm")
-	if not braco or not braco:IsA("BasePart") then return end
-	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
-	if n > 3 then return end
-	char:SetAttribute("Ataduras", n)
-	local y = -0.55 + (n - 1) * 0.45
-	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
-		local p = Instance.new("Part")
-		p.Name = "Atadura"
-		p.Size = tam
-		p.Color = cor
-		p.Material = Enum.Material.Fabric
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Massless = true
-		p.CFrame = braco.CFrame * CFrame.new(pos)
-		local w = Instance.new("Weld")
-		w.Part0 = braco
-		w.Part1 = p
-		w.C0 = CFrame.new(pos)
-		w.Parent = p
-		p.Parent = braco
-	end
-	faixa(Vector3.new(1.06, 0.36, 1.06), Vector3.new(0, y, 0), Color3.fromHex("#e9e4d6"))
-	faixa(Vector3.new(0.25, 0.2, 0.04), Vector3.new(rng:NextNumber(-0.25, 0.25), y, -0.54), Color3.fromHex("#8a2a20"))
-end
-
--- vida subindo aos poucos (bandagem e comida); "Enfaixando" marca que já está se tratando
-local function curar(char: Model, hum: Humanoid, total: number, tempo: number, fim: (() -> ())?)
-	char:SetAttribute("Enfaixando", workspace:GetServerTimeNow())
-	task.spawn(function()
-		local passos = 10
-		for _ = 1, passos do
-			task.wait(tempo / passos)
-			if hum.Health <= 0 or not char.Parent then return end
-			hum.Health = math.min(hum.MaxHealth, hum.Health + total / passos)
-		end
-		char:SetAttribute("Enfaixando", nil)
-		if fim then fim() end
-	end)
-end
-
--- `qual` = número do espaço, ou o id de um item (atalho: H usa a primeira bandagem)
+-- `qual` = número do espaço, ou o id de um item, ou "cura" (atalho H: a melhor cura que tiver para o momento)
 local function usar(j: Player, qual: any)
 	local inv = dados[j]
 	local char = j.Character
@@ -286,6 +242,14 @@ local function usar(j: Player, qual: any)
 	if typeof(qual) == "number" and qual == math.floor(qual) and qual >= 1 and qual <= #inv then
 		i = qual
 	elseif typeof(qual) == "string" then
+		if qual == "cura" then
+			local melhor = Vida.melhorCura(char, function(id) return Inventario.contar(j, id) > 0 end)
+			if not melhor then
+				Inventario.aviso(j, "SEM BANDAGEM, ANALGÉSICO OU KIT")
+				return
+			end
+			qual = melhor
+		end
 		for k, e in inv do
 			if e.id == qual then
 				i = k
@@ -314,14 +278,8 @@ local function usar(j: Player, qual: any)
 			return
 		end
 		if Sobrevivencia.comer(j, char, d.fome, d.sede or 0, d.id) then gastar(j, i) end
-	elseif e.id == "bandagem" then
-		if char:GetAttribute("Enfaixando") then return end
-		if hum.Health >= hum.MaxHealth then
-			Inventario.aviso(j, "VIDA CHEIA")
-			return
-		end
-		gastar(j, i)
-		curar(char, hum, Config.BANDAGEM_CURA, Config.BANDAGEM_TEMPO, function() atadura(char) end)
+	elseif Vida.ehCura(e.id) then -- bandagem, analgésico, kit
+		if Vida.tratar(j, char, e.id) then gastar(j, i) end
 	elseif e.id == "reparo" then
 		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
 			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")

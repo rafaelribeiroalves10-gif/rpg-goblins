@@ -121,8 +121,28 @@ local Config = {
 	LOOT_VOLTA = 90, -- segundos para nascer outra pilha quando uma acaba
 	LOOT_ZUMBI = 0.35, -- chance de zumbi morto deixar alguma coisa
 	ITEM_LARGADO_SOME = 180, -- segundos até sumir o que alguém largou no chão
-	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
-	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
+	-- vida e cura: a vida só volta sozinha até VIDA_REGEN_ATE (alimentado, hidratado, sem sangrar e sem levar dano
+	-- há VIDA_REGEN_ESPERA s). O resto só com bandagem, analgésico ou kit de primeiros socorros.
+	VIDA_REGEN = 0.25, -- vida por segundo
+	VIDA_REGEN_ATE = 60,
+	VIDA_REGEN_ESPERA = 12,
+	VIDA_REGEN_FOME = 40, -- fome e sede acima disto para a vida voltar sozinha
+	VIDA_MANCANDO = 25, -- abaixo disto anda mancando e não corre
+	ANDAR_FERIDO = 11,
+	-- sangramento: um golpe que passa do colete pode abrir uma ferida (leve, ou forte se o dano foi grande)
+	SANGRAMENTO_CHANCE = { bala = 0.5, corte = 0.6, mordida = 0.4, explosao = 0.7 },
+	SANGRAMENTO_MINIMO = 6, -- dano mínimo (depois do colete) que abre ferida
+	SANGRAMENTO_FORTE = 22, -- dano de uma vez que abre ferida forte
+	SANGRAMENTO_DANO = { 0.5, 1.4 }, -- vida por segundo (leve, forte)
+	SANGRAMENTO_FECHA = 45, -- ferida leve fecha sozinha depois disto (a forte não fecha)
+	-- itens de cura (a vida sobe aos poucos durante o tempo de uso; anda devagar enquanto se trata)
+	BANDAGEM_CURA = 25, -- e estanca ferida leve (a forte vira leve)
+	BANDAGEM_TEMPO = 3,
+	REMEDIO_CURA = 30, -- analgésico: engole rápido e a vida sobe devagar por REMEDIO_DURACAO s
+	REMEDIO_TEMPO = 1.4,
+	REMEDIO_DURACAO = 30,
+	KIT_CURA = 70, -- kit de primeiros socorros: estanca qualquer ferida
+	KIT_TEMPO = 6,
 	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve

@@ -2,7 +2,7 @@
 -- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo), com duas abas.
 -- INVENTÁRIO: grade de espaços com o ícone em blocos
 -- e a quantidade de cada pilha. Os espaços da mochila aparecem trancados enquanto não tiver uma.
--- Clique num espaço para ver o item e USAR ou LARGAR. H usa uma bandagem direto. Avisos de pegar/cheio embaixo.
+-- Clique num espaço para ver o item e USAR ou LARGAR. H usa a melhor cura que tiver (bandagem, analgésico ou kit). Avisos de pegar/cheio embaixo.
 -- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
 local Players = game:GetService("Players")
@@ -554,8 +554,8 @@ function Inventario.start()
 	evAviso.OnClientEvent:Connect(function(msg)
 		if typeof(msg) == "string" then avisar(msg) end
 	end)
-	ContextActionService:BindAction("UsarBandagem", function(_, estado)
-		if estado == Enum.UserInputState.Begin then evUsar:FireServer("bandagem") end
+	ContextActionService:BindAction("UsarCura", function(_, estado)
+		if estado == Enum.UserInputState.Begin then evUsar:FireServer("cura") end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
 	-- barra do craft e distância da bancada (só enquanto a aba está aberta)

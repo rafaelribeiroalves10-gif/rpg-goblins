@@ -382,6 +382,11 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 	t.AncestryChanged:Connect(function()
 		if t:GetAttribute("Presa") and t.Parent == j:FindFirstChildOfClass("Backpack") then
 			task.defer(function()
+				-- bebendo, comendo ou se tratando: espera acabar para voltar para a mão
+				while char:GetAttribute("Curando") or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") do
+					task.wait(0.1)
+					if hum.Health <= 0 or not char.Parent then return end
+				end
 				if t:GetAttribute("Presa") and t.Parent and t.Parent ~= char and hum.Health > 0 then hum:EquipTool(t) end
 			end)
 		end
