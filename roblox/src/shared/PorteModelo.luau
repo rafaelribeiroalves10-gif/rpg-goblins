@@ -33,6 +33,7 @@ PorteModelo.ANCORAS = {
 	revolver = { "colete", "cinto" },
 	granada = { "cinto", "colete" },
 	fuzil = { "mochila", "colete" },
+	ia2 = { "mochila", "colete" },
 	escopeta = { "mochila", "colete" },
 	machado = { "mochila", "cinto" },
 } :: { [string]: { string } }
@@ -86,6 +87,12 @@ function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vag
 			return { pos = V(-1.38, 0.2, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 6) }
 		end
 		return { pos = V(0, 0.1, zc + 0.3), frente = V(0.42, 0.9, 0).Unit, cima = V(-0.9, 0.42, 0).Unit, ancora = V(0, 0, 6) }
+	elseif tipo == "ia2" then
+		-- mochila: atravessado por fora, cruzando o machado; colete: em pé no meio das costas, por cima do X
+		if ancora == "mochila" then
+			return { pos = V(0, 0.05, mochilaFora(comColete) + 0.32), frente = V(-0.4, 1, 0).Unit, cima = V(1, 0.4, 0).Unit, ancora = V(0, 0, 6) }
+		end
+		return { pos = V(0, 0.15, zc + 1.0), frente = V(0, 1, 0), cima = V(-1, 0, 0), ancora = V(0, 0, 6) }
 	elseif tipo == "escopeta" then
 		if ancora == "mochila" then
 			return { pos = V(1.4, 0.1, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 5) }
@@ -120,6 +127,7 @@ function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Ve
 	elseif tipo == "revolver" then return V(-0.2, 0.8, zf - 0.2)
 	elseif tipo == "granada" then return V(-1.25, -1.1, 0)
 	elseif tipo == "fuzil" then return if ancora == "mochila" then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.75, 1.1, zc + 0.2)
+	elseif tipo == "ia2" then return if ancora == "mochila" then V(0.4, 1.25, mochilaFora(comColete) + 0.3) else V(0.3, 1.3, zc + 0.9)
 	elseif tipo == "escopeta" then return if ancora == "mochila" then V(1.2, 1.1, mochilaMeio(comColete)) else V(0.8, -0.6, zc + 0.3)
 	elseif tipo == "machado" then return V(-0.45, 1.15, zc + 0.3)
 	end
@@ -175,8 +183,9 @@ function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): T
 			if presas.escopeta == "mochila" then B(-5.95, y, zb - 4.0, 1.4, 0.6, 3.2, fita) end
 		end
 		if presas.machado == "mochila" then B(-1.2, 4.5, zb - 4.95, 0.6, 3, 0.25, fita) end
+		if presas.ia2 == "mochila" then B(0.6, 6.5, zb - 4.95, 0.6, 3, 0.25, fita) end
 	end
-	if presas.fuzil == "colete" or presas.escopeta == "colete" then
+	if presas.fuzil == "colete" or presas.escopeta == "colete" or presas.ia2 == "colete" then
 		-- bandoleira presa nos ombros do colete
 		B(1.6, 12.4, -2.4, 1, 0.4, 4.8, fita)
 		B(-2.6, 12.4, -2.4, 1, 0.4, 4.8, fita)

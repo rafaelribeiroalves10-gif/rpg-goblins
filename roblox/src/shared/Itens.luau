@@ -276,6 +276,7 @@ table.insert(DEFS, municao("m9", "Munição 9mm", 60, { min = 6, max = 15, peso 
 table.insert(DEFS, municao("m40", "Munição .40", 40, { min = 5, max = 10, peso = 1.6 }, "#b8862f", "#6f7378", false))
 table.insert(DEFS, municao("m38", "Munição .38", 36, { min = 4, max = 10, peso = 1.6 }, "#d4b25a", "#9a9ea5", false))
 table.insert(DEFS, municao("m762", "Munição 7,62", 90, { min = 8, max = 20, peso = 2 }, "#a8823e", "#5a4a36", true))
+table.insert(DEFS, municao("m556", "Munição 5,56", 90, { min = 8, max = 20, peso = 2 }, "#c9a23a", "#3a3d41", true))
 table.insert(DEFS, municao("m12", "Cartucho calibre 12", 24, { min = 3, max = 8, peso = 2 }, "#b02a20", "#c9a23a", true))
 
 Itens.LISTA = DEFS

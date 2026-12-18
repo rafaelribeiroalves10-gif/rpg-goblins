@@ -88,6 +88,10 @@ Receitas.LISTA = {
 		resultado = "m762", qtd = 10, ingredientes = { { id = "sucata", qtd = 6 } }, bancada = true, tempo = 5,
 	},
 	{
+		id = "m556", nome = "Recarregar 5,56 x10", desc = "Estojos finos de sucata.",
+		resultado = "m556", qtd = 10, ingredientes = { { id = "sucata", qtd = 5 } }, bancada = true, tempo = 5,
+	},
+	{
 		id = "m12", nome = "Cartuchos calibre 12 x5", desc = "Chumbo de sucata e bucha de pano.",
 		resultado = "m12", qtd = 5, ingredientes = { { id = "sucata", qtd = 3 }, { id = "pano", qtd = 1 } },
 		bancada = true, tempo = 4,

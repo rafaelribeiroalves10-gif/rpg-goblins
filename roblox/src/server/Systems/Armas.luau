@@ -14,6 +14,7 @@ local PistolaModelo = require(Shared.PistolaModelo)
 local Pistola1911Modelo = require(Shared.Pistola1911Modelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
+local IA2Modelo = require(Shared.IA2Modelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
@@ -121,6 +122,19 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	ia2 = {
+		nome = "Fuzil 5,56", dica = "Fuzil 5,56 (estilo IA2) — segure o clique (automático), R troca o carregador",
+		chumbos = 1, espalhamento = Config.IA2_ESPALHAMENTO, alcance = Config.IA2_ALCANCE,
+		dano = Config.IA2_DANO, cadencia = Config.IA2_CADENCIA, capacidade = Config.IA2_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.FUZIL_RECARGA, pose = PosesArma.ia2, automatica = true,
+		esc = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA),
+		pega = IA2Modelo.PEGA, cano = IA2Modelo.CANO,
+		partes = IA2Modelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
+		},
+	},
 	faca = {
 		nome = "Faca", dica = "Faca — clique golpeia (combo de 3: corte, corte, estocada)",
 		chumbos = 0, espalhamento = 0, alcance = Config.FACA_ALCANCE, dano = 0, cadencia = Config.FACA_INTERVALO,
@@ -165,7 +179,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM

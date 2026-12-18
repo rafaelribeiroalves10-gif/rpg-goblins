@@ -65,6 +65,12 @@ local Config = {
 	FUZIL_ALCANCE = 220,
 	FUZIL_DANO = 28,
 	FUZIL_RECARGA = 2.2,
+	-- fuzil 5,56 estilo IA2 (mesma escala e mesmo tempo de recarga do AK: usa a mesma animação)
+	IA2_CAPACIDADE = 30,
+	IA2_CADENCIA = 0.08, -- 750 tiros por minuto
+	IA2_ESPALHAMENTO = 0.016,
+	IA2_ALCANCE = 240,
+	IA2_DANO = 23,
 	-- faca (combo de 3: corte, corte de volta, estocada)
 	FACA_ESCALA = 0.055,
 	FACA_GROSSURA = 1.8, -- só na largura
@@ -143,12 +149,12 @@ local Config = {
 	FOLEGO_PULO = 8,
 	FOLEGO_VOLTA = 35, -- cansado até recuperar isto
 	-- armas pelo mapa (só a faca é item inicial)
-	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, revolver = 2, fuzil = 2, escopeta = 2, machado = 2, granada = 4 },
+	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, revolver = 2, fuzil = 2, ia2 = 2, escopeta = 2, machado = 2, granada = 4 },
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", escopeta = "m12" },
-	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m12 = "calibre 12" },
+	MUNICAO = { pistola = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12" },
+	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",

@@ -44,6 +44,11 @@ Acessorios.ENCAIXES = {
 		lateral = { pos = Vector3.new(-1.56, 2.5, 16) }, baixo = { pos = Vector3.new(0, 0.35, 14) },
 		carregador = { pos = Vector3.new(0, -8.1, 5.3), w = 4.8, d = 9.4, h = 8 },
 	},
+	ia2 = {
+		mira = { pos = Vector3.new(0, 3.72, 3) }, cano = { pos = Vector3.new(0, 1.6, 24.7), l = 15 },
+		lateral = { pos = Vector3.new(-1.69, 1.4, 12) }, baixo = { pos = Vector3.new(0, -0.22, 12) },
+		carregador = { pos = Vector3.new(0, -7.6, 5.4), w = 4.5, d = 6, h = 8 },
+	},
 	escopeta = {
 		mira = { pos = Vector3.new(0, 2.5, 0.5) }, lateral = { pos = Vector3.new(-1.17, 2.0, 15) },
 	},

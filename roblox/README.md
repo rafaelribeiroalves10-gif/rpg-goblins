@@ -111,9 +111,18 @@ Cada arma presa no corpo tem seu **saque**: a mão vai até onde ela está, pega
 mão) e traz até a posição de uso; durante o saque não atira. Regras e vagas em `Shared/PorteModelo.luau`; armas no
 mapa em `Config.luau` (ARMAS_NO_MAPA, ARMAS_PERTO, ARMA_VOLTA).
 
+### Fuzil 5,56 (estilo IA2)
+Fuzil 5,56 no estilo do IA2 brasileiro, em blocos e sem marca: polímero preto, trilho em cima em todo o comprimento,
+guarda-mão curto com trilhos e furos, coronha esqueletada rebatível, alça e massa de mira rebatíveis, quebra-chama,
+carregador curvo de 30, alavanca de manejo do lado esquerdo, fita verde e bandoleira de paracord. Automático
+(750 tiros/min), um pouco menos dano e mais precisão que o AK; usa **munição 5,56** (caixinhas pelo mapa ou 5 sucata
+na bancada = 10). Mesma empunhadura e mesma animação de troca de carregador do AK. Prende na **mochila** (atravessado
+por fora) ou no **colete** (em pé no meio das costas, por cima do X). Tem todos os encaixes de acessório (mira, cano,
+lanterna, empunhadura, carregador). Números em `Config.luau` (IA2_*); modelo em `Shared/IA2Modelo.luau`.
+
 ### Munição
 Recarga **gasta munição do inventário**: cada arma usa um calibre — Glock **9mm**, pistola .40 **.40**, revólver
-**.38**, fuzil **7,62** e escopeta **calibre 12**. A troca de carregador completa o que falta com o que tiver; escopeta
+**.38**, fuzil AK **7,62**, fuzil 5,56 **5,56** e escopeta **calibre 12**. A troca de carregador completa o que falta com o que tiver; escopeta
 e revólver põem um cartucho por vez enquanto tiver. Sem munição do calibre, não recarrega ("SEM MUNIÇÃO 9MM").
 A munição vem em caixinhas pelo mapa (umas de 9mm e 7,62 perto do nascimento) e se faz na bancada (9mm x10: 4 sucata;
 7,62 x10: 6 sucata; calibre 12 x5: 3 sucata + 1 pano). Arma achada vem com o carregador entre 30% e 100%; arma que
@@ -278,6 +287,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  IA2Modelo.luau      gera as peças do fuzil 5,56 estilo IA2 (corpo + ferrolho + carregador)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)
   FacaModelo.luau     gera as peças da faca
   MachadoModelo.luau  gera as peças do machado de bombeiro
