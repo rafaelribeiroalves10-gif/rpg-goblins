@@ -1,11 +1,8 @@
 --!strict
 -- HUD da proteção (colete balístico e capacete): ícone em blocos e barra de 10 gomos com a durabilidade de cada um,
--- no canto de cima à esquerda, e a mochila com as bandagens (tecla H cura). Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
+-- no canto de cima à esquerda. Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local ContextActionService = game:GetService("ContextActionService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local evBandagem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UsarBandagem") :: RemoteEvent
 
 local HudColete = {}
 local jogador = Players.LocalPlayer
@@ -17,9 +14,6 @@ local conexoes: { RBXScriptConnection } = {}
 
 type Linha = { nome: string, rotulo: string, caixa: Frame, gomos: { Frame }, numero: TextLabel, ultimo: number }
 local linhas: { Linha } = {}
-local caixaMochila: Frame
-local bandagens: { Frame } = {}
-local dicaMochila: TextLabel
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -80,7 +74,7 @@ local function criar()
 	lista.Name = "Lista"
 	lista.BackgroundTransparency = 1
 	lista.Position = UDim2.fromOffset(16, 64)
-	lista.Size = UDim2.fromOffset(240, 180)
+	lista.Size = UDim2.fromOffset(240, 120)
 	lista.Parent = gui
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
@@ -98,38 +92,8 @@ local function criar()
 		bloco(c, 11, 22, 10, 7, rgb(168, 118, 44)); bloco(c, 25, 22, 10, 7, rgb(168, 118, 44))
 		bloco(c, 8, 35, 5, 8, oliva); bloco(c, 33, 35, 5, 8, oliva)
 	end)
-	-- mochila: ícone em blocos, bandagens (quadradinho branco com cruz) e a dica da tecla
-	caixaMochila = Instance.new("Frame")
-	caixaMochila.Size = UDim2.fromOffset(228, 52)
-	caixaMochila.BackgroundColor3 = rgb(24, 21, 18)
-	caixaMochila.BackgroundTransparency = 0.2
-	caixaMochila.Visible = false
-	caixaMochila.LayoutOrder = 10
-	caixaMochila.Parent = lista
-	local borda = Instance.new("UIStroke")
-	borda.Color = rgb(74, 63, 51)
-	borda.Thickness = 2
-	borda.Parent = caixaMochila
-	local lona, couro = rgb(122, 95, 62), rgb(61, 42, 26)
-	bloco(caixaMochila, 9, 14, 28, 30, lona); bloco(caixaMochila, 8, 7, 30, 9, rgb(74, 90, 106)) -- corpo e saco de dormir
-	bloco(caixaMochila, 9, 16, 28, 7, rgb(94, 71, 45)); bloco(caixaMochila, 14, 30, 18, 12, rgb(143, 117, 80)) -- aba e bolso
-	bloco(caixaMochila, 13, 16, 3, 12, couro); bloco(caixaMochila, 30, 16, 3, 12, couro)
-	local titulo = texto(caixaMochila, 14, rgb(217, 199, 163))
-	titulo.Text = "MOCHILA"
-	titulo.Position = UDim2.fromOffset(48, 4)
-	titulo.Size = UDim2.fromOffset(100, 16)
-	dicaMochila = texto(caixaMochila, 12, rgb(170, 160, 135))
-	dicaMochila.Text = "H CURA"
-	dicaMochila.Position = UDim2.fromOffset(150, 28)
-	dicaMochila.Size = UDim2.fromOffset(70, 16)
-	dicaMochila.TextXAlignment = Enum.TextXAlignment.Right
-	for i = 1, 3 do
-		local b = bloco(caixaMochila, 48 + (i - 1) * 26, 24, 20, 20, rgb(233, 228, 214))
-		bloco(b, 8, 3, 4, 14, rgb(170, 40, 32)); bloco(b, 3, 8, 14, 4, rgb(170, 40, 32))
-		bandagens[i] = b
-	end
 	aviso = texto(gui, 18, rgb(235, 120, 90))
-	aviso.Position = UDim2.fromOffset(16, 244)
+	aviso.Position = UDim2.fromOffset(16, 186)
 	aviso.Size = UDim2.fromOffset(400, 20)
 	aviso.TextTransparency = 1
 	aviso.TextStrokeTransparency = 1
@@ -165,32 +129,9 @@ local function atualizar(char: Model, l: Linha)
 	l.ultimo = v
 end
 
-local function atualizarMochila(char: Model)
-	caixaMochila.Visible = char:GetAttribute("Mochila") == true
-	local n = char:GetAttribute("Bandagens") :: number? or 0
-	for i, b in bandagens do
-		b.BackgroundTransparency = if i <= n then 0 else 0.85
-		for _, c in b:GetChildren() do
-			if c:IsA("Frame") then c.BackgroundTransparency = b.BackgroundTransparency end
-		end
-	end
-	dicaMochila.Text = if char:GetAttribute("Enfaixando") then "ENFAIXANDO" else "H CURA"
-end
-
 local function ligar(char: Model)
 	for _, c in conexoes do c:Disconnect() end
 	table.clear(conexoes)
-	for _, nome in { "Mochila", "Bandagens", "Enfaixando" } do
-		table.insert(conexoes, char:GetAttributeChangedSignal(nome):Connect(function() atualizarMochila(char) end))
-	end
-	table.insert(conexoes, char:GetAttributeChangedSignal("Mochila"):Connect(function()
-		if char:GetAttribute("Mochila") then avisar("MOCHILA: +2 GRANADAS E 3 BANDAGENS (H)") end
-	end))
-	table.insert(conexoes, char:GetAttributeChangedSignal("MochilaEspera"):Connect(function()
-		local s = char:GetAttribute("MochilaEspera") :: number?
-		if s then avisar(`OUTRA MOCHILA EM {math.floor(s)} S`) end
-	end))
-	atualizarMochila(char)
 	for _, l in linhas do
 		l.ultimo = 0
 		table.insert(conexoes, char:GetAttributeChangedSignal(l.nome):Connect(function() atualizar(char, l) end))
@@ -204,20 +145,6 @@ end
 
 function HudColete.start()
 	criar()
-	ContextActionService:BindAction("UsarBandagem", function(_, estado)
-		if estado ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
-		local char = jogador.Character
-		if not char or not char:GetAttribute("Mochila") then return Enum.ContextActionResult.Pass end
-		local hum = char:FindFirstChildOfClass("Humanoid")
-		if (char:GetAttribute("Bandagens") :: number? or 0) <= 0 then
-			avisar("SEM BANDAGEM")
-		elseif hum and hum.Health >= hum.MaxHealth then
-			avisar("VIDA CHEIA")
-		else
-			evBandagem:FireServer()
-		end
-		return Enum.ContextActionResult.Sink
-	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
 	jogador.CharacterAdded:Connect(ligar)
 	if jogador.Character then ligar(jogador.Character) end
 end

@@ -14,6 +14,7 @@ local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Ciclo = require(script.Parent.Ciclo)
 local Coletes = require(script.Parent.Coletes)
+local Inventario = require(script.Parent.Inventario)
 
 local Zumbis = {}
 
@@ -128,6 +129,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?)
 	end)
 	hum.Died:Connect(function()
 		vivos[m] = nil
+		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
 		desmontar(m)
 	end)
 end

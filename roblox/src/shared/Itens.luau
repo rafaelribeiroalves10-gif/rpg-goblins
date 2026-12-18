@@ -1,0 +1,137 @@
+--!strict
+-- Itens do inventário: nome, quanto cabe numa pilha, se dá para usar, o ícone do HUD (em blocos numa grade 16x16)
+-- e o modelo em blocos de quando está jogado no chão (pixels de 0,1 stud, base no chão, frente = +Z).
+local Types = require(script.Parent.Types)
+local GranadaModelo = require(script.Parent.GranadaModelo)
+
+type Caixa = Types.Caixa
+
+export type Icone = { { number | Color3 } } -- { x, y, largura, altura, cor } na grade 16x16
+export type Item = {
+	id: string,
+	nome: string,
+	desc: string,
+	pilha: number, -- máximo por espaço
+	usavel: boolean,
+	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
+	icone: Icone,
+	caixas: () -> { Caixa },
+	escala: number, -- studs por pixel do modelo no chão
+}
+
+local Itens = {}
+
+local hex = Color3.fromHex
+
+local function lista(): ({ Caixa }, (number, number, number, number, number, number, Color3, Enum.Material?) -> ())
+	local L: { Caixa } = {}
+	return L, function(x, y, z, sx, sy, sz, c, mat)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+end
+
+local DEFS: { Item } = {
+	{
+		id = "sucata", nome = "Sucata", desc = "Pedaços de metal, parafusos e chapa. Material.",
+		pilha = 25, usavel = false, loot = { min = 2, max = 6, peso = 5 }, escala = 0.1,
+		icone = {
+			{ 2, 9, 7, 4, hex("#6f7378") }, { 7, 6, 6, 5, hex("#8a8e93") }, { 4, 4, 4, 4, hex("#7a3e1f") },
+			{ 9, 11, 5, 3, hex("#55585c") }, { 3, 12, 3, 2, hex("#a3a7ab") }, { 11, 5, 2, 2, hex("#c9a23a") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.Metal
+			B(-6, 0, -4, 12, 1.5, 8, hex("#55585c"), M) -- chapa amassada embaixo
+			B(-4, 1.5, -3, 6, 2, 4, hex("#6f7378"), M); B(1, 1.5, -1, 4, 3, 3, hex("#7a3e1f"), Enum.Material.CorrodedMetal)
+			B(-5, 1.5, 1.5, 3, 1, 3, hex("#8a8e93"), M); B(-1, 3.5, -2, 1, 1, 6, hex("#a3a7ab"), M) -- cano
+			B(3, 4.5, 0, 1.2, 1.2, 1.2, hex("#c9a23a"), M); B(-3, 3.5, 2, 1, 0.6, 1, hex("#3a3d41"), M) -- porca e parafuso
+			return L
+		end,
+	},
+	{
+		id = "pano", nome = "Pano", desc = "Retalhos de tecido dobrados. Material.",
+		pilha = 15, usavel = false, loot = { min = 1, max = 4, peso = 4 }, escala = 0.1,
+		icone = {
+			{ 2, 10, 12, 3, hex("#7a6d50") }, { 3, 7, 11, 3, hex("#a3473a") }, { 2, 4, 12, 3, hex("#5d6b7a") },
+			{ 12, 5, 2, 1, hex("#3e4a56") }, { 4, 8, 2, 1, hex("#7a2e24") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local T = Enum.Material.Fabric
+			B(-5, 0, -4, 10, 1.4, 8, hex("#7a6d50"), T); B(-4.6, 1.4, -3.6, 9.4, 1.3, 7.2, hex("#a3473a"), T)
+			B(-5, 2.7, -3.8, 9.6, 1.3, 7.4, hex("#5d6b7a"), T); B(3, 1.5, 3.6, 2, 0.8, 0.2, hex("#7a2e24"), T)
+			B(-2, 4, -1, 5, 0.4, 0.8, hex("#3e4a56"), T) -- dobra
+			return L
+		end,
+	},
+	{
+		id = "comida", nome = "Lata de feijão", desc = "Usar: come e recupera um pouco de vida.",
+		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 4, 3, 8, 11, hex("#9a9c96") }, { 4, 5, 8, 6, hex("#b5532a") }, { 6, 7, 4, 2, hex("#e9e2d0") },
+			{ 4, 2, 8, 1, hex("#c9cbc4") }, { 4, 14, 8, 1, hex("#6f716b") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.Metal
+			B(-2.4, 0, -2.4, 4.8, 6, 4.8, hex("#9a9c96"), M); B(-2.6, 1.3, -2.6, 5.2, 3.4, 5.2, hex("#b5532a"))
+			B(-1.2, 2.3, 2.62, 2.4, 1.4, 0.06, hex("#e9e2d0")); B(-2.5, 6, -2.5, 5, 0.3, 5, hex("#c9cbc4"), M)
+			B(0.5, 6.3, -0.5, 1.6, 0.25, 0.8, hex("#8a8c86"), M) -- anel de abrir
+			return L
+		end,
+	},
+	{
+		id = "bandagem", nome = "Bandagem", desc = "Usar (ou H): enfaixa e recupera vida aos poucos.",
+		pilha = 5, usavel = true, loot = { min = 1, max = 2, peso = 2 }, escala = 0.1,
+		icone = {
+			{ 3, 5, 10, 7, hex("#e9e4d6") }, { 3, 5, 3, 7, hex("#cfc8b6") }, { 8, 6, 2, 5, hex("#a3231a") },
+			{ 6.5, 7.5, 5, 2, hex("#a3231a") }, { 12, 9, 2, 3, hex("#e9e4d6") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local T = Enum.Material.Fabric
+			B(-3, 0, -2, 6, 4, 4, hex("#e9e4d6"), T); B(-3.05, 0.2, -2.05, 1.2, 3.6, 4.1, hex("#cfc8b6"), T) -- rolo
+			B(3, 0, -1, 3, 0.3, 2, hex("#e9e4d6"), T) -- ponta solta
+			B(-0.4, 1.2, 2.02, 0.8, 1.6, 0.05, hex("#a3231a")); B(-0.8, 1.6, 2.02, 1.6, 0.8, 0.05, hex("#a3231a"))
+			return L
+		end,
+	},
+	{
+		id = "granada", nome = "Granada", desc = "Usar: põe mais uma granada no bolso (tecla 8).",
+		pilha = 3, usavel = true, loot = { min = 1, max = 1, peso = 1 }, escala = 0.065,
+		icone = {
+			{ 4, 5, 8, 10, hex("#4d5a2c") }, { 5, 6, 2, 2, hex("#64733a") }, { 9, 10, 2, 2, hex("#64733a") },
+			{ 6, 3, 4, 2, hex("#c9a23a") }, { 6, 1, 4, 2, hex("#6f7378") }, { 10, 1, 3, 2, hex("#b9b29a") },
+		},
+		caixas = function()
+			local L: { Caixa } = {}
+			local P = GranadaModelo.montar()
+			-- deitada no chão (gira 90° em z: o topo vai para o lado)
+			for _, nome in { "corpo", "colher", "argola" } do
+				for _, cx in P[nome] do
+					local o, s = cx.o, cx.s
+					table.insert(L, { o = Vector3.new(-(o.Y + s.Y), o.X + 4.6, o.Z), s = Vector3.new(s.Y, s.X, s.Z), c = cx.c, mat = cx.mat })
+				end
+			end
+			return L
+		end,
+	},
+}
+
+Itens.LISTA = DEFS
+Itens.POR_ID = {} :: { [string]: Item }
+for _, d in DEFS do Itens.POR_ID[d.id] = d end
+
+-- sorteia um item para uma pilha no chão (pelo peso de cada um)
+function Itens.sortear(rng: Random): (string, number)
+	local total = 0
+	for _, d in DEFS do total += d.loot.peso end
+	local r = rng:NextNumber(0, total)
+	for _, d in DEFS do
+		r -= d.loot.peso
+		if r <= 0 then return d.id, rng:NextInteger(d.loot.min, d.loot.max) end
+	end
+	return DEFS[1].id, 1
+end
+
+return Itens

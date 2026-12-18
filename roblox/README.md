@@ -22,7 +22,8 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
 | **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40, **8** granada | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
-| Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** mochila; **H** usa bandagem | |
+| Na caixa de suprimentos: segure **E** colete, **F** capacete | |
+| **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
@@ -72,13 +73,18 @@ zumbi também); com capacete, 70% da bala na cabeça fica no casco e ainda segur
 passar. Durabilidade 60. Cada bala deixa um raspão com amassado no casco; quando acaba, ele **salta da cabeça** e cai.
 Aparece embaixo da barra do colete no HUD. Números em `Config.luau` (CAPACETE_* e TIRO_CABECA).
 
-### Mochila
-Mochila de lona marrom gasta em blocos: aba de cima com correias de couro e fivelas, saco de dormir enrolado, bolso de
-fora com remendo, bolsos laterais com cantil, caneca pendurada e alças de ombro. Com colete ela vai por cima dele.
-Na caixa de suprimentos (fica encostada do lado): **segure G** (outra só depois de 60 s; se já tiver, só repõe as
-bandagens). Dá **+2 granadas** no bolso e traz **3 bandagens**: aperte **H** para enfaixar e recuperar 35 de vida em
-2,5 s; cada bandagem usada deixa uma atadura no braço. Aparece no HUD embaixo do colete e do capacete. Números em
-`Config.luau` (MOCHILA_* e BANDAGEM_*).
+### Inventário e mochila
+Todo personagem nasce com um **inventário de 6 espaços** e um kit (1 bandagem e 1 lata de feijão). Cada espaço guarda
+uma pilha de um item: sucata (até 25), pano (15), lata de feijão (5), bandagem (5) e granada (3). Sucata e pano são
+**material**; lata, bandagem e granada dá para **usar**. **I** (ou o botão da mochila no canto esquerdo) abre a tela:
+clique num item para **USAR** ou **LARGAR** (a pilha cai no chão na sua frente). **H** usa uma bandagem direto
+(recupera 35 em 2,5 s e deixa uma atadura no braço); a lata recupera 15; a granada põe mais uma no bolso (tecla 8).
+Os itens ficam em pilhas espalhadas pelo mapa (umas perto do nascimento): **segure E** para pegar o que couber — se não
+couber tudo, o resto fica no chão. Pilha pega volta a nascer em outro lugar; zumbi morto às vezes deixa alguma coisa.
+A **mochila** é um item achado no chão (uma perto do nascimento, mais umas pelo mapa): pegar ela não dá nada além
+dela mesma — vai para as costas (por cima do colete, se tiver) e o inventário ganha **+8 espaços** (de 6 para 14).
+Os espaços da mochila aparecem trancados na tela enquanto você não tiver uma. Morreu: perde a mochila e o inventário
+(renasce com o kit). Tudo é decidido no servidor. Números em `Config.luau` (INVENTARIO_*, MOCHILA_*, LOOT_*).
 
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
@@ -168,6 +174,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
   ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
@@ -186,7 +193,8 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
-  Systems/Mochilas.luau     pegar a mochila na caixa, +granadas, bandagens (H) e ataduras
+  Systems/Inventario.luau   inventário no servidor: espaços, pegar, usar, largar, itens pelo mapa e dos zumbis
+  Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
@@ -200,7 +208,8 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
-  Controllers/HudColete.luau  barras do colete e do capacete, mochila com bandagens (tecla H) e avisos (vestiu, quebrou, espera)
+  Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
+  Controllers/Inventario.luau tela do inventário (I), usar/largar, H usa bandagem, avisos de pegar
 ```
 
 ### Como funciona a moto

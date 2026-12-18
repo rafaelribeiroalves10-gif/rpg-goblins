@@ -102,11 +102,20 @@ local Config = {
 	CAPACETE_ABSORVE = { bala = 0.7, explosao = 0.25 },
 	CAPACETE_DESGASTE = { bala = 1, explosao = 1.5 },
 	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
-	MOCHILA_GRANADAS_EXTRA = 2, -- granadas a mais no bolso com a mochila
-	MOCHILA_BANDAGENS = 3, -- bandagens que vêm na mochila (tecla H)
-	MOCHILA_ESPERA = 60,
+	-- inventário: espaços (cada um guarda uma pilha de um item); a mochila só aumenta o espaço
+	INVENTARIO_ESPACOS = 6,
+	MOCHILA_ESPACOS = 8, -- espaços a mais com a mochila nas costas
+	INVENTARIO_INICIAL = { { id = "bandagem", qtd = 1 }, { id = "comida", qtd = 1 } }, -- o que todo mundo tem ao nascer
+	MOCHILAS_NO_MAPA = 5, -- mochilas jogadas pelo mapa (uma perto do nascimento)
+	MOCHILA_VOLTA = 120, -- segundos para aparecer outra onde pegaram
+	LOOT_NO_MAPA = 45, -- pilhas de itens espalhadas
+	LOOT_RAIO = 260,
+	LOOT_VOLTA = 90, -- segundos para nascer outra pilha quando uma acaba
+	LOOT_ZUMBI = 0.35, -- chance de zumbi morto deixar alguma coisa
+	ITEM_LARGADO_SOME = 180, -- segundos até sumir o que alguém largou no chão
 	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
 	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
+	COMIDA_CURA = 15,
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
