@@ -180,6 +180,10 @@ end
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
+	-- roupa grossa (couro, lona, coturno) segura parte das mordidas e cortes antes do colete
+	if (tipo == "mordida" or tipo == "corte") and hum.Parent then
+		dano *= 1 - (hum.Parent:GetAttribute("RoupaDefesa") :: number? or 0)
+	end
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent

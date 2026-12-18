@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.3.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.4.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) e (novo na 0.3.0) a metralhadora de reparo que se instala nela. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela e (novo na 0.4.0) as roupas com temperatura. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.3.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.4.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -102,6 +102,17 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Zumbis morrem; os de longe vêm atrás do barulho. Outro jogador vê a arma girando e os efeitos.
 - [ ] Com alguém dirigindo e você na metralhadora, atirar com a viatura andando.
 - [ ] Segurar **Y** (sem ninguém no anel) tira a metralhadora de volta para o inventário.
+
+### Roupas e temperatura (novo na 0.4.0)
+- [ ] Painel → ITENS: pegue roupas (camisetas, jaquetas, calças, tênis, coturno, bota). USAR veste e aparece no corpo.
+- [ ] Vestir outra no mesmo lugar devolve a antiga ao inventário. Aba **ROUPAS** do inventário: TIRAR e o total.
+- [ ] Calça cargo / parka / camisa tática aumentam os espaços do inventário; tirar com o inventário cheio derruba o
+      que sobra no chão (não some).
+- [ ] Painel → MUNDO → MADRUGADA (FRIO): termômetro azul, fumaça da respiração, tremendo, bordas de gelo; vestir
+      parka + calça térmica + bota resolve. Entrar na farmácia (teto) também ajuda.
+- [ ] Painel → MUNDO → MEIO-DIA (CALOR): sede cai mais rápido, suor; com parka de dia vira insolação.
+- [ ] Tênis deixa mais rápido; jaqueta de couro faz a mordida tirar menos vida.
+- [ ] Morrer: as roupas ficam no chão onde caiu.
 
 ### Desempenho
 - [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).

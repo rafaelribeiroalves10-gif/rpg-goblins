@@ -23,6 +23,8 @@ local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
 local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
 local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
+local evRoupa = Remotes:WaitForChild("Roupa") :: RemoteEvent
+local RoupaModelo = require(Shared:WaitForChild("RoupaModelo") :: ModuleScript) :: any
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
@@ -30,7 +32,7 @@ local rgb = Color3.fromRGB
 
 local FUNDO, BORDA, TEXTO, APAGADO = rgb(24, 21, 18), rgb(74, 63, 51), rgb(217, 199, 163), rgb(120, 110, 92)
 local TAM, PASSO, COLUNAS = 58, 64, 7
-local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS
+local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS + 5 -- + bolsos das roupas
 
 type Espaco = { id: string, qtd: number }
 type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel }
@@ -51,6 +53,10 @@ local selecionado = 0
 local abaInv: Frame
 local abaCraft: Frame
 local abaArmas: Frame
+local abaRoupas: Frame
+type LinhaRoupa = { lugar: string, icone: Frame, nome: TextLabel, funcao: TextLabel, tirar: TextButton, atual: string? }
+local linhasRoupa: { LinhaRoupa } = {}
+local totalRoupa: TextLabel
 type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
 local linhasArmas: { LinhaArma } = {}
 local semArmas: TextLabel
@@ -283,12 +289,43 @@ local function atualizarArmas()
 	semArmas.Visible = not alguma
 end
 
+-- aba ROUPAS: o que está vestido em cada lugar (com a função) e o total de proteção
+local function atualizarRoupas()
+	if not abaRoupas or not abaRoupas.Visible then return end
+	local char = jogador.Character
+	for _, l in linhasRoupa do
+		local id = char and char:GetAttribute("Roupa_" .. l.lugar) :: string?
+		if id ~= l.atual then
+			l.atual = id
+			desenharIcone(l.icone, id or "")
+			local r = id and RoupaModelo.POR_ID[id]
+			l.nome.Text = if r then string.upper(r.nome) else "NADA"
+			l.nome.TextColor3 = if r then TEXTO else APAGADO
+			l.funcao.Text = if r then RoupaModelo.resumo(r) else "ACHE PELO MAPA E USE PARA VESTIR"
+			l.tirar.Visible = r ~= nil
+		end
+	end
+	if char then
+		local function n(a: string): number return char:GetAttribute(a) :: number? or 0 end
+		local fol = char:GetAttribute("RoupaFolego") :: number? or 1
+		totalRoupa.Text = `TOTAL: CALOR {n("RoupaCalor")} · FRIO {n("RoupaFrio")} · DEFESA {math.floor(n("RoupaDefesa") * 100 + 0.5)}% · BOLSOS +{n("RoupaBolsos")}`
+			.. (if n("RoupaVel") ~= 0 then ` · VELOCIDADE {n("RoupaVel")}` else "")
+			.. (if fol ~= 1 then ` · FÔLEGO {math.floor((fol - 1) * 100 + 0.5)}%` else "")
+			.. `\nAGORA: {workspace:GetAttribute("Temperatura") or "?"}°C`
+			.. (if n("Calor") > 0 then ` · CALOR NÍVEL {n("Calor")}` else "")
+			.. (if n("Frio") > 0 then ` · FRIO NÍVEL {n("Frio")}` else "")
+			.. (if char:GetAttribute("Abrigado") then " · NA SOMBRA/ABRIGADO" else "")
+	end
+end
+
 trocarAba = function(id: string)
 	abaAtual = id
 	abaInv.Visible = id == "inv"
 	abaCraft.Visible = id == "craft"
 	abaArmas.Visible = id == "armas"
+	abaRoupas.Visible = id == "roupas"
 	atualizarArmas()
+	atualizarRoupas()
 	for k, b in botoesAba do
 		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
 		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
@@ -341,10 +378,10 @@ local function criar()
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
 	-- abas
-	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" } } do
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" }, { "roupas", "ROUPAS" } } do
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(100, 26)
-		b.Position = UDim2.new(1, -40 - (4 - k) * 104, 0, 6)
+		b.Size = UDim2.fromOffset(84, 26)
+		b.Position = UDim2.new(1, -40 - (5 - k) * 87, 0, 6)
 		b.BorderSizePixel = 0
 		b.Font = Enum.Font.Arcade
 		b.TextSize = 14
@@ -352,8 +389,8 @@ local function criar()
 		b.Parent = painel
 		botoesAba[par[1]] = b
 	end
-	titulo.Size = UDim2.new(1, -360, 0, 24)
-	titulo.TextSize = 16
+	titulo.Size = UDim2.new(1, -396, 0, 24)
+	titulo.TextSize = 13
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
 	abaInv.Size = UDim2.fromScale(1, 1)
@@ -368,6 +405,35 @@ local function criar()
 	abaArmas.Size = UDim2.fromScale(1, 1)
 	abaArmas.Visible = false
 	abaArmas.Parent = painel
+	abaRoupas = Instance.new("Frame")
+	abaRoupas.BackgroundTransparency = 1
+	abaRoupas.Size = UDim2.fromScale(1, 1)
+	abaRoupas.Visible = false
+	abaRoupas.Parent = painel
+	for k, lugar in RoupaModelo.LUGARES do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, -20, 0, 58)
+		f.Position = UDim2.fromOffset(10, 70 + (k - 1) * 64)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Parent = abaRoupas
+		moldura(f, BORDA)
+		local rot = texto(f, 10, APAGADO, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(80, 12) })
+		rot.Text = RoupaModelo.NOME_LUGAR[lugar]
+		local ic = bloco(f, 8, 16, 36, 36, rgb(0, 0, 0))
+		ic.BackgroundTransparency = 1
+		local nomeR = texto(f, 13, TEXTO, { Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -150, 0, 16) })
+		local funcao = texto(f, 10, rgb(190, 220, 150), { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
+		local tirarB = botao(f, "TIRAR", 0, rgb(181, 83, 42))
+		tirarB.Size = UDim2.fromOffset(80, 30)
+		tirarB.Position = UDim2.new(1, -88, 0, 14)
+		tirarB.TextSize = 14
+		tirarB.MouseButton1Click:Connect(function() evRoupa:FireServer("tirar", lugar) end)
+		table.insert(linhasRoupa, { lugar = lugar, icone = ic, nome = nomeR, funcao = funcao, tirar = tirarB, atual = "?" })
+	end
+	totalRoupa = texto(abaRoupas, 11, TEXTO, { Position = UDim2.fromOffset(12, 70 + 4 * 64 + 4), Size = UDim2.new(1, -24, 0, 30) })
+	local dicaRoupa = texto(abaRoupas, 10, APAGADO, { Position = UDim2.new(0, 12, 1, -44), Size = UDim2.new(1, -24, 0, 40) })
+	dicaRoupa.Text = "USE UMA ROUPA DO INVENTÁRIO PARA VESTIR (A QUE ESTAVA NO LUGAR VOLTA). DE DIA FAZ CALOR (ROUPA LEVE, SOMBRA); DE MADRUGADA FAZ FRIO (JAQUETA, CALÇA GROSSA, BOTA). BOLSOS DÃO ESPAÇOS."
 	semArmas = texto(abaArmas, 14, APAGADO, { Position = UDim2.fromOffset(12, 80), Size = UDim2.new(1, -24, 0, 40) })
 	semArmas.Text = "NENHUMA ARMA DE FOGO AINDA: ACHE UMA PELO MAPA."
 	for _, tipo in ARMAS_FOGO do
@@ -566,6 +632,7 @@ function Inventario.start()
 		acc = 0
 		atualizarCraft()
 		atualizarArmas()
+		atualizarRoupas()
 	end)
 	atualizar()
 end

@@ -3,6 +3,8 @@
 -- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
 --       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
 --       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
+-- Temperatura: termômetro embaixo da fome com °C e como o corpo está (CONFORTÁVEL, CALOR, FRIO, INSOLAÇÃO...);
+--       frio: bordas de gelo e tela azulada; calor: tela amarelada.
 -- Infecção (só aparece infectado): vírus em blocos e barra verde embaixo da vida, com o estágio. Febre: a câmera
 --       balança (tontura) e a tela fica esverdeada; grave: visão turva; terminal: tudo pior.
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
@@ -32,6 +34,9 @@ local bordasV: { Frame } = {} -- vermelhas (pouca vida)
 local flash: Frame
 local cor: ColorCorrectionEffect
 local infec: Barra
+local termo: Barra
+local clima: ColorCorrectionEffect
+local bordasGelo: { Frame } = {}
 local turvo: BlurEffect
 local tontura = 0 -- força do balanço da câmera (radianos)
 local ESTAGIOS = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
@@ -129,6 +134,33 @@ local function criar()
 	end)
 	infec.caixa.Position = UDim2.fromOffset(0, 36)
 	infec.caixa.Visible = false
+	-- termômetro embaixo da fome
+	termo = barra(linha, 208, "TEMPERATURA", rgb(120, 190, 110), function(c) -- termômetro em blocos
+		bloco(c, 13, 4, 4, 14, rgb(230, 225, 215)); bloco(c, 14, 9, 2, 9, rgb(200, 60, 50)); bloco(c, 11, 17, 8, 7, rgb(200, 60, 50))
+		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
+	end)
+	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	-- bordas de gelo (frio)
+	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
+		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
+		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 1, -120), giro = 270 },
+		{ tam = UDim2.new(0, 120, 1, 0), pos = UDim2.new(0, 0, 0, 0), giro = 0 },
+		{ tam = UDim2.new(0, 120, 1, 0), pos = UDim2.new(1, -120, 0, 0), giro = 180 },
+	}
+	for _, par in gelo do
+		local f = Instance.new("Frame")
+		f.Size = par.tam
+		f.Position = par.pos
+		f.BackgroundColor3 = rgb(215, 235, 255)
+		f.BorderSizePixel = 0
+		f.BackgroundTransparency = 1
+		local g = Instance.new("UIGradient")
+		g.Rotation = par.giro
+		g.Transparency = NumberSequence.new(0, 1)
+		g.Parent = f
+		f.Parent = gui
+		table.insert(bordasGelo, f)
+	end
 	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
@@ -144,6 +176,9 @@ local function criar()
 	cor = Instance.new("ColorCorrectionEffect")
 	cor.Name = "VidaBaixa"
 	cor.Parent = Lighting
+	clima = Instance.new("ColorCorrectionEffect")
+	clima.Name = "Clima"
+	clima.Parent = Lighting
 	turvo = Instance.new("BlurEffect")
 	turvo.Name = "Infeccao"
 	turvo.Size = 0
@@ -210,6 +245,22 @@ local function atualizar()
 	local onda = math.abs(math.sin(os.clock() * 0.8))
 	turvo.Size = if est >= 3 then (if est == 4 then 6 else 2) + onda * 4 else 0
 	tontura = ({ [0] = 0, 0, 0.012, 0.025, 0.045 })[est] :: number
+	-- temperatura
+	local T = workspace:GetAttribute("Temperatura") :: number? or 20
+	local quente = char:GetAttribute("Calor") :: number? or 0
+	local frio = char:GetAttribute("Frio") :: number? or 0
+	termo.cheia.Size = UDim2.new(math.clamp(T / 40, 0.05, 1), 0, 1, 0)
+	termo.cheia.BackgroundColor3 = if quente > 0 then rgb(230, 140 - math.min(quente, 4) * 20, 60)
+		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
+	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
+		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
+	termo.texto.Text = `{T}°C {estado}`
+	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	local g = math.clamp(frio / 4, 0, 1)
+	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end
+	local q = math.clamp(quente / 4, 0, 1)
+	clima.TintColor = Color3.new(1, 1, 1):Lerp(rgb(215, 230, 255), g * 0.8):Lerp(rgb(255, 228, 190), q * 0.8)
+	clima.Brightness = q * 0.06
 end
 
 function HudSobrevivencia.start()

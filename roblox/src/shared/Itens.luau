@@ -5,6 +5,7 @@ local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
+local RoupaModelo = require(script.Parent.RoupaModelo)
 
 type Caixa = Types.Caixa
 
@@ -17,6 +18,7 @@ export type Item = {
 	usavel: boolean,
 	calibre: boolean?, -- munição: a recarga gasta direto do inventário
 	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
+	roupa: string?, -- roupa: lugar onde se veste (camisa, jaqueta, calca, calcado); USAR veste
 	fome: number?, -- comida: quanto mata a fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
@@ -375,6 +377,16 @@ table.insert(DEFS, municao("m38", "Munição .38", 36, { min = 4, max = 10, peso
 table.insert(DEFS, municao("m762", "Munição 7,62", 90, { min = 8, max = 20, peso = 2 }, "#a8823e", "#5a4a36", true))
 table.insert(DEFS, municao("m556", "Munição 5,56", 90, { min = 8, max = 20, peso = 2 }, "#c9a23a", "#3a3d41", true))
 table.insert(DEFS, municao("m12", "Cartucho calibre 12", 24, { min = 3, max = 8, peso = 2 }, "#b02a20", "#c9a23a", true))
+
+-- roupas (Shared/RoupaModelo): achadas pelo mapa, USAR veste (a que estava no lugar volta para o inventário)
+for _, r in RoupaModelo.LISTA do
+	table.insert(DEFS, {
+		id = r.id, nome = r.nome, desc = `Vestir ({RoupaModelo.NOME_LUGAR[r.lugar]}): {RoupaModelo.resumo(r)}.`,
+		pilha = 1, usavel = true, roupa = r.lugar, loot = { min = 1, max = 1, peso = r.peso }, escala = 0.1,
+		icone = RoupaModelo.icone(r.id) :: Icone,
+		caixas = function() return RoupaModelo.noChao(r.id) end,
+	})
+end
 
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }

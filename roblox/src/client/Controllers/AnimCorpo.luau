@@ -12,6 +12,8 @@
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
 --             boca e solta gotinhas) e, no estágio terminal, tremedeira;
+--   frio: fumacinha de respiração; frio forte: o corpo treme e, parado sem arma, abraça o próprio corpo;
+--   calor forte: gotas de suor pingando da cabeça;
 --   na metralhadora da viatura: em pé no meio do anel (pernas retas por cima do "sentado"), o corpo gira junto com a
 --   arma, as mãos nas manoplas e a cabeça acompanhando a altura da mira.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
@@ -37,6 +39,7 @@ local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
 local tosseVista: { [Model]: number } = {}
+local ultimoSuor: { [Model]: number } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -449,6 +452,39 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local tr = CFrame.Angles((math.random() - 0.5) * 0.05, (math.random() - 0.5) * 0.04, (math.random() - 0.5) * 0.05)
 			jRaiz.Transform = if posado or vistos[char] then jRaiz.Transform * tr else PosesArma.transform(jRaiz, tr)
 			vistos[char] = true
+		end
+
+		-- ===== frio e calor =====
+		local frioN = char:GetAttribute("Frio") :: number? or 0
+		local calorN = char:GetAttribute("Calor") :: number? or 0
+		local cabecaC = char:FindFirstChild("Head")
+		if frioN > 0 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimaFumaca[char] or 0) > 1.3 then
+			ultimaFumaca[char] = agora
+			respirar(cabecaC)
+		end
+		if frioN >= 2 then
+			local tr = CFrame.Angles((math.random() - 0.5) * 0.03, 0, (math.random() - 0.5) * 0.05)
+			jRaiz.Transform = if posado or vistos[char] then jRaiz.Transform * tr else PosesArma.transform(jRaiz, tr)
+			if not posado and not movendo then -- abraçando o corpo para esquentar
+				local esfrega = math.sin(agora * 14) * 0.08
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(-0.55, 0.05 + esfrega, -0.65)))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(0.55, 0.15 - esfrega, -0.6)))
+			end
+			vistos[char] = true
+		end
+		if calorN >= 2 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimoSuor[char] or 0) > 0.6 then
+			ultimoSuor[char] = agora
+			local g = Instance.new("Part")
+			g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
+			g.Size = Vector3.new(0.07, 0.12, 0.07)
+			g.Color = rgb(190, 225, 240)
+			g.Material = Enum.Material.Glass
+			g.Transparency = 0.2
+			local de = (cabecaC.CFrame * CFrame.new((math.random() - 0.5) * 1.4, 0.3, (math.random() - 0.5) * 1.4)).Position
+			g.CFrame = CFrame.new(de)
+			g.Parent = workspace
+			TweenService:Create(g, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
+			Debris:AddItem(g, 0.75)
 		end
 
 		-- ===== pouca vida: mancando =====

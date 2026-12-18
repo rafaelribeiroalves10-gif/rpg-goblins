@@ -219,6 +219,7 @@ local function passo(dt: number)
 		local fome = char:GetAttribute("Fome") :: number? or 100
 		local sede = char:GetAttribute("Sede") :: number? or 100
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- com febre a vida não volta sozinha
+			or (char:GetAttribute("Calor") :: number? or 0) >= 2 or (char:GetAttribute("Frio") :: number? or 0) >= 2 -- nem com calor/frio forte
 		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
 			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)

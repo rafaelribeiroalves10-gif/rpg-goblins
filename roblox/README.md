@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.3.0)
+## Versão beta (0.4.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -223,6 +223,40 @@ picareta, antena e lama (`Shared/ViaturaModelo.luau`, montada por `Systems/Viatu
 - Ficam **3 viaturas paradas pelo mapa** (`Config.VIATURAS_NO_MAPA`), de qualquer um; se cair do mapa vazia, volta
   para o lugar. Números em `Config.luau` (VIATURA_*).
 
+### Roupas, temperatura e clima
+**14 roupas achadas pelo mapa** (pilhas no chão e às vezes de zumbi), em blocos e vestidas por cima do personagem
+(`Shared/RoupaModelo.luau`, `Systems/Roupas.luau`). **USAR** no inventário veste; a que estava no lugar volta para o
+inventário. A aba **ROUPAS** do inventário mostra o que está vestido em cada lugar, a função e o total, com **TIRAR**.
+Morreu: as roupas caem no chão.
+
+| Lugar | Peça | Função |
+|---|---|---|
+| Camisa | Camiseta de algodão | calor +1 |
+| | Camisa de manga longa (proteção solar) | calor +2, frio +1 |
+| | Camisa tática de combate | frio +1, defesa 6%, bolsos +1 |
+| Jaqueta | Moletom com capuz | frio +2, calor -1 |
+| | Jaqueta de couro | frio +2, **defesa 15%**, calor -1 |
+| | Parka de inverno (gola de pelo) | **frio +4**, bolsos +2, defesa 5%, calor -2 |
+| | Jaqueta de campanha camuflada | frio +2, bolsos +2, defesa 6%, calor -1 |
+| Calça | Calça leve de tactel | calor +1 |
+| | Calça jeans | frio +1, defesa 5% |
+| | Calça cargo tática | **bolsos +2**, frio +1, defesa 5% |
+| | Calça térmica de neve | frio +2, calor -1 |
+| Calçado | Tênis de corrida | **velocidade +2**, gasta 15% menos fôlego, calor +1 |
+| | Coturno | frio +1, defesa 6%, gasta 5% menos fôlego |
+| | Bota de neve forrada | frio +2, calor -1, velocidade -1 |
+
+- **Defesa:** parte das **mordidas e cortes** que a roupa segura antes do colete (no máximo 35%) — menos dano e menos
+  chance de infecção. **Bolsos:** espaços a mais no inventário (até +5; se tirar e não couber, o que sobra cai no chão).
+- **Temperatura** (termômetro no HUD, embaixo da fome): segue o relógio — ~32°C às 14h, ~4°C às 2h. Acima de 25°C vira
+  **calor** e abaixo de 13°C vira **frio** (1 nível a cada 2,5°C), menos a proteção da roupa; **embaixo de um teto**
+  (prédio, farmácia) conta 1,5 nível a menos.
+  - Calor: sede cai mais rápido; 2+: fôlego volta devagar e a vida não volta sozinha; o personagem sua e a tela
+    amarela; acima de 3,5: **insolação** (perde vida).
+  - Frio: fome cai mais rápido e a respiração solta fumaça; 2+: treme abraçado, anda mais devagar, a vida não volta,
+    bordas de gelo na tela; acima de 3,5: **hipotermia** (perde vida).
+- Números em `Config.luau` (CALOR_*, FRIO_*, CLIMA_*, ROUPA_DEFESA_MAX) e em `RoupaModelo.luau` (cada peça).
+
 ### Metralhadora de reparo (item que se instala na viatura)
 Metralhadora 7,62 em blocos (sem marca), **item separado** (`Shared/MetralhadoraModelo.luau`, `Systems/Metralhadoras.luau`,
 `Controllers/Metralhadora.luau`): cano longo com aletas e quebra-chama, alça de transporte, manoplas duplas com gatilho
@@ -383,6 +417,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  RoupaModelo.luau    as 14 roupas: funções, vestidas em blocos por parte do corpo, dobradas no chão e ícones
   MetralhadoraModelo.luau metralhadora de reparo em blocos (anel, berço, arma, tampa, fita)
   ViaturaModelo.luau  viatura 4x4 do exército em blocos (corpo, paredes, 4 rodas, 6 lugares e área em pé)
   PredioModelo.luau   prédios de 5, 10 e 15 andares e a farmácia em blocos (+ onde ficam no mapa)
@@ -409,6 +444,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Teste.luau        painel de teste da beta (comandos no servidor) e registro de erros
   Systems/Viaturas.luau     viaturas 4x4: bancos, embarque (E/F/G), carroceria para ir em pé, física, faróis e atropelo
   Systems/Metralhadoras.luau instalar/tirar a metralhadora na viatura, atirador, mira, tiros e troca de fita
+  Systems/Roupas.luau       vestir/tirar roupas (desenho no corpo, funções somadas), temperatura e clima
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário

@@ -666,7 +666,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.3.0-beta",
+	VERSAO = "0.4.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -691,6 +691,17 @@ local Config = {
 	VIATURA_RE_MAX = 10,
 	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
 	VIATURA_ATROPELO = 1.4,
+	-- clima e roupas: a temperatura segue o relógio (meio-dia ~32°C, madrugada ~4°C). Calor acima de CALOR_INICIO e
+	-- frio abaixo de FRIO_INICIO viram "estresse" (1 nível a cada CLIMA_PASSO °C), que a roupa desconta (campos
+	-- calor/frio de cada peça). Embaixo de um teto (prédio, farmácia) conta ABRIGO a menos.
+	CALOR_INICIO = 25,
+	FRIO_INICIO = 13,
+	CLIMA_PASSO = 2.5,
+	CLIMA_ABRIGO = 1.5,
+	FRIO_BASE = 1, -- a roupa de baixo do personagem já segura um pouco do frio
+	CALOR_DANO = 0.3, -- vida por segundo com calor acima de 3,5 (insolação)
+	FRIO_DANO = 0.35, -- vida por segundo com frio acima de 3,5 (hipotermia)
+	ROUPA_DEFESA_MAX = 0.35, -- no máximo isto das mordidas/cortes a roupa segura
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min
@@ -1382,6 +1393,7 @@ local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
+local RoupaModelo = require(script.Parent.RoupaModelo)
 
 type Caixa = Types.Caixa
 
@@ -1394,6 +1406,7 @@ export type Item = {
 	usavel: boolean,
 	calibre: boolean?, -- munição: a recarga gasta direto do inventário
 	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
+	roupa: string?, -- roupa: lugar onde se veste (camisa, jaqueta, calca, calcado); USAR veste
 	fome: number?, -- comida: quanto mata a fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
@@ -1752,6 +1765,16 @@ table.insert(DEFS, municao("m38", "Munição .38", 36, { min = 4, max = 10, peso
 table.insert(DEFS, municao("m762", "Munição 7,62", 90, { min = 8, max = 20, peso = 2 }, "#a8823e", "#5a4a36", true))
 table.insert(DEFS, municao("m556", "Munição 5,56", 90, { min = 8, max = 20, peso = 2 }, "#c9a23a", "#3a3d41", true))
 table.insert(DEFS, municao("m12", "Cartucho calibre 12", 24, { min = 3, max = 8, peso = 2 }, "#b02a20", "#c9a23a", true))
+
+-- roupas (Shared/RoupaModelo): achadas pelo mapa, USAR veste (a que estava no lugar volta para o inventário)
+for _, r in RoupaModelo.LISTA do
+	table.insert(DEFS, {
+		id = r.id, nome = r.nome, desc = `Vestir ({RoupaModelo.NOME_LUGAR[r.lugar]}): {RoupaModelo.resumo(r)}.`,
+		pilha = 1, usavel = true, roupa = r.lugar, loot = { min = 1, max = 1, peso = r.peso }, escala = 0.1,
+		icone = RoupaModelo.icone(r.id) :: Icone,
+		caixas = function() return RoupaModelo.noChao(r.id) end,
+	})
+end
 
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }
@@ -3305,8 +3328,8 @@ return Receitas
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa" }
 return NOMES
 ]]></string>
         </Properties>
@@ -3404,6 +3427,305 @@ return RevolverModelo
       </Item>
       <Item class="ModuleScript" referent="27">
         <Properties>
+          <string name="Name">RoupaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Roupas que se acham pelo mapa e se vestem por cima do personagem (em blocos, no mesmo espaço de pixels do corpo:
+-- tronco x -4..4 y 0..12 z -2..2; braços x -w/2..w/2 y -10..2; pernas x -2..2 y -12..0; frente = +Z).
+-- Quatro lugares: CAMISA, JAQUETA (por cima da camisa, por baixo do colete), CALÇA e CALÇADO. Cada peça tem função:
+--   calor:  protege do sol do meio-dia (negativo = esquenta: jaqueta grossa de dia dá calor);
+--   frio:   protege do frio da madrugada;
+--   defesa: parte das MORDIDAS e CORTES que a roupa segura (couro, lona grossa, coturno);
+--   bolsos: espaços a mais no inventário;
+--   vel / folego: calçados mudam a velocidade (studs/s) e quanto fôlego a corrida gasta (1 = normal).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+export type Roupa = {
+	id: string,
+	nome: string,
+	lugar: string, -- "camisa" | "jaqueta" | "calca" | "calcado"
+	calor: number,
+	frio: number,
+	defesa: number,
+	bolsos: number,
+	vel: number,
+	folego: number,
+	peso: number, -- quão comum no mapa
+	cor: string, -- cor principal (ícone e modelo no chão)
+	cor2: string, -- detalhe
+}
+
+local RoupaModelo = {}
+
+local hex = Color3.fromHex
+local TEC, COURO = Enum.Material.Fabric, Enum.Material.Leather
+
+RoupaModelo.LUGARES = { "camisa", "jaqueta", "calca", "calcado" }
+RoupaModelo.NOME_LUGAR = { camisa = "CAMISA", jaqueta = "JAQUETA", calca = "CALÇA", calcado = "CALÇADO" } :: { [string]: string }
+RoupaModelo.MAX_BOLSOS = 5 -- camisa 1 + jaqueta 2 + calça 2
+
+local function R(id: string, nome: string, lugar: string, calor: number, frio: number, defesa: number, bolsos: number, vel: number, folego: number, peso: number, cor: string, cor2: string): Roupa
+	return { id = id, nome = nome, lugar = lugar, calor = calor, frio = frio, defesa = defesa, bolsos = bolsos, vel = vel, folego = folego, peso = peso, cor = cor, cor2 = cor2 }
+end
+
+RoupaModelo.LISTA = {
+	-- camisas
+	R("camiseta", "Camiseta de algodão", "camisa", 1, 0, 0, 0, 0, 1, 1.2, "#5e7f9a", "#e9e4d6"),
+	R("camisa_uv", "Camisa de manga longa (proteção solar)", "camisa", 2, 1, 0, 0, 0, 1, 0.8, "#d8ccaa", "#b8aa86"),
+	R("camisa_tatica", "Camisa tática de combate", "camisa", 0, 1, 0.06, 1, 0, 1, 0.6, "#6b6a4a", "#4a4a32"),
+	-- jaquetas
+	R("moletom", "Moletom com capuz", "jaqueta", -1, 2, 0, 0, 0, 1, 1.0, "#4a4f57", "#e9e4d6"),
+	R("jaqueta_couro", "Jaqueta de couro", "jaqueta", -1, 2, 0.15, 0, 0, 1, 0.6, "#3a2a20", "#b9bcc0"),
+	R("parka", "Parka de inverno", "jaqueta", -2, 4, 0.05, 2, 0, 1, 0.5, "#55613f", "#d8cdb0"),
+	R("jaqueta_militar", "Jaqueta de campanha camuflada", "jaqueta", -1, 2, 0.06, 2, 0, 1, 0.5, "#5a6440", "#3e4628"),
+	-- calças (por cima da calça do personagem, até a botina)
+	R("calca_leve", "Calça leve de tactel", "calca", 1, 0, 0, 0, 0, 1, 1.0, "#a8a49a", "#7a776e"),
+	R("jeans", "Calça jeans", "calca", 0, 1, 0.05, 0, 0, 1, 1.0, "#2f4a6e", "#c9a23a"),
+	R("calca_cargo", "Calça cargo tática", "calca", 0, 1, 0.05, 2, 0, 1, 0.6, "#7a6648", "#5e4c36"),
+	R("calca_termica", "Calça térmica de neve", "calca", -1, 2, 0, 0, 0, 1, 0.5, "#2a2e3a", "#3e4456"),
+	-- calçados
+	R("tenis", "Tênis de corrida", "calcado", 1, 0, 0, 0, 2, 0.85, 0.9, "#e9e4d6", "#2f6f9a"),
+	R("coturno", "Coturno", "calcado", 0, 1, 0.06, 0, 0, 0.95, 0.6, "#1e1d1c", "#7a6648"),
+	R("bota_neve", "Bota de neve forrada", "calcado", -1, 2, 0, 0, -1, 1.05, 0.5, "#5a3e28", "#e0d6c0"),
+} :: { Roupa }
+
+RoupaModelo.POR_ID = {} :: { [string]: Roupa }
+for _, r in RoupaModelo.LISTA do RoupaModelo.POR_ID[r.id] = r end
+
+-- texto curto da função ("FRIO +2 · DEFESA 15% · BOLSOS +2")
+function RoupaModelo.resumo(r: Roupa): string
+	local t: { string } = {}
+	if r.calor ~= 0 then table.insert(t, `CALOR {if r.calor > 0 then "+" else ""}{r.calor}`) end
+	if r.frio ~= 0 then table.insert(t, `FRIO +{r.frio}`) end
+	if r.defesa > 0 then table.insert(t, `DEFESA {math.floor(r.defesa * 100 + 0.5)}%`) end
+	if r.bolsos > 0 then table.insert(t, `BOLSOS +{r.bolsos}`) end
+	if r.vel ~= 0 then table.insert(t, `VELOCIDADE {if r.vel > 0 then "+" else ""}{r.vel}`) end
+	if r.folego < 1 then table.insert(t, `FÔLEGO -{math.floor((1 - r.folego) * 100 + 0.5)}%`)
+	elseif r.folego > 1 then table.insert(t, `FÔLEGO +{math.floor((r.folego - 1) * 100 + 0.5)}%`) end
+	return table.concat(t, " · ")
+end
+
+-- ===================== vestida (caixas por parte do corpo) =====================
+local function mix(a: Color3, b: Color3, t: number): Color3 return a:Lerp(b, t) end
+
+function RoupaModelo.montar(id: string, w: number): Types.Partes
+	local r = RoupaModelo.POR_ID[id]
+	local P: Types.Partes = { tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
+	if not r then return P end
+	local cor, cor2 = hex(r.cor), hex(r.cor2)
+	local esc, claro, preto = mix(cor, hex("#000000"), 0.25), mix(cor, hex("#ffffff"), 0.18), hex("#1a1a1a")
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, i: number?, mat: Enum.Material?)
+		local n = i or 0
+		table.insert(L, { o = Vector3.new(x - n, y - n, z - n), s = Vector3.new(sx + 2 * n, sy + 2 * n, sz + 2 * n), c = c, mat = mat or TEC })
+	end
+	local T = P.tronco
+	local bracos = { P.bracoE, P.bracoD }
+	local pernas = { P.pernaE, P.pernaD }
+	-- frente do tronco na camada `i` (coisas pintadas/costuradas na frente)
+	local function F(x: number, y: number, sx: number, sy: number, c: Color3, i: number, gross: number?)
+		B(T, x, y, 2 + i, sx, sy, gross or 0.06, c)
+	end
+	local function costas(x: number, y: number, sx: number, sy: number, c: Color3, i: number, gross: number?)
+		local g = gross or 0.06
+		B(T, x, y, -2 - i - g, sx, sy, g, c)
+	end
+	local function manga(len: number, c: Color3, i: number, punho: Color3?)
+		for _, A in bracos do
+			B(A, -w / 2, 2 - len, -2, w, len, 4, c, i)
+			if punho then B(A, -w / 2, 2 - len, -2, w, 0.8, 4, punho, i + 0.04) end
+		end
+	end
+
+	if r.lugar == "camisa" then
+		local i = 0.3
+		B(T, -4, 0, -2, 8, 12, 4, cor, i)
+		B(T, -2, 11.3, -2, 4, 0.7, 4, esc, i + 0.04) -- gola
+		if id == "camiseta" then
+			manga(4, cor, i, esc)
+			F(-1.5, 6, 3, 3, cor2, i) -- estampa (um sol desbotado)
+			F(-0.5, 7, 1, 1, hex("#d6a23a"), i + 0.02)
+		elseif id == "camisa_uv" then
+			manga(11, cor, i, cor2)
+			F(-0.15, 0, 0.3, 11.3, cor2, i) -- carcela dos botões
+			for y = 2, 10, 2 do F(-0.1, y, 0.2, 0.2, hex("#f2ede0"), i + 0.02) end
+			F(-3.2, 7.5, 2.2, 2.2, cor2, i); F(1, 7.5, 2.2, 2.2, cor2, i) -- bolsos do peito
+			F(-3.2, 9.4, 2.2, 0.3, esc, i + 0.02); F(1, 9.4, 2.2, 0.3, esc, i + 0.02)
+		else -- camisa tática: ombros com bolso e velcro, tronco de outra cor (combat shirt)
+			B(T, -4, 0, -2, 8, 12, 4, mix(cor, hex("#8a8a7a"), 0.3), i) -- tronco respirável
+			manga(11, cor, i, esc)
+			for _, A in bracos do
+				B(A, -w / 2, -2, 2, w, 2.4, 0.5, esc, i) -- bolso no braço
+				B(A, -w / 2 + 0.5, -1.4, 2.5 + i, w - 1, 1.2, 0.06, cor2) -- velcro
+				B(A, -w / 2, -6.5, 2, w, 1.4, 0.35, cor2, i) -- reforço no cotovelo
+			end
+			B(T, -4, 9.5, -2, 8, 2.5, 4, cor, i + 0.02) -- ombros
+		end
+	elseif r.lugar == "jaqueta" then
+		local i = 0.55
+		B(T, -4, 0, -2, 8, 12, 4, cor, i)
+		B(T, -4, 0, -2, 8, 0.8, 4, esc, i + 0.04) -- barra
+		manga(11.5, cor, i, esc)
+		if id == "moletom" then
+			F(-0.12, 0, 0.24, 11.4, esc, i) -- zíper
+			F(-3, 1, 6, 3, esc, i, 0.25) -- bolso canguru
+			F(-1, 9.4, 0.2, 1.8, cor2, i + 0.02); F(0.8, 9.4, 0.2, 1.8, cor2, i + 0.02) -- cordões
+			costas(-3.2, 9, 6.4, 3.4, cor, i, 0.9) -- capuz caído nas costas
+			costas(-2.6, 9.4, 5.2, 2.6, esc, i + 0.9, 0.06)
+		elseif id == "jaqueta_couro" then
+			B(T, -4, 0, -2, 8, 12, 4, cor, i, COURO)
+			for k = 0, 10 do F(-1.2 + k * 0.12, k * 1.05, 0.2, 1.05, cor2, i, 0.08) end -- zíper em diagonal
+			F(-3.6, 9, 2.4, 3, esc, i, 0.15); F(1.2, 9, 2.4, 3, esc, i, 0.15) -- lapelas
+			F(-3.4, 3, 2, 0.3, cor2, i + 0.1); F(1.6, 3, 2, 0.3, cor2, i + 0.1) -- zíperes dos bolsos
+			F(-2.8, 6, 0.8, 0.8, mix(cor, hex("#ffffff"), 0.25), i + 0.02) -- arranhões
+			F(2.2, 1.5, 1.2, 0.5, mix(cor, hex("#ffffff"), 0.25), i + 0.02)
+			for _, A in bracos do B(A, -w / 2, -4, -2, w, 0.5, 4, claro, i + 0.03, COURO) end
+		elseif id == "parka" then
+			for k = 0, 4 do B(T, -4, 1.5 + k * 2.2, -2, 8, 0.3, 4, esc, i + 0.05) end -- gomos acolchoados
+			for _, A in bracos do for k = 0, 3 do B(A, -w / 2, -8 + k * 2.5, -2, w, 0.3, 4, esc, i + 0.05) end end
+			F(-0.15, 0, 0.3, 11.4, preto, i) -- zíper
+			F(-3.6, 1.2, 2.8, 2.6, esc, i, 0.35); F(0.8, 1.2, 2.8, 2.6, esc, i, 0.35) -- bolsões
+			F(-3.6, 5.5, 2.4, 2, esc, i, 0.25); F(1.2, 5.5, 2.4, 2, esc, i, 0.25)
+			-- gola de pelo em volta do pescoço e capuz
+			B(T, -3, 11.4, -2, 6, 1.2, 4, cor2, i + 0.35)
+			costas(-3.4, 8.6, 6.8, 3.4, cor, i, 1.0); costas(-3.6, 11, 7.2, 1.3, cor2, i, 1.2)
+		else -- jaqueta militar camuflada
+			local manchas = { hex("#3e4628"), hex("#7a6a48"), hex("#2a2c22") }
+			local k = 0
+			for _, p in { { -3.5, 2 }, { 0.5, 4 }, { -2, 7 }, { 1.5, 9.5 }, { -3.6, 10 }, { 2.2, 1 } } do
+				k += 1
+				F(p[1], p[2], 2.2, 1.6, manchas[k % 3 + 1], i)
+				costas(-p[1] - 2.2, p[2] + 0.5, 2.2, 1.6, manchas[(k + 1) % 3 + 1], i)
+			end
+			for _, A in bracos do
+				B(A, -w / 2, -6, 2, w, 1.5, 0.06, manchas[1], i)
+				B(A, -w / 2, -2, -2, w, 1.2, 0.06, manchas[2], i)
+				B(A, -w / 2, -1.5, 2, w, 2, 0.4, esc, i) -- bolso no braço
+			end
+			F(-0.15, 0, 0.3, 11.4, cor2, i) -- carcela
+			F(-3.5, 7.2, 2.8, 2.6, esc, i, 0.35); F(0.7, 7.2, 2.8, 2.6, esc, i, 0.35) -- bolsos do peito
+			F(-3.5, 1.2, 2.8, 2.8, esc, i, 0.35); F(0.7, 1.2, 2.8, 2.8, esc, i, 0.35) -- bolsos de baixo
+			F(1, 10.3, 2.2, 0.7, hex("#2a2c22"), i + 0.1) -- tarja do nome (sem nome)
+		end
+	elseif r.lugar == "calca" then
+		local i = 0.3
+		B(T, -4, 0, -2, 8, 1.3, 4, cor, i + 0.05) -- cós por cima da camisa
+		B(T, -4, 0.4, -2, 8, 0.45, 4, hex("#2a2420"), i + 0.12) -- cinto
+		F(-0.5, 0.35, 1, 0.6, hex("#9aa0a6"), i + 0.12, 0.08) -- fivela
+		for _, L in pernas do
+			B(L, -2, -9.4, -2, 4, 9.4, 4, cor, i)
+			if id == "jeans" then
+				B(L, -2, -9.4, -2, 4, 0.3, 4, cor2, i + 0.03) -- barra com costura
+				B(L, -1.2, -6, 2 + i, 2.4, 2, 0.06, mix(cor, hex("#ffffff"), 0.3)) -- joelho gasto
+				B(L, -2, -9, 2 + i, 0.15, 9, 0.06, cor2) -- costura
+			elseif id == "calca_cargo" then
+				B(L, -2, -6, 2, 4, 0.8, 0.4, esc, i) -- joelheira
+				B(L, -2, -9.4, -2, 4, 0.6, 4, esc, i + 0.03) -- barra presa
+			elseif id == "calca_termica" then
+				for k = 0, 3 do B(L, -2, -8.6 + k * 2.2, -2, 4, 0.3, 4, cor2, i + 0.05) end -- gomos
+			else -- leve: barra com elástico
+				B(L, -2, -9.4, -2, 4, 0.7, 4, cor2, i + 0.04)
+			end
+		end
+		if id == "calca_cargo" then -- bolsos laterais grandes nas coxas
+			B(P.pernaE, -2.5 - i, -4.5, -1.2, 0.5, 3, 2.4, esc)
+			B(P.pernaD, 2 + i, -4.5, -1.2, 0.5, 3, 2.4, esc)
+			B(P.pernaE, -2.55 - i, -2, -1.2, 0.55, 0.5, 2.4, cor2)
+			B(P.pernaD, 2 + i, -2, -1.2, 0.55, 0.5, 2.4, cor2)
+		elseif id == "jeans" then -- bolsos de trás
+			costas(-3.4, 0.2, 2.6, 1.0, cor2, i + 0.05); costas(0.8, 0.2, 2.6, 1.0, cor2, i + 0.05)
+		end
+	else -- calçados
+		local sola = hex("#2a2420")
+		for _, L in pernas do
+			if id == "tenis" then
+				B(L, -2, -12, -2, 4, 1.8, 4, cor, 0.32)
+				B(L, -2, -12, -2, 4, 0.55, 4, hex("#f2ede0"), 0.42) -- solado branco grosso
+				B(L, -2, -12, 2, 4, 1.4, 0.7, cor, 0.3) -- bico
+				B(L, -2.35, -11.4, -1.5, 0.1, 0.6, 3, cor2) -- faixa do lado
+				B(L, 2.25, -11.4, -1.5, 0.1, 0.6, 3, cor2)
+				for k = 0, 2 do B(L, -1, -11 + k * 0.4, 2.35, 2, 0.15, 0.1, cor2) end -- cadarço
+			elseif id == "coturno" then
+				B(L, -2, -12, -2, 4, 3.6, 4, cor, 0.34, COURO)
+				B(L, -2, -12, -2, 4, 0.8, 4, sola, 0.46, Enum.Material.Rubber) -- sola grossa com cravos
+				B(L, -2, -12, 2, 4, 1.6, 0.8, cor, 0.32, COURO) -- biqueira
+				for k = 0, 4 do B(L, -1.2, -10.8 + k * 0.5, 2.36, 2.4, 0.15, 0.08, cor2) end -- cadarço coiote
+				B(L, -2, -8.6, -2, 4, 0.35, 4, mix(cor, hex("#ffffff"), 0.1), 0.36, COURO) -- borda de cima
+			else -- bota de neve
+				B(L, -2, -12, -2, 4, 3.2, 4, cor, 0.36)
+				B(L, -2, -12, -2, 4, 0.7, 4, preto, 0.48, Enum.Material.Rubber)
+				B(L, -2, -12, 2, 4, 1.5, 0.8, cor, 0.34)
+				B(L, -2, -9.1, -2, 4, 0.8, 4, cor2, 0.55, TEC) -- pelo na borda
+			end
+		end
+	end
+	return P
+end
+
+-- ===================== dobrada no chão (pixels de 0,1 stud) e ícone 16x16 =====================
+function RoupaModelo.noChao(id: string): { Caixa }
+	local r = RoupaModelo.POR_ID[id]
+	local L: { Caixa } = {}
+	if not r then return L end
+	local cor, cor2 = hex(r.cor), hex(r.cor2)
+	local esc = cor:Lerp(hex("#000000"), 0.25)
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat or TEC })
+	end
+	if r.lugar == "camisa" or r.lugar == "jaqueta" then
+		local g = if r.lugar == "jaqueta" then 1.6 else 0.9
+		B(-4, 0, -3.5, 8, g, 7, cor) -- dobrada
+		B(-4.05, g * 0.45, -3.55, 8.1, 0.15, 7.1, esc) -- dobra
+		B(-2, g, 2.5, 4, 0.3, 1, esc) -- gola
+		B(-4, g, -3.5, 1.2, 0.08, 6, cor2); B(2.8, g, -3.5, 1.2, 0.08, 6, cor2) -- mangas dobradas por cima
+		if r.lugar == "jaqueta" then B(-0.1, g, -3.5, 0.2, 0.1, 6, cor2) end -- zíper
+	elseif r.lugar == "calca" then
+		B(-2.5, 0, -4.5, 5, 1.1, 9, cor) -- dobrada no meio
+		B(-2.5, 1.1, 3, 5, 0.3, 1.5, esc) -- cós
+		B(-0.3, 1.1, 3.1, 0.6, 0.32, 0.5, hex("#9aa0a6")) -- botão/fivela
+		B(-2.55, 0.5, -4.55, 5.1, 0.1, 9.1, cor2) -- costura
+	else -- par de calçados
+		local alto = if r.id == "tenis" then 1.8 elseif r.id == "coturno" then 3.6 else 3.2
+		for _, x in { -2.8, 0.6 } do
+			B(x, 0, -2.4, 2.2, 0.5, 4.8, hex("#2a2420"), Enum.Material.Rubber)
+			B(x, 0.5, -2.2, 2.2, alto - 0.5, 2.6, cor)
+			B(x, 0.5, 0.4, 2.2, 1.2, 2, cor) -- frente do pé
+			B(x + 0.5, 1.2, 1.2, 1.2, 0.12, 1.0, cor2) -- cadarço/detalhe
+			if r.id == "bota_neve" then B(x - 0.1, alto - 0.6, -2.3, 2.4, 0.7, 2.8, cor2) end
+		end
+	end
+	return L
+end
+
+function RoupaModelo.icone(id: string): { { number | Color3 } }
+	local r = RoupaModelo.POR_ID[id]
+	if not r then return {} end
+	local cor, cor2 = hex(r.cor), hex(r.cor2)
+	local esc = cor:Lerp(hex("#000000"), 0.3)
+	if r.lugar == "camisa" or r.lugar == "jaqueta" then
+		local mangaLonga = r.lugar == "jaqueta" or r.id ~= "camiseta"
+		return {
+			{ 4, 3, 8, 12, cor }, { 1, 3, 3, if mangaLonga then 10 else 4, cor }, { 12, 3, 3, if mangaLonga then 10 else 4, cor },
+			{ 6, 2, 4, 2, esc }, { 7, 4, 2, 10, if r.lugar == "jaqueta" then cor2 else cor },
+			{ 5, 10, 2, 2, esc }, { 9, 10, 2, 2, esc },
+		}
+	elseif r.lugar == "calca" then
+		return { { 4, 2, 8, 3, cor }, { 4, 5, 3, 10, cor }, { 9, 5, 3, 10, cor }, { 4, 2, 8, 1, esc }, { 7, 3, 2, 1, cor2 }, { 4, 13, 3, 2, esc }, { 9, 13, 3, 2, esc } }
+	else
+		local alto = if r.id == "tenis" then 3 else 7
+		return {
+			{ 2, 13 - alto, 5, alto, cor }, { 2, 12, 7, 3, cor }, { 2, 15, 7, 1, esc },
+			{ 9, 13 - alto, 5, alto, cor }, { 9, 12, 6, 3, cor }, { 9, 15, 6, 1, esc },
+			{ 3, 12, 2, 1, cor2 }, { 10, 12, 2, 1, cor2 },
+		}
+	end
+end
+
+return RoupaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
 -- Tipos que cruzam cliente/servidor.
@@ -3434,7 +3756,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3671,7 +3993,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3829,11 +4151,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="30">
+  <Item class="ServerScriptService" referent="31">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="31">
+    <Item class="Script" referent="32">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -3870,11 +4192,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="32">
+      <Item class="Folder" referent="33">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3968,7 +4290,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -4679,7 +5001,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -4766,7 +5088,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -4861,7 +5183,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -5046,6 +5368,10 @@ end
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
+	-- roupa grossa (couro, lona, coturno) segura parte das mordidas e cortes antes do colete
+	if (tipo == "mordida" or tipo == "corte") and hum.Parent then
+		dano *= 1 - (hum.Parent:GetAttribute("RoupaDefesa") :: number? or 0)
+	end
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
 	local char = hum.Parent
@@ -5153,7 +5479,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -5334,7 +5660,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -5602,7 +5928,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -5642,6 +5968,7 @@ local rng = Random.new()
 function Inventario.espacos(char: Model?): number
 	return Config.INVENTARIO_ESPACOS + (if char and char:GetAttribute("Mochila") then Config.MOCHILA_ESPACOS else 0)
 		+ (if char and char:GetAttribute("Cinto") then Config.CINTO_ESPACOS else 0)
+		+ (if char then char:GetAttribute("RoupaBolsos") :: number? or 0 else 0) -- bolsos das roupas
 end
 
 local function publicar(j: Player)
@@ -5661,7 +5988,16 @@ function Inventario.atualizarEspacos(j: Player)
 	if not inv then return end
 	local cap = Inventario.espacos(j.Character)
 	while #inv < cap do table.insert(inv, { id = "", qtd = 0 }) end
-	while #inv > cap do table.remove(inv) end
+	while #inv > cap do
+		-- perdeu espaço (tirou a roupa com bolsos, por exemplo): o que estava ali cai no chão, não some
+		local e = table.remove(inv)
+		local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if e and e.id ~= "" and raiz and raiz:IsA("BasePart") then
+			Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, e.id, e.qtd)
+			local d = Itens.POR_ID[e.id]
+			Inventario.aviso(j, `SEM ESPAÇO: {string.upper(if d then d.nome else e.id)} CAIU NO CHÃO`)
+		end
+	end
 	publicar(j)
 end
 
@@ -5976,7 +6312,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -6140,7 +6476,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -6533,7 +6869,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -6649,7 +6985,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -6992,7 +7328,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -7082,7 +7418,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -7235,7 +7571,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -7711,7 +8047,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -7812,7 +8148,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -7874,7 +8210,237 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
+          <Properties>
+            <string name="Name">Roupas</string>
+            <string name="Source"><![CDATA[--!strict
+-- Roupas e clima (decididos NO SERVIDOR).
+--   Vestir: USAR uma roupa do inventário (Shared/RoupaModelo) veste no lugar dela (camisa, jaqueta, calça, calçado);
+--   a que estava ali volta para o inventário. Tirar: aba ROUPAS do inventário (remote "Roupa"). A roupa aparece no
+--   corpo (caixas soldadas por cima do personagem). Morreu: as roupas caem no chão onde ele morreu.
+--   As funções somadas viram atributos no personagem: RoupaCalor, RoupaFrio, RoupaDefesa (mordida/corte, o Coletes
+--   desconta), RoupaBolsos (o Inventario soma nos espaços), RoupaVel e RoupaFolego (o Sobrevivencia usa).
+--   Clima: a temperatura segue o relógio (workspace "Temperatura", em °C). Para cada jogador: calor/frio do ambiente
+--   (menos ABRIGO se tiver teto em cima) menos a proteção da roupa = atributos "Calor" e "Frio" (níveis, 0 = bem).
+--   Calor: sede cai mais rápido, fôlego volta devagar, a vida não volta sozinha; acima de 3,5 insolação (perde vida).
+--   Frio: fome cai mais rápido, a partir de 2 treme e anda mais devagar, a vida não volta; acima de 3,5 hipotermia.
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Aparencia = require(Shared.Aparencia)
+local RoupaModelo = require(Shared.RoupaModelo)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+local Inventario = require(script.Parent.Inventario)
+
+local Roupas = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local LUGARES = RoupaModelo.LUGARES
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+local function vestida(char: Model, lugar: string): string?
+	return char:GetAttribute("Roupa_" .. lugar) :: string?
+end
+
+-- limites de pixels de cada parte (os braços dependem da largura do braço do personagem)
+local function limites(nome: string, w: number): (Vector3, Vector3)
+	local L = Aparencia.LIMITES
+	if nome == "tronco" then return L.tronco.min, L.tronco.max end
+	if nome == "bracoE" or nome == "bracoD" then
+		return Vector3.new(-w / 2, L.braco.min.Y, L.braco.min.Z), Vector3.new(w / 2, L.braco.max.Y, L.braco.max.Z)
+	end
+	return L.perna.min, L.perna.max
+end
+
+-- desenha (ou apaga) a roupa do `lugar` em cima do corpo
+local function desenhar(j: Player, char: Model, lugar: string)
+	local antiga = char:FindFirstChild("Roupa_" .. lugar)
+	if antiga then antiga:Destroy() end
+	local id = vestida(char, lugar)
+	if not id then return end
+	local w = if Personagens.obter(j).sexo == "f" then 3 else 4
+	local partes = RoupaModelo.montar(id, w)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Roupa_" .. lugar
+	for nome, lista in partes do
+		local parte = char:FindFirstChild((Aparencia.PARTE_R6 :: { [string]: string })[nome] or "")
+		if not parte or not parte:IsA("BasePart") or #lista == 0 then continue end
+		local mn, mx = limites(nome, w)
+		local esc = parte.Size / (mx - mn)
+		local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
+		for _, cx in lista do Caixas.criar(cx, quadro, esc, parte, pasta) end
+	end
+	pasta.Parent = char
+end
+
+-- soma as funções das roupas vestidas
+local function recalcular(j: Player, char: Model)
+	local calor, frio, defesa, bolsos, vel, folego = 0, 0, 0, 0, 0, 1
+	for _, lugar in LUGARES do
+		local r = RoupaModelo.POR_ID[vestida(char, lugar) or ""]
+		if r then
+			calor += r.calor
+			frio += r.frio
+			defesa += r.defesa
+			bolsos += r.bolsos
+			vel += r.vel
+			folego *= r.folego
+		end
+	end
+	char:SetAttribute("RoupaCalor", calor)
+	char:SetAttribute("RoupaFrio", frio)
+	char:SetAttribute("RoupaDefesa", math.min(defesa, Config.ROUPA_DEFESA_MAX))
+	char:SetAttribute("RoupaBolsos", bolsos)
+	char:SetAttribute("RoupaVel", vel)
+	char:SetAttribute("RoupaFolego", folego)
+	Inventario.atualizarEspacos(j)
+end
+
+-- USAR uma roupa: veste; a que estava no lugar volta para o inventário (depois que este item sair dele)
+local function vestir(j: Player, char: Model, id: string): boolean
+	local r = RoupaModelo.POR_ID[id]
+	if not r then return false end
+	local antes = vestida(char, r.lugar)
+	char:SetAttribute("Roupa_" .. r.lugar, id)
+	desenhar(j, char, r.lugar)
+	task.defer(function()
+		recalcular(j, char)
+		if antes then
+			if Inventario.adicionar(j, antes, 1) <= 0 then
+				local raiz = char:FindFirstChild("HumanoidRootPart")
+				if raiz and raiz:IsA("BasePart") then Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, antes, 1) end
+			end
+		end
+	end)
+	aviso(j, `VESTIU: {string.upper(r.nome)}`)
+	return true
+end
+
+local function tirar(j: Player, lugar: any)
+	local char = j.Character
+	if not char or typeof(lugar) ~= "string" or not table.find(LUGARES, lugar) then return end
+	local id = vestida(char, lugar)
+	if not id then return end
+	if Inventario.cabe(j, id) <= 0 then
+		aviso(j, "INVENTÁRIO CHEIO: NÃO DÁ PARA TIRAR")
+		return
+	end
+	char:SetAttribute("Roupa_" .. lugar, nil)
+	desenhar(j, char, lugar)
+	Inventario.adicionar(j, id, 1)
+	recalcular(j, char) -- se perdeu bolsos, o que não couber cai no chão
+end
+
+-- ===================== clima =====================
+local function temperatura(h: number): number
+	return 18 + 14 * math.cos((h - 14) / 24 * 2 * math.pi) -- 14h ~32°C, 2h ~4°C
+end
+
+local filtroTeto = RaycastParams.new()
+filtroTeto.FilterType = Enum.RaycastFilterType.Exclude
+
+local function abrigado(char: Model): boolean
+	local cabeca = char:FindFirstChild("Head")
+	if not cabeca or not cabeca:IsA("BasePart") then return false end
+	local ignorar: { Instance } = { char }
+	for _, nome in { "Motos", "Zumbis", "Itens" } do
+		local f = workspace:FindFirstChild(nome)
+		if f then table.insert(ignorar, f) end
+	end
+	filtroTeto.FilterDescendantsInstances = ignorar
+	local res = workspace:Raycast(cabeca.Position, Vector3.new(0, 80, 0), filtroTeto)
+	return res ~= nil and res.Instance.Anchored
+end
+
+local ultimoAviso: { [Player]: string } = {}
+
+local function passoClima(dt: number)
+	local T = temperatura(Lighting.ClockTime)
+	workspace:SetAttribute("Temperatura", math.floor(T + 0.5))
+	local calorAmb = math.max(0, (T - Config.CALOR_INICIO) / Config.CLIMA_PASSO)
+	local frioAmb = math.max(0, (Config.FRIO_INICIO - T) / Config.CLIMA_PASSO)
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum or hum.Health <= 0 then continue end
+		local teto = abrigado(char)
+		local a = if teto then Config.CLIMA_ABRIGO else 0
+		local calor = math.max(0, calorAmb - a - (char:GetAttribute("RoupaCalor") :: number? or 0))
+		local frio = math.max(0, frioAmb - a - Config.FRIO_BASE - (char:GetAttribute("RoupaFrio") :: number? or 0))
+		calor = math.floor(calor * 10 + 0.5) / 10
+		frio = math.floor(frio * 10 + 0.5) / 10
+		if char:GetAttribute("Calor") ~= calor then char:SetAttribute("Calor", calor) end
+		if char:GetAttribute("Frio") ~= frio then char:SetAttribute("Frio", frio) end
+		if char:GetAttribute("Abrigado") ~= teto then char:SetAttribute("Abrigado", teto) end
+		if calor > 3.5 then hum:TakeDamage(Config.CALOR_DANO * dt) end
+		if frio > 3.5 then hum:TakeDamage(Config.FRIO_DANO * dt) end
+		-- avisos quando muda de faixa
+		local faixa = if calor > 3.5 then "INSOLAÇÃO: PROCURE SOMBRA E TIRE A JAQUETA"
+			elseif calor >= 2 then "MUITO CALOR: ROUPA LEVE OU SOMBRA"
+			elseif frio > 3.5 then "HIPOTERMIA: VISTA ALGO QUENTE OU ENTRE NUM PRÉDIO"
+			elseif frio >= 2 then "MUITO FRIO: VISTA UMA JAQUETA"
+			else ""
+		if faixa ~= (ultimoAviso[j] or "") then
+			ultimoAviso[j] = faixa
+			if faixa ~= "" then aviso(j, faixa) end
+		end
+	end
+end
+
+function Roupas.init()
+	for _, r in RoupaModelo.LISTA do
+		Inventario.definirUso(r.id, function(j: Player, char: Model): boolean
+			return vestir(j, char, r.id)
+		end)
+	end
+	Rede.on("Roupa", 0.3, function(j: Player, acao: any, lugar: any)
+		if acao == "tirar" then tirar(j, lugar) end
+	end)
+	Personagens.aoNascer(function(j: Player, char: Model)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") then return end
+		recalcular(j, char)
+		hum.Died:Connect(function()
+			-- as roupas ficam no chão onde morreu (outro sobrevivente pode pegar)
+			local raiz = char:FindFirstChild("HumanoidRootPart")
+			if not raiz or not raiz:IsA("BasePart") then return end
+			for k, lugar in LUGARES do
+				local id = vestida(char, lugar)
+				if id then
+					local a = k * math.pi / 2
+					Inventario.largarNoChao(raiz.Position + Vector3.new(math.cos(a) * 2, 0, math.sin(a) * 2), id, 1)
+				end
+			end
+		end)
+	end)
+	-- mudou a aparência (o braço feminino é mais fino): redesenha as roupas
+	Personagens.aoMudar(function(j: Player)
+		local char = j.Character
+		if not char then return end
+		for _, lugar in LUGARES do desenhar(j, char, lugar) end
+	end)
+	Players.PlayerRemoving:Connect(function(j) ultimoAviso[j] = nil end)
+end
+
+function Roupas.start()
+	while true do
+		local dt = task.wait(1)
+		passoClima(dt)
+	end
+end
+
+return Roupas
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -7970,11 +8536,12 @@ local function passo(dt: number)
 		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido
 		if correndo then
-			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
+			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
 			local inf = char:GetAttribute("Infeccao") :: number? or 0
-			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1)
+			local quente = (char:GetAttribute("Calor") :: number? or 0) >= 2 -- muito calor: o fôlego volta devagar
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1) * (if quente then 0.7 else 1)
 			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
@@ -7985,21 +8552,24 @@ local function passo(dt: number)
 		end
 		-- fome
 		local antesF = e.fome
-		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * dt)
+		local frio = char:GetAttribute("Frio") :: number? or 0 -- frio: o corpo gasta mais (fome cai mais rápido)
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * dt)
 		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
 		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * dt)
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * dt) -- calor: mais sede
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
 		-- velocidade (na moto não mexe)
 		if not hum.Sit then
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL
-				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL
+			-- calçado muda a velocidade; tremendo de frio anda mais devagar
+			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
+			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
@@ -8113,7 +8683,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -8300,7 +8870,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8648,7 +9218,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -8872,6 +9442,7 @@ local function passo(dt: number)
 		local fome = char:GetAttribute("Fome") :: number? or 100
 		local sede = char:GetAttribute("Sede") :: number? or 100
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- com febre a vida não volta sozinha
+			or (char:GetAttribute("Calor") :: number? or 0) >= 2 or (char:GetAttribute("Frio") :: number? or 0) >= 2 -- nem com calor/frio forte
 		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
 			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
@@ -8918,7 +9489,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -9276,11 +9847,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="55">
+      <Item class="Folder" referent="57">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -9303,7 +9874,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -9342,7 +9913,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -9438,15 +10009,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="59">
+  <Item class="StarterPlayer" referent="61">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="60">
+    <Item class="StarterPlayerScripts" referent="62">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="61">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -9472,11 +10043,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="62">
+        <Item class="Folder" referent="64">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="63">
+          <Item class="ModuleScript" referent="65">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -9493,6 +10064,8 @@ end
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
 --             boca e solta gotinhas) e, no estágio terminal, tremedeira;
+--   frio: fumacinha de respiração; frio forte: o corpo treme e, parado sem arma, abraça o próprio corpo;
+--   calor forte: gotas de suor pingando da cabeça;
 --   na metralhadora da viatura: em pé no meio do anel (pernas retas por cima do "sentado"), o corpo gira junto com a
 --   arma, as mãos nas manoplas e a cabeça acompanhando a altura da mira.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
@@ -9518,6 +10091,7 @@ local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
 local tosseVista: { [Model]: number } = {}
+local ultimoSuor: { [Model]: number } = {}
 
 local function motor(pai: Instance?, nome: string): Motor6D?
 	local m = pai and pai:FindFirstChild(nome)
@@ -9932,6 +10506,39 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			vistos[char] = true
 		end
 
+		-- ===== frio e calor =====
+		local frioN = char:GetAttribute("Frio") :: number? or 0
+		local calorN = char:GetAttribute("Calor") :: number? or 0
+		local cabecaC = char:FindFirstChild("Head")
+		if frioN > 0 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimaFumaca[char] or 0) > 1.3 then
+			ultimaFumaca[char] = agora
+			respirar(cabecaC)
+		end
+		if frioN >= 2 then
+			local tr = CFrame.Angles((math.random() - 0.5) * 0.03, 0, (math.random() - 0.5) * 0.05)
+			jRaiz.Transform = if posado or vistos[char] then jRaiz.Transform * tr else PosesArma.transform(jRaiz, tr)
+			if not posado and not movendo then -- abraçando o corpo para esquentar
+				local esfrega = math.sin(agora * 14) * 0.08
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(-0.55, 0.05 + esfrega, -0.65)))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(0.55, 0.15 - esfrega, -0.6)))
+			end
+			vistos[char] = true
+		end
+		if calorN >= 2 and cabecaC and cabecaC:IsA("BasePart") and agora - (ultimoSuor[char] or 0) > 0.6 then
+			ultimoSuor[char] = agora
+			local g = Instance.new("Part")
+			g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
+			g.Size = Vector3.new(0.07, 0.12, 0.07)
+			g.Color = rgb(190, 225, 240)
+			g.Material = Enum.Material.Glass
+			g.Transparency = 0.2
+			local de = (cabecaC.CFrame * CFrame.new((math.random() - 0.5) * 1.4, 0.3, (math.random() - 0.5) * 1.4)).Position
+			g.CFrame = CFrame.new(de)
+			g.Parent = workspace
+			TweenService:Create(g, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
+			Debris:AddItem(g, 0.75)
+		end
+
 		-- ===== pouca vida: mancando =====
 		if hum.Health < Config.VIDA_MANCANDO and movendo then
 			local passo = math.sin(agora * 5.5)
@@ -9993,7 +10600,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="64">
+          <Item class="ModuleScript" referent="66">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -10139,7 +10746,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="65">
+          <Item class="ModuleScript" referent="67">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -10497,7 +11104,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="66">
+          <Item class="ModuleScript" referent="68">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -11599,7 +12206,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="67">
+          <Item class="ModuleScript" referent="69">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -11686,7 +12293,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="68">
+          <Item class="ModuleScript" referent="70">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -11844,7 +12451,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="69">
+          <Item class="ModuleScript" referent="71">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -11852,6 +12459,8 @@ return HudColete
 -- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
 --       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
 --       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
+-- Temperatura: termômetro embaixo da fome com °C e como o corpo está (CONFORTÁVEL, CALOR, FRIO, INSOLAÇÃO...);
+--       frio: bordas de gelo e tela azulada; calor: tela amarelada.
 -- Infecção (só aparece infectado): vírus em blocos e barra verde embaixo da vida, com o estágio. Febre: a câmera
 --       balança (tontura) e a tela fica esverdeada; grave: visão turva; terminal: tudo pior.
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
@@ -11881,6 +12490,9 @@ local bordasV: { Frame } = {} -- vermelhas (pouca vida)
 local flash: Frame
 local cor: ColorCorrectionEffect
 local infec: Barra
+local termo: Barra
+local clima: ColorCorrectionEffect
+local bordasGelo: { Frame } = {}
 local turvo: BlurEffect
 local tontura = 0 -- força do balanço da câmera (radianos)
 local ESTAGIOS = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
@@ -11978,6 +12590,33 @@ local function criar()
 	end)
 	infec.caixa.Position = UDim2.fromOffset(0, 36)
 	infec.caixa.Visible = false
+	-- termômetro embaixo da fome
+	termo = barra(linha, 208, "TEMPERATURA", rgb(120, 190, 110), function(c) -- termômetro em blocos
+		bloco(c, 13, 4, 4, 14, rgb(230, 225, 215)); bloco(c, 14, 9, 2, 9, rgb(200, 60, 50)); bloco(c, 11, 17, 8, 7, rgb(200, 60, 50))
+		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
+	end)
+	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	-- bordas de gelo (frio)
+	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
+		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
+		{ tam = UDim2.new(1, 0, 0, 120), pos = UDim2.new(0, 0, 1, -120), giro = 270 },
+		{ tam = UDim2.new(0, 120, 1, 0), pos = UDim2.new(0, 0, 0, 0), giro = 0 },
+		{ tam = UDim2.new(0, 120, 1, 0), pos = UDim2.new(1, -120, 0, 0), giro = 180 },
+	}
+	for _, par in gelo do
+		local f = Instance.new("Frame")
+		f.Size = par.tam
+		f.Position = par.pos
+		f.BackgroundColor3 = rgb(215, 235, 255)
+		f.BorderSizePixel = 0
+		f.BackgroundTransparency = 1
+		local g = Instance.new("UIGradient")
+		g.Rotation = par.giro
+		g.Transparency = NumberSequence.new(0, 1)
+		g.Parent = f
+		f.Parent = gui
+		table.insert(bordasGelo, f)
+	end
 	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
@@ -11993,6 +12632,9 @@ local function criar()
 	cor = Instance.new("ColorCorrectionEffect")
 	cor.Name = "VidaBaixa"
 	cor.Parent = Lighting
+	clima = Instance.new("ColorCorrectionEffect")
+	clima.Name = "Clima"
+	clima.Parent = Lighting
 	turvo = Instance.new("BlurEffect")
 	turvo.Name = "Infeccao"
 	turvo.Size = 0
@@ -12059,6 +12701,22 @@ local function atualizar()
 	local onda = math.abs(math.sin(os.clock() * 0.8))
 	turvo.Size = if est >= 3 then (if est == 4 then 6 else 2) + onda * 4 else 0
 	tontura = ({ [0] = 0, 0, 0.012, 0.025, 0.045 })[est] :: number
+	-- temperatura
+	local T = workspace:GetAttribute("Temperatura") :: number? or 20
+	local quente = char:GetAttribute("Calor") :: number? or 0
+	local frio = char:GetAttribute("Frio") :: number? or 0
+	termo.cheia.Size = UDim2.new(math.clamp(T / 40, 0.05, 1), 0, 1, 0)
+	termo.cheia.BackgroundColor3 = if quente > 0 then rgb(230, 140 - math.min(quente, 4) * 20, 60)
+		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
+	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
+		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
+	termo.texto.Text = `{T}°C {estado}`
+	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	local g = math.clamp(frio / 4, 0, 1)
+	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end
+	local q = math.clamp(quente / 4, 0, 1)
+	clima.TintColor = Color3.new(1, 1, 1):Lerp(rgb(215, 230, 255), g * 0.8):Lerp(rgb(255, 228, 190), q * 0.8)
+	clima.Brightness = q * 0.06
 end
 
 function HudSobrevivencia.start()
@@ -12093,7 +12751,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="70">
+          <Item class="ModuleScript" referent="72">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -12121,6 +12779,8 @@ local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
 local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
 local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
+local evRoupa = Remotes:WaitForChild("Roupa") :: RemoteEvent
+local RoupaModelo = require(Shared:WaitForChild("RoupaModelo") :: ModuleScript) :: any
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
@@ -12128,7 +12788,7 @@ local rgb = Color3.fromRGB
 
 local FUNDO, BORDA, TEXTO, APAGADO = rgb(24, 21, 18), rgb(74, 63, 51), rgb(217, 199, 163), rgb(120, 110, 92)
 local TAM, PASSO, COLUNAS = 58, 64, 7
-local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS
+local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS + 5 -- + bolsos das roupas
 
 type Espaco = { id: string, qtd: number }
 type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel }
@@ -12149,6 +12809,10 @@ local selecionado = 0
 local abaInv: Frame
 local abaCraft: Frame
 local abaArmas: Frame
+local abaRoupas: Frame
+type LinhaRoupa = { lugar: string, icone: Frame, nome: TextLabel, funcao: TextLabel, tirar: TextButton, atual: string? }
+local linhasRoupa: { LinhaRoupa } = {}
+local totalRoupa: TextLabel
 type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
 local linhasArmas: { LinhaArma } = {}
 local semArmas: TextLabel
@@ -12381,12 +13045,43 @@ local function atualizarArmas()
 	semArmas.Visible = not alguma
 end
 
+-- aba ROUPAS: o que está vestido em cada lugar (com a função) e o total de proteção
+local function atualizarRoupas()
+	if not abaRoupas or not abaRoupas.Visible then return end
+	local char = jogador.Character
+	for _, l in linhasRoupa do
+		local id = char and char:GetAttribute("Roupa_" .. l.lugar) :: string?
+		if id ~= l.atual then
+			l.atual = id
+			desenharIcone(l.icone, id or "")
+			local r = id and RoupaModelo.POR_ID[id]
+			l.nome.Text = if r then string.upper(r.nome) else "NADA"
+			l.nome.TextColor3 = if r then TEXTO else APAGADO
+			l.funcao.Text = if r then RoupaModelo.resumo(r) else "ACHE PELO MAPA E USE PARA VESTIR"
+			l.tirar.Visible = r ~= nil
+		end
+	end
+	if char then
+		local function n(a: string): number return char:GetAttribute(a) :: number? or 0 end
+		local fol = char:GetAttribute("RoupaFolego") :: number? or 1
+		totalRoupa.Text = `TOTAL: CALOR {n("RoupaCalor")} · FRIO {n("RoupaFrio")} · DEFESA {math.floor(n("RoupaDefesa") * 100 + 0.5)}% · BOLSOS +{n("RoupaBolsos")}`
+			.. (if n("RoupaVel") ~= 0 then ` · VELOCIDADE {n("RoupaVel")}` else "")
+			.. (if fol ~= 1 then ` · FÔLEGO {math.floor((fol - 1) * 100 + 0.5)}%` else "")
+			.. `\nAGORA: {workspace:GetAttribute("Temperatura") or "?"}°C`
+			.. (if n("Calor") > 0 then ` · CALOR NÍVEL {n("Calor")}` else "")
+			.. (if n("Frio") > 0 then ` · FRIO NÍVEL {n("Frio")}` else "")
+			.. (if char:GetAttribute("Abrigado") then " · NA SOMBRA/ABRIGADO" else "")
+	end
+end
+
 trocarAba = function(id: string)
 	abaAtual = id
 	abaInv.Visible = id == "inv"
 	abaCraft.Visible = id == "craft"
 	abaArmas.Visible = id == "armas"
+	abaRoupas.Visible = id == "roupas"
 	atualizarArmas()
+	atualizarRoupas()
 	for k, b in botoesAba do
 		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
 		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
@@ -12439,10 +13134,10 @@ local function criar()
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
 	-- abas
-	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" } } do
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" }, { "roupas", "ROUPAS" } } do
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(100, 26)
-		b.Position = UDim2.new(1, -40 - (4 - k) * 104, 0, 6)
+		b.Size = UDim2.fromOffset(84, 26)
+		b.Position = UDim2.new(1, -40 - (5 - k) * 87, 0, 6)
 		b.BorderSizePixel = 0
 		b.Font = Enum.Font.Arcade
 		b.TextSize = 14
@@ -12450,8 +13145,8 @@ local function criar()
 		b.Parent = painel
 		botoesAba[par[1]] = b
 	end
-	titulo.Size = UDim2.new(1, -360, 0, 24)
-	titulo.TextSize = 16
+	titulo.Size = UDim2.new(1, -396, 0, 24)
+	titulo.TextSize = 13
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
 	abaInv.Size = UDim2.fromScale(1, 1)
@@ -12466,6 +13161,35 @@ local function criar()
 	abaArmas.Size = UDim2.fromScale(1, 1)
 	abaArmas.Visible = false
 	abaArmas.Parent = painel
+	abaRoupas = Instance.new("Frame")
+	abaRoupas.BackgroundTransparency = 1
+	abaRoupas.Size = UDim2.fromScale(1, 1)
+	abaRoupas.Visible = false
+	abaRoupas.Parent = painel
+	for k, lugar in RoupaModelo.LUGARES do
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, -20, 0, 58)
+		f.Position = UDim2.fromOffset(10, 70 + (k - 1) * 64)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Parent = abaRoupas
+		moldura(f, BORDA)
+		local rot = texto(f, 10, APAGADO, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(80, 12) })
+		rot.Text = RoupaModelo.NOME_LUGAR[lugar]
+		local ic = bloco(f, 8, 16, 36, 36, rgb(0, 0, 0))
+		ic.BackgroundTransparency = 1
+		local nomeR = texto(f, 13, TEXTO, { Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -150, 0, 16) })
+		local funcao = texto(f, 10, rgb(190, 220, 150), { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
+		local tirarB = botao(f, "TIRAR", 0, rgb(181, 83, 42))
+		tirarB.Size = UDim2.fromOffset(80, 30)
+		tirarB.Position = UDim2.new(1, -88, 0, 14)
+		tirarB.TextSize = 14
+		tirarB.MouseButton1Click:Connect(function() evRoupa:FireServer("tirar", lugar) end)
+		table.insert(linhasRoupa, { lugar = lugar, icone = ic, nome = nomeR, funcao = funcao, tirar = tirarB, atual = "?" })
+	end
+	totalRoupa = texto(abaRoupas, 11, TEXTO, { Position = UDim2.fromOffset(12, 70 + 4 * 64 + 4), Size = UDim2.new(1, -24, 0, 30) })
+	local dicaRoupa = texto(abaRoupas, 10, APAGADO, { Position = UDim2.new(0, 12, 1, -44), Size = UDim2.new(1, -24, 0, 40) })
+	dicaRoupa.Text = "USE UMA ROUPA DO INVENTÁRIO PARA VESTIR (A QUE ESTAVA NO LUGAR VOLTA). DE DIA FAZ CALOR (ROUPA LEVE, SOMBRA); DE MADRUGADA FAZ FRIO (JAQUETA, CALÇA GROSSA, BOTA). BOLSOS DÃO ESPAÇOS."
 	semArmas = texto(abaArmas, 14, APAGADO, { Position = UDim2.fromOffset(12, 80), Size = UDim2.new(1, -24, 0, 40) })
 	semArmas.Text = "NENHUMA ARMA DE FOGO AINDA: ACHE UMA PELO MAPA."
 	for _, tipo in ARMAS_FOGO do
@@ -12664,6 +13388,7 @@ function Inventario.start()
 		acc = 0
 		atualizarCraft()
 		atualizarArmas()
+		atualizarRoupas()
 	end)
 	atualizar()
 end
@@ -12672,7 +13397,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="71">
+          <Item class="ModuleScript" referent="73">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -12901,7 +13626,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="72">
+          <Item class="ModuleScript" referent="74">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -13245,7 +13970,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -13414,7 +14139,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
 	})
 	secao(rolagem, 7, "MUNDO", {
-		{ nome = "MEIO-DIA", cmd = "hora", arg = 12 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
+		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
 		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "LOOT AQUI", cmd = "loot" },
@@ -13483,7 +14208,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -13699,7 +14424,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

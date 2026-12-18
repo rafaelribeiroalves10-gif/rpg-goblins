@@ -35,6 +35,7 @@ local rng = Random.new()
 function Inventario.espacos(char: Model?): number
 	return Config.INVENTARIO_ESPACOS + (if char and char:GetAttribute("Mochila") then Config.MOCHILA_ESPACOS else 0)
 		+ (if char and char:GetAttribute("Cinto") then Config.CINTO_ESPACOS else 0)
+		+ (if char then char:GetAttribute("RoupaBolsos") :: number? or 0 else 0) -- bolsos das roupas
 end
 
 local function publicar(j: Player)
@@ -54,7 +55,16 @@ function Inventario.atualizarEspacos(j: Player)
 	if not inv then return end
 	local cap = Inventario.espacos(j.Character)
 	while #inv < cap do table.insert(inv, { id = "", qtd = 0 }) end
-	while #inv > cap do table.remove(inv) end
+	while #inv > cap do
+		-- perdeu espaço (tirou a roupa com bolsos, por exemplo): o que estava ali cai no chão, não some
+		local e = table.remove(inv)
+		local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if e and e.id ~= "" and raiz and raiz:IsA("BasePart") then
+			Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, e.id, e.qtd)
+			local d = Itens.POR_ID[e.id]
+			Inventario.aviso(j, `SEM ESPAÇO: {string.upper(if d then d.nome else e.id)} CAIU NO CHÃO`)
+		end
+	end
 	publicar(j)
 end
 

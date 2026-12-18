@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.3.0-beta",
+	VERSAO = "0.4.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -28,6 +28,17 @@ local Config = {
 	VIATURA_RE_MAX = 10,
 	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
 	VIATURA_ATROPELO = 1.4,
+	-- clima e roupas: a temperatura segue o relógio (meio-dia ~32°C, madrugada ~4°C). Calor acima de CALOR_INICIO e
+	-- frio abaixo de FRIO_INICIO viram "estresse" (1 nível a cada CLIMA_PASSO °C), que a roupa desconta (campos
+	-- calor/frio de cada peça). Embaixo de um teto (prédio, farmácia) conta ABRIGO a menos.
+	CALOR_INICIO = 25,
+	FRIO_INICIO = 13,
+	CLIMA_PASSO = 2.5,
+	CLIMA_ABRIGO = 1.5,
+	FRIO_BASE = 1, -- a roupa de baixo do personagem já segura um pouco do frio
+	CALOR_DANO = 0.3, -- vida por segundo com calor acima de 3,5 (insolação)
+	FRIO_DANO = 0.35, -- vida por segundo com frio acima de 3,5 (hipotermia)
+	ROUPA_DEFESA_MAX = 0.35, -- no máximo isto das mordidas/cortes a roupa segura
 	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
 	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
 	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min

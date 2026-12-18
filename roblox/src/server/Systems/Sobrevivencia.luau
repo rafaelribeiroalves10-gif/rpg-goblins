@@ -91,11 +91,12 @@ local function passo(dt: number)
 		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido
 		if correndo then
-			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
+			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
 			local inf = char:GetAttribute("Infeccao") :: number? or 0
-			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1)
+			local quente = (char:GetAttribute("Calor") :: number? or 0) >= 2 -- muito calor: o fôlego volta devagar
+			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1) * (if quente then 0.7 else 1)
 			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
@@ -106,21 +107,24 @@ local function passo(dt: number)
 		end
 		-- fome
 		local antesF = e.fome
-		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * dt)
+		local frio = char:GetAttribute("Frio") :: number? or 0 -- frio: o corpo gasta mais (fome cai mais rápido)
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * dt)
 		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
 		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * dt)
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * dt) -- calor: mais sede
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
 		-- velocidade (na moto não mexe)
 		if not hum.Sit then
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL
-				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL
+			-- calçado muda a velocidade; tremendo de frio anda mais devagar
+			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
+			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
