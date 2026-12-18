@@ -41,7 +41,13 @@ local function sortearQualquer(): (string, number)
 	return Itens.sortear(rng)
 end
 
+-- o mapa inteiro tem ~20 mil peças: a cada lote o servidor respira um quadro (sem "Script timeout" nem travada)
+local criadas = 0
+local LOTE = 1500
+
 local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean)
+	criadas += 1
+	if criadas % LOTE == 0 then task.wait() end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.Size = Vector3.new(math.max(cx.s.X, 0.05), math.max(cx.s.Y, 0.05), math.max(cx.s.Z, 0.05))
@@ -57,6 +63,30 @@ local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat
 		p.CanQuery = cx.s.Y > 0.3 -- caquinho no chão não atrapalha os raios
 	end
 	p.Parent = pai
+end
+
+-- Para que lado a WedgePart sobe? Em vez de supor, mede uma vez: uma cunha de teste lá no alto e dois raios de cima,
+-- um de cada lado em Z. As rampas (favela, estrada, elevado) giram 180° se ela subir para -Z.
+local sentidoCunha: number? = nil
+local function cunhaSobeParaMaisZ(): number
+	local s = sentidoCunha
+	if s then return s end
+	local w = Instance.new("WedgePart")
+	w.Anchored = true
+	w.Size = Vector3.new(4, 4, 4)
+	w.CFrame = CFrame.new(0, 900, 0)
+	w.Transparency = 1
+	w.Parent = workspace
+	local filtro = RaycastParams.new()
+	filtro.FilterType = Enum.RaycastFilterType.Include
+	filtro.FilterDescendantsInstances = { w }
+	local mais = workspace:Raycast(Vector3.new(0, 910, 1.5), Vector3.new(0, -20, 0), filtro)
+	local menos = workspace:Raycast(Vector3.new(0, 910, -1.5), Vector3.new(0, -20, 0), filtro)
+	w:Destroy()
+	local medido = if mais and menos and menos.Position.Y > mais.Position.Y + 0.5 then -1 else 1
+	if not (mais and menos) then warn("[Predios] não deu para medir a WedgePart; supondo que ela sobe para +Z") end
+	sentidoCunha = medido
+	return medido
 end
 
 local function montar(tipo: string, pos: Vector3)
@@ -75,7 +105,7 @@ local function montar(tipo: string, pos: Vector3)
 		t.Style = Enum.Style.AlternatingSupports
 		t.Parent = m
 	end
-	-- rampas (WedgePart): a cunha sobe para o lado +Z dela (a face inclinada é a da frente, -Z); gira para `sobe`
+	-- rampas (WedgePart): gira a cunha para subir para `sobe` (o lado em que ela sobe é medido, não suposto)
 	local cunhas = mod.cunhas
 	if cunhas then for _, cu in cunhas do
 		local w = Instance.new("WedgePart")
@@ -83,6 +113,7 @@ local function montar(tipo: string, pos: Vector3)
 		local ladoX = cu.sobe == "+X" or cu.sobe == "-X"
 		w.Size = if ladoX then Vector3.new(cu.s.Z, cu.s.Y, cu.s.X) else cu.s
 		local giro = if cu.sobe == "+Z" then 0 elseif cu.sobe == "-Z" then math.pi elseif cu.sobe == "+X" then math.pi / 2 else -math.pi / 2
+		if cunhaSobeParaMaisZ() < 0 then giro += math.pi end
 		w.CFrame = CFrame.new(pos + cu.o + cu.s / 2) * CFrame.Angles(0, giro, 0)
 		w.Color = cu.c
 		w.Material = cu.mat or Enum.Material.Asphalt

@@ -3,12 +3,27 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.12.0)
+## Versão beta (0.12.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
 e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Roteiro completo em
 [`TESTE_BETA.md`](TESTE_BETA.md).
+
+## Compatibilidade com o Roblox (conferida na 0.12.1)
+- Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
+  nenhum `require` circular; nenhuma API antiga (`wait`/`spawn`/`delay` soltos) nem proibida (`loadstring`,
+  `require` por id). O `HttpService` só é usado para `JSONEncode`/`JSONDecode` (não precisa liberar HTTP).
+- O `.rbxlx` abre direto no Studio: 1 Script no `ServerScriptService`, 1 LocalScript no `StarterPlayerScripts`, 77
+  ModuleScripts, sem nomes repetidos. Nenhum asset externo (os sons são opcionais, em `Config.SOM_*`).
+- Os modelos são montados por script quando o servidor liga. Os ~22 mil blocos exportados foram conferidos:
+  nenhum com tamanho negativo, zero ou acima de 2048 (o limite de uma Part); os finos são levados ao mínimo de 0,01
+  a 0,05 (o Roblox aceita 0,001).
+- O mapa todo tem ~20 mil peças: o `Predios.luau` respira um quadro a cada 1.500 (sem "Script timeout" no Studio).
+- As rampas (WedgePart) da favela, da estrada e do elevado: o servidor mede uma vez para que lado a WedgePart
+  sobe (uma cunha de teste e dois raios) e gira todas certas — não depende de suposição.
+- Se o jogo pesar em computador fraco ou celular: Workspace → `StreamingEnabled` liga o carregamento por perto
+  (teste antes: o cliente passa a não ver o que está longe).
 
 ## Jeito rápido (sem instalar nada)
 
