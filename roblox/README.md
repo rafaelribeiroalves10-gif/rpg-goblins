@@ -54,6 +54,15 @@ voando, fumaça preta e marca queimada no chão, com tremor de câmera para quem
 0 a 16 studs, empurra quem sobrevive e os zumbis que morrem se desmontam voando; parede no meio protege. Cuidado: pega
 em você também, e se morrer ou guardar com o pino puxado ela cai no seu pé. Números em `Config.luau` (GRANADA_*).
 
+### Colete balístico
+Porta-placas em blocos vestido por cima da camiseta: verde-oliva gasto, três porta-carregadores coiote, fitas MOLLE,
+emblema de primeiros socorros, torniquete, alças de ombro, faixa lateral com fivela, alça de arrasto e bolsa nas costas.
+Pegue na **caixa de suprimentos** verde ao lado do nascimento (chegue perto e **segure E**; outro só depois de 40 s).
+Todo dano em jogador passa pelo colete (`Coletes.dano`): ele segura 80% das balas que pegam **no tronco** (cabeça,
+braços e pernas passam direto), 60% de mordida e facada e 50% de explosão, gastando durabilidade (100). Cada bala
+segurada faz faísca e deixa um **furo** no colete; estilhaço de granada deixa três. Quando a durabilidade acaba, ele
+solta e **cai no chão**. HUD no canto de cima à esquerda com a barra do colete. Números em `Config.luau` (COLETE_*).
+
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
 cabo de madeira com veios. Ação dupla (55 de dano): a cada tiro o **cão cai**, sai fumaça em pixels do cano **e do vão
@@ -142,6 +151,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
@@ -155,7 +165,8 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
   Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
-  Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca e machado (golpes corpo a corpo), entrega no nascimento, tiro e recarga no servidor
+  Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
+  Systems/Coletes.luau      caixa de suprimentos, vestir o colete, dano passando pelo colete, furos e colete caindo
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
@@ -169,6 +180,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
+  Controllers/HudColete.luau  barra do colete balístico e avisos (vestiu, quebrou, espera)
 ```
 
 ### Como funciona a moto

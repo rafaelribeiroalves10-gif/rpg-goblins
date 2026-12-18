@@ -21,6 +21,7 @@ local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Coletes = require(script.Parent.Coletes)
 
 local Armas = {}
 
@@ -292,7 +293,7 @@ local function explodir(pos: Vector3)
 			local dir = if plano.Magnitude > 0.1 then plano.Unit else Vector3.zero
 			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * Config.GRANADA_EMPURRAO * f
 			m:SetAttribute("Empurrao", empurrao) -- zumbi que morrer se desmonta voando para longe
-			h:TakeDamage(Config.GRANADA_DANO * f)
+			Coletes.dano(h, Config.GRANADA_DANO * f, "explosao")
 			if h.Health > 0 then
 				if not alvo.Anchored then alvo:ApplyImpulse(empurrao * 0.5 * alvo.AssemblyMass) end
 				task.delay(0.5, function() -- sobreviveu: o próximo tiro não deve arremessar os pedaços
@@ -410,29 +411,26 @@ local function atirar(j: Player, alvo: any)
 	local base = CFrame.lookAt(origem, origem + dir)
 	local S, A = d.espalhamento, d.alcance
 	local pontos: { Vector3 } = {}
-	local carne: { boolean } = {}
-	local danoPorAlvo: { [Humanoid]: number } = {}
+	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
 	for _ = 1, d.chumbos do
 		local dd = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
 		local res = workspace:Raycast(origem, dd * A, params)
 		local ponto = if res then res.Position else origem + dd * A
-		local acertouCarne = false
+		local acertouCarne: boolean | string = false
 		if res then
 			local m = res.Instance:FindFirstAncestorOfClass("Model")
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
-				danoPorAlvo[outro] = (danoPorAlvo[outro] or 0) + d.dano * queda
-				acertouCarne = true
+				local dano = d.dano * queda
+				local segurado = Coletes.dano(outro, dano, "bala", res.Instance)
+				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
 			elseif not res.Instance.Anchored then
 				res.Instance:ApplyImpulse(dd * 8 * res.Instance.AssemblyMass)
 			end
 		end
 		table.insert(pontos, ponto)
 		table.insert(carne, acertouCarne)
-	end
-	for outro, dano in danoPorAlvo do
-		outro:TakeDamage(dano)
 	end
 
 	ultimoTiro[tool] = agora
@@ -475,7 +473,7 @@ local function golpear(j: Player)
 			local rel = p.Position - raiz.Position
 			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
 				atingidos[h] = true
-				h:TakeDamage(g.dano)
+				Coletes.dano(h, g.dano, "corte")
 				table.insert(pontos, p.Position)
 				local alvo = m:FindFirstChild("HumanoidRootPart")
 				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then

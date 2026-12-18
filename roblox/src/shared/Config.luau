@@ -90,6 +90,12 @@ local Config = {
 	GRANADA_DANO = 160, -- no centro (cai até 0 na borda; parede no meio protege)
 	GRANADA_EMPURRAO = 70,
 	SOM_EXPLOSAO = "",
+	COLETE_DURABILIDADE = 100, -- quanto dano o colete aguenta antes de quebrar
+	COLETE_ESPERA = 40, -- segundos para pegar outro colete na caixa
+	COLETE_CAIXA = Vector3.new(14, 0, -6), -- caixa de suprimentos perto do nascimento
+	-- parte do dano que o colete segura, por tipo (bala só no tronco; cabeça, braços e pernas passam direto)
+	COLETE_ABSORVE = { bala = 0.8, explosao = 0.5, corte = 0.6, mordida = 0.6 },
+	COLETE_DESGASTE = { bala = 1, explosao = 1.5, corte = 0.8, mordida = 0.6 }, -- durabilidade gasta por ponto segurado
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

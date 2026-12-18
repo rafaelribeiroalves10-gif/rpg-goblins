@@ -93,7 +93,7 @@ local function fumacaPixel(pos: Vector3, n: number, tam: number, subida: number)
 	end
 end
 
-local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { boolean })
+local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { any })
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
@@ -136,7 +136,13 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			r.Transparency = 0.25
 			sumir(r, 0.08)
 		end
-		local cor = if carne[i] then rgb(150, 24, 20) else rgb(150, 130, 100)
+		if carne[i] == "colete" then -- bala parou no colete: faíscas e fiapos de tecido
+			for _ = 1, 4 do
+				local c = efeito(Vector3.one * (0.06 + math.random() * 0.06), CFrame.new(ponto), rgb(255, 220, 140), true)
+				sumir(c, 0.2, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.6, math.random() - 0.5) * 1.4) })
+			end
+		end
+		local cor = if carne[i] == true then rgb(150, 24, 20) elseif carne[i] == "colete" then rgb(80, 86, 54) else rgb(150, 130, 100)
 		for _ = 1, 3 do
 			local c = efeito(Vector3.one * (0.12 + math.random() * 0.12), CFrame.new(ponto), cor)
 			sumir(c, 0.45, { CFrame = CFrame.new(ponto + Vector3.new(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5) * 1.6) })

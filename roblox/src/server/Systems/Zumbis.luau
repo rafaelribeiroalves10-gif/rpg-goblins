@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Ciclo = require(script.Parent.Ciclo)
+local Coletes = require(script.Parent.Coletes)
 
 local Zumbis = {}
 
@@ -169,7 +170,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 				local char = alvo.Parent
 				local h = char and char:FindFirstChildOfClass("Humanoid")
 				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5 then
-					h:TakeDamage(e.tipo.dano)
+					Coletes.dano(h, e.tipo.dano, "mordida")
 				end
 			end)
 		end
