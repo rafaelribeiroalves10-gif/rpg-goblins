@@ -54,8 +54,11 @@ chão**, busca outro no cinto, encaixa e **puxa a alavanca de manejo**. Números
 em `EfeitosArma.luau` (CAMINHO_F).
 
 ### Faca
-Faca de combate em blocos: lâmina com fio claro, serrilha no dorso, canaleta e sangue seco, guarda, cabo com voltas
-de paracord e pomo. Postura de luta (faca baixa à frente, braço esquerdo em guarda); a lâmina continua o braço.
+Faca de combate em blocos (65 blocos), estilo faca militar clássica: lâmina preta fosca com o **fio afiado brilhando
+em chanfro**, barriga curva até a ponta *clip* com contra-fio claro, canaleta, serrilha em dente de serra, tinta gasta,
+ferrugem e sangue seco; guarda de aço com duas pontas; cabo de **anéis de couro empilhados** com espaçadores vermelho e
+preto e encaixe dos dedos; pomo com quebra-vidro e **cordão laranja**. Postura de luta (faca baixa à frente, braço
+esquerdo em guarda); a lâmina continua o braço.
 **Clique** golpeia em **combo de 3** (emenda se clicar em menos de 0,9 s): corte da direita para a esquerda (30),
 corte de volta (30) e estocada (50). Rastro em pixels na ponta da lâmina e sangue em cubos no acerto. O servidor
 decide o acerto: até 2 alvos na frente, a até 5,5 studs, com empurrão. Números em `Config.luau` (FACA_*); caminhos dos
