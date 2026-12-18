@@ -102,6 +102,11 @@ local Config = {
 	CAPACETE_ABSORVE = { bala = 0.7, explosao = 0.25 },
 	CAPACETE_DESGASTE = { bala = 1, explosao = 1.5 },
 	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
+	MOCHILA_GRANADAS_EXTRA = 2, -- granadas a mais no bolso com a mochila
+	MOCHILA_BANDAGENS = 3, -- bandagens que vêm na mochila (tecla H)
+	MOCHILA_ESPERA = 60,
+	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
+	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

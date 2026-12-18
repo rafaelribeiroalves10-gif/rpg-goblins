@@ -205,6 +205,10 @@ local function equipar(t: Tool)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
+		montarIcones(t)
+		atualizarHud()
+	end))
 	atualizarHud()
 	ContextActionService:BindAction("RecarregarArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin then evRecarregar:FireServer() end

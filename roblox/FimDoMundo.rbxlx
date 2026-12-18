@@ -563,6 +563,11 @@ local Config = {
 	CAPACETE_ABSORVE = { bala = 0.7, explosao = 0.25 },
 	CAPACETE_DESGASTE = { bala = 1, explosao = 1.5 },
 	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
+	MOCHILA_GRANADAS_EXTRA = 2, -- granadas a mais no bolso com a mochila
+	MOCHILA_BANDAGENS = 3, -- bandagens que vêm na mochila (tecla H)
+	MOCHILA_ESPERA = 60,
+	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
+	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
@@ -1012,6 +1017,84 @@ return MachadoModelo
       </Item>
       <Item class="ModuleScript" referent="12">
         <Properties>
+          <string name="Name">MochilaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Mochila de lona em blocos, nas costas, no espaço de pixels do TRONCO (x -4..4, y 0..12, z -2..2, frente = +Z,
+-- costas = -Z). Lona marrom gasta com remendo, aba de cima com correias de couro e fivelas, bolso de fora, bolsos
+-- laterais (cantil num deles), saco de dormir enrolado em cima, caneca pendurada e alças de ombro.
+-- Com colete, a mochila vai mais para trás (por cima do colete) e as alças passam por cima das alças dele.
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local MochilaModelo = {}
+
+local hex = Color3.fromHex
+local LONA = Enum.Material.Fabric
+
+function MochilaModelo.montar(comColete: boolean): Types.Partes
+	local P: Types.Partes = { mochila = {} }
+	local lona, lonaEsc, lonaClara = hex("#7a5f3e"), hex("#5e472d"), hex("#8f7550")
+	local couro, fivela = hex("#3d2a1a"), hex("#8a8a82")
+	local rolo, roloEsc = hex("#4a5a6a"), hex("#36424e")
+	local L = P.mochila
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat or LONA })
+	end
+	local zb = if comColete then -4.15 else -2 -- onde a mochila encosta (costas do tronco ou do colete)
+
+	-- ===== corpo =====
+	B(-3.6, 1, zb - 4.2, 7.2, 8.6, 4.2, lona)
+	B(-3.65, 0.8, zb - 4.25, 7.3, 0.5, 4.3, lonaEsc) -- fundo reforçado
+	B(-3.75, 8.3, zb - 4.45, 7.5, 2.3, 4.45, lonaEsc) -- aba de cima
+	for _, x in { -2.6, 1.8 } do -- correias de couro descendo da aba, com fivela
+		B(x, 5.6, zb - 4.5, 0.8, 4.6, 0.1, couro, Enum.Material.Leather)
+		B(x - 0.1, 6.4, zb - 4.58, 1, 0.8, 0.1, fivela, Enum.Material.Metal)
+	end
+	B(1.2, 3.3, zb - 4.22, 1.6, 1.4, 0.04, lonaClara) -- remendo costurado
+	for i = 0, 3 do B(1.2 + i * 0.45, 3.2, zb - 4.25, 0.2, 0.1, 0.04, couro) end -- pontos da costura
+
+	-- ===== bolso de fora =====
+	B(-2.4, 1.6, zb - 5.4, 4.8, 3.8, 1.2, lonaClara)
+	B(-2.5, 4.6, zb - 5.55, 5, 1, 1.35, lonaEsc) -- aba do bolso
+	B(-0.3, 4.2, zb - 5.6, 0.6, 0.6, 0.1, fivela, Enum.Material.Metal) -- fecho
+	B(-1.8, 2, zb - 5.42, 1.2, 0.7, 0.04, hex("#5a4a36")) -- sujeira
+
+	-- ===== bolsos laterais e cantil =====
+	for _, x in { 3.6, -4.6 } do B(x, 1.5, zb - 3.6, 1, 4, 3, lonaClara) end
+	B(3.75, 4.5, zb - 3, 0.75, 2.3, 1.8, hex("#6f7368"), Enum.Material.Metal) -- cantil saindo do bolso
+	B(3.85, 6.8, zb - 2.4, 0.55, 0.5, 0.6, hex("#2a2a26"), Enum.Material.Plastic) -- tampa
+
+	-- ===== saco de dormir enrolado em cima, preso com duas tiras =====
+	B(-4.7, 10.6, zb - 3.7, 9.4, 2.2, 2.9, rolo)
+	B(-4.75, 10.9, zb - 3.4, 0.1, 1.6, 2.3, roloEsc); B(4.65, 10.9, zb - 3.4, 0.1, 1.6, 2.3, roloEsc) -- pontas (espiral)
+	for _, x in { -2.8, 2 } do B(x, 10.5, zb - 3.8, 0.7, 2.4, 3.1, couro, Enum.Material.Leather) end
+
+	-- ===== caneca pendurada =====
+	B(-3.4, 1.2, zb - 5.95, 1.3, 1.3, 0.55, hex("#9a9c96"), Enum.Material.Metal)
+	B(-3, 2.5, zb - 5.75, 0.5, 0.4, 0.15, hex("#6f716b"), Enum.Material.Metal) -- alça
+
+	-- ===== alças de ombro =====
+	for _, x in { 1.5, -2.6 } do
+		if comColete then
+			-- por cima das alças do colete: passa no ombro e desce um pouco na frente
+			B(x, 12.45, zb, 1.1, 0.45, 7.3, couro, Enum.Material.Leather)
+			B(x, 10.6, 3.1, 1.1, 2.3, 0.3, couro, Enum.Material.Leather)
+		else
+			B(x, 12, -2.2, 1.1, 0.45, 4.5, couro, Enum.Material.Leather) -- em cima do ombro
+			B(x, 4.5, 2, 1.1, 7.9, 0.3, couro, Enum.Material.Leather) -- descendo pela frente da camiseta
+			B(x - 0.1, 5.5, 2.25, 1.3, 0.6, 0.12, fivela, Enum.Material.Metal) -- regulador
+		end
+	end
+	return P
+end
+
+return MochilaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Moto 160 de rua em blocos (porte do personagem.html). Coordenadas em pixels, frente = +Z, chão em y=0.
@@ -1136,7 +1219,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1220,7 +1303,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1291,7 +1374,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -1410,18 +1493,18 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarBandagem"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarBandagem" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1512,7 +1595,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -1544,7 +1627,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1701,11 +1784,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="20">
+  <Item class="ServerScriptService" referent="21">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="21">
+    <Item class="Script" referent="22">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -1732,11 +1815,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="22">
+      <Item class="Folder" referent="23">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="23">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -1830,7 +1913,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="25">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -2414,7 +2497,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -2501,7 +2584,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -2769,7 +2852,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -2926,7 +3009,185 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
+          <Properties>
+            <string name="Name">Mochilas</string>
+            <string name="Source"><![CDATA[--!strict
+-- Mochila: pega na caixa de suprimentos (segurar G). Fica nas costas (por cima do colete, se houver),
+-- dá MOCHILA_GRANADAS_EXTRA granadas a mais no bolso e traz MOCHILA_BANDAGENS bandagens:
+-- H enfaixa e recupera BANDAGEM_CURA de vida aos poucos; cada bandagem usada deixa uma atadura no braço.
+-- Atributos no personagem: Mochila (true), Bandagens e Enfaixando (hora do servidor em que começou).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local MochilaModelo = require(Shared.MochilaModelo)
+local Aparencia = require(Shared.Aparencia)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+
+local Mochilas = {}
+
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local rng = Random.new()
+local ultimaPegada: { [Player]: number } = {}
+
+local function quadroTronco(tronco: BasePart): (CFrame, Vector3)
+	local L = Aparencia.LIMITES.tronco
+	local esc = tronco.Size / (L.max - L.min)
+	return tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+end
+
+-- (re)monta os blocos da mochila; com colete ela vai mais para trás
+local function montarVisual(char: Model)
+	local tronco = char:FindFirstChild("Torso")
+	if not tronco or not tronco:IsA("BasePart") then return end
+	local antigo = char:FindFirstChild("Mochila")
+	if antigo then antigo:Destroy() end
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Mochila"
+	local quadro, esc = quadroTronco(tronco)
+	for _, cx in MochilaModelo.montar(char:FindFirstChild("Colete") ~= nil).mochila do
+		Caixas.criar(cx, quadro, esc, tronco, pasta)
+	end
+	pasta.Parent = char
+end
+
+-- capacidade de granadas da arma do jogador (no bolso ou na mão)
+local function ajustarGranadas(j: Player, char: Model)
+	local cap = Config.GRANADA_CAPACIDADE + (if char:GetAttribute("Mochila") then Config.MOCHILA_GRANADAS_EXTRA else 0)
+	local lugares: { Instance } = { char }
+	local mochilaRoblox = j:FindFirstChildOfClass("Backpack")
+	if mochilaRoblox then table.insert(lugares, mochilaRoblox) end
+	for _, lugar in lugares do
+		for _, t in lugar:GetChildren() do
+			if t:IsA("Tool") and t:GetAttribute("Tipo") == "granada" then
+				t:SetAttribute("Capacidade", cap)
+				if (t:GetAttribute("Municao") :: number? or 0) > cap then t:SetAttribute("Municao", cap) end
+			end
+		end
+	end
+end
+
+local function pegar(j: Player, char: Model)
+	char:SetAttribute("Mochila", true)
+	char:SetAttribute("Bandagens", Config.MOCHILA_BANDAGENS)
+	montarVisual(char)
+	ajustarGranadas(j, char)
+	-- colocou ou perdeu o colete depois: a mochila se ajeita
+	char.ChildAdded:Connect(function(f) if f.Name == "Colete" and char:GetAttribute("Mochila") then montarVisual(char) end end)
+	char.ChildRemoved:Connect(function(f) if f.Name == "Colete" and char:GetAttribute("Mochila") then montarVisual(char) end end)
+end
+
+-- atadura branca com mancha de sangue no braço esquerdo (uma por bandagem usada, subindo o braço)
+local function atadura(char: Model)
+	local braco = char:FindFirstChild("Left Arm")
+	if not braco or not braco:IsA("BasePart") then return end
+	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
+	if n > 3 then return end
+	char:SetAttribute("Ataduras", n)
+	local y = -0.55 + (n - 1) * 0.45
+	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
+		local p = Instance.new("Part")
+		p.Name = "Atadura"
+		p.Size = tam
+		p.Color = cor
+		p.Material = Enum.Material.Fabric
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = braco.CFrame * CFrame.new(pos)
+		local w = Instance.new("Weld")
+		w.Part0 = braco
+		w.Part1 = p
+		w.C0 = CFrame.new(pos)
+		w.Parent = p
+		p.Parent = braco
+	end
+	faixa(Vector3.new(1.06, 0.36, 1.06), Vector3.new(0, y, 0), Color3.fromHex("#e9e4d6"))
+	faixa(Vector3.new(0.25, 0.2, 0.04), Vector3.new(rng:NextNumber(-0.25, 0.25), y, -0.54), Color3.fromHex("#8a2a20"))
+end
+
+local function usarBandagem(j: Player)
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then return end
+	local n = char:GetAttribute("Bandagens") :: number? or 0
+	if n <= 0 or hum.Health >= hum.MaxHealth or char:GetAttribute("Enfaixando") then return end
+	char:SetAttribute("Bandagens", n - 1)
+	char:SetAttribute("Enfaixando", workspace:GetServerTimeNow())
+	task.spawn(function()
+		local passos = 10
+		for _ = 1, passos do
+			task.wait(Config.BANDAGEM_TEMPO / passos)
+			if hum.Health <= 0 or not char.Parent then return end
+			hum.Health = math.min(hum.MaxHealth, hum.Health + Config.BANDAGEM_CURA / passos)
+		end
+		char:SetAttribute("Enfaixando", nil)
+		atadura(char)
+	end)
+end
+
+function Mochilas.init()
+	Rede.on("UsarBandagem", 0.5, usarBandagem)
+	Players.PlayerRemoving:Connect(function(j) ultimaPegada[j] = nil end)
+end
+
+function Mochilas.start()
+	-- a caixa de suprimentos é criada pelo sistema Coletes
+	local caixa = workspace:WaitForChild("CaixaSuprimentos", 30)
+	if not caixa then
+		warn("[Mochilas] caixa de suprimentos não encontrada")
+		return
+	end
+	-- mochila de mostra encostada do lado da caixa (sem as alças), bolso de fora virado para o nascimento
+	if caixa:IsA("BasePart") then
+		local tronco = Vector3.new(2, 2, 1)
+		local L = Aparencia.LIMITES.tronco
+		local esc = tronco / (L.max - L.min)
+		local quadro = caixa.CFrame * CFrame.new(3, -0.8 - 0.8 * esc.Y, -0.3) * CFrame.Angles(0, 0.3, 0)
+		local visual = caixa:FindFirstChild("Visual") or caixa
+		for _, cx in MochilaModelo.montar(false).mochila do
+			if cx.o.Z < -2 then Caixas.criar(cx, quadro, esc, caixa, visual).Anchored = true end
+		end
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "mochila"
+	prompt.ActionText = "Pegar mochila"
+	prompt.ObjectText = "Caixa de suprimentos"
+	prompt.KeyboardKeyCode = Enum.KeyCode.G
+	prompt.HoldDuration = 1.2
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = caixa
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum or hum.Health <= 0 then return end
+		if char:GetAttribute("Mochila") and (char:GetAttribute("Bandagens") :: number? or 0) >= Config.MOCHILA_BANDAGENS then return end
+		local agora = os.clock()
+		local espera = Config.MOCHILA_ESPERA - (agora - (ultimaPegada[j] or -math.huge))
+		if espera > 0 then
+			char:SetAttribute("MochilaEspera", math.ceil(espera) + rng:NextNumber(0, 0.5))
+			return
+		end
+		ultimaPegada[j] = agora
+		if char:GetAttribute("Mochila") then
+			char:SetAttribute("Bandagens", Config.MOCHILA_BANDAGENS) -- já tem: só repõe as bandagens
+		else
+			pegar(j, char)
+		end
+	end)
+end
+
+return Mochilas
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3269,7 +3530,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -3422,7 +3683,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -3484,7 +3745,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -3786,11 +4047,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="32">
+      <Item class="Folder" referent="34">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -3829,7 +4090,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -3925,15 +4186,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="35">
+  <Item class="StarterPlayer" referent="37">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="36">
+    <Item class="StarterPlayerScripts" referent="38">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="37">
+      <Item class="LocalScript" referent="39">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -3959,11 +4220,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="38">
+        <Item class="Folder" referent="40">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="39">
+          <Item class="ModuleScript" referent="41">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -4109,7 +4370,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="40">
+          <Item class="ModuleScript" referent="42">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -4319,6 +4580,10 @@ local function equipar(t: Tool)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
+		montarIcones(t)
+		atualizarHud()
+	end))
 	atualizarHud()
 	ContextActionService:BindAction("RecarregarArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin then evRecarregar:FireServer() end
@@ -4379,7 +4644,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="41">
+          <Item class="ModuleScript" referent="43">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -5365,7 +5630,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="42">
+          <Item class="ModuleScript" referent="44">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -5452,14 +5717,17 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
 -- HUD da proteção (colete balístico e capacete): ícone em blocos e barra de 10 gomos com a durabilidade de cada um,
--- no canto de cima à esquerda. Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
+-- no canto de cima à esquerda, e a mochila com as bandagens (tecla H cura). Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local evBandagem = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UsarBandagem") :: RemoteEvent
 
 local HudColete = {}
 local jogador = Players.LocalPlayer
@@ -5471,6 +5739,9 @@ local conexoes: { RBXScriptConnection } = {}
 
 type Linha = { nome: string, rotulo: string, caixa: Frame, gomos: { Frame }, numero: TextLabel, ultimo: number }
 local linhas: { Linha } = {}
+local caixaMochila: Frame
+local bandagens: { Frame } = {}
+local dicaMochila: TextLabel
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -5531,7 +5802,7 @@ local function criar()
 	lista.Name = "Lista"
 	lista.BackgroundTransparency = 1
 	lista.Position = UDim2.fromOffset(16, 64)
-	lista.Size = UDim2.fromOffset(240, 120)
+	lista.Size = UDim2.fromOffset(240, 180)
 	lista.Parent = gui
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
@@ -5549,8 +5820,38 @@ local function criar()
 		bloco(c, 11, 22, 10, 7, rgb(168, 118, 44)); bloco(c, 25, 22, 10, 7, rgb(168, 118, 44))
 		bloco(c, 8, 35, 5, 8, oliva); bloco(c, 33, 35, 5, 8, oliva)
 	end)
+	-- mochila: ícone em blocos, bandagens (quadradinho branco com cruz) e a dica da tecla
+	caixaMochila = Instance.new("Frame")
+	caixaMochila.Size = UDim2.fromOffset(228, 52)
+	caixaMochila.BackgroundColor3 = rgb(24, 21, 18)
+	caixaMochila.BackgroundTransparency = 0.2
+	caixaMochila.Visible = false
+	caixaMochila.LayoutOrder = 10
+	caixaMochila.Parent = lista
+	local borda = Instance.new("UIStroke")
+	borda.Color = rgb(74, 63, 51)
+	borda.Thickness = 2
+	borda.Parent = caixaMochila
+	local lona, couro = rgb(122, 95, 62), rgb(61, 42, 26)
+	bloco(caixaMochila, 9, 14, 28, 30, lona); bloco(caixaMochila, 8, 7, 30, 9, rgb(74, 90, 106)) -- corpo e saco de dormir
+	bloco(caixaMochila, 9, 16, 28, 7, rgb(94, 71, 45)); bloco(caixaMochila, 14, 30, 18, 12, rgb(143, 117, 80)) -- aba e bolso
+	bloco(caixaMochila, 13, 16, 3, 12, couro); bloco(caixaMochila, 30, 16, 3, 12, couro)
+	local titulo = texto(caixaMochila, 14, rgb(217, 199, 163))
+	titulo.Text = "MOCHILA"
+	titulo.Position = UDim2.fromOffset(48, 4)
+	titulo.Size = UDim2.fromOffset(100, 16)
+	dicaMochila = texto(caixaMochila, 12, rgb(170, 160, 135))
+	dicaMochila.Text = "H CURA"
+	dicaMochila.Position = UDim2.fromOffset(150, 28)
+	dicaMochila.Size = UDim2.fromOffset(70, 16)
+	dicaMochila.TextXAlignment = Enum.TextXAlignment.Right
+	for i = 1, 3 do
+		local b = bloco(caixaMochila, 48 + (i - 1) * 26, 24, 20, 20, rgb(233, 228, 214))
+		bloco(b, 8, 3, 4, 14, rgb(170, 40, 32)); bloco(b, 3, 8, 14, 4, rgb(170, 40, 32))
+		bandagens[i] = b
+	end
 	aviso = texto(gui, 18, rgb(235, 120, 90))
-	aviso.Position = UDim2.fromOffset(16, 186)
+	aviso.Position = UDim2.fromOffset(16, 244)
 	aviso.Size = UDim2.fromOffset(400, 20)
 	aviso.TextTransparency = 1
 	aviso.TextStrokeTransparency = 1
@@ -5586,9 +5887,32 @@ local function atualizar(char: Model, l: Linha)
 	l.ultimo = v
 end
 
+local function atualizarMochila(char: Model)
+	caixaMochila.Visible = char:GetAttribute("Mochila") == true
+	local n = char:GetAttribute("Bandagens") :: number? or 0
+	for i, b in bandagens do
+		b.BackgroundTransparency = if i <= n then 0 else 0.85
+		for _, c in b:GetChildren() do
+			if c:IsA("Frame") then c.BackgroundTransparency = b.BackgroundTransparency end
+		end
+	end
+	dicaMochila.Text = if char:GetAttribute("Enfaixando") then "ENFAIXANDO" else "H CURA"
+end
+
 local function ligar(char: Model)
 	for _, c in conexoes do c:Disconnect() end
 	table.clear(conexoes)
+	for _, nome in { "Mochila", "Bandagens", "Enfaixando" } do
+		table.insert(conexoes, char:GetAttributeChangedSignal(nome):Connect(function() atualizarMochila(char) end))
+	end
+	table.insert(conexoes, char:GetAttributeChangedSignal("Mochila"):Connect(function()
+		if char:GetAttribute("Mochila") then avisar("MOCHILA: +2 GRANADAS E 3 BANDAGENS (H)") end
+	end))
+	table.insert(conexoes, char:GetAttributeChangedSignal("MochilaEspera"):Connect(function()
+		local s = char:GetAttribute("MochilaEspera") :: number?
+		if s then avisar(`OUTRA MOCHILA EM {math.floor(s)} S`) end
+	end))
+	atualizarMochila(char)
 	for _, l in linhas do
 		l.ultimo = 0
 		table.insert(conexoes, char:GetAttributeChangedSignal(l.nome):Connect(function() atualizar(char, l) end))
@@ -5602,6 +5926,20 @@ end
 
 function HudColete.start()
 	criar()
+	ContextActionService:BindAction("UsarBandagem", function(_, estado)
+		if estado ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+		local char = jogador.Character
+		if not char or not char:GetAttribute("Mochila") then return Enum.ContextActionResult.Pass end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if (char:GetAttribute("Bandagens") :: number? or 0) <= 0 then
+			avisar("SEM BANDAGEM")
+		elseif hum and hum.Health >= hum.MaxHealth then
+			avisar("VIDA CHEIA")
+		else
+			evBandagem:FireServer()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
 	jogador.CharacterAdded:Connect(ligar)
 	if jogador.Character then ligar(jogador.Character) end
 end
@@ -5610,7 +5948,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -5839,7 +6177,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -6038,7 +6376,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
