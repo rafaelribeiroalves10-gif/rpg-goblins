@@ -75,6 +75,20 @@ local function montar(tipo: string, pos: Vector3)
 		t.Style = Enum.Style.AlternatingSupports
 		t.Parent = m
 	end
+	-- rampas (WedgePart): a cunha sobe para o lado +Z dela (a face inclinada é a da frente, -Z); gira para `sobe`
+	local cunhas = mod.cunhas
+	if cunhas then for _, cu in cunhas do
+		local w = Instance.new("WedgePart")
+		w.Anchored = true
+		local ladoX = cu.sobe == "+X" or cu.sobe == "-X"
+		w.Size = if ladoX then Vector3.new(cu.s.Z, cu.s.Y, cu.s.X) else cu.s
+		local giro = if cu.sobe == "+Z" then 0 elseif cu.sobe == "-Z" then math.pi elseif cu.sobe == "+X" then math.pi / 2 else -math.pi / 2
+		w.CFrame = CFrame.new(pos + cu.o + cu.s / 2) * CFrame.Angles(0, giro, 0)
+		w.Color = cu.c
+		w.Material = cu.mat or Enum.Material.Asphalt
+		w.TopSurface = Enum.SurfaceType.Smooth
+		w.Parent = m
+	end end
 	m.Parent = pasta
 	-- itens: remédios na farmácia, qualquer coisa no telhado
 	local sorteio = if tipo == "farmacia" then sortearFarmacia else sortearQualquer

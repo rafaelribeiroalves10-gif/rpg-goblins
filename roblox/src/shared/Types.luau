@@ -21,6 +21,16 @@ export type Caixa = {
 	mat: Enum.Material?,
 }
 
+-- Rampa (WedgePart): o (canto) e s (tamanho) da caixa em volta, nos eixos do mundo; sobe = para onde ela sobe
+-- ("+X", "-X", "+Z" ou "-Z": baixa do lado oposto, alta do lado de `sobe`)
+export type Cunha = {
+	o: Vector3,
+	s: Vector3,
+	c: Color3,
+	mat: Enum.Material?,
+	sobe: string,
+}
+
 export type Partes = { [string]: { Caixa } }
 
 return {}

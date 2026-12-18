@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.9.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.10.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar e (novo na 0.9.0) as ruas e quarteirões da cidade. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar, as ruas e quarteirões da cidade e (novo na 0.10.0) a favela no morro. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.9.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.10.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Favela no morro (novo na 0.10.0)
+- [ ] IR PARA → FAVELA (PÉ DO MORRO): a barricada de pneus, o carro queimado e MORRO no muro; a rua sobe o morro.
+- [ ] Sobe a rua de moto e de viatura (rampas). Se alguma rampa estiver virada ao contrário, me avise.
+- [ ] Sobe a pé pelas escadarias dos becos sem precisar pular; pula de laje em laje.
+- [ ] Acha o bar (letreiro BAR) e a igrejinha; os dois têm loot. Entra numa casa aberta.
+- [ ] IR PARA → FAVELA (CAMPINHO NO TOPO): dá para ver a cidade lá de cima.
+- [ ] O jogo continua liso olhando a favela da cidade (são ~4.800 peças).
 
 ### Ruas e quarteirões (novo na 0.9.0)
 - [ ] Ao nascer você está numa praça; em volta, ruas com asfalto, calçada e quarteirões cheios de casas e lojas.

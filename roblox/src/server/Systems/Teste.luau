@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
 local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
 local Rede = require(script.Parent.Rede)
 local Inventario = require(script.Parent.Inventario)
@@ -43,6 +44,8 @@ local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
 	if nome == "centro" then return Vector3.new(48, 4, -42) end -- cruzamento da avenida
 	if nome == "parque" then return Vector3.new(82, 4, 100) end
+	if nome == "favela" then return Vector3.new(FavelaModelo.RUA_X, 4, 330 + FavelaModelo.ENTRADA_Z - 20) end -- pé do morro
+	if nome == "favelaTopo" then return Vector3.new(6, FavelaModelo.alturaEm(6, -12) + 4, 330 - 12) end -- campinho
 	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end
 	if nome == "poco" then return Config.POCO_POS + Vector3.new(0, 4, 6) end
 	if nome == "bancada" then return Config.BANCADA_POS + Vector3.new(0, 4, 5) end

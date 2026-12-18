@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.9.0)
+## Versão beta (0.10.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -314,6 +314,24 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
 - O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
   Números em `Config.luau` (METRALHADORA_*).
 
+### Favela no morro
+Ao norte da cidade (`Shared/FavelaModelo.luau`, montada pelo `Systems/Predios.luau` como os outros prédios; o meio do
+morro fica em (0, 330)). A rua x = 35 da cidade continua como a **rua de subida**. São ~4.800 peças.
+- **O morro:** patamares de terra de 5 studs numa grade de células de 12 x 12, mais altos no meio (o topo fica a 40).
+- **Becos** a cada 4 células (colunas subindo e linhas cortando o morro): chão de cimento, **escadaria** de degraus de
+  1 stud entre os patamares e, nos cruzamentos, o poste de concreto com transformador e o emaranhado de fios (o gato).
+- **Rua de subida:** rampas (WedgePart) de 5 de altura em 12 de comprimento — dá para subir de moto e de viatura.
+  (A WedgePart sobe para o lado +Z dela; se no Studio alguma rampa aparecer virada, é só trocar o giro em
+  `Predios.luau`.)
+- **Casas** grudadas de 1 a 3 andares (6 studs cada): tijolo aparente ou reboco pintado, porta de ferro, janela com
+  grade, pichação, laje com caixa d'água azul, antena, parabólica, varal com roupa, andar por terminar (colunas com
+  vergalhão), escada externa de concreto até a laje. Umas casas estão **abertas** (dá para entrar; às vezes tem loot)
+  e às vezes tem loot nas lajes.
+- **Lugares:** campinho de terra no topo (traves, linhas, a bola), igrejinha com cruz, vitrais e bancos, bar aberto
+  para a rua (balcão, geladeira, mesas de plástico, letreiro BAR) e, na entrada, barricada de pneus, carro queimado
+  e MORRO pintado no muro. Zumbis não nascem dentro do morro (ele é sólido); a horda sobe atrás de você.
+- Painel de teste → IR PARA → FAVELA (PÉ DO MORRO) / FAVELA (CAMPINHO NO TOPO).
+
 ### Ruas e quarteirões da cidade
 A cidade em volta do nascimento (`Shared/CidadeModelo.luau`, montada pelo `Systems/Predios.luau`): uma malha de 12 ruas
 (x = -300, -130, -35, 35, 130, 310 e z = -300, -200, -105, -55, 55, 150) encaixada nos prédios que já existiam. Fora
@@ -505,6 +523,7 @@ src/shared   → ReplicatedStorage.Shared
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
+  FavelaModelo.luau   favela no morro: relevo em patamares, becos e escadarias, rua em rampas, casas e lugares
   CidadeModelo.luau   ruas e quarteirões da cidade: planta dos lotes (dentro/ocupado) e os blocos
   RuinaModelo.luau    prédios caídos para entrar: hotel desabado, torre tombada e shopping (andares, escadas, loot)
   RoupaModelo.luau    as 14 roupas: funções, vestidas em blocos por parte do corpo, dobradas no chão e ícones
