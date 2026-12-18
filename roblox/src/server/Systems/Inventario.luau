@@ -18,6 +18,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
 
 local Inventario = {}
 
@@ -55,7 +56,18 @@ end
 
 -- guarda até `qtd` de `id`: completa as pilhas que já existem e depois ocupa espaços vazios.
 -- Devolve quanto coube.
+local ferramentaGranada: (Player, Model) -> Tool?
+
 function Inventario.adicionar(j: Player, id: string, qtd: number): number
+	if id == "granada" then -- arma: vai direto para o bolso de granadas, nunca para o inventário
+		local char = j.Character
+		local t = char and ferramentaGranada(j, char)
+		if not t then return 0 end
+		local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
+		local n = math.max(0, math.min(qtd, cap - mun))
+		if n > 0 then t:SetAttribute("Municao", mun + n) end
+		return n
+	end
 	local inv = dados[j]
 	local d = Itens.POR_ID[id]
 	if not inv or not d or qtd <= 0 then return 0 end
@@ -194,7 +206,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 		if not hum or hum.Health <= 0 or resto <= 0 then return end
 		local coube = Inventario.adicionar(j, id, resto)
 		if coube <= 0 then
-			Inventario.aviso(j, "INVENTÁRIO CHEIO")
+			Inventario.aviso(j, if id == "granada" then "BOLSO DE GRANADAS CHEIO" else "INVENTÁRIO CHEIO")
 			return
 		end
 		resto -= coube
@@ -268,7 +280,7 @@ local function curar(char: Model, hum: Humanoid, total: number, tempo: number, f
 	end)
 end
 
-local function ferramentaGranada(j: Player, char: Model): Tool?
+ferramentaGranada = function(j: Player, char: Model): Tool?
 	local lugares: { Instance } = { char }
 	local bolsa = j:FindFirstChildOfClass("Backpack")
 	if bolsa then table.insert(lugares, bolsa) end
@@ -329,17 +341,12 @@ local function usar(j: Player, qual: any)
 		end
 		gastar(j, i)
 		Inventario.aviso(j, "COLETE E CAPACETE CONSERTADOS")
-	elseif e.id == "granada" then
-		local t = ferramentaGranada(j, char)
-		if not t then return end
-		local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
-		if mun >= cap then
-			Inventario.aviso(j, "BOLSO DE GRANADAS CHEIO")
+	elseif e.id == "agua" then
+		if (char:GetAttribute("Sede") :: number? or 100) >= 99 then
+			Inventario.aviso(j, "SEM SEDE")
 			return
 		end
-		gastar(j, i)
-		t:SetAttribute("Municao", mun + 1)
-		Inventario.aviso(j, "+1 GRANADA NO BOLSO")
+		if Sobrevivencia.beber(j, char, Config.AGUA_GARRAFA, "garrafa") then gastar(j, i) end
 	end
 end
 

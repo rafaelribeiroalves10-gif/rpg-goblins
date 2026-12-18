@@ -20,6 +20,9 @@ local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) 
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
+local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
@@ -33,7 +36,8 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
-	golpe: number, combo: number, pino: boolean, colher: boolean, -- granada: pino já puxado / colher já voou nesse arremesso
+	golpe: number, combo: number, pino: boolean, colher: boolean,
+	naMao: boolean, saque: number, mostrou: boolean, -- saque: quando a arma entrou na mão; mostrou: já apareceu nela -- granada: pino já puxado / colher já voou nesse arremesso
 	-- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
 }
 local estados: { [Tool]: Estado } = {}
@@ -76,6 +80,7 @@ local function estadoDe(t: Tool): Estado
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
 			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
+			naMao = false, saque = -9, mostrou = true,
 		}
 		estados[t] = e
 	end
@@ -932,6 +937,60 @@ local function fumacaGranadas(agora: number)
 	end
 end
 
+-- ===================== saque e armas guardadas no corpo =====================
+local SAQUE, PEGA = Config.SAQUE_TEMPO, Config.SAQUE_PEGA
+local DESCANSO_D, DESCANSO_E = Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 0) -- mãos com os braços caídos
+
+-- saque: a mão direita vai do lado do corpo até onde a arma está guardada (coldre, bainha, costas, mochila), pega
+-- e traz até a posição de uso; a esquerda sobe para a empunhadura depois que a arma sai. Devolve (direito, esquerdo).
+local function animarSaque(e: Estado, char: Model, tipo: string, pose: any, agora: number): (CFrame?, CFrame?)
+	local s = agora - e.saque
+	if s < 0 or s > SAQUE then return nil, nil end
+	local alvo = PorteModelo.saque(tipo, char:GetAttribute("Mochila") == true, char:FindFirstChild("Colete") ~= nil)
+	local maoD = if s < PEGA then DESCANSO_D:Lerp(alvo, suave(s / PEGA))
+		elseif s < PEGA + 0.05 then alvo
+		else alvo:Lerp(pose.maoDireita, suave((s - PEGA - 0.05) / (SAQUE - PEGA - 0.05)))
+	local maoE = DESCANSO_E:Lerp(pose.maoEsquerda, suave((s - PEGA) / (SAQUE - PEGA)))
+	return PosesArma.bracoDireitoPara(pose, maoD), PosesArma.bracoEsquerdoPara(pose, maoE)
+end
+
+-- antes da mão chegar, a arma ainda não está nela (fica escondida); quando pega, aparece de uma vez
+local function visualSaque(t: Tool, e: Estado, agora: number)
+	local antes = agora - e.saque < PEGA
+	if antes or not e.mostrou then
+		local visual = t:FindFirstChild("Visual")
+		if visual then
+			for _, p in visual:GetChildren() do
+				if p:IsA("BasePart") then p.LocalTransparencyModifier = if antes then 1 else 0 end
+			end
+		end
+		e.mostrou = not antes
+	end
+end
+
+-- esconde (só neste cliente) a arma guardada que está na mão de `char`, a partir do momento em que a mão pega nela
+local escondidas: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function mostrarGuardadas(char: Model, tipoNaMao: string?, pegou: boolean)
+	local porte = char:FindFirstChild("Porte")
+	if not porte then return end
+	for _, sub in porte:GetChildren() do
+		local esconder = pegou and sub.Name == tipoNaMao
+		if sub.Name == "Granadas" then
+			-- granada na mão: some a primeira do quadril
+			for _, g in sub:GetChildren() do
+				local esc = pegou and tipoNaMao == "granada" and g.Name == "1"
+				if escondidas[g] ~= esc then
+					escondidas[g] = esc
+					for _, p in g:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esc then 1 else 0 end end
+				end
+			end
+		elseif escondidas[sub] ~= esconder then
+			escondidas[sub] = esconder
+			for _, p in sub:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esconder then 1 else 0 end end
+		end
+	end
+end
+
 function EfeitosArma.start()
 	evGolpe.OnClientEvent:Connect(aoGolpe)
 	evExplosao.OnClientEvent:Connect(aoExplosao)
@@ -943,10 +1002,21 @@ function EfeitosArma.start()
 		local agoraPosados: { [Model]: boolean } = {}
 		local agora = os.clock()
 		fumacaGranadas(agora)
+		local armados: { [Model]: boolean } = {}
 		for _, t in CollectionService:GetTagged("Arma") do
-			if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+			if not t:IsA("Tool") then continue end
+			if not t:IsDescendantOf(workspace) then
+				local eFora = estados[t]
+				if eFora then eFora.naMao = false end
+				continue
+			end
 			local tipo = t:GetAttribute("Tipo")
 			local e = estadoDe(t)
+			if not e.naMao then -- acabou de sacar
+				e.naMao = true
+				e.saque = agora
+				e.mostrou = false
+			end
 			local char = t.Parent
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			local modelo = if char and char:IsA("Model") then char else nil
@@ -966,14 +1036,27 @@ function EfeitosArma.start()
 				animarEscopeta(t, e, dt, agora)
 			end
 			if modelo and hum and hum.Health > 0 and not hum.Sit then
-				posar(modelo, if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola, bracoE, bracoD)
+				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
+				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
+				if sD then bracoD, bracoE = sD, sE end
+				posar(modelo, pose, bracoE, bracoD)
 				agoraPosados[modelo] = true
 			end
+			visualSaque(t, e, agora)
+			if modelo then
+				armados[modelo] = true
+				mostrarGuardadas(modelo, tipo :: string?, agora - e.saque >= PEGA)
+			end
+		end
+		for _, j in Players:GetPlayers() do
+			local c = j.Character
+			if c and not armados[c] then mostrarGuardadas(c, nil, false) end
 		end
 		for char in posados do
 			if not agoraPosados[char] then soltar(char) end
 		end
 		posados = agoraPosados
+		AnimCorpo.aplicar(agoraPosados) -- beber, cansaço e corrida por cima das poses
 	end)
 end
 

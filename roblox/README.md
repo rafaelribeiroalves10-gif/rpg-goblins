@@ -24,6 +24,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | **Clique** atira, **R** recarrega | |
 | Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
+| **Shift** (segurar) corre; **E** no poço bebe água | |
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
@@ -86,13 +87,33 @@ dela mesma — vai para as costas (por cima do colete, se tiver) e o inventário
 Os espaços da mochila aparecem trancados na tela enquanto você não tiver uma. Morreu: perde a mochila e o inventário
 (renasce com o kit). Tudo é decidido no servidor. Números em `Config.luau` (INVENTARIO_*, MOCHILA_*, LOOT_*).
 
+### Armas no corpo e saque
+Nenhuma arma vai no inventário: toda arma que não está na mão fica **no corpo**, à mostra para todo mundo:
+Glock no **coldre de perna** (direita), pistola .40 **deitada num coldre de peito**, revólver **num coldre de peito à
+esquerda** (cabo para o meio), faca **atravessada atrás do cinto**, granadas **penduradas no quadril** (aparecem
+quantas você tem), e fuzil, escopeta e machado **nas costas** (fuzil e escopeta em X com bandoleira, machado em pé).
+**Com mochila**, o fuzil e a escopeta vão presos **nas laterais da mochila** e o machado atravessado por fora dela.
+Cada arma tem seu **saque**: ao apertar a tecla, a mão vai até onde ela está (perna, peito, costas por cima do ombro,
+lateral da mochila…), pega — só aí ela some de lá e aparece na mão — e traz até a posição de uso; a outra mão entra
+na empunhadura. Durante o saque não atira (o servidor confere). Granada achada ou feita no craft vai direto para o
+quadril (máximo 3), não para o inventário. Vagas e coldres em `Shared/PorteModelo.luau`; tempo em `Config.luau` (SAQUE_*).
+
+### Sede e cansaço
+- **Sede** (barra azul em cima, no meio): cai com o tempo (100 → 0 em 10 min; correndo, o dobro). Abaixo de 25
+  as bordas da tela escurecem e o fôlego volta pela metade; zerada, perde 1 de vida por segundo. Para beber:
+  **garrafa d'água** (achada pelo mapa, usar no inventário: +45) ou o **poço** ao lado do nascimento (segurar E:
+  enche tudo). Animação: guarda a arma, leva a garrafa (ou a caneca do poço) à boca, inclina a cabeça e dá goladas.
+- **Fôlego/cansaço** (barra amarela): **segure Shift para correr** (24 de velocidade, tronco inclinado); correr e
+  pular gastam fôlego. Acabou: fica **cansado** (anda devagar), ofegando com fumacinha de respiração; parado e sem
+  arma, curva o corpo com as mãos nas coxas. Volta a correr com 35 de fôlego. A "trava do mouse" no Shift foi
+  desligada para o Shift ser de correr. Números em `Config.luau` (SEDE_*, FOLEGO_*, CORRER_VEL…).
+
 ### Cinto com suspensório
-Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas: **coldre de perna** no lado
-direito, **porta-carregador de pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil**, **bainha
-de perna** no lado esquerdo e cantil atrás. Pegue na caixa de suprimentos (**segure G**, outro só depois de 40 s) ou
-faça na bancada (6 pano + 4 sucata). A pistola que não está na mão fica **guardada no coldre** (a última que você usou:
-Glock, .40 ou revólver) e a faca **na bainha**; quando saca, ela some de lá e aparece na mão. Os bolsos dão **+2
-espaços** no inventário. Com colete o suspensório some (o colete faz esse papel). Morreu: perde o cinto.
+Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas, **porta-carregador de
+pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
+são de todo mundo: ver "Armas no corpo"). Pegue na caixa de suprimentos (**segure G**, outro só depois de 40 s) ou
+faça na bancada (6 pano + 4 sucata). Os bolsos dão **+2 espaços** no inventário. Com colete o suspensório some (o
+colete faz esse papel). Morreu: perde o cinto.
 
 ### Craft com sucata e pano
 Na tela do inventário (**I**) tem a aba **CRAFT**; a **bancada de trabalho** ao lado do nascimento (segurar **E**) abre
@@ -202,6 +223,7 @@ src/shared   → ReplicatedStorage.Shared
   Receitas.luau       receitas de craft (material, bancada ou não, tempo)
   Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
+  PorteModelo.luau    onde cada arma fica no corpo, coldres/bainha/bandoleiras e para onde a mão vai no saque
   CintoModelo.luau    gera o cinto com suspensório (no espaço do tronco) e onde ficam a pistola e a faca guardadas
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
   ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
@@ -221,7 +243,9 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
   Systems/Inventario.luau   inventário no servidor: espaços, pegar, usar, largar, itens pelo mapa e dos zumbis
-  Systems/Cintos.luau       pegar o cinto, pistola no coldre e faca na bainha quando não estão na mão
+  Systems/Cintos.luau       pegar o cinto com suspensório (porta-carregadores, cantil, +2 espaços)
+  Systems/Porte.luau        monta as armas guardadas no corpo (remonta com mochila/colete e quando muda o nº de granadas)
+  Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
   Systems/Alvos.luau        bonecos de treino
@@ -237,6 +261,8 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/EfeitosArma.luau efeitos, poses e animações das armas de todos os jogadores (inclui a troca de carregador)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
+  Controllers/AnimCorpo.luau  beber, cansado (mãos nas coxas, ofegando) e correr, por cima das poses
+  Controllers/HudSobrevivencia.luau barras de sede e fôlego, bordas da sede e o Shift para correr
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa bandagem, avisos de pegar
 ```

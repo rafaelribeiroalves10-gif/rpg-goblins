@@ -122,6 +122,23 @@ local Config = {
 	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
 	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
 	REPARO_CAPACETE = 30,
+	-- saque: a mão vai até o coldre/costas (SAQUE_PEGA s) e traz a arma até a posição (SAQUE_TEMPO s no total)
+	SAQUE_TEMPO = 0.55,
+	SAQUE_PEGA = 0.22,
+	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
+	SEDE_DURACAO = 600,
+	SEDE_DANO = 1, -- vida por segundo desidratado
+	AGUA_GARRAFA = 45, -- sede que uma garrafa mata
+	BEBER_TEMPO = 1.6,
+	POCO_POS = Vector3.new(6, 0, 16), -- poço perto do nascimento (bebe à vontade)
+	-- fôlego/cansaço: Shift corre gastando fôlego; acabou, fica cansado (anda devagar, ofegando) até recuperar
+	ANDAR_VEL = 16,
+	CORRER_VEL = 24,
+	ANDAR_CANSADO = 11,
+	FOLEGO_GASTO = 16, -- por segundo correndo
+	FOLEGO_RECUPERA = 12, -- por segundo parado/andando (metade com sede)
+	FOLEGO_PULO = 8,
+	FOLEGO_VOLTA = 35, -- cansado até recuperar isto
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

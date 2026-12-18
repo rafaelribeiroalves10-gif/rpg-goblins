@@ -97,8 +97,8 @@ local DEFS: { Item } = {
 		end,
 	},
 	{
-		id = "granada", nome = "Granada", desc = "Usar: põe mais uma granada no bolso (tecla 8).",
-		pilha = 3, usavel = true, loot = { min = 1, max = 1, peso = 1 }, escala = 0.065,
+		id = "granada", nome = "Granada", desc = "Arma: não vai no inventário, vai direto pendurada no quadril (tecla 8).",
+		pilha = 3, usavel = false, loot = { min = 1, max = 1, peso = 1 }, escala = 0.065,
 		icone = {
 			{ 4, 5, 8, 10, hex("#4d5a2c") }, { 5, 6, 2, 2, hex("#64733a") }, { 9, 10, 2, 2, hex("#64733a") },
 			{ 6, 3, 4, 2, hex("#c9a23a") }, { 6, 1, 4, 2, hex("#6f7378") }, { 10, 1, 3, 2, hex("#b9b29a") },
@@ -113,6 +113,22 @@ local DEFS: { Item } = {
 					table.insert(L, { o = Vector3.new(-(o.Y + s.Y), o.X + 4.6, o.Z), s = Vector3.new(s.Y, s.X, s.Z), c = cx.c, mat = cx.mat })
 				end
 			end
+			return L
+		end,
+	},
+	{
+		id = "agua", nome = "Garrafa d'água", desc = "Usar: bebe e mata a sede.",
+		pilha = 4, usavel = true, loot = { min = 1, max = 2, peso = 3 }, escala = 0.1,
+		icone = {
+			{ 5, 4, 6, 11, hex("#7fb4d6") }, { 5, 8, 6, 4, hex("#3f7fb0") }, { 6, 2, 4, 2, hex("#cfe6f2") },
+			{ 6, 1, 4, 1, hex("#2f5f8a") }, { 6, 5, 1, 6, hex("#e6f3fa") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local P = Enum.Material.Glass
+			B(-1.6, 0, -1.6, 3.2, 6, 3.2, hex("#7fb4d6"), P); B(-1.65, 1.6, -1.65, 3.3, 2.4, 3.3, hex("#3f7fb0")) -- rótulo
+			B(-1, 6, -1, 2, 1.2, 2, hex("#a8cfe6"), P); B(-0.8, 7.2, -0.8, 1.6, 0.8, 1.6, hex("#2f5f8a"), Enum.Material.Plastic)
+			B(-1.2, 0.5, 1.6, 0.5, 4.5, 0.06, hex("#e6f3fa"), P) -- brilho
 			return L
 		end,
 	},

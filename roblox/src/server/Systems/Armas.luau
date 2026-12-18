@@ -341,6 +341,11 @@ local function criarGranada(cf: CFrame, vel: Vector3)
 	end)
 end
 
+-- ainda está tirando a arma do coldre/costas (animação de saque): não atira nem golpeia
+local function sacando(tool: Tool): boolean
+	return os.clock() - (tool:GetAttribute("SacadoEm") :: number? or -99) < Config.SAQUE_TEMPO * 0.7
+end
+
 local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Model, hum: Humanoid)
 	local agora = os.clock()
 	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end
@@ -375,6 +380,7 @@ local function atirar(j: Player, alvo: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not char or not hum then return end
+	if sacando(tool) then return end
 	if d.arremesso then
 		arremessar(alvo, j, tool, d, char, hum)
 		return
@@ -447,6 +453,7 @@ local combos: { [Tool]: Combo } = {}
 local function golpear(j: Player)
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not d.melee or not d.golpes or not char or not hum then return end
+	if sacando(tool) then return end
 	local golpes = d.golpes
 	local agora = os.clock()
 	local c: Combo = combos[tool] or { ultimo = -9, combo = 0 }
@@ -554,7 +561,9 @@ function Armas.init()
 		local mochila = j:WaitForChild("Backpack", 10)
 		if not mochila then return end
 		for _, tipo in ORDEM do
-			modelos[tipo]:Clone().Parent = mochila
+			local t = modelos[tipo]:Clone()
+			t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
+			t.Parent = mochila
 		end
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)

@@ -28,6 +28,7 @@ local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
 local conexoesHud: { RBXScriptConnection } = {}
 local segurando = false -- botão de atirar apertado (armas automáticas)
+local equipadaEm = 0 -- para não atirar no meio do saque
 
 -- mira da granada: arco de pontinhos até onde ela vai cair e um quadrado no chão (só quem joga vê)
 local PONTOS_ARCO = 18
@@ -173,6 +174,7 @@ local function tentarAtirar()
 	local t = empunhada
 	if not t then return end
 	local agora = os.clock()
+	if agora - equipadaEm < Config.SAQUE_TEMPO * 0.7 then return end -- ainda tirando do coldre/costas
 	if agora - ultimo < ((t:GetAttribute("Cadencia") :: number?) or 0.9) then return end
 	if t:GetAttribute("Melee") then -- faca: só pede o golpe, o servidor decide combo e acerto
 		ultimo = agora
@@ -199,6 +201,7 @@ end
 
 local function equipar(t: Tool)
 	empunhada = t
+	equipadaEm = os.clock()
 	mouse.Icon = if t:GetAttribute("Melee") then "" else "rbxasset://textures/GunCursor.png"
 	mouse.TargetFilter = if t:GetAttribute("Arremesso") then pastaMira else workspace:FindFirstChild("Motos")
 	montarIcones(t)

@@ -1,0 +1,185 @@
+--!strict
+-- Sede e cansaço (decididos NO SERVIDOR).
+--   Sede: cai com o tempo (correndo, o dobro). Abaixo de 25 o fôlego volta pela metade; zerada tira vida.
+--         Bebe-se com a garrafa d'água do inventário ou no poço perto do nascimento (animação de beber).
+--   Fôlego: segurar Shift corre (o cliente só diz que quer correr) gastando fôlego; pular também gasta. Zerou: fica
+--           cansado (anda devagar, ofegando) até recuperar FOLEGO_VOLTA.
+-- Atributos no personagem: Sede, Folego (0..100, inteiros), Correndo, Cansado, Bebendo (hora do servidor) e
+-- BebendoDe ("garrafa" ou "caneca") — os clientes animam e mostram no HUD.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Types = require(Shared.Types)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Sobrevivencia = {}
+
+type Estado = { sede: number, folego: number, cansado: boolean, gastou: number, hum: Humanoid }
+local estados: { [Model]: Estado } = {}
+local querCorrer: { [Player]: boolean } = {}
+
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+
+-- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
+function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
+	local e = estados[char]
+	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") then return false end
+	e.hum:UnequipTools()
+	char:SetAttribute("BebendoDe", de)
+	char:SetAttribute("Bebendo", workspace:GetServerTimeNow())
+	task.delay(Config.BEBER_TEMPO, function()
+		char:SetAttribute("Bebendo", nil)
+		if estados[char] == e and e.hum.Health > 0 then
+			e.sede = math.min(100, e.sede + quanto)
+			char:SetAttribute("Sede", math.ceil(e.sede))
+			aviso(j, if e.sede >= 99 then "SEDE MATADA" else `+{quanto} DE ÁGUA`)
+		end
+	end)
+	return true
+end
+
+local function passo(dt: number)
+	local agora = os.clock()
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local e = char and estados[char]
+		if not char or not e or e.hum.Health <= 0 then continue end
+		local hum = e.hum
+		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
+		local bebendo = char:GetAttribute("Bebendo") ~= nil
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo
+		if correndo then
+			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * dt)
+			e.gastou = agora
+		elseif agora - e.gastou > 0.8 then
+			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * (if e.sede < 25 then 0.5 else 1) * dt)
+		end
+		if e.folego <= 0 and not e.cansado then
+			e.cansado = true
+			aviso(j, "CANSADO: ESPERE RECUPERAR O FÔLEGO")
+		elseif e.cansado and e.folego >= Config.FOLEGO_VOLTA then
+			e.cansado = false
+		end
+		-- sede
+		local antes = e.sede
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * dt)
+		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
+		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
+		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
+		-- velocidade (na moto não mexe)
+		if not hum.Sit then
+			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL elseif e.cansado then Config.ANDAR_CANSADO else Config.ANDAR_VEL
+			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
+		end
+		-- publica (inteiros: menos tráfego)
+		local s, f = math.ceil(e.sede), math.ceil(e.folego)
+		if char:GetAttribute("Sede") ~= s then char:SetAttribute("Sede", s) end
+		if char:GetAttribute("Folego") ~= f then char:SetAttribute("Folego", f) end
+		if char:GetAttribute("Correndo") ~= correndo then char:SetAttribute("Correndo", correndo) end
+		if char:GetAttribute("Cansado") ~= e.cansado then char:SetAttribute("Cansado", e.cansado) end
+	end
+end
+
+-- poço de pedra com telhadinho, manivela e balde (pixels de 0,1 stud, base no chão, frente = +Z)
+function Sobrevivencia.poco(): { Types.Caixa }
+	local Lc: { Types.Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: string, mat: Enum.Material?)
+		table.insert(Lc, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = Color3.fromHex(c), mat = mat or Enum.Material.Cobblestone })
+	end
+	-- parede redonda em degraus (anel de pedras)
+	B(-12, 0, -8, 24, 9, 16, "#7d7a72"); B(-8, 0, -12, 16, 9, 24, "#7d7a72")
+	B(-10, 0, -10, 20, 9, 20, "#7d7a72")
+	B(-8, 8.9, -8, 16, 0.3, 16, "#1a2a33", Enum.Material.Glass) -- água lá no fundo (escura)
+	B(-7, 9, -7, 14, 0.2, 14, "#24404f", Enum.Material.Glass)
+	for _, p in { { -12.2, 2, -3 }, { 11.4, 5, 2 }, { -4, 1, 11.4 }, { 3, 6, -12.2 } } do
+		B(p[1], p[2], p[3], 0.8, 1.6, 2.5, "#5f5c55") -- pedras escuras
+	end
+	B(-12.3, 9, -8.3, 24.6, 1, 16.6, "#8d8a82"); B(-8.3, 9, -12.3, 16.6, 1, 24.6, "#8d8a82") -- borda
+	-- postes, telhado e manivela
+	for _, x in { -11, 9 } do B(x, 10, -1, 2, 16, 2, "#6b4e33", Enum.Material.WoodPlanks) end
+	B(-14, 26, -6, 28, 1, 6.5, "#5e432a", Enum.Material.WoodPlanks); B(-14, 26, -0.5, 28, 1, 6.5, "#5e432a", Enum.Material.WoodPlanks)
+	B(-14, 27, -1.5, 28, 1.5, 3, "#4a3421", Enum.Material.WoodPlanks) -- cumeeira
+	B(-9, 20, -0.5, 18, 1, 1, "#6b4e33", Enum.Material.WoodPlanks) -- eixo
+	B(-4, 19.5, -1, 6, 2, 2, "#8a6a44", Enum.Material.WoodPlanks) -- corda enrolada
+	B(11, 20, -0.4, 3, 0.8, 0.8, "#3a3d41", Enum.Material.Metal); B(13.6, 17, -0.4, 0.8, 3.8, 0.8, "#3a3d41", Enum.Material.Metal) -- manivela
+	B(-1.2, 13, -0.2, 0.4, 6.5, 0.4, "#b59a6a", Enum.Material.Fabric) -- corda
+	B(-3, 10.4, -2, 4, 3, 4, "#6f7378", Enum.Material.Metal); B(-3.2, 13.2, -2.2, 4.4, 0.4, 4.4, "#55585c", Enum.Material.Metal) -- balde
+	return Lc
+end
+
+local function criarPoco()
+	local base = Instance.new("Part")
+	base.Name = "Poco"
+	base.Anchored = true
+	base.Size = Vector3.new(2.4, 1, 2.4)
+	base.Transparency = 1
+	base.CFrame = CFrame.lookAt(Config.POCO_POS + Vector3.new(0, 0.5, 0), Vector3.new(0, 0.5, 0))
+	local quadro = base.CFrame * CFrame.new(0, -0.5, 0) * CFrame.Angles(0, math.pi, 0)
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = base
+	for _, cx in Sobrevivencia.poco() do Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Beber água"
+	prompt.ObjectText = "Poço"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		if not char then return end
+		if (char:GetAttribute("Sede") :: number? or 100) >= 99 then
+			aviso(j, "SEM SEDE")
+			return
+		end
+		Sobrevivencia.beber(j, char, 100, "caneca")
+	end)
+	base.Parent = workspace
+end
+
+function Sobrevivencia.init()
+	-- Shift é correr: tira a opção de "trava do mouse" no Shift, que roubaria a tecla
+	game:GetService("StarterPlayer").EnableMouseLockOption = false
+	Rede.on("Correr", 0.05, function(j: Player, quer: any)
+		querCorrer[j] = quer == true
+	end)
+	Personagens.aoNascer(function(_j: Player, char: Model)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") then return end
+		local e: Estado = { sede = 100, folego = 100, cansado = false, gastou = -9, hum = hum }
+		estados[char] = e
+		char:SetAttribute("Sede", 100)
+		char:SetAttribute("Folego", 100)
+		hum.StateChanged:Connect(function(_, novo)
+			if novo == Enum.HumanoidStateType.Jumping then
+				e.folego = math.max(0, e.folego - Config.FOLEGO_PULO)
+				e.gastou = os.clock()
+			end
+		end)
+		char.Destroying:Connect(function() estados[char] = nil end)
+	end)
+	Players.PlayerRemoving:Connect(function(j)
+		querCorrer[j] = nil
+		if j.Character then estados[j.Character] = nil end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.1 then return end
+		passo(acc)
+		acc = 0
+	end)
+end
+
+function Sobrevivencia.start()
+	criarPoco()
+end
+
+return Sobrevivencia
