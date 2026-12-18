@@ -196,6 +196,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 	local chao = if exato then pos else chaoEm(pos)
 	local base = Instance.new("Part")
 	base.Name = "Item_" .. id
+	base.CanQuery = false -- tiro e mira passam pela caixa invisível do item
 	base.Anchored = true
 	base.CanCollide = false
 	base.CanTouch = false

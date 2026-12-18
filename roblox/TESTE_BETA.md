@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.15.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.16.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.15.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.16.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,19 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Câmera em terceira pessoa (novo na 0.16.0)
+- [ ] Sacar uma arma (2, 3…): o cursor some, aparece a cruz no meio da tela e a câmera vai para o ombro direito.
+- [ ] Girar a câmera com o mouse: o personagem vira junto; andar para o lado (A/D) continua olhando para a frente.
+- [ ] Atirar num zumbi com a cruz em cima dele: acerta (inclusive com parede ou carro atrás de você).
+- [ ] Encostado numa parede à direita: a câmera não entra na parede. V troca para o ombro esquerdo.
+- [ ] Botão direito com mira/luneta: o ombro chega mais perto e dá zoom; soltar volta.
+- [ ] Granada: o arco vai para onde a cruz aponta.
+- [ ] Abrir o inventário (I), menu (M) ou painel (P) com a arma na mão: o cursor solta e dá para clicar. Fechar: trava de novo.
+- [ ] Segurar ALT: cursor solto enquanto segura.
+- [ ] Guardar a arma, subir na moto ou na metralhadora: câmera normal do Roblox, cursor solto.
+- [ ] Zoom todo para dentro (primeira pessoa) com arma: sem deslocamento de ombro.
+- [ ] Celular: a cruz aparece no meio e o tiro vai para ela.
 
 ### Loot raro dos ninhos (novo na 0.15.0)
 - [ ] Painel → MUNDO → ESCONDERIJO: aparece um caixote verde trancado na sua frente, com luz roxa, e dá para subir nele.

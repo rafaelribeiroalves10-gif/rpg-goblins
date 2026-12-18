@@ -97,6 +97,7 @@ end
 local function criarPainel(gui: ScreenGui)
 	local quadro = Instance.new("Frame")
 	painel = quadro
+	quadro:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	quadro.Name = "Painel"
 	quadro.Visible = false
 	quadro.AnchorPoint = Vector2.new(0, 0.5)

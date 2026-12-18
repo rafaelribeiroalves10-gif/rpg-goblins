@@ -358,6 +358,7 @@ local function criar()
 	local largura = COLUNAS * PASSO + 20
 	local linhas = math.ceil(MAXIMO / COLUNAS)
 	painel = Instance.new("Frame")
+	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	painel.AnchorPoint = Vector2.new(0.5, 0.5)
 	painel.Position = UDim2.fromScale(0.5, 0.48)
 	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156)

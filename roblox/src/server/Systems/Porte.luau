@@ -146,6 +146,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 	local chao = if exato then pos else chaoEm(pos)
 	local base = Instance.new("Part")
 	base.Name = "Arma_" .. tipo
+	base.CanQuery = false -- tiro e mira passam pela caixa invisível do item
 	base.Anchored = true
 	base.CanCollide = false
 	base.CanTouch = false

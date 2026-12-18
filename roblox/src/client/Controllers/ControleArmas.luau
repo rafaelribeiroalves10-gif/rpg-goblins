@@ -16,6 +16,7 @@ local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScri
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local TweenService = game:GetService("TweenService")
+local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- mira pelo centro da tela em 3ª pessoa
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
 local mirando = false
@@ -23,6 +24,7 @@ local mirando = false
 -- botão direito: mira (aproxima pouco com a mira de ponto e bastante com a luneta)
 local function mirar(liga: boolean, t: Tool?)
 	mirando = liga
+	CameraOmbro.mirando(liga)
 	local camera = workspace.CurrentCamera
 	local mira = t and t:GetAttribute("Acc_mira")
 	local fov = if liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
@@ -81,7 +83,7 @@ local function atualizarMira()
 	end
 	local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
 	local g = workspace.Gravity
-	local v, fim, tempo = GranadaModelo.arremesso(origem, mouse.Hit.Position, g, Config.GRANADA_ALCANCE)
+	local v, fim, tempo = GranadaModelo.arremesso(origem, CameraOmbro.mira(), g, Config.GRANADA_ALCANCE)
 	for i, p in pontosArco do
 		local k = tempo * i / (PONTOS_ARCO + 1)
 		p.CFrame = CFrame.new(origem + v * k - Vector3.new(0, 0.5 * g * k * k, 0))
@@ -240,7 +242,7 @@ local function tentarAtirar()
 	if t:GetAttribute("Arremesso") then -- granada: o servidor faz o arco para onde o mouse aponta
 		if (t:GetAttribute("Municao") :: number? or 0) <= 0 then return end
 		ultimo = agora
-		evAtirar:FireServer(mouse.Hit.Position)
+		evAtirar:FireServer(CameraOmbro.mira())
 		return
 	end
 	if (t:GetAttribute("Municao") :: number? or 0) <= 0 then
@@ -250,7 +252,7 @@ local function tentarAtirar()
 	end
 	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") ~= "escopeta" then return end
 	ultimo = agora
-	evAtirar:FireServer(mouse.Hit.Position)
+	evAtirar:FireServer(CameraOmbro.mira())
 	local tipo = t:GetAttribute("Tipo")
 	local base = if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 elseif tipo == "ia2" then 0.24 else 1
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice

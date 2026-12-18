@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.15.0)
+## Versão beta (0.16.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -53,6 +53,7 @@ e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Ro
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa a melhor cura que tiver | |
 | **Shift** (segurar) corre; **E** no poço bebe água | |
 | **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
+| Com arma: câmera no ombro, **V** troca de ombro, **ALT** (segurar) solta o cursor | |
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
@@ -529,6 +530,18 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Câmera em terceira pessoa (0.16.0)
+Fica em cima da câmera Classic do próprio Roblox (não troca o PlayerModule; zoom com a roda, girar, celular e
+controle continuam iguais). Com **arma na mão, a pé**: o cursor trava no meio da tela com uma **mira em cruz** de
+pixel, a câmera vai para trás do **ombro direito** (`Humanoid.CameraOffset`, que recua sozinho se tiver parede do lado)
+e o personagem **vira para onde a câmera olha** — anda de lado e atira para a frente, como o Shift Lock. **V** troca
+de ombro, **botão direito** (com mira de ponto/luneta) aproxima o ombro e dá o zoom. **ALT** segurado solta o cursor.
+Sem arma, montado na moto/viatura, na metralhadora, se tratando, ou com inventário (I), menu (M) ou painel (P)
+aberto: volta ao normal (cursor solto). Em primeira pessoa (zoom todo para dentro) o deslocamento do ombro some.
+A mira de todo tiro e da granada sai de um raio da câmera pelo centro da tela que ignora o seu personagem, os itens
+no chão, a chuva e o fogo; o servidor atira da boca do cano até esse ponto (o que está na cruz leva o tiro). As
+caixas invisíveis dos itens e armas no chão não seguram mais bala. Código em `Controllers/CameraOmbro.luau`.
 
 ### Loot raro dos ninhos (0.15.0)
 Limpou o grupo de um ninho **inteiro** (todos mortos): aparece no lugar do ninho o **esconderijo** — um caixote

@@ -186,6 +186,7 @@ local function criarGui()
 		Name = "Painel", BackgroundColor3 = COR.painel, BackgroundTransparency = 0.06,
 		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28), Parent = gui,
 	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2 }), novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900) }) })
+	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	lista = novo("ScrollingFrame", {
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6, ScrollBarImageColor3 = COR.borda, BorderSizePixel = 0, Parent = painel,
