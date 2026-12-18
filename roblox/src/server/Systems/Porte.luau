@@ -24,6 +24,8 @@ local GranadaModelo = require(Shared.GranadaModelo)
 local Acessorios = require(Shared.Acessorios)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Brilho = require(ServerScriptService.Server.Util.Brilho)
+local LootRaro = require(Shared.LootRaro)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Armas = require(script.Parent.Armas)
@@ -98,7 +100,7 @@ end
 
 type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
 local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?) -> ()
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?) -> ()
 
 -- acessórios instalados numa ferramenta
 local function accDe(t: Tool): Acc
@@ -137,10 +139,11 @@ local function armaAleatoria(tipo: string, perto: boolean)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?)
+-- exato: no ponto dado (dentro de ruína, em cima de outro andar); nivel: loot raro (luz e feixe da cor do nível)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
-	local chao = chaoEm(pos)
+	local chao = if exato then pos else chaoEm(pos)
 	local base = Instance.new("Part")
 	base.Name = "Arma_" .. tipo
 	base.Anchored = true
@@ -159,7 +162,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 	if acc then blocosAcessorios(tipo, acc, quadro, d.esc, base, base, true) end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = `Pegar {d.nome}` .. (if qtd > 1 then ` x{qtd}` else "")
-	prompt.ObjectText = "Arma no chão"
+	prompt.ObjectText = if nivel then `Arma {LootRaro.NOME[nivel] or ""}` else "Arma no chão"
 	prompt.HoldDuration = 0.4
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -178,7 +181,13 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 		if volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
 	end)
 	base.Parent = pastaChao
-	if not volta then Debris:AddItem(base, Config.ITEM_LARGADO_SOME) end
+	if nivel then Brilho.por(base, nivel) end
+	if not volta then Debris:AddItem(base, if nivel then Config.RARO_SOME else Config.ITEM_LARGADO_SOME) end
+end
+
+-- arma rara (esconderijo do ninho): já com acessórios, no ponto exato, com brilho
+function Porte.armaRara(pos: Vector3, tipo: string, acc: Acc?, nivel: string)
+	armaNoChao(pos, tipo, 1, false, acc, nil, true, nivel)
 end
 
 -- ===================== blocos das armas guardadas =====================

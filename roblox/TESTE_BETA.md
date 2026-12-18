@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.14.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.15.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.14.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.15.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,16 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Loot raro dos ninhos (novo na 0.15.0)
+- [ ] Painel → MUNDO → ESCONDERIJO: aparece um caixote verde trancado na sua frente, com luz roxa, e dá para subir nele.
+- [ ] Segurar E (1,5 s) "Arrombar": a tampa cai para trás, saem 3 a 4 prêmios em volta com feixe AZUL (raro) ou ROXO (épico)
+      e aparece o aviso "ESCONDERIJO: ..." com a lista (★ = épico).
+- [ ] Pegar cada prêmio: o feixe some junto. Arma épica vem com os acessórios montados (aba ARMAS).
+- [ ] No jogo de verdade: IR PARA → HOTEL, deixar o grupo do ninho nascer e matar TODOS: aviso "NINHO LIMPO" e o
+      esconderijo aparece no lugar do ninho. Se algum zumbi do grupo sumir longe sem morrer, não aparece.
+- [ ] Brutamontes chefe de um ninho grande: morto, deixa um prêmio com feixe.
+- [ ] Prédio caído da cidade: esconderijo com só 1 ou 2 prêmios.
 
 ### Ninhos de zumbi nas ruínas (novo na 0.14.0)
 - [ ] IR PARA → HOTEL (ou TORRE / SHOPPING): ao chegar perto (~70 studs), grupos de 4 a 7 zumbis aparecem

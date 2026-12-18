@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.14.0)
+## Versão beta (0.15.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -529,6 +529,22 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Loot raro dos ninhos (0.15.0)
+Limpou o grupo de um ninho **inteiro** (todos mortos): aparece no lugar do ninho o **esconderijo** — um caixote
+militar trancado (faixa amarela, cadeado, um X de sangue), com uma luz roxa. Segure **E** por 1,5 s para arrombar:
+a tampa cai para trás e os prêmios saem em volta, cada um com um **feixe de luz e brilho** da cor do nível:
+- **RARO (azul)**: kit de primeiros socorros, antibiótico, munição 5,56/7,62/.40/12, granada, kit de reparo,
+  mira de ponto, empunhadura, carregador estendido (bem mais do que vem numa pilha comum);
+- **ÉPICO (roxo)**: soro antiviral, luneta, silenciador ou uma **arma longa já montada** (IA2 com mira e
+  empunhadura, fuzil com luneta e silenciador, escopeta com lanterna) — no máximo uma arma por esconderijo.
+
+Ruína grande (hotel, torre, shopping): 3 a 4 prêmios, cada um com 30% de chance de ser épico, e metade das vezes um
+épico garantido. Prédio caído da cidade: 1 a 2 prêmios (10% épico). O **chefe** do grupo (o brutamontes que às vezes
+lidera os ninhos grandes) sempre deixa um prêmio raro onde cair (40% épico). Quem está perto recebe o aviso "NINHO
+LIMPO" e, ao abrir, a lista do que saiu (★ = épico). Esconderijo e prêmios somem depois de 10 min. Um esconderijo por
+ninho de cada vez. Números em `Config.luau` (ESCONDERIJO_*, RARO_*, CHEFE_EPICO); a tabela de prêmios e o modelo do
+caixote em `LootRaro.luau`. Painel de teste: **MUNDO → ESCONDERIJO** (um na sua frente).
 
 ### Dia, noite e hordas
 O relógio anda (6 min de dia, 4 de noite; começa às 16h, a 1ª noite chega em ~1min15). À noite o céu escurece

@@ -1131,7 +1131,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.14.0-beta",
+	VERSAO = "0.15.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1404,6 +1404,15 @@ local Config = {
 	NINHO_MAX = 30, -- zumbis de ninho vivos ao mesmo tempo no mapa (fora o limite dos que vagam)
 	NINHO_GRANDE = { 4, 7 }, -- tamanho do grupo nos prédios caídos (às vezes com um brutamontes de chefe)
 	NINHO_PEQUENO = { 2, 3 }, -- tamanho do grupo nas ruínas e terrenos baldios da cidade
+	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
+	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
+	ESCONDERIJO_PEQUENO = { 1, 2 }, -- prêmios no esconderijo dos prédios caídos da cidade
+	ESCONDERIJO_ABRIR = 1.5, -- segundos segurando E para arrombar
+	RARO_EPICO_GRANDE = 0.3, -- chance de cada prêmio de ruína grande ser ÉPICO
+	RARO_EPICO_PEQUENO = 0.1, -- idem nos prédios da cidade
+	RARO_EPICO_GARANTIDO = 0.5, -- chance de o esconderijo grande vir com um ÉPICO garantido
+	CHEFE_EPICO = 0.4, -- o chefe (brutamontes do grupo) sempre deixa um prêmio; chance de ser ÉPICO
+	RARO_SOME = 600, -- segundos até o esconderijo e o loot raro não pego sumirem
 
 	-- dia, noite e hordas
 	HORA_INICIAL = 16, -- o jogo começa às 16h (primeira noite em ~1 min e meio)
@@ -3197,6 +3206,155 @@ return Itens
       </Item>
       <Item class="ModuleScript" referent="19">
         <Properties>
+          <string name="Name">LootRaro</string>
+          <string name="Source"><![CDATA[--!strict
+-- Loot raro dos ninhos: o que sai do ESCONDERIJO que aparece quando um grupo de ninho é limpo inteiro, e do chefe
+-- (brutamontes que lidera o grupo). Dois níveis: RARO (azul) e ÉPICO (roxo). Também guarda o modelo em blocos do
+-- esconderijo (caixote militar com faixa amarela, fechado e aberto), em studs, base no chão, frente = +Z.
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+export type Nivel = "raro" | "epico"
+-- `id` = item do inventário; `arma` = arma achada (vem com os acessórios de `acc`); qtd entre min e max
+export type Premio = { id: string?, arma: string?, acc: { [string]: string }?, min: number, max: number, peso: number, nivel: Nivel }
+export type Sorteado = { id: string?, arma: string?, acc: { [string]: string }?, qtd: number, nivel: Nivel }
+
+local LootRaro = {}
+
+local hex = Color3.fromHex
+
+LootRaro.COR = { raro = hex("#3f8fe0"), epico = hex("#b44ae0") } :: { [string]: Color3 }
+LootRaro.NOME = { raro = "RARO", epico = "ÉPICO" } :: { [string]: string }
+
+LootRaro.PREMIOS = {
+	-- raros: o que falta na rua (munição de fuzil, kit, acessórios simples)
+	{ id = "kit", min = 1, max = 1, peso = 3, nivel = "raro" },
+	{ id = "antibiotico", min = 1, max = 2, peso = 3, nivel = "raro" },
+	{ id = "m556", min = 20, max = 35, peso = 3, nivel = "raro" },
+	{ id = "m762", min = 20, max = 35, peso = 3, nivel = "raro" },
+	{ id = "m40", min = 12, max = 20, peso = 2, nivel = "raro" },
+	{ id = "m12", min = 8, max = 14, peso = 2, nivel = "raro" },
+	{ id = "granada", min = 1, max = 2, peso = 2, nivel = "raro" },
+	{ id = "reparo", min = 1, max = 1, peso = 2, nivel = "raro" },
+	{ id = "mira_ponto", min = 1, max = 1, peso = 2, nivel = "raro" },
+	{ id = "empunhadura", min = 1, max = 1, peso = 2, nivel = "raro" },
+	{ id = "carregador_ext", min = 1, max = 1, peso = 2, nivel = "raro" },
+	-- épicos: soro, os acessórios bons e armas longas já montadas
+	{ id = "soro", min = 1, max = 1, peso = 3, nivel = "epico" },
+	{ id = "luneta", min = 1, max = 1, peso = 2, nivel = "epico" },
+	{ id = "silenciador", min = 1, max = 1, peso = 2, nivel = "epico" },
+	{ arma = "ia2", acc = { mira = "mira_ponto", baixo = "empunhadura" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
+	{ arma = "fuzil", acc = { mira = "luneta", cano = "silenciador" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
+	{ arma = "escopeta", acc = { lateral = "lanterna" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
+} :: { Premio }
+
+-- sorteia um prêmio do nível pedido entre os que `pode` aceita (sem filtro: qualquer um)
+local function umDo(rng: Random, nivel: Nivel?, pode: ((Premio) -> boolean)?): Sorteado
+	local validos: { Premio } = {}
+	local total = 0
+	for _, p in LootRaro.PREMIOS do
+		if (not nivel or p.nivel == nivel) and (not pode or pode(p)) then
+			table.insert(validos, p)
+			total += p.peso
+		end
+	end
+	if #validos == 0 then return umDo(rng, nivel, nil) end
+	local r = rng:NextNumber(0, total)
+	local escolhido = validos[#validos]
+	for _, p in validos do
+		r -= p.peso
+		if r <= 0 then
+			escolhido = p
+			break
+		end
+	end
+	return { id = escolhido.id, arma = escolhido.arma, acc = escolhido.acc, qtd = rng:NextInteger(escolhido.min, escolhido.max), nivel = escolhido.nivel }
+end
+
+-- o conteúdo de um esconderijo: `n` prêmios raros, e cada um tem `chanceEpico` de virar épico
+-- (nos ninhos grandes pelo menos um é garantido épico quando `garantido`); sem repetir e no máximo uma arma
+function LootRaro.sortear(rng: Random, n: number, chanceEpico: number, garantido: boolean): { Sorteado }
+	local r: { Sorteado } = {}
+	local temArma = false
+	local function pode(p: Premio): boolean
+		if p.arma and temArma then return false end
+		for _, o in r do
+			if (p.id and o.id == p.id) or (p.arma and o.arma == p.arma) then return false end
+		end
+		return true
+	end
+	for k = 1, n do
+		local nivel: Nivel = if (garantido and k == 1) or rng:NextNumber() < chanceEpico then "epico" else "raro"
+		local s = umDo(rng, nivel, pode)
+		if s.arma then temArma = true end
+		table.insert(r, s)
+	end
+	return r
+end
+
+-- um prêmio só (o chefe do ninho deixa um)
+function LootRaro.um(rng: Random, chanceEpico: number): Sorteado
+	return umDo(rng, if rng:NextNumber() < chanceEpico then "epico" else "raro")
+end
+
+-- ===================== modelo do esconderijo (studs) =====================
+local VERDE, VERDE_E, MADEIRA = hex("#4b5a34"), hex("#3a4628"), hex("#6b4a2a")
+local AMARELO, PRETO, FERRO = hex("#d9a92a"), hex("#1e1f1c"), hex("#55585c")
+local MAD = Enum.Material.WoodPlanks
+local MET = Enum.Material.Metal
+
+-- caixa (sem tampa) de 3,2 x 1,4 x 2 studs, centro em x=0,z=0
+local function corpo(B: (number, number, number, number, number, number, Color3, Enum.Material?) -> ())
+	B(-1.6, 0, -1, 3.2, 1.4, 2, VERDE, MAD)
+	B(-1.65, 0, -1.05, 0.15, 1.4, 2.1, VERDE_E, MAD); B(1.5, 0, -1.05, 0.15, 1.4, 2.1, VERDE_E, MAD) -- cantoneiras
+	B(-1.62, 0.55, -1.02, 3.24, 0.3, 2.04, AMARELO) -- faixa amarela em volta
+	for i = 0, 3 do B(-1.2 + i * 0.75, 0.6, 1.025, 0.35, 0.2, 0.02, PRETO) end -- listras pretas na faixa (frente)
+	B(-0.9, 0.95, 1.02, 0.5, 0.3, 0.02, hex("#e9e2d0")); B(-0.3, 0.95, 1.02, 1.2, 0.12, 0.02, hex("#e9e2d0")) -- etiqueta
+	B(-1.85, 0.7, -0.3, 0.2, 0.15, 0.6, FERRO, MET); B(1.65, 0.7, -0.3, 0.2, 0.15, 0.6, FERRO, MET) -- alças
+	B(-1.6, 0, -1, 3.2, 0.1, 2, MADEIRA, MAD) -- fundo
+	-- marca de ninho: um X de sangue no lado (quem guardou ali não voltou)
+	B(0.6, 0.9, 1.022, 0.55, 0.12, 0.02, hex("#7a1a14")); B(0.82, 0.72, 1.022, 0.12, 0.48, 0.02, hex("#7a1a14"))
+end
+
+local function tampa(B: (number, number, number, number, number, number, Color3, Enum.Material?) -> (), x: number, y: number, z: number)
+	B(x - 1.65, y, z - 1.05, 3.3, 0.22, 2.1, VERDE_E, MAD)
+	B(x - 1.6, y + 0.22, z - 0.25, 3.2, 0.05, 0.5, AMARELO)
+	B(x - 0.3, y + 0.22, z - 1.05, 0.6, 0.06, 0.15, FERRO, MET) -- trinco
+end
+
+function LootRaro.fechado(): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	corpo(B)
+	tampa(B, 0, 1.4, 0)
+	B(-0.15, 1.05, 1.03, 0.3, 0.35, 0.06, FERRO, MET) -- cadeado
+	B(-0.1, 1.4, 1.0, 0.2, 0.2, 0.1, FERRO, MET)
+	return L
+end
+
+-- aberta: a tampa caída atrás, encostada; o fundo vazio (os prêmios saíram para o chão em volta)
+function LootRaro.aberto(): { Caixa }
+	local L: { Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	corpo(B)
+	tampa(B, 0, 0, -1.9) -- no chão atrás
+	B(-1.45, 1.3, -0.85, 2.9, 0.12, 1.7, hex("#2a2418")) -- boca escura da caixa
+	B(-1.3, 1.36, -0.7, 1.2, 0.14, 0.8, hex("#8a7a5a"), Enum.Material.Fabric) -- palha / pano de forrar
+	B(0.2, 1.36, -0.3, 1.0, 0.12, 0.9, hex("#7a6d50"), Enum.Material.Fabric)
+	return L
+end
+
+return LootRaro
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Machado de bombeiro em blocos: cabeça vermelha descascada com fio de aço afiado e ponta de picareta,
@@ -3262,7 +3420,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3406,7 +3564,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3484,7 +3642,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3610,7 +3768,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3694,7 +3852,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3765,7 +3923,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3971,7 +4129,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -4091,7 +4249,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4655,7 +4813,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -4776,7 +4934,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -4787,7 +4945,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4878,7 +5036,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5200,7 +5358,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6266,7 +6424,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -6308,7 +6466,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6535,7 +6693,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6772,7 +6930,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6930,11 +7088,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="37">
+  <Item class="ServerScriptService" referent="38">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="38">
+    <Item class="Script" referent="39">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -6971,11 +7129,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="39">
+      <Item class="Folder" referent="40">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -7070,7 +7228,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -7781,7 +7939,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -7875,7 +8033,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -7970,7 +8128,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -8266,7 +8424,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -8447,7 +8605,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -8673,7 +8831,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -8941,7 +9099,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -8962,6 +9120,8 @@ local Config = require(Shared.Config)
 local Itens = require(Shared.Itens)
 local PredioModelo = require(Shared.PredioModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Brilho = require(ServerScriptService.Server.Util.Brilho)
+local LootRaro = require(Shared.LootRaro)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
@@ -9120,7 +9280,7 @@ local function chaoEm(pos: Vector3): Vector3
 end
 
 -- exato: põe a pilha exatamente em `pos` (dentro de prédio, em cima de balcão); aoAcabar: chamado quando pegam tudo
-local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?) -> ()
+local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?, nivel: string?) -> ()
 
 local function pilhaAleatoria(perto: boolean)
 	local p = Vector3.zero
@@ -9134,7 +9294,7 @@ local function pilhaAleatoria(perto: boolean)
 	criarPilha(p, id, qtd, true, nil)
 end
 
-criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?)
+criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?, nivel: string?)
 	local d = Itens.POR_ID[id]
 	if not d then return end
 	local chao = if exato then pos else chaoEm(pos)
@@ -9150,7 +9310,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 	local esc = Vector3.one * d.escala
 	for _, cx in d.caixas() do Caixas.criar(cx, quadro, esc, base, base).Anchored = true end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "No chão"
+	prompt.ObjectText = if nivel then LootRaro.NOME[nivel] or "No chão" else "No chão"
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -9183,6 +9343,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 		end
 	end)
 	base.Parent = pastaLoot
+	if nivel then Brilho.por(base, nivel) end
 	if some then Debris:AddItem(base, some) end
 end
 
@@ -9204,6 +9365,92 @@ function Inventario.soltarLoot(pos: Vector3)
 	if rng:NextNumber() > Config.LOOT_ZUMBI then return end
 	local id, qtd = Itens.sortear(rng)
 	criarPilha(pos, id, qtd, false, Config.ITEM_LARGADO_SOME)
+end
+
+-- ===================== loot raro dos ninhos =====================
+-- um prêmio raro/épico no chão, no ponto exato (item do inventário ou arma já com acessórios)
+function Inventario.premioRaro(pos: Vector3, s: LootRaro.Sorteado)
+	if s.arma then
+		Porte.armaRara(pos, s.arma, s.acc, s.nivel)
+	elseif s.id then
+		criarPilha(pos, s.id, s.qtd, false, Config.RARO_SOME, true, nil, s.nivel)
+	end
+end
+
+local function avisarPerto(pos: Vector3, raio: number, texto: string)
+	for _, p in Players:GetPlayers() do
+		local raiz = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if raiz and raiz:IsA("BasePart") and (raiz.Position - pos).Magnitude <= raio then Inventario.aviso(p, texto) end
+	end
+end
+
+-- o esconderijo que o grupo do ninho guardava: caixote trancado (segurar E para arrombar). Abriu: os prêmios
+-- saem em volta, com brilho da cor do nível. Some sozinho depois de RARO_SOME s se ninguém abrir.
+function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
+	local base = Instance.new("Part")
+	base.Name = "Esconderijo"
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanTouch = false
+	base.Transparency = 1
+	base.Size = Vector3.new(3.4, 1.8, 2.2)
+	local giro = rng:NextNumber(0, math.pi * 2)
+	base.CFrame = CFrame.new(pos + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, giro, 0)
+	local quadro = base.CFrame * CFrame.new(0, -0.9, 0)
+	local blocos = Instance.new("Model")
+	blocos.Name = "Blocos"
+	blocos.Parent = base
+	for _, cx in LootRaro.fechado() do Caixas.criar(cx, quadro, Vector3.one, base, blocos).Anchored = true end
+	-- a caixa é sólida (dá para subir e se esconder atrás)
+	local solido = Instance.new("Part")
+	solido.Name = "Solido"
+	solido.Anchored = true
+	solido.Transparency = 1
+	solido.Size = Vector3.new(3.2, 1.6, 2)
+	solido.CFrame = quadro * CFrame.new(0, 0.8, 0)
+	solido.Parent = base
+	local luz = Instance.new("PointLight")
+	luz.Color = LootRaro.COR.epico
+	luz.Range = 9
+	luz.Brightness = 1.2
+	luz.Shadows = false
+	luz.Parent = base
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Arrombar"
+	prompt.ObjectText = "Esconderijo do ninho"
+	prompt.HoldDuration = Config.ESCONDERIJO_ABRIR
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	local aberto = false
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if aberto or not hum or hum.Health <= 0 then return end
+		aberto = true
+		prompt:Destroy()
+		blocos:ClearAllChildren()
+		for _, cx in LootRaro.aberto() do Caixas.criar(cx, quadro, Vector3.one, base, blocos).Anchored = true end
+		local faixa: { number } = if grande then Config.ESCONDERIJO_GRANDE else Config.ESCONDERIJO_PEQUENO
+		local premios = LootRaro.sortear(rng, rng:NextInteger(faixa[1], faixa[2]),
+			if grande then Config.RARO_EPICO_GRANDE else Config.RARO_EPICO_PEQUENO, grande and rng:NextNumber() < Config.RARO_EPICO_GARANTIDO)
+		local nomes: { string } = {}
+		for k, s in premios do
+			-- em volta da caixa, na frente e dos lados (atrás fica a tampa)
+			local a = giro + math.pi / 2 + (k - (#premios + 1) / 2) * 0.9
+			local onde = pos + Vector3.new(math.cos(a) * 2.4, 0, -math.sin(a) * 2.4)
+			Inventario.premioRaro(onde, s)
+			local nome = if s.arma then string.upper(s.arma) elseif s.id and Itens.POR_ID[s.id] then string.upper(Itens.POR_ID[s.id].nome) else "?"
+			table.insert(nomes, (if s.nivel == "epico" then "★" else "") .. nome)
+		end
+		avisarPerto(pos, 40, "ESCONDERIJO: " .. table.concat(nomes, ", "))
+		luz.Enabled = false
+		Debris:AddItem(base, Config.RARO_SOME)
+	end)
+	base.Parent = pastaLoot
+	Debris:AddItem(base, Config.RARO_SOME)
+	avisarPerto(pos, Config.NINHO_ATIVA, if grande then "NINHO LIMPO: TEM UM ESCONDERIJO NA RUÍNA" else "NINHO LIMPO: ACHOU UM ESCONDERIJO")
+	return base
 end
 
 -- ===================== usar e largar =====================
@@ -9325,7 +9572,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -9489,7 +9736,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -9882,7 +10129,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -9998,7 +10245,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -10342,7 +10589,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -10432,7 +10679,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -10585,7 +10832,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -10614,6 +10861,8 @@ local GranadaModelo = require(Shared.GranadaModelo)
 local Acessorios = require(Shared.Acessorios)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Brilho = require(ServerScriptService.Server.Util.Brilho)
+local LootRaro = require(Shared.LootRaro)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Armas = require(script.Parent.Armas)
@@ -10688,7 +10937,7 @@ end
 
 type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
 local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?) -> ()
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?) -> ()
 
 -- acessórios instalados numa ferramenta
 local function accDe(t: Tool): Acc
@@ -10727,10 +10976,11 @@ local function armaAleatoria(tipo: string, perto: boolean)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?)
+-- exato: no ponto dado (dentro de ruína, em cima de outro andar); nivel: loot raro (luz e feixe da cor do nível)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
-	local chao = chaoEm(pos)
+	local chao = if exato then pos else chaoEm(pos)
 	local base = Instance.new("Part")
 	base.Name = "Arma_" .. tipo
 	base.Anchored = true
@@ -10749,7 +10999,7 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 	if acc then blocosAcessorios(tipo, acc, quadro, d.esc, base, base, true) end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = `Pegar {d.nome}` .. (if qtd > 1 then ` x{qtd}` else "")
-	prompt.ObjectText = "Arma no chão"
+	prompt.ObjectText = if nivel then `Arma {LootRaro.NOME[nivel] or ""}` else "Arma no chão"
 	prompt.HoldDuration = 0.4
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -10768,7 +11018,13 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 		if volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
 	end)
 	base.Parent = pastaChao
-	if not volta then Debris:AddItem(base, Config.ITEM_LARGADO_SOME) end
+	if nivel then Brilho.por(base, nivel) end
+	if not volta then Debris:AddItem(base, if nivel then Config.RARO_SOME else Config.ITEM_LARGADO_SOME) end
+end
+
+-- arma rara (esconderijo do ninho): já com acessórios, no ponto exato, com brilho
+function Porte.armaRara(pos: Vector3, tipo: string, acc: Acc?, nivel: string)
+	armaNoChao(pos, tipo, 1, false, acc, nil, true, nivel)
 end
 
 -- ===================== blocos das armas guardadas =====================
@@ -11061,7 +11317,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -11228,7 +11484,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -11290,7 +11546,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -11567,7 +11823,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -11818,7 +12074,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -11974,7 +12230,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -12128,6 +12384,9 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "ninhos" then
 		Zumbis.encherNinhos()
 		aviso(j, "NINHOS CHEIOS: CHEGUE PERTO DE UMA RUÍNA")
+	elseif cmd == "esconderijo" then -- um esconderijo de ruína grande na sua frente (como se tivesse limpo o ninho)
+		local p = raiz.Position + raiz.CFrame.LookVector * 6
+		Inventario.esconderijo(Vector3.new(p.X, raiz.Position.Y - 3, p.Z), true)
 	elseif cmd == "matarZumbis" then
 		local pasta = workspace:FindFirstChild("Zumbis")
 		if pasta then
@@ -12181,7 +12440,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -12530,7 +12789,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -12801,7 +13060,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -12830,6 +13089,7 @@ local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
+local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
 
@@ -12851,12 +13111,16 @@ type Estado = {
 	ouviuAte: number,
 	ninho: Ninho?, -- de que ninho ele é (nil = vaga pelo mapa)
 	dormindo: boolean,
+	chefe: boolean, -- brutamontes que lidera o grupo do ninho: morto, deixa um prêmio raro
 }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
-type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean }
+-- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
+type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
+	tamanho: number, esconderijo: BasePart? }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
 local pasta: Folder
+local chaoAbaixo: (pos: Vector3) -> Vector3 -- (definido junto dos ninhos)
 
 -- à noite vêm mais corredores; brutamontes a partir da 2ª horda
 local SORTEIO_NOITE: { { tipo: string, chance: number } } = {
@@ -12942,7 +13206,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -12954,6 +13218,9 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 		vivos[m] = nil
 		local nh = e.ninho
 		if nh then nh.mortos += 1 end
+		if e.chefe then -- o chefe do ninho carregava alguma coisa boa
+			Inventario.premioRaro(chaoAbaixo(raiz.Position), LootRaro.um(rng, Config.CHEFE_EPICO))
+		end
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
 		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
 			Inventario.largarNoChao(raiz.Position + Vector3.new(1.5, -2.5, 0), "soro", 1) -- carregava um soro
@@ -13121,12 +13388,24 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 -- ===== ninhos nas ruínas =====
+-- o chão logo abaixo de `pos` (raio curto: dentro das ruínas não pode pegar o andar de cima nem cair dois andares)
+chaoAbaixo = function(pos: Vector3): Vector3
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ignorar: { Instance } = { pasta }
+	for _, p in Players:GetPlayers() do
+		if p.Character then table.insert(ignorar, p.Character) end
+	end
+	rp.FilterDescendantsInstances = ignorar
+	local res = workspace:Raycast(pos, Vector3.new(0, -8, 0), rp)
+	return if res then res.Position else pos - Vector3.new(0, 3, 0)
+end
 local ninhos: { Ninho } = {}
 
 local function cuidarNinhos(alvos: { BasePart }, agora: number)
 	local lista = Predios.ninhos() -- os prédios vão sendo montados aos poucos: a lista cresce
 	for i = #ninhos + 1, #lista do
-		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false })
+		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false, tamanho = 0, esconderijo = nil })
 	end
 	-- quantos zumbis de ninho estão vivos
 	local total = 0
@@ -13141,6 +13420,11 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 				nh.vazioAte = agora + Config.NINHO_VOLTA
 				nh.esperaSair = true
 			end
+			-- limparam o grupo inteiro: aparece o esconderijo do ninho (loot raro)
+			if nh.mortos >= nh.tamanho and nh.tamanho > 0 and not (nh.esconderijo and nh.esconderijo.Parent) then
+				nh.esconderijo = Inventario.esconderijo(nh.pos, nh.grande)
+			end
+			nh.tamanho = 0
 			nh.mortos = 0
 		end
 		nh.membros = vivosNh
@@ -13170,11 +13454,14 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 			if m and e then
 				e.ninho = nh
 				e.dormindo = true
+				e.chefe = tipo == "brutamontes" and k == 1 and nh.grande
 				e.casa = nh.pos
 				m:SetAttribute("Dormindo", true)
 				table.insert(nh.membros, m)
 			end
 		end
+		nh.tamanho = #nh.membros
+		nh.mortos = 0
 		total += #nh.membros
 	end
 end
@@ -13272,11 +13559,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="65">
+      <Item class="Folder" referent="66">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -13300,7 +13587,48 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
+          <Properties>
+            <string name="Name">Brilho</string>
+            <string name="Source"><![CDATA[--!strict
+-- Brilho do loot raro: luz da cor do nível e um feixe fino de luz subindo do item (dá para achar de longe, no escuro
+-- das ruínas). Tudo sem colisão e sem asset externo.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LootRaro = require(ReplicatedStorage.Shared.LootRaro)
+
+local Brilho = {}
+
+function Brilho.por(base: BasePart, nivel: string)
+	local cor = LootRaro.COR[nivel]
+	if not cor then return end
+	local luz = Instance.new("PointLight")
+	luz.Color = cor
+	luz.Range = if nivel == "epico" then 10 else 7
+	luz.Brightness = 1.6
+	luz.Shadows = false
+	luz.Parent = base
+	local feixe = Instance.new("Part")
+	feixe.Name = "Feixe"
+	feixe.Anchored = true
+	feixe.CanCollide = false
+	feixe.CanQuery = false
+	feixe.CanTouch = false
+	feixe.CastShadow = false
+	feixe.Material = Enum.Material.Neon
+	feixe.Color = cor
+	feixe.Transparency = 0.55
+	local alto = if nivel == "epico" then 7 else 4.5
+	feixe.Size = Vector3.new(0.12, alto, 0.12)
+	feixe.CFrame = CFrame.new(base.Position + Vector3.new(0, alto / 2, 0))
+	feixe.Parent = base
+	base:SetAttribute("Raridade", nivel)
+end
+
+return Brilho
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13339,7 +13667,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -13435,15 +13763,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="69">
+  <Item class="StarterPlayer" referent="71">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="70">
+    <Item class="StarterPlayerScripts" referent="72">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="71">
+      <Item class="LocalScript" referent="73">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -13469,11 +13797,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="72">
+        <Item class="Folder" referent="74">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="73">
+          <Item class="ModuleScript" referent="75">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -14051,7 +14379,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="74">
+          <Item class="ModuleScript" referent="76">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -14220,7 +14548,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="75">
+          <Item class="ModuleScript" referent="77">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -14511,7 +14839,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="76">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -14869,7 +15197,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -15971,7 +16299,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -16158,7 +16486,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -16251,7 +16579,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -16409,7 +16737,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -16721,7 +17049,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -17367,7 +17695,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -17596,7 +17924,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -17940,7 +18268,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -18122,6 +18450,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
 		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "ENCHER NINHOS", cmd = "ninhos" },
+		{ nome = "ESCONDERIJO", cmd = "esconderijo" },
 		{ nome = "TEMPO: LIMPO", cmd = "tempo", arg = "limpo" }, { nome = "TEMPO: CHUVA", cmd = "tempo", arg = "chuva" },
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
@@ -18189,7 +18518,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -18408,7 +18737,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -18493,7 +18822,7 @@ return Rodas
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="88">
+  <Item class="Workspace" referent="90">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

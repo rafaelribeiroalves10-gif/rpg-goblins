@@ -149,6 +149,9 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "ninhos" then
 		Zumbis.encherNinhos()
 		aviso(j, "NINHOS CHEIOS: CHEGUE PERTO DE UMA RUÍNA")
+	elseif cmd == "esconderijo" then -- um esconderijo de ruína grande na sua frente (como se tivesse limpo o ninho)
+		local p = raiz.Position + raiz.CFrame.LookVector * 6
+		Inventario.esconderijo(Vector3.new(p.X, raiz.Position.Y - 3, p.Z), true)
 	elseif cmd == "matarZumbis" then
 		local pasta = workspace:FindFirstChild("Zumbis")
 		if pasta then

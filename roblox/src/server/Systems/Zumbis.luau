@@ -24,6 +24,7 @@ local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
+local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
 
@@ -45,12 +46,16 @@ type Estado = {
 	ouviuAte: number,
 	ninho: Ninho?, -- de que ninho ele é (nil = vaga pelo mapa)
 	dormindo: boolean,
+	chefe: boolean, -- brutamontes que lidera o grupo do ninho: morto, deixa um prêmio raro
 }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
-type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean }
+-- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
+type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
+	tamanho: number, esconderijo: BasePart? }
 local vivos: { [Model]: Estado } = {}
 local base: Model? = nil
 local pasta: Folder
+local chaoAbaixo: (pos: Vector3) -> Vector3 -- (definido junto dos ninhos)
 
 -- à noite vêm mais corredores; brutamontes a partir da 2ª horda
 local SORTEIO_NOITE: { { tipo: string, chance: number } } = {
@@ -136,7 +141,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -148,6 +153,9 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 		vivos[m] = nil
 		local nh = e.ninho
 		if nh then nh.mortos += 1 end
+		if e.chefe then -- o chefe do ninho carregava alguma coisa boa
+			Inventario.premioRaro(chaoAbaixo(raiz.Position), LootRaro.um(rng, Config.CHEFE_EPICO))
+		end
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
 		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
 			Inventario.largarNoChao(raiz.Position + Vector3.new(1.5, -2.5, 0), "soro", 1) -- carregava um soro
@@ -315,12 +323,24 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 end
 
 -- ===== ninhos nas ruínas =====
+-- o chão logo abaixo de `pos` (raio curto: dentro das ruínas não pode pegar o andar de cima nem cair dois andares)
+chaoAbaixo = function(pos: Vector3): Vector3
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ignorar: { Instance } = { pasta }
+	for _, p in Players:GetPlayers() do
+		if p.Character then table.insert(ignorar, p.Character) end
+	end
+	rp.FilterDescendantsInstances = ignorar
+	local res = workspace:Raycast(pos, Vector3.new(0, -8, 0), rp)
+	return if res then res.Position else pos - Vector3.new(0, 3, 0)
+end
 local ninhos: { Ninho } = {}
 
 local function cuidarNinhos(alvos: { BasePart }, agora: number)
 	local lista = Predios.ninhos() -- os prédios vão sendo montados aos poucos: a lista cresce
 	for i = #ninhos + 1, #lista do
-		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false })
+		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false, tamanho = 0, esconderijo = nil })
 	end
 	-- quantos zumbis de ninho estão vivos
 	local total = 0
@@ -335,6 +355,11 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 				nh.vazioAte = agora + Config.NINHO_VOLTA
 				nh.esperaSair = true
 			end
+			-- limparam o grupo inteiro: aparece o esconderijo do ninho (loot raro)
+			if nh.mortos >= nh.tamanho and nh.tamanho > 0 and not (nh.esconderijo and nh.esconderijo.Parent) then
+				nh.esconderijo = Inventario.esconderijo(nh.pos, nh.grande)
+			end
+			nh.tamanho = 0
 			nh.mortos = 0
 		end
 		nh.membros = vivosNh
@@ -364,11 +389,14 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 			if m and e then
 				e.ninho = nh
 				e.dormindo = true
+				e.chefe = tipo == "brutamontes" and k == 1 and nh.grande
 				e.casa = nh.pos
 				m:SetAttribute("Dormindo", true)
 				table.insert(nh.membros, m)
 			end
 		end
+		nh.tamanho = #nh.membros
+		nh.mortos = 0
 		total += #nh.membros
 	end
 end

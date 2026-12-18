@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.14.0-beta",
+	VERSAO = "0.15.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -276,6 +276,15 @@ local Config = {
 	NINHO_MAX = 30, -- zumbis de ninho vivos ao mesmo tempo no mapa (fora o limite dos que vagam)
 	NINHO_GRANDE = { 4, 7 }, -- tamanho do grupo nos prédios caídos (às vezes com um brutamontes de chefe)
 	NINHO_PEQUENO = { 2, 3 }, -- tamanho do grupo nas ruínas e terrenos baldios da cidade
+	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
+	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
+	ESCONDERIJO_PEQUENO = { 1, 2 }, -- prêmios no esconderijo dos prédios caídos da cidade
+	ESCONDERIJO_ABRIR = 1.5, -- segundos segurando E para arrombar
+	RARO_EPICO_GRANDE = 0.3, -- chance de cada prêmio de ruína grande ser ÉPICO
+	RARO_EPICO_PEQUENO = 0.1, -- idem nos prédios da cidade
+	RARO_EPICO_GARANTIDO = 0.5, -- chance de o esconderijo grande vir com um ÉPICO garantido
+	CHEFE_EPICO = 0.4, -- o chefe (brutamontes do grupo) sempre deixa um prêmio; chance de ser ÉPICO
+	RARO_SOME = 600, -- segundos até o esconderijo e o loot raro não pego sumirem
 
 	-- dia, noite e hordas
 	HORA_INICIAL = 16, -- o jogo começa às 16h (primeira noite em ~1 min e meio)

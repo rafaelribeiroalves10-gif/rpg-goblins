@@ -16,6 +16,8 @@ local Config = require(Shared.Config)
 local Itens = require(Shared.Itens)
 local PredioModelo = require(Shared.PredioModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Brilho = require(ServerScriptService.Server.Util.Brilho)
+local LootRaro = require(Shared.LootRaro)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
@@ -174,7 +176,7 @@ local function chaoEm(pos: Vector3): Vector3
 end
 
 -- exato: põe a pilha exatamente em `pos` (dentro de prédio, em cima de balcão); aoAcabar: chamado quando pegam tudo
-local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?) -> ()
+local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?, nivel: string?) -> ()
 
 local function pilhaAleatoria(perto: boolean)
 	local p = Vector3.zero
@@ -188,7 +190,7 @@ local function pilhaAleatoria(perto: boolean)
 	criarPilha(p, id, qtd, true, nil)
 end
 
-criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?)
+criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?, nivel: string?)
 	local d = Itens.POR_ID[id]
 	if not d then return end
 	local chao = if exato then pos else chaoEm(pos)
@@ -204,7 +206,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 	local esc = Vector3.one * d.escala
 	for _, cx in d.caixas() do Caixas.criar(cx, quadro, esc, base, base).Anchored = true end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "No chão"
+	prompt.ObjectText = if nivel then LootRaro.NOME[nivel] or "No chão" else "No chão"
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -237,6 +239,7 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 		end
 	end)
 	base.Parent = pastaLoot
+	if nivel then Brilho.por(base, nivel) end
 	if some then Debris:AddItem(base, some) end
 end
 
@@ -258,6 +261,92 @@ function Inventario.soltarLoot(pos: Vector3)
 	if rng:NextNumber() > Config.LOOT_ZUMBI then return end
 	local id, qtd = Itens.sortear(rng)
 	criarPilha(pos, id, qtd, false, Config.ITEM_LARGADO_SOME)
+end
+
+-- ===================== loot raro dos ninhos =====================
+-- um prêmio raro/épico no chão, no ponto exato (item do inventário ou arma já com acessórios)
+function Inventario.premioRaro(pos: Vector3, s: LootRaro.Sorteado)
+	if s.arma then
+		Porte.armaRara(pos, s.arma, s.acc, s.nivel)
+	elseif s.id then
+		criarPilha(pos, s.id, s.qtd, false, Config.RARO_SOME, true, nil, s.nivel)
+	end
+end
+
+local function avisarPerto(pos: Vector3, raio: number, texto: string)
+	for _, p in Players:GetPlayers() do
+		local raiz = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if raiz and raiz:IsA("BasePart") and (raiz.Position - pos).Magnitude <= raio then Inventario.aviso(p, texto) end
+	end
+end
+
+-- o esconderijo que o grupo do ninho guardava: caixote trancado (segurar E para arrombar). Abriu: os prêmios
+-- saem em volta, com brilho da cor do nível. Some sozinho depois de RARO_SOME s se ninguém abrir.
+function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
+	local base = Instance.new("Part")
+	base.Name = "Esconderijo"
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanTouch = false
+	base.Transparency = 1
+	base.Size = Vector3.new(3.4, 1.8, 2.2)
+	local giro = rng:NextNumber(0, math.pi * 2)
+	base.CFrame = CFrame.new(pos + Vector3.new(0, 0.9, 0)) * CFrame.Angles(0, giro, 0)
+	local quadro = base.CFrame * CFrame.new(0, -0.9, 0)
+	local blocos = Instance.new("Model")
+	blocos.Name = "Blocos"
+	blocos.Parent = base
+	for _, cx in LootRaro.fechado() do Caixas.criar(cx, quadro, Vector3.one, base, blocos).Anchored = true end
+	-- a caixa é sólida (dá para subir e se esconder atrás)
+	local solido = Instance.new("Part")
+	solido.Name = "Solido"
+	solido.Anchored = true
+	solido.Transparency = 1
+	solido.Size = Vector3.new(3.2, 1.6, 2)
+	solido.CFrame = quadro * CFrame.new(0, 0.8, 0)
+	solido.Parent = base
+	local luz = Instance.new("PointLight")
+	luz.Color = LootRaro.COR.epico
+	luz.Range = 9
+	luz.Brightness = 1.2
+	luz.Shadows = false
+	luz.Parent = base
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Arrombar"
+	prompt.ObjectText = "Esconderijo do ninho"
+	prompt.HoldDuration = Config.ESCONDERIJO_ABRIR
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	local aberto = false
+	prompt.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if aberto or not hum or hum.Health <= 0 then return end
+		aberto = true
+		prompt:Destroy()
+		blocos:ClearAllChildren()
+		for _, cx in LootRaro.aberto() do Caixas.criar(cx, quadro, Vector3.one, base, blocos).Anchored = true end
+		local faixa: { number } = if grande then Config.ESCONDERIJO_GRANDE else Config.ESCONDERIJO_PEQUENO
+		local premios = LootRaro.sortear(rng, rng:NextInteger(faixa[1], faixa[2]),
+			if grande then Config.RARO_EPICO_GRANDE else Config.RARO_EPICO_PEQUENO, grande and rng:NextNumber() < Config.RARO_EPICO_GARANTIDO)
+		local nomes: { string } = {}
+		for k, s in premios do
+			-- em volta da caixa, na frente e dos lados (atrás fica a tampa)
+			local a = giro + math.pi / 2 + (k - (#premios + 1) / 2) * 0.9
+			local onde = pos + Vector3.new(math.cos(a) * 2.4, 0, -math.sin(a) * 2.4)
+			Inventario.premioRaro(onde, s)
+			local nome = if s.arma then string.upper(s.arma) elseif s.id and Itens.POR_ID[s.id] then string.upper(Itens.POR_ID[s.id].nome) else "?"
+			table.insert(nomes, (if s.nivel == "epico" then "★" else "") .. nome)
+		end
+		avisarPerto(pos, 40, "ESCONDERIJO: " .. table.concat(nomes, ", "))
+		luz.Enabled = false
+		Debris:AddItem(base, Config.RARO_SOME)
+	end)
+	base.Parent = pastaLoot
+	Debris:AddItem(base, Config.RARO_SOME)
+	avisarPerto(pos, Config.NINHO_ATIVA, if grande then "NINHO LIMPO: TEM UM ESCONDERIJO NA RUÍNA" else "NINHO LIMPO: ACHOU UM ESCONDERIJO")
+	return base
 end
 
 -- ===================== usar e largar =====================
