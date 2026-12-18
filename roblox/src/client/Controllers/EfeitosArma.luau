@@ -22,6 +22,7 @@ local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScri
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local EstiloHQ = require(script.Parent:WaitForChild("EstiloHQ") :: ModuleScript) :: any -- onomatopeias de quadrinho
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
@@ -104,6 +105,12 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	local revolver = tipo == "revolver"
 	local fuzil = tipo == "fuzil" or tipo == "ia2"
 	local pistola = tipo == "pistola" or tipo == "pistola40" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
+	do -- som em letra de quadrinho
+		local silenciado = tool ~= nil and tool:GetAttribute("Acc_cano") == "silenciador"
+		local txt = if silenciado then "pft" elseif tipo == "escopeta" then "BLAM!" elseif fuzil then "TRA-TA-TA!" elseif revolver then "KA-BANG!" else "BANG!"
+		local c = if silenciado then Color3.fromRGB(200, 200, 200) elseif tipo == "escopeta" then Color3.fromRGB(255, 120, 40) else nil
+		EstiloHQ.onomatopeia(origem, txt, c, if silenciado then 0.55 elseif tipo == "escopeta" then 1.25 else 1, tool or origem)
+	end
 	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
 		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
 		fumacaPixel(origem, 2, 0.08, 0.8)
@@ -763,6 +770,12 @@ end
 -- golpe: começo da animação (pontos = nil) ou acerto (pontos = onde o sangue espirra)
 local function aoGolpe(_atacante: Player, tool: Tool?, combo: number, pontos: { Vector3 }?)
 	if typeof(pontos) == "table" then
+		local tipoG = if tool and tool:IsA("Tool") then tool:GetAttribute("Tipo") else nil
+		local p1 = pontos[1]
+		if typeof(p1) == "Vector3" then
+			EstiloHQ.onomatopeia(p1, if tipoG == "machado" then "CRAC!" elseif tipoG == "faca" then "SLASH!" else "POW!",
+				Color3.fromRGB(255, 70, 50), 0.9, tool)
+		end
 		for _, ponto in pontos do
 			if typeof(ponto) ~= "Vector3" then continue end
 			for _ = 1, 6 do
@@ -878,6 +891,7 @@ end
 local function aoExplosao(pos: Vector3, raio: number)
 	if typeof(pos) ~= "Vector3" or typeof(raio) ~= "number" then return end
 	raio = math.clamp(raio, 2, 40)
+	EstiloHQ.onomatopeia(pos + Vector3.new(0, 2, 0), "BOOOM!", Color3.fromRGB(255, 150, 30), 2.2, nil)
 	-- chão embaixo (para a poeira e a marca)
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude

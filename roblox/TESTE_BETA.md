@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.16.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.17.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.16.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.17.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,16 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Estilo quadrinho / mangá (novo na 0.17.0)
+- [ ] Ao entrar: cores lisas e fortes (sem textura de concreto/madeira), moldura preta na borda da tela, sombras em degrau.
+- [ ] Contorno preto em você, nos zumbis, na moto/viatura, nos itens no chão e no prédio caído mais perto.
+- [ ] Atirar: BANG! (pistola), BLAM! (escopeta), TRA-TA-TA! (fuzil); com silenciador só um "pft" pequeno.
+- [ ] Faca/machado acertando: SLASH! / CRAC!; granada: BOOOM! grande.
+- [ ] Acordar um ninho: GRRAAH! verde em cima dos zumbis.
+- [ ] K: legenda "ESTILO: MANGÁ (P&B)" e tudo em preto e branco; K de novo: NORMAL (texturas voltam, sem contorno,
+      sem moldura nem onomatopeias); K: volta ao QUADRINHO.
+- [ ] Andar pela cidade (o mapa carregando): o que aparece já vem chapado. FPS continua bom (ver Ctrl+F7 no Studio).
 
 ### Câmera em terceira pessoa (novo na 0.16.0)
 - [ ] Sacar uma arma (2, 3…): o cursor some, aparece a cruz no meio da tela e a câmera vai para o ombro direito.

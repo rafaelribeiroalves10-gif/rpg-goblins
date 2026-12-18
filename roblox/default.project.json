@@ -32,6 +32,14 @@
         "StreamingIntegrityMode": "MinimumRadiusPause",
         "StreamOutBehavior": "Opportunistic"
       }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Voxel",
+        "GlobalShadows": true,
+        "ShadowSoftness": 0
+      }
     }
   }
 }
