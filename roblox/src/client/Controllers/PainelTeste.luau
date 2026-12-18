@@ -163,6 +163,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "PRÉDIO 10 ANDARES", cmd = "ir", arg = "p10" }, { nome = "TELHADO DO 10", cmd = "ir", arg = "telhado" },
 		{ nome = "PRÉDIO 15 ANDARES", cmd = "ir", arg = "p15" }, { nome = "VIATURA 4X4", cmd = "ir", arg = "viatura" },
 		{ nome = "FOGUEIRA DO ACAMPAMENTO", cmd = "ir", arg = "fogueira" },
+		{ nome = "CENTRO (AVENIDA)", cmd = "ir", arg = "centro" }, { nome = "PARQUE", cmd = "ir", arg = "parque" },
 		{ nome = "HOTEL DESABADO", cmd = "ir", arg = "hotel" }, { nome = "HOTEL: TERRAÇO DO 3º", cmd = "ir", arg = "hotel3" },
 		{ nome = "TORRE TOMBADA", cmd = "ir", arg = "torre" }, { nome = "DENTRO DA TORRE", cmd = "ir", arg = "dentroTorre" },
 		{ nome = "SHOPPING DESABADO", cmd = "ir", arg = "shopping" },

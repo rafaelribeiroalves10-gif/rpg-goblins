@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local Inventario = require(script.Parent.Inventario)
 
 local Predios = {}
@@ -90,6 +91,14 @@ end
 
 function Predios.start()
 	for _, l in PredioModelo.LUGARES do montar(l.tipo, l.pos) end
+	-- ruas e quarteirões da cidade (Shared/CidadeModelo); loot nas ruínas, nos terrenos baldios e no posto
+	local cid = CidadeModelo.montar(PredioModelo.cidade())
+	local m = Instance.new("Model")
+	m.Name = "Cidade"
+	for _, cx in cid.solido do parte(m, cx, Vector3.zero, true) end
+	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
+	m.Parent = pasta
+	for _, l in cid.loot do Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA) end
 end
 
 return Predios

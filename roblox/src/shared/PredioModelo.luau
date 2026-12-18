@@ -14,6 +14,8 @@
 -- `escadas` (escada de mão) e `loot` (onde nascem itens).
 local Types = require(script.Parent.Types)
 local RuinaModelo = require(script.Parent.RuinaModelo)
+local CidadeModelo = require(script.Parent.CidadeModelo)
+local Config = require(script.Parent.Config)
 
 type Caixa = Types.Caixa
 export type Modelo = {
@@ -49,8 +51,8 @@ PredioModelo.LUGARES = {
 	{ tipo = "p10", pos = Vector3.new(0, 0, -140) },
 	{ tipo = "p15", pos = Vector3.new(66, 0, -136) },
 	{ tipo = "hotel", pos = Vector3.new(210, 0, -150) },
-	{ tipo = "torre", pos = Vector3.new(200, 0, -40) },
-	{ tipo = "shopping", pos = Vector3.new(-215, 0, -150) },
+	{ tipo = "torre", pos = Vector3.new(181, 0, -25) }, -- caiu atravessada na rua de x = 130
+	{ tipo = "shopping", pos = Vector3.new(-215, 0, -185) }, -- o estacionamento dá na rua dos prédios
 }
 
 -- `p` cai dentro (ou a `margem` studs) de algum prédio?
@@ -61,7 +63,29 @@ function PredioModelo.dentro(p: Vector3, margem: number?): boolean
 		local cx, cz = l.pos.X + (t.cx or 0), l.pos.Z + (t.cz or 0)
 		if math.abs(p.X - cx) < t.w / 2 + m and math.abs(p.Z - cz) < t.d / 2 + m then return true end
 	end
-	return false
+	return CidadeModelo.ocupado(PredioModelo.cidade(), p, m) -- casas, lojas e predinhos dos quarteirões
+end
+
+-- a planta da cidade (ruas e quarteirões em volta), deixando livre o que já tem lugar: os prédios grandes, as
+-- viaturas e a metralhadora no chão (calculada uma vez só)
+local planta: CidadeModelo.Planta? = nil
+function PredioModelo.cidade(): CidadeModelo.Planta
+	local pl = planta
+	if pl then return pl end
+	local reservas: { CidadeModelo.Ret } = {}
+	for _, l in PredioModelo.LUGARES do
+		local t = PredioModelo.TIPOS[l.tipo]
+		local cx, cz = l.pos.X + (t.cx or 0), l.pos.Z + (t.cz or 0)
+		table.insert(reservas, { x0 = cx - t.w / 2, z0 = cz - t.d / 2, x1 = cx + t.w / 2, z1 = cz + t.d / 2 })
+	end
+	for _, v in Config.VIATURAS_NO_MAPA do
+		table.insert(reservas, { x0 = v.pos.X - 12, z0 = v.pos.Z - 12, x1 = v.pos.X + 12, z1 = v.pos.Z + 12 })
+	end
+	local mp: Vector3 = Config.METRALHADORA_POS
+	table.insert(reservas, { x0 = mp.X - 4, z0 = mp.Z - 4, x1 = mp.X + 4, z1 = mp.Z + 4 })
+	local nova = CidadeModelo.planta(reservas)
+	planta = nova
+	return nova
 end
 
 -- sorteio que dá sempre o mesmo prédio (não depende de Random, para a galeria gerar igual)

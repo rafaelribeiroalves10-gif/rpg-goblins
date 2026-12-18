@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.8.0)
+## Versão beta (0.9.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -314,12 +314,31 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
 - O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
   Números em `Config.luau` (METRALHADORA_*).
 
+### Ruas e quarteirões da cidade
+A cidade em volta do nascimento (`Shared/CidadeModelo.luau`, montada pelo `Systems/Predios.luau`): uma malha de 12 ruas
+(x = -300, -130, -35, 35, 130, 310 e z = -300, -200, -105, -55, 55, 150) encaixada nos prédios que já existiam. Fora
+dela continua a terra arrasada. São ~5.000 peças (as miudezas não colidem).
+- **Ruas:** asfalto de 14 com a faixa amarela no meio, buracos, remendos, rachaduras e bueiros; calçada de 3 em volta
+  de cada quarteirão (0,4 de altura); faixa de pedestre e semáforo apagado nos cruzamentos do centro; placa de rua em
+  todo cruzamento; postes (uns caídos atravessados), hidrantes, sacos de lixo, árvores secas, pontos de ônibus.
+- **Carros largados:** na pista, em fila, uns batidos de lado, uns queimados, uma viatura de polícia de vez em quando
+  e um ônibus atravessado. Barreira do exército com sacos de areia na rua dos prédios, perto da viatura.
+- **Quarteirões:** lotes em volta da borda, virados para a rua — **casa** (muro com portão, telhado de telha ou laje
+  com caixa d'água), **loja** (vitrine, toldo, placa, porta de enrolar), **predinho** de 3 a 5 andares (janelas,
+  algumas tapadas), **ruína** (paredes quebradas, dá para entrar, às vezes tem loot) e **terreno baldio** (cerca,
+  pneus, carcaça de carro, às vezes loot). Um **posto de gasolina** com loot na lojinha.
+- **Praça** no quarteirão do nascimento (o acampamento continua igual) e **parque** ao norte (parquinho, estátua,
+  lago seco).
+- A **torre tombada** caiu atravessada na rua de x = 130 e o **shopping** recuou: o estacionamento dá na rua dos
+  prédios. Loot, armas, mochilas e zumbis não nascem dentro das casas (`PredioModelo.dentro` conhece os lotes).
+- Painel de teste → IR PARA → CENTRO (AVENIDA) / PARQUE.
+
 ### Prédios caídos para entrar (hotel, torre tombada e shopping)
 Ruínas grandes e ocas, com andares, escadas, buracos e loot (`Shared/RuinaModelo.luau`; montadas pelo
 `Systems/Predios.luau`; o loot volta `LOOT_VOLTA` s depois de pego). Tudo com folga para a câmera de 3ª pessoa:
 andares de 12 a 14 studs, corredores de 8 a 20, portas de 4 x 9, escadas em U com lances de 6 de largura e degraus de
 1 stud (mureta e corrimão no meio, o número do andar pintado). Detalhes em pixel em tudo. Ficam longe da rua dos
-prédios: hotel (210, -150), torre (200, -40) e shopping (-215, -150). Juntas são umas 6.400 peças (as miudezas são
+prédios: hotel (210, -150), torre (181, -25) e shopping (-215, -185). Juntas são umas 6.400 peças (as miudezas são
 enfeite: não colidem nem fazem sombra).
 - **Hotel desabado (8 andares de 14):** corredor com carpete de losangos, rodapé, faixa de papel de parede,
   luminárias (umas penduradas pelo fio), extintor, porta do elevador forçada e placa de saída. Quartos de 12: cama
@@ -486,6 +505,7 @@ src/shared   → ReplicatedStorage.Shared
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
+  CidadeModelo.luau   ruas e quarteirões da cidade: planta dos lotes (dentro/ocupado) e os blocos
   RuinaModelo.luau    prédios caídos para entrar: hotel desabado, torre tombada e shopping (andares, escadas, loot)
   RoupaModelo.luau    as 14 roupas: funções, vestidas em blocos por parte do corpo, dobradas no chão e ícones
   MetralhadoraModelo.luau metralhadora de reparo em blocos (anel, berço, arma, tampa, fita)

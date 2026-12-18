@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.8.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.9.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira e (novo na 0.7.0) os prédios caídos para entrar. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira, os prédios caídos para entrar e (novo na 0.9.0) as ruas e quarteirões da cidade. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.8.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.9.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Ruas e quarteirões (novo na 0.9.0)
+- [ ] Ao nascer você está numa praça; em volta, ruas com asfalto, calçada e quarteirões cheios de casas e lojas.
+- [ ] Dá para andar de moto e de viatura pelas ruas; as calçadas (0,4) não travam a roda.
+- [ ] IR PARA → CENTRO (AVENIDA): faixas de pedestre, semáforos, placas, carros largados, ônibus atravessado.
+- [ ] Entra numa ruína ou terreno baldio e às vezes acha loot; acha o posto de gasolina (loot na lojinha).
+- [ ] IR PARA → PARQUE. A torre tombada fecha a rua de x = 130.
+- [ ] Loot, armas e zumbis não aparecem dentro de casa/loja/predinho. O jogo continua liso andando pela cidade.
 
 ### Prédios caídos (maiores e detalhados na 0.8.0)
 - [ ] IR PARA → HOTEL DESABADO: entra pela porta do saguão, acha a escada (porta na parede do fundo à esquerda) e
