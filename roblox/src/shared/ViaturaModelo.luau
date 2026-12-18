@@ -1,18 +1,21 @@
 --!strict
 -- Viatura 4x4 do exército em blocos, no estilo das utilitárias militares brasileiras (sem marca e sem emblema):
--- cabine dupla ABERTA (sem toldo), para-brisa de moldura rebatível em pé, santantônio atrás dos bancos, carroceria
--- com dois bancos de madeira um de frente para o outro, para-choque com guincho, grade de proteção nos faróis,
--- pneus de terreno, estepe na tampa traseira, galões, pá e picareta na lateral, antena e lama.
--- Medidas em studs (1 unidade = 1 stud), na escala do personagem R6. Origem no chão, no meio; frente = +Z;
--- motorista do lado esquerdo (+X).
---   corpo:  caixas presas no chassi;    rodas: FE/FD (dianteiras, viram) e TE/TD, com o centro em RODAS;
---   bancos: 8 lugares { pos = onde fica o assento (em cima da almofada), olha = para onde a pessoa olha,
---           motorista = true no volante }.
+-- cabine simples ABERTA (sem toldo, motorista + 1), para-brisa de moldura rebatível em pé, santantônio atrás dos
+-- bancos, carroceria COMPRIDA com dois bancos de madeira um de frente para o outro e espaço livre atrás para ir em pé,
+-- para-choque com guincho, grade de proteção nos faróis, pneus de terreno, estepe na tampa traseira, galões, pá e
+-- picareta na lateral, antena e lama.
+-- Medidas em studs (1 unidade = 1 stud), na escala do personagem R6. Origem no chão; frente = +Z; motorista do lado
+-- esquerdo (+X). O meio do comprimento fica em CENTRO_Z (a carroceria comprida puxa para trás).
+--   corpo:   caixas presas no chassi (enfeite);   solidos: paredes que colidem (piso e laterais da carroceria,
+--            capô, laterais da cabine) — para dar para ficar em pé lá atrás com ela andando;
+--   rodas:   FE/FD (dianteiras, viram) e TE/TD, com o centro em RODAS;
+--   bancos:  6 lugares { pos = onde fica o assento (em cima da almofada), olha = para onde a pessoa olha,
+--            motorista = true no volante };   EM_PE = retângulo do piso livre da carroceria (para subir em pé).
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
 export type Banco = { pos: Vector3, olha: Vector3, motorista: boolean }
-export type Modelo = { corpo: { Caixa }, rodas: { [string]: { Caixa } }, bancos: { Banco } }
+export type Modelo = { corpo: { Caixa }, solidos: { Caixa }, rodas: { [string]: { Caixa } }, bancos: { Banco } }
 
 local ViaturaModelo = {}
 
@@ -21,11 +24,15 @@ local M = Enum.Material
 
 ViaturaModelo.RAIO_RODA = 1.4
 ViaturaModelo.LARGURA = 6.6
-ViaturaModelo.COMPRIMENTO = 16.4
+ViaturaModelo.COMPRIMENTO = 19.4
+ViaturaModelo.CENTRO_Z = -1.4 -- meio do comprimento (de -11.1 a +8.2)
+ViaturaModelo.PISO = 2.5 -- altura do piso da carroceria
+-- área livre para ficar em pé (x mín/máx, z mín/máx), atrás dos bancos
+ViaturaModelo.EM_PE = { x = { -2.2, 2.2 }, z = { -9.6, -5.8 } }
 -- centro de cada roda (o eixo gira em X)
 ViaturaModelo.RODAS = {
 	FE = Vector3.new(2.75, 1.4, 5.1), FD = Vector3.new(-2.75, 1.4, 5.1),
-	TE = Vector3.new(2.75, 1.4, -5.0), TD = Vector3.new(-2.75, 1.4, -5.0),
+	TE = Vector3.new(2.75, 1.4, -6.8), TD = Vector3.new(-2.75, 1.4, -6.8),
 } :: { [string]: Vector3 }
 
 local OLIVA, OLIVA_ESC, OLIVA_CLARO = hex("#566038"), hex("#3e4628"), hex("#6a7448")
@@ -78,12 +85,12 @@ function ViaturaModelo.montar(): Modelo
 	end
 
 	-- ===== chassi, eixos e suspensão =====
-	par(1.2, 1.1, -7.6, 0.6, 0.7, 15.0, PRETO, M.Metal) -- longarinas
-	B(-2.3, 1.15, 4.8, 4.6, 0.5, 0.6, PRETO, M.Metal); B(-2.3, 1.15, -5.3, 4.6, 0.5, 0.6, PRETO, M.Metal) -- eixos
-	B(-0.7, 1.0, 4.2, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal); B(-0.7, 1.0, -5.9, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal) -- diferenciais
-	par(2.0, 1.6, 3.9, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal); par(2.0, 1.6, -6.2, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal) -- feixes de mola
-	B(0.6, 0.9, -7.9, 0.5, 0.5, 3.0, METAL, M.Metal) -- escapamento
-	B(0.65, 0.95, -8.0, 0.4, 0.4, 0.2, PRETO, M.Metal)
+	par(1.2, 1.1, -10.4, 0.6, 0.7, 17.8, PRETO, M.Metal) -- longarinas
+	B(-2.3, 1.15, 4.8, 4.6, 0.5, 0.6, PRETO, M.Metal); B(-2.3, 1.15, -7.1, 4.6, 0.5, 0.6, PRETO, M.Metal) -- eixos
+	B(-0.7, 1.0, 4.2, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal); B(-0.7, 1.0, -7.7, 1.4, 0.8, 1.2, hex("#2e2f2c"), M.Metal) -- diferenciais
+	par(2.0, 1.6, 3.9, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal); par(2.0, 1.6, -8.0, 0.4, 0.9, 2.4, hex("#2e2f2c"), M.Metal) -- feixes de mola
+	B(0.6, 0.9, -10.3, 0.5, 0.5, 3.0, METAL, M.Metal) -- escapamento
+	B(0.65, 0.95, -10.4, 0.4, 0.4, 0.2, PRETO, M.Metal)
 
 	-- ===== frente: para-choque, guincho, grade, capô =====
 	B(-3.2, 1.5, 7.6, 6.4, 0.8, 0.6, OLIVA_ESC, M.Metal) -- para-choque
@@ -107,13 +114,12 @@ function ViaturaModelo.montar(): Modelo
 	par(3.3, 2.6, 3.6, 0.2, 0.9, 3.3, OLIVA_ESC, M.Metal)
 	par(3.3, 2.45, 3.6, 0.22, 0.3, 3.3, LAMA, M.Sand) -- lama na borda
 
-	-- ===== cabine dupla aberta =====
-	B(-3.1, 1.8, -2.7, 6.2, 0.45, 6.2, OLIVA_ESC, M.DiamondPlate) -- assoalho
-	par(2.85, 2.2, -2.7, 0.3, 1.9, 6.2, OLIVA, M.Metal) -- laterais (portas baixas)
-	par(2.82, 2.2, 0.55, 0.36, 1.9, 0.08, OLIVA_ESC, M.Metal) -- vão entre as portas
-	par(3.12, 3.5, 2.2, 0.12, 0.2, 0.6, PRETO, M.Metal); par(3.12, 3.5, -1.0, 0.12, 0.2, 0.6, PRETO, M.Metal) -- maçanetas
-	par(2.86, 4.05, -2.7, 0.3, 0.15, 6.2, OLIVA_ESC, M.Metal) -- borda de cima
-	par(3.1, 2.25, -2.6, 0.2, 0.5, 6.0, LAMA, M.Sand) -- lama nas portas
+	-- ===== cabine simples aberta (motorista + 1) =====
+	B(-3.1, 1.8, -0.3, 6.2, 0.45, 3.7, OLIVA_ESC, M.DiamondPlate) -- assoalho
+	par(2.85, 2.2, -0.3, 0.3, 1.9, 3.7, OLIVA, M.Metal) -- laterais (portas baixas)
+	par(3.12, 3.5, 1.4, 0.12, 0.2, 0.6, PRETO, M.Metal) -- maçanetas
+	par(2.86, 4.05, -0.3, 0.3, 0.15, 3.7, OLIVA_ESC, M.Metal) -- borda de cima
+	par(3.1, 2.25, -0.2, 0.2, 0.5, 3.5, LAMA, M.Sand) -- lama nas portas
 	B(-2.85, 2.2, 3.1, 5.7, 2.2, 0.3, OLIVA, M.Metal) -- painel / parede corta-fogo
 	B(-2.6, 3.6, 2.7, 5.2, 0.6, 0.6, hex("#2a2c28"), M.Plastic) -- painel de instrumentos
 	B(1.0, 3.75, 2.65, 0.9, 0.4, 0.06, hex("#c9a23a"), M.Neon) -- mostradores (acesos)
@@ -140,71 +146,83 @@ function ViaturaModelo.montar(): Modelo
 		B(x - 1.0, 3.1, z - 1.05, 2.0, 1.9, 0.35, lona, M.Fabric)
 		B(x - 0.9, 3.15, z - 0.75, 1.8, 0.04, 1.4, hex("#3e432c"), M.Fabric) -- costura
 	end
-	banco(1.4, 1.1); banco(-1.4, 1.1) -- frente
-	banco(1.4, -1.6); banco(-1.4, -1.6) -- trás
-	-- santantônio (arco) atrás dos bancos de trás
-	par(2.7, 4.0, -2.75, 0.35, 3.0, 0.35, OLIVA_ESC, M.Metal)
-	B(-3.05, 6.9, -2.75, 6.1, 0.35, 0.35, OLIVA_ESC, M.Metal)
-	B(-3.05, 5.2, -2.75, 6.1, 0.25, 0.25, OLIVA_ESC, M.Metal)
-	par(0.9, 4.0, -2.75, 0.25, 2.9, 0.25, OLIVA_ESC, M.Metal) -- travessas
-	-- alças para segurar
-	par(2.9, 4.2, 0.9, 0.12, 0.12, 1.2, PRETO, M.Metal)
+	banco(1.4, 1.1); banco(-1.4, 1.1)
+	-- parede de trás da cabine e santantônio (arco) por cima dela
+	B(-2.85, 2.2, -0.6, 5.7, 2.0, 0.3, OLIVA, M.Metal)
+	par(2.7, 4.0, -0.65, 0.35, 3.0, 0.35, OLIVA_ESC, M.Metal)
+	B(-3.05, 6.9, -0.65, 6.1, 0.35, 0.35, OLIVA_ESC, M.Metal)
+	B(-3.05, 5.2, -0.65, 6.1, 0.25, 0.25, OLIVA_ESC, M.Metal)
+	par(0.9, 4.0, -0.65, 0.25, 2.9, 0.25, OLIVA_ESC, M.Metal) -- travessas (quem vai em pé segura aqui)
+	par(2.9, 4.2, 0.3, 0.12, 0.12, 1.2, PRETO, M.Metal) -- alças
 
-	-- ===== carroceria aberta com dois bancos de frente um para o outro =====
-	B(-3.1, 2.1, -8.0, 6.2, 0.4, 5.3, OLIVA_ESC, M.DiamondPlate) -- piso
-	par(2.85, 2.5, -8.0, 0.3, 1.7, 5.3, OLIVA, M.Metal) -- laterais
-	par(2.86, 4.2, -8.0, 0.3, 0.15, 5.3, OLIVA_ESC, M.Metal) -- borda
-	for k = 0, 2 do par(2.83, 2.6, -7.6 + k * 1.8, 0.34, 1.5, 0.12, OLIVA_ESC, M.Metal) end -- reforços
-	B(-2.85, 2.5, -8.0, 5.7, 1.7, 0.3, OLIVA, M.Metal) -- tampa traseira
-	B(-2.85, 4.2, -8.02, 5.7, 0.15, 0.32, OLIVA_ESC, M.Metal)
-	par(1.6, 3.0, -8.35, 0.5, 0.15, 0.4, PRETO, M.Metal) -- correntes da tampa
-	-- bancos de madeira ao longo das laterais (almofada, ripas e pés)
+	-- ===== carroceria comprida: bancos na frente, espaço para ir em pé atrás =====
+	B(-3.1, 2.1, -10.4, 6.2, 0.4, 9.8, OLIVA_ESC, M.DiamondPlate) -- piso
+	par(2.85, 2.5, -10.4, 0.3, 1.7, 9.8, OLIVA, M.Metal) -- laterais
+	par(2.86, 4.2, -10.4, 0.3, 0.15, 9.8, OLIVA_ESC, M.Metal) -- borda
+	for k = 0, 4 do par(2.83, 2.6, -10.0 + k * 2.0, 0.34, 1.5, 0.12, OLIVA_ESC, M.Metal) end -- reforços
+	par(2.95, 4.35, -10.3, 0.12, 0.12, 9.5, PRETO, M.Metal) -- corrimão para quem vai em pé
+	for k = 0, 3 do par(2.95, 4.2, -9.9 + k * 3.0, 0.12, 0.3, 0.12, PRETO, M.Metal) end
+	B(-2.85, 2.5, -10.4, 5.7, 1.7, 0.3, OLIVA, M.Metal) -- tampa traseira
+	B(-2.85, 4.2, -10.42, 5.7, 0.15, 0.32, OLIVA_ESC, M.Metal)
+	par(1.6, 3.0, -10.75, 0.5, 0.15, 0.4, PRETO, M.Metal) -- correntes da tampa
+	-- bancos de madeira ao longo das laterais, logo atrás da cabine (almofada, ripas e pés)
 	for _, lado in { 1, -1 } do
 		local x0 = if lado > 0 then 1.75 else -2.85
-		B(x0, 3.0, -7.5, 1.1, 0.3, 4.6, MADEIRA, M.WoodPlanks)
-		for k = 0, 3 do B(x0 + 0.05, 3.3, -7.4 + k * 1.15, 1.0, 0.03, 0.08, hex("#5e432a"), M.Wood) end -- vãos das ripas
-		B(x0 + 0.2, 2.5, -7.2, 0.25, 0.5, 0.25, PRETO, M.Metal); B(x0 + 0.2, 2.5, -3.4, 0.25, 0.5, 0.25, PRETO, M.Metal)
-		B(if lado > 0 then 2.55 else -2.85, 3.3, -7.5, 0.3, 0.9, 4.6, lona, M.Fabric) -- encosto de lona
+		B(x0, 3.0, -5.4, 1.1, 0.3, 4.5, MADEIRA, M.WoodPlanks)
+		for k = 0, 3 do B(x0 + 0.05, 3.3, -5.3 + k * 1.15, 1.0, 0.03, 0.08, hex("#5e432a"), M.Wood) end -- vãos das ripas
+		B(x0 + 0.2, 2.5, -5.2, 0.25, 0.5, 0.25, PRETO, M.Metal); B(x0 + 0.2, 2.5, -1.4, 0.25, 0.5, 0.25, PRETO, M.Metal)
+		B(if lado > 0 then 2.55 else -2.85, 3.3, -5.4, 0.3, 0.9, 4.5, lona, M.Fabric) -- encosto de lona
 	end
+	-- piso livre atrás: faixas antiderrapantes amarelas gastas
+	for k = 0, 2 do B(-2.2, 2.51, -9.4 + k * 1.3, 4.4, 0.02, 0.25, hex("#a8902e"), M.SmoothPlastic) end
 	-- estepe na tampa traseira, galões e caixa de munição
-	local cx, cy, cz = 0, 3.6, -8.6
+	local cx, cy, cz = 0, 3.6, -11.0
 	B(cx - 1.25, cy - 1.25, cz - 0.3, 2.5, 2.5, 0.6, BORRACHA, M.Rubber)
 	B(cx - 0.85, cy - 1.45, cz - 0.3, 1.7, 2.9, 0.6, BORRACHA, M.Rubber)
 	B(cx - 1.45, cy - 0.85, cz - 0.3, 2.9, 1.7, 0.6, BORRACHA, M.Rubber)
 	B(cx - 0.6, cy - 0.6, cz - 0.4, 1.2, 1.2, 0.15, OLIVA_ESC, M.Metal)
 	B(cx - 0.2, cy - 0.2, cz - 0.5, 0.4, 0.4, 0.15, METAL, M.Metal)
-	par(2.3, 2.4, -8.7, 0.7, 1.2, 0.5, OLIVA_ESC, M.Metal) -- galões nas quinas
-	par(2.45, 3.6, -8.6, 0.4, 0.25, 0.3, PRETO, M.Metal) -- tampas dos galões
-	B(-2.4, 2.5, -2.6 - 1.0, 0.9, 0.6, 0.6, hex("#4d5a2c"), M.Metal) -- caixa de munição no piso
+	par(2.3, 2.4, -11.1, 0.7, 1.2, 0.5, OLIVA_ESC, M.Metal) -- galões nas quinas
+	par(2.45, 3.6, -11.0, 0.4, 0.25, 0.3, PRETO, M.Metal) -- tampas dos galões
+	B(-2.4, 2.5, -10.0, 0.9, 0.6, 0.6, hex("#4d5a2c"), M.Metal) -- caixa de munição no piso
 	-- pá e picareta presas na lateral esquerda
-	B(3.17, 2.9, -7.4, 0.08, 0.2, 4.0, MADEIRA, M.Wood); B(3.17, 2.75, -3.6, 0.08, 0.6, 0.7, METAL, M.Metal)
-	B(3.17, 3.4, -7.0, 0.08, 0.15, 3.4, MADEIRA, M.Wood); B(3.17, 3.1, -7.25, 0.08, 0.8, 0.3, METAL, M.Metal)
+	B(3.17, 2.9, -9.8, 0.08, 0.2, 4.0, MADEIRA, M.Wood); B(3.17, 2.75, -6.0, 0.08, 0.6, 0.7, METAL, M.Metal)
+	B(3.17, 3.4, -9.4, 0.08, 0.15, 3.4, MADEIRA, M.Wood); B(3.17, 3.1, -9.65, 0.08, 0.8, 0.3, METAL, M.Metal)
 	-- para-lamas traseiros
-	par(2.6, 3.45, -6.6, 0.9, 0.25, 3.3, OLIVA_ESC, M.Metal)
-	par(3.3, 2.6, -6.6, 0.2, 0.9, 3.3, OLIVA_ESC, M.Metal)
-	par(3.3, 2.45, -6.6, 0.22, 0.3, 3.3, LAMA, M.Sand)
+	par(2.6, 3.45, -8.45, 0.9, 0.25, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.6, -8.45, 0.2, 0.9, 3.3, OLIVA_ESC, M.Metal)
+	par(3.3, 2.45, -8.45, 0.22, 0.3, 3.3, LAMA, M.Sand)
 	-- lanternas, para-choque traseiro, placa sem número e antena
-	par(2.3, 2.6, -8.05, 0.5, 0.4, 0.08, hex("#c23a2e"), M.Neon)
-	B(-3.0, 1.5, -8.4, 6.0, 0.6, 0.4, OLIVA_ESC, M.Metal)
-	B(-0.8, 1.55, -8.45, 1.6, 0.5, 0.06, hex("#d8d4c4"))
-	B(2.9, 4.3, -7.9, 0.12, 6.5, 0.12, PRETO, M.Metal) -- antena (chicote)
-	B(2.85, 4.2, -7.95, 0.25, 0.3, 0.25, hex("#2e2f2c"), M.Metal)
+	par(2.3, 2.6, -10.45, 0.5, 0.4, 0.08, hex("#c23a2e"), M.Neon)
+	B(-3.0, 1.5, -10.8, 6.0, 0.6, 0.4, OLIVA_ESC, M.Metal)
+	B(-0.8, 1.55, -10.85, 1.6, 0.5, 0.06, hex("#d8d4c4"))
+	B(2.9, 4.3, -10.3, 0.12, 6.5, 0.12, PRETO, M.Metal) -- antena (chicote)
+	B(2.85, 4.2, -10.35, 0.25, 0.3, 0.25, hex("#2e2f2c"), M.Metal)
 	-- lama espirrada embaixo da lataria
-	for _, z in { 6.8, 2.0, -2.0, -7.2 } do par(3.12, 1.9, z, 0.1, 0.5, 1.2, LAMA, M.Sand) end
+	for _, z in { 6.8, 1.0, -3.6, -9.6 } do par(3.12, 1.9, z, 0.1, 0.5, 1.2, LAMA, M.Sand) end
+
+	-- paredes que colidem (invisíveis no jogo: o enfeite já mostra), para ficar em pé na carroceria sem cair
+	local S: { Caixa } = {}
+	local function sol(x: number, y: number, z: number, sx: number, sy: number, sz: number)
+		table.insert(S, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = OLIVA })
+	end
+	sol(2.85, 2.5, -10.4, 0.3, 2.0, 9.8); sol(-3.15, 2.5, -10.4, 0.3, 2.0, 9.8) -- laterais da carroceria
+	sol(-2.85, 2.5, -10.4, 5.7, 2.0, 0.3) -- tampa
+	sol(-2.85, 2.5, -0.6, 5.7, 1.7, 0.3) -- parede de trás da cabine
+	sol(2.85, 2.5, -0.3, 0.3, 1.7, 3.7); sol(-3.15, 2.5, -0.3, 0.3, 1.7, 3.7) -- laterais da cabine
+	sol(-2.8, 2.5, 3.4, 5.6, 1.9, 4.2) -- capô
 
 	local rodas = { FE = roda(1), FD = roda(-1), TE = roda(1), TD = roda(-1) }
 	local bancos: { Banco } = {
 		{ pos = Vector3.new(1.4, 3.1, 1.1), olha = Vector3.zAxis, motorista = true },
 		{ pos = Vector3.new(-1.4, 3.1, 1.1), olha = Vector3.zAxis, motorista = false },
-		{ pos = Vector3.new(1.4, 3.1, -1.6), olha = Vector3.zAxis, motorista = false },
-		{ pos = Vector3.new(-1.4, 3.1, -1.6), olha = Vector3.zAxis, motorista = false },
 		-- carroceria: dois de cada lado, olhando para o meio
-		{ pos = Vector3.new(2.05, 3.3, -4.2), olha = -Vector3.xAxis, motorista = false },
-		{ pos = Vector3.new(2.05, 3.3, -6.6), olha = -Vector3.xAxis, motorista = false },
-		{ pos = Vector3.new(-2.05, 3.3, -4.2), olha = Vector3.xAxis, motorista = false },
-		{ pos = Vector3.new(-2.05, 3.3, -6.6), olha = Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(2.05, 3.3, -2.1), olha = -Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(2.05, 3.3, -4.3), olha = -Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(-2.05, 3.3, -2.1), olha = Vector3.xAxis, motorista = false },
+		{ pos = Vector3.new(-2.05, 3.3, -4.3), olha = Vector3.xAxis, motorista = false },
 	}
-	return { corpo = C, rodas = rodas, bancos = bancos }
+	return { corpo = C, solidos = S, rodas = rodas, bancos = bancos }
 end
 
 return ViaturaModelo

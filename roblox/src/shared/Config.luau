@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.2.0-beta",
+	VERSAO = "0.2.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -20,7 +20,8 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
-	-- viatura 4x4 do exército (sem toldo): 4 na cabine + 4 na carroceria; fica parada pelo mapa, qualquer um pega
+	-- viatura 4x4 do exército (sem toldo): 2 na cabine, 4 sentados na carroceria e espaço para ir em pé; fica parada
+	-- pelo mapa, qualquer um pega
 	VIATURA_VEL_MAX = 52, -- studs/s (~52 km/h)
 	VIATURA_ACEL = 13,
 	VIATURA_FREIO = 36,

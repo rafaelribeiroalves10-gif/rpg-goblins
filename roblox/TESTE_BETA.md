@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.2.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.2.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e (novo na 0.2.0) a viatura 4x4 de 8 lugares. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé). **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.2.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.2.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -83,13 +83,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Subir a escada de mão do prédio de 10 andares até o telhado e achar os itens lá em cima.
 - [ ] Nenhum item, arma, zumbi ou entulho nasce dentro das paredes.
 
-### Viatura 4x4 (novo na 0.2.0)
+### Viatura 4x4
 - [ ] Há 3 viaturas paradas pelo mapa (uma perto do nascimento, uma na rua dos prédios); no painel, IR PARA → VIATURA 4X4.
-- [ ] **E** perto dela: senta no volante. **F**: sobe no lugar livre mais perto (cabine ou carroceria).
+- [ ] **E** perto dela: senta no volante. **F**: senta no lugar livre mais perto. **G**: sobe em pé na carroceria.
 - [ ] Dirigir: W/S acelera e freia/ré, A/D curva, Shift freio de mão, velocímetro na tela; as 4 rodas giram e as da
       frente viram.
-- [ ] Cabem 8: motorista + 3 na cabine + 4 nos bancos da carroceria (dois de cada lado). Com 8, aparece "VIATURA LOTADA".
-- [ ] Atropelar zumbis (mata mais fácil que a moto) e atirar sentado na carroceria.
+- [ ] Sentados: motorista + 1 na cabine e 4 nos bancos da carroceria. Com os 6 cheios, F avisa para subir em pé (G).
+- [ ] **Em pé na carroceria:** com ela andando (e fazendo curva), quem está em pé vai junto e não cai pelas laterais.
+- [ ] Atropelar zumbis (mata mais fácil que a moto) e atirar sentado ou em pé na carroceria.
 - [ ] Espaço (ou E, para o motorista) desce. À noite os faróis acendem.
 
 ### Desempenho

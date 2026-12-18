@@ -108,7 +108,7 @@ function Mapa.init()
 		local x, z = rng:NextNumber(-R, R), rng:NextNumber(-R, R)
 		local livre = true -- nada em cima de onde as viaturas ficam paradas
 		for _, l in Config.VIATURAS_NO_MAPA do
-			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 14 then livre = false end
+			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 17 then livre = false end
 		end
 		if livre and Vector2.new(x, z).Magnitude > 30 and not PredioModelo.dentro(Vector3.new(x, 0, z), 8) then
 			criados += 1

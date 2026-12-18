@@ -1,7 +1,9 @@
 --!strict
 -- Viaturas 4x4 do exército (Shared/ViaturaModelo), paradas em Config.VIATURAS_NO_MAPA; qualquer um pega.
--- 8 lugares: o motorista (VehicleSeat), 3 na cabine e 4 nos bancos da carroceria (Seat). "Dirigir" (E) senta no
--- volante; "Subir" (F) senta no lugar livre mais perto. Espaço desce.
+-- 6 lugares sentados: motorista (VehicleSeat) + 1 na cabine e 4 nos bancos da carroceria (Seat); e a carroceria
+-- comprida tem espaço para ir EM PÉ (piso e laterais colidem, quem está em pé vai junto com ela andando).
+-- "Dirigir" (E) senta no volante; "Sentar" (F) no lugar livre mais perto; "Em pé na carroceria" (G) sobe lá atrás.
+-- Espaço desce.
 -- Mesma física arcade da moto: caixa invisível (Raiz) sem atrito, AlignOrientation mantém em pé e LinearVelocity
 -- (plano XZ) empurra; quem dirige vira dono da física e o controle é o mesmo do cliente (Pilotagem), com outros
 -- números. Quem está dentro não bate nos zumbis: o atropelo é calculado aqui, com mais força que o da moto.
@@ -69,8 +71,9 @@ local function construir(cf: CFrame): Viatura
 
 	local raiz = Instance.new("Part")
 	raiz.Name = "Raiz"
-	raiz.Size = Vector3.new(ViaturaModelo.LARGURA - 0.4, 2.4, ViaturaModelo.COMPRIMENTO - 0.8)
-	raiz.CFrame = cf * CFrame.new(0, 1.2, 0)
+	-- a caixa vai do chão até o piso da carroceria e cobre o comprimento todo (o meio fica em CENTRO_Z)
+	raiz.Size = Vector3.new(ViaturaModelo.LARGURA - 0.4, ViaturaModelo.PISO, ViaturaModelo.COMPRIMENTO - 0.8)
+	raiz.CFrame = cf * CFrame.new(0, ViaturaModelo.PISO / 2, -ViaturaModelo.CENTRO_Z)
 	raiz.Transparency = 1
 	raiz.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
 	raiz.CollisionGroup = "Motos"
@@ -81,6 +84,22 @@ local function construir(cf: CFrame): Viatura
 	visual.Name = "Visual"
 	visual.Parent = modelo
 	for _, cx in mod.corpo do Caixas.criar(cx, web, Vector3.one, raiz, visual) end
+	-- paredes que colidem (invisíveis): laterais e tampa da carroceria, cabine e capô
+	for _, cx in mod.solidos do
+		local p = Instance.new("Part")
+		p.Name = "Parede"
+		p.Size = cx.s
+		p.CFrame = web * CFrame.new(cx.o + cx.s / 2)
+		p.Transparency = 1
+		p.CanCollide = true
+		p.CanTouch = false
+		p.Massless = true
+		p.CollisionGroup = "Motos"
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = raiz, p
+		w.Parent = p
+		p.Parent = modelo
+	end
 	-- rodas: peça invisível no centro de cada uma, presa por Motor6D (o cliente gira e vira as da frente)
 	for nome, centro in ViaturaModelo.RODAS do
 		local cfRoda = web * CFrame.new(centro)
@@ -185,8 +204,10 @@ local function construir(cf: CFrame): Viatura
 		return pr
 	end
 	local dirigir = aviso("Dirigir", Enum.KeyCode.E, Enum.KeyCode.ButtonY)
-	local subir = aviso("Subir (8 lugares)", Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+	local subir = aviso("Sentar (6 lugares)", Enum.KeyCode.F, Enum.KeyCode.ButtonX)
 	subir.UIOffset = Vector2.new(0, 60)
+	local emPe = aviso("Em pé na carroceria", Enum.KeyCode.G, Enum.KeyCode.DPadDown)
+	emPe.UIOffset = Vector2.new(0, 120)
 	local function livre(j: Player): Humanoid?
 		local char = j.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -211,12 +232,24 @@ local function construir(cf: CFrame): Viatura
 		elseif not volante.Occupant then
 			volante:Sit(hum)
 		else
-			Rede.para(j, "AvisoInventario", "VIATURA LOTADA")
+			Rede.para(j, "AvisoInventario", "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
 		end
+	end)
+	emPe.Triggered:Connect(function(j: Player)
+		local hum = livre(j)
+		local char = hum and hum.Parent
+		if not hum or not char or not char:IsA("Model") then return end
+		-- um lugar livre no piso de trás, de frente para a cabine
+		local area = ViaturaModelo.EM_PE
+		local x = area.x[1] + math.random() * (area.x[2] - area.x[1])
+		local z = area.z[1] + math.random() * (area.z[2] - area.z[1])
+		local webAgora = raiz.CFrame * CFrame.new(0, -ViaturaModelo.PISO / 2, ViaturaModelo.CENTRO_Z) * GIRO
+		local pos = (webAgora * CFrame.new(x, ViaturaModelo.PISO + 3.1, z)).Position
+		char:PivotTo(CFrame.new(pos) * raiz.CFrame.Rotation)
 	end)
 	local function atualizarAvisos()
 		dirigir.Enabled = volante.Occupant == nil
-		subir.Enabled = ocupantes(v) < 8
+		subir.Enabled = ocupantes(v) < 6
 	end
 
 	-- quem senta: grupo de colisão; o motorista vira dono da física
