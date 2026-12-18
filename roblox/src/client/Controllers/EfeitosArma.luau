@@ -946,7 +946,10 @@ local DESCANSO_D, DESCANSO_E = Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 0)
 local function animarSaque(e: Estado, char: Model, tipo: string, pose: any, agora: number): (CFrame?, CFrame?)
 	local s = agora - e.saque
 	if s < 0 or s > SAQUE then return nil, nil end
-	local alvo = PorteModelo.saque(tipo, char:GetAttribute("Mochila") == true, char:FindFirstChild("Colete") ~= nil)
+	local eq = PorteModelo.equip(char)
+	local ancora = PorteModelo.ancora(tipo, eq)
+	if not ancora then return nil, nil end
+	local alvo = PorteModelo.saque(tipo, ancora, eq.colete)
 	local maoD = if s < PEGA then DESCANSO_D:Lerp(alvo, suave(s / PEGA))
 		elseif s < PEGA + 0.05 then alvo
 		else alvo:Lerp(pose.maoDireita, suave((s - PEGA - 0.05) / (SAQUE - PEGA - 0.05)))
@@ -1012,10 +1015,15 @@ function EfeitosArma.start()
 			end
 			local tipo = t:GetAttribute("Tipo")
 			local e = estadoDe(t)
-			if not e.naMao then -- acabou de sacar
+			if not e.naMao then -- acabou de sacar (arma presa na mão não tem de onde sacar)
 				e.naMao = true
-				e.saque = agora
-				e.mostrou = false
+				if t:GetAttribute("Presa") then
+					e.saque = -9
+					e.mostrou = false
+				else
+					e.saque = agora
+					e.mostrou = false
+				end
 			end
 			local char = t.Parent
 			local hum = char and char:FindFirstChildOfClass("Humanoid")

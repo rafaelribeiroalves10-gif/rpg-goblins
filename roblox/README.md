@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40, **8** granada | **E** ou **Espaço** desce |
+| **1, 2, 3…** sacam as armas que você tem (começa só com a faca; o resto se acha pelo mapa) | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 | Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
@@ -87,16 +87,28 @@ dela mesma — vai para as costas (por cima do colete, se tiver) e o inventário
 Os espaços da mochila aparecem trancados na tela enquanto você não tiver uma. Morreu: perde a mochila e o inventário
 (renasce com o kit). Tudo é decidido no servidor. Números em `Config.luau` (INVENTARIO_*, MOCHILA_*, LOOT_*).
 
-### Armas no corpo e saque
-Nenhuma arma vai no inventário: toda arma que não está na mão fica **no corpo**, à mostra para todo mundo:
-Glock no **coldre de perna** (direita), pistola .40 **deitada num coldre de peito**, revólver **num coldre de peito à
-esquerda** (cabo para o meio), faca **atravessada atrás do cinto**, granadas **penduradas no quadril** (aparecem
-quantas você tem), e fuzil, escopeta e machado **nas costas** (fuzil e escopeta em X com bandoleira, machado em pé).
-**Com mochila**, o fuzil e a escopeta vão presos **nas laterais da mochila** e o machado atravessado por fora dela.
-Cada arma tem seu **saque**: ao apertar a tecla, a mão vai até onde ela está (perna, peito, costas por cima do ombro,
-lateral da mochila…), pega — só aí ela some de lá e aparece na mão — e traz até a posição de uso; a outra mão entra
-na empunhadura. Durante o saque não atira (o servidor confere). Granada achada ou feita no craft vai direto para o
-quadril (máximo 3), não para o inventário. Vagas e coldres em `Shared/PorteModelo.luau`; tempo em `Config.luau` (SAQUE_*).
+### Armas: onde prender, mão presa e saque
+Nenhuma arma vai no inventário, e **só a faca é item inicial** (na bainha da coxa esquerda). As outras armas se
+**acham pelo mapa** (segurar E; uma Glock, um fuzil e um machado perto do nascimento) e só ficam guardadas no corpo
+se o personagem tiver **onde prender**:
+
+| Arma | Prende em | Onde fica |
+|---|---|---|
+| Faca | sempre | bainha na coxa esquerda |
+| Glock | cinto com suspensório | coldre de perna (direita) |
+| Pistola .40 / revólver | colete ou suspensório | coldres de peito |
+| Granadas | cinto ou colete | penduradas no quadril esquerdo |
+| Fuzil / escopeta | mochila ou colete | laterais da mochila / em X nas costas |
+| Machado | mochila ou suspensório | por fora da mochila / em pé nas costas |
+
+**Sem onde prender, a arma fica PRESA NA MÃO DIREITA**: não dá para guardar nem trocar de arma (as outras somem da
+barra) até achar o equipamento — aí ela vai para o corpo sozinha. Com a mão presa, não dá para pegar outra arma que
+também não tenha onde prender ("MÃOS OCUPADAS"). Perdeu o equipamento (o colete quebrou): o que estava preso nele vai
+para a mão, se estiver livre, ou **cai no chão**. Morreu: as armas (menos a faca) ficam no chão onde caiu. Granada
+achada ou feita no craft segue a mesma regra (o bolso de granadas não se enche mais sozinho).
+Cada arma presa no corpo tem seu **saque**: a mão vai até onde ela está, pega (só aí ela some de lá e aparece na
+mão) e traz até a posição de uso; durante o saque não atira. Regras e vagas em `Shared/PorteModelo.luau`; armas no
+mapa em `Config.luau` (ARMAS_NO_MAPA, ARMAS_PERTO, ARMA_VOLTA).
 
 ### Sede e cansaço
 - **Sede** (barra azul em cima, no meio): cai com o tempo (100 → 0 em 10 min; correndo, o dobro). Abaixo de 25
@@ -223,7 +235,7 @@ src/shared   → ReplicatedStorage.Shared
   Receitas.luau       receitas de craft (material, bancada ou não, tempo)
   Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
-  PorteModelo.luau    onde cada arma fica no corpo, coldres/bainha/bandoleiras e para onde a mão vai no saque
+  PorteModelo.luau    onde cada arma pode prender (cinto/colete/mochila), vagas, coldres/bainha e o ponto do saque
   CintoModelo.luau    gera o cinto com suspensório (no espaço do tronco) e onde ficam a pistola e a faca guardadas
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
   ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
@@ -244,7 +256,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
   Systems/Inventario.luau   inventário no servidor: espaços, pegar, usar, largar, itens pelo mapa e dos zumbis
   Systems/Cintos.luau       pegar o cinto com suspensório (porta-carregadores, cantil, +2 espaços)
-  Systems/Porte.luau        monta as armas guardadas no corpo (remonta com mochila/colete e quando muda o nº de granadas)
+  Systems/Porte.luau        onde prender cada arma, mão presa, armas no chão pelo mapa e os blocos das armas guardadas no corpo
   Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário

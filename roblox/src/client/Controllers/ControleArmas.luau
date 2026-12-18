@@ -13,6 +13,7 @@ local evGolpear = Remotes:WaitForChild("Golpear") :: RemoteEvent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -23,6 +24,7 @@ local hud: ScreenGui
 local caixa: Frame
 local icones: { Frame } = {}
 local estadoTxt: TextLabel
+local presaTxt: TextLabel
 local empunhada: Tool? = nil
 local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
@@ -99,6 +101,19 @@ local function criarHud()
 	estadoTxt.TextXAlignment = Enum.TextXAlignment.Left
 	estadoTxt.TextColor3 = Color3.fromRGB(217, 199, 163)
 	estadoTxt.Parent = caixa
+	-- arma presa na mão (sem cinto/colete/mochila para prender)
+	presaTxt = Instance.new("TextLabel")
+	presaTxt.BackgroundTransparency = 1
+	presaTxt.AnchorPoint = Vector2.new(1, 1)
+	presaTxt.Position = UDim2.new(1, 0, 0, -6)
+	presaTxt.Size = UDim2.fromOffset(420, 18)
+	presaTxt.Font = Enum.Font.Arcade
+	presaTxt.TextSize = 14
+	presaTxt.TextXAlignment = Enum.TextXAlignment.Right
+	presaTxt.TextColor3 = Color3.fromRGB(235, 120, 90)
+	presaTxt.TextStrokeTransparency = 0.4
+	presaTxt.Visible = false
+	presaTxt.Parent = caixa
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -134,6 +149,12 @@ end
 local function atualizarHud()
 	local t = empunhada
 	if not t then return end
+	if t:GetAttribute("Presa") then
+		presaTxt.Text = `PRESA NA MÃO: ACHE {string.upper(PorteModelo.precisa(t:GetAttribute("Tipo") :: string))}`
+		presaTxt.Visible = true
+	else
+		presaTxt.Visible = false
+	end
 	local mun = t:GetAttribute("Municao") :: number? or 0
 	for i, c in icones do
 		c.BackgroundTransparency = if i <= mun then 0 else 0.85
@@ -208,6 +229,7 @@ local function equipar(t: Tool)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Presa"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
 		montarIcones(t)
 		atualizarHud()
@@ -234,7 +256,17 @@ local function ligar(t: Instance)
 	if not t:IsA("Tool") or not CollectionService:HasTag(t, TAG) or ligadas[t] then return end
 	ligadas[t] = true
 	t.Equipped:Connect(function() equipar(t) end)
-	t.Unequipped:Connect(guardar)
+	t.Unequipped:Connect(function()
+		guardar()
+		-- sem onde prender: não dá para guardar, volta para a mão
+		if t:GetAttribute("Presa") then
+			task.defer(function()
+				local char = jogador.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 and t:GetAttribute("Presa") and t.Parent ~= char then hum:EquipTool(t) end
+			end)
+		end
+	end)
 	t.Activated:Connect(function()
 		segurando = true
 		tentarAtirar()

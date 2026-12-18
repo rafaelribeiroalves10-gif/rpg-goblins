@@ -165,7 +165,8 @@ local DEFS: { [string]: Def } = {
 }
 local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
 
-Armas.DEFS = DEFS -- o cinto usa os modelos para mostrar a pistola no coldre e a faca na bainha
+Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
+Armas.ORDEM = ORDEM
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -528,6 +529,13 @@ end
 
 local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
 
+-- uma ferramenta nova da arma `tipo` (cópia do modelo), marcando a hora do saque a cada vez que vai para a mão
+function Armas.criarFerramenta(tipo: string): Tool
+	local t = modelos[tipo]:Clone()
+	t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
+	return t
+end
+
 function Armas.init()
 	pastaGranadas = Instance.new("Folder")
 	pastaGranadas.Name = "Granadas"
@@ -543,6 +551,7 @@ function Armas.init()
 					repor[t] = 0
 					continue
 				end
+				if Config.GRANADA_REPOR <= 0 then continue end -- desligado: granada só achando ou fazendo
 				repor[t] = (repor[t] or 0) + 1
 				if repor[t] >= Config.GRANADA_REPOR then
 					repor[t] = 0
@@ -557,14 +566,11 @@ function Armas.init()
 	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
+	-- só a faca é item inicial (na bainha da perna); as outras armas se acham pelo mapa (sistema Porte)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
 		if not mochila then return end
-		for _, tipo in ORDEM do
-			local t = modelos[tipo]:Clone()
-			t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
-			t.Parent = mochila
-		end
+		Armas.criarFerramenta("faca").Parent = mochila
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
 		if t:IsA("Tool") then

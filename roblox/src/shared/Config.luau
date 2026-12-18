@@ -81,7 +81,7 @@ local Config = {
 	MACHADO_ALCANCE = 7,
 	GRANADA_ESCALA = 0.065,
 	GRANADA_CAPACIDADE = 3, -- granadas no bolso
-	GRANADA_REPOR = 30, -- segundos para ganhar mais uma (até a capacidade)
+	GRANADA_REPOR = 0, -- segundos para ganhar mais uma (0 = desligado: granada só achando ou fazendo)
 	GRANADA_INTERVALO = 1.1, -- entre arremessos
 	GRANADA_SOLTA = 0.5, -- segundos da animação até sair da mão
 	GRANADA_ALCANCE = 70, -- studs na horizontal
@@ -139,6 +139,10 @@ local Config = {
 	FOLEGO_RECUPERA = 12, -- por segundo parado/andando (metade com sede)
 	FOLEGO_PULO = 8,
 	FOLEGO_VOLTA = 35, -- cansado até recuperar isto
+	-- armas pelo mapa (só a faca é item inicial)
+	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, revolver = 2, fuzil = 2, escopeta = 2, machado = 2, granada = 4 },
+	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
+	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,

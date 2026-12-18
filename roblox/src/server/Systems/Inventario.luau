@@ -19,6 +19,7 @@ local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Porte = require(script.Parent.Porte)
 
 local Inventario = {}
 
@@ -56,17 +57,9 @@ end
 
 -- guarda até `qtd` de `id`: completa as pilhas que já existem e depois ocupa espaços vazios.
 -- Devolve quanto coube.
-local ferramentaGranada: (Player, Model) -> Tool?
-
 function Inventario.adicionar(j: Player, id: string, qtd: number): number
-	if id == "granada" then -- arma: vai direto para o bolso de granadas, nunca para o inventário
-		local char = j.Character
-		local t = char and ferramentaGranada(j, char)
-		if not t then return 0 end
-		local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
-		local n = math.max(0, math.min(qtd, cap - mun))
-		if n > 0 then t:SetAttribute("Municao", mun + n) end
-		return n
+	if id == "granada" then -- arma: vai para o corpo (ou para a mão), nunca para o inventário
+		return Porte.pegarArma(j, "granada", qtd)
 	end
 	local inv = dados[j]
 	local d = Itens.POR_ID[id]
@@ -206,11 +199,13 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 		if not hum or hum.Health <= 0 or resto <= 0 then return end
 		local coube = Inventario.adicionar(j, id, resto)
 		if coube <= 0 then
-			Inventario.aviso(j, if id == "granada" then "BOLSO DE GRANADAS CHEIO" else "INVENTÁRIO CHEIO")
+			if id ~= "granada" then Inventario.aviso(j, "INVENTÁRIO CHEIO") end -- a granada já avisou o motivo
 			return
 		end
 		resto -= coube
-		Inventario.aviso(j, `+{coube} {string.upper(d.nome)}` .. (if resto > 0 then " (O RESTO NÃO COUBE)" else ""))
+		if id ~= "granada" then
+			Inventario.aviso(j, `+{coube} {string.upper(d.nome)}` .. (if resto > 0 then " (O RESTO NÃO COUBE)" else ""))
+		end
 		if resto > 0 then
 			texto()
 			return
@@ -278,18 +273,6 @@ local function curar(char: Model, hum: Humanoid, total: number, tempo: number, f
 		char:SetAttribute("Enfaixando", nil)
 		if fim then fim() end
 	end)
-end
-
-ferramentaGranada = function(j: Player, char: Model): Tool?
-	local lugares: { Instance } = { char }
-	local bolsa = j:FindFirstChildOfClass("Backpack")
-	if bolsa then table.insert(lugares, bolsa) end
-	for _, lugar in lugares do
-		for _, t in lugar:GetChildren() do
-			if t:IsA("Tool") and t:GetAttribute("Tipo") == "granada" then return t end
-		end
-	end
-	return nil
 end
 
 -- `qual` = número do espaço, ou o id de um item (atalho: H usa a primeira bandagem)

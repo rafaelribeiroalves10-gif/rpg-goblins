@@ -612,7 +612,7 @@ local Config = {
 	MACHADO_ALCANCE = 7,
 	GRANADA_ESCALA = 0.065,
 	GRANADA_CAPACIDADE = 3, -- granadas no bolso
-	GRANADA_REPOR = 30, -- segundos para ganhar mais uma (até a capacidade)
+	GRANADA_REPOR = 0, -- segundos para ganhar mais uma (0 = desligado: granada só achando ou fazendo)
 	GRANADA_INTERVALO = 1.1, -- entre arremessos
 	GRANADA_SOLTA = 0.5, -- segundos da animação até sair da mão
 	GRANADA_ALCANCE = 70, -- studs na horizontal
@@ -670,6 +670,10 @@ local Config = {
 	FOLEGO_RECUPERA = 12, -- por segundo parado/andando (metade com sede)
 	FOLEGO_PULO = 8,
 	FOLEGO_VOLTA = 35, -- cansado até recuperar isto
+	-- armas pelo mapa (só a faca é item inicial)
+	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, revolver = 2, fuzil = 2, escopeta = 2, machado = 2, granada = 4 },
+	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
+	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
@@ -1656,18 +1660,20 @@ return PistolaModelo
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
--- Onde cada arma fica no corpo quando não está na mão (nenhuma arma vai no inventário), os coldres/bainha/bandoleiras
--- em blocos e para onde a mão vai buscar no saque.
---   Glock: coldre de perna (direita). Pistola .40: coldre de peito, deitada. Revólver: coldre de peito (esquerda),
---   em pé, cabo para o meio. Faca: bainha atravessada atrás do cinto, cabo para a direita. Granadas: penduradas no
---   quadril esquerdo. Fuzil, escopeta e machado: nas costas (fuzil e escopeta em X, machado em pé) ou, com mochila,
---   fuzil e escopeta em pé nas laterais da mochila e o machado preso atravessado por fora dela.
+-- Onde cada arma pode ficar presa no corpo. Uma arma só fica guardada se o personagem tiver onde prender (ANCORAS):
+--   faca: sempre, na bainha da perna esquerda (item inicial);
+--   Glock: no cinto com suspensório (coldre de perna, direita);
+--   pistola .40 e revólver: no colete ou no suspensório (coldres de peito);
+--   granadas: no cinto ou no colete (penduradas no quadril);
+--   fuzil e escopeta: na mochila (laterais) ou no colete (em X nas costas, bandoleira presa no colete);
+--   machado: na mochila (atravessado por fora) ou no suspensório (em pé nas costas).
+-- Sem onde prender, a arma fica presa na mão direita (sistema Porte).
 -- Espaços:
---   * vagas (VAGA): espaço LOCAL do Torso em studs (+X = direita do personagem, +Y = cima, -Z = frente). O ponto
+--   * vagas (Vaga): espaço LOCAL do Torso em studs (+X = direita do personagem, +Y = cima, -Z = frente). O ponto
 --     `ancora` (pixels do modelo da arma) vai em `pos`, a frente do modelo (+Z: cano/lâmina/cabeça) aponta para `frente`
 --     e o topo do modelo (+Y) para `cima`.
 --   * blocos de coldre etc.: pixels do TRONCO (x -4..4, y 0..12, z -2..2, frente = +Z, +X do pixel = esquerda).
---   * SAQUE: ponto (espaço da HumanoidRootPart) aonde a mão direita vai pegar a arma.
+--   * saque: ponto (espaço da HumanoidRootPart) aonde a mão direita vai pegar a arma.
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
@@ -1675,40 +1681,79 @@ type Caixa = Types.Caixa
 local PorteModelo = {}
 
 export type Vaga = { pos: Vector3, frente: Vector3, cima: Vector3, ancora: Vector3 }
+export type Equip = { mochila: boolean, colete: boolean, cinto: boolean }
 
 local hex = Color3.fromHex
 local V = Vector3.new
 
--- profundidade das costas (z local) e da frente: sem/com colete
+-- onde cada arma pode prender, em ordem de preferência
+PorteModelo.ANCORAS = {
+	faca = { "sempre" },
+	pistola = { "cinto" },
+	pistola40 = { "colete", "cinto" },
+	revolver = { "colete", "cinto" },
+	granada = { "cinto", "colete" },
+	fuzil = { "mochila", "colete" },
+	escopeta = { "mochila", "colete" },
+	machado = { "mochila", "cinto" },
+} :: { [string]: { string } }
+
+PorteModelo.NOME_ANCORA = { cinto = "cinto com suspensório", colete = "colete", mochila = "mochila" } :: { [string]: string }
+
+-- o que o personagem tem para prender coisas
+function PorteModelo.equip(char: Model): Equip
+	return {
+		mochila = char:GetAttribute("Mochila") == true,
+		colete = (char:GetAttribute("Colete") :: number? or 0) > 0,
+		cinto = char:GetAttribute("Cinto") == true,
+	}
+end
+
+-- onde a arma fica presa com esse equipamento (nil = em lugar nenhum: vai presa na mão)
+function PorteModelo.ancora(tipo: string, e: Equip): string?
+	local lista: { string } = PorteModelo.ANCORAS[tipo] or {}
+	for _, a in lista do
+		if a == "sempre" or (e :: any)[a] then return a end
+	end
+	return nil
+end
+
+-- texto "cinto ou colete" para os avisos
+function PorteModelo.precisa(tipo: string): string
+	local nomes = {}
+	local lista: { string } = PorteModelo.ANCORAS[tipo] or {}
+	for _, a in lista do table.insert(nomes, PorteModelo.NOME_ANCORA[a] or a) end
+	return table.concat(nomes, " ou ")
+end
+
 local function costas(colete: boolean): number return if colete then 1.02 else 0.5 end
 local function frente(colete: boolean): number return if colete then -0.8 else -0.5 end
--- lado de fora da mochila e o meio dela (z local), com e sem colete
 local function mochilaFora(colete: boolean): number return if colete then 2.2 else 1.66 end
 local function mochilaMeio(colete: boolean): number return if colete then 1.57 else 1.03 end
 
--- vaga de cada arma. `comMochila`/`comColete` mudam onde as armas grandes vão
-function PorteModelo.vaga(tipo: string, comMochila: boolean, comColete: boolean): Vaga?
+-- vaga da arma presa em `ancora`
+function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vaga?
 	local zc, zf = costas(comColete), frente(comColete)
-	if tipo == "pistola" then
+	if tipo == "faca" then
+		return { pos = V(-1.15, -1.6, 0.03), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 0, 0) }
+	elseif tipo == "pistola" then
 		return { pos = V(1.17, -1.25, 0), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 5.6, 0) }
 	elseif tipo == "pistola40" then
 		return { pos = V(0.64, 0.3, zf - 0.12), frente = V(-1, 0, 0), cima = V(0, 1, 0), ancora = V(0, 5.6, 0) }
 	elseif tipo == "revolver" then
 		return { pos = V(-0.72, 0.55, zf - 0.16), frente = V(0, -1, 0), cima = V(-1, 0, 0), ancora = V(0, 5, 0) }
-	elseif tipo == "faca" then
-		return { pos = V(0.35, -0.98, 0.6), frente = V(-1, 0, 0), cima = V(0, 1, 0), ancora = V(0, 0, 0) }
 	elseif tipo == "fuzil" then
-		if comMochila then
+		if ancora == "mochila" then
 			return { pos = V(-1.38, 0.2, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 6) }
 		end
 		return { pos = V(0, 0.1, zc + 0.3), frente = V(0.42, 0.9, 0).Unit, cima = V(-0.9, 0.42, 0).Unit, ancora = V(0, 0, 6) }
 	elseif tipo == "escopeta" then
-		if comMochila then
+		if ancora == "mochila" then
 			return { pos = V(1.4, 0.1, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 5) }
 		end
 		return { pos = V(0, 0, zc + 0.66), frente = V(-0.42, 0.9, 0).Unit, cima = V(0.9, 0.42, 0).Unit, ancora = V(0, 0, 5) }
 	elseif tipo == "machado" then
-		if comMochila then
+		if ancora == "mochila" then
 			return { pos = V(0, 0, mochilaFora(comColete) + 0.1), frente = V(0.35, 1, 0).Unit, cima = V(-1, 0.35, 0).Unit, ancora = V(0, 0, 17) }
 		end
 		return { pos = V(-0.6, -0.4, zc + 0.1), frente = V(0, 1, 0), cima = V(1, 0, 0), ancora = V(0, 0, 17) }
@@ -1716,7 +1761,7 @@ function PorteModelo.vaga(tipo: string, comMochila: boolean, comColete: boolean)
 	return nil
 end
 
--- granadas penduradas no quadril esquerdo (uma vaga por granada, até 3 à mostra)
+-- granadas penduradas no quadril esquerdo, acima da bainha (uma vaga por granada, até 3 à mostra)
 function PorteModelo.vagaGranada(i: number): Vaga
 	return { pos = V(-1.28, -1.15, -0.3 + (i - 1) * 0.3), frente = V(0, 0, -1), cima = V(0, 1, 0), ancora = V(0, 1.5, 0) }
 end
@@ -1728,22 +1773,23 @@ function PorteModelo.quadro(v: Vaga, esc: Vector3): CFrame
 end
 
 -- para onde a mão direita vai no saque (espaço da HumanoidRootPart ≈ espaço do Torso)
-function PorteModelo.saque(tipo: string, comMochila: boolean, comColete: boolean): Vector3
+function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Vector3
 	local zc, zf = costas(comColete), frente(comColete)
-	if tipo == "pistola" then return V(1.15, -1.05, 0.25)
+	if tipo == "faca" then return V(-0.6, -0.9, -0.3)
+	elseif tipo == "pistola" then return V(1.15, -1.05, 0.25)
 	elseif tipo == "pistola40" then return V(0.78, -0.05, zf - 0.15)
 	elseif tipo == "revolver" then return V(-0.2, 0.8, zf - 0.2)
-	elseif tipo == "faca" then return V(0.85, -0.95, zc + 0.15)
 	elseif tipo == "granada" then return V(-1.25, -1.1, 0)
-	elseif tipo == "fuzil" then return if comMochila then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.75, 1.1, zc + 0.2)
-	elseif tipo == "escopeta" then return if comMochila then V(1.2, 1.1, mochilaMeio(comColete)) else V(0.8, -0.6, zc + 0.3)
+	elseif tipo == "fuzil" then return if ancora == "mochila" then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.75, 1.1, zc + 0.2)
+	elseif tipo == "escopeta" then return if ancora == "mochila" then V(1.2, 1.1, mochilaMeio(comColete)) else V(0.8, -0.6, zc + 0.3)
 	elseif tipo == "machado" then return V(-0.45, 1.15, zc + 0.3)
 	end
 	return V(1.5, -1, 0)
 end
 
--- coldres, bainha, alças das granadas e bandoleiras (pixels do tronco)
-function PorteModelo.montar(comMochila: boolean, comColete: boolean): Types.Partes
+-- coldres, bainha, alças e bandoleiras das armas presas (pixels do tronco).
+-- `presas`: tipo -> onde está presa (só as que o personagem tem e estão no corpo)
+function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): Types.Partes
 	local P: Types.Partes = { porte = {} }
 	local L = P.porte
 	local couro, couroEsc, preto, fita, metal = hex("#5a3d26"), hex("#3e2a1a"), hex("#1e1f1c"), hex("#3e4229"), hex("#7d7f78")
@@ -1752,51 +1798,53 @@ function PorteModelo.montar(comMochila: boolean, comColete: boolean): Types.Part
 	end
 	local dz = if comColete then 1.1 else 0 -- quanto a frente avança com colete (pixels)
 
-	-- cinto de couro simples (os coldres penduram nele; o cinto de guarnição cobre ele)
-	B(-4.2, 0.2, -2.2, 8.4, 0.8, 4.4, couro, Enum.Material.Leather)
-	B(-0.6, 0.25, 2.18, 1.2, 0.7, 0.1, metal, Enum.Material.Metal)
+	-- faca: bainha de couro na coxa esquerda (= +X do pixel), presa com duas tiras na perna (sempre)
+	B(4.12, -8.7, -0.8, 0.96, 5.1, 1.4, couro, Enum.Material.Leather)
+	B(4.08, -4.2, -0.84, 1.04, 0.6, 1.48, couroEsc, Enum.Material.Leather) -- boca
+	B(4.1, -8.9, -0.4, 0.9, 0.3, 0.6, metal, Enum.Material.Metal) -- ponteira
+	for _, y in { -4.6, -7.4 } do B(0.1, y, -2.1, 4.1, 0.5, 4.2, couroEsc, Enum.Material.Leather) end -- tiras em volta da coxa
 
-	-- Glock: coldre de perna, direita (= -X do pixel)
-	B(-5.0, -1.5, -0.3, 0.6, 1.6, 0.6, fita)
-	B(-5.26, -6.9, -0.84, 1.16, 5.4, 1.68, preto, Enum.Material.Plastic)
-	B(-5.3, -2.2, -0.88, 1.24, 0.7, 1.76, hex("#2b2d29"), Enum.Material.Plastic)
-	B(-5.32, -1.75, 0.6, 1.28, 0.5, 1.1, preto)
-	B(-5.3, -5.6, -1.1, 0.2, 0.9, 2.2, fita)
-
-	-- Pistola .40: coldre de peito deitado (o cano aponta para a esquerda do personagem)
-	B(-2.64, 7.0, 2.0 + dz, 3.76, 1.85, 1.0, couro, Enum.Material.Leather)
-	B(-2.7, 8.5, 1.98 + dz, 0.5, 0.6, 1.1, couroEsc, Enum.Material.Leather) -- tira de retenção
-	if not comColete then
-		B(-4.3, 8.15, -2.3, 8.6, 0.5, 4.6, couroEsc, Enum.Material.Leather) -- tira em volta do peito
+	-- Glock: coldre de perna, direita (= -X do pixel), pendurado no cinto
+	if presas.pistola then
+		B(-5.0, -1.5, -0.3, 0.6, 1.6, 0.6, fita)
+		B(-5.26, -6.9, -0.84, 1.16, 5.4, 1.68, preto, Enum.Material.Plastic)
+		B(-5.3, -2.2, -0.88, 1.24, 0.7, 1.76, hex("#2b2d29"), Enum.Material.Plastic)
+		B(-5.32, -1.75, 0.6, 1.28, 0.5, 1.1, preto)
+		B(-5.3, -5.6, -1.1, 0.2, 0.9, 2.2, fita)
 	end
-
-	-- Revólver: coldre de peito em pé, esquerda (= +X do pixel)
-	B(2.2, 2.1, 2.0 + dz, 1.36, 6.6, 1.28, couro, Enum.Material.Leather)
-	B(2.15, 8.0, 1.98 + dz, 1.46, 0.6, 1.36, couroEsc, Enum.Material.Leather)
-	B(2.45, 8.6, 2.0 + dz, 0.9, 2.6, 0.3, couroEsc, Enum.Material.Leather) -- alça subindo
-
-	-- Faca: bainha atravessada atrás do cinto, cabo para a direita (= -X do pixel)
-	B(-1.48, -0.6, -2.9, 3.36, 1.45, 0.9, preto, Enum.Material.Leather)
-	B(1.8, -0.4, -2.95, 0.3, 1.05, 1.0, metal, Enum.Material.Metal) -- ponteira
-
-	-- Granadas: tira com argolas no quadril esquerdo
-	B(4.2, -0.6, -1.6, 0.4, 1.4, 3.2, fita)
-	for i = 0, 2 do B(4.55, -1.2, -1.35 + i * 1.2, 0.25, 0.6, 0.5, metal, Enum.Material.Metal) end
-
-	if comMochila then
-		-- fuzil e escopeta presos nas laterais da mochila (duas tiras de cada lado); machado por fora dela
+	-- coldres de peito: no colete ou nas alças do suspensório
+	if presas.pistola40 then
+		B(-2.64, 7.0, 2.0 + dz, 3.76, 1.85, 1.0, couro, Enum.Material.Leather)
+		B(-2.7, 8.5, 1.98 + dz, 0.5, 0.6, 1.1, couroEsc, Enum.Material.Leather)
+	end
+	if presas.revolver then
+		B(2.2, 2.1, 2.0 + dz, 1.36, 6.6, 1.28, couro, Enum.Material.Leather)
+		B(2.15, 8.0, 1.98 + dz, 1.46, 0.6, 1.36, couroEsc, Enum.Material.Leather)
+		B(2.45, 8.6, 2.0 + dz, 0.9, 2.6, 0.3, couroEsc, Enum.Material.Leather)
+	end
+	-- granadas: tira com argolas no quadril esquerdo
+	if presas.granada then
+		B(4.2, -0.6, -1.6, 0.4, 1.4, 3.2, fita)
+		for i = 0, 2 do B(4.55, -1.2, -1.35 + i * 1.2, 0.25, 0.6, 0.5, metal, Enum.Material.Metal) end
+	end
+	-- armas grandes
+	local naMochila = presas.fuzil == "mochila" or presas.escopeta == "mochila" or presas.machado == "mochila"
+	if naMochila then
 		local zb = if comColete then -4.15 else -2
 		for _, y in { 3.5, 9 } do
-			B(4.55, y, zb - 4.0, 1.4, 0.6, 3.2, fita); B(-5.95, y, zb - 4.0, 1.4, 0.6, 3.2, fita)
+			if presas.fuzil == "mochila" then B(4.55, y, zb - 4.0, 1.4, 0.6, 3.2, fita) end
+			if presas.escopeta == "mochila" then B(-5.95, y, zb - 4.0, 1.4, 0.6, 3.2, fita) end
 		end
-		B(-1.2, 4.5, zb - 4.95, 0.6, 3, 0.25, fita)
-	else
-		-- bandoleiras das armas grandes: uma cruzando o peito (sem colete) e a alça que passa no ombro
-		if not comColete then
-			for i = 0, 5 do B(2.6 - i * 1.25, 10.6 - i * 1.7, 2.0, 1.4, 1.9, 0.25, fita) end
-		end
-		B(1.6, 12.4, -2.4, 1, 0.4, 4.8, fita) -- por cima do ombro esquerdo
-		B(-2.6, 12.4, -2.4, 1, 0.4, 4.8, fita) -- e do direito
+		if presas.machado == "mochila" then B(-1.2, 4.5, zb - 4.95, 0.6, 3, 0.25, fita) end
+	end
+	if presas.fuzil == "colete" or presas.escopeta == "colete" then
+		-- bandoleira presa nos ombros do colete
+		B(1.6, 12.4, -2.4, 1, 0.4, 4.8, fita)
+		B(-2.6, 12.4, -2.4, 1, 0.4, 4.8, fita)
+	end
+	if presas.machado == "cinto" then
+		B(-2.9, 2, -2.45, 0.9, 0.6, 0.5, couroEsc, Enum.Material.Leather) -- passador no suspensório
+		B(-2.9, 9, -2.45, 0.9, 0.6, 0.5, couroEsc, Enum.Material.Leather)
 	end
 	return P
 end
@@ -2587,7 +2635,8 @@ local DEFS: { [string]: Def } = {
 }
 local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
 
-Armas.DEFS = DEFS -- o cinto usa os modelos para mostrar a pistola no coldre e a faca na bainha
+Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
+Armas.ORDEM = ORDEM
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
@@ -2950,6 +2999,13 @@ end
 
 local repor: { [Tool]: number } = {} -- segundos acumulados para ganhar mais uma granada
 
+-- uma ferramenta nova da arma `tipo` (cópia do modelo), marcando a hora do saque a cada vez que vai para a mão
+function Armas.criarFerramenta(tipo: string): Tool
+	local t = modelos[tipo]:Clone()
+	t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
+	return t
+end
+
 function Armas.init()
 	pastaGranadas = Instance.new("Folder")
 	pastaGranadas.Name = "Granadas"
@@ -2965,6 +3021,7 @@ function Armas.init()
 					repor[t] = 0
 					continue
 				end
+				if Config.GRANADA_REPOR <= 0 then continue end -- desligado: granada só achando ou fazendo
 				repor[t] = (repor[t] or 0) + 1
 				if repor[t] >= Config.GRANADA_REPOR then
 					repor[t] = 0
@@ -2979,14 +3036,11 @@ function Armas.init()
 	Rede.on("Atirar", 0.05, atirar)
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
+	-- só a faca é item inicial (na bainha da perna); as outras armas se acham pelo mapa (sistema Porte)
 	Personagens.aoNascer(function(j: Player)
 		local mochila = j:WaitForChild("Backpack", 10)
 		if not mochila then return end
-		for _, tipo in ORDEM do
-			local t = modelos[tipo]:Clone()
-			t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
-			t.Parent = mochila
-		end
+		Armas.criarFerramenta("faca").Parent = mochila
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
 		if t:IsA("Tool") then
@@ -3682,6 +3736,7 @@ local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
+local Porte = require(script.Parent.Porte)
 
 local Inventario = {}
 
@@ -3719,17 +3774,9 @@ end
 
 -- guarda até `qtd` de `id`: completa as pilhas que já existem e depois ocupa espaços vazios.
 -- Devolve quanto coube.
-local ferramentaGranada: (Player, Model) -> Tool?
-
 function Inventario.adicionar(j: Player, id: string, qtd: number): number
-	if id == "granada" then -- arma: vai direto para o bolso de granadas, nunca para o inventário
-		local char = j.Character
-		local t = char and ferramentaGranada(j, char)
-		if not t then return 0 end
-		local mun, cap = t:GetAttribute("Municao") :: number? or 0, t:GetAttribute("Capacidade") :: number? or 0
-		local n = math.max(0, math.min(qtd, cap - mun))
-		if n > 0 then t:SetAttribute("Municao", mun + n) end
-		return n
+	if id == "granada" then -- arma: vai para o corpo (ou para a mão), nunca para o inventário
+		return Porte.pegarArma(j, "granada", qtd)
 	end
 	local inv = dados[j]
 	local d = Itens.POR_ID[id]
@@ -3869,11 +3916,13 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 		if not hum or hum.Health <= 0 or resto <= 0 then return end
 		local coube = Inventario.adicionar(j, id, resto)
 		if coube <= 0 then
-			Inventario.aviso(j, if id == "granada" then "BOLSO DE GRANADAS CHEIO" else "INVENTÁRIO CHEIO")
+			if id ~= "granada" then Inventario.aviso(j, "INVENTÁRIO CHEIO") end -- a granada já avisou o motivo
 			return
 		end
 		resto -= coube
-		Inventario.aviso(j, `+{coube} {string.upper(d.nome)}` .. (if resto > 0 then " (O RESTO NÃO COUBE)" else ""))
+		if id ~= "granada" then
+			Inventario.aviso(j, `+{coube} {string.upper(d.nome)}` .. (if resto > 0 then " (O RESTO NÃO COUBE)" else ""))
+		end
 		if resto > 0 then
 			texto()
 			return
@@ -3941,18 +3990,6 @@ local function curar(char: Model, hum: Humanoid, total: number, tempo: number, f
 		char:SetAttribute("Enfaixando", nil)
 		if fim then fim() end
 	end)
-end
-
-ferramentaGranada = function(j: Player, char: Model): Tool?
-	local lugares: { Instance } = { char }
-	local bolsa = j:FindFirstChildOfClass("Backpack")
-	if bolsa then table.insert(lugares, bolsa) end
-	for _, lugar in lugares do
-		for _, t in lugar:GetChildren() do
-			if t:IsA("Tool") and t:GetAttribute("Tipo") == "granada" then return t end
-		end
-	end
-	return nil
 end
 
 -- `qual` = número do espaço, ou o id de um item (atalho: H usa a primeira bandagem)
@@ -4814,12 +4851,20 @@ return Personagens
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
--- Porte das armas: TODA arma fica no corpo quando não está na mão (nenhuma vai no inventário) — pistolas nos coldres,
--- faca na bainha, granadas penduradas no quadril, fuzil/escopeta/machado nas costas ou nas laterais da mochila.
--- O servidor monta os blocos (pasta "Porte" no personagem: "Coldres" + uma subpasta por arma + "Granadas");
--- cada cliente esconde localmente a arma que está na mão, no momento em que a mão pega nela (saque).
--- Remonta quando o personagem pega mochila ou põe/perde o colete, e as granadas quando muda a quantidade.
+-- Porte das armas: nenhuma arma vai no inventário; elas ficam presas no corpo — mas só se o personagem tiver onde
+-- prender (PorteModelo.ANCORAS): cinto com suspensório, colete ou mochila. A faca é o item inicial e vai sempre
+-- na bainha da perna. As outras armas se acham pelo mapa:
+--   * tem onde prender: vai para o corpo (e para a barra de armas, com saque animado);
+--   * não tem: fica PRESA NA MÃO DIREITA (não dá para guardar nem trocar de arma) até achar onde prender;
+--     com a mão já ocupada por uma arma presa, não dá para pegar outra que também não tenha onde prender.
+--   * perdeu o equipamento (o colete quebrou, morreu…): o que não tem mais onde ficar vai para a mão (se estiver
+--     livre) ou cai no chão.
+-- Também monta os blocos das armas guardadas (pasta "Porte": "Coldres" + uma subpasta por arma + "Granadas");
+-- cada cliente esconde localmente a arma que está na mão no momento em que a mão pega nela (saque).
+-- Atributo na ferramenta: Presa (true = não tem onde guardar). Ferramentas guardadas enquanto a mão está presa
+-- ficam na pasta "ArmasGuardadas" do Player (fora da barra de armas).
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -4829,6 +4874,7 @@ local PorteModelo = require(Shared.PorteModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Armas = require(script.Parent.Armas)
 
@@ -4836,38 +4882,139 @@ local Porte = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local L = Aparencia.LIMITES.tronco
-local TIPOS = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40" }
-local granadasMostradas: { [Model]: number } = {}
+local rng = Random.new()
+local assinaturas: { [Model]: string } = {}
+local pastaChao: Folder
+-- centro de cada arma (pixels do modelo) para deitar no chão
+local CENTRO: { [string]: Vector3 } = {
+	pistola = Vector3.new(0, 2, 5), pistola40 = Vector3.new(0, 2, 5), revolver = Vector3.new(0, 2, 6),
+	fuzil = Vector3.new(0, 0, 6), escopeta = Vector3.new(0, 0, 5), machado = Vector3.new(0, 0, 17),
+	faca = Vector3.new(0, 0, 2), granada = Vector3.new(0, 1.5, 0),
+}
 
-local function estado(char: Model): (boolean, boolean)
-	return char:GetAttribute("Mochila") == true, char:FindFirstChild("Colete") ~= nil
+local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
+local function nome(tipo: string): string
+	local d = Armas.DEFS[tipo]
+	return string.upper(if d then d.nome else tipo)
 end
 
-local function contarGranadas(j: Player, char: Model): number
+local function guardadas(j: Player): Folder
+	local f = j:FindFirstChild("ArmasGuardadas")
+	if f and f:IsA("Folder") then return f end
+	local novo = Instance.new("Folder")
+	novo.Name = "ArmasGuardadas"
+	novo.Parent = j
+	return novo
+end
+
+-- todas as armas que o jogador tem (na mão, na barra ou guardadas enquanto a mão está presa)
+local function ferramentas(j: Player, char: Model): { Tool }
+	local r: { Tool } = {}
 	local lugares: { Instance } = { char }
-	local bolsa = j:FindFirstChildOfClass("Backpack")
-	if bolsa then table.insert(lugares, bolsa) end
+	local barra, guard = j:FindFirstChildOfClass("Backpack"), j:FindFirstChild("ArmasGuardadas")
+	if barra then table.insert(lugares, barra) end
+	if guard then table.insert(lugares, guard) end
 	for _, lugar in lugares do
 		for _, t in lugar:GetChildren() do
-			if t:IsA("Tool") and t:GetAttribute("Tipo") == "granada" then return math.min(3, t:GetAttribute("Municao") :: number? or 0) end
+			if t:IsA("Tool") and t:GetAttribute("Tipo") then table.insert(r, t) end
 		end
 	end
-	return 0
+	return r
 end
 
-local function montarGranadas(j: Player, char: Model)
+local function naMao(char: Model): Tool?
+	local t = char:FindFirstChildOfClass("Tool")
+	return if t and t:GetAttribute("Tipo") then t else nil
+end
+
+local function tipoDe(t: Tool): string return t:GetAttribute("Tipo") :: string end
+
+-- ===================== armas no chão =====================
+local function chaoEm(pos: Vector3): Vector3
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local ignorar: { Instance } = { pastaChao }
+	for _, n in { "Zumbis", "Motos", "Granadas", "Itens" } do
+		local f = workspace:FindFirstChild(n)
+		if f then table.insert(ignorar, f) end
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then table.insert(ignorar, p.Character) end
+	end
+	rp.FilterDescendantsInstances = ignorar
+	local res = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), rp)
+	return if res then res.Position else Vector3.new(pos.X, 0, pos.Z)
+end
+
+local pegarArma: (j: Player, tipo: string, qtd: number) -> number
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean) -> ()
+
+local function armaAleatoria(tipo: string, perto: boolean)
+	local ang = rng:NextNumber(0, math.pi * 2)
+	local dist = if perto then rng:NextNumber(10, 26) else rng:NextNumber(40, Config.LOOT_RAIO)
+	armaNoChao(Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist), tipo, if tipo == "granada" then rng:NextInteger(1, 2) else 1, true)
+end
+
+-- arma deitada de lado no chão, com o aviso "segure E"
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean)
+	local d = Armas.DEFS[tipo]
+	if not d then return end
+	local chao = chaoEm(pos)
+	local base = Instance.new("Part")
+	base.Name = "Arma_" .. tipo
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanTouch = false
+	base.Transparency = 1
+	base.Size = Vector3.new(1.6, 0.6, 1.6)
+	base.CFrame = CFrame.new(chao + Vector3.new(0, 0.3, 0))
+	local a = rng:NextNumber(0, math.pi * 2)
+	-- deitada: a grossura do modelo (x) para cima
+	local quadro = CFrame.fromMatrix(chao + Vector3.new(0, 0.18, 0), Vector3.yAxis, Vector3.new(math.cos(a), 0, math.sin(a)))
+		* CFrame.new(-(CENTRO[tipo] or Vector3.zero) * d.esc)
+	for _, lista in d.partes() do
+		for _, cx in lista do Caixas.criar(cx, quadro, d.esc, base, base).Anchored = true end
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = `Pegar {d.nome}` .. (if qtd > 1 then ` x{qtd}` else "")
+	prompt.ObjectText = "Arma no chão"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	local resto = qtd
+	prompt.Triggered:Connect(function(j: Player)
+		if resto <= 0 or not base.Parent then return end
+		local pegou = pegarArma(j, tipo, resto)
+		if pegou <= 0 then return end
+		resto -= pegou
+		if resto > 0 then
+			prompt.ActionText = `Pegar {d.nome} x{resto}`
+			return
+		end
+		base:Destroy()
+		if volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
+	end)
+	base.Parent = pastaChao
+	if not volta then Debris:AddItem(base, Config.ITEM_LARGADO_SOME) end
+end
+
+-- ===================== blocos das armas guardadas =====================
+local function contarGranadas(t: Tool?): number
+	return if t then math.min(3, t:GetAttribute("Municao") :: number? or 0) else 0
+end
+
+local function montarGranadas(char: Model, t: Tool?)
 	local tronco = char:FindFirstChild("Torso")
 	local pasta = char:FindFirstChild("Porte")
 	if not tronco or not tronco:IsA("BasePart") or not pasta then return end
-	local n = contarGranadas(j, char)
-	granadasMostradas[char] = n
 	local antigo = pasta:FindFirstChild("Granadas")
 	if antigo then antigo:Destroy() end
 	local g = Instance.new("Folder")
 	g.Name = "Granadas"
 	local esc = Vector3.one * Config.GRANADA_ESCALA
 	local partes = GranadaModelo.montar()
-	for i = 1, n do
+	for i = 1, contarGranadas(t) do
 		local sub = Instance.new("Folder")
 		sub.Name = tostring(i)
 		local quadro = tronco.CFrame * PorteModelo.quadro(PorteModelo.vagaGranada(i), esc)
@@ -4878,25 +5025,41 @@ local function montarGranadas(j: Player, char: Model)
 	g.Parent = pasta
 end
 
--- monta tudo: coldres/bainha/bandoleiras e cada arma na sua vaga
+-- monta coldres e armas presas (só refaz se mudou o que tem e onde está preso)
 local function montar(j: Player, char: Model)
 	local tronco = char:FindFirstChild("Torso")
 	if not tronco or not tronco:IsA("BasePart") then return end
+	local e = PorteModelo.equip(char)
+	local presas: { [string]: string } = {}
+	local granada: Tool? = nil
+	local partesAss: { string } = { if e.colete then "c" else "-", if e.mochila then "m" else "-" }
+	for _, t in ferramentas(j, char) do
+		local tipo = tipoDe(t)
+		local a = PorteModelo.ancora(tipo, e)
+		if a and not t:GetAttribute("Presa") then
+			presas[tipo] = a
+			if tipo == "granada" then granada = t end
+		end
+	end
+	for tipo, a in presas do table.insert(partesAss, tipo .. "@" .. a) end
+	table.sort(partesAss)
+	local ass = table.concat(partesAss, ",") .. "#" .. contarGranadas(granada)
+	if assinaturas[char] == ass and char:FindFirstChild("Porte") then return end
+	assinaturas[char] = ass
 	local antigo = char:FindFirstChild("Porte")
 	if antigo then antigo:Destroy() end
-	local comMochila, comColete = estado(char)
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Porte"
 	local coldres = Instance.new("Folder")
 	coldres.Name = "Coldres"
 	local escT = tronco.Size / (L.max - L.min)
 	local quadroT = tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * escT)
-	for _, cx in PorteModelo.montar(comMochila, comColete).porte do Caixas.criar(cx, quadroT, escT, tronco, coldres) end
+	for _, cx in PorteModelo.montar(presas, e.colete).porte do Caixas.criar(cx, quadroT, escT, tronco, coldres) end
 	coldres.Parent = pasta
-	for _, tipo in TIPOS do
+	for tipo, a in presas do
 		local d = Armas.DEFS[tipo]
-		local v = PorteModelo.vaga(tipo, comMochila, comColete)
-		if not d or not v then continue end
+		local v = PorteModelo.vaga(tipo, a, e.colete)
+		if not d or not v or tipo == "granada" then continue end
 		local sub = Instance.new("Folder")
 		sub.Name = tipo
 		local quadro = tronco.CFrame * PorteModelo.quadro(v, d.esc)
@@ -4906,29 +5069,186 @@ local function montar(j: Player, char: Model)
 		sub.Parent = pasta
 	end
 	pasta.Parent = char
-	montarGranadas(j, char)
+	montarGranadas(char, granada)
 end
 
-function Porte.init()
-	Personagens.aoNascer(function(j: Player, char: Model)
-		montar(j, char)
-		char:GetAttributeChangedSignal("Mochila"):Connect(function() montar(j, char) end)
-		char.ChildAdded:Connect(function(f) if f.Name == "Colete" then montar(j, char) end end)
-		char.ChildRemoved:Connect(function(f) if f.Name == "Colete" and f.Parent == nil then montar(j, char) end end)
-		char.Destroying:Connect(function() granadasMostradas[char] = nil end)
-	end)
-	-- granadas à mostra acompanham quantas tem no bolso
-	task.spawn(function()
-		while true do
-			task.wait(0.5)
-			for _, j in Players:GetPlayers() do
-				local char = j.Character
-				if char and char:FindFirstChild("Porte") and contarGranadas(j, char) ~= granadasMostradas[char] then
-					montarGranadas(j, char)
-				end
+-- ===================== mão presa =====================
+-- com a mão presa, as outras armas saem da barra (não dá para trocar); sem, voltam
+local function arrumarBarra(j: Player, char: Model, presa: Tool?)
+	local barra = j:FindFirstChildOfClass("Backpack")
+	if not barra then return end
+	local guard = guardadas(j)
+	if presa then
+		for _, t in barra:GetChildren() do
+			if t:IsA("Tool") and t ~= presa then t.Parent = guard end
+		end
+	else
+		for _, t in guard:GetChildren() do t.Parent = barra end
+	end
+end
+
+local function prender(j: Player, char: Model, t: Tool)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	t:SetAttribute("Presa", true)
+	if t.Parent ~= char then
+		if t.Parent ~= j:FindFirstChildOfClass("Backpack") then t.Parent = j:FindFirstChildOfClass("Backpack") end
+		hum:EquipTool(t)
+	end
+	arrumarBarra(j, char, t)
+end
+
+-- confere tudo depois de qualquer mudança (pegou arma, ganhou/perdeu equipamento, acabaram as granadas)
+local function reavaliar(j: Player, char: Model)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return end
+	local e = PorteModelo.equip(char)
+	local mao = naMao(char)
+	local presa: Tool? = nil
+	-- granada sem nenhuma: a ferramenta some
+	for _, t in ferramentas(j, char) do
+		if tipoDe(t) == "granada" and (t:GetAttribute("Municao") :: number? or 0) <= 0 then
+			t:Destroy()
+			if t == mao then mao = nil end
+		end
+	end
+	if mao then
+		if PorteModelo.ancora(tipoDe(mao), e) then
+			if mao:GetAttribute("Presa") then
+				mao:SetAttribute("Presa", nil)
+				aviso(j, `AGORA DÁ PARA GUARDAR {nome(tipoDe(mao))}`)
 			end
+		else
+			mao:SetAttribute("Presa", true)
+			presa = mao
+		end
+	end
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	for _, t in ferramentas(j, char) do
+		if t == mao or t.Parent == nil or PorteModelo.ancora(tipoDe(t), e) then continue end
+		if not presa then
+			presa = t
+			prender(j, char, t)
+			aviso(j, `{nome(tipoDe(t))} FOI PARA A MÃO: SEM ONDE PRENDER`)
+		else
+			-- não tem onde ficar nem mão livre: cai no chão
+			local tipo, qtd = tipoDe(t), if tipoDe(t) == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
+			t:Destroy()
+			if raiz and raiz:IsA("BasePart") then armaNoChao(raiz.Position + raiz.CFrame.RightVector * 2, tipo, qtd, false) end
+			aviso(j, `{nome(tipo)} CAIU NO CHÃO: SEM ONDE PRENDER`)
+		end
+	end
+	arrumarBarra(j, char, presa)
+	montar(j, char)
+end
+
+-- pega uma arma do chão (ou granada do loot/craft). Devolve quanto pegou.
+pegarArma = function(j: Player, tipo: string, qtd: number): number
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 or not Armas.DEFS[tipo] then return 0 end
+	local ja: Tool? = nil
+	for _, t in ferramentas(j, char) do
+		if tipoDe(t) == tipo then ja = t end
+	end
+	if ja then
+		if tipo ~= "granada" then
+			aviso(j, `VOCÊ JÁ TEM {nome(tipo)}`)
+			return 0
+		end
+		local mun, cap = ja:GetAttribute("Municao") :: number? or 0, ja:GetAttribute("Capacidade") :: number? or 0
+		local n = math.max(0, math.min(qtd, cap - mun))
+		if n <= 0 then
+			aviso(j, "BOLSO DE GRANADAS CHEIO")
+			return 0
+		end
+		ja:SetAttribute("Municao", mun + n)
+		aviso(j, `+{n} GRANADA`)
+		montar(j, char)
+		return n
+	end
+	local ancora = PorteModelo.ancora(tipo, PorteModelo.equip(char))
+	local mao = naMao(char)
+	if not ancora and mao and mao:GetAttribute("Presa") then
+		aviso(j, `MÃOS OCUPADAS: {nome(tipo)} PRECISA DE {string.upper(PorteModelo.precisa(tipo))}`)
+		return 0
+	end
+	local t = Armas.criarFerramenta(tipo)
+	local pegou = 1
+	if tipo == "granada" then
+		pegou = math.min(qtd, t:GetAttribute("Capacidade") :: number? or 3)
+		t:SetAttribute("Municao", pegou)
+		t:GetAttributeChangedSignal("Municao"):Connect(function()
+			-- acabaram: espera a última sair da mão (animação do arremesso) antes de sumir com a ferramenta
+			if (t:GetAttribute("Municao") :: number? or 0) <= 0 then task.delay(1.2, reavaliar, j, char) else montar(j, char) end
+		end)
+	end
+	-- presa na mão: se tentar guardar, volta para a mão
+	t.AncestryChanged:Connect(function()
+		if t:GetAttribute("Presa") and t.Parent == j:FindFirstChildOfClass("Backpack") then
+			task.defer(function()
+				if t:GetAttribute("Presa") and t.Parent and t.Parent ~= char and hum.Health > 0 then hum:EquipTool(t) end
+			end)
 		end
 	end)
+	local presaAtual = mao and mao:GetAttribute("Presa")
+	t.Parent = if presaAtual then guardadas(j) else j:FindFirstChildOfClass("Backpack")
+	if ancora then
+		aviso(j, `+{nome(tipo)} (PRESA NO {string.upper(PorteModelo.NOME_ANCORA[ancora] or ancora)})`)
+	else
+		prender(j, char, t)
+		aviso(j, `SEM ONDE PRENDER: {nome(tipo)} FICA NA MÃO ATÉ ACHAR {string.upper(PorteModelo.precisa(tipo))}`)
+	end
+	reavaliar(j, char)
+	return pegou
+end
+Porte.pegarArma = pegarArma
+
+function Porte.init()
+	pastaChao = Instance.new("Folder")
+	pastaChao.Name = "ArmasNoChao"
+	pastaChao.Parent = workspace
+	Personagens.aoNascer(function(j: Player, char: Model)
+		local antigas = j:FindFirstChild("ArmasGuardadas")
+		if antigas then antigas:ClearAllChildren() end
+		task.defer(montar, j, char)
+		local barra = j:WaitForChild("Backpack", 10)
+		if barra then -- a faca inicial chega depois: monta quando entra/sai arma da barra
+			barra.ChildAdded:Connect(function() task.defer(montar, j, char) end)
+			barra.ChildRemoved:Connect(function() task.defer(montar, j, char) end)
+		end
+		local function mudou() reavaliar(j, char) end
+		for _, n in { "Mochila", "Cinto", "Colete" } do
+			char:GetAttributeChangedSignal(n):Connect(mudou)
+		end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			-- morreu: as armas (menos a faca) caem onde ele caiu
+			hum.Died:Connect(function()
+				local raiz = char:FindFirstChild("HumanoidRootPart")
+				if not raiz or not raiz:IsA("BasePart") then return end
+				for i, t in ferramentas(j, char) do
+					local tipo = tipoDe(t)
+					if tipo ~= "faca" then
+						local qtd = if tipo == "granada" then t:GetAttribute("Municao") :: number? or 1 else 1
+						if qtd > 0 then
+							armaNoChao(raiz.Position + Vector3.new(math.cos(i) * 2, 0, math.sin(i) * 2), tipo, qtd, false)
+						end
+					end
+				end
+			end)
+		end
+		char.Destroying:Connect(function() assinaturas[char] = nil end)
+	end)
+end
+
+function Porte.start()
+	local perto: { string } = Config.ARMAS_PERTO
+	for _, tipo in perto do armaAleatoria(tipo, true) end
+	local noMapa: { [string]: number } = Config.ARMAS_NO_MAPA
+	for tipo, n in noMapa do
+		for _ = 1, n do armaAleatoria(tipo, false) end
+	end
 end
 
 return Porte
@@ -6022,6 +6342,7 @@ local evGolpear = Remotes:WaitForChild("Golpear") :: RemoteEvent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 
 local ControleArmas = {}
 local jogador = Players.LocalPlayer
@@ -6032,6 +6353,7 @@ local hud: ScreenGui
 local caixa: Frame
 local icones: { Frame } = {}
 local estadoTxt: TextLabel
+local presaTxt: TextLabel
 local empunhada: Tool? = nil
 local ligadas: { [Tool]: boolean } = {}
 local ultimo = 0
@@ -6108,6 +6430,19 @@ local function criarHud()
 	estadoTxt.TextXAlignment = Enum.TextXAlignment.Left
 	estadoTxt.TextColor3 = Color3.fromRGB(217, 199, 163)
 	estadoTxt.Parent = caixa
+	-- arma presa na mão (sem cinto/colete/mochila para prender)
+	presaTxt = Instance.new("TextLabel")
+	presaTxt.BackgroundTransparency = 1
+	presaTxt.AnchorPoint = Vector2.new(1, 1)
+	presaTxt.Position = UDim2.new(1, 0, 0, -6)
+	presaTxt.Size = UDim2.fromOffset(420, 18)
+	presaTxt.Font = Enum.Font.Arcade
+	presaTxt.TextSize = 14
+	presaTxt.TextXAlignment = Enum.TextXAlignment.Right
+	presaTxt.TextColor3 = Color3.fromRGB(235, 120, 90)
+	presaTxt.TextStrokeTransparency = 0.4
+	presaTxt.Visible = false
+	presaTxt.Parent = caixa
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -6143,6 +6478,12 @@ end
 local function atualizarHud()
 	local t = empunhada
 	if not t then return end
+	if t:GetAttribute("Presa") then
+		presaTxt.Text = `PRESA NA MÃO: ACHE {string.upper(PorteModelo.precisa(t:GetAttribute("Tipo") :: string))}`
+		presaTxt.Visible = true
+	else
+		presaTxt.Visible = false
+	end
 	local mun = t:GetAttribute("Municao") :: number? or 0
 	for i, c in icones do
 		c.BackgroundTransparency = if i <= mun then 0 else 0.85
@@ -6217,6 +6558,7 @@ local function equipar(t: Tool)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Presa"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
 		montarIcones(t)
 		atualizarHud()
@@ -6243,7 +6585,17 @@ local function ligar(t: Instance)
 	if not t:IsA("Tool") or not CollectionService:HasTag(t, TAG) or ligadas[t] then return end
 	ligadas[t] = true
 	t.Equipped:Connect(function() equipar(t) end)
-	t.Unequipped:Connect(guardar)
+	t.Unequipped:Connect(function()
+		guardar()
+		-- sem onde prender: não dá para guardar, volta para a mão
+		if t:GetAttribute("Presa") then
+			task.defer(function()
+				local char = jogador.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 and t:GetAttribute("Presa") and t.Parent ~= char then hum:EquipTool(t) end
+			end)
+		end
+	end)
 	t.Activated:Connect(function()
 		segurando = true
 		tentarAtirar()
@@ -7232,7 +7584,10 @@ local DESCANSO_D, DESCANSO_E = Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 0)
 local function animarSaque(e: Estado, char: Model, tipo: string, pose: any, agora: number): (CFrame?, CFrame?)
 	local s = agora - e.saque
 	if s < 0 or s > SAQUE then return nil, nil end
-	local alvo = PorteModelo.saque(tipo, char:GetAttribute("Mochila") == true, char:FindFirstChild("Colete") ~= nil)
+	local eq = PorteModelo.equip(char)
+	local ancora = PorteModelo.ancora(tipo, eq)
+	if not ancora then return nil, nil end
+	local alvo = PorteModelo.saque(tipo, ancora, eq.colete)
 	local maoD = if s < PEGA then DESCANSO_D:Lerp(alvo, suave(s / PEGA))
 		elseif s < PEGA + 0.05 then alvo
 		else alvo:Lerp(pose.maoDireita, suave((s - PEGA - 0.05) / (SAQUE - PEGA - 0.05)))
@@ -7298,10 +7653,15 @@ function EfeitosArma.start()
 			end
 			local tipo = t:GetAttribute("Tipo")
 			local e = estadoDe(t)
-			if not e.naMao then -- acabou de sacar
+			if not e.naMao then -- acabou de sacar (arma presa na mão não tem de onde sacar)
 				e.naMao = true
-				e.saque = agora
-				e.mostrou = false
+				if t:GetAttribute("Presa") then
+					e.saque = -9
+					e.mostrou = false
+				else
+					e.saque = agora
+					e.mostrou = false
+				end
 			end
 			local char = t.Parent
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
