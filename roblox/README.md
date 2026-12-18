@@ -86,6 +86,22 @@ dela mesma — vai para as costas (por cima do colete, se tiver) e o inventário
 Os espaços da mochila aparecem trancados na tela enquanto você não tiver uma. Morreu: perde a mochila e o inventário
 (renasce com o kit). Tudo é decidido no servidor. Números em `Config.luau` (INVENTARIO_*, MOCHILA_*, LOOT_*).
 
+### Craft com sucata e pano
+Na tela do inventário (**I**) tem a aba **CRAFT**; a **bancada de trabalho** ao lado do nascimento (segurar **E**) abre
+direto nela. Cada receita mostra o que tem/precisa (verde/vermelho) e onde fazer; **FAZER** começa e a barra enche.
+O servidor confere tudo no começo e no fim (se saiu da bancada ou largou o material no meio, não faz) e só então gasta
+o material; o que não couber no inventário cai no chão.
+
+| Receita | Material | Onde | Tempo |
+|---|---|---|---|
+| Bandagem | 2 pano | em qualquer lugar | 2 s |
+| Kit de reparo | 4 sucata + 2 pano | bancada | 3 s |
+| Granada caseira | 6 sucata + 1 pano | bancada | 4 s |
+| Mochila | 8 pano + 3 sucata | bancada | 5 s (vai direto para as costas) |
+
+O **kit de reparo** (item novo, só sai do craft) devolve 50 de durabilidade ao colete e 30 ao capacete que você está
+usando. Receitas em `Shared/Receitas.luau`; números em `Config.luau` (BANCADA_*, REPARO_*).
+
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
 cabo de madeira com veios. Ação dupla (55 de dano): a cada tiro o **cão cai**, sai fumaça em pixels do cano **e do vão
@@ -174,6 +190,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  Receitas.luau       receitas de craft (material, bancada ou não, tempo)
   Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
@@ -194,6 +211,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
   Systems/Inventario.luau   inventário no servidor: espaços, pegar, usar, largar, itens pelo mapa e dos zumbis
+  Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
   Systems/Alvos.luau        bonecos de treino
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
@@ -209,7 +227,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/AnimZumbi.luau  animação em blocos de todos os zumbis (e chamas ao amanhecer)
   Controllers/HudCiclo.luau   relógio, contador da horda e avisos de noite/amanhecer
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
-  Controllers/Inventario.luau tela do inventário (I), usar/largar, H usa bandagem, avisos de pegar
+  Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa bandagem, avisos de pegar
 ```
 
 ### Como funciona a moto

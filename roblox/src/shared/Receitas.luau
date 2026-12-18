@@ -1,0 +1,54 @@
+--!strict
+-- Receitas de craft com sucata e pano. "bancada" = só dá para fazer perto da bancada de trabalho (perto do
+-- nascimento); sem isso faz em qualquer lugar. O resultado vai para o inventário (a mochila vai para as costas).
+local Itens = require(script.Parent.Itens)
+
+export type Receita = {
+	id: string,
+	nome: string,
+	desc: string,
+	resultado: string, -- id do item, ou "mochila"
+	qtd: number,
+	ingredientes: { { id: string, qtd: number } },
+	bancada: boolean,
+	tempo: number, -- segundos fazendo
+	icone: Itens.Icone?, -- só para o que não é item do inventário (mochila)
+}
+
+local hex = Color3.fromHex
+
+local Receitas = {}
+
+-- ícone da mochila (ela não é item do inventário)
+local ICONE_MOCHILA: Itens.Icone = {
+	{ 3, 4, 10, 11, hex("#7a5f3e") }, { 2, 2, 12, 3, hex("#4a5a6a") }, { 3, 5, 10, 3, hex("#5e472d") },
+	{ 5, 10, 6, 4, hex("#8f7550") }, { 4, 5, 1, 4, hex("#3d2a1a") }, { 11, 5, 1, 4, hex("#3d2a1a") },
+}
+
+Receitas.LISTA = {
+	{
+		id = "bandagem", nome = "Bandagem", desc = "Rasga e enrola o pano.", resultado = "bandagem", qtd = 1,
+		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
+		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 4 }, { id = "pano", qtd = 2 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "granada", nome = "Granada caseira", desc = "Lata cheia de pregos e pólvora, com pavio de pano.",
+		resultado = "granada", qtd = 1, ingredientes = { { id = "sucata", qtd = 6 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 4,
+	},
+	{
+		id = "mochila", nome = "Mochila", desc = "Costura uma mochila: +8 espaços no inventário (vai para as costas).",
+		resultado = "mochila", qtd = 1, ingredientes = { { id = "pano", qtd = 8 }, { id = "sucata", qtd = 3 } },
+		bancada = true, tempo = 5,
+		icone = ICONE_MOCHILA,
+	},
+} :: { Receita }
+
+Receitas.POR_ID = {} :: { [string]: Receita }
+for _, r in Receitas.LISTA do Receitas.POR_ID[r.id] = r end
+
+return Receitas

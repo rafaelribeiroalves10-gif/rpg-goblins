@@ -1,7 +1,9 @@
 --!strict
--- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo): grade de espaços com o ícone em blocos
+-- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo), com duas abas.
+-- INVENTÁRIO: grade de espaços com o ícone em blocos
 -- e a quantidade de cada pilha. Os espaços da mochila aparecem trancados enquanto não tiver uma.
 -- Clique num espaço para ver o item e USAR ou LARGAR. H usa uma bandagem direto. Avisos de pegar/cheio embaixo.
+-- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -11,10 +13,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
+local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local RunService = game:GetService("RunService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evUsar = Remotes:WaitForChild("UsarItem") :: RemoteEvent
 local evLargar = Remotes:WaitForChild("LargarItem") :: RemoteEvent
 local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
+local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
+local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
@@ -40,6 +46,17 @@ local botaoLargar: TextButton
 local listaAvisos: Frame
 local espacos: { Espaco } = {}
 local selecionado = 0
+local abaInv: Frame
+local abaCraft: Frame
+local botoesAba: { [string]: TextButton } = {}
+type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
+local linhasCraft: { Linha } = {}
+local barra: Frame
+local barraCheia: Frame
+local barraTxt: TextLabel
+local abaAtual = "inv"
+local trocarAba: (string) -> ()
+local atualizarCraft: () -> ()
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -89,12 +106,13 @@ local function botao(pai: Instance, txt: string, x: number, cor: Color3): TextBu
 end
 
 -- desenha o ícone em blocos (grade 16x16) dentro de `f`
-local function desenharIcone(f: Frame, id: string)
+local function desenharIcone(f: Frame, id: string, icone: any?)
 	for _, c in f:GetChildren() do c:Destroy() end
 	local d = Itens.POR_ID[id]
-	if not d then return end
-	local k = 40 / 16 -- o ícone tem 40 px
-	for _, r in d.icone do
+	local lista = icone or (d and d.icone)
+	if not lista then return end
+	local k = f.Size.X.Offset / 16
+	for _, r in lista do
 		local x, y, w, h, cor = r[1] :: number, r[2] :: number, r[3] :: number, r[4] :: number, r[5] :: Color3
 		bloco(f, math.floor(x * k), math.floor(y * k), math.ceil(w * k), math.ceil(h * k), cor)
 	end
@@ -150,11 +168,82 @@ local function atualizar()
 	end
 	local char = jogador.Character
 	local temMochila = char ~= nil and char:GetAttribute("Mochila") == true
-	titulo.Text = `INVENTÁRIO  {usados}/{n} ESPAÇOS`
-	dica.Text = if temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
-		else `ACHE UMA MOCHILA PELO MAPA PARA +{Config.MOCHILA_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
+	titulo.Text = `{usados}/{n} ESPAÇOS`
+	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
+		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
+		else `ACHE OU FAÇA UMA MOCHILA PARA +{Config.MOCHILA_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
 	mostrarDetalhe()
+	atualizarCraft()
+end
+
+local function naBancada(): boolean
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	return raiz ~= nil and raiz:IsA("BasePart") and (raiz.Position - Config.BANCADA_POS).Magnitude <= Config.BANCADA_DISTANCIA
+end
+
+local function contar(id: string): number
+	local n = 0
+	for _, e in espacos do
+		if e.id == id then n += e.qtd end
+	end
+	return n
+end
+
+-- receitas: quanto tem de cada material, se está no lugar certo e a barra do que está fazendo
+atualizarCraft = function()
+	if not abaCraft or not abaCraft.Visible then return end
+	local char = jogador.Character
+	local fazendo = char and char:GetAttribute("CraftReceita") :: string?
+	local bancada = naBancada()
+	for _, l in linhasCraft do
+		local r = l.receita
+		local pode = true
+		for n, ing in r.ingredientes do
+			local tem = contar(ing.id)
+			l.chips[n].Text = `{tem}/{ing.qtd}`
+			l.chips[n].TextColor3 = if tem >= ing.qtd then rgb(150, 190, 110) else rgb(220, 100, 80)
+			if tem < ing.qtd then pode = false end
+		end
+		if r.bancada then
+			l.local_.Text = if bancada then "NA BANCADA: OK" else "PRECISA DA BANCADA"
+			l.local_.TextColor3 = if bancada then rgb(150, 190, 110) else rgb(220, 100, 80)
+			if not bancada then pode = false end
+		else
+			l.local_.Text = "EM QUALQUER LUGAR"
+			l.local_.TextColor3 = APAGADO
+		end
+		if r.resultado == "mochila" and char and char:GetAttribute("Mochila") then
+			l.local_.Text = "VOCÊ JÁ TEM UMA MOCHILA"
+			pode = false
+		end
+		pode = pode and not fazendo
+		l.fazer.BackgroundColor3 = if pode then rgb(150, 160, 104) else rgb(70, 62, 52)
+		l.fazer.TextColor3 = if pode then rgb(26, 15, 8) else APAGADO
+	end
+	local fim = char and char:GetAttribute("CraftFim") :: number?
+	local r = fazendo and Receitas.POR_ID[fazendo]
+	if r and fim then
+		local frac = math.clamp(1 - (fim - workspace:GetServerTimeNow()) / r.tempo, 0, 1)
+		barraCheia.Size = UDim2.new(frac, 0, 1, 0)
+		barraTxt.Text = `FAZENDO {string.upper(r.nome)}...`
+	else
+		barraCheia.Size = UDim2.new(0, 0, 1, 0)
+		barraTxt.Text = "ESCOLHA UMA RECEITA"
+	end
+end
+
+trocarAba = function(id: string)
+	abaAtual = id
+	abaInv.Visible = id == "inv"
+	abaCraft.Visible = id == "craft"
+	for k, b in botoesAba do
+		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
+		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
+	end
+	atualizar()
+	atualizarCraft()
 end
 
 local function criar()
@@ -183,7 +272,7 @@ local function criar()
 	painel = Instance.new("Frame")
 	painel.AnchorPoint = Vector2.new(0.5, 0.5)
 	painel.Position = UDim2.fromScale(0.5, 0.48)
-	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 136)
+	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156)
 	painel.BackgroundColor3 = FUNDO
 	painel.BackgroundTransparency = 0.08
 	painel.Visible = false
@@ -200,6 +289,29 @@ local function criar()
 	fechar.Size = UDim2.fromOffset(36, 30)
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
+	-- abas
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" } } do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.fromOffset(120, 26)
+		b.Position = UDim2.new(1, -40 - (3 - k) * 126, 0, 6)
+		b.BorderSizePixel = 0
+		b.Font = Enum.Font.Arcade
+		b.TextSize = 14
+		b.Text = par[2]
+		b.Parent = painel
+		botoesAba[par[1]] = b
+	end
+	titulo.Size = UDim2.new(1, -330, 0, 24)
+	titulo.TextSize = 16
+	abaInv = Instance.new("Frame")
+	abaInv.BackgroundTransparency = 1
+	abaInv.Size = UDim2.fromScale(1, 1)
+	abaInv.Parent = painel
+	abaCraft = Instance.new("Frame")
+	abaCraft.BackgroundTransparency = 1
+	abaCraft.Size = UDim2.fromScale(1, 1)
+	abaCraft.Visible = false
+	abaCraft.Parent = painel
 
 	for i = 1, MAXIMO do
 		local col, lin = (i - 1) % COLUNAS, (i - 1) // COLUNAS
@@ -210,7 +322,7 @@ local function criar()
 		q.Position = UDim2.fromOffset(10 + col * PASSO, 70 + lin * PASSO)
 		q.BackgroundColor3 = rgb(40, 35, 29)
 		q.BorderSizePixel = 0
-		q.Parent = painel
+		q.Parent = abaInv
 		moldura(q, BORDA)
 		local icone = bloco(q, 9, 9, 40, 40, rgb(0, 0, 0))
 		icone.BackgroundTransparency = 1
@@ -232,13 +344,54 @@ local function criar()
 	detalhe.Position = UDim2.fromOffset(10, 70 + linhas * PASSO + 6)
 	detalhe.Size = UDim2.new(1, -20, 0, 124)
 	detalhe.Visible = false
-	detalhe.Parent = painel
+	detalhe.Parent = abaInv
 	nomeTxt = texto(detalhe, 18, TEXTO, { Size = UDim2.new(1, 0, 0, 22) })
 	descTxt = texto(detalhe, 13, APAGADO, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 50) })
 	botaoUsar = botao(detalhe, "USAR", 0, rgb(150, 160, 104))
 	botaoLargar = botao(detalhe, "LARGAR", 114, rgb(181, 83, 42))
 	botaoUsar.MouseButton1Click:Connect(function() if selecionado > 0 then evUsar:FireServer(selecionado) end end)
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
+
+	-- receitas
+	for k, r in Receitas.LISTA do
+		local y = 70 + (k - 1) * 62
+		local f = Instance.new("Frame")
+		f.Position = UDim2.fromOffset(10, y)
+		f.Size = UDim2.new(1, -20, 0, 56)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Parent = abaCraft
+		moldura(f, BORDA)
+		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
+		ic.BackgroundTransparency = 1
+		desenharIcone(ic, r.resultado, r.icone)
+		local nome = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18) })
+		nome.Text = string.upper(r.nome) .. (if r.qtd > 1 then ` x{r.qtd}` else "")
+		local lugar = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(56, 21), Size = UDim2.fromOffset(240, 14) })
+		local chips: { TextLabel } = {}
+		for n, ing in r.ingredientes do
+			local x = 56 + (n - 1) * 70
+			local mini = bloco(f, x, 36, 16, 16, rgb(0, 0, 0))
+			mini.BackgroundTransparency = 1
+			desenharIcone(mini, ing.id)
+			chips[n] = texto(f, 12, TEXTO, { Position = UDim2.fromOffset(x + 19, 37), Size = UDim2.fromOffset(48, 14) })
+		end
+		local fazer = Instance.new("TextButton")
+		fazer.Size = UDim2.fromOffset(92, 34)
+		fazer.Position = UDim2.new(1, -100, 0, 11)
+		fazer.BorderSizePixel = 0
+		fazer.Font = Enum.Font.Arcade
+		fazer.TextSize = 16
+		fazer.Text = "FAZER"
+		fazer.Parent = f
+		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
+		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
+	end
+	barra = bloco(abaCraft, 10, 70 + #Receitas.LISTA * 62 + 2, largura - 20, 20, rgb(40, 35, 29))
+	moldura(barra, BORDA)
+	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
+	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+	barraTxt.Text = "ESCOLHA UMA RECEITA"
 
 	listaAvisos = Instance.new("Frame")
 	listaAvisos.BackgroundTransparency = 1
@@ -254,6 +407,12 @@ local function criar()
 		painel.Visible = not painel.Visible
 		if painel.Visible then atualizar() end
 	end
+	for id, b in botoesAba do b.MouseButton1Click:Connect(function() trocarAba(id) end) end
+	trocarAba("inv")
+	evAbrirCraft.OnClientEvent:Connect(function()
+		painel.Visible = true
+		trocarAba("craft")
+	end)
 	abrir.MouseButton1Click:Connect(alternar)
 	fechar.MouseButton1Click:Connect(function() painel.Visible = false end)
 	ContextActionService:BindAction("AbrirInventario", function(_, estado)
@@ -278,6 +437,14 @@ function Inventario.start()
 		if estado == Enum.UserInputState.Begin then evUsar:FireServer("bandagem") end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
+	-- barra do craft e distância da bancada (só enquanto a aba está aberta)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.1 or not painel.Visible then return end
+		acc = 0
+		atualizarCraft()
+	end)
 	atualizar()
 end
 

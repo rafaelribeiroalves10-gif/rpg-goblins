@@ -577,6 +577,10 @@ local Config = {
 	BANDAGEM_CURA = 35, -- vida recuperada por bandagem
 	BANDAGEM_TEMPO = 2.5, -- segundos enfaixando (a vida sobe aos poucos)
 	COMIDA_CURA = 15,
+	BANCADA_POS = Vector3.new(-15, 0, -8), -- bancada de trabalho perto do nascimento
+	BANCADA_DISTANCIA = 12, -- até onde conta como "na bancada"
+	REPARO_COLETE = 50, -- durabilidade que o kit de reparo devolve
+	REPARO_CAPACETE = 30,
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
 	ALVO_VIDA = 100,
@@ -1075,6 +1079,23 @@ local DEFS: { Item } = {
 					table.insert(L, { o = Vector3.new(-(o.Y + s.Y), o.X + 4.6, o.Z), s = Vector3.new(s.Y, s.X, s.Z), c = cx.c, mat = cx.mat })
 				end
 			end
+			return L
+		end,
+	},
+	{
+		id = "reparo", nome = "Kit de reparo", desc = "Usar: remenda o colete e desamassa o capacete que você está usando.",
+		pilha = 3, usavel = true, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1, -- só sai do craft
+		icone = {
+			{ 2, 6, 12, 8, hex("#8a2a20") }, { 2, 6, 12, 2, hex("#a3473a") }, { 6, 4, 4, 2, hex("#3a3d41") },
+			{ 4, 9, 3, 3, hex("#c9cbc4") }, { 9, 9, 3, 3, hex("#5d6b7a") }, { 7, 7, 2, 1, hex("#c9a23a") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.Metal
+			B(-4, 0, -2.5, 8, 3, 5, hex("#8a2a20"), M); B(-4.05, 2.4, -2.55, 8.1, 0.6, 5.1, hex("#a3473a"), M) -- caixinha de metal
+			B(-1.5, 3, -0.4, 3, 0.8, 0.8, hex("#3a3d41"), M) -- alça
+			B(-0.4, 1.2, 2.52, 0.8, 0.6, 0.06, hex("#c9a23a"), M) -- fecho
+			B(-3.5, 3, -2, 1.2, 0.4, 3.5, hex("#5d6b7a"), Enum.Material.Fabric) -- remendo de pano em cima
 			return L
 		end,
 	},
@@ -1647,16 +1668,76 @@ return PosesArma
       </Item>
       <Item class="ModuleScript" referent="18">
         <Properties>
-          <string name="Name">Remotes</string>
+          <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
--- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario" }
-return NOMES
+-- Receitas de craft com sucata e pano. "bancada" = só dá para fazer perto da bancada de trabalho (perto do
+-- nascimento); sem isso faz em qualquer lugar. O resultado vai para o inventário (a mochila vai para as costas).
+local Itens = require(script.Parent.Itens)
+
+export type Receita = {
+	id: string,
+	nome: string,
+	desc: string,
+	resultado: string, -- id do item, ou "mochila"
+	qtd: number,
+	ingredientes: { { id: string, qtd: number } },
+	bancada: boolean,
+	tempo: number, -- segundos fazendo
+	icone: Itens.Icone?, -- só para o que não é item do inventário (mochila)
+}
+
+local hex = Color3.fromHex
+
+local Receitas = {}
+
+-- ícone da mochila (ela não é item do inventário)
+local ICONE_MOCHILA: Itens.Icone = {
+	{ 3, 4, 10, 11, hex("#7a5f3e") }, { 2, 2, 12, 3, hex("#4a5a6a") }, { 3, 5, 10, 3, hex("#5e472d") },
+	{ 5, 10, 6, 4, hex("#8f7550") }, { 4, 5, 1, 4, hex("#3d2a1a") }, { 11, 5, 1, 4, hex("#3d2a1a") },
+}
+
+Receitas.LISTA = {
+	{
+		id = "bandagem", nome = "Bandagem", desc = "Rasga e enrola o pano.", resultado = "bandagem", qtd = 1,
+		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "reparo", nome = "Kit de reparo", desc = "Chapa, rebite e retalho para remendar colete e capacete.",
+		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 4 }, { id = "pano", qtd = 2 } },
+		bancada = true, tempo = 3,
+	},
+	{
+		id = "granada", nome = "Granada caseira", desc = "Lata cheia de pregos e pólvora, com pavio de pano.",
+		resultado = "granada", qtd = 1, ingredientes = { { id = "sucata", qtd = 6 }, { id = "pano", qtd = 1 } },
+		bancada = true, tempo = 4,
+	},
+	{
+		id = "mochila", nome = "Mochila", desc = "Costura uma mochila: +8 espaços no inventário (vai para as costas).",
+		resultado = "mochila", qtd = 1, ingredientes = { { id = "pano", qtd = 8 }, { id = "sucata", qtd = 3 } },
+		bancada = true, tempo = 5,
+		icone = ICONE_MOCHILA,
+	},
+} :: { Receita }
+
+Receitas.POR_ID = {} :: { [string]: Receita }
+for _, r in Receitas.LISTA do Receitas.POR_ID[r.id] = r end
+
+return Receitas
 ]]></string>
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Remotes</string>
+          <string name="Source"><![CDATA[--!strict
+-- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft" }
+return NOMES
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1747,7 +1828,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -1779,7 +1860,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -1936,11 +2017,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="22">
+  <Item class="ServerScriptService" referent="23">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="23">
+    <Item class="Script" referent="24">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -1967,11 +2048,11 @@ for _, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="24">
+      <Item class="Folder" referent="25">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="25">
+        <Item class="ModuleScript" referent="26">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -2065,7 +2146,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="26">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -2649,7 +2730,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="28">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -2736,7 +2817,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="28">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -2939,6 +3020,21 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	return segurado
 end
 
+-- kit de reparo: devolve durabilidade ao colete e ao capacete que o personagem está usando.
+-- Devolve true se consertou alguma coisa.
+function Coletes.consertar(char: Model, colete: number, capacete: number): boolean
+	local feito = false
+	for _, par in { { e = EQUIPS.colete, q = colete }, { e = EQUIPS.capacete, q = capacete } } do
+		local e, quanto = par.e, par.q
+		local v = char:GetAttribute(e.nome) :: number? or 0
+		if v > 0 and v < e.max then
+			char:SetAttribute(e.nome, math.min(e.max, v + quanto))
+			feito = true
+		end
+	end
+	return feito
+end
+
 -- aviso "segure E/F" da caixa para uma peça
 local function oferecer(id: string, texto: string, tecla: Enum.KeyCode, pai: Instance)
 	local prompt = Instance.new("ProximityPrompt")
@@ -3004,7 +3100,184 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="30">
+          <Properties>
+            <string name="Name">Craft</string>
+            <string name="Source"><![CDATA[--!strict
+-- Craft com sucata e pano (receitas em Shared/Receitas). Decidido NO SERVIDOR: confere se tem o material (e se está
+-- na bancada quando a receita pede), espera o tempo da receita e só então gasta o material e entrega o resultado
+-- (o que não couber cai no chão). A bancada de trabalho fica perto do nascimento; segurar E nela abre o craft.
+-- Atributos no personagem enquanto faz: CraftReceita (id) e CraftFim (hora do servidor em que termina).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Itens = require(Shared.Itens)
+local Receitas = require(Shared.Receitas)
+local Types = require(Shared.Types)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Rede = require(script.Parent.Rede)
+local Inventario = require(script.Parent.Inventario)
+local Mochilas = require(script.Parent.Mochilas)
+
+local Craft = {}
+
+local hex = Color3.fromHex
+local fazendo: { [Player]: boolean } = {}
+
+-- bancada de trabalho em blocos (pixels de 0,1 stud, base no chão, frente = +Z)
+function Craft.bancada(): { Types.Caixa }
+	local L: { Types.Caixa } = {}
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: string, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = hex(c), mat = mat or Enum.Material.WoodPlanks })
+	end
+	local M = Enum.Material.Metal
+	B(-16, 22, -7, 32, 2.2, 14, "#7a5a3a") -- tampo
+	B(-16.1, 21.6, 6.8, 32.2, 0.6, 0.4, "#5e432a") -- borda gasta
+	for _, x in { -15, 13 } do for _, z in { -6, 4 } do B(x, 0, z, 2, 22, 2, "#5e432a") end end -- pernas
+	B(-15, 6, -6, 30, 1, 12, "#6b4e33") -- prateleira de baixo
+	B(-12, 7, -4, 8, 2, 6, "#6f7378", M); B(-9, 9, -3, 3, 2, 3, "#7a3e1f", Enum.Material.CorrodedMetal) -- sucata guardada
+	B(2, 7, -4, 9, 3, 7, "#a3473a", Enum.Material.Fabric); B(2.2, 10, -3.6, 8.6, 1.5, 6.4, "#5d6b7a", Enum.Material.Fabric) -- panos
+	-- painel de ferramentas atrás
+	B(-16, 24.2, -7.6, 32, 16, 1, "#5e432a")
+	for i = 0, 6 do B(-14 + i * 4.4, 26, -6.62, 0.5, 0.5, 0.1, "#2a2a26", M) end -- furos
+	B(-12, 28, -6.6, 1, 8, 0.5, "#8a8e93", M); B(-12.8, 35, -6.6, 2.6, 1.5, 0.5, "#8a8e93", M) -- chave inglesa
+	B(-7, 29, -6.6, 0.8, 6, 0.5, "#b02a20", Enum.Material.Plastic); B(-5.6, 29, -6.6, 0.8, 6, 0.5, "#b02a20", Enum.Material.Plastic)
+	B(-7.2, 34.6, -6.6, 2.4, 2, 0.5, "#3a3d41", M) -- alicate
+	B(5, 27, -6.6, 1, 9, 0.5, "#8a5a32"); B(3.8, 35, -6.6, 3.4, 2, 0.6, "#3a3d41", M) -- martelo pendurado
+	B(-4, 36.5, -6.55, 12, 3, 0.2, "#c9bf9f", Enum.Material.SmoothPlastic) -- plaquinha
+	for i = 0, 6 do B(-3 + i * 1.5, 37.3, -6.4, 1, 1.4, 0.1, "#2a2a24", Enum.Material.SmoothPlastic) end -- letras em blocos
+	-- em cima do tampo: morsa, martelo, serrote e um rolo de pano
+	B(9, 24.2, 3, 5, 3, 3.5, "#3e5a7a", M); B(9.5, 27.2, 3.4, 4, 2, 0.8, "#2c2e2a", M); B(9.5, 27.2, 5.4, 4, 2, 0.8, "#2c2e2a", M)
+	B(10.5, 25, 6.5, 2, 0.6, 3, "#8a8e93", M) -- cabo da morsa
+	B(-6, 24.2, 1, 6, 0.8, 0.8, "#8a5a32"); B(-0.4, 24.2, 0.4, 1.6, 1.8, 2, "#3a3d41", M) -- martelo
+	B(-13, 24.2, -3, 8, 0.25, 2.6, "#b9bec4", M); B(-15, 24.2, -3, 2, 0.6, 2.6, "#8a5a32") -- serrote
+	B(1, 24.2, -5, 5, 2.2, 2.5, "#a3473a", Enum.Material.Fabric)
+	-- lâmpada pendurada no painel
+	B(-1, 40.2, -7, 2, 1, 5, "#2c2e2a", M); B(-0.6, 38.4, -3.2, 1.2, 1.8, 1.2, "#3a3d41", M)
+	return L
+end
+
+local function naBancada(char: Model): boolean
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	return raiz ~= nil and raiz:IsA("BasePart") and (raiz.Position - Config.BANCADA_POS).Magnitude <= Config.BANCADA_DISTANCIA
+end
+
+local function nomeDe(id: string): string
+	local d = Itens.POR_ID[id]
+	return if d then string.upper(d.nome) else string.upper(id)
+end
+
+-- confere tudo; devolve o motivo se não der
+local function problema(j: Player, char: Model, r: Receitas.Receita): string?
+	if r.bancada and not naBancada(char) then return "PRECISA ESTAR NA BANCADA" end
+	for _, ing in r.ingredientes do
+		local tem = Inventario.contar(j, ing.id)
+		if tem < ing.qtd then return `FALTA {ing.qtd - tem} {nomeDe(ing.id)}` end
+	end
+	if r.resultado == "mochila" and char:GetAttribute("Mochila") then return "VOCÊ JÁ TEM UMA MOCHILA" end
+	return nil
+end
+
+local function craftar(j: Player, id: any)
+	if typeof(id) ~= "string" then return end
+	local r = Receitas.POR_ID[id]
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not r or not char or not hum or hum.Health <= 0 then return end
+	if fazendo[j] then
+		Inventario.aviso(j, "JÁ ESTÁ FAZENDO OUTRA COISA")
+		return
+	end
+	local erro = problema(j, char, r)
+	if erro then
+		Inventario.aviso(j, erro)
+		return
+	end
+	fazendo[j] = true
+	char:SetAttribute("CraftReceita", r.id)
+	char:SetAttribute("CraftFim", workspace:GetServerTimeNow() + r.tempo)
+	task.delay(r.tempo, function()
+		fazendo[j] = nil
+		char:SetAttribute("CraftReceita", nil)
+		char:SetAttribute("CraftFim", nil)
+		if j.Character ~= char or hum.Health <= 0 then return end
+		local erroFim = problema(j, char, r) -- saiu da bancada ou largou material no meio
+		if erroFim then
+			Inventario.aviso(j, "NÃO DEU: " .. erroFim)
+			return
+		end
+		for _, ing in r.ingredientes do Inventario.remover(j, ing.id, ing.qtd) end
+		if r.resultado == "mochila" then
+			Mochilas.vestir(j, char)
+		else
+			local coube = Inventario.adicionar(j, r.resultado, r.qtd)
+			if coube < r.qtd then
+				local raiz = char:FindFirstChild("HumanoidRootPart")
+				if raiz and raiz:IsA("BasePart") then
+					Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, r.resultado, r.qtd - coube)
+				end
+				Inventario.aviso(j, "NÃO COUBE: FICOU NO CHÃO")
+			end
+		end
+		Inventario.aviso(j, `FEITO: {string.upper(r.nome)}`)
+	end)
+end
+
+local function criarBancada()
+	local base = Instance.new("Part")
+	base.Name = "Bancada"
+	base.Anchored = true
+	base.Size = Vector3.new(3.2, 2.4, 1.6)
+	base.Transparency = 1
+	base.CFrame = CFrame.lookAt(Config.BANCADA_POS + Vector3.new(0, 1.2, 0), Vector3.new(0, 1.2, 0))
+	-- frente do modelo (+Z) virada para o nascimento
+	local quadro = base.CFrame * CFrame.new(0, -1.2, 0) * CFrame.Angles(0, math.pi, 0)
+	local visual = Instance.new("Folder")
+	visual.Name = "Visual"
+	visual.Parent = base
+	for _, cx in Craft.bancada() do Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true end
+	-- lâmpada acesa
+	local lampada = Instance.new("Part")
+	lampada.Name = "Lampada"
+	lampada.Anchored = true
+	lampada.CanCollide = false
+	lampada.Size = Vector3.new(0.12, 0.15, 0.12)
+	lampada.Material = Enum.Material.Neon
+	lampada.Color = hex("#ffd27a")
+	lampada.CFrame = quadro * CFrame.new(0, 3.93, -0.26)
+	lampada.Parent = base
+	local luz = Instance.new("PointLight")
+	luz.Color = hex("#ffcc88")
+	luz.Range = 14
+	luz.Brightness = 1.4
+	luz.Parent = lampada
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Usar bancada"
+	prompt.ObjectText = "Craft com sucata e pano"
+	prompt.HoldDuration = 0.3
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = base
+	prompt.Triggered:Connect(function(j: Player) Rede.para(j, "AbrirCraft") end)
+	base.Parent = workspace
+end
+
+function Craft.init()
+	Rede.on("Craftar", 0.3, craftar)
+	game:GetService("Players").PlayerRemoving:Connect(function(j) fazendo[j] = nil end)
+end
+
+function Craft.start()
+	criarBancada()
+end
+
+return Craft
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="31">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -3026,6 +3299,7 @@ local Itens = require(Shared.Itens)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Coletes = require(script.Parent.Coletes)
 
 local Inventario = {}
 
@@ -3102,6 +3376,37 @@ function Inventario.contar(j: Player, id: string): number
 		if e.id == id then n += e.qtd end
 	end
 	return n
+end
+
+-- quanto de `id` ainda cabe (pilhas incompletas + espaços vazios)
+function Inventario.cabe(j: Player, id: string): number
+	local inv = dados[j]
+	local d = Itens.POR_ID[id]
+	if not inv or not d then return 0 end
+	local n = 0
+	for _, e in inv do
+		if e.id == id then n += d.pilha - e.qtd elseif e.id == "" then n += d.pilha end
+	end
+	return n
+end
+
+-- tira `qtd` de `id` (das últimas pilhas para as primeiras); false se não tinha tudo (aí não tira nada)
+function Inventario.remover(j: Player, id: string, qtd: number): boolean
+	local inv = dados[j]
+	if not inv or Inventario.contar(j, id) < qtd then return false end
+	local falta = qtd
+	for i = #inv, 1, -1 do
+		local e = inv[i]
+		if falta <= 0 then break end
+		if e.id == id then
+			local n = math.min(falta, e.qtd)
+			e.qtd -= n
+			falta -= n
+			if e.qtd <= 0 then e.id, e.qtd = "", 0 end
+		end
+	end
+	publicar(j)
+	return true
 end
 
 local function kitInicial(j: Player, char: Model)
@@ -3184,6 +3489,11 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 	end)
 	base.Parent = pastaLoot
 	if some then Debris:AddItem(base, some) end
+end
+
+-- pilha que some sozinha depois de um tempo (o que não coube no craft, por exemplo)
+function Inventario.largarNoChao(pos: Vector3, id: string, qtd: number)
+	criarPilha(pos, id, qtd, false, Config.ITEM_LARGADO_SOME)
 end
 
 -- zumbi morto às vezes deixa alguma coisa onde caiu
@@ -3293,6 +3603,13 @@ local function usar(j: Player, qual: any)
 		else
 			curar(char, hum, Config.COMIDA_CURA, 1.2, nil)
 		end
+	elseif e.id == "reparo" then
+		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
+			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")
+			return
+		end
+		gastar(j, i)
+		Inventario.aviso(j, "COLETE E CAPACETE CONSERTADOS")
 	elseif e.id == "granada" then
 		local t = ferramentaGranada(j, char)
 		if not t then return end
@@ -3341,7 +3658,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="30">
+        <Item class="ModuleScript" referent="32">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -3498,7 +3815,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="31">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -3540,7 +3857,7 @@ local function montarVisual(char: Model)
 	visual.Parent = char
 end
 
-local function vestir(j: Player, char: Model)
+function Mochilas.vestir(j: Player, char: Model)
 	char:SetAttribute("Mochila", true)
 	montarVisual(char)
 	Inventario.atualizarEspacos(j)
@@ -3582,7 +3899,7 @@ criarNoChao = function(pos: Vector3)
 			return
 		end
 		base:Destroy()
-		vestir(j, char)
+		Mochilas.vestir(j, char)
 		Inventario.aviso(j, `MOCHILA: +{Config.MOCHILA_ESPACOS} ESPAÇOS NO INVENTÁRIO`)
 		task.delay(Config.MOCHILA_VOLTA, criarNoChao, pos)
 	end)
@@ -3608,7 +3925,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -3951,7 +4268,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -4104,7 +4421,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -4166,7 +4483,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -4470,11 +4787,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="36">
+      <Item class="Folder" referent="38">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -4513,7 +4830,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -4609,15 +4926,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="39">
+  <Item class="StarterPlayer" referent="41">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="40">
+    <Item class="StarterPlayerScripts" referent="42">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="41">
+      <Item class="LocalScript" referent="43">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -4643,11 +4960,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="42">
+        <Item class="Folder" referent="44">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="43">
+          <Item class="ModuleScript" referent="45">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -4793,7 +5110,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="44">
+          <Item class="ModuleScript" referent="46">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -5067,7 +5384,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -6053,7 +6370,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="48">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -6140,7 +6457,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -6298,13 +6615,15 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="50">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
--- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo): grade de espaços com o ícone em blocos
+-- Tela do inventário (tecla I ou o botão da mochila no canto esquerdo), com duas abas.
+-- INVENTÁRIO: grade de espaços com o ícone em blocos
 -- e a quantidade de cada pilha. Os espaços da mochila aparecem trancados enquanto não tiver uma.
 -- Clique num espaço para ver o item e USAR ou LARGAR. H usa uma bandagem direto. Avisos de pegar/cheio embaixo.
+-- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -6314,10 +6633,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
+local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local RunService = game:GetService("RunService")
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evUsar = Remotes:WaitForChild("UsarItem") :: RemoteEvent
 local evLargar = Remotes:WaitForChild("LargarItem") :: RemoteEvent
 local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
+local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
+local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
@@ -6343,6 +6666,17 @@ local botaoLargar: TextButton
 local listaAvisos: Frame
 local espacos: { Espaco } = {}
 local selecionado = 0
+local abaInv: Frame
+local abaCraft: Frame
+local botoesAba: { [string]: TextButton } = {}
+type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
+local linhasCraft: { Linha } = {}
+local barra: Frame
+local barraCheia: Frame
+local barraTxt: TextLabel
+local abaAtual = "inv"
+local trocarAba: (string) -> ()
+local atualizarCraft: () -> ()
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -6392,12 +6726,13 @@ local function botao(pai: Instance, txt: string, x: number, cor: Color3): TextBu
 end
 
 -- desenha o ícone em blocos (grade 16x16) dentro de `f`
-local function desenharIcone(f: Frame, id: string)
+local function desenharIcone(f: Frame, id: string, icone: any?)
 	for _, c in f:GetChildren() do c:Destroy() end
 	local d = Itens.POR_ID[id]
-	if not d then return end
-	local k = 40 / 16 -- o ícone tem 40 px
-	for _, r in d.icone do
+	local lista = icone or (d and d.icone)
+	if not lista then return end
+	local k = f.Size.X.Offset / 16
+	for _, r in lista do
 		local x, y, w, h, cor = r[1] :: number, r[2] :: number, r[3] :: number, r[4] :: number, r[5] :: Color3
 		bloco(f, math.floor(x * k), math.floor(y * k), math.ceil(w * k), math.ceil(h * k), cor)
 	end
@@ -6453,11 +6788,82 @@ local function atualizar()
 	end
 	local char = jogador.Character
 	local temMochila = char ~= nil and char:GetAttribute("Mochila") == true
-	titulo.Text = `INVENTÁRIO  {usados}/{n} ESPAÇOS`
-	dica.Text = if temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
-		else `ACHE UMA MOCHILA PELO MAPA PARA +{Config.MOCHILA_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
+	titulo.Text = `{usados}/{n} ESPAÇOS`
+	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
+		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
+		else `ACHE OU FAÇA UMA MOCHILA PARA +{Config.MOCHILA_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
 	mostrarDetalhe()
+	atualizarCraft()
+end
+
+local function naBancada(): boolean
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	return raiz ~= nil and raiz:IsA("BasePart") and (raiz.Position - Config.BANCADA_POS).Magnitude <= Config.BANCADA_DISTANCIA
+end
+
+local function contar(id: string): number
+	local n = 0
+	for _, e in espacos do
+		if e.id == id then n += e.qtd end
+	end
+	return n
+end
+
+-- receitas: quanto tem de cada material, se está no lugar certo e a barra do que está fazendo
+atualizarCraft = function()
+	if not abaCraft or not abaCraft.Visible then return end
+	local char = jogador.Character
+	local fazendo = char and char:GetAttribute("CraftReceita") :: string?
+	local bancada = naBancada()
+	for _, l in linhasCraft do
+		local r = l.receita
+		local pode = true
+		for n, ing in r.ingredientes do
+			local tem = contar(ing.id)
+			l.chips[n].Text = `{tem}/{ing.qtd}`
+			l.chips[n].TextColor3 = if tem >= ing.qtd then rgb(150, 190, 110) else rgb(220, 100, 80)
+			if tem < ing.qtd then pode = false end
+		end
+		if r.bancada then
+			l.local_.Text = if bancada then "NA BANCADA: OK" else "PRECISA DA BANCADA"
+			l.local_.TextColor3 = if bancada then rgb(150, 190, 110) else rgb(220, 100, 80)
+			if not bancada then pode = false end
+		else
+			l.local_.Text = "EM QUALQUER LUGAR"
+			l.local_.TextColor3 = APAGADO
+		end
+		if r.resultado == "mochila" and char and char:GetAttribute("Mochila") then
+			l.local_.Text = "VOCÊ JÁ TEM UMA MOCHILA"
+			pode = false
+		end
+		pode = pode and not fazendo
+		l.fazer.BackgroundColor3 = if pode then rgb(150, 160, 104) else rgb(70, 62, 52)
+		l.fazer.TextColor3 = if pode then rgb(26, 15, 8) else APAGADO
+	end
+	local fim = char and char:GetAttribute("CraftFim") :: number?
+	local r = fazendo and Receitas.POR_ID[fazendo]
+	if r and fim then
+		local frac = math.clamp(1 - (fim - workspace:GetServerTimeNow()) / r.tempo, 0, 1)
+		barraCheia.Size = UDim2.new(frac, 0, 1, 0)
+		barraTxt.Text = `FAZENDO {string.upper(r.nome)}...`
+	else
+		barraCheia.Size = UDim2.new(0, 0, 1, 0)
+		barraTxt.Text = "ESCOLHA UMA RECEITA"
+	end
+end
+
+trocarAba = function(id: string)
+	abaAtual = id
+	abaInv.Visible = id == "inv"
+	abaCraft.Visible = id == "craft"
+	for k, b in botoesAba do
+		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
+		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
+	end
+	atualizar()
+	atualizarCraft()
 end
 
 local function criar()
@@ -6486,7 +6892,7 @@ local function criar()
 	painel = Instance.new("Frame")
 	painel.AnchorPoint = Vector2.new(0.5, 0.5)
 	painel.Position = UDim2.fromScale(0.5, 0.48)
-	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 136)
+	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156)
 	painel.BackgroundColor3 = FUNDO
 	painel.BackgroundTransparency = 0.08
 	painel.Visible = false
@@ -6503,6 +6909,29 @@ local function criar()
 	fechar.Size = UDim2.fromOffset(36, 30)
 	fechar.Position = UDim2.new(1, -40, 0, 4)
 	fechar.Parent = painel
+	-- abas
+	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" } } do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.fromOffset(120, 26)
+		b.Position = UDim2.new(1, -40 - (3 - k) * 126, 0, 6)
+		b.BorderSizePixel = 0
+		b.Font = Enum.Font.Arcade
+		b.TextSize = 14
+		b.Text = par[2]
+		b.Parent = painel
+		botoesAba[par[1]] = b
+	end
+	titulo.Size = UDim2.new(1, -330, 0, 24)
+	titulo.TextSize = 16
+	abaInv = Instance.new("Frame")
+	abaInv.BackgroundTransparency = 1
+	abaInv.Size = UDim2.fromScale(1, 1)
+	abaInv.Parent = painel
+	abaCraft = Instance.new("Frame")
+	abaCraft.BackgroundTransparency = 1
+	abaCraft.Size = UDim2.fromScale(1, 1)
+	abaCraft.Visible = false
+	abaCraft.Parent = painel
 
 	for i = 1, MAXIMO do
 		local col, lin = (i - 1) % COLUNAS, (i - 1) // COLUNAS
@@ -6513,7 +6942,7 @@ local function criar()
 		q.Position = UDim2.fromOffset(10 + col * PASSO, 70 + lin * PASSO)
 		q.BackgroundColor3 = rgb(40, 35, 29)
 		q.BorderSizePixel = 0
-		q.Parent = painel
+		q.Parent = abaInv
 		moldura(q, BORDA)
 		local icone = bloco(q, 9, 9, 40, 40, rgb(0, 0, 0))
 		icone.BackgroundTransparency = 1
@@ -6535,13 +6964,54 @@ local function criar()
 	detalhe.Position = UDim2.fromOffset(10, 70 + linhas * PASSO + 6)
 	detalhe.Size = UDim2.new(1, -20, 0, 124)
 	detalhe.Visible = false
-	detalhe.Parent = painel
+	detalhe.Parent = abaInv
 	nomeTxt = texto(detalhe, 18, TEXTO, { Size = UDim2.new(1, 0, 0, 22) })
 	descTxt = texto(detalhe, 13, APAGADO, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 50) })
 	botaoUsar = botao(detalhe, "USAR", 0, rgb(150, 160, 104))
 	botaoLargar = botao(detalhe, "LARGAR", 114, rgb(181, 83, 42))
 	botaoUsar.MouseButton1Click:Connect(function() if selecionado > 0 then evUsar:FireServer(selecionado) end end)
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
+
+	-- receitas
+	for k, r in Receitas.LISTA do
+		local y = 70 + (k - 1) * 62
+		local f = Instance.new("Frame")
+		f.Position = UDim2.fromOffset(10, y)
+		f.Size = UDim2.new(1, -20, 0, 56)
+		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BorderSizePixel = 0
+		f.Parent = abaCraft
+		moldura(f, BORDA)
+		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
+		ic.BackgroundTransparency = 1
+		desenharIcone(ic, r.resultado, r.icone)
+		local nome = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18) })
+		nome.Text = string.upper(r.nome) .. (if r.qtd > 1 then ` x{r.qtd}` else "")
+		local lugar = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(56, 21), Size = UDim2.fromOffset(240, 14) })
+		local chips: { TextLabel } = {}
+		for n, ing in r.ingredientes do
+			local x = 56 + (n - 1) * 70
+			local mini = bloco(f, x, 36, 16, 16, rgb(0, 0, 0))
+			mini.BackgroundTransparency = 1
+			desenharIcone(mini, ing.id)
+			chips[n] = texto(f, 12, TEXTO, { Position = UDim2.fromOffset(x + 19, 37), Size = UDim2.fromOffset(48, 14) })
+		end
+		local fazer = Instance.new("TextButton")
+		fazer.Size = UDim2.fromOffset(92, 34)
+		fazer.Position = UDim2.new(1, -100, 0, 11)
+		fazer.BorderSizePixel = 0
+		fazer.Font = Enum.Font.Arcade
+		fazer.TextSize = 16
+		fazer.Text = "FAZER"
+		fazer.Parent = f
+		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
+		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
+	end
+	barra = bloco(abaCraft, 10, 70 + #Receitas.LISTA * 62 + 2, largura - 20, 20, rgb(40, 35, 29))
+	moldura(barra, BORDA)
+	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
+	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+	barraTxt.Text = "ESCOLHA UMA RECEITA"
 
 	listaAvisos = Instance.new("Frame")
 	listaAvisos.BackgroundTransparency = 1
@@ -6557,6 +7027,12 @@ local function criar()
 		painel.Visible = not painel.Visible
 		if painel.Visible then atualizar() end
 	end
+	for id, b in botoesAba do b.MouseButton1Click:Connect(function() trocarAba(id) end) end
+	trocarAba("inv")
+	evAbrirCraft.OnClientEvent:Connect(function()
+		painel.Visible = true
+		trocarAba("craft")
+	end)
 	abrir.MouseButton1Click:Connect(alternar)
 	fechar.MouseButton1Click:Connect(function() painel.Visible = false end)
 	ContextActionService:BindAction("AbrirInventario", function(_, estado)
@@ -6581,6 +7057,14 @@ function Inventario.start()
 		if estado == Enum.UserInputState.Begin then evUsar:FireServer("bandagem") end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.H, Enum.KeyCode.DPadUp)
+	-- barra do craft e distância da bancada (só enquanto a aba está aberta)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.1 or not painel.Visible then return end
+		acc = 0
+		atualizarCraft()
+	end)
 	atualizar()
 end
 
@@ -6588,7 +7072,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -6817,7 +7301,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -7016,7 +7500,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict

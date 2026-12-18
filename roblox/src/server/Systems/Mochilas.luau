@@ -37,7 +37,7 @@ local function montarVisual(char: Model)
 	visual.Parent = char
 end
 
-local function vestir(j: Player, char: Model)
+function Mochilas.vestir(j: Player, char: Model)
 	char:SetAttribute("Mochila", true)
 	montarVisual(char)
 	Inventario.atualizarEspacos(j)
@@ -79,7 +79,7 @@ criarNoChao = function(pos: Vector3)
 			return
 		end
 		base:Destroy()
-		vestir(j, char)
+		Mochilas.vestir(j, char)
 		Inventario.aviso(j, `MOCHILA: +{Config.MOCHILA_ESPACOS} ESPAÇOS NO INVENTÁRIO`)
 		task.delay(Config.MOCHILA_VOLTA, criarNoChao, pos)
 	end)

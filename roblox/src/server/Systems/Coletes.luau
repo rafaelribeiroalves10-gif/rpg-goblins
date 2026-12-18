@@ -198,6 +198,21 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	return segurado
 end
 
+-- kit de reparo: devolve durabilidade ao colete e ao capacete que o personagem está usando.
+-- Devolve true se consertou alguma coisa.
+function Coletes.consertar(char: Model, colete: number, capacete: number): boolean
+	local feito = false
+	for _, par in { { e = EQUIPS.colete, q = colete }, { e = EQUIPS.capacete, q = capacete } } do
+		local e, quanto = par.e, par.q
+		local v = char:GetAttribute(e.nome) :: number? or 0
+		if v > 0 and v < e.max then
+			char:SetAttribute(e.nome, math.min(e.max, v + quanto))
+			feito = true
+		end
+	end
+	return feito
+end
+
 -- aviso "segure E/F" da caixa para uma peça
 local function oferecer(id: string, texto: string, tecla: Enum.KeyCode, pai: Instance)
 	local prompt = Instance.new("ProximityPrompt")

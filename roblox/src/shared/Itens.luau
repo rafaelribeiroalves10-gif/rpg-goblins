@@ -116,6 +116,23 @@ local DEFS: { Item } = {
 			return L
 		end,
 	},
+	{
+		id = "reparo", nome = "Kit de reparo", desc = "Usar: remenda o colete e desamassa o capacete que você está usando.",
+		pilha = 3, usavel = true, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1, -- só sai do craft
+		icone = {
+			{ 2, 6, 12, 8, hex("#8a2a20") }, { 2, 6, 12, 2, hex("#a3473a") }, { 6, 4, 4, 2, hex("#3a3d41") },
+			{ 4, 9, 3, 3, hex("#c9cbc4") }, { 9, 9, 3, 3, hex("#5d6b7a") }, { 7, 7, 2, 1, hex("#c9a23a") },
+		},
+		caixas = function()
+			local L, B = lista()
+			local M = Enum.Material.Metal
+			B(-4, 0, -2.5, 8, 3, 5, hex("#8a2a20"), M); B(-4.05, 2.4, -2.55, 8.1, 0.6, 5.1, hex("#a3473a"), M) -- caixinha de metal
+			B(-1.5, 3, -0.4, 3, 0.8, 0.8, hex("#3a3d41"), M) -- alça
+			B(-0.4, 1.2, 2.52, 0.8, 0.6, 0.06, hex("#c9a23a"), M) -- fecho
+			B(-3.5, 3, -2, 1.2, 0.4, 3.5, hex("#5d6b7a"), Enum.Material.Fabric) -- remendo de pano em cima
+			return L
+		end,
+	},
 }
 
 Itens.LISTA = DEFS

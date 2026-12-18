@@ -17,6 +17,7 @@ local Itens = require(Shared.Itens)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
+local Coletes = require(script.Parent.Coletes)
 
 local Inventario = {}
 
@@ -93,6 +94,37 @@ function Inventario.contar(j: Player, id: string): number
 		if e.id == id then n += e.qtd end
 	end
 	return n
+end
+
+-- quanto de `id` ainda cabe (pilhas incompletas + espaços vazios)
+function Inventario.cabe(j: Player, id: string): number
+	local inv = dados[j]
+	local d = Itens.POR_ID[id]
+	if not inv or not d then return 0 end
+	local n = 0
+	for _, e in inv do
+		if e.id == id then n += d.pilha - e.qtd elseif e.id == "" then n += d.pilha end
+	end
+	return n
+end
+
+-- tira `qtd` de `id` (das últimas pilhas para as primeiras); false se não tinha tudo (aí não tira nada)
+function Inventario.remover(j: Player, id: string, qtd: number): boolean
+	local inv = dados[j]
+	if not inv or Inventario.contar(j, id) < qtd then return false end
+	local falta = qtd
+	for i = #inv, 1, -1 do
+		local e = inv[i]
+		if falta <= 0 then break end
+		if e.id == id then
+			local n = math.min(falta, e.qtd)
+			e.qtd -= n
+			falta -= n
+			if e.qtd <= 0 then e.id, e.qtd = "", 0 end
+		end
+	end
+	publicar(j)
+	return true
 end
 
 local function kitInicial(j: Player, char: Model)
@@ -175,6 +207,11 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 	end)
 	base.Parent = pastaLoot
 	if some then Debris:AddItem(base, some) end
+end
+
+-- pilha que some sozinha depois de um tempo (o que não coube no craft, por exemplo)
+function Inventario.largarNoChao(pos: Vector3, id: string, qtd: number)
+	criarPilha(pos, id, qtd, false, Config.ITEM_LARGADO_SOME)
 end
 
 -- zumbi morto às vezes deixa alguma coisa onde caiu
@@ -284,6 +321,13 @@ local function usar(j: Player, qual: any)
 		else
 			curar(char, hum, Config.COMIDA_CURA, 1.2, nil)
 		end
+	elseif e.id == "reparo" then
+		if not Coletes.consertar(char, Config.REPARO_COLETE, Config.REPARO_CAPACETE) then
+			Inventario.aviso(j, "NADA PARA CONSERTAR (VISTA COLETE OU CAPACETE)")
+			return
+		end
+		gastar(j, i)
+		Inventario.aviso(j, "COLETE E CAPACETE CONSERTADOS")
 	elseif e.id == "granada" then
 		local t = ferramentaGranada(j, char)
 		if not t then return end
