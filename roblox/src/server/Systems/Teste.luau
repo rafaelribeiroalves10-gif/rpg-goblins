@@ -50,6 +50,8 @@ local function lugar(nome: string): Vector3?
 		if nome == l.tipo then return l.pos + Vector3.new(0, 4, t.d / 2 + 8) end -- na calçada, de frente
 		if nome == "telhado" and l.tipo == "p10" then return l.pos + Vector3.new(0, t.andares * PredioModelo.ANDAR + 4, 0) end
 		if nome == "dentro" and l.tipo == "farmacia" then return l.pos + Vector3.new(0, 4, 4) end
+		if nome == "hotel3" and l.tipo == "hotel" then return l.pos + Vector3.new(22, 34, -2) end -- terraço do 3º (em cima do entulho)
+		if nome == "dentroTorre" and l.tipo == "torre" then return l.pos + Vector3.new(-45, 4, 0) end
 	end
 	return nil
 end

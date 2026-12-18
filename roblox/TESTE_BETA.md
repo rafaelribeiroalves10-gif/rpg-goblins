@@ -1,15 +1,15 @@
-# Fim do Mundo — Beta 0.6.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.7.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
-zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo e (novo na 0.6.0) a fogueira para se aquecer. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
+zumbis e hordas, prédios e farmácia e a viatura 4x4 (2 na frente, 4 sentados atrás e espaço para ir em pé) a metralhadora de reparo que se instala nela as roupas com temperatura, a chuva e o tempo, a fogueira e (novo na 0.7.0) os prédios caídos para entrar. **Nada disso foi rodado no Studio ainda** — a beta serve justamente para achar o
 que precisa de ajuste.
 
 ## 1. Como abrir
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.6.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.7.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,18 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Prédios caídos (novo na 0.7.0)
+- [ ] IR PARA → HOTEL DESABADO: entra pela porta do saguão, acha a escada (porta na parede do fundo à esquerda) e
+      sobe andar por andar até o telhado. Os degraus sobem sem pular?
+- [ ] Pelo lado de fora, sobe o morro de entulho até o terraço do 3º e entra pela beirada aberta.
+- [ ] Os quartos têm loot (2 por andar); dá para pegar e ele volta depois de um tempo.
+- [ ] IR PARA → TORRE TOMBADA: entra pela ponta quebrada e atravessa as "lajes" pelos buracos até o fim. Sobe num
+      mezanino pelo armário em pé. Pula para dentro por um vão da lateral.
+- [ ] O toco da base: sobe pelo entulho até a laje (tem loot).
+- [ ] IR PARA → SHOPPING: entra pela porta da frente, sobe a escada do átrio até o telhado; passa por baixo de uma
+      porta de enrolar meio abaixada; acha um depósito de canto. Sobe a rampa de lajes do canto desabado até o 1º piso.
+- [ ] Ninguém atravessa parede nem cai pela laje onde não tem buraco. O jogo continua liso perto delas.
 
 ### Desempenho
 - [ ] O jogo fica liso perto dos prédios (no Studio, abra **View → Stats** ou **Performance** para ver o FPS).

@@ -13,6 +13,7 @@
 -- Cada modelo devolve `solido` (paredes, lajes, entulho grande: colidem), `visual` (enfeites: não colidem),
 -- `escadas` (escada de mão) e `loot` (onde nascem itens).
 local Types = require(script.Parent.Types)
+local RuinaModelo = require(script.Parent.RuinaModelo)
 
 type Caixa = Types.Caixa
 export type Modelo = {
@@ -33,7 +34,11 @@ PredioModelo.TIPOS = {
 	p10 = { nome = "Comercial (10 andares)", w = 32, d = 26, andares = 10 },
 	p15 = { nome = "Torre (15 andares)", w = 36, d = 28, andares = 15 },
 	farmacia = { nome = "Farmácia", w = 30, d = 22, andares = 1 },
-} :: { [string]: { nome: string, w: number, d: number, andares: number } }
+	-- ruínas grandes para entrar (Shared/RuinaModelo); cx/cz = deslocamento do meio da área (entulho de um lado só)
+	hotel = { nome = "Hotel desabado", w = 98, d = 42, andares = 10, cx = 19.5, cz = 1.5 },
+	torre = { nome = "Torre tombada", w = 164, d = 30, andares = 12, cx = 1, cz = 0 },
+	shopping = { nome = "Shopping desabado", w = 92, d = 66, andares = 3, cx = 4, cz = 3 },
+} :: { [string]: { nome: string, w: number, d: number, andares: number, cx: number?, cz: number? } }
 
 PredioModelo.ANDAR = 9 -- studs por andar
 
@@ -43,6 +48,9 @@ PredioModelo.LUGARES = {
 	{ tipo = "p5", pos = Vector3.new(-62, 0, -132) },
 	{ tipo = "p10", pos = Vector3.new(0, 0, -140) },
 	{ tipo = "p15", pos = Vector3.new(66, 0, -136) },
+	{ tipo = "hotel", pos = Vector3.new(210, 0, -150) },
+	{ tipo = "torre", pos = Vector3.new(200, 0, -40) },
+	{ tipo = "shopping", pos = Vector3.new(-215, 0, -150) },
 }
 
 -- `p` cai dentro (ou a `margem` studs) de algum prédio?
@@ -50,7 +58,8 @@ function PredioModelo.dentro(p: Vector3, margem: number?): boolean
 	local m = margem or 0
 	for _, l in PredioModelo.LUGARES do
 		local t = PredioModelo.TIPOS[l.tipo]
-		if math.abs(p.X - l.pos.X) < t.w / 2 + m and math.abs(p.Z - l.pos.Z) < t.d / 2 + m then return true end
+		local cx, cz = l.pos.X + (t.cx or 0), l.pos.Z + (t.cz or 0)
+		if math.abs(p.X - cx) < t.w / 2 + m and math.abs(p.Z - cz) < t.d / 2 + m then return true end
 	end
 	return false
 end
@@ -503,6 +512,9 @@ function PredioModelo.montar(tipo: string): Modelo
 	if tipo == "p5" then return PredioModelo.p5()
 	elseif tipo == "p10" then return PredioModelo.p10()
 	elseif tipo == "p15" then return PredioModelo.p15()
+	elseif tipo == "hotel" then return RuinaModelo.hotel()
+	elseif tipo == "torre" then return RuinaModelo.torre()
+	elseif tipo == "shopping" then return RuinaModelo.shopping()
 	else return PredioModelo.farmacia() end
 end
 

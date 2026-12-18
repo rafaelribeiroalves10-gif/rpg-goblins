@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.6.0)
+## Versão beta (0.7.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -314,6 +314,25 @@ borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela band
 - O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
   Números em `Config.luau` (METRALHADORA_*).
 
+### Prédios caídos para entrar (hotel, torre tombada e shopping)
+Ruínas grandes e ocas, com andares, escadas, buracos e loot lá dentro (`Shared/RuinaModelo.luau`; montadas pelo
+`Systems/Predios.luau` como os outros prédios; o loot volta `LOOT_VOLTA` s depois de pego). Ficam longe da rua dos
+prédios: hotel (210, -150), torre (200, -40) e shopping (-215, -150).
+- **Hotel desabado (10 andares):** corredor com carpete e quartos (cama, armário em pé ou tombado), janelas quebradas,
+  com tábuas ou com o vidro inteiro, lajes furadas. Do 4º andar para cima a metade direita caiu em degraus: beiradas
+  abertas com vergalhões, pedaços de laje pendurados (dá para subir neles) e um **morro de entulho** em degraus de
+  1 stud do chão até o terraço do 3º andar — sobe por ele e entra pela beirada. Escada em U do saguão até o telhado
+  (caixa d'água). Loot: 2 por andar, saguão, terraço e telhado.
+- **Torre tombada (12 andares deitados, 120 studs):** as lajes viraram paredes com buraco de passagem, as janelas
+  viraram claraboias no teto (com dois pedaços afundados) e vãos nas laterais (a fileira de baixo dá para pular para
+  dentro). Móveis caídos no "chão" e paredes internas que viraram **mezanino** (sobe pelo armário em pé). O toco da
+  base ficou de pé, com entulho em degraus até a laje que sobrou. Entra pela ponta quebrada.
+- **Shopping desabado (3 pisos):** átrio com a claraboia caída, escada em U no átrio até o telhado, guarda-corpo,
+  fonte seca, praça de alimentação; lojas em volta (umas **fechadas**, outras com a **porta de enrolar meio
+  abaixada** — passa por baixo), depósitos nos cantos. O canto da frente à direita desabou em panqueca: as lajes
+  empilhadas viram uma rampa até o 1º piso. Letreiro com uma letra caída.
+- Painel de teste → IR PARA → HOTEL DESABADO / HOTEL: TERRAÇO DO 3º / TORRE TOMBADA / DENTRO DA TORRE / SHOPPING.
+
 ### Prédios e farmácia
 Uma rua ao norte do nascimento (andando reto para a frente, uns 80 a 140 studs) com três prédios abandonados e uma
 farmácia, todos em blocos (`Shared/PredioModelo.luau`, montados por `Systems/Predios.luau`):
@@ -457,6 +476,7 @@ src/shared   → ReplicatedStorage.Shared
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FogueiraModelo.luau fogueira em blocos (pedras, toras, brasas), chamas, lenha e kit no chão e ícones
+  RuinaModelo.luau    prédios caídos para entrar: hotel desabado, torre tombada e shopping (andares, escadas, loot)
   RoupaModelo.luau    as 14 roupas: funções, vestidas em blocos por parte do corpo, dobradas no chão e ícones
   MetralhadoraModelo.luau metralhadora de reparo em blocos (anel, berço, arma, tampa, fita)
   ViaturaModelo.luau  viatura 4x4 do exército em blocos (corpo, paredes, 4 rodas, 6 lugares e área em pé)
