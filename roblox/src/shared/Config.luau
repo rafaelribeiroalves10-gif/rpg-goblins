@@ -39,6 +39,15 @@ local Config = {
 	PISTOLA_ALCANCE = 160,
 	PISTOLA_DANO = 24,
 	PISTOLA_RECARGA = 1.8, -- troca de carregador (tempo da animação inteira)
+	-- pistola .40 estilo 1911 (cão aparente; recarga solta o ferrolho pelo retém)
+	P40_ESCALA = 0.06,
+	P40_GROSSURA = 1.6,
+	P40_CAPACIDADE = 10,
+	P40_CADENCIA = 0.22,
+	P40_ESPALHAMENTO = 0.01,
+	P40_ALCANCE = 170,
+	P40_DANO = 32,
+	P40_RECARGA = 1.7,
 	-- revólver (escala igual nos 3 eixos para o tambor girar sem deformar)
 	REVOLVER_ESCALA = 0.065,
 	REVOLVER_CAPACIDADE = 6,

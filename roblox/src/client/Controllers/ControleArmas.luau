@@ -88,7 +88,7 @@ local function atualizarHud()
 		local base = c:FindFirstChildOfClass("Frame")
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
-	local pistola = t:GetAttribute("Tipo") == "pistola"
+	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40"
 	if t:GetAttribute("Melee") then
 		estadoTxt.Text = if t:GetAttribute("Tipo") == "machado" then "CLIQUE GOLPEIA - COMBO DE 2" else "CLIQUE GOLPEIA - COMBO DE 3"
 		return
@@ -133,7 +133,7 @@ local function tentarAtirar()
 	ultimo = agora
 	evAtirar:FireServer(mouse.Hit.Position)
 	local tipo = t:GetAttribute("Tipo")
-	coice(if tipo == "pistola" then 0.45 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1)
+	coice(if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 else 1)
 end
 
 local function equipar(t: Tool)

@@ -20,7 +20,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | WASD anda, Espaço pula | **W** acelera, **S** freia e dá ré |
 | **E** perto da moto: pilotar | **A/D** curva (a moto inclina) |
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
-| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado | **E** ou **Espaço** desce |
+| **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40 | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
 
 ### Escopeta
@@ -36,6 +36,14 @@ Tiro: ferrolho recua, coice curto, clarão, **fumaça em pixels** saindo do cano
 Sem munição o ferrolho fica **travado aberto**. **R** troca o carregador (1,8 s, sincronizado entre todos): a arma
 inclina, o carregador vazio **cai no chão** com física, a mão esquerda busca outro no cinto, encaixa no cabo e puxa o
 ferrolho. Números em `Config.luau` (PISTOLA_*); caminho da mão em `Controllers/EfeitosArma.luau` (CAMINHO).
+
+### Pistola .40 (estilo 1911)
+Pistola .40 no estilo 1911 de serviço (como a usada no Brasil), em blocos e sem marca: aço oxidado, cão aparente,
+rabo de castor, trava do polegar e retém do ferrolho do lado esquerdo, talas quadriculadas com parafusos, bucha do
+cano. 10 tiros, 32 de dano, mais lenta e mais forte que a outra pistola. No tiro o **cão cai** e o ferrolho o
+reengatilha. **R** (1,7 s): o carregador cai, a mão traz outro do cinto e encaixa, e — como na 1911 — o **dedão aperta
+o retém do ferrolho**, que fecha sozinho (sem puxar). Números em `Config.luau` (P40_*); caminho da mão em
+`EfeitosArma.luau` (PISTOLAS.pistola40).
 
 ### Revólver
 Revólver de 6 tiros em blocos: aço oxidado, cano com nervura, tambor octogonal com estrias e câmaras, cão com espora,
@@ -125,6 +133,7 @@ src/shared   → ReplicatedStorage.Shared
   MotoModelo.luau   gera as peças da moto 160
   EscopetaModelo.luau gera as peças da escopeta (corpo + bomba)
   PistolaModelo.luau  gera as peças da pistola (corpo + ferrolho + carregador)
+  Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)
   FacaModelo.luau     gera as peças da faca

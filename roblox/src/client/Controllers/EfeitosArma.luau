@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
 local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScript) :: any
+local Pistola1911Modelo = require(Shared:WaitForChild("Pistola1911Modelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
@@ -93,7 +94,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
 	local fuzil = tipo == "fuzil"
-	local pistola = tipo == "pistola" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
+	local pistola = tipo == "pistola" or tipo == "pistola40" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
 	-- clarão do cano
 	local tamFlash = if pistola then 0.35 else 0.7
 	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
@@ -263,35 +264,61 @@ local function animarEscopeta(t: Tool, e: Estado, dt: number, agora: number)
 	jB.Transform = CFrame.new(0, 0, EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA * b)
 end
 
--- ===================== pistola =====================
-local escP = Vector3.new(Config.PISTOLA_ESCALA * Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA)
-local quadroP = GIRO * CFrame.new(-PistolaModelo.PEGA * escP)
-local CENTRO_MAG = (quadroP * CFrame.new(PistolaModelo.CENTRO_CARREGADOR * escP)).Position
-local CURSO_FERROLHO = PistolaModelo.CURSO_FERROLHO * Config.PISTOLA_ESCALA
-local POSE_P = PosesArma.pistola
--- caminho da mão esquerda na troca de carregador (espaço da HumanoidRootPart), com o tempo de cada ponto
-local mD: Vector3 = POSE_P.maoDireita
-local CAMINHO: { { t: number, p: Vector3 } } = {
-	{ t = 0, p = POSE_P.maoEsquerda },
-	{ t = 0.2, p = POSE_P.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) }, -- solta a arma
-	{ t = 0.55, p = Vector3.new(-1.15, -1.0, -0.35) }, -- carregador novo no cinto
-	{ t = 0.65, p = Vector3.new(-1.15, -1.0, -0.35) },
-	{ t = 1.05, p = mD + Vector3.new(0, -0.5, 0.05) }, -- embaixo do cabo
-	{ t = 1.2, p = mD + Vector3.new(0, -0.25, 0.05) }, -- empurra para dentro
-	{ t = 1.3, p = mD + Vector3.new(0, 0.55, -0.15) }, -- mão em cima do ferrolho
-	{ t = 1.45, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa para trás
-	{ t = 1.55, p = mD + Vector3.new(0, 0.55, 0.2) },
-	{ t = 1.8, p = POSE_P.maoEsquerda },
+-- ===================== pistolas (Glock e 1911) =====================
+local mD: Vector3 = PosesArma.pistola.maoDireita
+local CINTO_P = Vector3.new(-1.15, -1.0, -0.35)
+type CfgPistola = {
+	esc: Vector3, pega: Vector3, centro: Vector3, curso: number, pose: any, recarga: number,
+	caminho: { { t: number, p: Vector3 } },
+	puxar: { number }?, -- {início, fim} do puxão do ferrolho (Glock)
+	soltar: number, -- quando o ferrolho travado aberto volta para a frente
+	fimInclina: number, cao: boolean,
 }
-local function noCaminho(tr: number): Vector3
-	for i = 2, #CAMINHO do
-		local a, b = CAMINHO[i - 1], CAMINHO[i]
+local function cfgPistola(escala: number, grossura: number, modelo: any, recarga: number, caminho: { { t: number, p: Vector3 } }, puxar: { number }?, soltar: number, cao: boolean): CfgPistola
+	local esc = Vector3.new(escala * grossura, escala, escala)
+	local quadro = GIRO * CFrame.new(-modelo.PEGA * esc)
+	return {
+		esc = esc, pega = modelo.PEGA, centro = (quadro * CFrame.new(modelo.CENTRO_CARREGADOR * esc)).Position,
+		curso = modelo.CURSO_FERROLHO * escala, pose = PosesArma.pistola, recarga = recarga, caminho = caminho,
+		puxar = puxar, soltar = soltar, fimInclina = recarga - 0.2, cao = cao,
+	}
+end
+local PISTOLAS: { [string]: CfgPistola } = {
+	-- Glock: solta a arma, carregador no cinto, encaixa e PUXA o ferrolho
+	pistola = cfgPistola(Config.PISTOLA_ESCALA, Config.PISTOLA_GROSSURA, PistolaModelo, Config.PISTOLA_RECARGA, {
+		{ t = 0, p = PosesArma.pistola.maoEsquerda },
+		{ t = 0.2, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) }, -- solta a arma
+		{ t = 0.55, p = CINTO_P }, -- carregador novo no cinto
+		{ t = 0.65, p = CINTO_P },
+		{ t = 1.05, p = mD + Vector3.new(0, -0.5, 0.05) }, -- embaixo do cabo
+		{ t = 1.2, p = mD + Vector3.new(0, -0.25, 0.05) }, -- empurra para dentro
+		{ t = 1.3, p = mD + Vector3.new(0, 0.55, -0.15) }, -- mão em cima do ferrolho
+		{ t = 1.45, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa para trás
+		{ t = 1.55, p = mD + Vector3.new(0, 0.55, 0.2) },
+		{ t = 1.8, p = PosesArma.pistola.maoEsquerda },
+	}, { 1.3, 1.45 }, 1.55, false),
+	-- 1911: depois de encaixar, o dedão aperta o RETÉM do ferrolho (lado esquerdo) e ele fecha sozinho
+	pistola40 = cfgPistola(Config.P40_ESCALA, Config.P40_GROSSURA, Pistola1911Modelo, Config.P40_RECARGA, {
+		{ t = 0, p = PosesArma.pistola.maoEsquerda },
+		{ t = 0.2, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) },
+		{ t = 0.5, p = CINTO_P },
+		{ t = 0.6, p = CINTO_P },
+		{ t = 0.98, p = mD + Vector3.new(0, -0.5, 0.05) },
+		{ t = 1.12, p = mD + Vector3.new(0, -0.25, 0.05) }, -- encaixa
+		{ t = 1.28, p = mD + Vector3.new(-0.2, 0.3, -0.25) }, -- dedão no retém do ferrolho
+		{ t = 1.4, p = mD + Vector3.new(-0.18, 0.22, -0.25) }, -- aperta
+		{ t = 1.7, p = PosesArma.pistola.maoEsquerda },
+	}, nil, 1.38, true),
+}
+local function noCaminho(cam: { { t: number, p: Vector3 } }, tr: number): Vector3
+	for i = 2, #cam do
+		local a, b = cam[i - 1], cam[i]
 		if tr <= b.t then
 			local k = if b.t > a.t then suave((tr - a.t) / (b.t - a.t)) else 1
 			return a.p:Lerp(b.p, k)
 		end
 	end
-	return POSE_P.maoEsquerda
+	return cam[#cam].p
 end
 
 local function pecasCarregador(t: Tool, e: Estado): { BasePart }
@@ -308,16 +335,18 @@ local function pecasCarregador(t: Tool, e: Estado): { BasePart }
 end
 
 -- devolve o CFrame do braço esquerdo (Torso -> Left Arm) quando a recarga está mexendo nele
-local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number): CFrame?
+local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cfg: CfgPistola): CFrame?
 	local jC, jF, jM = junta(t, "Corpo", "JCorpo"), junta(t, "Ferrolho", "JFerrolho"), junta(t, "Carregador", "JCarregador")
+	local jK = if cfg.cao then junta(t, "Cao", "JCao") else nil
 	local corpo = t:FindFirstChild("Corpo")
 	if not jC or not jF or not jM or not corpo or not corpo:IsA("BasePart") then return nil end
 	local mun = t:GetAttribute("Municao") :: number? or 0
 
-	-- tiro: ferrolho recua e volta rápido; coice curto
+	-- tiro: ferrolho recua e volta rápido; coice curto; na 1911 o cão cai e o ferrolho reengatilha
 	local s = agora - e.tiro
 	local b = if s < 0.03 then s / 0.03 elseif s < 0.1 then 1 - (s - 0.03) / 0.07 else 0
 	local r = if s < 0.025 then s / 0.025 elseif s < 0.18 then 1 - (s - 0.025) / 0.155 else 0
+	local cao = if s < 0.015 then -0.6 * (1 - s / 0.015) elseif s < 0.05 then -0.6 * ((s - 0.015) / 0.035) else -0.6
 	if s >= 0.03 and not e.ejetou then
 		e.ejetou = true
 		ejetar(t, true)
@@ -327,7 +356,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number): C
 	-- recarga (tempo sincronizado com o servidor)
 	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
 	local tr = workspace:GetServerTimeNow() - inicio
-	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.PISTOLA_RECARGA
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= cfg.recarga
 	if inicio ~= e.recarga then -- começou uma recarga nova
 		e.recarga = inicio
 		e.caiu = false
@@ -339,32 +368,34 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number): C
 	local esconder = false
 	local inclina = 0
 	if recarregando then
-		inclina = suave(tr / 0.2) * (1 - suave((tr - 1.6) / 0.2))
-		-- ferrolho: travado aberto até soltar (se estava vazia) e puxado no fim
-		if e.vazia and tr < 1.55 then b = 1 end
-		if tr >= 1.3 and tr < 1.45 then b = math.max(b, (tr - 1.3) / 0.15) elseif tr >= 1.45 and tr < 1.55 then b = 1 end
-		-- carregador velho cai
-		if tr >= 0.2 and not e.caiu then
+		inclina = suave(tr / 0.2) * (1 - suave((tr - cfg.fimInclina) / 0.2))
+		-- ferrolho: travado aberto até soltar (se estava vazia); a Glock ainda é puxada no fim
+		if e.vazia and tr < cfg.soltar then b = 1 end
+		local px = cfg.puxar
+		if px then
+			if tr >= px[1] and tr < px[2] then b = math.max(b, (tr - px[1]) / (px[2] - px[1])) elseif tr >= px[2] and tr < cfg.soltar then b = 1 end
+		end
+		if tr >= 0.2 and not e.caiu then -- carregador velho cai
 			e.caiu = true
 			soltarCarregador(t, pecas)
 		end
 		esconder = tr >= 0.2 and tr < 0.55
-		-- mão esquerda
-		local alvo = noCaminho(tr)
-		bracoE = PosesArma.bracoEsquerdoPara(POSE_P, alvo)
+		bracoE = PosesArma.bracoEsquerdoPara(cfg.pose, noCaminho(cfg.caminho, tr))
 		-- carregador novo na mão esquerda até encaixar
+		local fimMao, encaixe = cfg.caminho[5].t, cfg.caminho[6].t
 		local raiz = char and char:FindFirstChild("HumanoidRootPart")
-		if tr >= 0.55 and tr < 1.2 and raiz and raiz:IsA("BasePart") then
-			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_P, bracoE)
-			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_MAG))
-			magT = if tr < 1.05 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 1.05) / 0.15))
+		if tr >= 0.55 and tr < encaixe and raiz and raiz:IsA("BasePart") then
+			local mao = raiz.CFrame * PosesArma.pontaEsquerda(cfg.pose, bracoE)
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-cfg.centro))
+			magT = if tr < fimMao then naMao else naMao:Lerp(CFrame.identity, suave((tr - fimMao) / (encaixe - fimMao)))
 		end
 	end
 	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
 
 	jC.Transform = CFrame.new(0, 0.03 * r, 0.12 * r) * CFrame.Angles(0.35 * r + 0.25 * inclina, 0, 0.5 * inclina)
-	jF.Transform = CFrame.new(0, 0, CURSO_FERROLHO * b)
+	jF.Transform = CFrame.new(0, 0, cfg.curso * b)
 	jM.Transform = magT
+	if jK then jK.Transform = CFrame.Angles(cao, 0, 0) end
 	return bracoE
 end
 
@@ -726,8 +757,8 @@ function EfeitosArma.start()
 			local modelo = if char and char:IsA("Model") then char else nil
 			local bracoE: CFrame? = nil
 			local bracoD: CFrame? = nil
-			if tipo == "pistola" then
-				bracoE = animarPistola(t, e, modelo, agora)
+			if tipo == "pistola" or tipo == "pistola40" then
+				bracoE = animarPistola(t, e, modelo, agora, PISTOLAS[tipo :: string])
 			elseif tipo == "revolver" then
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" then

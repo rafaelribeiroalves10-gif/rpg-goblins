@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
+local Pistola1911Modelo = require(Shared.Pistola1911Modelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local FacaModelo = require(Shared.FacaModelo)
@@ -75,6 +76,20 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	pistola40 = {
+		nome = "Pistola .40", dica = "Pistola .40 (1911) — clique atira, R troca o carregador",
+		chumbos = 1, espalhamento = Config.P40_ESPALHAMENTO, alcance = Config.P40_ALCANCE,
+		dano = Config.P40_DANO, cadencia = Config.P40_CADENCIA, capacidade = Config.P40_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.P40_RECARGA, pose = PosesArma.pistola40,
+		esc = Vector3.new(Config.P40_ESCALA * Config.P40_GROSSURA, Config.P40_ESCALA, Config.P40_ESCALA),
+		pega = Pistola1911Modelo.PEGA, cano = Pistola1911Modelo.CANO,
+		partes = Pistola1911Modelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
+			{ lista = "cao", pivo = "Cao", junta = "JCao", origem = Pistola1911Modelo.CAO },
+		},
+	},
 	revolver = {
 		nome = "Revólver", dica = "Revólver — clique atira, R recarrega o tambor",
 		chumbos = 1, espalhamento = Config.REVOLVER_ESPALHAMENTO, alcance = Config.REVOLVER_ALCANCE,
@@ -133,7 +148,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado" } -- ordem na mochila (teclas 1 a 6)
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40" } -- ordem na mochila (teclas 1 a 7)
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
