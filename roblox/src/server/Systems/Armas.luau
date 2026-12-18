@@ -165,6 +165,8 @@ local DEFS: { [string]: Def } = {
 }
 local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada" } -- ordem na mochila (teclas 1 a 8)
 
+Armas.DEFS = DEFS -- o cinto usa os modelos para mostrar a pistola no coldre e a faca na bainha
+
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
 

@@ -106,6 +106,8 @@ local Config = {
 	INVENTARIO_ESPACOS = 6,
 	MOCHILA_ESPACOS = 8, -- espaços a mais com a mochila nas costas
 	INVENTARIO_INICIAL = { { id = "bandagem", qtd = 1 }, { id = "comida", qtd = 1 } }, -- o que todo mundo tem ao nascer
+	CINTO_ESPACOS = 2, -- bolsos do cinto com suspensório
+	CINTO_ESPERA = 40, -- segundos para pegar outro cinto na caixa
 	MOCHILAS_NO_MAPA = 5, -- mochilas jogadas pelo mapa (uma perto do nascimento)
 	MOCHILA_VOLTA = 120, -- segundos para aparecer outra onde pegaram
 	LOOT_NO_MAPA = 45, -- pilhas de itens espalhadas

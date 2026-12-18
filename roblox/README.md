@@ -22,7 +22,7 @@ moto 160 em blocos para pilotar e um mapa de terra arrasada.
 | **M** abre/fecha o menu do personagem | **Shift** freio de mão |
 | **1** escopeta, **2** pistola, **3** revólver, **4** fuzil, **5** faca, **6** machado, **7** pistola .40, **8** granada | **E** ou **Espaço** desce |
 | **Clique** atira, **R** recarrega | |
-| Na caixa de suprimentos: segure **E** colete, **F** capacete | |
+| Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa bandagem | |
 
 ### Escopeta
@@ -86,6 +86,14 @@ dela mesma — vai para as costas (por cima do colete, se tiver) e o inventário
 Os espaços da mochila aparecem trancados na tela enquanto você não tiver uma. Morreu: perde a mochila e o inventário
 (renasce com o kit). Tudo é decidido no servidor. Números em `Config.luau` (INVENTARIO_*, MOCHILA_*, LOOT_*).
 
+### Cinto com suspensório
+Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas: **coldre de perna** no lado
+direito, **porta-carregador de pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil**, **bainha
+de perna** no lado esquerdo e cantil atrás. Pegue na caixa de suprimentos (**segure G**, outro só depois de 40 s) ou
+faça na bancada (6 pano + 4 sucata). A pistola que não está na mão fica **guardada no coldre** (a última que você usou:
+Glock, .40 ou revólver) e a faca **na bainha**; quando saca, ela some de lá e aparece na mão. Os bolsos dão **+2
+espaços** no inventário. Com colete o suspensório some (o colete faz esse papel). Morreu: perde o cinto.
+
 ### Craft com sucata e pano
 Na tela do inventário (**I**) tem a aba **CRAFT**; a **bancada de trabalho** ao lado do nascimento (segurar **E**) abre
 direto nela. Cada receita mostra o que tem/precisa (verde/vermelho) e onde fazer; **FAZER** começa e a barra enche.
@@ -98,6 +106,7 @@ o material; o que não couber no inventário cai no chão.
 | Kit de reparo | 4 sucata + 2 pano | bancada | 3 s |
 | Granada caseira | 6 sucata + 1 pano | bancada | 4 s |
 | Mochila | 8 pano + 3 sucata | bancada | 5 s (vai direto para as costas) |
+| Cinto com suspensório | 6 pano + 4 sucata | bancada | 5 s (vai direto para o corpo) |
 
 O **kit de reparo** (item novo, só sai do craft) devolve 50 de durabilidade ao colete e 30 ao capacete que você está
 usando. Receitas em `Shared/Receitas.luau`; números em `Config.luau` (BANCADA_*, REPARO_*).
@@ -193,6 +202,7 @@ src/shared   → ReplicatedStorage.Shared
   Receitas.luau       receitas de craft (material, bancada ou não, tempo)
   Itens.luau          itens do inventário: nome, pilha, se dá para usar, ícone e modelo no chão
   MochilaModelo.luau  gera os blocos da mochila (no espaço do tronco, com e sem colete)
+  CintoModelo.luau    gera o cinto com suspensório (no espaço do tronco) e onde ficam a pistola e a faca guardadas
   CapaceteModelo.luau gera os blocos do capacete (no espaço da cabeça) e os lugares dos amassados
   ColeteModelo.luau   gera os blocos do colete (no espaço do tronco), os lugares dos furos e a caixa de suprimentos
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
@@ -211,6 +221,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
   Systems/Inventario.luau   inventário no servidor: espaços, pegar, usar, largar, itens pelo mapa e dos zumbis
+  Systems/Cintos.luau       pegar o cinto, pistola no coldre e faca na bainha quando não estão na mão
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
   Systems/Alvos.luau        bonecos de treino

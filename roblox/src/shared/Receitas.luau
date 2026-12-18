@@ -19,6 +19,13 @@ local hex = Color3.fromHex
 
 local Receitas = {}
 
+-- ícone do cinto com suspensório (também não é item do inventário)
+local ICONE_CINTO: Itens.Icone = {
+	{ 1, 9, 14, 3, hex("#4a4f35") }, { 4, 1, 2, 8, hex("#4a4f35") }, { 10, 1, 2, 8, hex("#4a4f35") },
+	{ 7, 9, 2, 3, hex("#7d7f78") }, { 1, 12, 3, 4, hex("#1e1f1c") }, { 11, 12, 4, 3, hex("#555c3a") },
+	{ 5, 12, 2, 2, hex("#555c3a") },
+}
+
 -- ícone da mochila (ela não é item do inventário)
 local ICONE_MOCHILA: Itens.Icone = {
 	{ 3, 4, 10, 11, hex("#7a5f3e") }, { 2, 2, 12, 3, hex("#4a5a6a") }, { 3, 5, 10, 3, hex("#5e472d") },
@@ -45,6 +52,12 @@ Receitas.LISTA = {
 		resultado = "mochila", qtd = 1, ingredientes = { { id = "pano", qtd = 8 }, { id = "sucata", qtd = 3 } },
 		bancada = true, tempo = 5,
 		icone = ICONE_MOCHILA,
+	},
+	{
+		id = "cinto", nome = "Cinto com suspensório", desc = "Coldre, bainha e porta-carregadores: +2 espaços (vai no corpo).",
+		resultado = "cinto", qtd = 1, ingredientes = { { id = "pano", qtd = 6 }, { id = "sucata", qtd = 4 } },
+		bancada = true, tempo = 5,
+		icone = ICONE_CINTO,
 	},
 } :: { Receita }
 

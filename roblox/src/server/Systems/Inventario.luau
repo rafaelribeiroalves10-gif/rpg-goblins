@@ -29,6 +29,7 @@ local rng = Random.new()
 -- ===================== espaços =====================
 function Inventario.espacos(char: Model?): number
 	return Config.INVENTARIO_ESPACOS + (if char and char:GetAttribute("Mochila") then Config.MOCHILA_ESPACOS else 0)
+		+ (if char and char:GetAttribute("Cinto") then Config.CINTO_ESPACOS else 0)
 end
 
 local function publicar(j: Player)

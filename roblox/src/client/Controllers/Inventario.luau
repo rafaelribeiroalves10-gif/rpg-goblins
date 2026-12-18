@@ -28,7 +28,7 @@ local rgb = Color3.fromRGB
 
 local FUNDO, BORDA, TEXTO, APAGADO = rgb(24, 21, 18), rgb(74, 63, 51), rgb(217, 199, 163), rgb(120, 110, 92)
 local TAM, PASSO, COLUNAS = 58, 64, 7
-local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS
+local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS
 
 type Espaco = { id: string, qtd: number }
 type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel }
@@ -171,7 +171,7 @@ local function atualizar()
 	titulo.Text = `{usados}/{n} ESPAÇOS`
 	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
 		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
-		else `ACHE OU FAÇA UMA MOCHILA PARA +{Config.MOCHILA_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
+		else `MOCHILA DÁ +{Config.MOCHILA_ESPACOS} E CINTO +{Config.CINTO_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
 	mostrarDetalhe()
 	atualizarCraft()
@@ -216,6 +216,9 @@ atualizarCraft = function()
 		end
 		if r.resultado == "mochila" and char and char:GetAttribute("Mochila") then
 			l.local_.Text = "VOCÊ JÁ TEM UMA MOCHILA"
+			pode = false
+		elseif r.resultado == "cinto" and char and char:GetAttribute("Cinto") then
+			l.local_.Text = "VOCÊ JÁ ESTÁ DE CINTO"
 			pode = false
 		end
 		pode = pode and not fazendo
@@ -428,6 +431,7 @@ function Inventario.start()
 	jogador:GetAttributeChangedSignal("InventarioEspacos"):Connect(atualizar)
 	jogador.CharacterAdded:Connect(function(char)
 		char:GetAttributeChangedSignal("Mochila"):Connect(atualizar)
+		char:GetAttributeChangedSignal("Cinto"):Connect(atualizar)
 		atualizar()
 	end)
 	evAviso.OnClientEvent:Connect(function(msg)

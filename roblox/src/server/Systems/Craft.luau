@@ -15,6 +15,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Inventario = require(script.Parent.Inventario)
 local Mochilas = require(script.Parent.Mochilas)
+local Cintos = require(script.Parent.Cintos)
 
 local Craft = {}
 
@@ -72,6 +73,7 @@ local function problema(j: Player, char: Model, r: Receitas.Receita): string?
 		if tem < ing.qtd then return `FALTA {ing.qtd - tem} {nomeDe(ing.id)}` end
 	end
 	if r.resultado == "mochila" and char:GetAttribute("Mochila") then return "VOCÊ JÁ TEM UMA MOCHILA" end
+	if r.resultado == "cinto" and char:GetAttribute("Cinto") then return "VOCÊ JÁ ESTÁ DE CINTO" end
 	return nil
 end
 
@@ -106,6 +108,8 @@ local function craftar(j: Player, id: any)
 		for _, ing in r.ingredientes do Inventario.remover(j, ing.id, ing.qtd) end
 		if r.resultado == "mochila" then
 			Mochilas.vestir(j, char)
+		elseif r.resultado == "cinto" then
+			Cintos.vestir(j, char)
 		else
 			local coube = Inventario.adicionar(j, r.resultado, r.qtd)
 			if coube < r.qtd then
