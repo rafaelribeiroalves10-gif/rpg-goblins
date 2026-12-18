@@ -18,6 +18,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local PredioModelo = require(Shared.PredioModelo)
 local PorteModelo = require(Shared.PorteModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
 local Acessorios = require(Shared.Acessorios)
@@ -125,9 +126,14 @@ local function blocosAcessorios(tipo: string, acc: Acc, quadroArma: CFrame, esc:
 end
 
 local function armaAleatoria(tipo: string, perto: boolean)
-	local ang = rng:NextNumber(0, math.pi * 2)
-	local dist = if perto then rng:NextNumber(10, 26) else rng:NextNumber(40, Config.LOOT_RAIO)
-	armaNoChao(Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist), tipo, if tipo == "granada" then rng:NextInteger(1, 2) else 1, true)
+	local p = Vector3.zero
+	for _ = 1, 10 do -- fora dos prédios
+		local ang = rng:NextNumber(0, math.pi * 2)
+		local dist = if perto then rng:NextNumber(10, 26) else rng:NextNumber(40, Config.LOOT_RAIO)
+		p = Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist)
+		if not PredioModelo.dentro(p, 3) then break end
+	end
+	armaNoChao(p, tipo, if tipo == "granada" then rng:NextInteger(1, 2) else 1, true)
 end
 
 -- arma deitada de lado no chão, com o aviso "segure E"

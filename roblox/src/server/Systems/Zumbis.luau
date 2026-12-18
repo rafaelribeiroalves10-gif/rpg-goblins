@@ -10,6 +10,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local PredioModelo = require(Shared.PredioModelo)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
@@ -177,7 +178,7 @@ local function pontoNascer(mn: number, mx: number): Vector3?
 		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
 		local ang, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx)
 		local p = Vector3.new(centro.X + math.cos(ang) * d, 0, centro.Z + math.sin(ang) * d)
-		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40
+		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and not PredioModelo.dentro(p, 3)
 		for _, a in alvos do
 			if (a.Position - p).Magnitude < mn then ok = false end
 		end

@@ -202,6 +202,24 @@ Geometria e encaixes em `Shared/Acessorios.luau`; instalar/tirar em `Systems/Ofi
     kit sozinho se a mordida ainda dá para limpar.
 - Tudo no servidor (`Systems/Infeccao.luau`); números em `Config.luau` (INFECCAO_*, ANTIBIOTICO_*, SORO_*).
 
+### Prédios e farmácia
+Uma rua ao norte do nascimento (andando reto para a frente, uns 80 a 140 studs) com três prédios abandonados e uma
+farmácia, todos em blocos (`Shared/PredioModelo.luau`, montados por `Systems/Predios.luau`):
+- **Residencial (5 andares, 45 studs):** reboco bege, duas lojas com porta de enrolar pichada (uma meio aberta),
+  entrada com marquise, sacadas com grade (roupa esquecida, ar-condicionado), trepadeira subindo pela quina, janelas
+  quebradas ou tapadas com tábuas, caixa d'água azul e antenas no telhado.
+- **Comercial (10 andares, 90 studs):** concreto cinza, térreo de vidro estourado, letreiro apagado, metade das
+  janelas quebradas, um canto queimado com fuligem, escada de incêndio de ferro na lateral direita e uma **escada de
+  mão que dá para subir até o telhado** (segure W encostado nela) — lá em cima nascem 3 pilhas de itens quaisquer.
+- **Torre (15 andares, 135 studs):** tijolo com pilares de concreto, sacadas alternadas, guarita e grade na frente;
+  **o topo desabou do lado direito** (lajes penduradas, ferragem enferrujada, borda quebrada) e o entulho está na base.
+- **Farmácia (dá para entrar):** letreiro FARMÁCIA em pixels com cruz verde acesa, placa de cruz na quina, toldo
+  listrado, uma vitrine inteira e outra estourada, porta aberta. Dentro: gôndolas com caixinhas, uma tombada, balcão
+  com caixa registradora, prateleira de remédios e coisas no chão. **7 pontos de loot de remédio** (bandagem,
+  analgésico, antibiótico, kit, água e, raramente, soro), que voltam 90 s depois de pegos.
+- Paredes, lajes e entulho grande colidem; enfeites não. Nada nasce dentro das paredes (itens, armas, mochilas,
+  zumbis, entulho e ruínas do mapa desviam dos prédios). Lugares em `PredioModelo.LUGARES`.
+
 ### Cinto com suspensório
 Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas, **porta-carregador de
 pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
@@ -326,6 +344,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  PredioModelo.luau   prédios de 5, 10 e 15 andares e a farmácia em blocos (+ onde ficam no mapa)
   IA2Modelo.luau      gera as peças do fuzil 5,56 estilo IA2 (corpo + ferrolho + carregador)
   FuzilModelo.luau    gera as peças do fuzil (corpo + alavanca de manejo + carregador)
   FacaModelo.luau     gera as peças da faca
@@ -345,6 +364,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Sobrevivencia.luau sede, fôlego/cansaço, correr (Shift), beber (garrafa e poço)
   Systems/Vida.luau         vida sem regeneração padrão, sangramento, bandagem/analgésico/kit e ataduras
   Systems/Infeccao.luau     infecção da mordida: estágios, tosse, veias, antibiótico/soro e virar zumbi ao morrer
+  Systems/Predios.luau      monta os prédios e a farmácia no mapa (paredes, escada de mão, loot fixo)
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário

@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local PredioModelo = require(Shared.PredioModelo)
 local MochilaModelo = require(Shared.MochilaModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
@@ -95,9 +96,14 @@ end
 function Mochilas.start()
 	criarNoChao(Vector3.new(-12, 0, 8)) -- uma perto do nascimento
 	for _ = 2, Config.MOCHILAS_NO_MAPA do
-		local ang = rng:NextNumber(0, math.pi * 2)
-		local dist = rng:NextNumber(60, Config.LOOT_RAIO)
-		criarNoChao(Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist))
+		local p = Vector3.zero
+		for _ = 1, 10 do -- fora dos prédios
+			local ang = rng:NextNumber(0, math.pi * 2)
+			local dist = rng:NextNumber(60, Config.LOOT_RAIO)
+			p = Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist)
+			if not PredioModelo.dentro(p, 3) then break end
+		end
+		criarNoChao(p)
 	end
 end
 

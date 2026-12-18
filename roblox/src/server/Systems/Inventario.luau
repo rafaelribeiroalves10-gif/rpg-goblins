@@ -14,6 +14,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Itens = require(Shared.Itens)
+local PredioModelo = require(Shared.PredioModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -162,19 +163,25 @@ local function chaoEm(pos: Vector3): Vector3
 	return if res then res.Position else Vector3.new(pos.X, 0, pos.Z)
 end
 
-local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?) -> ()
+-- exato: põe a pilha exatamente em `pos` (dentro de prédio, em cima de balcão); aoAcabar: chamado quando pegam tudo
+local criarPilha: (pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?) -> ()
 
 local function pilhaAleatoria(perto: boolean)
-	local ang = rng:NextNumber(0, math.pi * 2)
-	local dist = if perto then rng:NextNumber(10, 30) else rng:NextNumber(30, Config.LOOT_RAIO)
+	local p = Vector3.zero
+	for _ = 1, 10 do -- fora dos prédios (dentro das paredes ninguém acharia)
+		local ang = rng:NextNumber(0, math.pi * 2)
+		local dist = if perto then rng:NextNumber(10, 30) else rng:NextNumber(30, Config.LOOT_RAIO)
+		p = Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist)
+		if not PredioModelo.dentro(p, 3) then break end
+	end
 	local id, qtd = Itens.sortear(rng)
-	criarPilha(Vector3.new(math.cos(ang) * dist, 0, math.sin(ang) * dist), id, qtd, true, nil)
+	criarPilha(p, id, qtd, true, nil)
 end
 
-criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?)
+criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, some: number?, exato: boolean?, aoAcabar: (() -> ())?)
 	local d = Itens.POR_ID[id]
 	if not d then return end
-	local chao = chaoEm(pos)
+	local chao = if exato then pos else chaoEm(pos)
 	local base = Instance.new("Part")
 	base.Name = "Item_" .. id
 	base.Anchored = true
@@ -213,10 +220,22 @@ criarPilha = function(pos: Vector3, id: string, qtd: number, volta: boolean, som
 			return
 		end
 		base:Destroy()
-		if volta then task.delay(Config.LOOT_VOLTA, pilhaAleatoria, false) end
+		if aoAcabar then
+			aoAcabar()
+		elseif volta then
+			task.delay(Config.LOOT_VOLTA, pilhaAleatoria, false)
+		end
 	end)
 	base.Parent = pastaLoot
 	if some then Debris:AddItem(base, some) end
+end
+
+-- pilha que sempre volta no mesmo ponto (farmácia, telhado): pegaram tudo, `volta` s depois nasce outra
+function Inventario.pilhaFixa(pos: Vector3, sortear: () -> (string, number), volta: number)
+	local id, qtd = sortear()
+	criarPilha(pos, id, qtd, false, nil, true, function()
+		task.delay(volta, Inventario.pilhaFixa, pos, sortear, volta)
+	end)
 end
 
 -- pilha que some sozinha depois de um tempo (o que não coube no craft, por exemplo)
