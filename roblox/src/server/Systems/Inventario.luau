@@ -251,6 +251,12 @@ function Inventario.soltarLoot(pos: Vector3)
 end
 
 -- ===================== usar e largar =====================
+-- usos especiais definidos por outros sistemas (ex.: a metralhadora se instala na viatura); true = gastou o item
+local usos: { [string]: (Player, Model) -> boolean } = {}
+function Inventario.definirUso(id: string, f: (Player, Model) -> boolean)
+	usos[id] = f
+end
+
 -- `qual` = número do espaço, ou o id de um item, ou "cura" (atalho H: a melhor cura que tiver para o momento)
 local function usar(j: Player, qual: any)
 	local inv = dados[j]
@@ -297,6 +303,8 @@ local function usar(j: Player, qual: any)
 			return
 		end
 		if Sobrevivencia.comer(j, char, d.fome, d.sede or 0, d.id) then gastar(j, i) end
+	elseif usos[e.id] then
+		if usos[e.id](j, char) then gastar(j, i) end
 	elseif Vida.ehCura(e.id) then -- bandagem, analgésico, kit
 		if Vida.tratar(j, char, e.id) then gastar(j, i) end
 	elseif e.id == "reparo" then

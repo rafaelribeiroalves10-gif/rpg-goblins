@@ -240,9 +240,8 @@ local function construir(cf: CFrame): Viatura
 		local char = hum and hum.Parent
 		if not hum or not char or not char:IsA("Model") then return end
 		-- um lugar livre no piso de trás, de frente para a cabine
-		local area = ViaturaModelo.EM_PE
-		local x = area.x[1] + math.random() * (area.x[2] - area.x[1])
-		local z = area.z[1] + math.random() * (area.z[2] - area.z[1])
+		local ponto = ViaturaModelo.EM_PE[math.random(1, #ViaturaModelo.EM_PE)]
+		local x, z = ponto.X, ponto.Z
 		local webAgora = raiz.CFrame * CFrame.new(0, -ViaturaModelo.PISO / 2, ViaturaModelo.CENTRO_Z) * GIRO
 		local pos = (webAgora * CFrame.new(x, ViaturaModelo.PISO + 3.1, z)).Position
 		char:PivotTo(CFrame.new(pos) * raiz.CFrame.Rotation)

@@ -389,7 +389,12 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 		if t:GetAttribute("Presa") and t.Parent == j:FindFirstChildOfClass("Backpack") then
 			task.defer(function()
 				-- bebendo, comendo ou se tratando: espera acabar para voltar para a mão
-				while char:GetAttribute("Curando") or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") do
+				local function ocupado(): boolean -- se tratando, comendo, bebendo ou na metralhadora
+					local seat = hum.SeatPart
+					return char:GetAttribute("Curando") ~= nil or char:GetAttribute("Bebendo") ~= nil
+						or char:GetAttribute("Comendo") ~= nil or (seat ~= nil and seat.Name == "Atirador")
+				end
+				while ocupado() do
 					task.wait(0.1)
 					if hum.Health <= 0 or not char.Parent then return end
 				end

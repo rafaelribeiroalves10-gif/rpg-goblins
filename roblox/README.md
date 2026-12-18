@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.2.1)
+## Versão beta (0.3.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -223,6 +223,24 @@ picareta, antena e lama (`Shared/ViaturaModelo.luau`, montada por `Systems/Viatu
 - Ficam **3 viaturas paradas pelo mapa** (`Config.VIATURAS_NO_MAPA`), de qualquer um; se cair do mapa vazia, volta
   para o lugar. Números em `Config.luau` (VIATURA_*).
 
+### Metralhadora de reparo (item que se instala na viatura)
+Metralhadora 7,62 em blocos (sem marca), **item separado** (`Shared/MetralhadoraModelo.luau`, `Systems/Metralhadoras.luau`,
+`Controllers/Metralhadora.luau`): cano longo com aletas e quebra-chama, alça de transporte, manoplas duplas com gatilho
+borboleta, caixa de munição verde do lado esquerdo e a fita entrando pela bandeja.
+- **Achar:** uma fica no chão perto da viatura da rua dos prédios (volta 5 min depois de pegarem); no painel de teste
+  ela está em ITENS.
+- **Instalar:** usar o item perto de uma viatura, ou **T** no aviso dela. Ela vai para um **anel giratório** sobre 4
+  colunas em cima da carroceria, com escudo de aço. Segurar **Y** tira de volta (o que sobrou na fita volta como 7,62).
+- **Atirar:** **T** sobe no anel — o atirador fica **em pé no meio**, gira o corpo com a arma e segura as manoplas. Mira
+  com o mouse (o anel gira com limite de velocidade; levanta 34° e abaixa 15°), **segure o clique** para atirar
+  (~660 tiros/min, 26 de dano), **R** troca a fita de 100 tiros gastando **munição 7,62** do seu inventário, Espaço
+  desce. HUD com a fita e a reserva.
+- **Animação:** a cada tiro o cano recua, a fita anda um cartucho, sai clarão com luz, fumaça, traçante a cada 3,
+  impacto (sangue, faísca no colete ou poeira), **as cápsulas caem por baixo e os elos saem pela direita** e ficam um
+  tempo no piso; na troca de fita a tampa abre e a fita volta para a caixa. Barulho alto (zumbis de longe vêm).
+- O servidor decide tudo (cadência, munição, raios a partir da boca do cano); o atirador só manda a mira e o gatilho.
+  Números em `Config.luau` (METRALHADORA_*).
+
 ### Prédios e farmácia
 Uma rua ao norte do nascimento (andando reto para a frente, uns 80 a 140 studs) com três prédios abandonados e uma
 farmácia, todos em blocos (`Shared/PredioModelo.luau`, montados por `Systems/Predios.luau`):
@@ -365,6 +383,7 @@ src/shared   → ReplicatedStorage.Shared
   GranadaModelo.luau  gera as peças da granada (corpo + colher + argola) e a conta do arco do arremesso
   Pistola1911Modelo.luau gera as peças da pistola .40 estilo 1911 (corpo + ferrolho + carregador + cão)
   RevolverModelo.luau gera as peças do revólver (corpo + tambor + balas + cão)
+  MetralhadoraModelo.luau metralhadora de reparo em blocos (anel, berço, arma, tampa, fita)
   ViaturaModelo.luau  viatura 4x4 do exército em blocos (corpo, paredes, 4 rodas, 6 lugares e área em pé)
   PredioModelo.luau   prédios de 5, 10 e 15 andares e a farmácia em blocos (+ onde ficam no mapa)
   IA2Modelo.luau      gera as peças do fuzil 5,56 estilo IA2 (corpo + ferrolho + carregador)
@@ -389,6 +408,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Predios.luau      monta os prédios e a farmácia no mapa (paredes, escada de mão, loot fixo)
   Systems/Teste.luau        painel de teste da beta (comandos no servidor) e registro de erros
   Systems/Viaturas.luau     viaturas 4x4: bancos, embarque (E/F/G), carroceria para ir em pé, física, faróis e atropelo
+  Systems/Metralhadoras.luau instalar/tirar a metralhadora na viatura, atirador, mira, tiros e troca de fita
   Systems/Oficina.luau      pôr e tirar acessórios das armas (aba ARMAS)
   Systems/Craft.luau        bancada de trabalho e craft no servidor (confere, espera, gasta e entrega)
   Systems/Mochilas.luau     mochilas jogadas pelo mapa; pegar põe nas costas e aumenta o inventário
@@ -409,6 +429,7 @@ src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/HudSobrevivencia.luau barras de vida, infecção, fome, sede e fôlego, tontura/tela verde/visão turva, clarão do dano, bordas vermelhas e o Shift para correr
   Controllers/HudColete.luau  barras do colete e do capacete e avisos (vestiu, quebrou, espera)
   Controllers/PainelTeste.luau versão na tela e painel de teste da beta (P), com os erros para mandar
+  Controllers/Metralhadora.luau giro/recuo/fita/tampa da metralhadora, clarão, cápsulas e elos, mira e HUD do atirador
   Controllers/Inventario.luau tela do inventário (I) com aba de craft, usar/largar, H usa a melhor cura, avisos de pegar
 ```
 

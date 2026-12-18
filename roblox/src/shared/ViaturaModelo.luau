@@ -10,7 +10,7 @@
 --            capô, laterais da cabine) — para dar para ficar em pé lá atrás com ela andando;
 --   rodas:   FE/FD (dianteiras, viram) e TE/TD, com o centro em RODAS;
 --   bancos:  6 lugares { pos = onde fica o assento (em cima da almofada), olha = para onde a pessoa olha,
---            motorista = true no volante };   EM_PE = retângulo do piso livre da carroceria (para subir em pé).
+--            motorista = true no volante };   EM_PE = pontos do piso livre da carroceria (para subir em pé).
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
@@ -27,8 +27,11 @@ ViaturaModelo.LARGURA = 6.6
 ViaturaModelo.COMPRIMENTO = 19.4
 ViaturaModelo.CENTRO_Z = -1.4 -- meio do comprimento (de -11.1 a +8.2)
 ViaturaModelo.PISO = 2.5 -- altura do piso da carroceria
--- área livre para ficar em pé (x mín/máx, z mín/máx), atrás dos bancos
-ViaturaModelo.EM_PE = { x = { -2.2, 2.2 }, z = { -9.6, -5.8 } }
+-- pontos livres para ficar em pé atrás dos bancos (fora do anel da metralhadora, se ela estiver instalada)
+ViaturaModelo.EM_PE = {
+	Vector3.new(0, 0, -5.9), Vector3.new(1.6, 0, -5.9), Vector3.new(-1.6, 0, -5.9),
+	Vector3.new(2.3, 0, -7.3), Vector3.new(-2.3, 0, -7.3), Vector3.new(2.3, 0, -9.0), Vector3.new(-2.3, 0, -9.0),
+} :: { Vector3 }
 -- centro de cada roda (o eixo gira em X)
 ViaturaModelo.RODAS = {
 	FE = Vector3.new(2.75, 1.4, 5.1), FD = Vector3.new(-2.75, 1.4, 5.1),

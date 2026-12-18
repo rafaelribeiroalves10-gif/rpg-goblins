@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.2.1-beta",
+	VERSAO = "0.3.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -27,7 +27,18 @@ local Config = {
 	VIATURA_FREIO = 36,
 	VIATURA_RE_MAX = 10,
 	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
-	VIATURA_ATROPELO = 1.4, -- atropela com mais força que a moto (é bem mais pesada)
+	VIATURA_ATROPELO = 1.4,
+	-- metralhadora 7,62 de reparo (item que se instala no anel em cima da carroceria da viatura)
+	METRALHADORA_CAPACIDADE = 100, -- tiros na fita
+	METRALHADORA_CADENCIA = 0.09, -- ~660 tiros/min
+	METRALHADORA_DANO = 26,
+	METRALHADORA_ESPALHAMENTO = 0.018,
+	METRALHADORA_ALCANCE = 320,
+	METRALHADORA_RECARGA = 3.2, -- segundos trocando a fita (gasta munição 7,62 do inventário de quem atira)
+	METRALHADORA_GIRO = 2.4, -- rad/s que o atirador consegue girar o anel
+	METRALHADORA_BARULHO = 200,
+	METRALHADORA_POS = Vector3.new(-30, 0, -86), -- uma no chão perto da viatura da rua dos prédios
+	METRALHADORA_VOLTA = 300, -- segundos para aparecer outra quando pegam -- atropela com mais força que a moto (é bem mais pesada)
 	VIATURAS_NO_MAPA = {
 		{ pos = Vector3.new(26, 0, -30), giro = 0.5 }, -- perto do nascimento
 		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios

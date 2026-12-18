@@ -11,7 +11,9 @@
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
---             boca e solta gotinhas) e, no estágio terminal, tremedeira.
+--             boca e solta gotinhas) e, no estágio terminal, tremedeira;
+--   na metralhadora da viatura: em pé no meio do anel (pernas retas por cima do "sentado"), o corpo gira junto com a
+--   arma, as mãos nas manoplas e a cabeça acompanhando a altura da mira.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -28,6 +30,7 @@ local POSE0 = PosesArma.criar(0, Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 
 local DESCANSO_D = Vector3.new(1.5, -1, 0)
 local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
+local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
 
 local mexidos: { [Model]: boolean } = {}
 local copos: { [Model]: BasePart } = {}
@@ -272,6 +275,35 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if sangra and agora - (ultimaGota[char] or 0) > (if sangra >= 2 then 0.22 else 0.65) * (0.7 + math.random() * 0.6) then
 			ultimaGota[char] = agora
 			gota(char)
+		end
+		-- ===== na metralhadora da viatura (sentado num assento invisível, mas em pé no anel) =====
+		local seat = hum.SeatPart
+		if seat and seat.Name == "Atirador" then
+			local raizA, torsoA = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
+			local pasta = seat.Parent
+			local arma = pasta and pasta:FindFirstChild("Arma")
+			local giro = pasta and pasta:FindFirstChild("Giro")
+			local jG = giro and giro:FindFirstChild("JGiro")
+			local jR, jN = motor(raizA, "RootJoint"), motor(torsoA, "Neck")
+			local jBD, jBE = motor(torsoA, "Right Shoulder"), motor(torsoA, "Left Shoulder")
+			local jPD, jPE = motor(torsoA, "Right Hip"), motor(torsoA, "Left Hip")
+			if raizA and raizA:IsA("BasePart") and arma and arma:IsA("BasePart") and jG and jG:IsA("Motor6D") and jR and jN and jBD and jBE then
+				local _, yaw, _ = jG.Transform:ToEulerAnglesYXZ()
+				local tronco = CFrame.Angles(0, yaw, 0)
+				jR.Transform = PosesArma.transform(jR, tronco)
+				if jPD then jPD.Transform = CFrame.identity end -- pernas retas: em pé
+				if jPE then jPE.Transform = CFrame.identity end
+				local maoD = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_D)).Position)
+				local maoE = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_E)).Position)
+				local bD = PosesArma.braco((tronco * CFrame.new(1, 0.5, 0)).Position, maoD, PIVO_D)
+				local bE = PosesArma.braco((tronco * CFrame.new(-1, 0.5, 0)).Position, maoE, PIVO_E)
+				jBD.Transform = PosesArma.transform(jBD, tronco:Inverse() * bD)
+				jBE.Transform = PosesArma.transform(jBE, tronco:Inverse() * bE)
+				local px = select(1, (arma.CFrame - arma.Position):ToEulerAnglesYXZ())
+				jN.Transform = PosesArma.transform(jN, CFrame.new(0, 1 + Config.CABECA_STUDS / 2, 0) * CFrame.Angles(-px * 0.5, 0, 0))
+				vistos[char] = true
+			end
+			continue
 		end
 		if hum.Sit then continue end
 		local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")

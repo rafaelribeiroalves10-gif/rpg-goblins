@@ -4,6 +4,7 @@
 local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
+local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 
 type Caixa = Types.Caixa
 
@@ -186,6 +187,16 @@ local DEFS: { Item } = {
 			B(1.2, 0, 1.2, 1.6, 0.5, 0.5, hex("#e9e4d6"), Enum.Material.Plastic) -- capinha da agulha, tirada
 			return L
 		end,
+	},
+	{
+		id = "metralhadora", nome = "Metralhadora de reparo", desc = "Usar perto de uma viatura 4x4: instala no anel em cima da carroceria (T no aviso também). Atira com munição 7,62.",
+		pilha = 1, usavel = true, loot = { min = 1, max = 1, peso = 0 }, escala = 1, -- não sai no sorteio: fica num lugar fixo
+		icone = {
+			{ 1, 6, 9, 3, hex("#2a2c2a") }, { 10, 7, 6, 1, hex("#1c1d1c") }, { 15, 6, 1, 3, hex("#2a2c2a") },
+			{ 4, 9, 4, 4, hex("#566038") }, { 0, 5, 2, 5, hex("#3a2a1e") }, { 5, 4, 3, 2, hex("#4a3527") },
+			{ 3, 8, 1, 1, hex("#c9a23a") }, { 2, 8, 1, 1, hex("#c9a23a") },
+		},
+		caixas = function() return MetralhadoraModelo.noChao() end,
 	},
 	{
 		id = "granada", nome = "Granada", desc = "Arma: não vai no inventário, vai direto pendurada no quadril (tecla 8).",
