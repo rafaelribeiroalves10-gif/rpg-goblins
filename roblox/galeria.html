@@ -233,7 +233,7 @@ const corCache={};const rgb=h=>corCache[h]||(corCache[h]=hexRgb(h));
 const ZERO=[0,0,0];
 function caixa(b,M,alfa=1,rol=ZERO){
  gl.uniformMatrix4fv(U.u_part,false,M);gl.uniform3fv(U.u_off,b.o);gl.uniform3fv(U.u_siz,b.s);gl.uniform3fv(U.u_cor,rgb(b.c));
- gl.uniform1f(U.u_ruido,ESTILO==='normal'?b.r:b.r*.3);gl.uniform1f(U.u_alfa,alfa);gl.uniform1f(U.u_brilho,b.n?1:0);gl.uniform3fv(U.u_rol,rol);gl.drawArrays(gl.TRIANGLES,0,36);
+ gl.uniform1f(U.u_ruido,ESTILO==='normal'?b.r:0);gl.uniform1f(U.u_alfa,alfa);gl.uniform1f(U.u_brilho,b.n?1:0);gl.uniform3fv(U.u_rol,rol);gl.drawArrays(gl.TRIANGLES,0,36);
 }
 // cunhas (rampas, WedgePart no jogo): prisma no cubo unitário que sobe para b.sobe ("+Z","-Z","+X","-X")
 const CUNHA_VBO={};
@@ -1084,14 +1084,14 @@ function desenharMoto(){
  for(const k in P)for(const b of P[k])caixa(b,MM[k]);
 }
 // ===================== ESTILO HQ / MANGÁ (pós-processamento) =====================
-// A cena vai para uma imagem pequena (cada "pixel" vira um bloco de PIX px), depois uma passada desenha na tela:
-// contorno de tinta (silhueta pela profundidade e quinas pela curvatura dela), cor em faixas (como quadrinho) com
-// pontilhado em xadrez entre as faixas, e no mangá preto, branco e retícula. No Roblox: EstiloHQ.luau (cor chapada,
+// A cena vai para uma imagem do tamanho da tela, depois uma passada desenha por cima como página de HQ: traço de
+// nanquim (silhueta pela profundidade, quinas pela curvatura dela e troca de cor — olhos, boca, roupa), mais grosso
+// perto; cor chapada em 3 tons; hachura em riscos nas sombras. No mangá: preto, branco, retícula de pontos e hachura. No Roblox: EstiloHQ.luau (cor chapada,
 // contraste, sombra em blocos e contorno com Highlight) — lá não dá para trocar o shader.
-let ESTILO='hq';const PIX=3;
+let ESTILO='hq';const PIX=1; // imagem em resolução cheia: o traço é de desenho, não de pixel
 const extD=gl.getExtension('WEBGL_depth_texture');
 let fbo=null,texC=null,texD=null,fw=0,fh=0,camN=.1,camF=400;
-function prepFbo(){const w=Math.max(1,Math.round(tela.width/(PIX*Math.min(devicePixelRatio||1,2)))),h=Math.max(1,Math.round(tela.height/(PIX*Math.min(devicePixelRatio||1,2))));
+function prepFbo(){const w=tela.width,h=tela.height;
  if(w===fw&&h===fh)return;fw=w;fh=h;if(!fbo)fbo=gl.createFramebuffer();
  const tx=(fmt,tipo)=>{const o=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,o);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,tipo,null);
   for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return o};
@@ -1100,22 +1100,36 @@ function prepFbo(){const w=Math.max(1,Math.round(tela.width/(PIX*Math.min(device
  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texC,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texD,0);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const VS_P=`attribute vec2 a_q;varying vec2 v_uv;void main(){v_uv=a_q*.5+.5;gl_Position=vec4(a_q,0.,1.);}`;
-const FS_P=`precision highp float;uniform sampler2D u_c,u_d;uniform vec2 u_tx;uniform float u_n,u_f,u_manga;varying vec2 v_uv;
+const FS_P=`precision highp float;uniform sampler2D u_c,u_d;uniform vec2 u_tx;uniform float u_n,u_f,u_manga,u_esp;varying vec2 v_uv;
 float lin(vec2 uv){float z=texture2D(u_d,uv).r*2.-1.;return 2.*u_n*u_f/(u_f+u_n-z*(u_f-u_n));}
-float bayer(vec2 p){vec2 q=mod(floor(p),2.);return q.x==q.y?.25:.75;}
-void main(){vec2 cel=floor(v_uv/u_tx);vec2 uv=(cel+.5)*u_tx;vec4 c=texture2D(u_c,uv);
- float C=lin(uv),L=lin(uv-vec2(u_tx.x,0.)),R=lin(uv+vec2(u_tx.x,0.)),B=lin(uv-vec2(0.,u_tx.y)),T=lin(uv+vec2(0.,u_tx.y));
- float sil=max(max(L-C,R-C),max(T-C,B-C));
- float iC=1./C,lap=(abs(1./L+1./R-2.*iC)+abs(1./T+1./B-2.*iC))/iC;
- bool tinta=c.a>.01&&(sil>.05*C+.25||lap>.045);
- float lum=dot(c.rgb,vec3(.299,.587,.114));float f=lum*4.;float base=floor(f),fr=f-base;
- float q=(base+(fr>.62?1.:fr<.38?0.:(fr>bayer(cel)?1.:0.)))/4.;q=max(q,.1); // faixa chapada; só a transição pontilha
- vec3 col=lum>.002?c.rgb*(q/lum):c.rgb;col=clamp(mix(vec3(dot(col,vec3(.333))),col,1.25),0.,1.);
- if(u_manga>.5){float g=q>=.5?1.:q>=.25?(mod(cel.x,2.)<1.&&mod(cel.y,2.)<1.?.1:1.):q>.1?(mod(cel.x+cel.y,2.)<1.?.08:1.):.05;col=vec3(g)*vec3(1.,.985,.95);}
- if(tinta)col=vec3(.05,.035,.03);
- gl_FragColor=vec4(col,tinta?1.:c.a);}`;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+// tinta: silhueta (profundidade), quina (curvatura da profundidade) e troca de cor (olho, boca, roupa, faixa)
+float tinta(vec2 uv,float r){vec2 dx=vec2(u_tx.x*r,0.),dy=vec2(0.,u_tx.y*r);
+ vec4 c=texture2D(u_c,uv);float C=lin(uv),L=lin(uv-dx),R=lin(uv+dx),B=lin(uv-dy),T=lin(uv+dy);
+ float sil=max(max(L-C,R-C),max(T-C,B-C));float e=c.a>.01&&sil>.04*C+.2?1.:0.;
+ float iC=1./C;float lap=(abs(1./L+1./R-2.*iC)+abs(1./T+1./B-2.*iC))/iC;if(c.a>.01&&lap>.03*r)e=1.;
+ vec3 a=texture2D(u_c,uv+dx).rgb,b=texture2D(u_c,uv-dx).rgb,d=texture2D(u_c,uv+dy).rgb,f=texture2D(u_c,uv-dy).rgb;
+ float dc=max(max(length(a-b),length(d-f)),0.);if(c.a>.01&&dc>.2&&abs(lin(uv+dx)-lin(uv-dx))<.15*C+.3)e=max(e,smoothstep(.2,.32,dc));
+ return e;}
+void main(){vec2 uv=v_uv;vec4 c=texture2D(u_c,uv);vec2 px=gl_FragCoord.xy/u_esp;
+ // traço com peso: mais grosso perto, mais fino longe
+ float C=lin(uv);float r=mix(2.8,1.2,clamp(C/60.,0.,1.))*u_esp;
+ float e=max(tinta(uv,r),tinta(uv,r*.5));
+ // cor chapada em 3 tons (luz, meio-tom, sombra), mantendo a cor do objeto
+ float l=lum(c.rgb);float q=l>.5?1.08:l>.27?.82:.55;vec3 col=l>.002?c.rgb*(q*mix(.62,.55,step(.5,l))/max(l,.05)):c.rgb;
+ col=c.rgb*(q/max(l*1.6,.35));col=clamp(mix(vec3(lum(col)),col,1.2),0.,1.);
+ // hachura nas sombras: riscos diagonais finos; cruzada no mais escuro
+ float h1=mod(px.x+px.y,8.),h2=mod(px.x-px.y,8.);
+ if(c.a>.01&&l<.2&&h1<1.1)col*=.55;
+ if(c.a>.01&&l<.1&&h2<1.1)col*=.45;
+ if(u_manga>.5){float g=l>.5?1.:l>.27?1.:.15;vec2 cel=mod(px,5.)-2.5;
+  if(l<=.38&&l>.22)g=length(cel)<1.?.12:1.; // retícula de pontos (meio-tom)
+  if(l<=.22){g=h1<1.3?.08:1.;if(l<.12)g=(h1<1.3||h2<1.3)?.08:1.;if(l<.06)g=.08;}
+  col=vec3(g)*vec3(1.,.985,.95);}
+ col=mix(col,vec3(.06,.045,.04),e);
+ gl_FragColor=vec4(col,max(c.a,e*step(.01,c.a)));}`;
 const progP=gl.createProgram();gl.attachShader(progP,sh(gl.VERTEX_SHADER,VS_P));gl.attachShader(progP,sh(gl.FRAGMENT_SHADER,FS_P));gl.linkProgram(progP);
-const UP={};['u_c','u_d','u_tx','u_n','u_f','u_manga'].forEach(n=>UP[n]=gl.getUniformLocation(progP,n));
+const UP={};['u_c','u_d','u_tx','u_n','u_f','u_manga','u_esp'].forEach(n=>UP[n]=gl.getUniformLocation(progP,n));
 const aQ=gl.getAttribLocation(progP,'a_q');const vboQ=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vboQ);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
 function inicioQuadro(){gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);
@@ -1125,7 +1139,7 @@ function fimQuadro(){
  if(ESTILO!=='normal'&&extD){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,tela.width,tela.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(progP);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texC);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texD);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1i(UP.u_c,0);gl.uniform1i(UP.u_d,1);gl.uniform2f(UP.u_tx,1/fw,1/fh);gl.uniform1f(UP.u_n,camN);gl.uniform1f(UP.u_f,camF);gl.uniform1f(UP.u_manga,ESTILO==='manga'?1:0);
+  gl.uniform1i(UP.u_c,0);gl.uniform1i(UP.u_d,1);gl.uniform2f(UP.u_tx,1/fw,1/fh);gl.uniform1f(UP.u_n,camN);gl.uniform1f(UP.u_f,camF);gl.uniform1f(UP.u_manga,ESTILO==='manga'?1:0);gl.uniform1f(UP.u_esp,Math.min(devicePixelRatio||1,2));
   gl.bindBuffer(gl.ARRAY_BUFFER,vboQ);gl.enableVertexAttribArray(aQ);gl.vertexAttribPointer(aQ,2,gl.FLOAT,false,8,0);gl.drawArrays(gl.TRIANGLES,0,3)}
  requestAnimationFrame(quadro)}
 function trocarEstilo(e){ESTILO=e;document.querySelectorAll('#estilos button').forEach(b=>b.classList.toggle('on',b.dataset.e===e));document.body.classList.toggle('manga',e==='manga')}

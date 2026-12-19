@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.17.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.18.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.17.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.18.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -137,6 +137,8 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 ### Estilo quadrinho / mangá (novo na 0.17.0)
 - [ ] Ao entrar: cores lisas e fortes (sem textura de concreto/madeira), moldura preta na borda da tela, sombras em degrau.
 - [ ] Contorno preto em você, nos zumbis, na moto/viatura, nos itens no chão e no prédio caído mais perto.
+- [ ] Traço (0.18.0): linhas pretas nas quinas de cada bloco perto — olhos, boca, roupa, arma, paredes. Andando, as
+      linhas acompanham o corpo (não ficam para trás) e aparecem/somem conforme você chega perto. FPS ok?
 - [ ] Atirar: BANG! (pistola), BLAM! (escopeta), TRA-TA-TA! (fuzil); com silenciador só um "pft" pequeno.
 - [ ] Faca/machado acertando: SLASH! / CRAC!; granada: BOOOM! grande.
 - [ ] Acordar um ninho: GRRAAH! verde em cima dos zumbis.
