@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
+local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Inventario = require(script.Parent.Inventario)
 
 local Predios = {}
@@ -19,6 +20,11 @@ local ninhos: { PontoNinho } = {}
 local RUINAS_GRANDES: { [string]: boolean } = { hotel = true, torre = true, shopping = true }
 function Predios.ninhos(): { PontoNinho }
 	return ninhos
+end
+-- carros abandonados da cidade (o sistema Carros põe o "vasculhar" e o alarme neles); vazia até a cidade ser montada
+local carros: { CarroModelo.Vaga } = {}
+function Predios.carros(): { CarroModelo.Vaga }
+	return carros
 end
 
 local rng = Random.new()
@@ -152,6 +158,7 @@ function Predios.start()
 	for _, cx in cid.solido do parte(m, cx, Vector3.zero, true) end
 	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
 	m.Parent = pasta
+	for _, v in cid.carros do table.insert(carros, v) end
 	for _, l in cid.loot do
 		Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA)
 		table.insert(ninhos, { pos = l, grande = false })

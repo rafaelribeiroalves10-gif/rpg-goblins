@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.16.0)
+## Versão beta (0.20.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,26 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Carros abandonados da cidade (0.20.0)
+Os carros largados nas ruas agora são modelos de verdade em blocos (`Shared/CarroModelo.luau`, ~50 peças cada):
+**sedã**, **hatch**, **picape** (caçamba com pneu velho, galão e caixote), **kombi** (duas cores, bagageiro com
+trouxa), **táxi** (branco, placa TÁXI no teto e faixa amarela) e **polícia** (preto e branco, giroflex, "POLÍCIA" na
+porta). Cada um com rodas de aro, para-choques, faróis e lanternas, grade, placa Mercosul, retrovisores, maçanetas,
+risco das portas, bancos, painel e volante, ferrugem e poeira sorteadas. Quatro estados:
+- **largado**: sujo, com um pneu murcho;
+- **batido**: frente amassada (mais curta), capô levantado, para-brisa trincado, farol quebrado, peça e óleo no chão
+  (às vezes um segundo carro atravessado, que bateu de lado);
+- **queimado**: carcaça preta e enferrujada, sem vidro nem pneu, teto afundado, fuligem no chão;
+- **aberto**: porta do motorista escancarada e porta-malas de pé, tralha jogada no chão.
+
+**Vasculhar** (segurar **E** 2,5 s perto do carro): 70% de chance de achar alguma coisa atrás do porta-malas (às
+vezes duas) — cada modelo tem o seu: polícia munição .40/9mm/12, bandagem, às vezes kit ou granada; táxi água e
+lanche; picape sucata, lenha, cartucho, kit de reparo; kombi pano, comida, água, maçã; carcaça queimada só sucata e
+pano (metade da chance). Depois o carro fica vazio por 15 min. Em 22% das vezes dispara o **ALARME** (nunca no
+queimado): faróis e lanternas piscam por 12 s e o barulho chama os zumbis num raio de 120 studs enquanto toca.
+Números em `Config.luau` (CARRO_*), achados por modelo em `Systems/Carros.luau`. Painel de teste: **IR PARA →
+CARRO ABANDONADO** e **MUNDO → ALARME DE CARRO**. A cidade ganhou ~3.000 peças com os carros novos.
 
 ### Câmera em terceira pessoa (0.16.0)
 Fica em cima da câmera Classic do próprio Roblox (não troca o PlayerModule; zoom com a roda, girar, celular e

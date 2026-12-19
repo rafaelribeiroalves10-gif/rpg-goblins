@@ -257,6 +257,11 @@ function Inventario.largarNoChao(pos: Vector3, id: string, qtd: number)
 	criarPilha(pos, id, qtd, false, Config.ITEM_LARGADO_SOME)
 end
 
+-- pilha no ponto exato (do lado de um carro, embaixo do elevado: sem procurar o chão de cima para baixo)
+function Inventario.pilhaAqui(pos: Vector3, id: string, qtd: number, some: number?)
+	criarPilha(pos, id, qtd, false, some or Config.ITEM_LARGADO_SOME, true)
+end
+
 -- zumbi morto às vezes deixa alguma coisa onde caiu
 function Inventario.soltarLoot(pos: Vector3)
 	if rng:NextNumber() > Config.LOOT_ZUMBI then return end

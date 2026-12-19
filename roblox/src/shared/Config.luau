@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.16.0-beta",
+	VERSAO = "0.20.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -276,6 +276,13 @@ local Config = {
 	NINHO_MAX = 30, -- zumbis de ninho vivos ao mesmo tempo no mapa (fora o limite dos que vagam)
 	NINHO_GRANDE = { 4, 7 }, -- tamanho do grupo nos prédios caídos (às vezes com um brutamontes de chefe)
 	NINHO_PEQUENO = { 2, 3 }, -- tamanho do grupo nas ruínas e terrenos baldios da cidade
+	-- carros abandonados da cidade: segurar E para vasculhar (porta-luvas e porta-malas)
+	CARRO_VASCULHAR = 2.5, -- segundos segurando E
+	CARRO_VOLTA = 900, -- segundos até o mesmo carro ter alguma coisa de novo
+	CARRO_ACHAR = 0.7, -- chance de achar alguma coisa (carcaça queimada: metade, e só sucata/pano)
+	CARRO_ALARME = 0.22, -- chance de disparar o alarme (queimado não tem alarme)
+	CARRO_ALARME_TEMPO = 12, -- segundos de alarme tocando e piscando
+	CARRO_ALARME_RAIO = 120, -- até onde os zumbis escutam o alarme
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
 	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
 	ESCONDERIJO_PEQUENO = { 1, 2 }, -- prêmios no esconderijo dos prédios caídos da cidade

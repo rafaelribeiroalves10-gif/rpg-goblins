@@ -13,6 +13,7 @@
 -- planta() só decide onde fica cada lote (é o que PredioModelo.dentro usa); montar() faz os blocos.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
@@ -20,7 +21,7 @@ type Sorteio = (number?, number?) -> number
 export type Ret = { x0: number, z0: number, x1: number, z1: number }
 export type Lote = { x0: number, z0: number, x1: number, z1: number, frente: string, tipo: string, andares: number, sem: number }
 export type Planta = { lotes: { Lote }, ocupados: { Ret }, quarteiroes: { Ret }, reservas: { Ret }, praca: Ret?, parque: Ret? }
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 } }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, carros: { CarroModelo.Vaga } }
 
 local CidadeModelo = {}
 
@@ -44,7 +45,6 @@ local ASFALTO, ASFALTO2, CALCADA, MEIO_FIO = hex("#3c3936"), hex("#2e2b29"), hex
 local AMARELO, BRANCO, PRETO = hex("#c9a23a"), hex("#d8d4c8"), hex("#1c1c1e")
 local PAREDES = { hex("#c9b49a"), hex("#b8a07a"), hex("#a8b4a0"), hex("#c4a08a"), hex("#9aa8b0"), hex("#d0c4a8"), hex("#b89890"), hex("#a89c8c") }
 local VIVAS = { hex("#b3392c"), hex("#3d6e8f"), hex("#d9a43a"), hex("#4f7a3a"), hex("#7a4a8a"), hex("#c96a2a"), hex("#2f8a7a") }
-local CARROS = { hex("#8a2a24"), hex("#2f5a8a"), hex("#c9c2b5"), hex("#3a3d41"), hex("#4f6a3a"), hex("#b8862a"), hex("#6a6e72") }
 local CINZAS = { hex("#8d877d"), hex("#a39c90"), hex("#6f6a63"), hex("#b5ad9f") }
 local FERRUGEM, MADEIRA, TRONCO = hex("#6e4a32"), hex("#7a5a3a"), hex("#4a3a2c")
 
@@ -143,7 +143,7 @@ end
 
 -- ============================== montar (os blocos) ==============================
 function CidadeModelo.montar(pl: Planta): Modelo
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {} }
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, carros = {} }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -160,23 +160,19 @@ function CidadeModelo.montar(pl: Planta): Modelo
 		return true
 	end
 
-	-- carro em blocos (comprimento 9 ao longo do eixo, largura 4,2). queimado: sem cor nem vidro
-	local function carro(x: number, z: number, eixoX: boolean, c: Color3, queimado: boolean, policia: boolean?)
-		local function P(fn: Fn, u: number, v: number, y: number, du: number, dv: number, h: number, cc: Color3, m: Enum.Material?)
-			if eixoX then fn(x + u, y, z + v, du, h, dv, cc, m) else fn(x + v, y, z + u, dv, h, du, cc, m) end
-		end
-		local corpo = if queimado then hex("#3a302a") else c
-		P(S, -4.5, -2.1, 0.5, 9, 4.2, 1.6, corpo, if queimado then M.CorrodedMetal else M.Metal)
-		P(S, -2.2, -1.9, 2.1, 4.6, 3.8, 1.5, if queimado then hex("#2a2420") else corpo:Lerp(PRETO, 0.1), M.Metal)
-		if not queimado then
-			P(B, -2.25, -1.95, 2.3, 4.7, 3.9, 1, hex("#2a3238"), M.Glass) -- vidros
-			P(B, 4.5, -1.8, 1.2, 0.1, 1, 0.5, BRANCO, M.SmoothPlastic); P(B, 4.5, 0.8, 1.2, 0.1, 1, 0.5, BRANCO, M.SmoothPlastic)
-			P(B, -4.6, -1.8, 1.2, 0.1, 1, 0.5, hex("#a8281e"), M.SmoothPlastic); P(B, -4.6, 0.8, 1.2, 0.1, 1, 0.5, hex("#a8281e"), M.SmoothPlastic)
-		end
-		for _, w in { { -3.6, -2.25 }, { 2, -2.25 }, { -3.6, 1.85 }, { 2, 1.85 } } do P(B, w[1], w[2], 0, 1.6, 0.4, 1.4, PRETO, M.SmoothPlastic) end
-		if policia then
-			P(B, -0.6, -1.2, 3.6, 1.2, 1.1, 0.4, hex("#a8281e"), M.SmoothPlastic); P(B, -0.6, 0.1, 3.6, 1.2, 1.1, 0.4, hex("#2f5a8a"), M.SmoothPlastic)
-		end
+	-- carro abandonado (CarroModelo): centro (x, z), comprido em X (eixoX) ou Z, frente para +/- (sentido).
+	-- Sem tipo/estado, sorteia: mais sedã e hatch; 1 em 5 queimado, uns batidos, uns de porta aberta.
+	local function carro(x: number, z: number, eixoX: boolean, sentido: number, tipo: string?, estado: string?)
+		local tp = tipo or (function(): string
+			local q = r()
+			return if q < 0.34 then "seda" elseif q < 0.6 then "hatch" elseif q < 0.75 then "picape" elseif q < 0.86 then "kombi" elseif q < 0.95 then "taxi" else "policia"
+		end)()
+		local es = estado or (function(): string
+			local q = r()
+			return if q < 0.2 then "queimado" elseif q < 0.4 then "batido" elseif q < 0.58 then "aberto" else "largado"
+		end)()
+		local m = CarroModelo.montar(tp, cor(r, CarroModelo.CORES), es, r)
+		table.insert(mod.carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, es))
 	end
 
 	-- ===== ruas: asfalto (uma peça por rua), faixa amarela, buracos, bueiros =====
@@ -248,11 +244,10 @@ function CidadeModelo.montar(pl: Planta): Modelo
 				local cm = if t.eixoX then Vector2.new(uc, t.fixo) else Vector2.new(t.fixo, uc)
 				if not livre(cm.X, cm.Y) then continue end
 				nCarros += 1
-				local queimado, pol = r() < 0.2, nCarros % 17 == 0
-				local c = if pol then BRANCO else cor(r, CARROS)
-				if t.eixoX then carro(uc, t.fixo + vc, true, c, queimado, pol) else carro(t.fixo + vc, uc, false, c, queimado, pol) end
-				if r() < 0.2 then -- outro batido de lado
-					if t.eixoX then carro(uc + 7.2, t.fixo + vc * 0.3, false, cor(r, CARROS), r() < 0.4) else carro(t.fixo + vc * 0.3, uc + 7.2, true, cor(r, CARROS), r() < 0.4) end
+				local sentido = if vc > 0 then 1 else -1
+				if t.eixoX then carro(uc, t.fixo + vc, true, sentido) else carro(t.fixo + vc, uc, false, sentido) end
+				if r() < 0.22 then -- outro carro bateu de lado (atravessado, frente amassada)
+					if t.eixoX then carro(uc + 7.6, t.fixo + vc * 0.2, false, -sentido, nil, "batido") else carro(t.fixo + vc * 0.2, uc + 7.6, true, -sentido, nil, "batido") end
 				end
 			end
 		end

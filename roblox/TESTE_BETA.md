@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.16.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.20.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.16.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.20.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,16 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Carros abandonados (novo na 0.20.0)
+- [ ] Andar pela cidade: carros de vários modelos (sedã, hatch, picape, kombi, táxi, polícia) largados, batidos,
+      queimados e de porta aberta; dá para subir neles e se esconder atrás.
+- [ ] IR PARA → CARRO ABANDONADO: segurar E "Vasculhar" (2,5 s). Aviso "ACHOU ALGUMA COISA (ATRÁS DO CARRO)" e o item
+      aparece atrás do porta-malas; ou "NADA ÚTIL NESSE CARRO".
+- [ ] Vasculhar de novo o mesmo carro: "JÁ VASCULHARAM ESSE CARRO".
+- [ ] MUNDO → ALARME DE CARRO (perto de um carro): faróis e lanternas piscando 12 s, aviso do alarme e zumbis vindo.
+- [ ] Carro embaixo do elevado: o item aparece no chão (não em cima do elevado).
+- [ ] Carcaça queimada: só sucata/pano, e nunca alarme.
 
 ### Câmera em terceira pessoa (novo na 0.16.0)
 - [ ] Sacar uma arma (2, 3…): o cursor some, aparece a cruz no meio da tela e a câmera vai para o ombro direito.

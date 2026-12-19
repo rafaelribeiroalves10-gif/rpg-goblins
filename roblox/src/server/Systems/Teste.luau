@@ -23,6 +23,7 @@ local Sobrevivencia = require(script.Parent.Sobrevivencia)
 local Vida = require(script.Parent.Vida)
 local Infeccao = require(script.Parent.Infeccao)
 local Zumbis = require(script.Parent.Zumbis)
+local Carros = require(script.Parent.Carros)
 local Tempo = require(script.Parent.Tempo)
 
 local Teste = {}
@@ -47,6 +48,10 @@ local function lugar(nome: string): Vector3?
 	if nome == "elevado" then return Vector3.new(-130, 18, -100) end -- em cima do elevado
 	if nome == "embaixoElevado" then return Vector3.new(-125, 4, -30) end -- o acampamento embaixo
 	if nome == "estrada" then return Vector3.new(360, 4, -60) end -- saída da cidade
+	if nome == "carro" then -- do lado do carro abandonado mais perto do centro
+		local v = Carros.maisPerto(Vector3.new(48, 0, -42))
+		if v then return v.centro + (if v.eixoX then Vector3.new(0, 4, 4.5) else Vector3.new(4.5, 4, 0)) end
+	end
 	if nome == "viaduto" then return Vector3.new(340 + 280, 14, -50) end
 	if nome == "pedagio" then return Vector3.new(340 + 470, 4, -50) end
 	if nome == "favela" then return Vector3.new(FavelaModelo.RUA_X, 4, 330 + FavelaModelo.ENTRADA_Z - 20) end -- pé do morro
@@ -146,6 +151,8 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "brutamontes" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 25
 		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "alarme" then -- dispara o alarme do carro mais perto
+		if not Carros.alarmePerto(raiz.Position) then aviso(j, "NENHUM CARRO PERTO (IR PARA → CARRO)") end
 	elseif cmd == "ninhos" then
 		Zumbis.encherNinhos()
 		aviso(j, "NINHOS CHEIOS: CHEGUE PERTO DE UMA RUÍNA")
