@@ -16,17 +16,12 @@ html,body{height:100%;overflow:hidden;font-family:'Pixelify Sans',monospace;colo
 #botoes{position:fixed;left:0;right:0;bottom:8px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:0 8px}
 #botoes button{font:inherit;font-size:11px;min-height:26px;padding:3px 8px;background:rgba(30,26,22,.92);color:#d9c7a3;border:2px solid #4a3f33;cursor:pointer}
 #botoes button.on{background:#b5532a;border-color:#e07a45;color:#1a0f08}
-body.manga #topo h1,body.manga #topo p,body.manga #legenda{color:#111;text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff}
-#estilos{position:fixed;right:16px;top:14px;display:flex;gap:4px}
-#estilos button{font:inherit;font-size:12px;padding:4px 10px;background:#f2ede0;color:#111;border:3px solid #111;cursor:pointer}
-#estilos button.on{background:#111;color:#f2ede0}
 #legenda{position:fixed;left:16px;top:112px;font-size:15px;color:#efe3c6;text-shadow:0 2px 0 #000;max-width:520px}
 </style>
 </head>
 <body>
 <canvas id="tela"></canvas>
-<div id="estilos"><button data-e="hq">QUADRINHO</button><button data-e="manga">MANGÁ</button><button data-e="normal">NORMAL</button></div>
-<div id="topo"><h1>MODELOS — FIM DO MUNDO</h1><p>Os mesmos blocos e proporções da versão Roblox (R6 com cabeça em cubo). Arraste para girar, roda do mouse para zoom. Estilo no canto: QUADRINHO, MANGÁ ou NORMAL.</p></div>
+<div id="topo"><h1>MODELOS — FIM DO MUNDO</h1><p>Os mesmos blocos e proporções da versão Roblox (R6 com cabeça em cubo). Arraste para girar, roda do mouse para zoom.</p></div>
 <div id="legenda"></div>
 <div id="botoes"></div>
 <script>
@@ -233,7 +228,7 @@ const corCache={};const rgb=h=>corCache[h]||(corCache[h]=hexRgb(h));
 const ZERO=[0,0,0];
 function caixa(b,M,alfa=1,rol=ZERO){
  gl.uniformMatrix4fv(U.u_part,false,M);gl.uniform3fv(U.u_off,b.o);gl.uniform3fv(U.u_siz,b.s);gl.uniform3fv(U.u_cor,rgb(b.c));
- gl.uniform1f(U.u_ruido,ESTILO==='normal'?b.r:b.r*.3);gl.uniform1f(U.u_alfa,alfa);gl.uniform1f(U.u_brilho,b.n?1:0);gl.uniform3fv(U.u_rol,rol);gl.drawArrays(gl.TRIANGLES,0,36);
+ gl.uniform1f(U.u_ruido,b.r);gl.uniform1f(U.u_alfa,alfa);gl.uniform1f(U.u_brilho,b.n?1:0);gl.uniform3fv(U.u_rol,rol);gl.drawArrays(gl.TRIANGLES,0,36);
 }
 // cunhas (rampas, WedgePart no jogo): prisma no cubo unitário que sobe para b.sobe ("+Z","-Z","+X","-X")
 const CUNHA_VBO={};
@@ -1083,64 +1078,15 @@ function desenharMoto(){
  const MM={quadro:base,garfo:g,rodaF:muls(g,Mt.tr(0,m.eixoGarfo,0)),rodaT:muls(base,Mt.tr(...V.rodaT)),descanso:base};
  for(const k in P)for(const b of P[k])caixa(b,MM[k]);
 }
-// ===================== ESTILO HQ / MANGÁ (pós-processamento) =====================
-// A cena vai para uma imagem pequena (cada "pixel" vira um bloco de PIX px), depois uma passada desenha na tela:
-// contorno de tinta (silhueta pela profundidade e quinas pela curvatura dela), cor em faixas (como quadrinho) com
-// pontilhado em xadrez entre as faixas, e no mangá preto, branco e retícula. No Roblox: EstiloHQ.luau (cor chapada,
-// contraste, sombra em blocos e contorno com Highlight) — lá não dá para trocar o shader.
-let ESTILO='hq';const PIX=3;
-const extD=gl.getExtension('WEBGL_depth_texture');
-let fbo=null,texC=null,texD=null,fw=0,fh=0,camN=.1,camF=400;
-function prepFbo(){const w=Math.max(1,Math.round(tela.width/(PIX*Math.min(devicePixelRatio||1,2)))),h=Math.max(1,Math.round(tela.height/(PIX*Math.min(devicePixelRatio||1,2))));
- if(w===fw&&h===fh)return;fw=w;fh=h;if(!fbo)fbo=gl.createFramebuffer();
- const tx=(fmt,tipo)=>{const o=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,o);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,tipo,null);
-  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return o};
- if(texC)gl.deleteTexture(texC);if(texD)gl.deleteTexture(texD);
- texC=tx(gl.RGBA,gl.UNSIGNED_BYTE);texD=tx(gl.DEPTH_COMPONENT,gl.UNSIGNED_INT);
- gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texC,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texD,0);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-const VS_P=`attribute vec2 a_q;varying vec2 v_uv;void main(){v_uv=a_q*.5+.5;gl_Position=vec4(a_q,0.,1.);}`;
-const FS_P=`precision highp float;uniform sampler2D u_c,u_d;uniform vec2 u_tx;uniform float u_n,u_f,u_manga;varying vec2 v_uv;
-float lin(vec2 uv){float z=texture2D(u_d,uv).r*2.-1.;return 2.*u_n*u_f/(u_f+u_n-z*(u_f-u_n));}
-float bayer(vec2 p){vec2 q=mod(floor(p),2.);return q.x==q.y?.25:.75;}
-void main(){vec2 cel=floor(v_uv/u_tx);vec2 uv=(cel+.5)*u_tx;vec4 c=texture2D(u_c,uv);
- float C=lin(uv),L=lin(uv-vec2(u_tx.x,0.)),R=lin(uv+vec2(u_tx.x,0.)),B=lin(uv-vec2(0.,u_tx.y)),T=lin(uv+vec2(0.,u_tx.y));
- float sil=max(max(L-C,R-C),max(T-C,B-C));
- float iC=1./C,lap=(abs(1./L+1./R-2.*iC)+abs(1./T+1./B-2.*iC))/iC;
- bool tinta=c.a>.01&&(sil>.05*C+.25||lap>.045);
- float lum=dot(c.rgb,vec3(.299,.587,.114));float f=lum*4.;float base=floor(f),fr=f-base;
- float q=(base+(fr>.62?1.:fr<.38?0.:(fr>bayer(cel)?1.:0.)))/4.;q=max(q,.1); // faixa chapada; só a transição pontilha
- vec3 col=lum>.002?c.rgb*(q/lum):c.rgb;col=clamp(mix(vec3(dot(col,vec3(.333))),col,1.25),0.,1.);
- if(u_manga>.5){float g=q>=.5?1.:q>=.25?(mod(cel.x,2.)<1.&&mod(cel.y,2.)<1.?.1:1.):q>.1?(mod(cel.x+cel.y,2.)<1.?.08:1.):.05;col=vec3(g)*vec3(1.,.985,.95);}
- if(tinta)col=vec3(.05,.035,.03);
- gl_FragColor=vec4(col,tinta?1.:c.a);}`;
-const progP=gl.createProgram();gl.attachShader(progP,sh(gl.VERTEX_SHADER,VS_P));gl.attachShader(progP,sh(gl.FRAGMENT_SHADER,FS_P));gl.linkProgram(progP);
-const UP={};['u_c','u_d','u_tx','u_n','u_f','u_manga'].forEach(n=>UP[n]=gl.getUniformLocation(progP,n));
-const aQ=gl.getAttribLocation(progP,'a_q');const vboQ=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vboQ);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
-function inicioQuadro(){gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);
- gl.vertexAttribPointer(aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,24,12);gl.enable(gl.DEPTH_TEST);
- if(ESTILO!=='normal'&&extD){prepFbo();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,fw,fh)}else{gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,tela.width,tela.height)}}
-function fimQuadro(){
- if(ESTILO!=='normal'&&extD){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,tela.width,tela.height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(progP);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texC);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texD);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1i(UP.u_c,0);gl.uniform1i(UP.u_d,1);gl.uniform2f(UP.u_tx,1/fw,1/fh);gl.uniform1f(UP.u_n,camN);gl.uniform1f(UP.u_f,camF);gl.uniform1f(UP.u_manga,ESTILO==='manga'?1:0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,vboQ);gl.enableVertexAttribArray(aQ);gl.vertexAttribPointer(aQ,2,gl.FLOAT,false,8,0);gl.drawArrays(gl.TRIANGLES,0,3)}
- requestAnimationFrame(quadro)}
-function trocarEstilo(e){ESTILO=e;document.querySelectorAll('#estilos button').forEach(b=>b.classList.toggle('on',b.dataset.e===e));document.body.classList.toggle('manga',e==='manga')}
-document.querySelectorAll('#estilos button').forEach(b=>b.onclick=()=>trocarEstilo(b.dataset.e));trocarEstilo('hq');
 function quadro(){
- inicioQuadro();
  for(const k of['yaw','pitch','dist'])cam[k]+=(alvoCam[k]-cam[k])*.12;
  cam.alvo=cam.alvo.map((v,i)=>v+(alvoCam.alvo[i]-v)*.12);
  const a=cam.alvo,eye=[a[0]+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,a[1]+Math.sin(cam.pitch)*cam.dist,a[2]+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist];
- camN=Math.max(.05,cam.dist*.004);camF=Math.max(400,cam.dist*8);
- gl.uniformMatrix4fv(U.u_vp,false,Mt.mul(Mt.persp(.75,tela.width/tela.height,camN,camF),Mt.olhar(eye,a)));
+ gl.uniformMatrix4fv(U.u_vp,false,Mt.mul(Mt.persp(.75,tela.width/tela.height,Math.max(.05,cam.dist*.004),Math.max(400,cam.dist*8)),Mt.olhar(eye,a)));
  gl.uniform3fv(U.u_luz,[.45,.9,.55]);gl.uniform3fv(U.u_cam,eye);gl.uniform3fv(U.u_nev,rgb(vista&&vista.nevCor||'#9c7a5c'));gl.uniform2fv(U.u_nd,vista&&vista.nd||[Math.max(70,cam.dist*1.2),170+cam.dist*1.5]);
  {const f=vista&&vista.fogo;gl.uniform1f(U.u_amb,f?.22:1);gl.uniform1f(U.u_fogoF,f?1:0);gl.uniform3fv(U.u_fogo,f?[FOG_X,1.6,FOG_Z]:ZERO)}
  {const c=vista&&vista.nevCor?rgb(vista.nevCor):null;if(c)gl.clearColor(c[0],c[1],c[2],1);else gl.clearColor(0,0,0,0)}gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- if(vista&&vista.cidade){desenharCidade();fimQuadro();return} // vistas da cidade: só ela (é grande)
+ if(vista&&vista.cidade){desenharCidade();requestAnimationFrame(quadro);return} // vistas da cidade: só ela (é grande)
  caixa(CHAO,Mt.sc3(.25,.25,.25));
  SOBREVIVENTES.forEach(desenharSobrevivente);
  desenharMoto();
@@ -1187,7 +1133,7 @@ function quadro(){
  desenharEscopeta(muls(Mt.tr(10,1.02,-.4),Mt.rz(Math.PI/2)));
  const bm=muls(Mt.tr(13.5,0,0),Mt.sc3(.1,.1,.1));for(const b of BONECO)caixa(b,bm);
  desenharExplosao(161,-1); // por último: tem blocos translúcidos
- fimQuadro();
+ requestAnimationFrame(quadro);
 }
 irPara(VISTAS[0]);requestAnimationFrame(quadro);
 </script>

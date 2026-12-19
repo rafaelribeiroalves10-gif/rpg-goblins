@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.17.0)
+## Versão beta (0.16.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -54,7 +54,6 @@ e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Ro
 | **Shift** (segurar) corre; **E** no poço bebe água | |
 | **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
 | Com arma: câmera no ombro, **V** troca de ombro, **ALT** (segurar) solta o cursor | |
-| **K** troca o estilo: quadrinho → mangá → normal | |
 
 ### Escopeta
 Escopeta de bomba em blocos (coronha com fita adesiva, cano com ferrugem). Segurada com **as duas mãos**: o corpo fica de lado (45°) como numa postura de tiro,
@@ -531,27 +530,6 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
-
-### Estilo quadrinho / mangá (0.17.0)
-Cada jogador escolhe com **K** (só muda na tela dele): **QUADRINHO** (padrão) → **MANGÁ** → **NORMAL**.
-- **Cor chapada**: no cliente, as texturas dos materiais (concreto, madeira, asfalto…) viram cor lisa (SmoothPlastic;
-  vidro, neon e água ficam), com contraste alto e cor forte (`ColorCorrectionEffect`). As peças que chegam pelo
-  StreamingEnabled vão sendo achatadas aos poucos (1.500 por quadro). NORMAL devolve os materiais originais.
-- **Sombra em blocos**: `Lighting.Technology = Voxel` e `ShadowSoftness = 0` no `default.project.json` — a sombra sai
-  em degraus de 4 studs, pixelada.
-- **Contorno de tinta**: `Highlight` preto (sem preenchimento) no que está perto: você, os outros jogadores, zumbis,
-  moto, viatura, itens e armas no chão (os raros primeiro) e a silhueta dos 2 prédios caídos mais perto. O Roblox
-  deixa no máximo 31 por tela; usamos 28, para os mais perto.
-- **Onomatopeias** em letra pixelada (Arcade) com borda preta, que pulam e sobem sumindo: BANG!, KA-BANG! (revólver),
-  BLAM! (escopeta), TRA-TA-TA! (fuzil/IA2), "pft" (silenciador), POW!/SLASH!/CRAC! (golpe que acerta),
-  BOOOM! (granada) e GRRAAH! (zumbi de ninho acordando). No mangá, letra branca com borda preta.
-- **Moldura de quadro** preta na borda da tela, com cantos em degrau; trocar de estilo mostra uma legenda de HQ.
-- **Mangá**: preto e branco, contraste de nanquim e um tom de papel.
-
-O Roblox não deixa trocar o shader nem baixar a resolução do jogo, então o pixelado de verdade (imagem em blocos
-grandes, retícula de mangá, pontilhado) só existe na **galeria** (botões QUADRINHO / MANGÁ / NORMAL no canto); no jogo
-o visual de HQ vem da cor chapada, do contraste, da sombra em blocos, do contorno e das onomatopeias.
-Código em `Controllers/EstiloHQ.luau`.
 
 ### Câmera em terceira pessoa (0.16.0)
 Fica em cima da câmera Classic do próprio Roblox (não troca o PlayerModule; zoom com a roda, girar, celular e
