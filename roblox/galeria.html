@@ -256,6 +256,8 @@ function cunha(b,M){
 // ===================== GALERIA (proporções e escalas da versão Roblox) =====================
 Mt.sc3=(x,y,z)=>[x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1];
 // R6 em studs: centro de cada parte com o personagem de pé na origem (frente = +Z)
+// cabeça caricata (Aparencia.CARICATURA no jogo): maior que a peça Head, crescendo para cima a partir do pescoço
+const CAB_K=1.25,CARI_ID=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];function CARI(n){return n==='cabeca'?muls(Mt.tr(0,.8*(CAB_K-1),0),Mt.sc3(CAB_K,CAB_K,CAB_K)):CARI_ID}
 const R6={cabeca:{c:[0,4.8,0],t:[1.6,1.6,1.6]},tronco:{c:[0,3,0],t:[2,2,1]},bracoE:{c:[-1.5,3,0],t:[1,2,1]},bracoD:{c:[1.5,3,0],t:[1,2,1]},pernaE:{c:[-.5,1,0],t:[1,2,1]},pernaD:{c:[.5,1,0],t:[1,2,1]}};
 function limites(n,w){
  if(n==='cabeca')return[[-4,0,-4],[4,8,4]];if(n==='tronco')return[[-4,0,-2],[4,12,2]];
@@ -327,7 +329,7 @@ function desenharZumbi(id,x,z,op={}){
   let M;
   if(n==='bracoE')M=muls(base,Mt.tr(-1,3.5,0),Mt.rx(-braco),Mt.tr(-.5,-.5,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   else if(n==='bracoD')M=muls(base,Mt.tr(1,3.5,0),Mt.rx(-(braco-.15)),Mt.tr(.5,-.5,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
-  else if(n==='cabeca')M=muls(base,Mt.tr(0,4,0),Mt.rz(.22*(x<0?1:-1)),Mt.rx(op.dormindo?.75:op.grito?-.55:.18+Math.sin(t*1.3)*.05),Mt.tr(0,.8,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
+  else if(n==='cabeca')M=muls(base,Mt.tr(0,4,0),Mt.rz(.22*(x<0?1:-1)),Mt.rx(op.dormindo?.75:op.grito?-.55:.18+Math.sin(t*1.3)*.05),Mt.tr(0,.8,0),CARI('cabeca'),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   else M=muls(base,Mt.tr(...R6[n].c),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   const[o,sz,c]=fundo[n];caixa({o,s:sz,c,r:.06},M);
   for(const b of Zd.partes[n]||[])caixa(b,M);
@@ -365,7 +367,7 @@ function desenharComPistola(cfg,x,tr,tiro){
  }
  const cf={tronco:POSE_P.tronco,cabeca:POSE_P.cabeca,bracoE:POSE_P.bD,bracoD:bE,pernaE:POSE_P.pernaD,pernaD:POSE_P.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  const M=muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
+  const M=muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
  const corpo=muls(mundo,POSE_P.arma,Mt.rx(.25*inc),Mt.rz(.5*inc));
  if(tr>=.55&&tr<1.2){ // carregador novo na mão esquerda
   const mao=aplica(mundo,aplica(bE,[0,-1,0]));
@@ -418,7 +420,7 @@ function desenharComRevolver(cfg,x,tr,tiro){
   cao=-.6*(1-janela(tr,.05,.2,2.2,2.45));semBalas=tr>=.62&&tr<1.72;bE=bracoPose([-1,.5,0],noCamR(tr),[.5,.5,0])}
  const cf={tronco:POSE_P.tronco,cabeca:POSE_P.cabeca,bracoE:POSE_P.bD,bracoD:bE,pernaE:POSE_P.pernaD,pernaD:POSE_P.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  const corpo=muls(mundo,POSE_P.arma,Mt.rx((tiro?.25:0)+.2*inc+ponta),Mt.rz(-.55*inc));
  const pt=desenharRevolver(corpo,aberto,giro,cao,semBalas),r=ER*REV.raio,dz=(REV.tras[2]-REV.eixo[2])*ER;
  if(tr>=.62&&tr<1){for(let i=0;i<6;i++){const a=i*Math.PI/3,q=(tr-.62)*2.2+(i%3)*.12; // cápsulas caindo
@@ -459,7 +461,7 @@ function desenharComFuzil(cfg,x,tr,tiro){
  if(tr>=0){inc=janela(tr,0,.2,2,2.2);bE=bracoPose(ombroE,noCamF(tr),[.5,.5,0]);if(tr>=1.7&&tr<1.85)ferrolho=(tr-1.7)/.15;else if(tr>=1.85&&tr<1.95)ferrolho=1}
  const cf={tronco:POSE_F.tronco,cabeca:POSE_F.cabeca,bracoE:POSE_F.bD,bracoD:bE,pernaE:POSE_F.pernaD,pernaD:POSE_F.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  const corpo=muls(mundo,POSE_F.arma,Mt.rx((tiro?.1:0)+.1*inc),Mt.rz(.4*inc));
  if(tr>=0){const mao=aplica(mundo,aplica(bE,[0,-1,0])),naMao=muls(Mt.tr(...mao),rotDe(corpo),Mt.tr(...CENTRO_MAG_F.map(v=>-v)));
   if(tr>=.45&&tr<.95){mag=null;const queda=muls(corpo,Mt.tr(.05,-.5-(tr-.45)*3,.1),Mt.rx(.7));caixaLista((FUZ_ATUAL||FUZ).partes.carregador,fuzVisual(queda))}
@@ -493,7 +495,7 @@ function desenharComFaca(cfg,x,combo,s){
  const bD=combo>=0?bracoPose(OMBRO_D_K,noGolpe(combo,s),[-.5,.5,0]):POSE_K.bD;
  const cf={tronco:POSE_K.tronco,cabeca:POSE_K.cabeca,bracoE:bD,bracoD:POSE_K.bE,pernaE:POSE_K.pernaD,pernaD:POSE_K.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  caixaLista(FACA.partes.corpo,facaVisual(muls(mundo,facaNaMao(bD))));
  if(combo>=0){ // rastro em pixels da ponta da lâmina
   for(let t=.06;t<s;t+=.012){const bt=bracoPose(OMBRO_D_K,noGolpe(combo,t),[-.5,.5,0]),ponta=aplica(facaVisual(muls(mundo,facaNaMao(bt))),FACA.ponta),k=.05+.07*(t/s);
@@ -520,7 +522,7 @@ function desenharComMachado(cfg,x,combo,s){
  const[bD,bE]=bracosMachado(combo,s);
  const cf={tronco:POSE_M.tronco,cabeca:POSE_M.cabeca,bracoE:bD,bracoD:bE,pernaE:POSE_M.pernaD,pernaD:POSE_M.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  caixaLista(MACH.partes.corpo,machVisual(muls(mundo,facaNaMao(bD))));
  if(combo>=0&&s>.25){ // rastro em pixels do fio
   for(let t=.22;t<s;t+=.015){const[bt]=bracosMachado(combo,t),fio=aplica(machVisual(muls(mundo,facaNaMao(bt))),MACH.ponta),k=.06+.09*((t-.22)/(s-.22));
@@ -548,7 +550,7 @@ function desenharComP40(cfg,x,tr){
   if(tr>=.2&&tr<.55)mag=null}
  const cf={tronco:POSE_P.tronco,cabeca:POSE_P.cabeca,bracoE:POSE_P.bD,bracoD:bE,pernaE:POSE_P.pernaD,pernaD:POSE_P.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  const corpo=muls(mundo,POSE_P.arma,Mt.rx(.25*inc),Mt.rz(.5*inc));
  if(tr>=.55&&tr<1.12){const mao=aplica(mundo,aplica(bE,[0,-1,0]));mag=muls(Mt.tr(...mao),rotDe(corpo),Mt.tr(...CENTRO_40.map(v=>-v)))}
  desenharP40(corpo,ferrolho,mag===undefined?corpo:mag,-.6);
@@ -570,7 +572,7 @@ function desenharComGranada(cfg,x,s){
  const bD=bracoPose(POSE_G.ombroD,noCamG(ARR_D,s),[-.5,.5,0]),bE=bracoPose(POSE_G.ombroE,noCamG(ARR_E,s),[.5,.5,0]);
  const cf={tronco:POSE_G.tronco,cabeca:POSE_G.cabeca,bracoE:bD,bracoD:bE,pernaE:POSE_G.pernaD,pernaD:POSE_G.pernaE};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  caixaLista(P[n],muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
+  caixaLista(P[n],muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v))))}
  if(s<.5){const M=granVisual(muls(mundo,facaNaMao(bD)));caixaLista(GRAN.partes.corpo,M);caixaLista(GRAN.partes.colher,M);if(s<.15)caixaLista(GRAN.partes.argola,M)}
  else{ // no ar, seguindo o arco; a colher salta para o lado
   const dt=s-.5,p=V.add(V.add(SOLTURA,V.mul(VEL_G,dt)),[0,-.5*G_GRAV*dt*dt,0]);
@@ -621,7 +623,7 @@ function desenharComColete(cfg,x,giro,furos,capacete,marcas,mochila,semColete,ci
  const P=cfg.modelo.partes,w=cfg.cfg.sexo==='f'?3:4,base=muls(Mt.tr(x,0,0),Mt.ry(giro));
  for(const n in P){
   const[mn,mx]=limites(n,w),R=R6[n],esc=R.t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  const M=muls(base,Mt.tr(...R.c),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
+  const M=muls(base,Mt.tr(...R.c),CARI(n),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   caixaLista(P[n],M);
   if(n==='cabeca'&&capacete){caixaLista(CAPACETE.capacete,M);marcasCapacete(marcas||0,M)}
   if(n==='tronco'&&mochila)caixaLista(semColete?MOCHILA.sem:MOCHILA.com,M);
@@ -680,7 +682,7 @@ function desenharArmado(cfg,x,giro,o){
  const cf={tronco,cabeca:cab,bracoE:bD,bracoD:bE,pernaE:perna(1),pernaD:perna(-1)};
  const M={};
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  M[n]=muls(mundo,cf[n],GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));caixaLista(P[n],M[n])}
+  M[n]=muls(mundo,cf[n],CARI(n),GIRO,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));caixaLista(P[n],M[n])}
  if(o.roupas)for(const id of o.roupas){const Rr=ROUPAS_G[id][w];for(const n in Rr)if(M[n])caixaLista(Rr[n],M[n])}
  const T=M.tronco,base=muls(mundo,tronco),k=(o.mochila?'m1':'m0')+(o.colete?'c1':'c0')+(o.cinto?'t1':'t0'),porte=PORTE[k];
  if(o.colete)caixaLista(COLETE.colete,T);
@@ -1053,7 +1055,7 @@ function desenharPosado(s){
  const P=s.modelo.partes,w=s.cfg.sexo==='f'?3:4,mundo=muls(Mt.tr(s.x,3,0),Mt.ry(Math.PI)),G=Mt.ry(Math.PI);
  const cf={tronco:POSE.tronco,cabeca:POSE.cabeca,bracoE:POSE.bD,bracoD:POSE.bE,pernaE:POSE.pernaD,pernaD:POSE.pernaE}; // E da web = direito do R6
  for(const n in P){const[mn,mx]=limites(n,w),esc=R6[n].t.map((t,i)=>t/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
-  const M=muls(mundo,cf[n],G,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
+  const M=muls(mundo,cf[n],CARI(n),G,Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));for(const b of P[n])caixa(b,M)}
  desenharEscopeta(muls(mundo,POSE.arma,G));
 }
 function desenharSobrevivente(s){
@@ -1064,7 +1066,7 @@ function desenharSobrevivente(s){
   let M;
   if(s.arma&&n==='bracoE'){ // braço direito do R6 esticado para a frente (pose de ferramenta)
    M=muls(base,Mt.tr(-1,3.5,0),Mt.rx(-Math.PI/2),Mt.tr(-.5,-.5,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
-  }else M=muls(base,Mt.tr(...R.c),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
+  }else M=muls(base,Mt.tr(...R.c),CARI(n),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   for(const b of P[n])caixa(b,M);
  }
  if(s.arma){ // mão = ponta do braço; arma com a frente para +Z
@@ -1085,8 +1087,8 @@ function desenharMoto(){
 }
 // ===================== ESTILO HQ / MANGÁ (pós-processamento) =====================
 // A cena vai para uma imagem do tamanho da tela, depois uma passada desenha por cima como página de HQ: traço de
-// nanquim (silhueta pela profundidade, quinas pela curvatura dela e troca de cor — olhos, boca, roupa), mais grosso
-// perto; cor chapada em 3 tons; hachura em riscos nas sombras. No mangá: preto, branco, retícula de pontos e hachura. No Roblox: EstiloHQ.luau (cor chapada,
+// desenho animado (contorno de fora grosso, linhas de dentro finas e claras: quinas e troca de cor — olhos, boca,
+// roupa), cor limpa com sombra macia em 2 tons. No mangá: papel branco, cinza claro na sombra e retícula de pontos. No Roblox: EstiloHQ.luau (cor chapada,
 // contraste, sombra em blocos e contorno com Highlight) — lá não dá para trocar o shader.
 let ESTILO='hq';const PIX=1; // imagem em resolução cheia: o traço é de desenho, não de pixel
 const extD=gl.getExtension('WEBGL_depth_texture');
@@ -1112,22 +1114,18 @@ float tinta(vec2 uv,float r){vec2 dx=vec2(u_tx.x*r,0.),dy=vec2(0.,u_tx.y*r);
  float dc=max(max(length(a-b),length(d-f)),0.);if(c.a>.01&&dc>.2&&abs(lin(uv+dx)-lin(uv-dx))<.15*C+.3)e=max(e,smoothstep(.2,.32,dc));
  return e;}
 void main(){vec2 uv=v_uv;vec4 c=texture2D(u_c,uv);vec2 px=gl_FragCoord.xy/u_esp;
- // traço com peso: mais grosso perto, mais fino longe
- float C=lin(uv);float r=mix(2.8,1.2,clamp(C/60.,0.,1.))*u_esp;
- float e=max(tinta(uv,r),tinta(uv,r*.5));
- // cor chapada em 3 tons (luz, meio-tom, sombra), mantendo a cor do objeto
- float l=lum(c.rgb);float q=l>.5?1.08:l>.27?.82:.55;vec3 col=l>.002?c.rgb*(q*mix(.62,.55,step(.5,l))/max(l,.05)):c.rgb;
- col=c.rgb*(q/max(l*1.6,.35));col=clamp(mix(vec3(lum(col)),col,1.2),0.,1.);
- // hachura nas sombras: riscos diagonais finos; cruzada no mais escuro
- float h1=mod(px.x+px.y,8.),h2=mod(px.x-px.y,8.);
- if(c.a>.01&&l<.2&&h1<1.1)col*=.55;
- if(c.a>.01&&l<.1&&h2<1.1)col*=.45;
- if(u_manga>.5){float g=l>.5?1.:l>.27?1.:.15;vec2 cel=mod(px,5.)-2.5;
-  if(l<=.38&&l>.22)g=length(cel)<1.?.12:1.; // retícula de pontos (meio-tom)
-  if(l<=.22){g=h1<1.3?.08:1.;if(l<.12)g=(h1<1.3||h2<1.3)?.08:1.;if(l<.06)g=.08;}
-  col=vec3(g)*vec3(1.,.985,.95);}
- col=mix(col,vec3(.06,.045,.04),e);
- gl_FragColor=vec4(col,max(c.a,e*step(.01,c.a)));}`;
+ // traço de desenho animado: contorno de fora mais grosso, linhas de dentro finas e mais claras
+ float C=lin(uv);float r=mix(2.4,1.1,clamp(C/70.,0.,1.))*u_esp;
+ float fora=tinta(uv,r),dentro=tinta(uv,r*.45);float e=max(fora*.95,dentro*.7);
+ // cor de desenho: tira o "sujo" da luz, sombra macia em 2 tons (a sombra puxa para o roxo, a luz para o quente)
+ float l=lum(c.rgb);vec3 a=clamp(c.rgb*(.6/max(l,.16)),0.,1.);
+ float luz=smoothstep(.2,.36,l);vec3 col=mix(a*vec3(.72,.7,.84),a*vec3(1.06,1.02,.95),luz);
+ col=clamp(mix(vec3(lum(col)),col,1.18),0.,1.);col=mix(col,vec3(1.,.97,.9),.06); // um pouco de papel
+ if(u_manga>.5){float g=mix(.8,1.,luz);vec2 cel=mod(px,6.)-3.;
+  if(l<.3&&length(cel)<mix(1.6,.6,smoothstep(.12,.3,l)))g=.18; // retícula só na sombra, pontos maiores no escuro
+  if(l<.07)g=.12;col=vec3(g)*vec3(1.,.985,.95);}
+ col=mix(col,vec3(.17,.11,.08),e);
+ gl_FragColor=vec4(col,max(c.a,fora*step(.01,c.a)));}`;
 const progP=gl.createProgram();gl.attachShader(progP,sh(gl.VERTEX_SHADER,VS_P));gl.attachShader(progP,sh(gl.FRAGMENT_SHADER,FS_P));gl.linkProgram(progP);
 const UP={};['u_c','u_d','u_tx','u_n','u_f','u_manga','u_esp'].forEach(n=>UP[n]=gl.getUniformLocation(progP,n));
 const aQ=gl.getAttribLocation(progP,'a_q');const vboQ=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vboQ);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);

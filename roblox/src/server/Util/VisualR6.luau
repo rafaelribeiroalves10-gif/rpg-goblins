@@ -74,8 +74,7 @@ function VisualR6.aplicar(char: Model, partes: Types.Partes, cores: Cores, largu
 		local parte = char:FindFirstChild(Aparencia.PARTE_R6[nome])
 		if parte and parte:IsA("BasePart") then
 			local mn, mx = limites(nome, larguraBraco)
-			local esc = parte.Size / (mx - mn)
-			local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
+			local quadro, esc = Aparencia.quadroParte(nome, parte.CFrame * GIRO, parte.Size, mn, mx) -- cabeça caricata
 			for _, cx in lista do
 				Caixas.criar(cx, quadro, esc, parte, pasta)
 			end

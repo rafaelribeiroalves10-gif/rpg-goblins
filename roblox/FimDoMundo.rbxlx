@@ -394,6 +394,23 @@ Aparencia.LIMITES = {
 	braco = { min = Vector3.new(-2, -10, -2), max = Vector3.new(2, 2, 2) }, -- x é ajustado pela largura do braço
 	perna = { min = Vector3.new(-2, -12, -2), max = Vector3.new(2, 0, 2) },
 }
+-- Caricatura: a CABEÇA desenhada é maior que a peça "Head" de verdade (cabeção de desenho animado); olhos, boca,
+-- cabelo, barba e capacete crescem junto. Cresce para cima, a partir do pescoço. A peça Head (colisão e tiro na
+-- cabeça) continua com CABECA_STUDS.
+Aparencia.CARICATURA = 1.25
+
+-- quadro do espaço de pixels de uma parte R6 (CFrame da peça já com o giro de 180°): mn/mx = limites em pixels.
+-- Na cabeça aplica a CARICATURA mantendo a base no pescoço.
+function Aparencia.quadroParte(nome: string, cf: CFrame, tamanho: Vector3, mn: Vector3, mx: Vector3): (CFrame, Vector3)
+	local esc = tamanho / (mx - mn)
+	if nome == "cabeca" then
+		local k = Aparencia.CARICATURA
+		esc *= k
+		cf *= CFrame.new(0, (k - 1) * tamanho.Y / 2, 0)
+	end
+	return cf * CFrame.new(-(mn + mx) / 2 * esc), esc
+end
+
 -- Qual parte R6 recebe cada lista (o "E" da web fica do lado direito do personagem)
 Aparencia.PARTE_R6 = {
 	cabeca = "Head", tronco = "Torso",
@@ -1139,7 +1156,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.18.0-beta",
+	VERSAO = "0.19.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -8225,8 +8242,8 @@ local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete
 -- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
 local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
 	local L = e.limites
-	local esc = parte.Size / (L.max - L.min)
-	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+	-- o capacete acompanha a cabeça caricata (maior que a peça Head)
+	return Aparencia.quadroParte(if e.parte == "Head" then "cabeca" else "", parte.CFrame * GIRO, parte.Size, L.min, L.max)
 end
 
 local function vestir(char: Model, e: Equip)
@@ -8411,7 +8428,7 @@ local function criarCaixa()
 		Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true
 	end
 	-- capacete apoiado em cima, um pouco virado (escala de uma cabeça), sem a jugular pendurada
-	local escC = Vector3.one * (Config.CABECA_STUDS / 8)
+	local escC = Vector3.one * (Config.CABECA_STUDS * Aparencia.CARICATURA / 8)
 	local quadroC = base.CFrame * CFrame.new(-1, 1.1 - 3.6 * escC.Y, 0.3) * CFrame.Angles(0, 0.6, 0) * GIRO
 	for _, cx in CapaceteModelo.montar().capacete do
 		if cx.o.Y >= 3.4 then Caixas.criar(cx, quadroC, escC, base, visual).Anchored = true end
@@ -13756,8 +13773,7 @@ function VisualR6.aplicar(char: Model, partes: Types.Partes, cores: Cores, largu
 		local parte = char:FindFirstChild(Aparencia.PARTE_R6[nome])
 		if parte and parte:IsA("BasePart") then
 			local mn, mx = limites(nome, larguraBraco)
-			local esc = parte.Size / (mx - mn)
-			local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
+			local quadro, esc = Aparencia.quadroParte(nome, parte.CFrame * GIRO, parte.Size, mn, mx) -- cabeça caricata
 			for _, cx in lista do
 				Caixas.criar(cx, quadro, esc, parte, pasta)
 			end
@@ -16682,7 +16698,7 @@ local function atualizarContornos()
 	local lista = candidatos(cam.Focus.Position)
 	for i, h in contornos do
 		local c = lista[i]
-		h.OutlineColor = if modo == "manga" then Color3.new(0, 0, 0) else Color3.fromRGB(14, 10, 8)
+		h.OutlineColor = if modo == "manga" then Color3.fromRGB(20, 20, 20) else Color3.fromRGB(43, 28, 20)
 		if c then
 			if h.Adornee ~= c.alvo then h.Adornee = c.alvo end
 			h.Enabled = true
@@ -16799,12 +16815,12 @@ local function aplicar()
 	local ligado = modo ~= "normal"
 	cor.Enabled = ligado
 	if modo == "hq" then
-		cor.Contrast = 0.32
-		cor.Saturation = 0.25
-		cor.Brightness = 0.02
-		cor.TintColor = Color3.new(1, 1, 1)
+		cor.Contrast = 0.12 -- suave: cor limpa e quente, sem contraste duro
+		cor.Saturation = 0.22
+		cor.Brightness = 0.04
+		cor.TintColor = Color3.fromRGB(255, 247, 236)
 	elseif modo == "manga" then
-		cor.Contrast = 0.65
+		cor.Contrast = 0.4
 		cor.Saturation = -1
 		cor.Brightness = 0.05
 		cor.TintColor = Color3.fromRGB(255, 252, 244) -- papel
@@ -19442,7 +19458,7 @@ local jogador = Players.LocalPlayer
 local RAIO = 46 -- studs em volta do foco da câmera
 local MAX_PECAS = 420 -- blocos com traço ao mesmo tempo (12 linhas cada)
 local NOVAS_POR_VEZ = 90 -- blocos novos por atualização (para não engasgar andando)
-local TINTA = Color3.fromRGB(16, 12, 10)
+local TINTA = Color3.fromRGB(43, 28, 20) -- marrom bem escuro: traço mais macio que o preto
 
 local pasta: Folder
 local tracos: { [BasePart]: { BasePart } } = {}
@@ -19467,7 +19483,7 @@ end
 local function desenhar(p: BasePart)
 	local s = p.Size
 	local maior = math.max(s.X, s.Y, s.Z)
-	local t = math.clamp(maior * 0.03, 0.03, 0.13)
+	local t = math.clamp(maior * 0.022, 0.025, 0.09)
 	local cf = p.CFrame
 	local solto = not p.Anchored
 	local l: { BasePart } = {}

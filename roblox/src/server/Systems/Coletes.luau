@@ -84,8 +84,8 @@ local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete
 -- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
 local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
 	local L = e.limites
-	local esc = parte.Size / (L.max - L.min)
-	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+	-- o capacete acompanha a cabeça caricata (maior que a peça Head)
+	return Aparencia.quadroParte(if e.parte == "Head" then "cabeca" else "", parte.CFrame * GIRO, parte.Size, L.min, L.max)
 end
 
 local function vestir(char: Model, e: Equip)
@@ -270,7 +270,7 @@ local function criarCaixa()
 		Caixas.criar(cx, quadro, Vector3.one * 0.1, base, visual).Anchored = true
 	end
 	-- capacete apoiado em cima, um pouco virado (escala de uma cabeça), sem a jugular pendurada
-	local escC = Vector3.one * (Config.CABECA_STUDS / 8)
+	local escC = Vector3.one * (Config.CABECA_STUDS * Aparencia.CARICATURA / 8)
 	local quadroC = base.CFrame * CFrame.new(-1, 1.1 - 3.6 * escC.Y, 0.3) * CFrame.Angles(0, 0.6, 0) * GIRO
 	for _, cx in CapaceteModelo.montar().capacete do
 		if cx.o.Y >= 3.4 then Caixas.criar(cx, quadroC, escC, base, visual).Anchored = true end

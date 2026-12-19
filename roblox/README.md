@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.18.0)
+## Versão beta (0.19.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -531,6 +531,16 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Visual de desenho animado: suave e caricato (0.19.0)
+- **Cabeça caricata**: a cabeça desenhada é 25% maior que a peça `Head` (`Aparencia.CARICATURA = 1.25`), crescendo
+  para cima a partir do pescoço; olhos, boca, cabelo, barba, chapéu e capacete crescem junto (VisualR6, Coletes e a
+  galeria usam o mesmo `Aparencia.quadroParte`). Vale para sobreviventes e zumbis. A peça `Head` de verdade
+  (colisão e tiro na cabeça) continua com 1,6 stud: o headshot não mudou.
+- **Mais suave**: traço marrom bem escuro (não preto) e mais fino; contorno das silhuetas no mesmo marrom; cor
+  limpa e quente com pouco contraste. Na galeria: sombra macia em 2 tons (a sombra puxa para o roxo, a luz para o
+  quente), contorno de fora grosso e linhas de dentro finas e mais claras, sem hachura; mangá com cinza claro e
+  retícula só na sombra.
 
 ### Estilo quadrinho / mangá (0.17.0, traço desenhado na 0.18.0)
 Cada jogador escolhe com **K** (só muda na tela dele): **QUADRINHO** (padrão) → **MANGÁ** → **NORMAL**.

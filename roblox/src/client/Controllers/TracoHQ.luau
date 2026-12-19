@@ -17,7 +17,7 @@ local jogador = Players.LocalPlayer
 local RAIO = 46 -- studs em volta do foco da câmera
 local MAX_PECAS = 420 -- blocos com traço ao mesmo tempo (12 linhas cada)
 local NOVAS_POR_VEZ = 90 -- blocos novos por atualização (para não engasgar andando)
-local TINTA = Color3.fromRGB(16, 12, 10)
+local TINTA = Color3.fromRGB(43, 28, 20) -- marrom bem escuro: traço mais macio que o preto
 
 local pasta: Folder
 local tracos: { [BasePart]: { BasePart } } = {}
@@ -42,7 +42,7 @@ end
 local function desenhar(p: BasePart)
 	local s = p.Size
 	local maior = math.max(s.X, s.Y, s.Z)
-	local t = math.clamp(maior * 0.03, 0.03, 0.13)
+	local t = math.clamp(maior * 0.022, 0.025, 0.09)
 	local cf = p.CFrame
 	local solto = not p.Anchored
 	local l: { BasePart } = {}
