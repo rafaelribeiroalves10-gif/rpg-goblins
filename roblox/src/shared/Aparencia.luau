@@ -236,23 +236,6 @@ Aparencia.LIMITES = {
 	braco = { min = Vector3.new(-2, -10, -2), max = Vector3.new(2, 2, 2) }, -- x é ajustado pela largura do braço
 	perna = { min = Vector3.new(-2, -12, -2), max = Vector3.new(2, 0, 2) },
 }
--- Caricatura: a CABEÇA desenhada é maior que a peça "Head" de verdade (cabeção de desenho animado); olhos, boca,
--- cabelo, barba e capacete crescem junto. Cresce para cima, a partir do pescoço. A peça Head (colisão e tiro na
--- cabeça) continua com CABECA_STUDS.
-Aparencia.CARICATURA = 1.25
-
--- quadro do espaço de pixels de uma parte R6 (CFrame da peça já com o giro de 180°): mn/mx = limites em pixels.
--- Na cabeça aplica a CARICATURA mantendo a base no pescoço.
-function Aparencia.quadroParte(nome: string, cf: CFrame, tamanho: Vector3, mn: Vector3, mx: Vector3): (CFrame, Vector3)
-	local esc = tamanho / (mx - mn)
-	if nome == "cabeca" then
-		local k = Aparencia.CARICATURA
-		esc *= k
-		cf *= CFrame.new(0, (k - 1) * tamanho.Y / 2, 0)
-	end
-	return cf * CFrame.new(-(mn + mx) / 2 * esc), esc
-end
-
 -- Qual parte R6 recebe cada lista (o "E" da web fica do lado direito do personagem)
 Aparencia.PARTE_R6 = {
 	cabeca = "Head", tronco = "Torso",

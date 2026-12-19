@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.19.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.18.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.19.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.18.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,12 +133,6 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
-
-### Suave e caricato (novo na 0.19.0)
-- [ ] Cabeções: a cabeça dos personagens e zumbis está maior, encaixada no pescoço (sem afundar no tronco nem flutuar).
-- [ ] Capacete (caixa de suprimentos, F) assenta na cabeça maior; chapéu/cabelo/barba acompanham.
-- [ ] Tiro na cabeça continua contando como cabeça (mirar no meio do rosto).
-- [ ] Traço e contorno em marrom escuro, mais finos; cores mais limpas e menos duras.
 
 ### Estilo quadrinho / mangá (novo na 0.17.0)
 - [ ] Ao entrar: cores lisas e fortes (sem textura de concreto/madeira), moldura preta na borda da tela, sombras em degrau.

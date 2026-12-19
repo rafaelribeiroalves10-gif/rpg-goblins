@@ -117,7 +117,7 @@ local function atualizarContornos()
 	local lista = candidatos(cam.Focus.Position)
 	for i, h in contornos do
 		local c = lista[i]
-		h.OutlineColor = if modo == "manga" then Color3.fromRGB(20, 20, 20) else Color3.fromRGB(43, 28, 20)
+		h.OutlineColor = if modo == "manga" then Color3.new(0, 0, 0) else Color3.fromRGB(14, 10, 8)
 		if c then
 			if h.Adornee ~= c.alvo then h.Adornee = c.alvo end
 			h.Enabled = true
@@ -234,12 +234,12 @@ local function aplicar()
 	local ligado = modo ~= "normal"
 	cor.Enabled = ligado
 	if modo == "hq" then
-		cor.Contrast = 0.12 -- suave: cor limpa e quente, sem contraste duro
-		cor.Saturation = 0.22
-		cor.Brightness = 0.04
-		cor.TintColor = Color3.fromRGB(255, 247, 236)
+		cor.Contrast = 0.32
+		cor.Saturation = 0.25
+		cor.Brightness = 0.02
+		cor.TintColor = Color3.new(1, 1, 1)
 	elseif modo == "manga" then
-		cor.Contrast = 0.4
+		cor.Contrast = 0.65
 		cor.Saturation = -1
 		cor.Brightness = 0.05
 		cor.TintColor = Color3.fromRGB(255, 252, 244) -- papel
