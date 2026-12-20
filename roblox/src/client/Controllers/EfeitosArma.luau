@@ -24,6 +24,9 @@ local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScri
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
+local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
@@ -100,6 +103,15 @@ local function fumacaPixel(pos: Vector3, n: number, tam: number, subida: number)
 	end
 end
 
+-- coice no corpo de quem atirou (braços levantam a arma, tronco joga para trás e torce): proporcional à arma e
+-- menor com empunhadura/silenciador, como o coice da câmera
+local function coiceCorpo(tool: Tool)
+	local char = tool.Parent
+	if not char or not char:IsA("Model") then return end
+	local base = Config.COICE_CORPO[tool:GetAttribute("Tipo") :: string] or 0
+	Locomocao.coice(char, base * Acessorios.efeitos(tool).coice)
+end
+
 local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { any })
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
@@ -128,6 +140,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			e.tiro = os.clock()
 			e.ejetou = revolver
 			if revolver then e.disparos += 1 end
+			coiceCorpo(tool)
 		end
 		return
 	end
@@ -185,6 +198,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		e.tiro = os.clock()
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
 		if revolver then e.disparos += 1 end
+		coiceCorpo(tool)
 		som(Config.SOM_TIRO, flash)
 	end
 end
@@ -254,13 +268,23 @@ local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
 	local torso = char:FindFirstChild("Torso")
 	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 end
-local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?)
+-- extraTronco (espaço da raiz) vem antes do tronco da pose; extraBracos (espaço do tronco) move os DOIS braços
+-- juntos (giro em volta da linha dos ombros: as mãos continuam na arma). A cabeça desfaz só o giro do tronco
+-- (continua olhando para a frente) e acompanha a inclinação.
+local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, extraTronco: CFrame?, extraBracos: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
-	raiz.Transform = PosesArma.transform(raiz, pose.tronco)
-	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
-	ombroD.Transform = PosesArma.transform(ombroD, bracoDireito or pose.bracoDireito)
-	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
+	local tronco = if extraTronco then extraTronco * pose.tronco else pose.tronco
+	local b = extraBracos or CFrame.identity
+	raiz.Transform = PosesArma.transform(raiz, tronco)
+	if extraTronco then
+		local _, y, _ = tronco:ToEulerAnglesYXZ()
+		pescoco.Transform = PosesArma.transform(pescoco, CFrame.new(0, 1 + Config.CABECA_STUDS / 2, 0) * CFrame.Angles(0, -y, 0))
+	else
+		pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
+	end
+	ombroD.Transform = PosesArma.transform(ombroD, b * (bracoDireito or pose.bracoDireito))
+	ombroE.Transform = PosesArma.transform(ombroE, b * (bracoEsquerdo or pose.bracoEsquerdo))
 end
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -273,7 +297,7 @@ end
 -- não bate no chão), a cabeça abaixa olhando a arma e a mão esquerda vai ao bolso do peito buscar o carregador
 -- (quando a recarga em pé levaria a mão longe da arma) e volta encaixando junto com a arma.
 local BOLSO_DEITADO = Vector3.new(-0.45, -0.3, -0.8) -- na barriga, lado esquerdo (espaço do tronco)
-local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number)
+local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number, extraBracos: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
 	local bD = bracoDireito or pose.bracoDireito
@@ -290,8 +314,49 @@ local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, brac
 	local cab = PosesArma.cabecaDeitado(1.35 - 0.5 * k, rad(6) * k, rad(12) * k, h)
 	raiz.Transform = PosesArma.transform(raiz, tronco)
 	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, h):Lerp(cab, f))
-	ombroD.Transform = PosesArma.transform(ombroD, relD)
-	ombroE.Transform = PosesArma.transform(ombroE, relE)
+	local b = extraBracos or CFrame.identity
+	ombroD.Transform = PosesArma.transform(ombroD, b * relD)
+	ombroE.Transform = PosesArma.transform(ombroE, b * relE)
+end
+
+-- ===================== sensação: coice no corpo, balanço, atraso no giro e arma baixa correndo =====================
+-- Tudo em cima da pose (não muda onde o servidor acha que a arma está: só o desenho).
+local corridaF: { [Model]: number } = {} -- 0 mirando .. 1 arma baixa de corrida
+local jogadorL = Players.LocalPlayer
+-- giro rígido dos dois braços em volta da linha dos ombros (y = 0,5 no tronco), + levanta o cano; recua: para trás
+local function bracosJuntos(pitch: number, recua: number): CFrame
+	return CFrame.new(0, 0.5, recua) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, -0.5, 0)
+end
+-- só o coice (deitado)
+local function extrasCoice(L: any, escala: number): CFrame
+	return bracosJuntos(math.clamp(L.braco.x, -0.1, 0.45) * escala, math.clamp(L.recua.x, -0.05, 0.2) * escala)
+end
+-- em pé: devolve (extraTronco, extraBracos). `ocupado`: saque, golpe ou arremesso mexendo nos braços
+local function extrasEmPe(t: Tool, e: Estado, char: Model, hum: Humanoid, pose: any, ocupado: boolean, agora: number, dt: number): (CFrame?, CFrame?)
+	local L = Locomocao.de(char)
+	if not L then return nil, nil end
+	local movendo = hum.MoveDirection.Magnitude > 0.1 or L.vel.Magnitude > 4 -- (de outros jogadores o MoveDirection não vem)
+	local eu = char == jogadorL.Character
+	local mirando = eu and CameraOmbro.estaMirando()
+	local ultTiro = if eu then math.max(e.tiro, Locomocao.tiroLocal) else e.tiro
+	local quer = char:GetAttribute("Correndo") == true and movendo and not ocupado and not mirando
+		and agora - ultTiro > Config.ARMA_CORRIDA_TIRO and t:GetAttribute("Recarregando") ~= true
+	local c = corridaF[char] or 0
+	c = if quer then math.min(1, c + dt / Config.ARMA_CORRIDA_SOBE) else math.max(0, c - dt / Config.ARMA_CORRIDA_VOLTA)
+	corridaF[char] = c
+	local k = suave(c)
+	-- balanço da arma com o passo (2 batidas por passada no levantar, 1 no giro) e respiração parado
+	local anda = math.clamp(L.vel.Magnitude / Config.ANDAR_VEL, 0, 1.5)
+	local amp = Config.ARMA_BALANCO * anda * (1 + 0.8 * k) * (if mirando then 0.3 else 1)
+	local balP = math.sin(L.fase * 2) * amp + math.sin(agora * 1.7) * 0.006 * (if mirando then 0.4 else 1)
+	local balY = math.sin(L.fase) * amp * 0.8
+	-- atraso do tronco ao virar (peso), coice (molas) e, correndo, desfaz parte da torção de tiro
+	local atraso = math.clamp(-L.giro * Config.ARMA_ATRASO_GIRO, -0.15, 0.15) * (if mirando then 0.4 else 1)
+	local yaw = atraso + balY + math.clamp(L.torce.x, -0.08, 0.08) + pose.giro * Config.ARMA_CORRIDA_DESTORCE * k
+	local pitchT = math.clamp(L.tronco.x, -0.04, 0.15)
+	local exT = CFrame.Angles(0, yaw, 0) * CFrame.new(0, -1, 0) * CFrame.Angles(pitchT, 0, 0) * CFrame.new(0, 1, 0) -- tronco joga para trás em volta do quadril
+	local pitchB = math.clamp(L.braco.x, -0.1, 0.45) + balP - Config.ARMA_CORRIDA_BAIXA * k
+	return exT, bracosJuntos(pitchB, math.clamp(L.recua.x, -0.05, 0.2))
 end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model)
@@ -1058,6 +1123,7 @@ function EfeitosArma.start()
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
 		local agora = os.clock()
+		Locomocao.passo(dt) -- velocidade/giro/pouso/molas de todos, antes das poses
 		fumacaGranadas(agora)
 		local armados: { [Model]: boolean } = {}
 		for _, t in CollectionService:GetTagged("Arma") do
@@ -1099,13 +1165,17 @@ function EfeitosArma.start()
 			end
 			if modelo and hum and hum.Health > 0 and not hum.Sit then
 				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
+				local ocupado = bracoD ~= nil
 				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
-				if sD then bracoD, bracoE = sD, sE end
+				if sD then bracoD, bracoE, ocupado = sD, sE, true end
 				local fD = AnimCorpo.deitado(modelo)
 				if fD > 0 then
-					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true))
+					corridaF[modelo] = 0
+					local L = Locomocao.de(modelo)
+					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true), if L then extrasCoice(L, 0.5) else nil)
 				else
-					posar(modelo, pose, bracoE, bracoD)
+					local exT, exB = extrasEmPe(t, e, modelo, hum, pose, ocupado, agora, dt)
+					posar(modelo, pose, bracoE, bracoD, exT, exB)
 				end
 				agoraPosados[modelo] = true
 			end
@@ -1120,7 +1190,10 @@ function EfeitosArma.start()
 			if c and not armados[c] then mostrarGuardadas(c, nil, false) end
 		end
 		for char in posados do
-			if not agoraPosados[char] then soltar(char) end
+			if not agoraPosados[char] then
+				soltar(char)
+				corridaF[char] = nil
+			end
 		end
 		posados = agoraPosados
 		AnimCorpo.aplicar(agoraPosados) -- beber, cansaço e corrida por cima das poses

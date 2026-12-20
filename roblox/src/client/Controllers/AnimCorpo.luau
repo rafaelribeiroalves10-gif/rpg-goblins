@@ -7,7 +7,11 @@
 --   deitado (tecla Z): de bruços, pernas abertas; rastejando alterna braços e pernas (armado: ver EfeitosArma);
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
---   correndo: tronco inclinado para a frente;
+--   andando/correndo (todos): o corpo inclina para a frente com a velocidade e a aceleração (arranca: inclina mais;
+--            freia: joga para trás), deita para dentro das curvas e para o lado do passo; as pernas ficam retas
+--            (o quadril desfaz a inclinação); armado andando de lado/diagonal, as pernas giram para o lado do passo
+--            (o tronco continua apontando a arma); no pouso de um pulo/queda o corpo desce e volta; correndo sem
+--            arma, os braços balançam mais (ver Locomocao e NOTAS_JOGABILIDADE.md);
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
@@ -37,8 +41,10 @@ local DESCANSO_D = Vector3.new(1.5, -1, 0)
 local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
 
 local mexidos: { [Model]: boolean } = {}
+local locoAnt: { [Model]: boolean } = {} -- quem a locomoção mexeu no quadro passado
 local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
@@ -53,6 +59,24 @@ end
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+-- Mexe numa junta EM CIMA do que já está nela neste quadro (Animator, pose de arma ou outro bloco). Se ninguém
+-- reescreveu a junta desde o nosso último quadro (o Animator não anima toda junta), usa a base guardada: não acumula.
+local baseJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+local escritoJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
+	local atual = j.Transform
+	local base = if escritoJ[j] == atual then baseJ[j] or atual else atual
+	local novo = mexe(base)
+	baseJ[j] = base
+	escritoJ[j] = novo
+	j.Transform = novo
+end
+-- rotação no espaço do Part0 (em volta da junta) escrita no espaço da junta (C0)
+local function noC0(j: Motor6D, r: CFrame): CFrame
+	local c = j.C0.Rotation
+	return c:Inverse() * r * c
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
@@ -368,6 +392,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
 	local vistos: { [Model]: boolean } = {}
+	local loco: { [Model]: boolean } = {} -- só a locomoção mexeu (separado: o reset de quem parou de comer/beber continua)
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -772,31 +797,77 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jRaiz.Transform = if posado then jRaiz.Transform * inclina else PosesArma.transform(jRaiz, inclina)
 			end
 			vistos[char] = true
-			continue
+		end
+		local cansadoParado = char:GetAttribute("Cansado") and not posado and not movendo
+		if cansadoParado and locoAnt[char] then -- parou ofegando: as pernas voltam retas (a pose de cansado é só do tronco)
+			for _, q in { motor(torso, "Right Hip"), motor(torso, "Left Hip") } do if q then q.Transform = CFrame.identity end end
 		end
 
-		-- ===== correndo =====
-		if char:GetAttribute("Correndo") and movendo then
-			local inclina = CFrame.Angles(-0.16, 0, 0)
-			jRaiz.Transform = if posado then jRaiz.Transform * inclina else PosesArma.transform(jRaiz, inclina)
-			vistos[char] = true
+		-- ===== andando / correndo / pouso (todos, armados ou não) =====
+		-- corpo: inclina para a frente em volta do quadril (pitch), deita para o lado em volta dos pés (rolo) e desce
+		-- no pouso; o quadril desfaz o pitch (pernas retas) e, armado andando de lado, gira as pernas para o passo
+		local L = Locomocao.de(char)
+		if L and not cansadoParado and raiz and raiz:IsA("BasePart") then
+			-- acabou de sair de outro bloco (comer, beber, vasculhar...): volta ao normal antes de inclinar
+			if mexidos[char] and not vistos[char] and not posado then
+				for _, jt in { jRaiz, jPesc, jD, jE } do jt.Transform = CFrame.identity end
+			end
+			local ag = L.agacha
+			local pitch = L.pitch - ag * 0.5 -- no pouso o tronco também vai um pouco para a frente
+			local corpo = CFrame.new(0, -3, 0) * CFrame.Angles(0, 0, L.rolo) * CFrame.new(0, 3 - ag, 0)
+				* CFrame.new(0, -1, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, 1, 0)
+			local qT = CFrame.identity -- giro do tronco (espaço da raiz) antes da inclinação
+			sobre(jRaiz, function(b)
+				qT = (jRaiz.C0 * b * jRaiz.C1:Inverse()).Rotation
+				return jRaiz.C0:Inverse() * corpo * jRaiz.C0 * b
+			end)
+			-- lado do passo (só armado, quando o corpo aponta para um lado e anda para outro): ângulo entre a frente do
+			-- tronco e a direção do movimento, dobrado para ±90° (andar de costas usa a mesma linha)
+			local vh = L.vel.Magnitude
+			local pernas = 0
+			if posado and vh > 2 then
+				local f = qT.LookVector
+				local ang = math.atan2(-L.vel.X, -L.vel.Z) - math.atan2(-f.X, -f.Z)
+				ang = (ang + math.pi) % (2 * math.pi) - math.pi
+				if ang > math.pi / 2 then ang -= math.pi elseif ang < -math.pi / 2 then ang += math.pi end
+				pernas = math.clamp(ang, -Config.PERNAS_LADO_MAX, Config.PERNAS_LADO_MAX) * math.clamp((vh - 2) / 6, 0, 1)
+			end
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			-- o pitch foi em volta do X da raiz; no espaço do tronco (que pode estar girado na pose de tiro) é este
+			local desfaz = qT:Inverse() * CFrame.Angles(-pitch, 0, 0) * qT * CFrame.Angles(0, pernas, 0)
+			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * b end) end
+			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * b end) end
+			-- correndo sem arma: os braços do Animate balançam mais
+			if not posado and movendo and char:GetAttribute("Correndo") then
+				local amp = 1 + 0.3 * math.clamp((vh - Config.ANDAR_VEL) / (Config.CORRER_VEL - Config.ANDAR_VEL), 0, 1)
+				for _, jb in { jD, jE } do
+					sobre(jb, function(b)
+						local eixo, a = b:ToAxisAngle()
+						return if a > 1e-4 then CFrame.new(b.Position) * CFrame.fromAxisAngle(eixo, a * amp) else b
+					end)
+				end
+			end
+			loco[char] = true
 		end
 	end
 	-- quem parou de beber/correr/ofegar volta ao normal (o que está posado o EfeitosArma já cuida)
-	for char in mexidos do
+	local sairam: { [Model]: boolean } = table.clone(mexidos)
+	for char in locoAnt do sairam[char] = true end
+	for char in sairam do
 		if not vistos[char] then
 			tirarCopo(char)
 			tirarComida(char)
 			tirarCura(char)
-			if not posados[char] then
+			if not posados[char] and not loco[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder") } do
+				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do
 					if jt then jt.Transform = CFrame.identity end
 				end
 			end
 		end
 	end
 	mexidos = vistos
+	locoAnt = loco
 end
 
 return AnimCorpo

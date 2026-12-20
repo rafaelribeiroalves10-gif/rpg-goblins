@@ -348,5 +348,41 @@ local Config = {
 	MAPA_ENTULHO = 450,
 	MAPA_RUINAS = 28,
 	MAPA_BARRIS = 30,
+
+	-- jogabilidade (agente): sensação de movimento e de tiro (só visual, nos clientes; ver NOTAS_JOGABILIDADE.md)
+	-- inclinação do corpo (radianos): para a frente andando/correndo, pela aceleração, para dentro da curva e de lado
+	CORPO_INCLINA_ANDAR = 0.04, -- andando para a frente (ANDAR_VEL)
+	CORPO_INCLINA_CORRER = 0.1, -- a mais correndo (CORRER_VEL); total ~0,14 (antes era 0,16 fixo)
+	CORPO_INCLINA_ACEL = 0.0012, -- por stud/s² de aceleração (arrancar inclina para a frente, frear para trás)
+	CORPO_INCLINA_CURVA = 0.035, -- por rad/s de giro, na velocidade de andar (deita para dentro da curva)
+	CORPO_INCLINA_LADO = 0.05, -- andando de lado (strafe): o corpo deita para o lado do passo
+	CORPO_INCLINA_MAX = 0.22,
+	PERNAS_LADO_MAX = math.rad(50), -- armado andando de lado/diagonal: as pernas giram para o lado do passo
+	-- pouso de pulo/queda: o corpo desce e volta (studs, segundos; DESCE = fração da duração descendo)
+	POUSO_AGACHA = 0.32,
+	POUSO_TEMPO = 0.3,
+	POUSO_DESCE = 0.22,
+	CAMERA_POUSO = 0.5, -- quanto da descida do corpo a câmera acompanha (0 desliga)
+	-- arma: balanço ao andar, atraso do tronco no giro e arma baixa correndo
+	ARMA_BALANCO = 0.03, -- rad de balanço da arma andando (correndo: x1,8; mirando: x0,3)
+	ARMA_ATRASO_GIRO = 0.03, -- rad de atraso do tronco por rad/s de giro (dá peso ao virar)
+	ARMA_CORRIDA_BAIXA = math.rad(36), -- correndo armado: arma abaixa (pose de corrida)
+	ARMA_CORRIDA_DESTORCE = 0.5, -- correndo armado: o tronco desfaz esta fração da torção de tiro (escopeta/fuzil)
+	ARMA_CORRIDA_SOBE = 0.25, -- segundos para baixar a arma ao começar a correr
+	ARMA_CORRIDA_VOLTA = 0.1, -- segundos para voltar a mirar (atirou, mirou, recarregou, parou de correr)
+	ARMA_CORRIDA_TIRO = 0.6, -- depois de um tiro, segura a mira por este tempo mesmo correndo
+	-- coice no corpo (picos para a escopeta; as outras armas são uma fração em COICE_CORPO)
+	COICE_BRACO = 0.2, -- rad: os braços levantam a arma
+	COICE_TRONCO = 0.06, -- rad: o tronco joga para trás
+	COICE_TORCE = 0.03, -- rad: torção para um lado (sorteado)
+	COICE_RECUA = 0.08, -- studs: a arma vem para trás
+	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
+	COICE_FREQ_TRONCO = 2.5,
+	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, fuzil = 0.3, ia2 = 0.25 },
+	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
+	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, fuzil = 0.3, ia2 = 0.24 },
+	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
+	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
+	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)
 }
 return Config
