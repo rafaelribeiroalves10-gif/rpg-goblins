@@ -23,6 +23,7 @@ local hex = Color3.fromHex
 local M = Enum.Material
 
 ViaturaModelo.RAIO_RODA = 1.4
+ViaturaModelo.ESCAPAMENTO = Vector3.new(0.85, 1.15, -10.4) -- ponta do escapamento, de onde sai a fumaça
 ViaturaModelo.LARGURA = 6.6
 ViaturaModelo.COMPRIMENTO = 19.4
 ViaturaModelo.CENTRO_Z = -1.4 -- meio do comprimento (de -11.1 a +8.2)

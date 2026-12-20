@@ -83,6 +83,10 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 	raiz.CollisionGroup = "Motos"
 	raiz.Parent = modelo
 	modelo.PrimaryPart = raiz
+	local escape = Instance.new("Attachment") -- de onde sai a fumaça (Controllers/Fumaca)
+	escape.Name = "Escapamento"
+	escape.Position = raiz.CFrame:PointToObjectSpace((web * CFrame.new(MotoModelo.ESCAPAMENTO * E)).Position)
+	escape.Parent = raiz
 
 	local cfGarfo = web * CFrame.new(MotoModelo.PIVO_GARFO * E) * CFrame.Angles(MotoModelo.INCLINACAO_GARFO, 0, 0)
 	local cfRodaF = cfGarfo * CFrame.new(0, MotoModelo.EIXO_GARFO * E, 0)

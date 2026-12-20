@@ -12,6 +12,7 @@ MotoModelo.INCLINACAO_GARFO = -0.3 -- rad em X (cáster)
 MotoModelo.EIXO_GARFO = -12 -- roda dianteira a 12 px abaixo da caixa de direção, no eixo do garfo
 MotoModelo.PIVO_RODA_T = Vector3.new(0, 5.5, -11.5)
 MotoModelo.RAIO_RODA = 5.5
+MotoModelo.ESCAPAMENTO = Vector3.new(4, 6.9, -15.4) -- ponta do escapamento (pixels), de onde sai a fumaça
 MotoModelo.BANCO = Vector3.new(0, 16.8, -3.5)
 
 local hex = Color3.fromHex

@@ -79,6 +79,10 @@ local function construir(cf: CFrame): Viatura
 	raiz.CollisionGroup = "Motos"
 	raiz.Parent = modelo
 	modelo.PrimaryPart = raiz
+	local escape = Instance.new("Attachment") -- de onde sai a fumaça (Controllers/Fumaca)
+	escape.Name = "Escapamento"
+	escape.Position = raiz.CFrame:PointToObjectSpace((web * CFrame.new(ViaturaModelo.ESCAPAMENTO)).Position)
+	escape.Parent = raiz
 
 	local visual = Instance.new("Folder")
 	visual.Name = "Visual"

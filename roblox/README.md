@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.31.0)
+## Versão beta (0.32.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,16 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Fumaça em pixels: escapamento e cano quente (0.32.0)
+`Controllers/Fumaca.luau` (só no cliente), cubinhos cinza que crescem, sobem e somem:
+- **Escapamento** da moto e da viatura (Attachment "Escapamento" na Raiz): alguém no volante = motor ligado, com
+  uma **baforada escura na partida**; parado sai fumacinha clara devagar; **acelerando** sai rápida, grossa e escura.
+  A fumaça fica no ar onde saiu (o veículo vai embora e ela fica para trás).
+- **Cano fumegando** em todas as armas de fogo: cada tiro esquenta a arma (escopeta esquenta 2x) e, quente, sai um
+  fio de fumaça da boca do cano subindo e balançando por alguns segundos — mais grosso depois de uma rajada. Soma
+  com a fumaça que já saía em cada tiro.
+- Leve: no máximo 160 cubinhos vivos; só veículos a 170 studs e armas a 120 studs da câmera.
 
 ### Texturas aparecendo sem subir imagem (0.31.0)
 As 31 texturas "Poeira Pintada" agora **aparecem direto**, sem subir os PNGs no Roblox: os pixels de cada uma estão
