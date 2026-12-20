@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.36.0)
+## Versão beta (0.36.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,16 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Modelagem: revisão, pistola de sucata e lanterna (0.36.1)
+Agente de modelagem (detalhes em `NOTAS_MODELAGEM.md`, fotos em `fotos/modelos/`, antes em `fotos/modelos/antes/`):
+- **Revisão:** cabo da Glock em colunas (agora pega o pontilhado), ponta do ferrolho da Glock e da .40 separada (só ela
+  leva fuligem), dorso do cabo do revólver subindo até o cão, cores do bisel e da fita do machado que pegam textura.
+- **Novos (ainda não ligados no jogo):** `Shared/PistolaSucataModelo.luau` (pistola caseira: metalon soldado, cano
+  galvanizado com luva, talas de madeira com fita isolante, guarda-mato de vergalhão, carregador reaproveitado; ~1,2
+  stud, mesmo formato da Glock) e `Shared/LanternaModelo.luau` (tubo de alumínio, coroa serrilhada, lente com LED,
+  anéis de borracha, botão vermelho, cordão de paracord; ~1 stud). Como ligar: `NOTAS_MODELAGEM.md`.
+- Ferramenta de foto de modelo em 4 vistas: `ferramentas/vitrine/foto_modelos.sh pasta id[:tex]`.
 
 ### Jogabilidade e interface novas (0.36.0)
 Feitas por dois agentes (detalhes, números e roteiro de teste em `NOTAS_JOGABILIDADE.md` e `NOTAS_INTERFACE.md`):
