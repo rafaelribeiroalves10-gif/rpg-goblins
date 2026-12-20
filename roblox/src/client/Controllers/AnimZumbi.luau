@@ -1,6 +1,7 @@
 --!strict
 -- Anima todos os zumbis em blocos: braços esticados para a frente balançando, pernas arrastando conforme a velocidade,
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
+-- "Escalando" (subindo num carro): braços para cima agarrando, pernas empurrando.
 -- Zumbi de ninho "Dormindo": de pé, curvado, braços caídos, cabeça pendurada, balançando devagar. "Acordou": o grito
 -- (cabeça para trás, braços para o alto, tronco esticado) por um segundo.
 local RunService = game:GetService("RunService")
@@ -133,6 +134,17 @@ function AnimZumbi.start()
 				if qE then qE.Transform = CFrame.identity end
 				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(-0.75 + resp, 0, 0.3 * e.lado)) end
 				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(-0.38 + resp * 0.5, 0, math.sin(s * 0.5) * 0.06)) end
+				continue
+			end
+			local dE = agoraServidor - ((m:GetAttribute("Escalando") :: number?) or -99)
+			if dE >= 0 and dE < 4 then -- escalando: braços para cima agarrando, um de cada vez, pernas empurrando
+				local puxa = math.sin(dE * 9)
+				if oD then oD.Transform = CFrame.Angles(0, 0, 2.5 + puxa * 0.35) end
+				if oE then oE.Transform = CFrame.Angles(0, 0, -2.5 + puxa * 0.35) end
+				if qD then qD.Transform = CFrame.Angles(0, 0, -0.6 - puxa * 0.5) end
+				if qE then qE.Transform = CFrame.Angles(0, 0, 0.6 - puxa * 0.5) end
+				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(0.35, 0, 0)) end
+				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(-0.35, 0, 0)) end
 				continue
 			end
 			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)

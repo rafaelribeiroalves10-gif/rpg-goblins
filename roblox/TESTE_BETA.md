@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.23.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.24.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.23.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.24.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Zumbis sobem nos carros (novo na 0.24.0)
+- [ ] IR PARA → CARRO ABANDONADO, subir no teto do carro (pular no capô e depois no teto) e chamar MUNDO → 5 ZUMBIS PERTO:
+      eles chegam, agarram a lataria (braços para cima) e sobem; em cima, mordem.
+- [ ] Corredor sobe rápido; BRUTAMONTES sobe devagar.
+- [ ] Correndo de um zumbi e passando atrás de um carro: se ele empaca no carro, sobe por cima e continua.
+- [ ] Em cima de um prédio/telhado alto: eles NÃO escalam a parede.
+- [ ] Atirar num zumbi no meio da escalada: ele morre normal (sem ficar preso no ar).
 
 ### Subir lombadas e obstáculos (novo na 0.23.0)
 - [ ] Na moto, painel → MUNDO → PISTA DE OBSTÁCULOS e acelerar reto: passa por cima da lombada, sobe o meio-fio,

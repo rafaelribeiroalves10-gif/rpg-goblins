@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.23.0-beta",
+	VERSAO = "0.24.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -272,6 +272,8 @@ local Config = {
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 	-- ninhos nas ruínas (pontos de loot do hotel, torre, shopping e das ruínas/baldios da cidade)
+	ZUMBI_ESCALAR_MIN = 1.2, -- obstáculo mais baixo que isso o zumbi só passa por cima andando
+	ZUMBI_ESCALAR_MAX = 5.5, -- até essa altura ele escala (capô, teto de carro, caçamba, kombi, muro baixo)
 	NINHO_ATIVA = 70, -- jogador a essa distância: o grupo do ninho nasce (dormindo)
 	NINHO_ACORDA = 16, -- jogador a essa distância acorda o grupo (tiro, barulho e dano também acordam)
 	NINHO_VOLTA = 300, -- segundos até um ninho limpo encher de novo (e só sem ninguém por perto)

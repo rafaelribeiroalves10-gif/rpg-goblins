@@ -6,6 +6,7 @@
 -- ninho sem alvo. Limpou o ninho: ele só enche de novo depois de NINHO_VOLTA s e sem ninguém por perto.
 -- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 local Debris = game:GetService("Debris")
@@ -47,6 +48,8 @@ type Estado = {
 	ninho: Ninho?, -- de que ninho ele é (nil = vaga pelo mapa)
 	dormindo: boolean,
 	chefe: boolean, -- brutamontes que lidera o grupo do ninho: morto, deixa um prêmio raro
+	escalando: boolean, -- subindo num carro/obstáculo (não pensa enquanto isso)
+	proxEscalar: number, -- quando pode tentar de novo
 }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
 -- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
@@ -141,7 +144,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -151,6 +154,8 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	end)
 	hum.Died:Connect(function()
 		vivos[m] = nil
+		raiz.Anchored = false -- morreu no meio de uma escalada: cai
+		m:SetAttribute("Escalando", nil)
 		local nh = e.ninho
 		if nh then nh.mortos += 1 end
 		if e.chefe then -- o chefe do ninho carregava alguma coisa boa
@@ -221,7 +226,81 @@ local function acordar(nh: Ninho, agora: number)
 	end
 end
 
+-- ===== escalar carro / obstáculo =====
+-- Obstáculo na frente (na direção de `para`) entre ESCALAR_MIN e ESCALAR_MAX de altura, com espaço em cima: o zumbi
+-- agarra a beirada (pose "Escalando" nos clientes), se puxa para cima e fica de pé lá em cima. Com o corpo ancorado
+-- enquanto sobe (sem física brigando); o tempo depende da altura e do tipo (corredor rápido, brutamontes devagar).
+local filtroEscalar = RaycastParams.new()
+filtroEscalar.FilterType = Enum.RaycastFilterType.Exclude
+
+local function tentarEscalar(m: Model, e: Estado, para: Vector3, agora: number): boolean
+	if e.escalando or agora < e.proxEscalar then return false end
+	e.proxEscalar = agora + 0.8
+	local raiz = e.raiz
+	local esc = e.tipo.escala
+	local pe = raiz.Position.Y - 3 * esc -- altura dos pés
+	local plano = Vector3.new(para.X - raiz.Position.X, 0, para.Z - raiz.Position.Z)
+	if plano.Magnitude < 0.5 then return false end
+	local dir = plano.Unit
+	local ignorar: { Instance } = { pasta }
+	for _, p in Players:GetPlayers() do
+		if p.Character then table.insert(ignorar, p.Character) end
+	end
+	for _, nome in { "Itens", "ArmasNoChao", "Motos", "Granadas" } do
+		local f = workspace:FindFirstChild(nome)
+		if f then table.insert(ignorar, f) end
+	end
+	filtroEscalar.FilterDescendantsInstances = ignorar
+	-- tem coisa na frente, na altura do joelho?
+	local frente = workspace:Raycast(Vector3.new(raiz.Position.X, pe + 0.8, raiz.Position.Z), dir * (2.5 + esc), filtroEscalar)
+	if not frente then return false end
+	-- onde fica o topo (um pouco depois da beirada) e se dá para ficar de pé lá
+	local sobre = frente.Position + dir * 1.3
+	local topo = workspace:Raycast(Vector3.new(sobre.X, pe + Config.ZUMBI_ESCALAR_MAX + 1, sobre.Z), Vector3.new(0, -(Config.ZUMBI_ESCALAR_MAX + 1), 0), filtroEscalar)
+	if not topo then return false end
+	local altura = topo.Position.Y - pe
+	if altura < Config.ZUMBI_ESCALAR_MIN or altura > Config.ZUMBI_ESCALAR_MAX then return false end
+	if workspace:Raycast(topo.Position + Vector3.new(0, 0.1, 0), Vector3.new(0, 5 * esc, 0), filtroEscalar) then return false end -- sem espaço em cima
+	-- sobe
+	e.escalando = true
+	m:SetAttribute("Escalando", workspace:GetServerTimeNow())
+	local rapidez = if e.tipo.velocidade >= 14 then 0.6 elseif esc > 1.2 then 1.6 else 1
+	local tSobe = (0.35 + altura * 0.16) * rapidez
+	local inicio = raiz.CFrame
+	local olhar = CFrame.lookAt(Vector3.zero, dir)
+	local agarra = CFrame.new(frente.Position - dir * 0.6 + Vector3.new(0, raiz.Position.Y - pe, 0)) * olhar -- encostado
+	local emCima = CFrame.new(topo.Position + Vector3.new(0, 3 * esc + 0.1, 0)) * olhar
+	local meio = CFrame.new(Vector3.new(agarra.X, emCima.Y, agarra.Z)) * olhar -- já em cima, ainda na beirada
+	raiz.Anchored = true
+	e.hum:Move(Vector3.zero)
+	task.spawn(function()
+		local function mover(de: CFrame, ate: CFrame, tempo: number)
+			local t0 = os.clock()
+			while os.clock() - t0 < tempo do
+				if e.hum.Health <= 0 or not m.Parent then return end
+				local k = (os.clock() - t0) / tempo
+				k = k * k * (3 - 2 * k)
+				raiz.CFrame = de:Lerp(ate, k)
+				RunService.Heartbeat:Wait()
+			end
+			raiz.CFrame = ate
+		end
+		mover(inicio, agarra, 0.15 * rapidez) -- encosta na lataria
+		mover(agarra, meio, tSobe) -- se puxa para cima
+		mover(meio, emCima, 0.25 * rapidez) -- passa a perna e fica de pé
+		if m.Parent then
+			raiz.Anchored = false
+			m:SetAttribute("Escalando", nil)
+		end
+		e.escalando = false
+		e.tParado = 0
+		e.ultimaPos = raiz.Position
+	end)
+	return true
+end
+
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
+	if e.escalando then return end
 	local pos = e.raiz.Position
 	if e.dormindo then
 		-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
@@ -248,6 +327,13 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	if melhor then
 		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1)
 		e.hum:MoveTo(melhor.Position)
+		-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
+		local acima = melhor.Position.Y - pos.Y
+		if dist < 9 and acima > 1.2 then
+			if tentarEscalar(m, e, melhor.Position, agora) then return end
+		elseif e.tParado > 0.5 and tentarEscalar(m, e, melhor.Position, agora) then
+			return
+		end
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
 		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
 			e.ultimoAtaque = agora

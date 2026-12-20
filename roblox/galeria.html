@@ -314,15 +314,16 @@ const FILA_ZUMBIS=[['andarilho',-9],['operario',-5],['corredor',-1],['brutamonte
 // op: {y, giro, dormindo (curvado, braços caídos, cabeça pendurada), grito (braços para o alto, cabeça para trás)}
 function desenharZumbi(id,x,z,op={}){
  const Zd=ZUMBIS[id],e=Zd.escala,t=performance.now()/1000+x;
- const base=muls(Mt.tr(x,op.y||0,z),Mt.ry(op.giro||0),Mt.sc3(e,e,e),Mt.tr(0,3,0),Mt.rx(op.dormindo?.38:op.grito?-.15:0),Mt.tr(0,-3,0));
+ const base=muls(Mt.tr(x,op.y||0,z),Mt.ry(op.giro||0),Mt.sc3(e,e,e),Mt.tr(0,3,0),Mt.rx(op.dormindo?.38:op.grito?-.15:op.escalando?.35:0),Mt.tr(0,-3,0));
  const fundo={cabeca:[[-4,0,-4],[8,8,8],Zd.pele],tronco:[[-4,0,-2],[8,12,4],Zd.tronco],bracoE:[[-2,-10,-2],[4,12,4],Zd.pele],bracoD:[[-2,-10,-2],[4,12,4],Zd.pele],pernaE:[[-2,-12,-2],[4,12,4],Zd.calca],pernaD:[[-2,-12,-2],[4,12,4],Zd.calca]};
- const braco=op.dormindo?.12+Math.sin(t*.9)*.05:op.grito?2.85:1.45+Math.sin(t*2.1)*.07;
+ const braco=op.dormindo?.12+Math.sin(t*.9)*.05:op.grito?2.85:op.escalando?2.5+Math.sin(t*9)*.35:1.45+Math.sin(t*2.1)*.07;
  for(const n in fundo){
   const[mn,mx]=limites(n,4),esc=R6[n].t.map((tt,i)=>tt/(mx[i]-mn[i])),cen=mn.map((v,i)=>(v+mx[i])/2);
   let M;
   if(n==='bracoE')M=muls(base,Mt.tr(-1,3.5,0),Mt.rx(-braco),Mt.tr(-.5,-.5,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   else if(n==='bracoD')M=muls(base,Mt.tr(1,3.5,0),Mt.rx(-(braco-.15)),Mt.tr(.5,-.5,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   else if(n==='cabeca')M=muls(base,Mt.tr(0,4,0),Mt.rz(.22*(x<0?1:-1)),Mt.rx(op.dormindo?.75:op.grito?-.55:.18+Math.sin(t*1.3)*.05),Mt.tr(0,.8,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
+  else if(op.escalando&&(n==='pernaE'||n==='pernaD')){const s=n==='pernaE'?1:-1,a=-.6*s-Math.sin(t*9)*.5;M=muls(base,Mt.tr(.5*(n==='pernaD'?1:-1),2,0),Mt.rx(a),Mt.tr(0,-1,0),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)))}
   else M=muls(base,Mt.tr(...R6[n].c),Mt.sc3(...esc),Mt.tr(...cen.map(v=>-v)));
   const[o,sz,c]=fundo[n];caixa({o,s:sz,c,r:.06},M);
   for(const b of Zd.partes[n]||[])caixa(b,M);
@@ -843,7 +844,7 @@ const CARROS_G={"seda_largado":[{"o":[-4.6,0.5,-2.1],"s":[9.2,1.4,4.2],"c":"#8a2
 // vitrine dos carros abandonados: modelos em colunas, estados em linhas (largado, batido, queimado, aberto)
 const CARRO_TIPOS=['seda','hatch','picape','kombi','taxi','policia'],CARRO_ESTADOS=['largado','batido','queimado','aberto'];
 function desenharCarros(){
- caixa({o:[0,0,0],s:[1,1,1],c:'#3c3936',r:.06},muls(Mt.tr(1645,-.2,-20),Mt.sc3(85,.2,52))); // asfalto
+ caixa({o:[0,0,0],s:[1,1,1],c:'#3c3936',r:.06},muls(Mt.tr(1645,-.2,-20),Mt.sc3(85,.2,76))); // asfalto
  caixa({o:[0,0,0],s:[1,1,1],c:'#c9a23a',r:0},muls(Mt.tr(1645,-.19,-.35),Mt.sc3(85,.2,.3)));
  CARRO_TIPOS.forEach((tp,i)=>CARRO_ESTADOS.forEach((es,k)=>caixaLista(CARROS_G[tp+'_'+es]||[],Mt.tr(1655+i*13,0,-14.5+k*8.2))));
 }
@@ -859,6 +860,13 @@ function desenharPortas(){
    const d=p.desliza,giro=p.eixo==='Y'?Mt.ry(p.ang*k):Mt.rz(p.ang*k);
    const M=muls(car,Mt.tr(...p.d),d?Mt.tr(d[0]*k,d[1]*k,d[2]*k):giro);caixaLista(p.caixas,M);
    if(k>.05)caixaLista(p.vao,car)})});
+}
+// zumbis subindo num carro: um já de pé no teto, um agarrado na lataria se puxando, um chegando
+function desenharEscalada(){const x=1690,z=44;
+ caixaLista(CARROS_G['seda_batido']||[],Mt.tr(x,0,z));
+ desenharZumbi('andarilho',x-.5,z,{y:3.42,giro:Math.PI});
+ desenharZumbi('corredor',x+.4,z+2.8,{y:1.3,giro:Math.PI,escalando:true});
+ desenharZumbi('operario',x-2.6,z+7,{giro:Math.PI});
 }
 function desenharNinhos(){
  for(const[id,x,z,g]of NINHO_DORME)desenharZumbi(id,1000+x,z,{y:.2,giro:g,dormindo:true});
@@ -1010,6 +1018,7 @@ const VISTAS=[
  {id:'carros',nome:'Carros abandonados',alvo:[1688,-2,-1],dist:70,yaw:3.35,pitch:.78,txt:'Os carros largados pela cidade, em blocos: sedã, hatch, picape (caçamba com tralha), kombi (duas cores, bagageiro), táxi e polícia (giroflex). Em linhas: largado (sujo, pneu murcho), batido (frente amassada, capô levantado, para-brisa trincado, farol quebrado), queimado (carcaça sem vidro nem pneu, fuligem) e aberto (porta escancarada e porta-malas aberto). Segure E num carro para vasculhar — às vezes dispara o alarme.'},
  {id:'carros_perto',nome:'Carros de perto',alvo:[1661,0,-14.5],dist:17,yaw:3.75,pitch:.42,txt:'Rodas com aro, para-choques, faróis e lanternas, grade, placa Mercosul, retrovisores, maçanetas, risco das portas, bancos e volante pela janela; no batido, a trinca do para-brisa e o capô de pé.'},
  {id:'carros_portas',nome:'Vasculhando: portas abertas',alvo:[1675,-1,21],dist:40,yaw:.45,pitch:.62,txt:'Segurou E para vasculhar: a porta do seu lado abre (na kombi, a de correr desliza para trás) e o personagem se debruça para dentro. Terminou: abrem também o porta-malas (no hatch, a porta de trás inteira) e o capô, com o motor e a bateria lá dentro; o que achou cai atrás do carro. Soltou antes: a porta fecha. Tudo fecha sozinho 40 s depois. (Nas outras vistas elas ficam abrindo e fechando.)'},
+ {id:'zumbi_carro',nome:'Zumbis subindo no carro',alvo:[1689,1.5,45],dist:34,yaw:1.15,pitch:.22,txt:'Subiu no teto de um carro para fugir? Eles sobem atrás. Perseguindo, se o zumbi esbarra num obstáculo de 1,2 a 5,5 studs (capô, teto, caçamba, kombi, muro baixo) com espaço em cima — ou se você está mais alto, a menos de 9 studs —, ele agarra a lataria com os braços para cima, se puxa e fica de pé lá em cima. O corredor sobe rápido, o brutamontes devagar.'},
  {id:'esconderijo',nome:'Esconderijo do ninho (loot raro)',alvo:[1513,-2.5,13],dist:17,yaw:.2,pitch:1.15,txt:'Limpou o grupo do ninho inteiro: aparece o ESCONDERIJO (caixote militar trancado, faixa amarela, X de sangue). Segure E 1,5 s para arrombar: os prêmios saem em volta com feixe e brilho — AZUL = RARO (kit, antibiótico, munição de fuzil, granada, mira, empunhadura, carregador), ROXO = ÉPICO (soro, luneta, silenciador ou uma arma longa já montada). Ruína grande: 3 a 4 prêmios; prédio da cidade: 1 a 2. O chefe brutamontes sempre deixa um.'},
  {id:'ninho_dorme',nome:'Ninho: grupo dormindo',alvo:[1009,-3,-6],dist:30,yaw:.65,pitch:.95,txt:'Ninho no saguão do hotel (corte): o grupo nasce dormindo quando alguém chega a 70 studs da ruína — de pé, curvado, braços caídos, cabeça pendurada, balançando devagar, às vezes com um brutamontes de chefe. Chegar a 16 studs, atirar, fazer barulho ou acertar um deles acorda o grupo inteiro.'},
  {id:'ninho_grita',nome:'Ninho: grupo acordando',alvo:[1218,2,-10],dist:38,yaw:.5,pitch:1.15,txt:'Dentro da torre tombada (corte): o grupo acordou de uma vez — o grito (braços para o alto, cabeça para trás) — e vem junto. Sem alvo, eles não saem de perto do ninho. Limpou o ninho: ele só enche de novo 5 minutos depois e sem ninguém por perto.'},
@@ -1127,7 +1136,7 @@ function quadro(){
  desenharComFuzil(SOBREVIVENTES[1],270,-1,false);
  SAQUES.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));
  SEDE.forEach((p,i)=>desenharArmado(SOBREVIVENTES[(i+1)%3],p.x,p.giro,p.o));
- VIDA.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));desenharCuras();desenharInfeccao();desenharPredios();desenharViaturas();desenharRoupas();desenharTempo();desenharFogueira();desenharRuinas();desenharNinhos();desenharCarros();desenharPortas();desenharEsconderijos();
+ VIDA.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));desenharCuras();desenharInfeccao();desenharPredios();desenharViaturas();desenharRoupas();desenharTempo();desenharFogueira();desenharRuinas();desenharNinhos();desenharCarros();desenharPortas();desenharEscalada();desenharEsconderijos();
  caixaLista(PORTE.poco,muls(Mt.tr(325,0,-1),Mt.sc3(.1,.1,.1)));
  COM_CINTO.forEach(p=>desenharComColete(SOBREVIVENTES[p.cfg],p.x,p.giro,0,p.capacete,0,p.mochila,p.semColete,true));
  COM_MOCHILA.forEach(p=>desenharComColete(SOBREVIVENTES[p.cfg],p.x,p.giro,0,p.capacete,0,true,p.semColete));

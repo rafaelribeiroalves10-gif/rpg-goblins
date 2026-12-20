@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.23.0)
+## Versão beta (0.24.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,15 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Zumbis sobem nos carros (0.24.0)
+Subir no teto de um carro não salva mais ninguém. Perseguindo um jogador, o zumbi **escala** quando (a) você está mais
+alto que ele a menos de 9 studs ou (b) ele empacou num obstáculo: um raio na altura do joelho acha o obstáculo, outro
+acha o topo logo depois da beirada; se a altura fica entre `ZUMBI_ESCALAR_MIN` (1,2) e `ZUMBI_ESCALAR_MAX` (5,5) e tem
+espaço em cima, ele encosta na lataria, se puxa para cima (pose **Escalando**: braços para cima agarrando, um de cada
+vez, pernas empurrando) e fica de pé lá em cima — capô, teto, caçamba, kombi, muro baixo. O corredor sobe rápido, o
+brutamontes devagar. Parede de prédio e coisa mais alta não dá. Enquanto sobe, o corpo fica ancorado (sem física
+brigando) e ele não pensa; em cima, volta a perseguir e morder normalmente.
 
 ### Subir lombadas e obstáculos (0.23.0)
 A moto e a viatura têm uma **suspensão arcade** (no cliente de quem pilota, em `Controllers/Pilotagem.luau`): raios
