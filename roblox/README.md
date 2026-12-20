@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.30.0)
+## Versão beta (0.31.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,14 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Texturas aparecendo sem subir imagem (0.31.0)
+As 31 texturas "Poeira Pintada" agora **aparecem direto**, sem subir os PNGs no Roblox: os pixels de cada uma estão
+em `Shared/TexturasPixels.luau` (gerado por `ferramentas/texturas.py`, função `pixels()`) e o `TexturasMundo`
+**monta cada imagem na hora** com `EditableImage` (uma por textura, usada por todas as peças: ~115 KB de memória).
+- **Precisa ligar uma opção:** Studio → **Game Settings → Security → Allow Mesh / Image APIs** (no site: Configure →
+  Settings → Enable Mesh / Image APIs). Desligada, o Output avisa e o jogo fica sem texturas, como antes.
+- Se um dia subir as imagens e preencher os `id` em `Shared/Texturas.luau`, o jogo usa o id dessa textura no lugar.
 
 ### Deitar e recarregar deitado (0.30.0)
 - **Z** (controle: direcional para baixo) deita de bruços; **Z** de novo ou **Espaço** levanta. Deitar e levantar

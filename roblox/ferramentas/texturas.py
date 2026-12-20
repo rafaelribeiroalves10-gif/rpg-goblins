@@ -735,6 +735,41 @@ def montagem(arq):
     out.save(arq)
 
 
+def pixels(arq):
+    """Escreve src/shared/TexturasPixels.luau: os pixels de cada PNG (paleta + índices em hex), para o jogo montar
+    as texturas na hora com EditableImage, sem precisar subir as imagens no Roblox."""
+    import glob
+    paleta, indice, textos = [], {}, {}
+    for f in sorted(glob.glob(os.path.join(SAIDA, "*.png"))):
+        nome = os.path.splitext(os.path.basename(f))[0]
+        if nome in ("previa", "montagem"):
+            continue
+        img = Image.open(f).convert("RGBA")
+        cods = []
+        for px in img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata():
+            if px[3] == 0:
+                px = (0, 0, 0, 0)
+            if px not in indice:
+                indice[px] = len(paleta)
+                paleta.append(px)
+            cods.append("%02x" % indice[px])
+        assert len(paleta) <= 256
+        textos[nome] = (img.size, "".join(cods))
+    linhas = [
+        "--!strict",
+        "-- GERADO por ferramentas/texturas.py (pixels()): não edite à mão. Os pixels de cada textura de",
+        "-- Shared/Texturas.luau, para o TexturasMundo montar as imagens na hora (EditableImage) sem subir nada.",
+        "-- PALETA: 8 hex por cor (RRGGBBAA). Cada textura: 2 hex por pixel (índice na paleta), linha por linha de cima.",
+        "local TexturasPixels = {}",
+        'TexturasPixels.PALETA = "' + "".join("%02x%02x%02x%02x" % c for c in paleta) + '"',
+        "TexturasPixels.TEXTURAS = {",
+    ]
+    for nome, ((w, h), s) in textos.items():
+        linhas.append('\t%s = { largura = %d, altura = %d, px = "%s" },' % (nome, w, h, s))
+    linhas += ["} :: { [string]: { largura: number, altura: number, px: string } }", "return TexturasPixels", ""]
+    open(arq, "w", encoding="utf-8").write("\n".join(linhas))
+
+
 if __name__ == "__main__":
     os.makedirs(SAIDA, exist_ok=True)
     todas = {}
@@ -747,4 +782,5 @@ if __name__ == "__main__":
     previa_grade(todas, os.path.join(SAIDA, "previa.png"))
     montagem(os.path.join(SAIDA, "montagem.png"))
     manifesto(os.path.join(AQUI, "..", "src", "shared", "Texturas.luau"))
+    pixels(os.path.join(AQUI, "..", "src", "shared", "TexturasPixels.luau"))
     print("ok:", len(todas), "imagens")

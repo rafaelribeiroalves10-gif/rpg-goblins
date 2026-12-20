@@ -10,7 +10,10 @@
 --   * Adesivos sorteados pela posição (sempre os mesmos lugares): pichações inventadas em paredes grandes, trinca em
 --     alguns vidros, ferrugem subindo da borda de baixo da lataria. A lona das barracas desliza (balança).
 --   * Pixel nítido: ResampleMode = Pixelated (se a versão do Roblox tiver; senão fica no modo normal).
---   * Sem nenhum id preenchido em Shared/Texturas.luau (imagens ainda não subidas), não faz nada.
+--   * Imagens: se a textura tem id em Shared/Texturas.luau (subida no Roblox), usa o id; senão MONTA A IMAGEM NA HORA
+--     com EditableImage a partir dos pixels de Shared/TexturasPixels.luau (uma por textura, compartilhada por todas as
+--     peças). Precisa de "Allow Mesh / Image APIs" ligado (Studio: Game Settings > Security); desligado e sem ids,
+--     avisa no Output e o jogo fica sem texturas, como antes.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +22,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
+local TexturasPixels = require(Shared:WaitForChild("TexturasPixels") :: ModuleScript) :: any
+local AssetService = game:GetService("AssetService")
 
 local TexturasMundo = {}
 
@@ -32,11 +37,73 @@ local quantas = 0
 local lonas: { Texture } = {}
 local pastaLocal: Folder
 
--- ===================== a lista (ids) =====================
-local function idDe(nome: string): string?
+-- ===================== as imagens (id subido ou montada na hora) =====================
+-- uma imagem é o texto "rbxassetid://..." ou um Content de EditableImage
+type Imagem = any
+local paleta: { number }? = nil -- cores já no formato do buffer (u32: r, g, b, a em bytes)
+local montadas: { [string]: Imagem | false } = {}
+local editavelFalhou = false
+
+local function lerPaleta(): { number }
+	if paleta then return paleta end
+	local p: { number } = {}
+	local s: string = TexturasPixels.PALETA
+	for i = 1, #s, 8 do
+		local rr, gg, bb, aa = tonumber(string.sub(s, i, i + 1), 16) :: number, tonumber(string.sub(s, i + 2, i + 3), 16) :: number,
+			tonumber(string.sub(s, i + 4, i + 5), 16) :: number, tonumber(string.sub(s, i + 6, i + 7), 16) :: number
+		table.insert(p, rr + gg * 256 + bb * 65536 + aa * 16777216)
+	end
+	paleta = p
+	return p
+end
+
+-- monta a textura em pixels (EditableImage) uma vez só; todas as peças usam a mesma
+local function montar(nome: string): Imagem?
+	local ja = montadas[nome]
+	if ja ~= nil then return if ja then ja else nil end
+	local dados = TexturasPixels.TEXTURAS[nome]
+	if editavelFalhou or not dados then
+		montadas[nome] = false
+		return nil
+	end
+	local ok, res = pcall(function()
+		local w, h = dados.largura :: number, dados.altura :: number
+		local cores = lerPaleta()
+		local px: string = dados.px
+		local b = buffer.create(w * h * 4)
+		for i = 0, w * h - 1 do
+			local idx = tonumber(string.sub(px, i * 2 + 1, i * 2 + 2), 16) :: number
+			buffer.writeu32(b, i * 4, cores[idx + 1])
+		end
+		local img = (AssetService :: any):CreateEditableImage({ Size = Vector2.new(w, h) })
+		if not img then error("sem memória para EditableImage") end
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(w, h), b)
+		return (Content :: any).fromObject(img)
+	end)
+	if not ok then
+		editavelFalhou = true
+		warn("[TexturasMundo] não deu para montar as texturas na hora (" .. tostring(res) .. "). Ligue Game Settings > "
+			.. "Security > Allow Mesh / Image APIs, ou suba as imagens e preencha os ids em Shared/Texturas.luau.")
+		montadas[nome] = false
+		return nil
+	end
+	montadas[nome] = res
+	return res
+end
+
+local function idDe(nome: string): Imagem?
 	local t = Texturas[nome]
 	if t and t.id ~= "" then return "rbxassetid://" .. t.id end
-	return nil
+	return montar(nome)
+end
+
+-- põe a imagem num Decal/Texture (id em Texture; montada em TextureContent)
+local function porImagem(d: Decal, img: Imagem)
+	if typeof(img) == "string" then
+		d.Texture = img
+	else
+		(d :: any).TextureContent = img
+	end
 end
 
 local function algumId(): boolean
@@ -146,9 +213,9 @@ local function eixo(s: Vector3, e: string): number
 	return if e == "X" then s.X elseif e == "Y" then s.Y else s.Z
 end
 
-local function textura(p: BasePart, face: Enum.NormalId, img: string, tileU: number, tileV: number, transp: number): Texture
+local function textura(p: BasePart, face: Enum.NormalId, img: Imagem, tileU: number, tileV: number, transp: number): Texture
 	local t = Instance.new("Texture")
-	t.Texture = img
+	porImagem(t, img)
 	t.Face = face
 	t.StudsPerTileU = tileU
 	t.StudsPerTileV = tileV
@@ -159,7 +226,7 @@ local function textura(p: BasePart, face: Enum.NormalId, img: string, tileU: num
 end
 
 -- adesivo numa peça fina local grudada na face (Decal estica na face inteira: a peça tem o tamanho do adesivo)
-local function adesivo(p: BasePart, face: Enum.NormalId, img: string, larg: number, alt: number, ondeU: number, ondeV: number): BasePart
+local function adesivo(p: BasePart, face: Enum.NormalId, img: Imagem, larg: number, alt: number, ondeU: number, ondeV: number): BasePart
 	local normal = Vector3.fromNormalId(face)
 	local s = p.Size
 	local a = Instance.new("Part")
@@ -181,7 +248,7 @@ local function adesivo(p: BasePart, face: Enum.NormalId, img: string, larg: numb
 	end
 	a.CFrame = cf
 	local d = Instance.new("Decal")
-	d.Texture = img
+	porImagem(d, img)
 	d.Face = face
 	pixelado(d)
 	d.Parent = a
@@ -343,7 +410,8 @@ function TexturasMundo.init()
 end
 
 function TexturasMundo.start()
-	if not algumId() then return end -- imagens ainda não subidas: o jogo fica como está
+	-- sem ids e sem conseguir montar na hora (API de imagem desligada): o jogo fica como está
+	if not algumId() and not montar("asfalto") then return end
 	-- a lona das barracas e toldos balança: a folha desliza um quadro a cada 0,25 s
 	local t0 = os.clock()
 	RunService.Heartbeat:Connect(function()

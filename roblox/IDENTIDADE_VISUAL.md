@@ -56,6 +56,10 @@ numa porta de carro e num muro: `texturas/montagem.png`. Rodar de novo: `python3
 A lista para o jogo é `src/shared/Texturas.luau` (gerada pelo script): arquivo, tamanho, quantos studs cada ladrilho
 cobre, quadros e onde vai. Cada uma tem um campo `id` vazio.
 
+> **Desde a 0.31.0 não precisa subir:** o jogo monta as imagens na hora (EditableImage) com os pixels de
+> `Shared/TexturasPixels.luau` — só ligar **Game Settings → Security → Allow Mesh / Image APIs**. Subir continua
+> valendo (o id preenchido tem prioridade).
+
 ### Como subir (uma vez)
 1. No Roblox Studio, com o jogo aberto: **View → Asset Manager → Bulk Import** (botão de importar) e escolher todos os
    `.png` de `roblox/texturas/` (menos `previa.png` e `montagem.png`).
