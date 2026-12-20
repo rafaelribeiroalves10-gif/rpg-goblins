@@ -17,6 +17,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local EscopetaModelo = require(Shared:WaitForChild("EscopetaModelo") :: ModuleScript) :: any
 local PistolaModelo = require(Shared:WaitForChild("PistolaModelo") :: ModuleScript) :: any
 local Pistola1911Modelo = require(Shared:WaitForChild("Pistola1911Modelo") :: ModuleScript) :: any
+local PistolaSucataModelo = require(Shared:WaitForChild("PistolaSucataModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
@@ -117,7 +118,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
 	local fuzil = tipo == "fuzil" or tipo == "ia2"
-	local pistola = tipo == "pistola" or tipo == "pistola40" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
+	local pistola = tipo == "pistola" or tipo == "pistola40" or tipo == "sucata" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
 	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
 		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
 		fumacaPixel(origem, 2, 0.08, 0.8)
@@ -443,6 +444,21 @@ local PISTOLAS: { [string]: CfgPistola } = {
 		{ t = 1.4, p = mD + Vector3.new(-0.18, 0.22, -0.25) }, -- aperta
 		{ t = 1.7, p = PosesArma.pistola.maoEsquerda },
 	}, nil, 1.38, true),
+	-- caseira: como a Glock, mas mais lenta (carregador reaproveitado emperra: um tranco a mais antes de entrar)
+	sucata = cfgPistola(Config.SUCATA_ESCALA, Config.SUCATA_GROSSURA, PistolaSucataModelo, Config.SUCATA_RECARGA, {
+		{ t = 0, p = PosesArma.pistola.maoEsquerda },
+		{ t = 0.25, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) },
+		{ t = 0.65, p = CINTO_P },
+		{ t = 0.75, p = CINTO_P },
+		{ t = 1.15, p = mD + Vector3.new(0, -0.5, 0.05) },
+		{ t = 1.3, p = mD + Vector3.new(0, -0.3, 0.05) }, -- emperra
+		{ t = 1.4, p = mD + Vector3.new(0, -0.38, 0.05) },
+		{ t = 1.5, p = mD + Vector3.new(0, -0.22, 0.05) }, -- bate e entra
+		{ t = 1.62, p = mD + Vector3.new(0, 0.55, -0.15) },
+		{ t = 1.78, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa o ferrolho
+		{ t = 1.86, p = mD + Vector3.new(0, 0.55, 0.2) },
+		{ t = 2.1, p = PosesArma.pistola.maoEsquerda },
+	}, { 1.62, 1.78 }, 1.86, false),
 }
 local function noCaminho(cam: { { t: number, p: Vector3 } }, tr: number): Vector3
 	for i = 2, #cam do
@@ -1150,7 +1166,7 @@ function EfeitosArma.start()
 			local modelo = if char and char:IsA("Model") then char else nil
 			local bracoE: CFrame? = nil
 			local bracoD: CFrame? = nil
-			if tipo == "pistola" or tipo == "pistola40" then
+			if tipo == "pistola" or tipo == "pistola40" or tipo == "sucata" then
 				bracoE = animarPistola(t, e, modelo, agora, PISTOLAS[tipo :: string])
 			elseif tipo == "revolver" then
 				bracoE = animarRevolver(t, e, modelo, agora)

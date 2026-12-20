@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.36.1)
+## Versão beta (0.37.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,15 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Pistola caseira e lanterna no jogo, com as texturas das armas (0.37.0)
+- **Pistola caseira de sucata** (`tipo = "sucata"`, modelo `PistolaSucataModelo`): 8 tiros de 9 mm, 22 de dano, mais
+  imprecisa e com recarga de 2,1 s (o carregador reaproveitado emperra: um tranco antes de entrar). Nasce no mapa
+  (3), guarda no coldre de peito (vaga da .40), sem encaixe de acessório. Números `SUCATA_*` no Config. Ganha as
+  texturas cartoon de arma (aço com brilho, madeira das talas, fitas, vergalhão enferrujado, fuligem na boca).
+- **Lanterna** (item `lanterna`, modelo `LanternaModelo`, `Systems/LanternaPeito.luau`): aparece como loot; **USAR**
+  liga/desliga a lanterna presa no peito (alça esquerda), apontando para a frente, com luz (SpotLight 45 studs) e a
+  lente acesa; não gasta; some se largar o item ou morrer. Ganha as texturas de arma (alumínio, borracha, paracord).
 
 ### Modelagem: revisão, pistola de sucata e lanterna (0.36.1)
 Agente de modelagem (detalhes em `NOTAS_MODELAGEM.md`, fotos em `fotos/modelos/`, antes em `fotos/modelos/antes/`):

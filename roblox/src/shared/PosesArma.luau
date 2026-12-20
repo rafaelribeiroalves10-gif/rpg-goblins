@@ -123,6 +123,7 @@ PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8)
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))
 PosesArma.revolver = PosesArma.pistola -- mesma empunhadura de duas mãos
 PosesArma.pistola40 = PosesArma.pistola
+PosesArma.sucata = PosesArma.pistola -- pistola caseira: mesma empunhadura
 -- faca: postura de luta, faca baixa à frente e braço esquerdo em guarda
 PosesArma.faca = PosesArma.criar(0.2, Vector3.new(0.27, -0.08, -1.09), Vector3.new(-0.4, 0.5, -1.2))
 -- machado: duas mãos no cabo; a ferramenta continua o braço direito e a mão esquerda fica MAO_ESQUERDA_MACHADO

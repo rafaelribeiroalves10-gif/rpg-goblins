@@ -7,6 +7,7 @@ local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 local RoupaModelo = require(script.Parent.RoupaModelo)
 local FogueiraModelo = require(script.Parent.FogueiraModelo)
+local LanternaModelo = require(script.Parent.LanternaModelo)
 
 type Caixa = Types.Caixa
 
@@ -152,6 +153,24 @@ local DEFS: { Item } = {
 			B(-2, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T); B(1.4, 4, -0.4, 0.6, 1.2, 0.8, hex("#1e1f1c"), T)
 			B(-2, 5.2, -0.4, 4, 0.5, 0.8, hex("#1e1f1c"), T) -- alça
 			B(4, 0.6, -1.8, 0.5, 2.4, 1, hex("#24573a"), T) -- bolso do lado
+			return L
+		end,
+	},
+	{
+		id = "lanterna", nome = "Lanterna", desc = "Usar: liga/desliga a lanterna presa no peito (ilumina para a frente). Não gasta.",
+		pilha = 1, usavel = true, loot = { min = 1, max = 1, peso = 0.5 }, escala = LanternaModelo.ESCALA,
+		icone = {
+			{ 2, 7, 9, 3, hex("#4a5058") }, { 2, 7, 9, 1, hex("#6c7680") }, { 10, 5, 4, 7, hex("#3a4048") },
+			{ 14, 6, 1, 5, hex("#fff2b0") }, { 5, 6, 2, 1, hex("#b3392c") }, { 4, 7, 1, 3, hex("#2a2a2c") },
+			{ 7, 7, 1, 3, hex("#2a2a2c") }, { 0, 8, 2, 1, hex("#5a6a3a") },
+		},
+		caixas = function() -- deitada no chão: a lanterna inteira, levantada o raio da cabeça (~3 px)
+			local L = {}
+			for _, lista in LanternaModelo.montar() do
+				for _, cx in lista do
+					table.insert(L, { o = cx.o + Vector3.new(0, 3, 0), s = cx.s, c = cx.c, mat = cx.mat })
+				end
+			end
 			return L
 		end,
 	},

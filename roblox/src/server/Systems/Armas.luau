@@ -12,6 +12,7 @@ local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
 local Pistola1911Modelo = require(Shared.Pistola1911Modelo)
+local PistolaSucataModelo = require(Shared.PistolaSucataModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local IA2Modelo = require(Shared.IA2Modelo)
@@ -94,6 +95,19 @@ local DEFS: { [string]: Def } = {
 			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 			{ lista = "cao", pivo = "Cao", junta = "JCao", origem = Pistola1911Modelo.CAO },
+		},
+	},
+	sucata = {
+		nome = "Pistola caseira", dica = "Pistola caseira de sucata — clique atira, R troca o carregador",
+		chumbos = 1, espalhamento = Config.SUCATA_ESPALHAMENTO, alcance = Config.SUCATA_ALCANCE,
+		dano = Config.SUCATA_DANO, cadencia = Config.SUCATA_CADENCIA, capacidade = Config.SUCATA_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.SUCATA_RECARGA, pose = PosesArma.sucata,
+		esc = Vector3.new(Config.SUCATA_ESCALA * Config.SUCATA_GROSSURA, Config.SUCATA_ESCALA, Config.SUCATA_ESCALA),
+		pega = PistolaSucataModelo.PEGA, cano = PistolaSucataModelo.CANO,
+		partes = PistolaSucataModelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
 	revolver = {
@@ -179,7 +193,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM

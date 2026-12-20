@@ -25,6 +25,7 @@ local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
 local TexturasPixels = require(Shared:WaitForChild("TexturasPixels") :: ModuleScript) :: any
 local TexturasCartoon = require(Shared:WaitForChild("TexturasCartoon") :: ModuleScript) :: any
 local TexturasIds = require(Shared:WaitForChild("TexturasIds") :: ModuleScript) :: any
+local LanternaModelo = require(Shared:WaitForChild("LanternaModelo") :: ModuleScript) :: any
 local CARTOON = Config.TEXTURA_ESTILO == "cartoon"
 local AssetService = game:GetService("AssetService")
 
@@ -439,13 +440,13 @@ end
 -- neon ou peça menor que 0,15 stud.
 local ARMA_RAIO = 60
 local ESCALA_ARMA: { [string]: number } = {
-	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, revolver = Config.REVOLVER_ESCALA,
+	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, sucata = Config.SUCATA_ESCALA, revolver = Config.REVOLVER_ESCALA,
 	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA,
 	faca = Config.FACA_ESCALA, machado = Config.MACHADO_ESCALA, granada = Config.GRANADA_ESCALA,
 }
 local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),
 	hex("#b08a3a"), hex("#5a1712"), hex("#e4e8ec"), hex("#dfe3e8") }
-local armasFeitas: { [Tool]: number } = setmetatable({}, { __mode = "k" }) :: any -- quantas peças tinha quando fez
+local armasFeitas: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- quantas peças tinha quando fez
 
 local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 	if p.Material == M.Neon or p.Transparency > 0.5 then return nil end
@@ -489,10 +490,10 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 	return nil
 end
 
-local function texturizarArma(t: Tool)
-	armasFeitas[t] = #t:GetDescendants()
-	local tipo = t:GetAttribute("Tipo") :: string? or ""
-	local escala = ESCALA_ARMA[tipo] or 0.1
+local function texturizarArma(t: Instance, tipoForcado: string?, escalaForcada: number?)
+	armasFeitas[t :: any] = #t:GetDescendants()
+	local tipo = tipoForcado or t:GetAttribute("Tipo") :: string? or ""
+	local escala = escalaForcada or ESCALA_ARMA[tipo] or 0.1
 	local corpo = t:FindFirstChild("Corpo")
 	local canoA = corpo and corpo:FindFirstChild("Cano")
 	local cano = if canoA and canoA:IsA("Attachment") then canoA.WorldPosition else nil
@@ -527,6 +528,15 @@ local function armasPerto()
 		if feitas and feitas == #t:GetDescendants() then continue end -- já feita e sem peça nova (acessório)
 		local corpo = t:FindFirstChild("Corpo")
 		if corpo and corpo:IsA("BasePart") and (corpo.Position - olho).Magnitude < ARMA_RAIO then texturizarArma(t) end
+	end
+	-- lanterna presa no peito (Systems/LanternaPeito): mesmas texturas de arma (alumínio, borracha, paracord)
+	for _, pl in Players:GetPlayers() do
+		local c = pl.Character
+		local lt = c and c:FindFirstChild("LanternaPeito")
+		if lt and not armasFeitas[lt :: any] then
+			local p = lt:FindFirstChildWhichIsA("BasePart")
+			if p and (p.Position - olho).Magnitude < ARMA_RAIO then texturizarArma(lt, "lanterna", LanternaModelo.ESCALA) end
+		end
 	end
 end
 

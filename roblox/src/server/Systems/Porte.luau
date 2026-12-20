@@ -39,7 +39,7 @@ local assinaturas: { [Model]: string } = {}
 local pastaChao: Folder
 -- centro de cada arma (pixels do modelo) para deitar no chão
 local CENTRO: { [string]: Vector3 } = {
-	pistola = Vector3.new(0, 2, 5), pistola40 = Vector3.new(0, 2, 5), revolver = Vector3.new(0, 2, 6),
+	pistola = Vector3.new(0, 2, 5), pistola40 = Vector3.new(0, 2, 5), sucata = Vector3.new(0, 2, 5), revolver = Vector3.new(0, 2, 6),
 	fuzil = Vector3.new(0, 0, 6), ia2 = Vector3.new(0, 0, 6), escopeta = Vector3.new(0, 0, 5), machado = Vector3.new(0, 0, 17),
 	faca = Vector3.new(0, 0, 2), granada = Vector3.new(0, 1.5, 0),
 }

@@ -30,6 +30,7 @@ PorteModelo.ANCORAS = {
 	faca = { "sempre" },
 	pistola = { "cinto" },
 	pistola40 = { "colete", "cinto" },
+	sucata = { "colete", "cinto" }, -- usa a vaga da .40 (coldre de peito)
 	revolver = { "colete", "cinto" },
 	granada = { "cinto", "colete" },
 	fuzil = { "mochila", "colete" },
@@ -73,6 +74,7 @@ local function mochilaMeio(colete: boolean): number return if colete then 1.57 e
 
 -- vaga da arma presa em `ancora`
 function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vaga?
+	if tipo == "sucata" then tipo = "pistola40" end -- caseira: mesma vaga da .40
 	local zc, zf = costas(comColete), frente(comColete)
 	if tipo == "faca" then
 		return { pos = V(-1.15, -1.6, 0.03), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 0, 0) }
@@ -120,6 +122,7 @@ end
 
 -- para onde a mão direita vai no saque (espaço da HumanoidRootPart ≈ espaço do Torso)
 function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Vector3
+	if tipo == "sucata" then tipo = "pistola40" end
 	local zc, zf = costas(comColete), frente(comColete)
 	if tipo == "faca" then return V(-0.6, -0.9, -0.3)
 	elseif tipo == "pistola" then return V(1.15, -1.05, 0.25)

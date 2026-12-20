@@ -197,7 +197,7 @@ local function atualizarHud()
 		local base = c:FindFirstChildOfClass("Frame")
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
-	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40"
+	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40" or t:GetAttribute("Tipo") == "sucata"
 	if t:GetAttribute("Arremesso") then
 		estadoTxt.Text = if mun <= 0 then "SEM GRANADA - ESPERE" else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  CLIQUE ARREMESSA`
 		return

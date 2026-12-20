@@ -33,6 +33,8 @@ local armas = {
   { "ia2", "IA2Modelo", V3(Config.FUZIL_ESCALA*Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA), "CANO" },
   { "faca", "FacaModelo", V3(Config.FACA_ESCALA*Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA), "PONTA" },
   { "machado", "MachadoModelo", V3(Config.MACHADO_ESCALA*Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA), "PONTA" },
+  { "sucata", "PistolaSucataModelo", V3(Config.SUCATA_ESCALA*Config.SUCATA_GROSSURA, Config.SUCATA_ESCALA, Config.SUCATA_ESCALA), "CANO" },
+  { "lanterna", "LanternaModelo", V3(0.05, 0.05, 0.05), "LUZ" },
   { "granada", "GranadaModelo", V3(Config.GRANADA_ESCALA, Config.GRANADA_ESCALA, Config.GRANADA_ESCALA), "CENTRO" },
 }
 local js = {}

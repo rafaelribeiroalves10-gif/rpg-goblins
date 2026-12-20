@@ -110,7 +110,7 @@ local function criarPainel(gui: ScreenGui)
 	lista.Parent = rolagem
 
 	secao(rolagem, 1, "ARMAS (VEM COM MUNIÇÃO)", {
-		{ nome = "GLOCK 9MM", cmd = "arma", arg = "pistola" }, { nome = "PISTOLA .40", cmd = "arma", arg = "pistola40" },
+		{ nome = "GLOCK 9MM", cmd = "arma", arg = "pistola" }, { nome = "PISTOLA .40", cmd = "arma", arg = "pistola40" }, { nome = "PISTOLA CASEIRA", cmd = "arma", arg = "sucata" },
 		{ nome = "REVÓLVER .38", cmd = "arma", arg = "revolver" }, { nome = "FUZIL AK", cmd = "arma", arg = "fuzil" },
 		{ nome = "FUZIL 5,56", cmd = "arma", arg = "ia2" }, { nome = "ESCOPETA", cmd = "arma", arg = "escopeta" },
 		{ nome = "MACHADO", cmd = "arma", arg = "machado" }, { nome = "3 GRANADAS", cmd = "arma", arg = "granada" },
