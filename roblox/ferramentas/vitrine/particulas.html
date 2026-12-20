@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Partículas — Fim do Mundo</title>
+<style>
+body{margin:0;background:#1d1a17;color:#e6dcc8;font:14px system-ui,sans-serif}
+#tela{position:absolute;left:0;top:0}
+.rot{position:absolute;left:12px;width:200px;font-weight:600;font-size:16px;text-shadow:0 1px 2px #000}
+.rot small{display:block;font-weight:400;font-size:12px;color:#b8a98f;margin-top:4px}
+.tempo{position:absolute;font-size:12px;color:#d8c8a8;text-shadow:0 1px 2px #000}
+#titulo{position:absolute;left:12px;top:8px;font-size:20px;font-weight:700}
+</style></head><body>
+<canvas id="tela"></canvas><div id="titulo">PARTÍCULAS — cada efeito em 3 momentos (números iguais aos do código)</div>
+<script>
+const LARG=1260,ALT_L=210,TOPO=44,COL0=224,COLW=344;
+const rgb=(r,g,b)=>[r/255,g/255,b/255];
+const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// ----- matemática -----
+const M={mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o},
+ persp(f,a,n,l){const t=1/Math.tan(f/2);return[t/a,0,0,0,0,t,0,0,0,0,(l+n)/(n-l),-1,0,0,2*l*n/(n-l),0]},
+ olhar(e,c){const sub=(a,b)=>a.map((v,i)=>v-b[i]),un=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const z=un(sub(e,c)),x=un(cr([0,1,0],z)),y=cr(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1]},
+ rot(ax,ay,p,s){const cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay);// Rx*Ry
+  return[cy*s,sx*sy*s,-cx*sy*s,0, 0,cx*s,sx*s,0, sy*s,-sx*cy*s,cx*cy*s,0, p[0],p[1],p[2],1]}};
+// ----- webgl -----
+const tela=document.getElementById('tela');tela.width=LARG;
+const gl=tela.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+const VS=`attribute vec3 a_pos;attribute vec3 a_nor;uniform mat4 u_vp,u_m;varying vec3 v_n;void main(){v_n=mat3(u_m)*a_nor;gl_Position=u_vp*u_m*vec4(a_pos-.5,1.);}`;
+const FS=`precision mediump float;uniform vec4 u_c;uniform float u_neon;varying vec3 v_n;void main(){vec3 n=normalize(v_n);float d=max(dot(n,normalize(vec3(.45,.8,.35))),0.);vec3 c=u_c.rgb*(.55+.1*n.y)+u_c.rgb*d*.5;if(u_neon>.5)c=u_c.rgb*1.25;gl_FragColor=vec4(c,u_c.a);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const U={};['u_vp','u_m','u_c','u_neon'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const cubo=[];[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].forEach(n=>{const a=n.findIndex(v=>v!==0),u=(a+1)%3,v=(a+2)%3,k=n[a]>0?1:0;
+ for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const p=[0,0,0];p[a]=k;p[u]=i;p[v]=j;cubo.push(...p,...n)}});
+const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cubo),gl.STATIC_DRAW);
+const aP=gl.getAttribLocation(prog,'a_pos'),aN=gl.getAttribLocation(prog,'a_nor');gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);
+gl.vertexAttribPointer(aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,24,12);gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+function caixa(pos,tam,cor,alfa,neon,ax,ay){gl.uniformMatrix4fv(U.u_m,false,M.rot(ax||0,ay||0,pos,1)); // escala embutida abaixo
+ const m=M.rot(ax||0,ay||0,pos,1);for(let i=0;i<3;i++){m[i*4]*=tam[0];m[i*4+1]*=tam[1];m[i*4+2]*=tam[2]}// escala por coluna
+ // (colunas do rot são os eixos; escala local = tam)
+ const s=[tam[0],tam[1],tam[2]];const R=M.rot(ax||0,ay||0,pos,1);const o=R.slice();for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*4+r]=R[c*4+r]*s[c];
+ gl.uniformMatrix4fv(U.u_m,false,o);gl.uniform4f(U.u_c,cor[0],cor[1],cor[2],alfa);gl.uniform1f(U.u_neon,neon?1:0);gl.drawArrays(gl.TRIANGLES,0,36)}
+// ----- simulação (igual ao Particulas.luau / Fumaca.luau) -----
+function fisica(def,n,r,pos,vivas){for(let i=0;i<n;i++){const tam=def.tam[0]+r()*(def.tam[1]-def.tam[0]);const e=def.espalha;
+ const vel=[def.vel[0]+(r()-.5)*2*e,def.vel[1]+(r()-.5)*e,def.vel[2]+(r()-.5)*2*e];
+ vivas.push({modo:'fis',pos:pos.slice(),vel,g:def.g,vida:0,dur:def.vida[0]+r()*(def.vida[1]-def.vida[0]),tam,cresce:def.cresce||1,transp:def.transp||0,
+  cor:def.cores[Math.floor(r()*def.cores.length)],neon:!!def.neon,chao:!!def.chao,quica:def.quica==null?.25:def.quica,giro:r()*6})}}
+function tween(pos,tam,cinza,transp,anda,cresce,vida,vivas){vivas.push({modo:'tw',pos0:pos.slice(),pos:pos.slice(),anda,tam,cresce,transp,vida:0,dur:vida,cor:[cinza/255,(cinza-2)/255,(cinza-6)/255],giro:0})}
+const easeOut=t=>1-(1-t)*(1-t);
+function passo(vivas,dt){for(let i=vivas.length-1;i>=0;i--){const v=vivas[i];v.vida+=dt;if(v.vida>=v.dur){vivas.splice(i,1);continue}
+ const t=v.vida/v.dur;
+ if(v.modo==='fis'){v.vel[1]-=v.g*dt;for(let k=0;k<3;k++)v.pos[k]+=v.vel[k]*dt;
+  if(v.chao&&v.pos[1]<v.tam/2){v.pos[1]=v.tam/2;v.vel=[v.vel[0]*.4,Math.abs(v.vel[1])*v.quica,v.vel[2]*.4];if(v.vel[1]<.4)v.vel=[v.vel[0]*.5,0,v.vel[2]*.5]}
+  v.sz=v.tam*(1+(v.cresce-1)*t);v.alfa=1-(t>.55?v.transp+(1-v.transp)*(t-.55)/.45:v.transp)}
+ else{const e=easeOut(t);for(let k=0;k<3;k++)v.pos[k]=v.pos0[k]+v.anda[k]*e;v.sz=v.tam*(1+(v.cresce-1)*e);v.alfa=1-(v.transp+(1-v.transp)*t)}}}
+const FAISCA=[rgb(255,236,160),rgb(255,196,90),rgb(255,150,60)],POEIRA=[rgb(150,132,108),rgb(128,114,96),rgb(170,156,134)],AGUA=[rgb(170,205,230),rgb(140,185,220),rgb(205,228,240)],
+ SANGUE=[rgb(120,14,14),rgb(96,10,10),rgb(140,24,20)],SERRAGEM=[rgb(196,160,110),rgb(170,132,86),rgb(222,196,150)],BRASA=[rgb(255,170,60),rgb(255,120,40),rgb(230,80,30)];
+const migCor=rgb(178,120,70),fioCor=rgb(92,99,57);
+// efeitos: emissão (t, vivas, r) a cada passo; tempos das 3 fotos; câmera
+const EFEITOS=[
+ {nome:'FAÍSCAS',sub:'tiro que bate em metal (7 cubinhos neon)',tempos:[.05,.14,.3],cam:{alvo:[0,.6,0],dist:3.2,yaw:.6,pitch:.28},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:FAISCA,tam:[.05,.1],vel:[0,12,0],espalha:7,g:40,vida:[.18,.4],neon:1,chao:1,quica:.35},7,r,[0,.05,0],v)}}},
+ {nome:'POEIRA',sub:'impacto em terra/concreto, pouso de pulo',tempos:[.15,.5,1],cam:{alvo:[0,.5,0],dist:4.4,yaw:.6,pitch:.25},
+  emite(t,v,r,u){if(!u.f){u.f=1;const f=.7;fisica({cores:POEIRA,tam:[.12+.1*f,.22+.2*f],vel:[0,1+2*f,0],espalha:1.5+3*f,g:1.5,vida:[.5,.9+.6*f],cresce:2.2,transp:.35},6,r,[0,.1,0],v)}}},
+ {nome:'MIGALHAS',sub:'comendo (a cada mordida)',tempos:[.15,.45,1],cam:{alvo:[0,.3,0],dist:2.6,yaw:.6,pitch:.35},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:[migCor,lerp(migCor,[1,1,1],.15),lerp(migCor,[0,0,0],.2)],tam:[.05,.09],vel:[0,.5,0],espalha:1.6,g:30,vida:[.9,1.4],chao:1,quica:.3},5,r,[0,1,0],v)}}},
+ {nome:'GOTAS',sub:'bebendo / caneca',tempos:[.1,.3,.6],cam:{alvo:[0,.4,0],dist:2.4,yaw:.6,pitch:.35},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:AGUA,tam:[.05,.08],vel:[0,.6,0],espalha:1.2,g:35,vida:[.5,.8],transp:.25,chao:1,quica:0},4,r,[0,.9,0],v)}}},
+ {nome:'SANGUE',sub:'bala/golpe que pega carne (discreto)',tempos:[.1,.3,.7],cam:{alvo:[0,.6,0],dist:3,yaw:.6,pitch:.3},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:SANGUE,tam:[.07,.13],vel:[4,2.5,0],espalha:2.5,g:35,vida:[.5,.9],chao:1,quica:.1},5,r,[0,1.1,0],v)}}},
+ {nome:'SERRAGEM',sub:'craftando na bancada (martelando)',tempos:[.15,.5,1],cam:{alvo:[0,.6,0],dist:2.8,yaw:.6,pitch:.3},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:SERRAGEM,tam:[.05,.1],vel:[0,1.5,0],espalha:2.5,g:18,vida:[.7,1.2],chao:1,quica:.2},8,r,[0,.9,0],v)}}},
+ {nome:'FIAPOS',sub:'enfaixando / costurando (pano)',tempos:[.2,.6,1.2],cam:{alvo:[0,.5,0],dist:2.6,yaw:.6,pitch:.3},
+  emite(t,v,r,u){if(!u.f){u.f=1;fisica({cores:[fioCor,lerp(fioCor,[1,1,1],.25)],tam:[.04,.07],vel:[0,.8,0],espalha:1.2,g:6,vida:[.8,1.3],chao:1,quica:0},5,r,[0,1,0],v)}}},
+ {nome:'BRASAS',sub:'fogueira estalando (3 brasas, uma a cada 0,2 s)',tempos:[.3,.8,1.5],cam:{alvo:[0,.8,0],dist:3.4,yaw:.6,pitch:.25},
+  emite(t,v,r,u){u.n=u.n||0;if(u.n<3&&t>=u.n*.2){u.n++;const a=r()*6.28;fisica({cores:BRASA,tam:[.08,.13],vel:[Math.cos(a)*2.5,4.5,Math.sin(a)*2.5],espalha:1,g:22,vida:[1.2,2],neon:1,chao:1,quica:.25},1,r,[0,.2,0],v)}}},
+ {nome:'FUMAÇA — ESCAPAMENTO ACELERANDO',sub:'viatura/moto, força 0,9: grossa, escura, fica para trás',tempos:[.4,1,1.8],cam:{alvo:[-2,1.3,0],dist:7,yaw:.35,pitch:.12},
+  emite(t,v,r,u){u.p=u.p||0;while(u.p<=t){const f=.9,g=1.4,tam=(.22+.16*f)*g*(.8+r()*.4),cin=Math.floor(165-95*f+(r()-.5)*20);
+   tween([(r()-.5)*.16,1.1+(r()-.5)*.16,(r()-.5)*.16],tam,cin,.3-.15*f,[-(1.2+2.5*f)+(r()-.5)*.8,1.4+r()*.8,(r()-.5)*.8],3+f*1.5,1.1+f*.6,v);u.p+=.06}},
+  cena(t){caixa([0,1.1,0],[.3,.3,.9],[.25,.25,.27],1,0,0,0);caixa([2.6,1,0],[5,.9,1.6],[.55,.2,.18],1,0,0,0)}},
+ {nome:'FUMAÇA — ESCAPAMENTO PARADO',sub:'motor ligado, força 0,1: fina, clara, devagar',tempos:[.6,1.5,2.5],cam:{alvo:[-1,1.5,0],dist:5.5,yaw:.35,pitch:.12},
+  emite(t,v,r,u){u.p=u.p||0;while(u.p<=t){const f=.1,g=1,tam=(.22+.16*f)*g*(.8+r()*.4),cin=Math.floor(165-95*f+(r()-.5)*20);
+   tween([(r()-.5)*.16,1.1+(r()-.5)*.16,(r()-.5)*.16],tam,cin,.3-.15*f,[-(1.2+2.5*f)*0+-.3+(r()-.5)*.8,1.4+r()*.8,(r()-.5)*.8],3+f*1.5,1.1+f*.6,v);u.p+=.28}},
+  cena(t){caixa([0,1.1,0],[.3,.3,.7],[.25,.25,.27],1,0,0,0);caixa([2,.9,0],[4,.8,1.2],[.2,.2,.22],1,0,0,0)}},
+ {nome:'FUMAÇA — CANO FUMEGANDO',sub:'depois de uma rajada (calor 4,8 de 6): fio subindo e balançando',tempos:[.5,1.2,2.2],cam:{alvo:[0,1.4,0],dist:3.4,yaw:.55,pitch:.15},
+  emite(t,v,r,u){u.p=u.p||0;while(u.p<=t){const k=Math.max(.05,(4.8-.55*u.p)/6);const bal=[Math.sin(u.p*3.1)*.25,0,Math.cos(u.p*2.3)*.25];
+   tween([.48,1.05,0],.06+.07*k,200+Math.floor((r()-.5)*24),.45-.2*k,[bal[0],1.1+k,bal[2]],2.6,1+.6*k,v);u.p+=.16-.1*k}},
+  cena(t){caixa([0,1,0],[1,.14,.14],[.22,.24,.28],1,0,0,0);caixa([-.7,.8,0],[.35,.45,.18],[.4,.27,.17],1,0,0,0)}}
+];
+// ----- desenhar -----
+const ALT=TOPO+EFEITOS.length*ALT_L+10;tela.height=ALT;tela.style.width=LARG+'px';tela.style.height=ALT+'px';
+document.body.style.width=LARG+'px';document.body.style.height=ALT+'px';
+gl.viewport(0,0,LARG,ALT);gl.scissor(0,0,LARG,ALT);gl.clearColor(.11,.1,.09,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+EFEITOS.forEach((ef,row)=>{
+ const rot=document.createElement('div');rot.className='rot';rot.style.top=(TOPO+row*ALT_L+70)+'px';rot.innerHTML=ef.nome+'<small>'+ef.sub+'</small>';document.body.appendChild(rot);
+ const r=rng(1000+row*17),vivas=[],u={};let t=0;const snaps=[];let ti=0;
+ // simula em passos fixos e guarda uma cópia nos tempos pedidos
+ while(ti<ef.tempos.length){ef.emite(t,vivas,r,u);passo(vivas,1/120);t+=1/120;
+  if(t>=ef.tempos[ti]-1e-6){snaps.push(vivas.map(v=>({pos:v.pos.slice(),sz:v.sz||v.tam,alfa:v.alfa==null?1:v.alfa,cor:v.cor,neon:v.neon,giro:v.giro,vida:v.vida})));ti++}}
+ snaps.forEach((s,c)=>{
+  const x=COL0+c*COLW,y=ALT-(TOPO+(row+1)*ALT_L)+6,w=COLW-8,h=ALT_L-12;
+  gl.viewport(x,y,w,h);gl.scissor(x,y,w,h);gl.clearColor(.17,.15,.13,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const cm=ef.cam,eye=[cm.alvo[0]+Math.cos(cm.pitch)*Math.sin(cm.yaw)*cm.dist,cm.alvo[1]+Math.sin(cm.pitch)*cm.dist,cm.alvo[2]+Math.cos(cm.pitch)*Math.cos(cm.yaw)*cm.dist];
+  gl.uniformMatrix4fv(U.u_vp,false,M.mul(M.persp(.7,w/h,.05,200),M.olhar(eye,cm.alvo)));
+  gl.depthMask(true);
+  caixa([0,-.15,0],[16,.3,16],[.42,.4,.35],1,0,0,0); // chão
+  for(let g=-6;g<=6;g+=2)caixa([g,0.005,0],[.03,.01,16],[.36,.34,.3],1,0,0,0);
+  if(ef.cena)ef.cena(ef.tempos[c]);
+  const opacas=s.filter(p=>p.alfa>=.99),transp=s.filter(p=>p.alfa<.99).sort((a,b)=>{const d=p=>Math.hypot(p.pos[0]-eye[0],p.pos[1]-eye[1],p.pos[2]-eye[2]);return d(b)-d(a)});
+  for(const p of opacas)caixa(p.pos,[p.sz,p.sz,p.sz],p.cor,1,p.neon,p.giro*p.vida,p.giro*.7*p.vida);
+  gl.depthMask(false);for(const p of transp)caixa(p.pos,[p.sz,p.sz,p.sz],p.cor,Math.max(p.alfa,0),p.neon,p.giro*p.vida,p.giro*.7*p.vida);gl.depthMask(true);
+  const lab=document.createElement('div');lab.className='tempo';lab.style.left=(x+8)+'px';lab.style.top=(TOPO+row*ALT_L+8)+'px';lab.textContent='t = '+ef.tempos[c].toFixed(2).replace('.',',')+' s  ('+s.length+' cubinhos)';document.body.appendChild(lab)});
+});
+window.pronto=true;
+</script></body></html>
