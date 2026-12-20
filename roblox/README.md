@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.21.0)
+## Versão beta (0.22.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -548,6 +548,10 @@ vezes duas) — cada modelo tem o seu: polícia munição .40/9mm/12, bandagem, 
 lanche; picape sucata, lenha, cartucho, kit de reparo; kombi pano, comida, água, maçã; carcaça queimada só sucata e
 pano (metade da chance). Depois o carro fica vazio por 15 min. Em 22% das vezes dispara o **ALARME** (nunca no
 queimado): faróis e lanternas piscam por 12 s e o barulho chama os zumbis num raio de 120 studs enquanto toca.
+**Estrada e elevado (0.22.0)**: os carros do engarrafamento da BR 101, os da contramão, os do pedágio e os
+largados em cima do elevado também usam o `CarroModelo` (a ambulância é uma kombi vermelha e branca de porta aberta)
+e dá para vasculhar todos eles, com as mesmas portas que abrem e o mesmo alarme. Estrada +~1.050 peças, elevado +~400.
+
 **Animações (0.21.0)**: ao começar a segurar E, a **porta do seu lado abre** (a do motorista ou a do
 passageiro, conforme o lado em que você está; na kombi, a **porta de correr** desliza para trás), aparece o vão escuro
 com a soleira, e o personagem vira para o carro e **se debruça para dentro**, as duas mãos remexendo. Soltou antes do

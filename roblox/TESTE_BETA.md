@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.21.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.22.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.21.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.22.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -147,6 +147,8 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] MUNDO → ALARME DE CARRO (perto de um carro): faróis e lanternas piscando 12 s, aviso do alarme e zumbis vindo.
 - [ ] Carro embaixo do elevado: o item aparece no chão (não em cima do elevado).
 - [ ] Carcaça queimada: só sucata/pano, e nunca alarme.
+- [ ] (0.22.0) IR PARA → ESTRADA e ELEVADO: os carros de lá são os modelos novos e dá para vasculhar (portas abrindo,
+      alarme). Em cima do elevado o item cai no tabuleiro, não na rua lá embaixo.
 
 ### Câmera em terceira pessoa (novo na 0.16.0)
 - [ ] Sacar uma arma (2, 3…): o cursor some, aparece a cruz no meio da tela e a câmera vai para o ombro direito.

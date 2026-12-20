@@ -12,12 +12,14 @@
 --   supermercado, varal entre os pilares) com loot.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
 type Cunha = Types.Cunha
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Sorteio = (number?, number?) -> number
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }?,
+	carros: { CarroModelo.Vaga }? }
 
 local ViadutoModelo = {}
 
@@ -33,7 +35,6 @@ local CRUZAMENTOS = { -105, -55, 55 } -- ruas que passam por baixo (nada de pila
 
 local ASFALTO, CONCRETO, CONCRETO2 = hex("#3c3936"), hex("#a39c90"), hex("#8d877d")
 local AMARELO, BRANCO, PRETO, METAL, FERRO = hex("#c9a23a"), hex("#d8d4c8"), hex("#1c1c1e"), hex("#8d9296"), hex("#5a3a26")
-local CARROS = { hex("#8a2a24"), hex("#2f5a8a"), hex("#c9c2b5"), hex("#3a3d41"), hex("#4f6a3a"), hex("#b8862a"), hex("#6a6e72") }
 local VIVAS = { hex("#b3392c"), hex("#3d6e8f"), hex("#d9a43a"), hex("#4f7a3a"), hex("#7a4a8a"), hex("#c96a2a"), hex("#2f8a7a") }
 local CINZAS = { hex("#8d877d"), hex("#a39c90"), hex("#6f6a63"), hex("#b5ad9f") }
 
@@ -57,7 +58,8 @@ end
 
 function ViadutoModelo.montar(): Modelo
 	local cunhas: { Cunha } = {}
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, cunhas = cunhas }
+	local carros: { CarroModelo.Vaga } = {}
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, cunhas = cunhas, carros = carros }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -94,16 +96,15 @@ function ViadutoModelo.montar(): Modelo
 		end
 	end
 
-	-- carro ao longo de Z (eixoZ) ou de X; comprimento 9, largura 4,2; y = onde ele está apoiado
-	local function carro(x: number, y: number, z: number, eixoZ: boolean, c: Color3, queimado: boolean)
-		local function P(fn: Fn, u: number, v: number, yy: number, du: number, dv: number, h: number, cc: Color3, m: Enum.Material?)
-			if eixoZ then fn(x + v, y + yy, z + u, dv, h, du, cc, m) else fn(x + u, y + yy, z + v, du, h, dv, cc, m) end
-		end
-		local corpo = if queimado then hex("#3a302a") else c
-		P(S, -4.5, -2.1, 0.5, 9, 4.2, 1.6, corpo, if queimado then M.CorrodedMetal else M.Metal)
-		P(S, -2.2, -1.9, 2.1, 4.6, 3.8, 1.5, if queimado then hex("#2a2420") else corpo:Lerp(PRETO, 0.1), M.Metal)
-		if not queimado then P(B, -2.25, -1.95, 2.3, 4.7, 3.9, 1, hex("#2a3238"), M.Glass) end
-		for _, w in { { -3.6, -2.25 }, { 2, -2.25 }, { -3.6, 1.85 }, { 2, 1.85 } } do P(B, w[1], w[2], 0, 1.6, 0.4, 1.4, PRETO, M.SmoothPlastic) end
+	-- carro abandonado (Shared/CarroModelo) apoiado em y: comprido em Z (eixoZ) ou X; frente para +/- (sentido)
+	local function carro(x: number, y: number, z: number, eixoZ: boolean, sentido: number, estado: string)
+		local tp = (function(): string
+			local q = r()
+			return if q < 0.34 then "seda" elseif q < 0.6 then "hatch" elseif q < 0.75 then "picape" elseif q < 0.86 then "kombi" elseif q < 0.95 then "taxi" else "policia"
+		end)()
+		local cc = cor(r, CarroModelo.CORES)
+		local m = CarroModelo.montar(tp, cc, estado, r)
+		table.insert(carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, y, z, not eixoZ, sentido, tp, estado, cc))
 	end
 
 	local yb = ALT - ESP -- embaixo do tabuleiro
@@ -164,9 +165,10 @@ function ViadutoModelo.montar(): Modelo
 	end
 	-- ===== carros largados em cima e o ônibus pendurado =====
 	for _, c in { { 4.5, -225 }, { -4.5, -190 }, { 4.5, -120 }, { -4, -80 }, { 4.5, -20 }, { -4.5, 60 }, { 4.5, 85 } } do
-		carro(c[1], ALT, c[2], true, cor(r, CARROS), r() < 0.25)
+		local q = r()
+		carro(c[1], ALT, c[2], true, if c[1] > 0 then 1 else -1, if q < 0.25 then "queimado" elseif q < 0.45 then "batido" elseif q < 0.6 then "aberto" else "largado")
 	end
-	carro(-1, ALT, -45, false, cor(r, CARROS), false) -- rodou e parou atravessado
+	carro(-1, ALT, -45, false, 1, "batido") -- rodou e parou atravessado
 	table.insert(mod.loot, Vector3.new(-1, ALT, -48.5))
 	do -- o ônibus que furou a mureta: metade para fora do elevado
 		local bz = ONIBUS_Z - 2.5

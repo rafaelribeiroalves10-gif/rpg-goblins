@@ -26,7 +26,7 @@
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Types.Cunha }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Types.Cunha }?, carros: { any }? }
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Abertura = { a: number, l: number, b: number, h: number } -- centro ao longo da parede, largura, base, altura
 type Sorteio = (number?, number?) -> number

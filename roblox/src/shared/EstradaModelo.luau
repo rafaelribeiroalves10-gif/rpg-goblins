@@ -13,12 +13,14 @@
 --   transmissão com os cabos, postes de telefone, cerca de pasto e árvores secas na beira.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
 type Cunha = Types.Cunha
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Sorteio = (number?, number?) -> number
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }?,
+	carros: { CarroModelo.Vaga }? }
 
 local EstradaModelo = {}
 
@@ -35,7 +37,6 @@ EstradaModelo.VIADUTO = { VIA0, VIA1 }
 local ASFALTO, ACOST, AMARELO, BRANCO = hex("#3c3936"), hex("#4a4642"), hex("#c9a23a"), hex("#d8d4c8")
 local CONCRETO, PRETO, METAL, FERRO = hex("#9a948a"), hex("#1c1c1e"), hex("#8d9296"), hex("#5a3a26")
 local VERDE_EX, VERDE_PLACA = hex("#4f5a3a"), hex("#2f6a3a")
-local CARROS = { hex("#8a2a24"), hex("#2f5a8a"), hex("#c9c2b5"), hex("#3a3d41"), hex("#4f6a3a"), hex("#b8862a"), hex("#6a6e72"), hex("#e0d8c8") }
 local CINZAS = { hex("#8d877d"), hex("#a39c90"), hex("#6f6a63"), hex("#b5ad9f") }
 local TRONCO, MADEIRA = hex("#4a3a2c"), hex("#6a4e3a")
 
@@ -63,7 +64,8 @@ end
 
 function EstradaModelo.montar(): Modelo
 	local cunhas: { Cunha } = {}
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, cunhas = cunhas }
+	local carros: { CarroModelo.Vaga } = {}
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, cunhas = cunhas, carros = carros }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -102,22 +104,23 @@ function EstradaModelo.montar(): Modelo
 		end
 	end
 
-	-- carro em blocos ao longo de X (eixoX) ou de Z; comprimento 9, largura 4,2
-	local function carro(x: number, z: number, eixoX: boolean, c: Color3, queimado: boolean, porta: boolean?, faixa: Color3?)
-		local function P(fn: Fn, u: number, v: number, y: number, du: number, dv: number, h: number, cc: Color3, m: Enum.Material?)
-			if eixoX then fn(x + u, y, z + v, du, h, dv, cc, m) else fn(x + v, y, z + u, dv, h, du, cc, m) end
-		end
-		local corpo = if queimado then hex("#3a302a") else c
-		P(S, -4.5, -2.1, 0.5, 9, 4.2, 1.6, corpo, if queimado then M.CorrodedMetal else M.Metal)
-		P(S, -2.2, -1.9, 2.1, 4.6, 3.8, 1.5, if queimado then hex("#2a2420") else corpo:Lerp(PRETO, 0.1), M.Metal)
-		if not queimado then
-			P(B, -2.25, -1.95, 2.3, 4.7, 3.9, 1, hex("#2a3238"), M.Glass)
-			P(B, 4.5, -1.8, 1.2, 0.1, 1, 0.5, BRANCO, M.SmoothPlastic); P(B, 4.5, 0.8, 1.2, 0.1, 1, 0.5, BRANCO, M.SmoothPlastic)
-			P(B, -4.6, -1.8, 1.2, 0.1, 1, 0.5, hex("#a8281e"), M.SmoothPlastic); P(B, -4.6, 0.8, 1.2, 0.1, 1, 0.5, hex("#a8281e"), M.SmoothPlastic)
-		end
-		if faixa then P(B, -4.55, -2.15, 1.3, 9.1, 4.3, 0.4, faixa, M.SmoothPlastic) end
-		for _, w in { { -3.6, -2.25 }, { 2, -2.25 }, { -3.6, 1.85 }, { 2, 1.85 } } do P(B, w[1], w[2], 0, 1.6, 0.4, 1.4, PRETO, M.SmoothPlastic) end
-		if porta then P(B, -0.5, 2.1, 0.7, 2.6, 2.4, 1.5, corpo, M.Metal) end -- porta aberta
+	-- carro abandonado (Shared/CarroModelo): centro (x, z), comprido em X (eixoX) ou Z, frente para +/- (sentido).
+	-- estado: "largado", "batido", "queimado" ou "aberto"; tipo sorteado se não vier (a kombi vermelha é a ambulância)
+	local function carro(x: number, z: number, eixoX: boolean, sentido: number, estado: string, tipo: string?, c: Color3?)
+		local tp = tipo or (function(): string
+			local q = r()
+			return if q < 0.34 then "seda" elseif q < 0.6 then "hatch" elseif q < 0.75 then "picape" elseif q < 0.86 then "kombi" elseif q < 0.95 then "taxi" else "policia"
+		end)()
+		local cc = c or cor(r, CarroModelo.CORES)
+		local m = CarroModelo.montar(tp, cc, estado, r)
+		table.insert(carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, estado, cc))
+	end
+	-- estado sorteado de um carro da fila: queimado, aberto (porta escancarada), batido ou largado
+	local function estadoFila(pQueimado: number, pAberto: number): string
+		local q = r()
+		if q < pQueimado then return "queimado" end
+		if q < pQueimado + pAberto then return "aberto" end
+		return if r() < 0.25 then "batido" else "largado"
 	end
 
 	-- ===== pista no chão (antes e depois do viaduto) =====
@@ -202,11 +205,11 @@ function EstradaModelo.montar(): Modelo
 				nc += 1
 				local xc = x + r(-1, 1.5)
 				if nc % 11 == 5 then
-					carro(xc, faixaZ, true, BRANCO, false, true, hex("#b3392c")) -- ambulância
+					carro(xc, faixaZ, true, 1, "aberto", "kombi", hex("#b3392c")) -- ambulância (kombi vermelha e branca, de porta aberta)
 				elseif r() < 0.12 then
-					carro(xc + 1, faixaZ - 1, false, cor(r, CARROS), r() < 0.4) -- atravessado (bateu)
+					carro(xc + 1, faixaZ - 1, false, if r() < 0.5 then 1 else -1, if r() < 0.4 then "queimado" else "batido") -- atravessado (bateu)
 				else
-					carro(xc, faixaZ, true, cor(r, CARROS), r() < 0.15, r() < 0.3)
+					carro(xc, faixaZ, true, 1, estadoFila(0.15, 0.3))
 				end
 				if r() < 0.12 then table.insert(mod.loot, Vector3.new(xc - 5.6, 0, faixaZ + 2.6)) end -- largado do lado do carro
 			end
@@ -218,7 +221,7 @@ function EstradaModelo.montar(): Modelo
 		S(bx, 0.6, 0.8, 24, 6.2, 5.4, hex("#2f5a8a"), M.Metal); B(bx + 1, 3.4, 0.7, 22, 1.8, 5.6, hex("#2a3238"), M.Glass)
 		for _, w in { 2, 18 } do B(bx + w, 0, 0.6, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic); B(bx + w, 0, 5.9, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic) end
 	end
-	for _, wx in { 70, 150 } do carro(wx, -5, true, cor(r, CARROS), r() < 0.5) end -- uns na contramão
+	for _, wx in { 70, 150 } do carro(wx, -5, true, -1, if r() < 0.5 then "queimado" else "batido") end -- uns na contramão
 	-- a barreira: blocos de concreto em toda a pista menos uma passagem na contramão, sacos de areia, contêiner, guarita
 	for z = -MEIA, MEIA - 2, 2.2 do
 		if z < -9.5 or z > -3 then S(BAR, 0, z, 1.4, 1.8, 2, hex("#b5ad9f"), M.Concrete) end
@@ -268,7 +271,7 @@ function EstradaModelo.montar(): Modelo
 			elseif k == 2 then for s = 0, 3 do B(px + 9, 1.8 + s * 1.2, z0 + 0.3, 0.25, 1.2, 0.25, if s % 2 == 0 then hex("#b3392c") else BRANCO, M.SmoothPlastic) end
 			else for s = 0, 3 do B(px + 10 + s * 0.4, 0.06, z0 + s * w / 4, 0.25, 0.2, w / 4, if s % 2 == 0 then hex("#b3392c") else BRANCO, M.SmoothPlastic) end end
 		end
-		carro(px - 8, -9, true, cor(r, CARROS), false, true); carro(px - 10, 9, true, cor(r, CARROS), true)
+		carro(px - 8, -9, true, 1, "aberto"); carro(px - 10, 9, true, 1, "queimado")
 		table.insert(mod.loot, Vector3.new(px + 6.5, 0.5, 6.4))
 	end
 

@@ -105,6 +105,16 @@ end
 
 local function montar(tipo: string, pos: Vector3)
 	local mod = PredioModelo.montar(tipo)
+	-- carros abandonados (estrada, elevado): passam para o mapa (o sistema Carros põe o vasculhar)
+	local cs = mod.carros
+	if cs then
+		for _, v in cs do
+			table.insert(carros, {
+				centro = v.centro + pos, bau = v.bau + pos, frente = v.frente + pos, tras = v.tras + pos, largura = v.largura,
+				eixoX = v.eixoX, sentido = v.sentido, tipo = v.tipo, estado = v.estado, cor = v.cor,
+			})
+		end
+	end
 	local m = Instance.new("Model")
 	m.Name = PredioModelo.TIPOS[tipo].nome
 	for _, cx in mod.solido do parte(m, cx, pos, true) end

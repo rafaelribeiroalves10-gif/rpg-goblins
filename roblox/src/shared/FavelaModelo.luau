@@ -16,7 +16,7 @@ type Caixa = Types.Caixa
 type Cunha = Types.Cunha
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Sorteio = (number?, number?) -> number
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }?, carros: { any }? }
 
 local FavelaModelo = {}
 

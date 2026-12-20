@@ -18,6 +18,7 @@ local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
 local EstradaModelo = require(script.Parent.EstradaModelo)
 local ViadutoModelo = require(script.Parent.ViadutoModelo)
+local CarroModelo = require(script.Parent.CarroModelo)
 local Config = require(script.Parent.Config)
 
 type Caixa = Types.Caixa
@@ -27,6 +28,7 @@ export type Modelo = {
 	escadas: { Caixa }, -- escada de mão (TrussPart no jogo: dá para subir)
 	loot: { Vector3 }, -- onde nascem itens (lá dentro ou no telhado)
 	cunhas: { Types.Cunha }?, -- rampas (WedgePart), só a favela usa
+	carros: { CarroModelo.Vaga }?, -- carros abandonados (estrada e elevado), em coordenadas do modelo
 }
 
 local PredioModelo = {}
