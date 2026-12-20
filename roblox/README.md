@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.35.0)
+## Versão beta (0.35.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,19 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Correções da vistoria (0.35.1)
+- **Shift preso correndo:** remotes de estado (Correr, Deitar) aplicam o último pedido em vez de descartar (`Rede.on(..., true)`).
+- **Vidro quebrado:** a textura/trinca sai quando o vidro fica invisível; trinca não vai mais em vidro de carro (porta gira).
+- **Reboco quebrado** nunca maior que a parede; **texturas** só refazem a busca quando você anda 8 studs (ou a cada 3 s) e
+  só olham os carros por perto; `ResampleMode` testado uma vez; lona só atualiza quando muda o quadro; acessórios
+  montados depois na arma também ganham textura.
+- **Ids das texturas cartoon:** `Shared/TexturasIds.luau` (editar à mão): com id preenchido usa a imagem subida, sem
+  depender de montar na hora (mais seguro em servidor público).
+- **Zumbis:** o tipo do zumbi-de-jogador é limpo quando ele some longe (a tabela não cresce mais).
+- **Carros:** sair do jogo ou morrer segurando "vasculhar" não trava mais as portas abertas.
+- **Tiro:** cadência controlada pela média (até 40% adiantado num tiro, mas não mais rápido na soma).
+- **Rolamento:** o servidor também confere "no chão" e "vasculhando"; **Deitar:** se o servidor recusar, o cliente levanta.
 
 ### Texturas cartoon (0.34.0)
 Estilo novo pedido pelo dono do jogo, a partir de 3 referências (tábuas em vetor cartoon, machados em pixel art e o

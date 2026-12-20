@@ -26,7 +26,7 @@ local function deitar(j: Player, quer: any)
 end
 
 function Deitar.init()
-	Rede.on("Deitar", 0.25, deitar)
+	Rede.on("Deitar", 0.25, deitar, true) -- estado: o último pedido vale
 end
 
 function Deitar.start()

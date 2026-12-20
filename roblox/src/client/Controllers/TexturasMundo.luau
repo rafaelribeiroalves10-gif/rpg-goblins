@@ -24,6 +24,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
 local TexturasPixels = require(Shared:WaitForChild("TexturasPixels") :: ModuleScript) :: any
 local TexturasCartoon = require(Shared:WaitForChild("TexturasCartoon") :: ModuleScript) :: any
+local TexturasIds = require(Shared:WaitForChild("TexturasIds") :: ModuleScript) :: any
 local CARTOON = Config.TEXTURA_ESTILO == "cartoon"
 local AssetService = game:GetService("AssetService")
 
@@ -106,7 +107,11 @@ end
 
 local function idDe(nome: string): Imagem?
 	local t = Texturas[nome]
-	if CARTOON and TexturasCartoon.TEXTURAS[nome] then return montar(nome) end -- o id subido é da Poeira Pintada
+	if CARTOON and TexturasCartoon.TEXTURAS[nome] then -- estilo cartoon: id subido dela (TexturasIds) ou monta na hora
+		local idc = TexturasIds[nome]
+		if idc and idc ~= "" then return "rbxassetid://" .. idc end
+		return montar(nome)
+	end
 	if t and t.id ~= "" then return "rbxassetid://" .. t.id end
 	return montar(nome)
 end
@@ -123,6 +128,9 @@ end
 local function algumId(): boolean
 	for _, t in Texturas do
 		if t.id ~= "" then return true end
+	end
+	for _, id in TexturasIds do
+		if id ~= "" then return true end
 	end
 	return false
 end
@@ -219,8 +227,11 @@ local FACES: { { n: Enum.NormalId, u: string, v: string } } = {
 	{ n = Enum.NormalId.Right, u = "Z", v = "Y" },
 }
 
+local temResample: boolean? = nil -- a propriedade existe nesta versão? (testa uma vez só)
 local function pixelado(d: Decal)
-	pcall(function() (d :: any).ResampleMode = (Enum :: any).ResamplerMode.Pixelated end)
+	if temResample == false then return end
+	local ok = pcall(function() (d :: any).ResampleMode = (Enum :: any).ResamplerMode.Pixelated end)
+	if temResample == nil then temResample = ok end
 end
 
 local function eixo(s: Vector3, e: string): number
@@ -302,7 +313,8 @@ local function aplicar(p: BasePart)
 	end
 	-- trinca em ~12% dos vidros
 	local tri = idDe("trinca")
-	if tri and nome == "vidro_sujo" and sorte(p, 3) < 0.12 then
+	local carrosF = workspace:FindFirstChild("Carros")
+	if tri and nome == "vidro_sujo" and sorte(p, 3) < 0.12 and not (carrosF and p:IsDescendantOf(carrosF)) then
 		local face = if s.X >= s.Z then Enum.NormalId.Front else Enum.NormalId.Right
 		local lado = math.min(math.max(s.X, s.Z), s.Y) * 0.9
 		table.insert(reg.extras, adesivo(p, face, tri, lado, lado, 0, 0))
@@ -334,7 +346,7 @@ local function aplicar(p: BasePart)
 				local face = LADOS[math.floor(sorte(p, 31 + k) * 4) + 1]
 				local comp = if face == Enum.NormalId.Front or face == Enum.NormalId.Back then s.X else s.Z
 				if comp < 5 then continue end
-				local larg = math.min(5 + sorte(p, 29 + k) * 7, comp * 0.6)
+				local larg = math.min(5 + sorte(p, 29 + k) * 7, comp * 0.6, s.Y * 0.8 * qinfo.largura / qinfo.altura)
 				local alt = larg * qinfo.altura / qinfo.largura
 				local u = (sorte(p, 37 + k) - 0.5) * (comp - larg)
 				local v = (sorte(p, 41 + k) - 0.5) * (s.Y - alt)
@@ -398,7 +410,10 @@ local function candidatas(foco: Vector3): { BasePart }
 	local carros = workspace:FindFirstChild("Carros")
 	if carros then
 		for _, m in carros:GetChildren() do
-			if m:IsA("Model") then modelo(m) end
+			if m:IsA("Model") then
+				local pv = m:GetPivot().Position
+				if (pv - foco).Magnitude < raio + 20 then modelo(m) end
+			end
 		end
 	end
 	for _, pl in Players:GetPlayers() do
@@ -430,7 +445,7 @@ local ESCALA_ARMA: { [string]: number } = {
 }
 local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),
 	hex("#b08a3a"), hex("#5a1712"), hex("#e4e8ec"), hex("#dfe3e8") }
-local armasFeitas: { [Tool]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local armasFeitas: { [Tool]: number } = setmetatable({}, { __mode = "k" }) :: any -- quantas peças tinha quando fez
 
 local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 	if p.Material == M.Neon or p.Transparency > 0.5 then return nil end
@@ -475,7 +490,7 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 end
 
 local function texturizarArma(t: Tool)
-	armasFeitas[t] = true
+	armasFeitas[t] = #t:GetDescendants()
 	local tipo = t:GetAttribute("Tipo") :: string? or ""
 	local escala = ESCALA_ARMA[tipo] or 0.1
 	local corpo = t:FindFirstChild("Corpo")
@@ -483,7 +498,7 @@ local function texturizarArma(t: Tool)
 	local cano = if canoA and canoA:IsA("Attachment") then canoA.WorldPosition else nil
 	local n = 0
 	for _, d in t:GetDescendants() do
-		if not d:IsA("BasePart") or n >= 60 then continue end
+		if not d:IsA("BasePart") or n >= 60 or d:FindFirstChildOfClass("Texture") then continue end
 		local nome = texturaDeArma(d, tipo, cano)
 		local info = nome and Texturas[nome]
 		local img = nome and idDe(nome)
@@ -507,22 +522,31 @@ end
 local function armasPerto()
 	local olho = workspace.CurrentCamera.CFrame.Position
 	for _, t in CollectionService:GetTagged("Arma") do
-		if not t:IsA("Tool") or armasFeitas[t] or not t:IsDescendantOf(workspace) then continue end
+		if not t:IsA("Tool") or not t:IsDescendantOf(workspace) then continue end
+		local feitas = armasFeitas[t]
+		if feitas and feitas == #t:GetDescendants() then continue end -- já feita e sem peça nova (acessório)
 		local corpo = t:FindFirstChild("Corpo")
 		if corpo and corpo:IsA("BasePart") and (corpo.Position - olho).Magnitude < ARMA_RAIO then texturizarArma(t) end
 	end
 end
 
+local ultimoFoco: Vector3? = nil
+local ultimaConta = 0
+local pendentes = false -- ainda faltou aplicar alguma (limite por passo)
 local function atualizar()
 	local cam = workspace.CurrentCamera
 	local char = jogador.Character
 	local raiz = char and char:FindFirstChild("HumanoidRootPart")
 	local foco = if raiz and raiz:IsA("BasePart") then raiz.Position else cam.Focus.Position
+	-- parado no mesmo lugar: não refaz a busca (só a cada 3 s, para pegar vidro quebrado/porta nova)
+	if ultimoFoco and (foco - ultimoFoco).Magnitude < 8 and os.clock() - ultimaConta < 3 and not pendentes then return end
+	ultimoFoco = foco
+	ultimaConta = os.clock()
 	local querem = candidatas(foco)
 	local fica: { [BasePart]: boolean } = {}
 	for _, p in querem do fica[p] = true end
 	for p in aplicadas do
-		if not fica[p] or not p.Parent then tirar(p) end
+		if not fica[p] or not p.Parent or p.Transparency > 0.5 then tirar(p) end -- vidro quebrado fica invisível
 	end
 	local novas = 0
 	for _, p in querem do
@@ -532,6 +556,7 @@ local function atualizar()
 			if novas >= Config.TEXTURA_NOVAS then break end -- aos poucos, sem engasgar andando
 		end
 	end
+	pendentes = novas >= Config.TEXTURA_NOVAS
 end
 
 function TexturasMundo.init()
@@ -545,9 +570,12 @@ function TexturasMundo.start()
 	if not algumId() and not montar("asfalto") then return end
 	-- a lona das barracas e toldos balança: a folha desliza um quadro a cada 0,25 s
 	local t0 = os.clock()
+	local quadroLona, lonasAntes = -1, -1
 	RunService.Heartbeat:Connect(function()
 		if #lonas == 0 then return end
 		local q = math.floor((os.clock() - t0) / 0.25) % 4
+		if q == quadroLona and #lonas == lonasAntes then return end
+		quadroLona, lonasAntes = q, #lonas
 		for _, t in lonas do
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end

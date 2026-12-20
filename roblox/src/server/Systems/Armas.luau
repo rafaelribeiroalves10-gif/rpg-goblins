@@ -186,6 +186,7 @@ Armas.ORDEM = ORDEM
 
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
+local proxTiro: { [Tool]: number } = {} -- hora "teórica" do próximo tiro (cadência pela média)
 
 local function pivo(nome: string, pai: Instance): Part
 	local p = Instance.new("Part")
@@ -404,7 +405,9 @@ local function atirar(j: Player, alvo: any)
 		return
 	end
 	local agora = os.clock()
-	if agora - (ultimoTiro[tool] or 0) < d.cadencia * 0.6 then return end -- folga para a variação da rede
+	-- cadência pela média: aceita a variação da rede (até 40% adiantado), mas não deixa atirar mais rápido na soma
+	local tat = proxTiro[tool] or 0
+	if agora < tat - d.cadencia * 0.4 then return end
 	local mun = tool:GetAttribute("Municao") :: number? or 0
 	if mun <= 0 then return end
 	if tool:GetAttribute("Recarregando") then
@@ -461,6 +464,7 @@ local function atirar(j: Player, alvo: any)
 		table.insert(carne, acertouCarne)
 	end
 
+	proxTiro[tool] = math.max(proxTiro[tool] or 0, agora) + d.cadencia
 	ultimoTiro[tool] = agora
 	tool:SetAttribute("Municao", mun - 1)
 	Rede.todos("EfeitoTiro", j, tool, origem, pontos, carne)
@@ -685,6 +689,7 @@ function Armas.init()
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(t)
 		if t:IsA("Tool") then
 			ultimoTiro[t] = nil
+			proxTiro[t] = nil
 			combos[t] = nil
 			repor[t] = nil
 		end

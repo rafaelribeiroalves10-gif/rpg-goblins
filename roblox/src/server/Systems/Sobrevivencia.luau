@@ -219,7 +219,7 @@ function Sobrevivencia.init()
 	game:GetService("StarterPlayer").EnableMouseLockOption = false
 	Rede.on("Correr", 0.05, function(j: Player, quer: any)
 		querCorrer[j] = quer == true
-	end)
+	end, true)
 	Personagens.aoNascer(function(_j: Player, char: Model)
 		local hum = char:WaitForChild("Humanoid", 10)
 		if not hum or not hum:IsA("Humanoid") then return end

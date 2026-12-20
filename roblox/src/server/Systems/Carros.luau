@@ -221,6 +221,25 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	prompt.Parent = base
 	local mx: Mexe = { pecas = {}, abertas = {}, segurando = 0, fecharEm = 0 }
 	for _, pc in CarroModelo.portas(v.tipo, v.estado, v.cor) do mx.pecas[pc.nome] = pc end
+	-- quem está segurando o "vasculhar" agora (sai do jogo ou morre segurando: o laço abaixo limpa)
+	local segurandoQuem: { [Player]: boolean } = {}
+	local function contar(): number
+		local n = 0
+		for pj in segurandoQuem do
+			local h = pj.Character and pj.Character:FindFirstChildOfClass("Humanoid")
+			if pj.Parent and h and h.Health > 0 then n += 1 else segurandoQuem[pj] = nil end
+		end
+		return n
+	end
+	task.spawn(function()
+		while prompt.Parent do
+			task.wait(2)
+			if mx.segurando > 0 then
+				mx.segurando = contar()
+				if mx.segurando == 0 and os.clock() > mx.fecharEm then fecharTudo(mx) end
+			end
+		end
+	end)
 	local function portaDoLado(j: Player): string
 		if mx.pecas.correr then return "correr" end
 		local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
@@ -231,7 +250,8 @@ local function prepararCarro(v: CarroModelo.Vaga)
 		local char = j.Character
 		local raiz = char and char:FindFirstChild("HumanoidRootPart")
 		if not char or not raiz or not raiz:IsA("BasePart") then return end
-		mx.segurando += 1
+		segurandoQuem[j] = true
+		mx.segurando = contar()
 		abrir(v, mx, portaDoLado(j))
 		-- vira para o carro e se debruça (a pose é feita nos clientes)
 		local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
@@ -241,7 +261,8 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	prompt.PromptButtonHoldEnded:Connect(function(j: Player)
 		local char = j.Character
 		if char then char:SetAttribute("Vasculhando", nil) end
-		mx.segurando = math.max(0, mx.segurando - 1)
+		segurandoQuem[j] = nil
+		mx.segurando = contar()
 		task.delay(0.25, function()
 			-- desistiu no meio (não terminou de vasculhar): fecha a porta
 			if mx.segurando == 0 and os.clock() > mx.fecharEm then fecharTudo(mx) end

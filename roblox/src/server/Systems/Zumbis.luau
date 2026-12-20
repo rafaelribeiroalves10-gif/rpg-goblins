@@ -710,6 +710,7 @@ function Zumbis.start()
 			end
 			if longe or e.raiz.Position.Y < -30 then
 				vivos[m] = nil
+				if e.tipo.unico then ZumbiModelo.TIPOS[m:GetAttribute("Tipo") :: any] = nil end -- tipo feito só para ele
 				m:Destroy()
 				continue
 			end

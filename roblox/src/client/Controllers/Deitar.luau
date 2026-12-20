@@ -33,7 +33,8 @@ local function colisao(char: Model, liga: boolean)
 	end
 end
 
-local function mudar(quer: boolean)
+local mudar: (boolean) -> ()
+function mudar(quer: boolean)
 	local char = jogador.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum then return end
@@ -42,7 +43,12 @@ local function mudar(quer: boolean)
 	if quer then
 		if deitado or impede(char, hum) or hum.FloorMaterial == Enum.Material.Air then return end
 		deitado = true
-		char:SetAttribute("Deitado", workspace:GetServerTimeNow())
+		local meu = workspace:GetServerTimeNow()
+		char:SetAttribute("Deitado", meu)
+		-- o servidor confirma trocando pelo valor dele; se em 1 s continuar o nosso, ele recusou: levanta aqui também
+		task.delay(1, function()
+			if deitado and char.Parent and char:GetAttribute("Deitado") == meu then mudar(false) end
+		end)
 		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 		colisao(char, false)
 	else
