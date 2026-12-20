@@ -443,6 +443,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
+		local dono = a.Parent
+		if not e.horda and agora >= e.irritadoAte and dono and dono:GetAttribute("Deitado") then d /= Config.DEITADO_FARO end -- deitado: passa mais despercebido
 		if d < dist then melhor, dist = a, d end
 	end
 	if melhor then

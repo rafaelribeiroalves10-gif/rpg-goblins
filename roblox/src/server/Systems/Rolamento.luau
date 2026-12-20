@@ -25,7 +25,7 @@ local function rolar(j: Player, quando: any)
 	local char = j.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum or hum.Health <= 0 or hum.Sit then return end
-	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
+	if char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
 	local agora = os.clock()
 	if agora < (proximo[j] or 0) then return end
 	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO) then

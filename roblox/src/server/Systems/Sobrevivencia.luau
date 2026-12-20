@@ -142,7 +142,7 @@ local function passo(dt: number)
 		if not hum.Sit then
 			-- calçado muda a velocidade; tremendo de frio anda mais devagar
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
+			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end

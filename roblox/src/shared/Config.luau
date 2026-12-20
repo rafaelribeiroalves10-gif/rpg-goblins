@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.29.0-beta",
+	VERSAO = "0.30.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -245,6 +245,10 @@ local Config = {
 	ROLAR_RECARGA = 0.35, -- depois de terminar
 	ROLAR_FOLEGO = 22, -- fôlego gasto (sem fôlego ou cansado, não rola)
 	ROLAR_MIRA = 0.6, -- a partir daqui já atira
+	-- deitado (tecla Z): rasteja devagar, câmera baixa, zumbi só percebe de mais perto; recarrega rolando de lado
+	DEITADO_VEL = 3.5,
+	DEITADO_CAMERA = 2.1, -- quanto a câmera desce
+	DEITADO_FARO = 0.55, -- zumbi (não irritado) só te sente a esta fração da distância normal
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado

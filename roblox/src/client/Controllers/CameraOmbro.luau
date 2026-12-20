@@ -16,6 +16,9 @@ local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 
+local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local DEITADO_CAMERA = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any).DEITADO_CAMERA
+
 local CameraOmbro = {}
 
 local jogador = Players.LocalPlayer
@@ -168,8 +171,13 @@ local function quadro(dt: number)
 	local quer = t ~= nil and hum.SeatPart == nil and not altSolto and not algumaTelaAberta()
 		and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == hum
 		and char:GetAttribute("Curando") == nil
+	local desce = Vector3.new(0, -DEITADO_CAMERA * AnimCorpo.deitado(char), 0) -- deitado: câmera baixa
 	if not quer then
 		if ativo or hum.CameraOffset.Magnitude > 0 then soltar(hum) end
+		if desce.Y < 0 then
+			hum.CameraOffset = desce
+			offsetAtual = desce
+		end
 		return
 	end
 	ativo = true
@@ -190,7 +198,7 @@ local function quadro(dt: number)
 	end
 	-- ombro (some em primeira pessoa), suave para não dar tranco
 	local base = if dist < PRIMEIRA_PESSOA then Vector3.zero elseif mirandoAgora then OMBRO_MIRA else OMBRO
-	local alvoOff = ombroLivre(char, Vector3.new(base.X * lado, base.Y, base.Z))
+	local alvoOff = ombroLivre(char, Vector3.new(base.X * lado, base.Y, base.Z)) + desce
 	offsetAtual = offsetAtual:Lerp(alvoOff, math.min(1, dt * 10))
 	hum.CameraOffset = offsetAtual
 end

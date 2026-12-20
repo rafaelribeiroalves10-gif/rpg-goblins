@@ -1,7 +1,10 @@
 --!strict
 -- Animações do corpo de TODOS os personagens (fora as das armas), em cima do que o Roblox e o EfeitosArma fazem:
 --   bebendo: a mão direita leva a garrafa (ou a caneca do poço) até a boca e a cabeça inclina para trás;
---   comendo: a mão leva a comida à boca, dá mordidas (a comida diminui a cada uma) e a cabeça mastiga;
+--   comendo: cada comida do seu jeito (lata: puxa o anel e bebe o caldo; barra: desembrulha; maçã; bolacha), com
+--            mordidas com tranco, mastigando e engolindo (a comida diminui a cada uma);
+--   rolamento (tecla C): volta inteira para a frente em bola, arma junto ao peito, levanta com um passo;
+--   deitado (tecla Z): de bruços, pernas abertas; rastejando alterna braços e pernas (armado: ver EfeitosArma);
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
 --   correndo: tronco inclinado para a frente;
@@ -117,6 +120,36 @@ local COMER: { [string]: PlanoComer } = {
 	maca = { mordidas = { 0.8, 1.6, 2.4 }, girar = true },
 	bolacha = { mordidas = { 0.6, 1.15, 1.65 }, rapido = true },
 }
+
+-- ===================== deitado =====================
+-- fatores que sobem/descem devagar (deitar leva DEITAR_DESCE s, levantar DEITAR_SOBE s; recarga deitado gira o
+-- corpo de lado em ~0,25 s); idempotente no mesmo quadro (EfeitosArma e AnimCorpo perguntam os dois)
+local DEITAR_DESCE, DEITAR_SOBE = 0.45, 0.35
+type Fator = { f: number, t: number }
+local fatDeitado: { [Model]: Fator } = {}
+local fatRecarga: { [Model]: Fator } = {}
+local function andar(tab: { [Model]: Fator }, char: Model, quer: boolean, sobe: number, desce: number): number
+	local agora = os.clock()
+	local d = tab[char]
+	if not d then
+		if not quer then return 0 end
+		d = { f = 0, t = agora }
+		tab[char] = d
+	end
+	local dt = math.min(agora - d.t, 0.1)
+	d.t = agora
+	d.f = if quer then math.min(1, d.f + dt / sobe) else math.max(0, d.f - dt / desce)
+	if d.f <= 0 and not quer then tab[char] = nil end
+	return suave(d.f)
+end
+-- 0 em pé, 1 deitado (com a transição suave)
+function AnimCorpo.deitado(char: Model): number
+	return andar(fatDeitado, char, char:GetAttribute("Deitado") ~= nil, DEITAR_DESCE, DEITAR_SOBE)
+end
+-- 0..1: o quanto está no meio de uma recarga deitado (vira de lado); EfeitosArma informa se a arma está recarregando
+function AnimCorpo.recargaDeitado(char: Model, recarregando: boolean): number
+	return andar(fatRecarga, char, recarregando, 0.25, 0.3)
+end
 
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
@@ -404,6 +437,40 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		local movendo = hum.MoveDirection.Magnitude > 0.1
 		local bob = math.sin(agora * 7 + #j.Name) -- respiração (cada um num ritmo)
+
+		-- ===== deitado (de bruços): pernas esticadas e abertas; rastejando, pernas e braços alternam e o corpo
+		-- serpenteia; armado, o EfeitosArma já posou tronco/cabeça/braços (aqui só as pernas); recarregando deitado,
+		-- o corpo vira de lado e a perna direita abre mais =====
+		local fD = AnimCorpo.deitado(char)
+		if fD > 0 and raiz and raiz:IsA("BasePart") then
+			local vel = raiz.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			local rastejando = vel.Magnitude > 1
+			local fase = agora * 5.5
+			local passo = if rastejando then math.sin(fase) else 0
+			local rec = fatRecarga[char]
+			local kr = if rec and posado then suave(rec.f) else 0
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			local estende = RAD(6) * fD -- as pernas acompanham o tronco até ficarem retas no chão
+			local abreD = (RAD(9) + RAD(22) * math.max(0, passo) + RAD(25) * kr) * fD
+			local abreE = (RAD(9) + RAD(22) * math.max(0, -passo)) * fD
+			if qD then qD.Transform = CFrame.Angles(0, 0, -estende) * CFrame.Angles(-abreD, 0, 0) end
+			if qE then qE.Transform = CFrame.Angles(0, 0, estende) * CFrame.Angles(-abreE, 0, 0) end
+			if not posado then
+				local serpente = if rastejando then math.sin(fase) * RAD(7) else 0
+				local respira = math.sin(agora * 2) * RAD(1)
+				local corpo = CFrame.Angles(0, serpente, 0) * PosesArma.troncoDeitado(respira)
+				jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.identity:Lerp(corpo, fD))
+				local cab = PosesArma.cabecaDeitado(1.35, -serpente, 0, alturaCabeca)
+				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0):Lerp(cab, fD))
+				-- mãos no chão na frente do rosto (apoiado nos antebraços); rastejando, uma puxa de cada vez
+				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.55)
+				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.55)
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(alvoD, fD)))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(alvoE, fD)))
+			end
+			vistos[char] = true
+			continue
+		end
 
 		-- ===== bebendo =====
 		local inicio = char:GetAttribute("Bebendo") :: number?

@@ -83,6 +83,41 @@ function PosesArma.transform(junta: Motor6D, rel: CFrame): CFrame
 	return junta.C0:Inverse() * rel * junta.C1
 end
 
+-- ===================== deitado =====================
+-- Corpo deitado de bruços: o tronco gira DEITADO_PITCH para a frente e desce DEITADO_DESCE (a HumanoidRootPart
+-- continua em pé; só o desenho deita). `rolo` gira o corpo no próprio eixo (positivo: apoia no ombro direito e
+-- levanta o lado esquerdo, como na troca de carregador deitado); o corpo sobe o necessário para não entrar no chão.
+PosesArma.DEITADO_PITCH = math.rad(84)
+PosesArma.DEITADO_DESCE = 2.35
+function PosesArma.troncoDeitado(rolo: number): CFrame
+	local a = math.abs(rolo)
+	local sobe = 0.5 * math.cos(a) + math.sin(a) - 0.5 -- a quina do ombro desce quando gira
+	return CFrame.new(0, -PosesArma.DEITADO_DESCE + sobe, 0) * CFrame.Angles(-PosesArma.DEITADO_PITCH, 0, 0) * CFrame.Angles(0, rolo, 0)
+end
+-- pescoço deitado: a cabeça levanta (gira no pescoço, não no centro) para olhar para a frente; `lado` inclina
+function PosesArma.cabecaDeitado(levanta: number, vira: number, lado: number, alturaCabeca: number): CFrame
+	return CFrame.new(0, 1, 0) * CFrame.Angles(levanta, vira, lado) * CFrame.new(0, alturaCabeca - 1, 0)
+end
+-- Leva uma pose de arma (em pé) para o corpo `tronco` (deitado ou no meio do caminho):
+--   o braço direito sai do ombro novo com a MESMA direção de antes (a arma continua apontando para a frente),
+--   mais o giro `puxa` em volta do ombro (X: cano para cima, Y: traz a arma para baixo do rosto, Z: deita a arma no
+--   próprio eixo, para o carregador ficar à mão); a mão esquerda vai junto com a arma
+--   (a recarga continua encaixando no carregador) ou, com `peso`, para `bolso` (espaço da HumanoidRootPart).
+-- Devolve os braços Torso -> Arm (direito, esquerdo).
+function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, puxa: Vector3, bolso: Vector3?, peso: number?): (CFrame, CFrame)
+	local armaD = pose.tronco * bD -- braço direito em pé, no espaço da raiz
+	local eixo = armaD.Rotation:VectorToWorldSpace(MAO_LOCAL).Unit -- para onde o braço (e a arma) aponta
+	local extra = CFrame.Angles(puxa.X, puxa.Y, 0) * CFrame.fromAxisAngle(eixo, puxa.Z)
+	local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
+	local novoD = CFrame.new(ombroD) * extra * armaD.Rotation * CFrame.new(-PIVO_DIREITO)
+	local leva = novoD * armaD:Inverse() -- o que a arma fez (de em pé para deitado)
+	local alvo = leva * (pose.tronco * bE * CFrame.new(MAO_LOCAL)).Position
+	if bolso and peso and peso > 0 then alvo = alvo:Lerp(bolso, math.clamp(peso, 0, 1)) end
+	local ombroE = (tronco * CFrame.new(-1, 0.5, 0)).Position
+	local novoE = PosesArma.braco(ombroE, alvo, PIVO_ESQUERDO)
+	return tronco:Inverse() * novoD, tronco:Inverse() * novoE
+end
+
 PosesArma.GRIP_UMA_MAO = CFrame.identity
 PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.34, -1.95))
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))

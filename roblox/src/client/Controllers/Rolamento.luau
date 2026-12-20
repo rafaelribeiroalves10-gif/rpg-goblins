@@ -21,7 +21,7 @@ local rolando = false
 local function podeRolar(char: Model, hum: Humanoid): boolean
 	if rolando or os.clock() < proximo or hum.Health <= 0 or hum.Sit then return false end
 	if hum.FloorMaterial == Enum.Material.Air then return false end -- no ar não rola
-	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") or char:GetAttribute("Vasculhando") then return false end
+	if char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") or char:GetAttribute("Vasculhando") then return false end
 	if char:GetAttribute("Cansado") or (char:GetAttribute("Folego") :: number? or 100) < Config.ROLAR_FOLEGO then return false end
 	return true
 end

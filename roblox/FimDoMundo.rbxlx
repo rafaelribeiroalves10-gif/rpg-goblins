@@ -1555,7 +1555,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.29.0-beta",
+	VERSAO = "0.30.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1797,6 +1797,10 @@ local Config = {
 	ROLAR_RECARGA = 0.35, -- depois de terminar
 	ROLAR_FOLEGO = 22, -- fôlego gasto (sem fôlego ou cansado, não rola)
 	ROLAR_MIRA = 0.6, -- a partir daqui já atira
+	-- deitado (tecla Z): rasteja devagar, câmera baixa, zumbi só percebe de mais perto; recarrega rolando de lado
+	DEITADO_VEL = 3.5,
+	DEITADO_CAMERA = 2.1, -- quanto a câmera desce
+	DEITADO_FARO = 0.55, -- zumbi (não irritado) só te sente a esta fração da distância normal
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado
@@ -4696,6 +4700,41 @@ function PosesArma.transform(junta: Motor6D, rel: CFrame): CFrame
 	return junta.C0:Inverse() * rel * junta.C1
 end
 
+-- ===================== deitado =====================
+-- Corpo deitado de bruços: o tronco gira DEITADO_PITCH para a frente e desce DEITADO_DESCE (a HumanoidRootPart
+-- continua em pé; só o desenho deita). `rolo` gira o corpo no próprio eixo (positivo: apoia no ombro direito e
+-- levanta o lado esquerdo, como na troca de carregador deitado); o corpo sobe o necessário para não entrar no chão.
+PosesArma.DEITADO_PITCH = math.rad(84)
+PosesArma.DEITADO_DESCE = 2.35
+function PosesArma.troncoDeitado(rolo: number): CFrame
+	local a = math.abs(rolo)
+	local sobe = 0.5 * math.cos(a) + math.sin(a) - 0.5 -- a quina do ombro desce quando gira
+	return CFrame.new(0, -PosesArma.DEITADO_DESCE + sobe, 0) * CFrame.Angles(-PosesArma.DEITADO_PITCH, 0, 0) * CFrame.Angles(0, rolo, 0)
+end
+-- pescoço deitado: a cabeça levanta (gira no pescoço, não no centro) para olhar para a frente; `lado` inclina
+function PosesArma.cabecaDeitado(levanta: number, vira: number, lado: number, alturaCabeca: number): CFrame
+	return CFrame.new(0, 1, 0) * CFrame.Angles(levanta, vira, lado) * CFrame.new(0, alturaCabeca - 1, 0)
+end
+-- Leva uma pose de arma (em pé) para o corpo `tronco` (deitado ou no meio do caminho):
+--   o braço direito sai do ombro novo com a MESMA direção de antes (a arma continua apontando para a frente),
+--   mais o giro `puxa` em volta do ombro (X: cano para cima, Y: traz a arma para baixo do rosto, Z: deita a arma no
+--   próprio eixo, para o carregador ficar à mão); a mão esquerda vai junto com a arma
+--   (a recarga continua encaixando no carregador) ou, com `peso`, para `bolso` (espaço da HumanoidRootPart).
+-- Devolve os braços Torso -> Arm (direito, esquerdo).
+function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, puxa: Vector3, bolso: Vector3?, peso: number?): (CFrame, CFrame)
+	local armaD = pose.tronco * bD -- braço direito em pé, no espaço da raiz
+	local eixo = armaD.Rotation:VectorToWorldSpace(MAO_LOCAL).Unit -- para onde o braço (e a arma) aponta
+	local extra = CFrame.Angles(puxa.X, puxa.Y, 0) * CFrame.fromAxisAngle(eixo, puxa.Z)
+	local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
+	local novoD = CFrame.new(ombroD) * extra * armaD.Rotation * CFrame.new(-PIVO_DIREITO)
+	local leva = novoD * armaD:Inverse() -- o que a arma fez (de em pé para deitado)
+	local alvo = leva * (pose.tronco * bE * CFrame.new(MAO_LOCAL)).Position
+	if bolso and peso and peso > 0 then alvo = alvo:Lerp(bolso, math.clamp(peso, 0, 1)) end
+	local ombroE = (tronco * CFrame.new(-1, 0.5, 0)).Position
+	local novoE = PosesArma.braco(ombroE, alvo, PIVO_ESQUERDO)
+	return tronco:Inverse() * novoD, tronco:Inverse() * novoE
+end
+
 PosesArma.GRIP_UMA_MAO = CFrame.identity
 PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.34, -1.95))
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))
@@ -5420,8 +5459,8 @@ return Receitas
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar" | "Deitar"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar", "Deitar" }
 return NOMES
 ]]></string>
         </Properties>
@@ -9588,6 +9627,58 @@ return Craft
         </Item>
         <Item class="ModuleScript" referent="50">
           <Properties>
+            <string name="Name">Deitar</string>
+            <string name="Source"><![CDATA[--!strict
+-- Deitar (tecla Z no cliente): marca o atributo "Deitado" (hora do servidor) no personagem; os clientes animam
+-- (AnimCorpo/EfeitosArma), a velocidade cai para DEITADO_VEL (Sobrevivencia) e os zumbis só percebem de mais perto.
+-- Levanta sozinho se sentar, morrer ou começar a comer/beber/se tratar.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Rede = require(script.Parent.Rede)
+
+local Deitar = {}
+
+local function impede(char: Model, hum: Humanoid): boolean
+	return hum.Health <= 0 or hum.Sit or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Bebendo") ~= nil
+		or char:GetAttribute("Curando") ~= nil or char:GetAttribute("Rolando") ~= nil
+end
+
+local function deitar(j: Player, quer: any)
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum then return end
+	if quer == true then
+		if impede(char, hum) or char:GetAttribute("Deitado") then return end
+		char:SetAttribute("Deitado", workspace:GetServerTimeNow())
+	else
+		char:SetAttribute("Deitado", nil)
+	end
+end
+
+function Deitar.init()
+	Rede.on("Deitar", 0.25, deitar)
+end
+
+function Deitar.start()
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.25 then return end
+		acc = 0
+		for _, j in Players:GetPlayers() do
+			local char = j.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if char and hum and char:GetAttribute("Deitado") and impede(char, hum) then char:SetAttribute("Deitado", nil) end
+		end
+	end)
+end
+
+return Deitar
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="51">
+          <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
 -- Fogueiras (decididas NO SERVIDOR).
@@ -9812,7 +9903,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -10080,7 +10171,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -10559,7 +10650,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -10723,7 +10814,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -11116,7 +11207,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -11232,7 +11323,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -11576,7 +11667,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -11666,7 +11757,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -11819,7 +11910,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -12305,7 +12396,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -12507,7 +12598,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -12569,7 +12660,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -12599,7 +12690,7 @@ local function rolar(j: Player, quando: any)
 	local char = j.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not hum or hum.Health <= 0 or hum.Sit then return end
-	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
+	if char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
 	local agora = os.clock()
 	if agora < (proximo[j] or 0) then return end
 	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO) then
@@ -12624,7 +12715,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -12901,7 +12992,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -13048,7 +13139,7 @@ local function passo(dt: number)
 		if not hum.Sit then
 			-- calçado muda a velocidade; tremendo de frio anda mais devagar
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
-			local vel = if bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
+			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
@@ -13163,7 +13254,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -13319,7 +13410,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -13564,7 +13655,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13913,7 +14004,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14184,7 +14275,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -14632,6 +14723,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	local melhor: BasePart?, dist = nil, faro
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
+		local dono = a.Parent
+		if not e.horda and agora >= e.irritadoAte and dono and dono:GetAttribute("Deitado") then d /= Config.DEITADO_FARO end -- deitado: passa mais despercebido
 		if d < dist then melhor, dist = a, d end
 	end
 	if melhor then
@@ -14930,11 +15023,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="70">
+      <Item class="Folder" referent="71">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14958,7 +15051,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14999,7 +15092,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -15038,7 +15131,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -15134,15 +15227,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="75">
+  <Item class="StarterPlayer" referent="76">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="76">
+    <Item class="StarterPlayerScripts" referent="77">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="77">
+      <Item class="LocalScript" referent="78">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -15168,17 +15261,20 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="78">
+        <Item class="Folder" referent="79">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
 -- Animações do corpo de TODOS os personagens (fora as das armas), em cima do que o Roblox e o EfeitosArma fazem:
 --   bebendo: a mão direita leva a garrafa (ou a caneca do poço) até a boca e a cabeça inclina para trás;
---   comendo: a mão leva a comida à boca, dá mordidas (a comida diminui a cada uma) e a cabeça mastiga;
+--   comendo: cada comida do seu jeito (lata: puxa o anel e bebe o caldo; barra: desembrulha; maçã; bolacha), com
+--            mordidas com tranco, mastigando e engolindo (a comida diminui a cada uma);
+--   rolamento (tecla C): volta inteira para a frente em bola, arma junto ao peito, levanta com um passo;
+--   deitado (tecla Z): de bruços, pernas abertas; rastejando alterna braços e pernas (armado: ver EfeitosArma);
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
 --   correndo: tronco inclinado para a frente;
@@ -15294,6 +15390,36 @@ local COMER: { [string]: PlanoComer } = {
 	maca = { mordidas = { 0.8, 1.6, 2.4 }, girar = true },
 	bolacha = { mordidas = { 0.6, 1.15, 1.65 }, rapido = true },
 }
+
+-- ===================== deitado =====================
+-- fatores que sobem/descem devagar (deitar leva DEITAR_DESCE s, levantar DEITAR_SOBE s; recarga deitado gira o
+-- corpo de lado em ~0,25 s); idempotente no mesmo quadro (EfeitosArma e AnimCorpo perguntam os dois)
+local DEITAR_DESCE, DEITAR_SOBE = 0.45, 0.35
+type Fator = { f: number, t: number }
+local fatDeitado: { [Model]: Fator } = {}
+local fatRecarga: { [Model]: Fator } = {}
+local function andar(tab: { [Model]: Fator }, char: Model, quer: boolean, sobe: number, desce: number): number
+	local agora = os.clock()
+	local d = tab[char]
+	if not d then
+		if not quer then return 0 end
+		d = { f = 0, t = agora }
+		tab[char] = d
+	end
+	local dt = math.min(agora - d.t, 0.1)
+	d.t = agora
+	d.f = if quer then math.min(1, d.f + dt / sobe) else math.max(0, d.f - dt / desce)
+	if d.f <= 0 and not quer then tab[char] = nil end
+	return suave(d.f)
+end
+-- 0 em pé, 1 deitado (com a transição suave)
+function AnimCorpo.deitado(char: Model): number
+	return andar(fatDeitado, char, char:GetAttribute("Deitado") ~= nil, DEITAR_DESCE, DEITAR_SOBE)
+end
+-- 0..1: o quanto está no meio de uma recarga deitado (vira de lado); EfeitosArma informa se a arma está recarregando
+function AnimCorpo.recargaDeitado(char: Model, recarregando: boolean): number
+	return andar(fatRecarga, char, recarregando, 0.25, 0.3)
+end
 
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
@@ -15581,6 +15707,40 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		local movendo = hum.MoveDirection.Magnitude > 0.1
 		local bob = math.sin(agora * 7 + #j.Name) -- respiração (cada um num ritmo)
+
+		-- ===== deitado (de bruços): pernas esticadas e abertas; rastejando, pernas e braços alternam e o corpo
+		-- serpenteia; armado, o EfeitosArma já posou tronco/cabeça/braços (aqui só as pernas); recarregando deitado,
+		-- o corpo vira de lado e a perna direita abre mais =====
+		local fD = AnimCorpo.deitado(char)
+		if fD > 0 and raiz and raiz:IsA("BasePart") then
+			local vel = raiz.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			local rastejando = vel.Magnitude > 1
+			local fase = agora * 5.5
+			local passo = if rastejando then math.sin(fase) else 0
+			local rec = fatRecarga[char]
+			local kr = if rec and posado then suave(rec.f) else 0
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			local estende = RAD(6) * fD -- as pernas acompanham o tronco até ficarem retas no chão
+			local abreD = (RAD(9) + RAD(22) * math.max(0, passo) + RAD(25) * kr) * fD
+			local abreE = (RAD(9) + RAD(22) * math.max(0, -passo)) * fD
+			if qD then qD.Transform = CFrame.Angles(0, 0, -estende) * CFrame.Angles(-abreD, 0, 0) end
+			if qE then qE.Transform = CFrame.Angles(0, 0, estende) * CFrame.Angles(-abreE, 0, 0) end
+			if not posado then
+				local serpente = if rastejando then math.sin(fase) * RAD(7) else 0
+				local respira = math.sin(agora * 2) * RAD(1)
+				local corpo = CFrame.Angles(0, serpente, 0) * PosesArma.troncoDeitado(respira)
+				jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.identity:Lerp(corpo, fD))
+				local cab = PosesArma.cabecaDeitado(1.35, -serpente, 0, alturaCabeca)
+				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0):Lerp(cab, fD))
+				-- mãos no chão na frente do rosto (apoiado nos antebraços); rastejando, uma puxa de cada vez
+				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.55)
+				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.55)
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(alvoD, fD)))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(alvoE, fD)))
+			end
+			vistos[char] = true
+			continue
+		end
 
 		-- ===== bebendo =====
 		local inicio = char:GetAttribute("Bebendo") :: number?
@@ -15913,7 +16073,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -16094,7 +16254,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -16114,6 +16274,9 @@ local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
+
+local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local DEITADO_CAMERA = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any).DEITADO_CAMERA
 
 local CameraOmbro = {}
 
@@ -16267,8 +16430,13 @@ local function quadro(dt: number)
 	local quer = t ~= nil and hum.SeatPart == nil and not altSolto and not algumaTelaAberta()
 		and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == hum
 		and char:GetAttribute("Curando") == nil
+	local desce = Vector3.new(0, -DEITADO_CAMERA * AnimCorpo.deitado(char), 0) -- deitado: câmera baixa
 	if not quer then
 		if ativo or hum.CameraOffset.Magnitude > 0 then soltar(hum) end
+		if desce.Y < 0 then
+			hum.CameraOffset = desce
+			offsetAtual = desce
+		end
 		return
 	end
 	ativo = true
@@ -16289,7 +16457,7 @@ local function quadro(dt: number)
 	end
 	-- ombro (some em primeira pessoa), suave para não dar tranco
 	local base = if dist < PRIMEIRA_PESSOA then Vector3.zero elseif mirandoAgora then OMBRO_MIRA else OMBRO
-	local alvoOff = ombroLivre(char, Vector3.new(base.X * lado, base.Y, base.Z))
+	local alvoOff = ombroLivre(char, Vector3.new(base.X * lado, base.Y, base.Z)) + desce
 	offsetAtual = offsetAtual:Lerp(alvoOff, math.min(1, dt * 10))
 	hum.CameraOffset = offsetAtual
 end
@@ -16331,7 +16499,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -16622,7 +16790,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -16985,11 +17153,115 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="85">
+            <Properties>
+              <string name="Name">Deitar</string>
+              <string name="Source"><![CDATA[--!strict
+-- Deitar (tecla Z; controle: direcional para baixo): deita de bruços / levanta. Pular (Espaço) também levanta.
+-- Deitado: rasteja devagar (o servidor baixa a velocidade), a câmera desce (CameraOmbro), dá para atirar e
+-- recarregar (EfeitosArma vira o corpo de lado na recarga) e os zumbis só percebem de mais perto. Marca o
+-- atributo "Deitado" na hora aqui (a animação começa sem esperar a rede) e o servidor confirma (Systems/Deitar).
+-- Levanta sozinho ao comer, beber, se tratar, vasculhar, sentar, cair ou morrer.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evDeitar = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Deitar") :: RemoteEvent
+
+local Deitar = {}
+
+local jogador = Players.LocalPlayer
+local deitado = false
+local noArDesde = 0
+local ultimo = 0 -- não troca mais rápido que o servidor aceita
+
+local function impede(char: Model, hum: Humanoid): boolean
+	return hum.Health <= 0 or hum.Sit or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Bebendo") ~= nil
+		or char:GetAttribute("Curando") ~= nil or char:GetAttribute("Vasculhando") ~= nil or char:GetAttribute("Rolando") ~= nil
+		or hum:GetState() == Enum.HumanoidStateType.Swimming
+end
+
+-- o tronco e a cabeça deitados não podem bater no chão (senão a física empurra o boneco)
+local function colisao(char: Model, liga: boolean)
+	for _, nome in { "Torso", "Head" } do
+		local p = char:FindFirstChild(nome)
+		if p and p:IsA("BasePart") then p.CanCollide = liga end
+	end
+end
+
+local function mudar(quer: boolean)
+	local char = jogador.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum then return end
+	if os.clock() - ultimo < 0.3 then return end
+	ultimo = os.clock()
+	if quer then
+		if deitado or impede(char, hum) or hum.FloorMaterial == Enum.Material.Air then return end
+		deitado = true
+		char:SetAttribute("Deitado", workspace:GetServerTimeNow())
+		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		colisao(char, false)
+	else
+		if not deitado then return end
+		deitado = false
+		char:SetAttribute("Deitado", nil)
+		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+		colisao(char, true)
+	end
+	evDeitar:FireServer(quer)
+end
+
+function Deitar.start()
+	ContextActionService:BindAction("Deitar", function(_, estado)
+		if estado == Enum.UserInputState.Begin then mudar(not deitado) end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.Z, Enum.KeyCode.DPadDown)
+	UserInputService.JumpRequest:Connect(function()
+		if deitado then mudar(false) end
+	end)
+	jogador.CharacterAdded:Connect(function()
+		deitado = false
+	end)
+	RunService.Heartbeat:Connect(function()
+		if not deitado then return end
+		local char = jogador.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not hum then
+			deitado = false
+			return
+		end
+		-- o servidor tirou (sentou, começou a comer...) ou algo impede: levanta
+		local agora = os.clock()
+		if hum.FloorMaterial == Enum.Material.Air then
+			if noArDesde == 0 then noArDesde = agora end
+		else
+			noArDesde = 0
+		end
+		local caiu = noArDesde > 0 and agora - noArDesde > 0.6
+		if impede(char, hum) or caiu or (char:GetAttribute("Deitado") == nil) then
+			mudar(false)
+		end
+	end)
+end
+
+-- o personagem local está deitado?
+function Deitar.estaDeitado(): boolean
+	return deitado
+end
+
+return Deitar
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
 -- Efeitos e animação das armas para TODOS os jogadores, em blocos:
+--   deitado: arma na altura do rosto; recarregando, vira de lado, traz a arma para baixo do rosto e a mão esquerda
+--             busca a munição no bolso do peito (posarDeitado);
 --   escopeta: clarão, fumaça, coice, bomba indo e voltando, cartucho vermelho, arma de lado na recarga;
 --   pistola: fumaça em pixels saindo do cano e da janela, ferrolho recuando, cápsula dourada, ferrolho travado aberto
 --            sem munição e a troca de carregador (o velho cai no chão, a mão esquerda busca outro no cinto, encaixa
@@ -17250,6 +17522,37 @@ local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireit
 	ombroD.Transform = PosesArma.transform(ombroD, bracoDireito or pose.bracoDireito)
 	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
 end
+local function suave(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- deitado com a arma (f: 0 em pé .. 1 deitado; k: 0..1 no meio da recarga). Mirando: arma reta para a frente na
+-- altura do rosto, a cabeça levantada atrás dela. Recarregando: o corpo vira de lado (apoia no ombro direito e
+-- levanta o esquerdo), a arma vem para baixo do rosto deitada no eixo e com o cano um pouco para cima (o carregador
+-- não bate no chão), a cabeça abaixa olhando a arma e a mão esquerda vai ao bolso do peito buscar o carregador
+-- (quando a recarga em pé levaria a mão longe da arma) e volta encaixando junto com a arma.
+local BOLSO_DEITADO = Vector3.new(-0.45, -0.3, -0.8) -- na barriga, lado esquerdo (espaço do tronco)
+local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	if not raiz or not pescoco or not ombroD or not ombroE then return end
+	local bD = bracoDireito or pose.bracoDireito
+	local bE = bracoEsquerdo or pose.bracoEsquerdo
+	local rad = math.rad
+	local corpo = PosesArma.troncoDeitado(rad(28) * k + math.sin(os.clock() * 2) * rad(1))
+	local tronco = pose.tronco:Lerp(corpo, f)
+	local puxa = Vector3.new(rad(8) * k, rad(10) * k, -rad(40) * k) * f
+	-- quanto a mão esquerda (em pé) se afasta do lugar de apoio: longe = foi buscar carregador/cartucho
+	local longe = (PosesArma.pontaEsquerda(pose, bE) - pose.maoEsquerda).Magnitude
+	local peso = suave((longe - 0.55) / 0.5) * k * f
+	local relD, relE = PosesArma.deitar(pose, bD, bE, tronco, puxa, corpo * BOLSO_DEITADO, peso)
+	local h = 1 + Config.CABECA_STUDS / 2
+	local cab = PosesArma.cabecaDeitado(1.35 - 0.5 * k, rad(6) * k, rad(12) * k, h)
+	raiz.Transform = PosesArma.transform(raiz, tronco)
+	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, h):Lerp(cab, f))
+	ombroD.Transform = PosesArma.transform(ombroD, relD)
+	ombroE.Transform = PosesArma.transform(ombroE, relE)
+end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
@@ -17264,10 +17567,6 @@ local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	return if j and j:IsA("Motor6D") then j else nil
 end
 
-local function suave(x: number): number
-	x = math.clamp(x, 0, 1)
-	return x * x * (3 - 2 * x)
-end
 
 -- ===================== escopeta =====================
 local function animarEscopeta(t: Tool, e: Estado, dt: number, agora: number)
@@ -18062,7 +18361,12 @@ function EfeitosArma.start()
 				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
 				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
 				if sD then bracoD, bracoE = sD, sE end
-				posar(modelo, pose, bracoE, bracoD)
+				local fD = AnimCorpo.deitado(modelo)
+				if fD > 0 then
+					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true))
+				else
+					posar(modelo, pose, bracoE, bracoD)
+				end
 				agoraPosados[modelo] = true
 			end
 			visualSaque(t, e, agora)
@@ -18087,7 +18391,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -18274,7 +18578,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -18367,7 +18671,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -18525,7 +18829,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -18837,7 +19141,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -19484,7 +19788,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -19714,7 +20018,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -20058,7 +20362,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -20309,7 +20613,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -20597,7 +20901,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -20678,7 +20982,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -20704,7 +21008,7 @@ local rolando = false
 local function podeRolar(char: Model, hum: Humanoid): boolean
 	if rolando or os.clock() < proximo or hum.Health <= 0 or hum.Sit then return false end
 	if hum.FloorMaterial == Enum.Material.Air then return false end -- no ar não rola
-	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") or char:GetAttribute("Vasculhando") then return false end
+	if char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") or char:GetAttribute("Vasculhando") then return false end
 	if char:GetAttribute("Cansado") or (char:GetAttribute("Folego") :: number? or 100) < Config.ROLAR_FOLEGO then return false end
 	return true
 end
@@ -20784,7 +21088,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -21159,7 +21463,7 @@ return TexturasMundo
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="97">
+  <Item class="Workspace" referent="99">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

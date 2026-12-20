@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.29.0)
+## Versão beta (0.30.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -53,6 +53,7 @@ e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Ro
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa a melhor cura que tiver | |
 | **Shift** (segurar) corre; **E** no poço bebe água | |
 | **C** rola para o lado que está andando (esquiva; gasta fôlego) | |
+| **Z** deita / levanta (rasteja; Espaço também levanta) | |
 | **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
 | Com arma: câmera no ombro, **V** troca de ombro, **ALT** (segurar) solta o cursor | |
 
@@ -531,6 +532,21 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Deitar e recarregar deitado (0.30.0)
+- **Z** (controle: direcional para baixo) deita de bruços; **Z** de novo ou **Espaço** levanta. Deitar e levantar
+  são animados (~0,4 s). Deitado: rasteja a `DEITADO_VEL` (3,5), alternando braços e pernas e serpenteando o corpo;
+  a câmera desce `DEITADO_CAMERA` (2,1); zumbi que não está bravo só te percebe a `DEITADO_FARO` (55%) da distância.
+- **Armado:** a arma fica reta para a frente na altura do rosto, a cabeça levantada atrás dela, dá para mirar e atirar.
+- **Recarregando deitado** (qualquer arma de fogo): o corpo **vira de lado** (apoia no ombro direito e levanta o
+  esquerdo), a arma vem para **baixo do rosto deitada no eixo** e com o cano um pouco para cima (o carregador não
+  bate no chão), a cabeça abaixa olhando a arma e a mão esquerda vai **ao bolso da barriga** buscar o carregador
+  (ou o cartucho, na escopeta) e volta encaixando — as peças da arma (carregador caindo, ferrolho, tambor, bomba)
+  continuam animando como em pé. Terminou, volta a deitar reto apontando.
+- Levanta sozinho ao comer, beber, se tratar, vasculhar, rolar, sentar (moto/carro), cair ou morrer. Não rola deitado.
+- Código: `Controllers/Deitar.luau` (tecla, colisão do tronco), `Systems/Deitar.luau` (valida e marca "Deitado"),
+  `PosesArma.troncoDeitado/deitar` (a geometria), `EfeitosArma.posarDeitado` (arma e recarga), `AnimCorpo` (pernas,
+  rastejar, desarmado).
 
 ### Rolamento, kit médico e comer (0.29.0)
 Animações procedurais novas em `Controllers/AnimCorpo.luau` (tabelas de poses-chave `ROLO`, `KIT` e `COMER`):

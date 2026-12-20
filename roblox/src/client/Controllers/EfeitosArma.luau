@@ -1,5 +1,7 @@
 --!strict
 -- Efeitos e animação das armas para TODOS os jogadores, em blocos:
+--   deitado: arma na altura do rosto; recarregando, vira de lado, traz a arma para baixo do rosto e a mão esquerda
+--             busca a munição no bolso do peito (posarDeitado);
 --   escopeta: clarão, fumaça, coice, bomba indo e voltando, cartucho vermelho, arma de lado na recarga;
 --   pistola: fumaça em pixels saindo do cano e da janela, ferrolho recuando, cápsula dourada, ferrolho travado aberto
 --            sem munição e a troca de carregador (o velho cai no chão, a mão esquerda busca outro no cinto, encaixa
@@ -260,6 +262,37 @@ local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireit
 	ombroD.Transform = PosesArma.transform(ombroD, bracoDireito or pose.bracoDireito)
 	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
 end
+local function suave(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- deitado com a arma (f: 0 em pé .. 1 deitado; k: 0..1 no meio da recarga). Mirando: arma reta para a frente na
+-- altura do rosto, a cabeça levantada atrás dela. Recarregando: o corpo vira de lado (apoia no ombro direito e
+-- levanta o esquerdo), a arma vem para baixo do rosto deitada no eixo e com o cano um pouco para cima (o carregador
+-- não bate no chão), a cabeça abaixa olhando a arma e a mão esquerda vai ao bolso do peito buscar o carregador
+-- (quando a recarga em pé levaria a mão longe da arma) e volta encaixando junto com a arma.
+local BOLSO_DEITADO = Vector3.new(-0.45, -0.3, -0.8) -- na barriga, lado esquerdo (espaço do tronco)
+local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number)
+	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
+	if not raiz or not pescoco or not ombroD or not ombroE then return end
+	local bD = bracoDireito or pose.bracoDireito
+	local bE = bracoEsquerdo or pose.bracoEsquerdo
+	local rad = math.rad
+	local corpo = PosesArma.troncoDeitado(rad(28) * k + math.sin(os.clock() * 2) * rad(1))
+	local tronco = pose.tronco:Lerp(corpo, f)
+	local puxa = Vector3.new(rad(8) * k, rad(10) * k, -rad(40) * k) * f
+	-- quanto a mão esquerda (em pé) se afasta do lugar de apoio: longe = foi buscar carregador/cartucho
+	local longe = (PosesArma.pontaEsquerda(pose, bE) - pose.maoEsquerda).Magnitude
+	local peso = suave((longe - 0.55) / 0.5) * k * f
+	local relD, relE = PosesArma.deitar(pose, bD, bE, tronco, puxa, corpo * BOLSO_DEITADO, peso)
+	local h = 1 + Config.CABECA_STUDS / 2
+	local cab = PosesArma.cabecaDeitado(1.35 - 0.5 * k, rad(6) * k, rad(12) * k, h)
+	raiz.Transform = PosesArma.transform(raiz, tronco)
+	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, h):Lerp(cab, f))
+	ombroD.Transform = PosesArma.transform(ombroD, relD)
+	ombroE.Transform = PosesArma.transform(ombroE, relE)
+end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
@@ -274,10 +307,6 @@ local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	return if j and j:IsA("Motor6D") then j else nil
 end
 
-local function suave(x: number): number
-	x = math.clamp(x, 0, 1)
-	return x * x * (3 - 2 * x)
-end
 
 -- ===================== escopeta =====================
 local function animarEscopeta(t: Tool, e: Estado, dt: number, agora: number)
@@ -1072,7 +1101,12 @@ function EfeitosArma.start()
 				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
 				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
 				if sD then bracoD, bracoE = sD, sE end
-				posar(modelo, pose, bracoE, bracoD)
+				local fD = AnimCorpo.deitado(modelo)
+				if fD > 0 then
+					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true))
+				else
+					posar(modelo, pose, bracoE, bracoD)
+				end
 				agoraPosados[modelo] = true
 			end
 			visualSaque(t, e, agora)
