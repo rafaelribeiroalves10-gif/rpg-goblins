@@ -2,7 +2,7 @@
 -- Versão beta: número da versão no canto da tela (todo mundo) e o PAINEL DE TESTE (tecla P), só para quem o
 -- servidor marcou como testador (no Studio, o dono do jogo e Config.TESTADORES). Os botões só pedem; quem faz é o
 -- servidor (Systems/Teste). Embaixo, o diagnóstico e os últimos erros do servidor e deste cliente, para tirar print
--- e mandar.
+-- e mandar. Visual do TemaUI (painel de metal, títulos em etiqueta de papel, botões de quadrinho); encolhe no celular.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
@@ -11,24 +11,18 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local evTeste = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teste") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local PainelTeste = {}
 
 local jogador = Players.LocalPlayer
-local rgb = Color3.fromRGB
 local painel: Frame? = nil
 local textoErros: TextLabel
 local errosCliente: { string } = {}
 
 local function texto(pai: Instance, t: string, tam: number, cor: Color3?): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.Arcade
-	l.TextSize = tam
-	l.TextColor3 = cor or rgb(240, 230, 205)
-	l.TextStrokeTransparency = 0.4
-	l.Text = t
-	l.Parent = pai
+	local l = TemaUI.titulo(pai, tam, cor or COR.papel, { Text = t, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
 	return l
 end
 
@@ -45,9 +39,11 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	lista.SortOrder = Enum.SortOrder.LayoutOrder
 	lista.Padding = UDim.new(0, 4)
 	lista.Parent = caixa
-	local t = texto(caixa, titulo, 14, rgb(214, 170, 60))
-	t.Size = UDim2.new(1, 0, 0, 18)
-	t.TextXAlignment = Enum.TextXAlignment.Left
+	local suporte = Instance.new("Frame")
+	suporte.BackgroundTransparency = 1
+	suporte.Size = UDim2.new(1, 0, 0, 24)
+	suporte.Parent = caixa
+	TemaUI.etiqueta(suporte, titulo, 14, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(0, 20) })
 	local grade = Instance.new("Frame")
 	grade.BackgroundTransparency = 1
 	grade.Size = UDim2.new(1, 0, 0, 0)
@@ -60,20 +56,11 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = grade
 	for i, b in botoes do
-		local bt = Instance.new("TextButton")
-		bt.LayoutOrder = i
-		bt.BackgroundColor3 = rgb(58, 48, 38)
-		bt.BorderSizePixel = 0
-		bt.AutoButtonColor = true
-		bt.Font = Enum.Font.Arcade
-		bt.TextSize = 11
-		bt.TextColor3 = rgb(240, 230, 205)
-		bt.TextWrapped = true
-		bt.Text = b.nome
-		local s = Instance.new("UIStroke")
-		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		s.Color = rgb(90, 76, 60)
-		s.Parent = bt
+		local bt = TemaUI.botao(nil, b.nome, COR.painelClaro, { LayoutOrder = i, TextSize = 12, TextColor3 = COR.papel, Font = TemaUI.FONTE }) :: TextButton
+		local lim = Instance.new("UITextSizeConstraint")
+		lim.MaxTextSize = 12
+		lim.Parent = bt
+		bt.TextScaled = true
 		bt.Parent = grade
 		bt.Activated:Connect(function() evTeste:FireServer(b.cmd, b.arg) end)
 	end
@@ -91,27 +78,19 @@ local function atualizarErros()
 	table.insert(partes, if serv then "ERROS DO SERVIDOR:\n" .. serv else "ERROS DO SERVIDOR: NENHUM")
 	table.insert(partes, if #errosCliente > 0 then "ERROS DO CLIENTE:\n" .. table.concat(errosCliente, "\n") else "ERROS DO CLIENTE: NENHUM")
 	textoErros.Text = table.concat(partes, "\n")
-	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then rgb(235, 120, 90) else rgb(150, 210, 120)
+	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then COR.ferrugem else COR.ok
 end
 
 local function criarPainel(gui: ScreenGui)
-	local quadro = Instance.new("Frame")
+	local quadro = TemaUI.painel(nil, {
+		Name = "Painel", Visible = false, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 556, 0.8, 0),
+	}) :: Frame
 	painel = quadro
 	quadro:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
-	quadro.Name = "Painel"
-	quadro.Visible = false
-	quadro.AnchorPoint = Vector2.new(0, 0.5)
-	quadro.Position = UDim2.new(0, 16, 0.5, 0)
-	quadro.Size = UDim2.new(0, 556, 0.8, 0)
-	quadro.BackgroundColor3 = rgb(24, 21, 18)
-	quadro.BackgroundTransparency = 0.08
-	quadro.BorderSizePixel = 0
 	quadro.Parent = gui
-	local s = Instance.new("UIStroke")
-	s.Color = rgb(74, 63, 51)
-	s.Thickness = 2
-	s.Parent = quadro
-	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 16)
+	TemaUI.fita(quadro, 470, 7, 56)
+	TemaUI.escalar(quadro, function(e: number) quadro.Size = UDim2.new(0, 556, 0.8 / e, 0) end, Vector2.new(580, 0)) -- celular: mesma altura
+	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 18, COR.alerta)
 	titulo.Position = UDim2.fromOffset(10, 6)
 	titulo.Size = UDim2.new(1, -20, 0, 22)
 	titulo.TextXAlignment = Enum.TextXAlignment.Left
@@ -123,6 +102,7 @@ local function criarPainel(gui: ScreenGui)
 	rolagem.CanvasSize = UDim2.new()
 	rolagem.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rolagem.ScrollBarThickness = 6
+	rolagem.ScrollBarImageColor3 = COR.poeira
 	rolagem.Parent = quadro
 	local lista = Instance.new("UIListLayout")
 	lista.SortOrder = Enum.SortOrder.LayoutOrder
@@ -183,14 +163,16 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
 	local diag = Instance.new("Frame")
-	diag.BackgroundColor3 = rgb(16, 14, 12)
+	diag.BackgroundColor3 = COR.buraco
 	diag.BorderSizePixel = 0
+	TemaUI.cantos(diag, 6)
+	TemaUI.contorno(diag, 2)
 	diag.Size = UDim2.new(1, -8, 0, 0)
 	diag.AutomaticSize = Enum.AutomaticSize.Y
 	diag.LayoutOrder = 8
 	diag.Parent = rolagem
 	textoErros = texto(diag, "", 11)
-	textoErros.Font = Enum.Font.Code
+	textoErros.Font = TemaUI.FONTE_CODIGO
 	textoErros.Size = UDim2.new(1, -12, 0, 0)
 	textoErros.Position = UDim2.fromOffset(6, 6)
 	textoErros.AutomaticSize = Enum.AutomaticSize.Y
@@ -210,12 +192,14 @@ function PainelTeste.start()
 	gui.DisplayOrder = 20
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	-- versão no canto (todo mundo vê)
-	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 12, rgb(220, 205, 170))
+	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 13, COR.poeira)
 	v.AnchorPoint = Vector2.new(1, 1)
 	v.Position = UDim2.new(1, -8, 1, -4)
 	v.Size = UDim2.fromOffset(300, 16)
 	v.TextXAlignment = Enum.TextXAlignment.Right
 	v.TextTransparency = 0.25
+	local sv = v:FindFirstChildOfClass("UIStroke")
+	if sv then sv.Transparency = 0.4 end
 	if not Config.BETA then return end
 	-- erros deste cliente
 	ScriptContext.Error:Connect(function(msg: string, pilha: string)

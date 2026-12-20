@@ -10,6 +10,8 @@
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
+-- Visual do TemaUI (quadrinho): selo redondo com o ícone, barra que desce suave com rastro claro, contorno que
+-- pisca em vermelho e selo que bate quando está crítico; encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -18,13 +20,15 @@ local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 local evCorrer = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Correr") :: RemoteEvent
 
 local HudSobrevivencia = {}
 local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
-type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame }
+type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame, fundo: Frame, definir: (number) -> (), critico: (boolean) -> () }
 local fome: Barra
 local sede: Barra
 local folego: Barra
@@ -53,26 +57,10 @@ local function bloco(pai: Instance, x: number, y: number, w: number, h: number, 
 	return f
 end
 
+-- uma barra do tema (TemaUI.barra): selo redondo com o ícone em blocos, buraco com contorno, enchimento que
+-- desce suave com rastro claro e pisca o contorno quando está crítica
 local function barra(pai: Instance, x: number, nome: string, cor: Color3, icone: (Frame) -> ()): Barra
-	local caixa = bloco(pai, x, 0, 196, 30, rgb(24, 21, 18))
-	caixa.BackgroundTransparency = 0.2
-	local s = Instance.new("UIStroke")
-	s.Color = rgb(74, 63, 51)
-	s.Thickness = 2
-	s.Parent = caixa
-	icone(caixa)
-	local fundo = bloco(caixa, 32, 9, 156, 12, rgb(40, 35, 29))
-	local cheia = bloco(fundo, 0, 0, 156, 12, cor)
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextSize = 12
-	t.TextColor3 = rgb(240, 230, 205)
-	t.TextStrokeTransparency = 0.3
-	t.Size = UDim2.fromScale(1, 1)
-	t.Text = nome
-	t.Parent = fundo
-	return { cheia = cheia, texto = t, caixa = caixa }
+	return TemaUI.barra(pai, x, 0, 196, nome, cor, icone) :: Barra
 end
 
 local function criar()
@@ -80,6 +68,7 @@ local function criar()
 	gui.Name = "Sobrevivencia"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	-- bordas escuras da sede
 	local lados: { { tam: UDim2, pos: UDim2, giro: number } } = {
 		{ tam = UDim2.new(1, 0, 0, 90), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
@@ -118,34 +107,37 @@ local function criar()
 	linha.Position = UDim2.new(0.5, 0, 0, 100)
 	linha.Size = UDim2.fromOffset(820, 30)
 	linha.Parent = gui
-	vida = barra(linha, 0, "VIDA", rgb(176, 48, 40), function(c) -- coração em blocos
+	TemaUI.escalar(linha) -- celular: a linha toda encolhe em volta do meio de cima
+	vida = barra(linha, 0, "VIDA", COR.vida, function(c) -- coração em blocos
 		bloco(c, 7, 8, 7, 7, rgb(200, 50, 45)); bloco(c, 16, 8, 7, 7, rgb(200, 50, 45))
 		bloco(c, 7, 12, 16, 5, rgb(200, 50, 45)); bloco(c, 9, 17, 12, 3, rgb(176, 40, 36)); bloco(c, 12, 20, 6, 3, rgb(150, 30, 28))
 		bloco(c, 9, 10, 2, 2, rgb(240, 140, 130))
 	end)
 	-- marca de até onde a vida volta sozinha
-	local marca = bloco(vida.cheia.Parent :: Frame, math.floor(156 * Config.VIDA_REGEN_ATE / 100), -2, 2, 16, rgb(240, 230, 205))
-	marca.BackgroundTransparency = 0.35
+	local marca = bloco(vida.fundo, 0, 0, 2, 16, COR.papel)
+	marca.Position = UDim2.new(Config.VIDA_REGEN_ATE / 100, -1, 0, 0)
+	marca.Size = UDim2.new(0, 2, 1, 0)
+	marca.BackgroundTransparency = 0.2
 	marca.ZIndex = 2
 	vida.texto.ZIndex = 3
 	-- infecção: embaixo da vida, só quando infectado
-	infec = barra(linha, 0, "INFECÇÃO", rgb(94, 170, 70), function(c) -- vírus em blocos
+	infec = barra(linha, 0, "INFECÇÃO", COR.infec, function(c) -- vírus em blocos
 		bloco(c, 10, 10, 10, 10, rgb(94, 170, 70)); bloco(c, 13, 6, 4, 3, rgb(70, 130, 50)); bloco(c, 13, 21, 4, 3, rgb(70, 130, 50))
 		bloco(c, 6, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 21, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 12, 12, 2, 2, rgb(160, 220, 120))
 	end)
-	infec.caixa.Position = UDim2.fromOffset(0, 36)
+	infec.caixa.Position = UDim2.fromOffset(0, 40)
 	infec.caixa.Visible = false
 	-- termômetro embaixo da fome
-	termo = barra(linha, 208, "TEMPERATURA", rgb(120, 190, 110), function(c) -- termômetro em blocos
+	termo = barra(linha, 208, "TEMPERATURA", COR.temp, function(c) -- termômetro em blocos
 		bloco(c, 13, 4, 4, 14, rgb(230, 225, 215)); bloco(c, 14, 9, 2, 9, rgb(200, 60, 50)); bloco(c, 11, 17, 8, 7, rgb(200, 60, 50))
 		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
 	end)
-	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	termo.caixa.Position = UDim2.fromOffset(208, 40)
 	-- molhado (só aparece molhado)
-	molhado = barra(linha, 416, "MOLHADO", rgb(90, 140, 200), function(c) -- gotas em blocos
+	molhado = barra(linha, 416, "MOLHADO", COR.molhado, function(c) -- gotas em blocos
 		bloco(c, 9, 8, 4, 6, rgb(127, 180, 214)); bloco(c, 17, 12, 4, 6, rgb(127, 180, 214)); bloco(c, 11, 18, 4, 5, rgb(127, 180, 214))
 	end)
-	molhado.caixa.Position = UDim2.fromOffset(416, 36)
+	molhado.caixa.Position = UDim2.fromOffset(416, 40)
 	molhado.caixa.Visible = false
 	-- bordas de gelo (frio)
 	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
@@ -168,15 +160,15 @@ local function criar()
 		f.Parent = gui
 		table.insert(bordasGelo, f)
 	end
-	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
+	fome = barra(linha, 208, "FOME", COR.fome, function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
 	end)
-	sede = barra(linha, 416, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
+	sede = barra(linha, 416, "SEDE", COR.sede, function(c) -- gota em blocos
 		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
 		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
 	end)
-	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
+	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", COR.folego, function(c) -- pulmões em blocos
 		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
 	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -200,14 +192,15 @@ local function atualizar()
 	local f = char:GetAttribute("Folego") :: number? or 100
 	local cansado = char:GetAttribute("Cansado") == true
 	local pisca = (math.floor(os.clock() * 3) % 2) == 0
-	fome.cheia.Size = UDim2.new(fo / 100, 0, 1, 0)
-	fome.cheia.BackgroundColor3 = if fo < 25 and pisca then rgb(200, 80, 60) else rgb(214, 120, 50)
+	fome.definir(fo / 100)
+	fome.critico(fo < 25)
 	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else "FOME"
-	sede.cheia.Size = UDim2.new(s / 100, 0, 1, 0)
-	sede.cheia.BackgroundColor3 = if s < 25 and pisca then rgb(200, 80, 60) else rgb(80, 150, 210)
+	sede.definir(s / 100)
+	sede.critico(s < 25)
 	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else "SEDE"
-	folego.cheia.Size = UDim2.new(f / 100, 0, 1, 0)
-	folego.cheia.BackgroundColor3 = if cansado then rgb(200, 70, 50) else rgb(214, 170, 60)
+	folego.definir(f / 100)
+	folego.cheia.BackgroundColor3 = if cansado then COR.ferrugem else COR.folego
+	folego.critico(cansado)
 	folego.texto.Text = if cansado then "CANSADO" else "FÔLEGO (SHIFT CORRE)"
 	local forca = if s < 25 then (25 - s) / 25 else 0
 	for _, b in bordas do b.BackgroundTransparency = 1 - forca * 0.55 end
@@ -217,8 +210,9 @@ local function atualizar()
 	local h = math.max(0, hum.Health)
 	local pct = h / math.max(1, hum.MaxHealth)
 	local sangra = char:GetAttribute("Sangrando") :: number? or 0
-	vida.cheia.Size = UDim2.new(pct, 0, 1, 0)
-	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then rgb(110, 20, 18) elseif pct < 0.25 and pisca then rgb(230, 70, 60) else rgb(176, 48, 40)
+	vida.definir(pct)
+	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then COR.ferrugemEscura else COR.vida
+	vida.critico(h > 0 and (pct < 0.25 or sangra >= 2))
 	vida.texto.Text = if h <= 0 then "MORTO"
 		elseif sangra >= 2 then "SANGRANDO MUITO!"
 		elseif sangra == 1 then "SANGRANDO"
@@ -243,8 +237,8 @@ local function atualizar()
 	local est = if inf <= 0 then 0 elseif inf < 30 then 1 elseif inf < 60 then 2 elseif inf < 90 then 3 else 4
 	infec.caixa.Visible = est > 0
 	if est > 0 then
-		infec.cheia.Size = UDim2.new(inf / 100, 0, 1, 0)
-		infec.cheia.BackgroundColor3 = if est >= 3 and pisca then rgb(60, 110, 40) else rgb(94, 170, 70)
+		infec.definir(inf / 100)
+		infec.critico(est >= 3)
 		infec.texto.Text = `{ESTAGIOS[est]} {math.floor(inf)}%` .. (if char:GetAttribute("InfeccaoSegura") then " (SEGURA)" else "")
 	end
 	local k = ({ [0] = 0, 0, 0.3, 0.55, 0.85 })[est] :: number
@@ -256,17 +250,17 @@ local function atualizar()
 	local T = workspace:GetAttribute("Temperatura") :: number? or 20
 	local quente = char:GetAttribute("Calor") :: number? or 0
 	local frio = char:GetAttribute("Frio") :: number? or 0
-	termo.cheia.Size = UDim2.new(math.clamp(T / 40, 0.05, 1), 0, 1, 0)
+	termo.definir(math.clamp(T / 40, 0.05, 1))
 	termo.cheia.BackgroundColor3 = if quente > 0 then rgb(230, 140 - math.min(quente, 4) * 20, 60)
-		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
+		elseif frio > 0 then rgb(110, 170, 235) else COR.temp
 	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
 	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO 🔥" end
 	termo.texto.Text = `{T}°C {estado}`
-	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	termo.critico(quente > 3.5 or frio > 3.5)
 	local mo = char:GetAttribute("Molhado") :: number? or 0
 	molhado.caixa.Visible = mo > 0
-	molhado.cheia.Size = UDim2.new(mo / 100, 0, 1, 0)
+	molhado.definir(mo / 100)
 	molhado.texto.Text = if mo >= 70 then `ENCHARCADO {mo}%` else `MOLHADO {mo}%`
 	local g = math.clamp(frio / 4, 0, 1)
 	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end

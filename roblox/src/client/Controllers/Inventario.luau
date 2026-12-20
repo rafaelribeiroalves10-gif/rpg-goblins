@@ -5,9 +5,10 @@
 -- Clique num espaço para ver o item e USAR ou LARGAR. H usa a melhor cura que tiver (bandagem, analgésico ou kit). Avisos de pegar/cheio embaixo.
 -- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
+-- Visual do TemaUI (quadrinho): painel de metal com rebites e fita, abas e botões de contorno grosso, espaços com
+-- cantos redondos, faixinha colorida pelo tipo do item e cadeado nos trancados. Encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
-local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,17 +26,20 @@ local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 local evRoupa = Remotes:WaitForChild("Roupa") :: RemoteEvent
 local RoupaModelo = require(Shared:WaitForChild("RoupaModelo") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
-local FUNDO, BORDA, TEXTO, APAGADO = rgb(24, 21, 18), rgb(74, 63, 51), rgb(217, 199, 163), rgb(120, 110, 92)
+local BORDA, TEXTO, APAGADO = COR.nanquim, COR.papel, COR.apagado
+local CELULA, CELULA_TRANCADA, LINHA = COR.buraco, rgb(30, 26, 23), COR.fuligem -- fundo dos espaços e das linhas
 local TAM, PASSO, COLUNAS = 58, 64, 7
 local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS + 5 -- + bolsos das roupas
 
 type Espaco = { id: string, qtd: number }
-type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel }
+type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel, tipo: Frame, cadeado: Frame }
 
 local gui: ScreenGui
 local painel: Frame
@@ -83,40 +87,17 @@ local function bloco(pai: Instance, x: number, y: number, w: number, h: number, 
 end
 
 local function texto(pai: Instance, tam: number, cor: Color3, props: { [string]: any }?): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextSize = tam
-	t.TextColor3 = cor
-	t.TextStrokeTransparency = 0.5
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	t.TextWrapped = true
-	for k, v in (props or {}) :: { [string]: any } do (t :: any)[k] = v end
-	t.Parent = pai
-	return t
+	return TemaUI.texto(pai, tam, cor, props) :: TextLabel
 end
 
+-- contorno de nanquim e cantos redondos (o UIStroke é o que a seleção pinta)
 local function moldura(f: GuiObject, cor: Color3)
-	local s = Instance.new("UIStroke")
-	s.Color = cor
-	s.Thickness = 2
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = f
+	TemaUI.contorno(f, 2.5, cor)
+	TemaUI.cantos(f, 6)
 end
 
 local function botao(pai: Instance, txt: string, x: number, cor: Color3): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(104, 34)
-	b.Position = UDim2.fromOffset(x, 82)
-	b.BackgroundColor3 = cor
-	b.BorderSizePixel = 0
-	b.Font = Enum.Font.Arcade
-	b.TextSize = 16
-	b.TextColor3 = rgb(26, 15, 8)
-	b.Text = txt
-	b.AutoButtonColor = true
-	b.Parent = pai
-	return b
+	return TemaUI.botao(pai, txt, cor, { Size = UDim2.fromOffset(104, 34), Position = UDim2.fromOffset(x, 82) }) :: TextButton
 end
 
 -- desenha o ícone em blocos (grade 16x16) dentro de `f`
@@ -133,14 +114,15 @@ local function desenharIcone(f: Frame, id: string, icone: any?)
 end
 
 local function avisar(msg: string)
-	local t = texto(listaAvisos, 20, rgb(240, 225, 190), {
-		Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2,
-	})
+	local t = TemaUI.titulo(listaAvisos, 22, COR.papel, {
+		Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
+	}) :: TextLabel
 	t.Text = msg
 	if string.find(msg, "CHEIO", 1, true) or string.find(msg, "SEM ", 1, true) or string.find(msg, "JÁ TEM", 1, true) then
-		t.TextColor3 = rgb(235, 120, 90)
+		t.TextColor3 = COR.ferrugem
 	end
-	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TemaUI.pular(t, 0.6, 0.3)
+	TemaUI.sumir(t, 0.8, 2)
 	task.delay(3, function() t:Destroy() end)
 end
 
@@ -154,7 +136,10 @@ local function mostrarDetalhe()
 	botaoUsar.Visible = d.usavel
 	for i, c in celulas do
 		local s = c.quadro:FindFirstChildOfClass("UIStroke")
-		if s then s.Color = if i == selecionado then rgb(224, 122, 69) else BORDA end
+		if s then
+			s.Color = if i == selecionado then COR.alerta else BORDA
+			s.Thickness = if i == selecionado then 3.5 else 2.5
+		end
 	end
 end
 
@@ -167,17 +152,21 @@ local function atualizar()
 	for i, c in celulas do
 		local e = espacos[i]
 		local aberto = i <= n
-		c.quadro.BackgroundColor3 = if aberto then rgb(40, 35, 29) else rgb(16, 14, 12)
-		c.quadro.BackgroundTransparency = if aberto then 0 else 0.3
+		c.quadro.BackgroundColor3 = if aberto then CELULA else CELULA_TRANCADA
+		c.quadro.BackgroundTransparency = if aberto then 0 else 0.35
 		local s = c.quadro:FindFirstChildOfClass("UIStroke")
-		if s then s.Transparency = if aberto then 0 else 0.7 end
+		if s then s.Transparency = if aberto then 0 else 0.55 end
+		c.cadeado.Visible = not aberto -- trancado: cadeado (abre com mochila, cinto ou bolsos)
 		if e and e.id ~= "" then
 			usados += 1
 			desenharIcone(c.icone, e.id)
 			c.qtd.Text = if e.qtd > 1 then tostring(e.qtd) else ""
+			c.tipo.Visible = true
+			c.tipo.BackgroundColor3 = TemaUI.corItem(Itens.POR_ID[e.id])
 		else
 			for _, f in c.icone:GetChildren() do f:Destroy() end
-			c.qtd.Text = if aberto then "" else "+"
+			c.qtd.Text = ""
+			c.tipo.Visible = false
 		end
 	end
 	local char = jogador.Character
@@ -218,12 +207,12 @@ atualizarCraft = function()
 		for n, ing in r.ingredientes do
 			local tem = contar(ing.id)
 			l.chips[n].Text = `{tem}/{ing.qtd}`
-			l.chips[n].TextColor3 = if tem >= ing.qtd then rgb(150, 190, 110) else rgb(220, 100, 80)
+			l.chips[n].TextColor3 = if tem >= ing.qtd then COR.ok else COR.ferrugem
 			if tem < ing.qtd then pode = false end
 		end
 		if r.bancada then
 			l.local_.Text = if bancada then "NA BANCADA: OK" else "PRECISA DA BANCADA"
-			l.local_.TextColor3 = if bancada then rgb(150, 190, 110) else rgb(220, 100, 80)
+			l.local_.TextColor3 = if bancada then COR.ok else COR.ferrugem
 			if not bancada then pode = false end
 		else
 			l.local_.Text = "EM QUALQUER LUGAR"
@@ -237,8 +226,8 @@ atualizarCraft = function()
 			pode = false
 		end
 		pode = pode and not fazendo
-		l.fazer.BackgroundColor3 = if pode then rgb(150, 160, 104) else rgb(70, 62, 52)
-		l.fazer.TextColor3 = if pode then rgb(26, 15, 8) else APAGADO
+		l.fazer.BackgroundColor3 = if pode then COR.ok else COR.painelClaro
+		l.fazer.TextColor3 = if pode then COR.nanquim else APAGADO
 	end
 	local fim = char and char:GetAttribute("CraftFim") :: number?
 	local r = fazendo and Receitas.POR_ID[fazendo]
@@ -326,10 +315,7 @@ trocarAba = function(id: string)
 	abaRoupas.Visible = id == "roupas"
 	atualizarArmas()
 	atualizarRoupas()
-	for k, b in botoesAba do
-		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
-		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
-	end
+	for k, b in botoesAba do TemaUI.ligar(b, k == id, COR.alerta) end
 	atualizar()
 	atualizarCraft()
 end
@@ -340,58 +326,51 @@ local function criar()
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	-- botão da mochila no canto esquerdo
-	local abrir = Instance.new("TextButton")
-	abrir.Text = ""
-	abrir.Size = UDim2.fromOffset(52, 52)
-	abrir.AnchorPoint = Vector2.new(0, 0.5)
-	abrir.Position = UDim2.new(0, 16, 0.5, 0)
-	abrir.BackgroundColor3 = FUNDO
-	abrir.BackgroundTransparency = 0.15
-	abrir.Parent = gui
-	moldura(abrir, BORDA)
+	-- botão da mochila no canto esquerdo (redondo, com a tecla numa etiqueta de papel)
+	local suporte = Instance.new("Frame") -- só para encolher no celular (o botão já usa o UIScale dele para afundar)
+	suporte.BackgroundTransparency = 1
+	suporte.Size = UDim2.fromOffset(56, 56)
+	suporte.AnchorPoint = Vector2.new(0, 0.5)
+	suporte.Position = UDim2.new(0, 16, 0.5, 0)
+	suporte.Parent = gui
+	TemaUI.escalar(suporte)
+	local abrir = TemaUI.botao(suporte, "", COR.painelClaro, { Size = UDim2.fromScale(1, 1) }) :: TextButton
+	TemaUI.cantos(abrir, 28)
+	local quadrado = Instance.new("UIAspectRatioConstraint")
+	quadrado.AspectRatio = 1
+	quadrado.Parent = abrir
 	local lona = rgb(122, 95, 62)
-	bloco(abrir, 12, 16, 28, 28, lona); bloco(abrir, 11, 9, 30, 8, rgb(74, 90, 106))
-	bloco(abrir, 12, 18, 28, 6, rgb(94, 71, 45)); bloco(abrir, 17, 31, 18, 10, rgb(143, 117, 80))
-	texto(abrir, 12, TEXTO, { Text = "I", Position = UDim2.fromOffset(40, 36), Size = UDim2.fromOffset(12, 14) })
+	bloco(abrir, 14, 18, 28, 26, lona); bloco(abrir, 13, 11, 30, 8, rgb(74, 90, 106))
+	bloco(abrir, 14, 20, 28, 6, rgb(94, 71, 45)); bloco(abrir, 19, 32, 18, 9, rgb(143, 117, 80))
+	TemaUI.etiqueta(abrir, "I", 13, { Position = UDim2.fromOffset(36, 38), Size = UDim2.fromOffset(0, 18), ZIndex = 3 })
 
 	local largura = COLUNAS * PASSO + 20
 	local linhas = math.ceil(MAXIMO / COLUNAS)
-	painel = Instance.new("Frame")
+	painel = TemaUI.painel(nil, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
+		Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156), Visible = false,
+	}) :: Frame
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
-	painel.AnchorPoint = Vector2.new(0.5, 0.5)
-	painel.Position = UDim2.fromScale(0.5, 0.48)
-	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156)
-	painel.BackgroundColor3 = FUNDO
-	painel.BackgroundTransparency = 0.08
-	painel.Visible = false
 	painel.Parent = gui
-	moldura(painel, BORDA)
-	titulo = texto(painel, 20, TEXTO, { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -60, 0, 24) })
-	dica = texto(painel, 12, APAGADO, { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 30) })
-	local fechar = Instance.new("TextButton")
-	fechar.Text = "X"
-	fechar.Font = Enum.Font.Arcade
-	fechar.TextSize = 18
-	fechar.TextColor3 = TEXTO
-	fechar.BackgroundTransparency = 1
-	fechar.Size = UDim2.fromOffset(36, 30)
-	fechar.Position = UDim2.new(1, -40, 0, 4)
-	fechar.Parent = painel
+	TemaUI.escalar(painel, nil, Vector2.new(largura, painel.Size.Y.Offset)) -- celular: o maior que couber
+	TemaUI.fita(painel, 34, -10)
+	TemaUI.fita(painel, largura - 30, 9, 38)
+	titulo = TemaUI.titulo(painel, 20, TEXTO, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -60, 0, 24), TextWrapped = false }) :: TextLabel
+	dica = texto(painel, 12, APAGADO, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -28, 0, 30) })
+	local fechar = TemaUI.botao(painel, "X", COR.vermelho, { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -38, 0, 6), TextColor3 = COR.papel }) :: TextButton
 	-- abas
 	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" }, { "roupas", "ROUPAS" } } do
-		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(84, 26)
-		b.Position = UDim2.new(1, -40 - (5 - k) * 87, 0, 6)
-		b.BorderSizePixel = 0
-		b.Font = Enum.Font.Arcade
-		b.TextSize = 14
-		b.Text = par[2]
-		b.Parent = painel
+		local b = TemaUI.botao(painel, par[2], COR.painelClaro, {
+			Size = UDim2.fromOffset(84, 26), Position = UDim2.new(1, -42 - (5 - k) * 87, 0, 7), TextSize = 13,
+		}) :: TextButton
 		botoesAba[par[1]] = b
 	end
 	titulo.Size = UDim2.new(1, -396, 0, 24)
 	titulo.TextSize = 13
+	titulo.TextScaled = true -- cabe no espaço que sobra à esquerda das abas
+	local limTitulo = Instance.new("UITextSizeConstraint")
+	limTitulo.MaxTextSize = 16
+	limTitulo.Parent = titulo
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
 	abaInv.Size = UDim2.fromScale(1, 1)
@@ -415,7 +394,7 @@ local function criar()
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -20, 0, 58)
 		f.Position = UDim2.fromOffset(10, 70 + (k - 1) * 64)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Parent = abaRoupas
 		moldura(f, BORDA)
@@ -424,8 +403,8 @@ local function criar()
 		local ic = bloco(f, 8, 16, 36, 36, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
 		local nomeR = texto(f, 13, TEXTO, { Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -150, 0, 16) })
-		local funcao = texto(f, 10, rgb(190, 220, 150), { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
-		local tirarB = botao(f, "TIRAR", 0, rgb(181, 83, 42))
+		local funcao = texto(f, 11, COR.ok, { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
+		local tirarB = botao(f, "TIRAR", 0, COR.ferrugem)
 		tirarB.Size = UDim2.fromOffset(80, 30)
 		tirarB.Position = UDim2.new(1, -88, 0, 14)
 		tirarB.TextSize = 14
@@ -440,12 +419,12 @@ local function criar()
 	for _, tipo in ARMAS_FOGO do
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -20, 0, 56)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Visible = false
 		f.Parent = abaArmas
 		moldura(f, BORDA)
-		local nomeA = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
+		local nomeA = TemaUI.titulo(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
 		nomeA.Text = NOME_ARMA[tipo]
 		local estado = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(130, 14) })
 		local slots = {}
@@ -457,7 +436,7 @@ local function criar()
 			b.AutoButtonColor = true
 			b.Size = UDim2.fromOffset(52, 46)
 			b.Position = UDim2.fromOffset(x, 5)
-			b.BackgroundColor3 = rgb(28, 24, 20)
+			b.BackgroundColor3 = CELULA
 			b.BorderSizePixel = 0
 			b.Parent = f
 			moldura(b, BORDA)
@@ -465,7 +444,7 @@ local function criar()
 			rotulo.Text = Acessorios.NOME_SLOT[slot]
 			local icone = bloco(b, 12, 14, 28, 28, rgb(0, 0, 0))
 			icone.BackgroundTransparency = 1
-			local mais = texto(b, 20, rgb(110, 100, 84), { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
+			local mais = texto(b, 20, APAGADO, { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
 			mais.Text = "+"
 			local s = { botao = b, icone = icone, mais = mais, atual = nil :: string? }
 			slots[slot] = s
@@ -497,21 +476,38 @@ local function criar()
 		q.AutoButtonColor = false
 		q.Size = UDim2.fromOffset(TAM, TAM)
 		q.Position = UDim2.fromOffset(10 + col * PASSO, 70 + lin * PASSO)
-		q.BackgroundColor3 = rgb(40, 35, 29)
+		q.BackgroundColor3 = CELULA
 		q.BorderSizePixel = 0
 		q.Parent = abaInv
 		moldura(q, BORDA)
+		TemaUI.volume(q, 0.2)
+		local tipo = bloco(q, 4, 4, 10, 4, COR.concreto) -- faixinha com a cor do tipo do item
+		tipo.Visible = false
+		TemaUI.cantos(tipo, 2)
 		local icone = bloco(q, 9, 9, 40, 40, rgb(0, 0, 0))
 		icone.BackgroundTransparency = 1
-		local qtd = texto(q, 14, TEXTO, {
-			Position = UDim2.fromOffset(2, TAM - 18), Size = UDim2.fromOffset(TAM - 6, 16), TextXAlignment = Enum.TextXAlignment.Right,
-		})
-		local cel: Celula = { quadro = q :: any, icone = icone, qtd = qtd }
+		local qtd = TemaUI.titulo(q, 16, TEXTO, {
+			Position = UDim2.fromOffset(2, TAM - 19), Size = UDim2.fromOffset(TAM - 6, 17), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 2,
+		}) :: TextLabel
+		local cadeado = Instance.new("Frame") -- cadeado em blocos dos espaços trancados
+		cadeado.BackgroundTransparency = 1
+		cadeado.Size = UDim2.fromOffset(TAM, TAM)
+		cadeado.Visible = false
+		cadeado.Parent = q
+		local arco = bloco(cadeado, 21, 14, 16, 14, COR.concreto)
+		TemaUI.cantos(arco, 7)
+		bloco(arco, 4, 4, 8, 12, CELULA_TRANCADA)
+		local corpo = bloco(cadeado, 18, 25, 22, 18, COR.concreto)
+		TemaUI.cantos(corpo, 3)
+		TemaUI.contorno(corpo, 2)
+		bloco(corpo, 9, 5, 4, 7, COR.nanquim)
+		local cel: Celula = { quadro = q :: any, icone = icone, qtd = qtd, tipo = tipo, cadeado = cadeado }
 		celulas[i] = cel
 		q.MouseButton1Click:Connect(function()
 			if espacos[i] and espacos[i].id ~= "" then
 				selecionado = i
 				mostrarDetalhe()
+				TemaUI.pular(q, 0.88, 0.2)
 			end
 		end)
 	end
@@ -522,10 +518,10 @@ local function criar()
 	detalhe.Size = UDim2.new(1, -20, 0, 124)
 	detalhe.Visible = false
 	detalhe.Parent = abaInv
-	nomeTxt = texto(detalhe, 18, TEXTO, { Size = UDim2.new(1, 0, 0, 22) })
+	nomeTxt = TemaUI.titulo(detalhe, 20, COR.alerta, { Size = UDim2.new(1, 0, 0, 24) }) :: TextLabel
 	descTxt = texto(detalhe, 13, APAGADO, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 50) })
-	botaoUsar = botao(detalhe, "USAR", 0, rgb(150, 160, 104))
-	botaoLargar = botao(detalhe, "LARGAR", 114, rgb(181, 83, 42))
+	botaoUsar = botao(detalhe, "USAR", 0, COR.ok)
+	botaoLargar = botao(detalhe, "LARGAR", 114, COR.ferrugem)
 	botaoUsar.MouseButton1Click:Connect(function() if selecionado > 0 then evUsar:FireServer(selecionado) end end)
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
 
@@ -538,21 +534,21 @@ local function criar()
 	rolagem.Size = UDim2.new(1, -20, 0, alturaPainel - 70 - 34)
 	rolagem.CanvasSize = UDim2.fromOffset(0, #Receitas.LISTA * 62)
 	rolagem.ScrollBarThickness = 6
-	rolagem.ScrollBarImageColor3 = rgb(110, 100, 84)
+	rolagem.ScrollBarImageColor3 = COR.poeira
 	rolagem.Parent = abaCraft
 	for k, r in Receitas.LISTA do
 		local y = (k - 1) * 62
 		local f = Instance.new("Frame")
 		f.Position = UDim2.fromOffset(0, y)
 		f.Size = UDim2.new(1, -10, 0, 56)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Parent = rolagem
 		moldura(f, BORDA)
 		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
 		desenharIcone(ic, r.resultado, r.icone)
-		local nome = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18) })
+		local nome = TemaUI.titulo(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18), TextWrapped = false }) :: TextLabel
 		nome.Text = string.upper(r.nome) .. (if r.qtd > 1 then ` x{r.qtd}` else "")
 		local lugar = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(56, 21), Size = UDim2.fromOffset(240, 14) })
 		local chips: { TextLabel } = {}
@@ -563,36 +559,36 @@ local function criar()
 			desenharIcone(mini, ing.id)
 			chips[n] = texto(f, 12, TEXTO, { Position = UDim2.fromOffset(x + 19, 37), Size = UDim2.fromOffset(48, 14) })
 		end
-		local fazer = Instance.new("TextButton")
-		fazer.Size = UDim2.fromOffset(92, 34)
-		fazer.Position = UDim2.new(1, -100, 0, 11)
-		fazer.BorderSizePixel = 0
-		fazer.Font = Enum.Font.Arcade
-		fazer.TextSize = 16
-		fazer.Text = "FAZER"
-		fazer.Parent = f
+		local fazer = TemaUI.botao(f, "FAZER", COR.ok, { Size = UDim2.fromOffset(92, 34), Position = UDim2.new(1, -100, 0, 11) }) :: TextButton
 		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
 		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
 	end
-	barra = bloco(abaCraft, 10, alturaPainel - 30, largura - 20, 20, rgb(40, 35, 29))
+	barra = bloco(abaCraft, 10, alturaPainel - 32, largura - 20, 22, COR.buraco)
 	moldura(barra, BORDA)
-	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
-	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+	barra.ClipsDescendants = true
+	barraCheia = bloco(barra, 0, 0, 0, 22, COR.ok)
+	TemaUI.cantos(barraCheia, 6)
+	TemaUI.volume(barraCheia, 0.35)
+	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
 	barraTxt.Text = "ESCOLHA UMA RECEITA"
 
 	listaAvisos = Instance.new("Frame")
 	listaAvisos.BackgroundTransparency = 1
 	listaAvisos.AnchorPoint = Vector2.new(0.5, 1)
 	listaAvisos.Position = UDim2.new(0.5, 0, 1, -110)
-	listaAvisos.Size = UDim2.fromOffset(600, 120)
+	listaAvisos.Size = UDim2.fromOffset(600, 130)
 	listaAvisos.Parent = gui
+	TemaUI.escalar(listaAvisos)
 	local layout = Instance.new("UIListLayout")
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	layout.Parent = listaAvisos
 
 	local function alternar()
 		painel.Visible = not painel.Visible
-		if painel.Visible then atualizar() end
+		if painel.Visible then
+			atualizar()
+			TemaUI.pular(painel, 0.92, 0.22) -- usa o UIScale da escala de tela (só um UIScale por objeto)
+		end
 	end
 	for id, b in botoesAba do b.MouseButton1Click:Connect(function() trocarAba(id) end) end
 	trocarAba("inv")
