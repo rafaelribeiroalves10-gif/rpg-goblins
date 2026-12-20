@@ -497,6 +497,184 @@ def madeira_cabo():
     return t.img
 
 
+# ----- armas (pesquisa do agente: aço oxidado azulado, polímero gasto, madeira escura, fitas; 16 px) -----
+def aco_oxidado():
+    """Aço oxidado de ferrolho/receptor: manchas escuras e azuladas, gasto de coldre na quina de cima, 1 brilho."""
+    r = random.Random(301)
+    t = Tela(16, 16, "#2c2e33")
+    for _ in range(4):
+        t.mancha(r, r.randint(0, 15), r.randint(2, 15), r.randint(3, 5), "#1c1d20")
+    for _ in range(3):
+        t.mancha(r, r.randint(0, 15), r.randint(1, 12), r.randint(2, 4), "#3a4250")
+    x0 = r.randint(0, 9)
+    for x in range(x0, x0 + 7):
+        t.p(x, 0, "#5a5550")
+    t.p(3, 0, "#607898")
+    return t.img
+
+
+def aco_escovado():
+    """Lâmina de faca/machado: riscos horizontais claros, 2 riscos de brilho, mancha embaixo."""
+    r = random.Random(302)
+    t = Tela(16, 16, "#8d9198")
+    for y in range(0, 16, 2):
+        x = r.randint(0, 15)
+        for k in range(r.randint(3, 6)):
+            t.p(x + k, y, "#aeb3ba")
+    for y in (3, 9):
+        x = r.randint(0, 15)
+        t.p(x, y, "#e4e8ec"); t.p(x + 1, y, "#e4e8ec")
+    t.mancha(r, r.randint(0, 15), 14, 3, "#4a4d52")
+    return t.img
+
+
+def polimero_gasto():
+    """Polímero preto granulado, cantos de baixo gastos e riscos diagonais."""
+    r = random.Random(303)
+    t = Tela(16, 16, "#26272b")
+    for y in range(16):
+        for x in range(16):
+            if (x + y * 3) % 7 == 0:
+                t.p(x, y, "#1b1c1f")
+    t.mancha(r, 1, 14, 3, "#3c3936"); t.mancha(r, 13, 14, 3, "#3c3936")
+    for x0, y0 in ((4, 5), (10, 9)):
+        t.p(x0, y0, "#5a5550"); t.p(x0 + 1, y0 + 1, "#5a5550")
+    return t.img
+
+
+def grip_pontilhado():
+    """Pontilhado de empunhadura: pirâmides de 4x4 (luz em cima/esquerda, sombra embaixo/direita)."""
+    t = Tela(16, 16, "#26272b")
+    for by in range(0, 16, 4):
+        for bx in range(0, 16, 4):
+            t.p(bx + 1, by + 1, "#3a3d41")
+            t.p(bx + 2, by + 2, "#1b1c1f")
+    return t.img
+
+
+def tala_quadriculada():
+    """Tala de madeira quadriculada (8x8): losangos escuros, 1 px claro no topo de cada um."""
+    t = Tela(8, 8, "#3a2418")
+    for y in range(8):
+        for x in range(8):
+            if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+                t.p(x, y, "#24150d")
+    for y in range(1, 8, 4):
+        for x in range(0, 8, 4):
+            t.p(x + 2, y, "#5a3a24")
+    return t.img
+
+
+def madeira_coronha():
+    """Madeira escura de coronha: veios horizontais compridos ondulando, polimento da mão, uma lasca."""
+    r = random.Random(306)
+    t = Tela(16, 16, "#7a4a28")
+    for _ in range(5):
+        x, y = r.randint(0, 15), r.randint(0, 15)
+        for k in range(r.randint(6, 12)):
+            t.p(x + k, y, "#5a3519")
+            if r.random() < 0.25:
+                y += r.choice([-1, 1])
+    t.mancha(r, 6, 6, 4, "#8a5a32")
+    for dx in range(2):
+        for dy in range(3):
+            t.p(13 + dx, 12 + dy, "#4a3828")
+    return t.img
+
+
+def cano_fuligem():
+    """Faixa da ponta do cano (16x8): fuligem preta na boca (direita) sumindo para trás em faixas."""
+    r = random.Random(307)
+    t = Tela(16, 8, "#2c2e33")
+    for y in range(8):
+        for x in range(16):
+            if x >= 12:
+                t.p(x, y, "#0c0a08")
+            elif x >= 9 and (x + y) % 2 == 0:
+                t.p(x, y, "#1c1d20")
+    for _ in range(3):
+        x, y = r.randint(7, 11), r.randint(0, 7)
+        t.p(x, y, "#3c3936"); t.p(x + 1, y, "#3c3936")
+    return t.img
+
+
+def _fita(base, claro, borda, solta, semente):
+    r = random.Random(semente)
+    t = Tela(16, 16, base)
+    for y in range(16):
+        for x in range(16):
+            if (x + y) % 5 == 0:
+                t.p(x, y, borda)
+            elif (x + y) % 5 == 1 and y % 4 == 1:
+                t.p(x, y, claro)
+                t.p(x + 1, y, claro)
+    x, y = r.randint(0, 14), r.randint(0, 14)
+    for dx in range(2):
+        for dy in range(2):
+            t.p(x + dx, y + dy, solta)
+    return t.img
+
+
+def fita_prata():
+    """Fita adesiva prateada enrolada em diagonal (escopeta, fuzil, machado)."""
+    return _fita("#8d8d88", "#b8b4a8", "#6a6862", "#3c3936", 308)
+
+
+def fita_oliva():
+    """Fita verde-oliva enrolada (IA2)."""
+    return _fita("#4d5a2c", "#64733a", "#2b3318", "#64733a", 309)
+
+
+def oliva_granada():
+    """Tinta verde-oliva de granada: manchas, lascas mostrando o metal claro e um escorrido de ferrugem."""
+    r = random.Random(310)
+    t = Tela(16, 16, "#4d5a2c")
+    for _ in range(3):
+        t.mancha(r, r.randint(0, 15), r.randint(0, 15), r.randint(3, 5), "#64733a")
+    for _ in range(2):
+        x, y = r.randint(0, 14), r.randint(0, 14)
+        t.p(x, y, "#8a9358"); t.p(x + 1, y, "#8a9358"); t.p(x, y + 1, "#2b3318")
+    x = r.randint(2, 13)
+    t.p(x, 9, "#c04020"); t.p(x, 10, "#c04020"); t.p(x, 11, "#6e4a32")
+    return t.img
+
+
+def borracha_soleira():
+    """Borracha de soleira de coronha (8x8): sulcos horizontais e pó na borda de baixo."""
+    t = Tela(8, 8, "#2e2a26")
+    for y in range(0, 8, 2):
+        for x in range(8):
+            t.p(x, y, "#1c1a18")
+    for x in range(1, 7, 3):
+        t.p(x, 7, "#3c3936"); t.p(x + 1, 7, "#3c3936")
+    return t.img
+
+
+def couro_cabo():
+    """Cabo de couro em arruelas: linha escura a cada 3 px com brilho logo acima, mancha de suor."""
+    r = random.Random(312)
+    t = Tela(16, 16, "#6b4a2e")
+    for y in range(1, 16, 3):
+        for x in range(16):
+            t.p(x, y, "#553820")
+            if r.random() < 0.6:
+                t.p(x, y - 1, "#8a6440")
+    t.mancha(r, r.randint(3, 12), r.randint(3, 12), 3, "#4a3828")
+    return t.img
+
+
+def ferrugem_arma():
+    """Adesivo 8x8: mancha de ferrugem com escorrido (troca as caixas CorrodedMetal das armas)."""
+    img, px = adesivo(8, 8)
+    for (x, y) in ((2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2), (4, 2), (5, 2), (2, 3), (3, 3), (4, 3)):
+        px[x, y] = hexc("#c04020") + (255,)
+    px[3, 2] = hexc("#882808") + (255,)
+    px[2, 3] = hexc("#7a3e1f") + (255,)
+    for y in (4, 5, 6):
+        px[3, y] = hexc("#6e4a32" if y < 6 else "#7a3e1f") + (255,)
+    return img
+
+
 # ----- adesivos (não repetem; fundo transparente) -----
 def adesivo(w, h):
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -591,10 +769,15 @@ TEXTURAS = {  # ladrilhos que repetem (nome: função, uso, px por stud)
     "vidro_sujo": vidro_sujo, "pneu": pneu,
     "tecido_tatico": tecido_tatico, "lona_mochila": lona_mochila, "capacete_fosco": capacete_fosco,
     "fita_isolante": fita_isolante, "madeira_cabo": madeira_cabo,
+    # armas (studs = ladrilho numa arma de escala 0,12; o jogo ajusta pela escala de cada arma)
+    "aco_oxidado": aco_oxidado, "aco_escovado": aco_escovado, "polimero_gasto": polimero_gasto,
+    "grip_pontilhado": grip_pontilhado, "tala_quadriculada": tala_quadriculada, "madeira_coronha": madeira_coronha,
+    "cano_fuligem": cano_fuligem, "fita_prata": fita_prata, "fita_oliva": fita_oliva, "oliva_granada": oliva_granada,
+    "borracha_soleira": borracha_soleira, "couro_cabo": couro_cabo,
 }
 EXTRAS = {  # não repetem lado a lado: faixa de borda e adesivos
     "ferrugem_borda": ferrugem_borda, "trinca": trinca, "parafuso": parafuso,
-    "pichacao_zumbis": pichacao_zumbis, "pichacao_socorro": pichacao_socorro, "pichacao_fuga": pichacao_fuga,
+    "pichacao_zumbis": pichacao_zumbis, "pichacao_socorro": pichacao_socorro, "pichacao_fuga": pichacao_fuga, "ferrugem_arma": ferrugem_arma,
 }
 ANIMADAS = {"lona_animada": (lona_animada, 4)}  # folha com N quadros lado a lado
 
@@ -630,6 +813,19 @@ USO = {
     "pichacao_zumbis": ("adesivo: pichação em muros", 0),
     "pichacao_socorro": ("adesivo: pichação em muros e telhados", 0),
     "pichacao_fuga": ("adesivo: pichação em muros", 0),
+    "aco_oxidado": ("armas: ferrolho, receptor, armação de metal (aço oxidado azulado)", 1),
+    "aco_escovado": ("armas: lâmina da faca e cabeça do machado", 1),
+    "polimero_gasto": ("armas: armação de polímero (pistola, IA2)", 1),
+    "grip_pontilhado": ("armas: cabo de polímero da pistola", 1),
+    "tala_quadriculada": ("armas: talas de madeira da pistola .40", 0.5),
+    "madeira_coronha": ("armas: coronha e guarda-mão de madeira (fuzil, escopeta, revólver)", 1),
+    "cano_fuligem": ("armas: ponta do cano com fuligem", 1),
+    "fita_prata": ("armas: fita adesiva prateada (escopeta, fuzil, machado)", 1),
+    "fita_oliva": ("armas: fita verde-oliva (IA2)", 1),
+    "oliva_granada": ("armas: corpo da granada, metralhadora da viatura", 1),
+    "borracha_soleira": ("armas: soleira de borracha da coronha", 0.5),
+    "couro_cabo": ("armas: cabo de couro da faca", 1),
+    "ferrugem_arma": ("adesivo: ferrugem nas armas (troca as caixas CorrodedMetal)", 0),
     "lona_animada": ("animada: barracas e toldos balançando (4 quadros, 1 por 0,25 s)", 4),
 }
 

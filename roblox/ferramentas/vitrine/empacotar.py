@@ -1,0 +1,29 @@
+# junta o shim + módulos de src/shared (require(script.Parent.X) -> REQ("X")) + o principal, para o luau CLI
+import re,sys,os
+AQUI=os.path.dirname(os.path.abspath(__file__))
+SH=os.path.join(AQUI,'..','..','src','shared')+'/'
+def mod(nome):
+    s=open(SH+nome+'.luau').read()
+    s=re.sub(r'require\(script\.Parent\.(\w+)\)',r'REQ("\1")',s)
+    s=re.sub(r'^export type',r'type',s,flags=re.M)
+    s=s.replace('--!strict','')
+    return 'MODS["%s"]=function()\n%s\nend\n'%(nome,s)
+shim=open(os.path.join(AQUI,'shim.luau')).read()
+extra='''
+local function toHex(c) local f=function(v) return string.format("%02x", math.clamp(math.floor(v*255+0.5),0,255)) end return "#"..f(c.R)..f(c.G)..f(c.B) end
+local function num(v) return (string.format("%.3f", v):gsub("0+$",""):gsub("%.$","")) end
+do local mt=getmetatable(Vector3.new(0,0,0)) mt.__unm=function(a) return Vector3.new(-a.X,-a.Y,-a.Z) end end
+Vector3.xAxis=Vector3.new(1,0,0) Vector3.yAxis=Vector3.new(0,1,0) Vector3.zAxis=Vector3.new(0,0,1) Vector3.zero=Vector3.new(0,0,0) Vector3.one=Vector3.new(1,1,1)
+do local W={} W.__index=W
+ local function v2(x,y) return setmetatable({X=x or 0,Y=y or 0},W) end
+ W.__add=function(a,b) return v2(a.X+b.X,a.Y+b.Y) end W.__sub=function(a,b) return v2(a.X-b.X,a.Y-b.Y) end
+ W.__mul=function(a,b) if type(b)=="number" then return v2(a.X*b,a.Y*b) end return v2(a.X*b.X,a.Y*b.Y) end
+ W.__unm=function(a) return v2(-a.X,-a.Y) end
+ function W:Dot(o) return self.X*o.X+self.Y*o.Y end
+ Vector2={new=v2,zero=v2(0,0)} end
+MODS={} local CACHE={}
+function REQ(n) if CACHE[n]==nil then CACHE[n]=MODS[n]() end return CACHE[n] end
+'''
+nomes=sys.argv[2].split(',')
+out=shim+extra+''.join(mod(n) for n in nomes)+open(sys.argv[1]).read()
+open(os.path.join(AQUI,'bundle.luau'),'w').write(out)

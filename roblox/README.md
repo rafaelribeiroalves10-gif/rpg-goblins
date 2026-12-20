@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.32.0)
+## Versão beta (0.33.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,18 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Texturas nas armas + vitrine das texturas (0.33.0)
+13 texturas novas de arma (pesquisa de referência em pixel art; desenhadas em `ferramentas/texturas.py`, montadas na
+hora como as outras): `aco_oxidado` (ferrolho/receptor, manchas azuladas e gasto de coldre), `aco_escovado` (lâmina),
+`polimero_gasto` e `grip_pontilhado` (pistola), `tala_quadriculada` (talas da .40), `madeira_coronha`, `cano_fuligem`
+(a peça da boca do cano), `fita_prata`, `fita_oliva`, `oliva_granada`, `borracha_soleira`, `couro_cabo` (faca) e o
+adesivo `ferrugem_arma`. O `TexturasMundo` escolhe pelo material + cor de cada peça das armas (Tools "Arma") a até
+60 studs, com o ladrilho do tamanho da arma (pistola ~0,5 stud, fuzil ~0,8); não toca mira, boca do cano, munição,
+sangue e peças minúsculas.
+- **`vitrine_texturas.html`** (abrir no navegador): os modelos de verdade do jogo (rua com prédios, 12 carros, a
+  viatura e as 9 armas) com as texturas aplicadas pelas mesmas regras do jogo, e o botão **Antes / Depois**. Fotos em
+  `fotos/texturas/`. Para refazer: `ferramentas/vitrine/` (empacota os módulos de `src/shared` e roda no luau).
 
 ### Fumaça em pixels: escapamento e cano quente (0.32.0)
 `Controllers/Fumaca.luau` (só no cliente), cubinhos cinza que crescem, sobem e somem:

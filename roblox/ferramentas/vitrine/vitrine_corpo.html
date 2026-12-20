@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Vitrine das texturas — Fim do Mundo</title>
+<style>
+body{margin:0;background:#1d1a17;color:#e6dcc8;font:14px system-ui,sans-serif;overflow:hidden}
+#tela{display:block;width:100vw;height:100vh}
+#barra{position:fixed;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:90vw}
+button{background:#3a322a;color:#e6dcc8;border:1px solid #6a5a48;padding:6px 10px;cursor:pointer;font:inherit}
+button.on{background:#8a5a32}
+#titulo{position:fixed;left:12px;bottom:10px;font-size:18px;text-shadow:0 1px 2px #000}
+</style></head><body>
+<canvas id="tela"></canvas>
+<div id="barra"></div>
+<div id="titulo"></div>
+<script>
+/*DADOS*/
+// ===================== matemática =====================
+const Mt={
+ mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o},
+ tr:(x,y,z)=>[1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1],
+ ry:a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]},
+ persp(f,asp,n,l){const t=1/Math.tan(f/2);return[t/asp,0,0,0,0,t,0,0,0,0,(l+n)/(n-l),-1,0,0,2*l*n/(n-l),0]},
+ olhar(e,c){const sub=(a,b)=>a.map((v,i)=>v-b[i]),un=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const z=un(sub(e,c)),x=un(cr([0,1,0],z)),y=cr(z,x);return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dt(x,e),-dt(y,e),-dt(z,e),1]}
+};
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// ===================== webgl =====================
+const tela=document.getElementById('tela');
+const gl=tela.getContext('webgl',{antialias:true});
+const VS=`attribute vec3 a_pos;attribute vec3 a_nor;uniform mat4 u_vp,u_part;uniform vec3 u_off,u_siz;varying vec3 v_n,v_lb,v_w;varying vec3 v_nl;
+void main(){vec3 l=u_off+a_pos*u_siz;v_lb=a_pos*u_siz;vec4 w=u_part*vec4(l,1.);v_w=w.xyz;v_n=mat3(u_part)*a_nor;v_nl=a_nor;gl_Position=u_vp*w;}`;
+const FS=`precision highp float;uniform vec3 u_cor,u_luz,u_cam,u_nev,u_siz;uniform vec2 u_tile,u_nd;uniform float u_modo,u_tt;uniform sampler2D u_tex;
+varying vec3 v_n,v_lb,v_w,v_nl;
+void main(){vec3 n=normalize(v_n);vec3 c=u_cor;
+ if(u_modo>.5&&v_nl.y>-.5){
+  vec2 uv;if(v_nl.y>.5)uv=vec2(v_lb.x,v_lb.z);else if(abs(v_nl.z)>.5)uv=vec2(v_lb.x,u_siz.y-v_lb.y);else uv=vec2(v_lb.z,u_siz.y-v_lb.y);
+  vec4 t=texture2D(u_tex,uv/u_tile);
+  if(u_modo>1.5){if(v_nl.y>.5||t.a<.5)discard;c=t.rgb;}else{c=mix(mix(c,t.rgb,t.a),c,u_tt);}
+ } else if(u_modo>1.5) discard;
+ float d=max(dot(n,normalize(u_luz)),0.);
+ vec3 col=c*(.46+.12*n.y+.08*abs(n.x))+c*d*vec3(.95,.8,.62)*.75;
+ float f=clamp((length(v_w-u_cam)-u_nd.x)/u_nd.y,0.,1.);gl_FragColor=vec4(mix(col,u_nev,f),1.);}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const U={};['u_vp','u_part','u_off','u_siz','u_cor','u_luz','u_cam','u_nev','u_tile','u_nd','u_modo','u_tt','u_tex'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const cubo=[];[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].forEach(n=>{const a=n.findIndex(v=>v!==0),u=(a+1)%3,v=(a+2)%3,k=n[a]>0?1:0;
+ for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const p=[0,0,0];p[a]=k;p[u]=i;p[v]=j;cubo.push(...p,...n)}});
+const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cubo),gl.STATIC_DRAW);
+const aP=gl.getAttribLocation(prog,'a_pos'),aN=gl.getAttribLocation(prog,'a_nor');gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);
+gl.vertexAttribPointer(aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,24,12);gl.enable(gl.DEPTH_TEST);
+// texturas (pixel nítido, repetindo)
+const GLT={};let prontas=0;
+for(const [n,t] of Object.entries(TEX)){const img=new Image();img.onload=()=>{const o=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,o);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+ const pot=v=>(v&(v-1))===0,rep=pot(img.width)&&pot(img.height);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,rep?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,rep?gl.REPEAT:gl.CLAMP_TO_EDGE);
+ GLT[n]=o;prontas++;pedir()};img.src=t.uri}
+// ===================== quais texturas (mesmas regras do TexturasMundo.luau) =====================
+const dist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);
+const H=hexRgb;
+const LATARIAS=[["#8a2a24","lataria_vinho"],["#5a2f4a","lataria_vinho"],["#2f5a8a","lataria_azul"],["#c9c2b5","lataria_branca"],["#e2ded4","lataria_branca"],["#a8a49a","lataria_branca"],
+ ["#4f6a3a","lataria_verde"],["#1e2024","lataria_preta"],["#3a3d41","lataria_preta"],["#6a6e72","lataria_preta"],["#b8862a","lataria_amarela"],["#c9a23a","lataria_amarela"],["#b3392c","lataria_vinho"]].map(([c,n])=>[H(c),n]);
+function qualMundo(b){
+ const s=b.s,maior=Math.max(...s);if(maior<0.8)return null;const c=H(b.c),m=b.m;
+ if(m==='Asphalt')return 'asfalto';
+ if(m==='Concrete'||m==='Plaster'){if(dist(c,H('#9a948a'))<.06||dist(c,H('#7d776e'))<.06)return 'calcada';
+  const quente=c[0]>c[2]+.05&&(c[0]+c[1]+c[2])/3>.5;return (quente||m==='Plaster')?'reboco':'concreto_rachado'}
+ if(m==='Brick')return 'tijolo';if(m==='Slate')return c[0]>c[2]+.12?'telha_barro':'telha_amianto';
+ if(m==='Wood'||m==='WoodPlanks'||m==='Cardboard')return 'compensado';if(m==='CorrodedMetal')return 'ferrugem_pura';
+ if(m==='DiamondPlate')return 'chapa_zinco';if(m==='Glass')return 'vidro_sujo';
+ if(m==='Rubber'||(m==='Fabric'&&dist(c,H('#232325'))<.06))return 'pneu';if(m==='Fabric'&&dist(c,H('#3d6e8f'))<.08)return 'lona_animada';
+ if(m==='Metal'){let best=null,d=1e9;for(const[lc,n]of LATARIAS){const dl=dist(c,lc);if(dl<d){d=dl;best=n}}if(d<.12)return best;
+  const fino=Math.min(...s)<.6,cinza=Math.abs(c[0]-c[1])<.05&&Math.abs(c[1]-c[2])<.06;if(fino&&cinza&&maior>3)return 'chapa_zinco'}
+ return null}
+const NAO=['#f2f2e8','#050505','#0d0d0e','#0c0c0e','#c9a23a','#8a6a2a','#b08a3a','#5a1712','#e4e8ec','#dfe3e8'].map(H);
+function qualArma(b,tipo,cano){
+ const s=b.s,c=H(b.c),m=b.m;if(m==='Neon'||Math.max(...s)<.15)return null;for(const x of NAO)if(dist(c,x)<.05)return null;
+ if(tipo==='granada'&&(dist(c,H('#4d5a2c'))<.12||dist(c,H('#64733a'))<.12))return 'oliva_granada';
+ if(m==='CorrodedMetal')return 'ferrugem_arma';if(m==='Leather')return 'couro_cabo';if(m==='Rubber')return 'borracha_soleira';
+ if(m==='Fabric'){if(dist(c,H('#8d8d88'))<.15)return 'fita_prata';if(dist(c,H('#4d5a2c'))<.15)return 'fita_oliva';if(dist(c,H('#1c1c1e'))<.1)return 'fita_isolante';return null}
+ if(m==='Wood'||m==='WoodPlanks')return dist(c,H('#3a2418'))<.1?'tala_quadriculada':'madeira_coronha';
+ const lum=(c[0]+c[1]+c[2])/3;
+ if(m==='Metal'||m==='DiamondPlate'){if(dist(c,H('#8d9198'))<.15)return 'aco_escovado';if(dist(c,H('#566038'))<.12)return 'oliva_granada';
+  if(lum<.36){const dentro=[0,1,2].every(i=>cano[i]>=b.o[i]-.08&&cano[i]<=b.o[i]+s[i]+.08);return dentro?'cano_fuligem':'aco_oxidado'}return null}
+ if((m==='SmoothPlastic'||m==='Plastic')&&lum<.2)return (s[1]>s[2]*.9&&s[1]>s[0])?'grip_pontilhado':'polimero_gasto';
+ return null}
+// prepara cada caixa: textura, ladrilho e transparência (como o jogo)
+function prep(b,nome,escalaArma){
+ b.cor=H(b.c);if(!nome||!TEX[nome])return b;const t=TEX[nome];
+ b.tex=nome;b.tt=Math.min(Math.max((dist(b.cor,H(t.cor))-(escalaArma?.1:.08))*1.6,0),escalaArma?.5:.6);
+ if(escalaArma){if(t.studs===0){b.tile=null;b.adesivo=true}else{const k=t.studs*escalaArma/.12;b.tile=[k,k*t.h/t.w]}}
+ else{let tu=t.studs>0?t.studs:8;const tv=tu*t.h/t.w;if(t.q>1)tu*=t.q;b.tile=[tu,tv]}
+ if(!escalaArma&&nome.startsWith('lataria')&&b.s[1]>1&&b.s[1]<3.5)b.borda=true;
+ return b}
+// ===================== cenas =====================
+const CENAS={};
+CENAS.rua={nome:'Prédios e rua (texturas da cidade)',itens:[{M:Mt.tr(0,0,0),cx:CID.map(b=>prep(b,qualMundo(b)))}],cam:{alvo:[-30,6,-40],yaw:.75,pitch:.12,dist:70},nev:[.62,.58,.52],nd:[120,220]};
+{const lista=[];let i=0;for(const[k,v]of Object.entries(D.carros)){const x=(i%6)*16-40,z=Math.floor(i/6)*13;lista.push({M:Mt.mul(Mt.tr(x,0,z),Mt.ry(Math.PI/2)),cx:v.map(b=>prep(b,qualMundo(b)))});i++}
+ CENAS.carros={nome:'Carros (lataria, vidro, pneu, ferrugem na borda)',itens:lista,cam:{alvo:[6,1.5,6],yaw:.2,pitch:.42,dist:82},nev:[.62,.58,.52],nd:[150,200]};}
+{const lista=[];let i=0;for(const[k,v]of Object.entries(D.armas)){const x=0,y=Math.floor(i/3)*-2.3,z=(i%3)*5.2-5.2;
+ lista.push({M:Mt.tr(x,y,z),cx:v.cx.map(b=>prep(b,qualArma(b,k,v.cano),v.esc)),nome:k});i++}
+ CENAS.armas={nome:'Armas (aço oxidado, polímero, madeira, fitas, oliva)',itens:lista,cam:{alvo:[0,-2,0],yaw:Math.PI/2,pitch:.05,dist:12.5},nev:[.2,.18,.16],nd:[200,100],fundo:[.2,.18,.16]};}
+CENAS.viatura={nome:'Viatura (lataria verde, pneus)',itens:[{M:Mt.tr(0,0,0),cx:D.viatura.map(b=>prep(b,qualMundo(b)))}],cam:{alvo:[0,2,-2],yaw:2.3,pitch:.3,dist:20},nev:[.62,.58,.52],nd:[150,200]};
+for(const[k,v]of Object.entries(D.armas)){CENAS['arma_'+k]={nome:'Arma: '+k,itens:[{M:Mt.tr(0,0,0),cx:v.cx.map(b=>prep(b,qualArma(b,k,v.cano),v.esc))}],cam:null,nev:[.2,.18,.16],nd:[200,100],fundo:[.2,.18,.16],arma:true}}
+// ===================== desenhar =====================
+let cena='rua',comTextura=true,cam={alvo:[0,0,0],yaw:0,pitch:.3,dist:20};
+function enquadrarArma(c){const cx=c.itens[0].cx;let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const b of cx)for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],b.o[i]);mx[i]=Math.max(mx[i],b.o[i]+b.s[i])}
+ const ctr=mn.map((v,i)=>(v+mx[i])/2),tam=Math.max(...mx.map((v,i)=>v-mn[i]));return{alvo:ctr,yaw:Math.PI/2+.25,pitch:.18,dist:tam*1.35}}
+function ir(id,antes){if(antes!==undefined)comTextura=!antes;cena=id;const c=CENAS[id];cam=c.cam?{...c.cam,alvo:[...c.cam.alvo]}:enquadrarArma(c);document.getElementById('titulo').textContent=c.nome+(comTextura?'':' — SEM textura (antes)');
+ document.querySelectorAll('#barra button[data-id]').forEach(b=>b.classList.toggle('on',b.dataset.id===id));pedir()}
+let pend=false;function pedir(){if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;desenhar()})}}
+function desenhar(){
+ const W=tela.clientWidth*devicePixelRatio,Ht=tela.clientHeight*devicePixelRatio;if(tela.width!==W||tela.height!==Ht){tela.width=W;tela.height=Ht}
+ gl.viewport(0,0,W,Ht);const c=CENAS[cena],f=c.fundo||c.nev;gl.clearColor(f[0],f[1],f[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const e=[cam.alvo[0]+Math.cos(cam.pitch)*Math.sin(cam.yaw)*cam.dist,cam.alvo[1]+Math.sin(cam.pitch)*cam.dist,cam.alvo[2]+Math.cos(cam.pitch)*Math.cos(cam.yaw)*cam.dist];
+ const vp=Mt.mul(Mt.persp(.8,W/Ht,Math.max(.01,cam.dist*.01),2000),Mt.olhar(e,cam.alvo));
+ gl.uniformMatrix4fv(U.u_vp,false,vp);gl.uniform3fv(U.u_cam,e);gl.uniform3fv(U.u_luz,[.45,.8,.35]);gl.uniform3fv(U.u_nev,c.nev);gl.uniform2fv(U.u_nd,c.nd);gl.uniform1i(U.u_tex,0);
+ for(const it of c.itens){gl.uniformMatrix4fv(U.u_part,false,it.M);
+  for(const b of it.cx){gl.uniform3fv(U.u_off,b.o);gl.uniform3fv(U.u_siz,b.s);gl.uniform3fv(U.u_cor,b.cor);
+   const usa=comTextura&&b.tex&&GLT[b.tex];
+   if(usa){gl.bindTexture(gl.TEXTURE_2D,GLT[b.tex]);gl.uniform2fv(U.u_tile,b.adesivo?[b.s[0]>b.s[2]?b.s[0]:b.s[2],b.s[1]]:b.tile);gl.uniform1f(U.u_tt,b.adesivo?0:b.tt);gl.uniform1f(U.u_modo,b.adesivo?2:1);
+    if(b.adesivo){gl.uniform1f(U.u_modo,0);gl.drawArrays(gl.TRIANGLES,0,36);gl.uniform1f(U.u_modo,2);gl.depthFunc(gl.LEQUAL)}}
+   else gl.uniform1f(U.u_modo,0);
+   gl.drawArrays(gl.TRIANGLES,0,36);gl.depthFunc(gl.LESS);
+   if(usa&&b.borda&&GLT.ferrugem_borda){gl.bindTexture(gl.TEXTURE_2D,GLT.ferrugem_borda);gl.uniform2fv(U.u_tile,[8,b.s[1]]);gl.uniform1f(U.u_modo,2);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,36);gl.depthFunc(gl.LESS)}
+  }}
+}
+// interface
+const barra=document.getElementById('barra');
+for(const id of ['rua','carros','viatura','armas',...Object.keys(D.armas).map(k=>'arma_'+k)]){const b=document.createElement('button');b.textContent=CENAS[id].nome.split(' (')[0];b.dataset.id=id;b.onclick=()=>ir(id);barra.appendChild(b)}
+const bt=document.createElement('button');bt.textContent='Antes / Depois';bt.onclick=()=>{comTextura=!comTextura;ir(cena)};barra.appendChild(bt);
+let arr=null;tela.onmousedown=e=>arr=[e.clientX,e.clientY];onmouseup=()=>arr=null;
+onmousemove=e=>{if(!arr)return;cam.yaw-=(e.clientX-arr[0])*.006;cam.pitch=Math.min(1.4,Math.max(-.2,cam.pitch+(e.clientY-arr[1])*.006));arr=[e.clientX,e.clientY];pedir()};
+tela.onwheel=e=>{cam.dist*=Math.exp(e.deltaY*.001);pedir()};onresize=pedir;
+window.ir=ir;window.cam=cam;ir('rua');
+</script></body></html>

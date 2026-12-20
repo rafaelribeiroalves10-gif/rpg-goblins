@@ -1,5 +1,5 @@
 --!strict
--- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS e EQUIPAMENTOS.
+-- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS, EQUIPAMENTOS e ARMAS.
 -- Personagens e zumbis NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila).
 --   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
 --     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
@@ -382,6 +382,103 @@ local function candidatas(foco: Vector3): { BasePart }
 	return r
 end
 
+-- ===================== armas na mão =====================
+-- Texturas de arma (pesquisa: aço oxidado azulado, polímero granulado, madeira escura, fitas, oliva da granada):
+-- escolhidas pelo material + cor de cada peça; o ladrilho encolhe com a escala da arma (pistola tem ~0,9 stud).
+-- Só nas armas (Tools com a tag "Arma") a até ARMA_RAIO studs da câmera; cada arma é feita uma vez (as peças que
+-- se mexem — ferrolho, carregador, tambor — levam a textura junto). Nada de mira, boca do cano, munição, sangue,
+-- neon ou peça menor que 0,15 stud.
+local ARMA_RAIO = 60
+local ESCALA_ARMA: { [string]: number } = {
+	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, revolver = Config.REVOLVER_ESCALA,
+	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA,
+	faca = Config.FACA_ESCALA, machado = Config.MACHADO_ESCALA, granada = Config.GRANADA_ESCALA,
+}
+local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),
+	hex("#b08a3a"), hex("#5a1712"), hex("#e4e8ec"), hex("#dfe3e8") }
+local armasFeitas: { [Tool]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
+	if p.Material == M.Neon or p.Transparency > 0.5 then return nil end
+	local s, c, mat = p.Size, p.Color, p.Material
+	if math.max(s.X, s.Y, s.Z) < 0.15 then return nil end
+	for _, x in NAO_TEXTURIZAR do
+		if dist(c, x) < 0.05 then return nil end
+	end
+	if tipo == "granada" and (dist(c, hex("#4d5a2c")) < 0.12 or dist(c, hex("#64733a")) < 0.12) then return "oliva_granada" end
+	if mat == M.CorrodedMetal then return "ferrugem_arma" end
+	if mat == M.Leather then return "couro_cabo" end
+	if mat == M.Rubber then return "borracha_soleira" end
+	if mat == M.Fabric then
+		if dist(c, hex("#8d8d88")) < 0.15 then return "fita_prata" end
+		if dist(c, hex("#4d5a2c")) < 0.15 then return "fita_oliva" end
+		if dist(c, hex("#1c1c1e")) < 0.1 then return "fita_isolante" end
+		return nil
+	end
+	if mat == M.Wood or mat == M.WoodPlanks then
+		return if dist(c, hex("#3a2418")) < 0.1 then "tala_quadriculada" else "madeira_coronha"
+	end
+	local lum = (c.R + c.G + c.B) / 3
+	if mat == M.Metal or mat == M.DiamondPlate then
+		if dist(c, hex("#8d9198")) < 0.15 then return "aco_escovado" end
+		if dist(c, hex("#566038")) < 0.12 then return "oliva_granada" end
+		if lum < 0.36 then
+			-- a peça onde fica a boca do cano ganha a fuligem
+			if cano then
+				local l = p.CFrame:PointToObjectSpace(cano)
+				local m = s / 2 + Vector3.one * 0.08
+				if math.abs(l.X) <= m.X and math.abs(l.Y) <= m.Y and math.abs(l.Z) <= m.Z then return "cano_fuligem" end
+			end
+			return "aco_oxidado"
+		end
+		return nil
+	end
+	if (mat == M.SmoothPlastic or mat == M.Plastic) and lum < 0.2 then
+		-- cabo: a peça mais alta que comprida (no espaço dela) vira pontilhado; o resto, polímero
+		return if s.Y > s.Z * 0.9 and s.Y > s.X then "grip_pontilhado" else "polimero_gasto"
+	end
+	return nil
+end
+
+local function texturizarArma(t: Tool)
+	armasFeitas[t] = true
+	local tipo = t:GetAttribute("Tipo") :: string? or ""
+	local escala = ESCALA_ARMA[tipo] or 0.1
+	local corpo = t:FindFirstChild("Corpo")
+	local canoA = corpo and corpo:FindFirstChild("Cano")
+	local cano = if canoA and canoA:IsA("Attachment") then canoA.WorldPosition else nil
+	local n = 0
+	for _, d in t:GetDescendants() do
+		if not d:IsA("BasePart") or n >= 60 then continue end
+		local nome = texturaDeArma(d, tipo, cano)
+		local info = nome and Texturas[nome]
+		local img = nome and idDe(nome)
+		if not nome or not info or not img then continue end
+		local adesivoUnico = info.studs == 0
+		local tile = info.studs * escala / 0.12 -- arma de escala 0,12 = 1 stud por ladrilho
+		local transp = math.clamp((dist(d.Color, hex(info.cor)) - 0.1) * 1.6, 0, 0.5)
+		local s = d.Size
+		for _, f in FACES do
+			local fu, fv = eixo(s, f.u), eixo(s, f.v)
+			if fu >= 0.1 and fv >= 0.1 then
+				local tu = if adesivoUnico then fu else tile
+				local tv = if adesivoUnico then fv else tile * info.altura / info.largura
+				textura(d, f.n, img, tu, tv, if adesivoUnico then 0 else transp)
+			end
+		end
+		n += 1
+	end
+end
+
+local function armasPerto()
+	local olho = workspace.CurrentCamera.CFrame.Position
+	for _, t in CollectionService:GetTagged("Arma") do
+		if not t:IsA("Tool") or armasFeitas[t] or not t:IsDescendantOf(workspace) then continue end
+		local corpo = t:FindFirstChild("Corpo")
+		if corpo and corpo:IsA("BasePart") and (corpo.Position - olho).Magnitude < ARMA_RAIO then texturizarArma(t) end
+	end
+end
+
 local function atualizar()
 	local cam = workspace.CurrentCamera
 	local char = jogador.Character
@@ -425,6 +522,8 @@ function TexturasMundo.start()
 		while true do
 			local ok, erro = pcall(atualizar :: any)
 			if not ok then warn("[TexturasMundo] " .. tostring(erro)) end
+			local ok2, erro2 = pcall(armasPerto :: any)
+			if not ok2 then warn("[TexturasMundo] armas: " .. tostring(erro2)) end
 			task.wait(Config.TEXTURA_PASSO)
 		end
 	end)
