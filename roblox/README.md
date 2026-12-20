@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.37.0)
+## Versão beta (0.38.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,19 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Som, partículas e animações de ações (0.38.0)
+Agente de som (detalhes, tabela dos 100 ids com links e riscos em `NOTAS_SOM_PARTICULAS.md`):
+- **Sons** (`Shared/Sons.luau` catálogo, `Controllers/Audio.luau` toca em 3D com variação de tom e limite,
+  `Controllers/SonsMundo.luau` liga tudo): tiros com cauda por arma (pistola caseira mais grave), silenciador,
+  recarga (cartucho a cartucho na escopeta), golpes, granada, explosão, metralhadora, clique da lanterna, passos por
+  material, quedas, moto/viatura, zumbis, chuva (mais baixa embaixo de teto) e trovão, fogo da fogueira. Todos de
+  bibliotecas licenciadas pela Roblox (ProSoundEffects/Audioscape), livres para qualquer jogo; trocar = mudar o número.
+- **Partículas** (`Controllers/Particulas.luau`, peças reaproveitadas, limite `PARTICULAS_MAX`): faísca e ricochete em
+  metal, poeira, migalhas, gotas, sangue discreto, serragem, fiapos, brasas.
+- **Ações**: beber inclina a cada gole (caneca nas duas mãos), comer/curar/vasculhar com som e partículas, e **craftar**
+  animado (na bancada martela com faísca ou serragem; sem bancada, puxa e amarra o pano). Dormir não existe para o
+  jogador (proposta nas NOTAS).
 
 ### Pistola caseira e lanterna no jogo, com as texturas das armas (0.37.0)
 - **Pistola caseira de sucata** (`tipo = "sucata"`, modelo `PistolaSucataModelo`): 8 tiros de 9 mm, 22 de dano, mais

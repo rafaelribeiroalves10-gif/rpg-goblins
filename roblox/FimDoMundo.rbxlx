@@ -1556,7 +1556,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.37.0-beta",
+	VERSAO = "0.38.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1946,6 +1946,15 @@ local Config = {
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)
+
+	-- som e partículas (agente)
+	SONS_LIGADOS = true, -- false: nenhum som do catálogo Shared/Sons toca (os SOM_* acima continuam valendo)
+	SOM_VOLUME = 1, -- volume geral dos efeitos (SoundGroup "Jogo")
+	SOM_MAX = 28, -- sons tocando ao mesmo tempo neste cliente (o resto é ignorado)
+	SOM_PASSOS = true, -- passos por material do chão (onde não tem id fica o passo padrão do Roblox)
+	SOM_ZUMBI_INTERVALO = { 5, 12 }, -- segundos entre gemidos de cada zumbi perto
+	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
+	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }
 return Config
 ]]></string>
@@ -7198,6 +7207,122 @@ return RuinaModelo
       </Item>
       <Item class="ModuleScript" referent="37">
         <Properties>
+          <string name="Name">Sons</string>
+          <string name="Source"><![CDATA[--!strict
+-- Catálogo central de sons (nome -> ids, volume, alcance). Quem toca é o Controllers/Audio (cliente).
+-- Depois da mudança de privacidade de áudio da Roblox (2022) só tocam áudios PÚBLICOS: aqui só entram áudios das
+-- bibliotecas licenciadas pela Roblox e liberadas para qualquer jogo — ProSoundEffects (usuário 7462895450) e
+-- Audioscape (grupo 34159607) —, conferidos no Creator Store (lista e links em roblox/NOTAS_SOM_PARTICULAS.md).
+-- Nome sem id (ids = {}) é ignorado sem erro. Para trocar um som: troque o número aqui (ou ponha o seu áudio).
+--   ids: sorteia um (sem repetir o último); vol: volume (0..10, 1 = normal); alcance: some a partir daí (studs);
+--   perto: até aí toca no volume cheio; tom: PlaybackSpeed base; var: variação sorteada do tom (0,06 = ±6%);
+--   cauda: outro som tocado junto (eco/cauda do tiro, que vai mais longe); max: quantos desse nome ao mesmo tempo.
+export type Def = {
+	ids: { number },
+	vol: number,
+	alcance: number,
+	perto: number?,
+	tom: number?,
+	var: number?,
+	cauda: string?,
+	max: number?,
+}
+
+local Sons = {}
+
+-- ids das bibliotecas (ver NOTAS): AS_ = Audioscape, o resto ProSoundEffects
+local AS_TIRO = { 77455268208044, 128598607431847, 86036041526253, 124764074117990 } -- AS_gun_shot-01..04
+local AS_CAUDA = { 90852446208160, 70527882874881, 79289354458541, 111187749925677 } -- AS_gun_tail-01..04
+local AS_FUZIL = { 128650101411844, 127619198178554, 86903016850225, 72333449737130 } -- AS_rifle_shot-01..04
+local AS_ESCOPETA = { 99008924129683, 82409501948316, 106454770387605, 84039532799719 } -- AS_shotgun_shot-01..04
+local AS_ESCOPETA_CAUDA = { 75302784250672, 116468550696572, 125311341637563, 99323994116525 } -- AS_shotgun_tail-01..04
+local AS_SILENCIADO = { 138728682241099, 83499239189264, 128372311890958, 78217892181882 } -- AS_silenced_pistol_shot-01..04
+
+Sons.LISTA = {
+	-- ===== disparos (cada arma com seu tiro e sua cauda/eco) =====
+	tiro_pistola = { ids = AS_TIRO, vol = 1.1, alcance = 260, perto = 12, tom = 1.05, var = 0.05, cauda = "cauda_pistola", max = 4 },
+	tiro_pistola40 = { ids = AS_TIRO, vol = 1.25, alcance = 280, perto = 12, tom = 0.92, var = 0.04, cauda = "cauda_pistola40", max = 4 },
+	tiro_revolver = { ids = { 9118163044 }, vol = 1.3, alcance = 300, perto = 12, tom = 1, var = 0.04, cauda = "cauda_revolver", max = 3 }, -- Revolver Standard Bullets 5
+	tiro_fuzil = { ids = AS_FUZIL, vol = 1.2, alcance = 340, perto = 14, tom = 0.93, var = 0.04, cauda = "cauda_fuzil", max = 5 }, -- AK
+	tiro_ia2 = { ids = AS_FUZIL, vol = 1.1, alcance = 320, perto = 14, tom = 1.06, var = 0.04, cauda = "cauda_ia2", max = 5 },
+	tiro_escopeta = { ids = AS_ESCOPETA, vol = 1.4, alcance = 320, perto = 14, tom = 1, var = 0.05, cauda = "cauda_escopeta", max = 3 },
+	tiro_sucata = { ids = AS_TIRO, vol = 1.2, alcance = 260, perto = 12, tom = 0.8, var = 0.08, cauda = "cauda_sucata", max = 4 }, -- pistola caseira: mais grave e irregular
+	tiro_silenciado = { ids = AS_SILENCIADO, vol = 0.9, alcance = 70, perto = 6, tom = 1, var = 0.06, max = 4 },
+	tiro_metralhadora = { ids = AS_FUZIL, vol = 1.4, alcance = 380, perto = 16, tom = 0.8, var = 0.03, cauda = "cauda_metralhadora", max = 5 },
+	cauda_pistola = { ids = AS_CAUDA, vol = 0.55, alcance = 520, perto = 30, tom = 1.05, var = 0.05, max = 3 },
+	cauda_sucata = { ids = AS_CAUDA, vol = 0.6, alcance = 500, perto = 30, tom = 0.85, var = 0.08, max = 3 },
+	cauda_pistola40 = { ids = AS_CAUDA, vol = 0.65, alcance = 540, perto = 30, tom = 0.9, var = 0.04, max = 3 },
+	cauda_revolver = { ids = AS_CAUDA, vol = 0.75, alcance = 580, perto = 30, tom = 0.82, var = 0.04, max = 3 },
+	cauda_fuzil = { ids = AS_CAUDA, vol = 0.7, alcance = 700, perto = 40, tom = 0.78, var = 0.04, max = 3 },
+	cauda_ia2 = { ids = AS_CAUDA, vol = 0.6, alcance = 650, perto = 40, tom = 0.88, var = 0.04, max = 3 },
+	cauda_escopeta = { ids = AS_ESCOPETA_CAUDA, vol = 0.8, alcance = 650, perto = 40, tom = 1, var = 0.05, max = 3 },
+	cauda_metralhadora = { ids = AS_CAUDA, vol = 0.8, alcance = 750, perto = 40, tom = 0.7, var = 0.03, max = 3 },
+	-- ===== armas: mecânica =====
+	bomba_escopeta = { ids = { 128663118150595, 111442452811059 }, vol = 0.8, alcance = 40, perto = 6 }, -- AS_shotgun_foley-01/02
+	cartucho_escopeta = { ids = { 114280224323666, 103060570812555 }, vol = 0.6, alcance = 30, perto = 5, var = 0.08 }, -- AS_shotgun_foley-03/04
+	recarga_pistola = { ids = { 101803348893194, 92321876028160 }, vol = 0.7, alcance = 35, perto = 5 }, -- AS_gun_foley-01/02
+	recarga_pistola_fim = { ids = { 135901981148051, 73599108833500 }, vol = 0.7, alcance = 35, perto = 5 }, -- AS_gun_foley-03/04
+	recarga_fuzil = { ids = { 87783544935865, 87804900931100 }, vol = 0.75, alcance = 35, perto = 5 }, -- AS_rifle_foley-01/02
+	recarga_fuzil_fim = { ids = { 91536287317404, 107500628544079 }, vol = 0.75, alcance = 35, perto = 5 }, -- AS_rifle_foley-03/04
+	carregador = { ids = { 9113104176, 9113104208 }, vol = 0.5, alcance = 25, perto = 4 }, -- Ammo Magazine 1/2
+	lanterna = { ids = { 9114480271, 9114480269 }, vol = 0.5, alcance = 20, perto = 3, var = 0.05 }, -- Flashlight On Off Clicks 13/15
+	golpe_ar = { ids = { 9120972444, 9120972321 }, vol = 0.6, alcance = 30, perto = 5, var = 0.1 }, -- Wood Whoosh Slicing Air
+	golpe_faca = { ids = { 9116197520, 9116197517 }, vol = 0.8, alcance = 35, perto = 5, var = 0.08 }, -- Knife Stab 1/2
+	golpe_machado = { ids = { 9113487470, 9113487341 }, vol = 1, alcance = 40, perto = 6, tom = 0.85, var = 0.08 }, -- Body Hit 1/2
+	granada_pino = { ids = { 9114659662, 9114659833 }, vol = 0.8, alcance = 25, perto = 4 }, -- Grenade Pull Pin 1/2
+	explosao = { ids = { 9116973350, 9116973348, 9116973611 }, vol = 2, alcance = 600, perto = 25, var = 0.06, cauda = "explosao_cauda", max = 3 }, -- Mortar Explosion
+	explosao_cauda = { ids = { 9119236749 }, vol = 1, alcance = 800, perto = 40, tom = 0.8, max = 2 }, -- Small Explosion 1
+	-- ===== impactos de bala =====
+	ricochete = { ids = { 9118168612, 9118168610, 9118168949 }, vol = 0.6, alcance = 60, perto = 6, var = 0.12, max = 3 }, -- Ricochet Metal
+	impacto_metal = { ids = { 9116684733, 9116684830 }, vol = 0.55, alcance = 50, perto = 5, var = 0.12, max = 4 }, -- Metal Impacts
+	impacto_terra = { ids = { 9118598279, 9118598469, 9118598470 }, vol = 0.45, alcance = 40, perto = 5, var = 0.12, max = 4 }, -- Rock Hit Dirt Impact
+	impacto_carne = { ids = { 9113487470, 9113567601 }, vol = 0.6, alcance = 45, perto = 5, tom = 1.15, var = 0.1, max = 4 }, -- Body Hit 2 / Boxing Hits 24
+	impacto_colete = { ids = { 9113534108 }, vol = 0.6, alcance = 40, perto = 5, var = 0.1, max = 3 }, -- Body Pats Cloth Hits 24
+	-- ===== passos (por material do chão) e queda =====
+	passo_terra = { ids = { 9118686201, 9118686853, 9118687051 }, vol = 0.22, alcance = 30, perto = 4, var = 0.12, max = 6 }, -- Rocks Dirt Impacts In Ground
+	passo_metal = { ids = { 9125818616, 9125818607 }, vol = 0.25, alcance = 35, perto = 4, var = 0.1, max = 6 }, -- Robot Footsteps Walking Slowly Metal Surface
+	passo_agua = { ids = { 9117942768 }, vol = 0.35, alcance = 35, perto = 4, var = 0.12, max = 6 }, -- Puddle Impact Small Footsteps 1
+	passo_concreto = { ids = {}, vol = 0.3, alcance = 30, perto = 4 }, -- vazio: fica o passo padrão do Roblox
+	passo_madeira = { ids = {}, vol = 0.3, alcance = 30, perto = 4 },
+	aterrissar = { ids = { 9113480915 }, vol = 0.45, alcance = 40, perto = 5, var = 0.1 }, -- Body Fall Thud 2
+	-- ===== ações: comer, beber, curar, vasculhar, craftar =====
+	mordida = { ids = { 9114225125 }, vol = 0.6, alcance = 20, perto = 3, var = 0.12, max = 3 }, -- Eating Food 1
+	mordida_maca = { ids = { 9113138343 }, vol = 0.6, alcance = 20, perto = 3, var = 0.1, max = 3 }, -- Apple Chew 1
+	abrir_lata = { ids = {}, vol = 0.6, alcance = 20, perto = 3 }, -- sem id confiável (ver NOTAS)
+	desembrulhar = { ids = { 9118183599 }, vol = 0.45, alcance = 20, perto = 3, tom = 1.2 }, -- Ripped Chip Bag Drop 1
+	abrir_garrafa = { ids = { 9118854346 }, vol = 0.5, alcance = 20, perto = 3 }, -- Screw Cap Twisting Bottle Cap 3
+	gole = { ids = { 9114171855, 9114171960, 9114172109 }, vol = 0.55, alcance = 20, perto = 3, var = 0.08, max = 3 }, -- Drinking Cu Gulping
+	rasgar_pano = { ids = { 9113834018, 9113834090 }, vol = 0.55, alcance = 25, perto = 3, var = 0.1 }, -- Cloth Rips Tears Fast
+	bandagem = { ids = { 9113266090 }, vol = 0.5, alcance = 20, perto = 3 }, -- Bandage Peel 1
+	ziper = { ids = { 9113260699 }, vol = 0.55, alcance = 20, perto = 3, var = 0.08 }, -- Bag Zipper From Nylon Bag Backpack
+	frasco = { ids = { 9117267146 }, vol = 0.45, alcance = 20, perto = 3, tom = 1.3 }, -- Pebbles Movement 6 (comprimidos no frasco)
+	vasculhar = { ids = { 9125969494 }, vol = 0.55, alcance = 30, perto = 4, var = 0.08 }, -- Socket Wrench Searching A Tool Box
+	martelo_metal = { ids = { 9113445305, 9125362690 }, vol = 0.6, alcance = 45, perto = 5, var = 0.1, max = 3 }, -- Blacksmith Anvil Hammer Hits / Anvil Hits
+	martelo_madeira = { ids = { 9114756156 }, vol = 0.6, alcance = 40, perto = 5, var = 0.1, max = 3 }, -- Hammer Nail Into Wood 9
+	serrote = { ids = { 9114770237 }, vol = 0.45, alcance = 35, perto = 4, var = 0.08 }, -- Handsaw Cuts Wood Cu Back Forth 4
+	catraca = { ids = { 9118046636 }, vol = 0.5, alcance = 30, perto = 4, var = 0.08 }, -- Ratchet Wrench Gear Winding 5
+	-- ===== veículos (motor em loop: o tom segue a velocidade) =====
+	motor_moto = { ids = { 9112787430 }, vol = 0.5, alcance = 160, perto = 10 }, -- Go Kart Engine Constant 1
+	motor_viatura = { ids = { 9112787519 }, vol = 0.6, alcance = 180, perto = 12, tom = 0.6 }, -- Go Kart Exhaust Constant 1
+	partida = { ids = { 9112983172 }, vol = 0.7, alcance = 90, perto = 8 }, -- 1987 Jeep Wrangler Hard Start Engine Start 1
+	-- ===== zumbis =====
+	zumbi_gemido = { ids = { 9114624345, 9114624343, 9114624494 }, vol = 0.55, alcance = 60, perto = 6, tom = 0.72, var = 0.1, max = 4 }, -- Goblin Growl 1..3
+	zumbi_grito = { ids = { 9114624343 }, vol = 1, alcance = 110, perto = 10, tom = 0.6, var = 0.06, max = 3 }, -- Goblin Growl 2 (grave)
+	zumbi_mordida = { ids = { 9119055413, 9125466463 }, vol = 0.7, alcance = 40, perto = 5, tom = 0.85, var = 0.1, max = 3 }, -- Shark Bite Smaller Teeth Snaps 5 / Creature Bite Crunch
+	-- ===== tempo e fogo =====
+	chuva = { ids = { 9112853287 }, vol = 0.8, alcance = 0 }, -- Rain Heavy 1 (loop, sem posição)
+	trovao = { ids = { 9120016037 }, vol = 1.2, alcance = 0 }, -- Thunder Cracks Big Rumbling Blasts Booming 1
+	trovao_longe = { ids = { 9120018172 }, vol = 0.9, alcance = 0 }, -- Thunder Distant Boom Thud Rapid Hits 20
+	fogueira = { ids = { 9112780193 }, vol = 0.45, alcance = 45, perto = 5 }, -- Fireplace Constant Burning Flame 1 (loop)
+	estalo_brasa = { ids = {}, vol = 0.3, alcance = 25, perto = 3, var = 0.2, max = 2 }, -- sem id bom: o loop da fogueira já estala
+} :: { [string]: Def }
+
+return Sons
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="38">
+        <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
 -- Texturas "Poeira Pintada" (geradas por ferramentas/texturas.py; ver IDENTIDADE_VISUAL.md).
@@ -7258,7 +7383,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -7309,7 +7434,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -7324,7 +7449,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -7383,7 +7508,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -7425,7 +7550,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7664,7 +7789,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7902,7 +8027,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8060,11 +8185,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="45">
+  <Item class="ServerScriptService" referent="46">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="46">
+    <Item class="Script" referent="47">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -8101,11 +8226,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="47">
+      <Item class="Folder" referent="48">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -8200,7 +8325,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8930,7 +9055,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -9390,7 +9515,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -9484,7 +9609,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -9579,7 +9704,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -9875,7 +10000,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -10056,7 +10181,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -10108,7 +10233,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -10334,7 +10459,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -10602,7 +10727,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -11081,7 +11206,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -11185,7 +11310,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -11349,7 +11474,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -11742,7 +11867,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -11858,7 +11983,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -12206,7 +12331,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -12296,7 +12421,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -12449,7 +12574,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -12935,7 +13060,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -13137,7 +13262,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -13217,7 +13342,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -13274,7 +13399,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13551,7 +13676,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -13813,7 +13938,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -13969,7 +14094,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -14214,7 +14339,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14567,7 +14692,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14838,7 +14963,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -15587,11 +15712,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="77">
+      <Item class="Folder" referent="78">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -15615,7 +15740,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -15656,7 +15781,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -15695,7 +15820,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -15791,15 +15916,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="82">
+  <Item class="StarterPlayer" referent="83">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="83">
+    <Item class="StarterPlayerScripts" referent="84">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="84">
+      <Item class="LocalScript" referent="85">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -15825,11 +15950,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="85">
+        <Item class="Folder" referent="86">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -15847,6 +15972,11 @@ end
 --            (o tronco continua apontando a arma); no pouso de um pulo/queda o corpo desce e volta; correndo sem
 --            arma, os braços balançam mais (ver Locomocao e NOTAS_JOGABILIDADE.md);
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
+--   craftando (CraftReceita/CraftFim do servidor): na bancada, curvado sobre o tampo com o martelo na direita batendo
+--            na peça que a esquerda segura (pausa para ajeitar a cada 4 golpes; faíscas ou serragem a cada batida);
+--            sem bancada, as duas mãos na frente do peito puxando/amarrando (fiapos de pano);
+--   sons e partículas das ações (mordida, gole, tampa, zíper, pano rasgando, martelo; migalhas, gotas, fiapos) pelo
+--   Controllers/Audio e Controllers/Particulas, cada momento uma vez por ação;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
 --                injeta na coxa com tranco de dor, enfaixa o antebraço, puxa o nó com os dentes e respira aliviado);
@@ -15876,6 +16006,9 @@ local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
+local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
 local mexidos: { [Model]: boolean } = {}
 local locoAnt: { [Model]: boolean } = {} -- quem a locomoção mexeu no quadro passado
@@ -15911,6 +16044,30 @@ end
 local function noC0(j: Motor6D, r: CFrame): CFrame
 	local c = j.C0.Rotation
 	return c:Inverse() * r * c
+end
+
+-- momentos de som/partícula das ações: cada chave acontece uma vez por ação (a ação é a hora em que começou)
+local marcas: { [Model]: { inicio: number, feitas: { [string]: boolean } } } = {}
+local function umaVez(char: Model, inicio: number, chave: string): boolean
+	local m = marcas[char]
+	if not m or m.inicio ~= inicio then
+		local novo: { inicio: number, feitas: { [string]: boolean } } = { inicio = inicio, feitas = {} }
+		marcas[char] = novo
+		m = novo
+	end
+	local feitas = (m :: { inicio: number, feitas: { [string]: boolean } }).feitas
+	if feitas[chave] then return false end
+	feitas[chave] = true
+	return true
+end
+-- ponta da mão (direita/esquerda) e boca no mundo, para pôr som e partícula no lugar certo
+local function maoNoMundo(char: Model, lado: string): Vector3?
+	local b = char:FindFirstChild(lado .. " Arm")
+	return if b and b:IsA("BasePart") then (b.CFrame * CFrame.new(0, -1.05, 0)).Position else nil
+end
+local function bocaNoMundo(char: Model): Vector3?
+	local c = char:FindFirstChild("Head")
+	return if c and c:IsA("BasePart") then (c.CFrame * CFrame.new(0.15, -0.4, -0.85)).Position else nil
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
@@ -16092,20 +16249,9 @@ local function tirarComida(char: Model)
 	comidas[char] = nil
 end
 
--- migalhas caindo na mordida
-local function migalhas(pos: Vector3, cor: Color3)
-	for _ = 1, 3 do
-		local f = Instance.new("Part")
-		f.Anchored, f.CanCollide, f.CanQuery, f.CanTouch, f.CastShadow = true, false, false, false, false
-		f.Size = Vector3.one * 0.06
-		f.Color = cor
-		f.CFrame = CFrame.new(pos)
-		f.Parent = workspace
-		TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.5, -1.2, (math.random() - 0.5) * 0.5)), Transparency = 1,
-		}):Play()
-		Debris:AddItem(f, 0.6)
-	end
+-- migalhas caindo na mordida (cubinhos que caem e quicam no chão: Particulas)
+local function migalhas(pos: Vector3, cor: Color3, char: Model, n: number)
+	Particulas.migalhas(pos, cor, n, char)
 end
 
 -- fumacinha de respiração saindo da boca
@@ -16222,6 +16368,119 @@ local function gota(char: Model)
 	end)
 end
 
+-- ===================== craftando =====================
+-- martelo na mão direita (só neste cliente) enquanto faz uma receita de bancada
+local martelos: { [Model]: BasePart } = {}
+local function marteloNaMao(char: Model): BasePart?
+	local m = martelos[char]
+	if m and m.Parent then return m end
+	local braco = char:FindFirstChild("Right Arm")
+	if not braco or not braco:IsA("BasePart") then return nil end
+	local cabo = peca(Vector3.new(0.1, 0.8, 0.1), rgb(138, 90, 50), Enum.Material.Wood) -- continua o braço, saindo do punho
+	cabo.Name = "Martelo"
+	grudar(braco, cabo, CFrame.new(0, -1.45, -0.05))
+	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
+	cabo.Parent = char
+	martelos[char] = cabo
+	return cabo
+end
+local function tirarMartelo(char: Model)
+	local m = martelos[char]
+	if m then m:Destroy() end
+	martelos[char] = nil
+end
+
+-- do que é feita a receita (para o som e a partícula de cada batida)
+local function materiais(r: any): (boolean, boolean, boolean)
+	local sucata, pano, lenha = false, false, false
+	for _, ing in (r and r.ingredientes or {}) :: { any } do
+		if ing.id == "sucata" then sucata = true elseif ing.id == "pano" then pano = true elseif ing.id == "lenha" then lenha = true end
+	end
+	return sucata, pano, lenha
+end
+
+-- Na bancada: curvado sobre o tampo, a esquerda segura a peça e a direita bate com o martelo (sobe devagar, desce
+-- rápido; a cada 4 golpes para e ajeita a peça); cada batida faz faísca (sucata) ou serragem e o som do martelo.
+-- Sem bancada: as duas mãos na frente do peito puxando e amarrando (pano rasgando, fiapos).
+-- Armado (posado) só soa, sem mexer no corpo. Devolve true se animou.
+local RITMO = 0.5
+local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+	local id = char:GetAttribute("CraftReceita") :: string?
+	local fim = char:GetAttribute("CraftFim") :: number?
+	if not id or not fim then
+		tirarMartelo(char)
+		return false
+	end
+	local r = Receitas.POR_ID[id]
+	local T: number = if r then r.tempo else 3
+	local inicio = fim - T
+	local s = agoraServ - inicio
+	if s < 0 or s > T + 0.3 then
+		tirarMartelo(char)
+		return false
+	end
+	local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.35 then 1 else 1 - suave((s - (T - 0.35)) / 0.35)
+	local sucata, pano, lenha = materiais(r)
+	if r and r.bancada then
+		local golpe = math.floor(s / RITMO)
+		local fase = (s % RITMO) / RITMO
+		local ajeita = golpe % 4 == 3
+		local alto = if fase < 0.7 then suave(fase / 0.7) elseif fase < 0.85 then 1 - (fase - 0.7) / 0.15 else 0
+		if ajeita then alto = 0.4 + 0.05 * math.sin(s * 12) end
+		local bateu = not ajeita and fase >= 0.85 and s > 0.35 and s < T - 0.35 and umaVez(char, inicio, "g" .. golpe)
+		if posado then
+			tirarMartelo(char)
+		else
+			local maoD = Vector3.new(0.35, -0.6 + 0.9 * alto, -1.2 + 0.25 * alto)
+			local maoE = Vector3.new(-0.3 + (if ajeita then math.sin(fase * math.pi) * 0.15 else 0), -0.62, -1.3)
+			if bateu then maoD += Vector3.new(0, 0.04, 0) end -- tranco do martelo voltando
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(maoD, k)))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(maoE, k)))
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((16 + 4 * alto) * k))
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco((26 + (if ajeita then 6 else 0)) * k, (if ajeita then 8 else 0) * k, alturaCabeca))
+			marteloNaMao(char)
+		end
+		if bateu then
+			local m = martelos[char]
+			local onde = if m then (m.CFrame * CFrame.new(0, -0.38, 0)).Position else maoNoMundo(char, "Right")
+			if onde then
+				if sucata then
+					Audio.tocar("martelo_metal", onde)
+					Particulas.faiscas(onde, Vector3.yAxis, 5)
+				else
+					Audio.tocar("martelo_madeira", onde)
+					Particulas.serragem(onde, 4)
+				end
+				if pano and golpe % 4 == 2 then Particulas.fiapos(onde, rgb(163, 71, 58), 2) end
+			end
+		end
+		if ajeita and umaVez(char, inicio, "a" .. golpe) then -- ajeitando a peça: catraca/serrote de vez em quando
+			local m = maoNoMundo(char, "Left")
+			if m then Audio.tocar(if golpe % 8 == 3 then "serrote" else "catraca", m) end
+			if m and not sucata then Particulas.serragem(m, 3) end
+		end
+		return not posado
+	end
+	-- sem bancada: puxa e amarra na frente do peito
+	local puxa = math.abs(math.sin(s * math.pi / 0.6))
+	local n = math.floor(s / 0.6)
+	if s > 0.3 and s < T - 0.3 and umaVez(char, inicio, "p" .. n) then
+		local m = maoNoMundo(char, "Right")
+		if m then
+			Audio.tocar(if pano and n % 2 == 0 then "rasgar_pano" else "catraca", m, { vol = 0.8 })
+			if pano then Particulas.fiapos(m, rgb(233, 228, 214), 2) end
+			if lenha then Particulas.serragem(m, 2) end
+		end
+	end
+	tirarMartelo(char)
+	if posado then return false end
+	jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(Vector3.new(0.12 + 0.28 * puxa, -0.25, -0.9), k)))
+	jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.12 - 0.28 * puxa, -0.25 + 0.05 * puxa, -0.9), k)))
+	jRaiz.Transform = PosesArma.transform(jRaiz, tronco((6 + 2 * puxa) * k))
+	jPesc.Transform = PosesArma.transform(jPesc, pescoco(32 * k, 0, alturaCabeca))
+	return true
+end
+
 function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
@@ -16331,18 +16590,38 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 
-		-- ===== bebendo =====
+		-- ===== bebendo: leva à boca, inclina o corpo para trás a cada gole (som de gole, gotinha escorrendo do canto
+		-- da boca); a caneca do poço vai com as duas mãos; no fim solta o ar =====
 		local inicio = char:GetAttribute("Bebendo") :: number?
 		if inicio then
 			local s = agoraServ - inicio
 			local T = Config.BEBER_TEMPO
+			local de = char:GetAttribute("BebendoDe") :: string? or "garrafa"
 			local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.35 then 1 else 1 - suave((s - (T - 0.35)) / 0.35)
 			local mao = DESCANSO_D:Lerp(BOCA, k)
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
-			local gole = if s > 0.35 and s < T - 0.35 then math.sin((s - 0.35) * 9) * 0.04 else 0 -- goladas
+			if de == "caneca" then -- caneca: a esquerda ampara por baixo
+				local maoE = Vector3.new(-1.5, -1, 0):Lerp(BOCA + Vector3.new(-0.3, -0.12, 0.05), k)
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			end
+			local fase = math.max(0, s - 0.35) * 9
+			local bebendo = s > 0.35 and s < T - 0.35
+			local gole = if bebendo then math.sin(fase) * 0.04 else 0 -- goladas
 			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.5 * k + gole, 0, 0))
-			jRaiz.Transform = CFrame.identity
-			copo(char, char:GetAttribute("BebendoDe") :: string? or "garrafa")
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco(-4 * k + gole * 30))
+			local cp = copo(char, de)
+			if de == "garrafa" and umaVez(char, inicio, "tampa") and cp then Audio.tocar("abrir_garrafa", cp) end
+			local nGole = math.floor(fase / (2 * math.pi))
+			if bebendo and umaVez(char, inicio, "gole" .. nGole) then
+				local cab = char:FindFirstChild("Head")
+				if cab and cab:IsA("BasePart") then Audio.tocar("gole", cab) end
+				local boca = bocaNoMundo(char)
+				if boca and math.random() < 0.6 then Particulas.gotas(boca, 2, char) end
+			end
+			if s > T - 0.3 and umaVez(char, inicio, "ah") then
+				local cab = char:FindFirstChild("Head")
+				if cab and cab:IsA("BasePart") then respirar(cab) end
+			end
 			vistos[char] = true
 			continue
 		end
@@ -16385,10 +16664,21 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local u = math.clamp((s - abrir[1]) / (abrir[2] - abrir[1]), 0, 1)
 				maoE = Vector3.new(0.0, 0.3 + math.abs(math.sin(u * 2 * math.pi)) * 0.18, -0.95)
 				cabecaBaixo = 30
+				if s >= abrir[1] + 0.25 and umaVez(char, inicioC, "abrir") then
+					local m = maoNoMundo(char, "Left")
+					if m then Audio.tocar("abrir_lata", m) end
+				end
 			elseif desemb and s >= desemb[1] - 0.2 and s < desemb[2] + 0.2 then -- puxa a embalagem para baixo, 2 vezes
 				local u = math.clamp((s - desemb[1]) / (desemb[2] - desemb[1]), 0, 1)
 				maoE = Vector3.new(0.05, 0.1 - math.abs(math.sin(u * 2 * math.pi)) * 0.3, -0.9)
 				cabecaBaixo = 28
+				if s >= desemb[1] and umaVez(char, inicioC, "embalagem") then
+					local m = maoNoMundo(char, "Left")
+					if m then
+						Audio.tocar("desembrulhar", m)
+						Particulas.fiapos(m, rgb(201, 162, 58), 3) -- pedacinhos da embalagem
+					end
+				end
 			end
 			local inclina = 0
 			if plano.beber and s >= plano.beber - 0.3 and s < plano.beber + 0.5 then -- bebe o caldo: lata inclinada, cabeça para trás
@@ -16396,6 +16686,12 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				maoD = maoD:Lerp(Vector3.new(0.1, 1.35, -0.5), suave(u))
 				cabecaBaixo = mix(cabecaBaixo, -25, suave(u))
 				inclina = -5 * u
+				if s >= plano.beber and umaVez(char, inicioC, "caldo") then
+					local cab = char:FindFirstChild("Head")
+					if cab and cab:IsA("BasePart") then Audio.tocar("gole", cab, { tom = 0.9 }) end
+					local bocaM = bocaNoMundo(char)
+					if bocaM then Particulas.migalhas(bocaM, rgb(120, 62, 34), 3, char) end -- caldo pingando
+				end
 			end
 			maoD = DESCANSO_D:Lerp(maoD, k)
 			maoE = Vector3.new(-1.5, -1, 0):Lerp(maoE, k)
@@ -16408,8 +16704,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			if c and mordeu > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
 				c.mordidas = mordeu
 				c.parte.Size *= if id == "comida" then 0.9 else 0.72
-				migalhas(c.parte.Position, c.parte.Color)
-				if plano.rapido then migalhas(c.parte.Position, c.parte.Color) end -- bolacha esfarela mais
+				migalhas(c.parte.Position, c.parte.Color, char, if plano.rapido then 7 else 4) -- bolacha esfarela mais
+				Audio.tocar(if id == "maca" then "mordida_maca" else "mordida", c.parte, { tom = if plano.rapido then 1.15 else 1 })
 			end
 			vistos[char] = true
 			continue
@@ -16424,6 +16720,25 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local T = char:GetAttribute("CuraTempo") :: number? or 3
 			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
 			local item = curaNaMao(char, com)
+			-- sons e partículas de cada tratamento (uma vez cada momento)
+			local cab = char:FindFirstChild("Head")
+			local mundoD = maoNoMundo(char, "Right")
+			if com == "remedio" or com == "antibiotico" then
+				if s >= 0.15 and umaVez(char, inicioT, "frasco") and item then Audio.tocar("frasco", item) end
+				if s >= T * 0.55 and umaVez(char, inicioT, "engole") and cab and cab:IsA("BasePart") then Audio.tocar("gole", cab, { vol = 0.6, tom = 1.1 }) end
+			elseif com == "bandagem" then
+				if s >= 0.1 and umaVez(char, inicioT, "rasga") and mundoD then Audio.tocar("rasgar_pano", mundoD) end
+				if s >= 0.45 and umaVez(char, inicioT, "enrola") and mundoD then Audio.tocar("bandagem", mundoD) end
+				if mundoD and umaVez(char, inicioT, "fiapo" .. math.floor(s / 0.7)) then Particulas.fiapos(mundoD, rgb(233, 228, 214), 2) end
+			elseif com == "kit" then
+				local tt = s * 5 / T -- fases da tabela KIT
+				if tt >= 0.7 and umaVez(char, inicioT, "ziper1") and item then Audio.tocar("ziper", item) end
+				if tt >= 1.0 and umaVez(char, inicioT, "ziper2") and item then Audio.tocar("ziper", item, { tom = 1.15 }) end
+				if tt >= 2.2 and umaVez(char, inicioT, "rasga") and mundoD then Audio.tocar("rasgar_pano", mundoD) end
+				if tt >= 2.4 and umaVez(char, inicioT, "enrola") and mundoD then Audio.tocar("bandagem", mundoD) end
+				if tt >= 2.2 and tt < 3.8 and mundoD and umaVez(char, inicioT, "fiapo" .. math.floor(tt / 0.4)) then Particulas.fiapos(mundoD, rgb(233, 228, 214), 2) end
+				if tt >= 4.3 and umaVez(char, inicioT, "alivio") and cab and cab:IsA("BasePart") then respirar(cab) end -- solta o ar, aliviado
+			end
 			if com == "remedio" or com == "antibiotico" then
 				-- frasco à boca; no fim, a cabeça joga para trás para engolir
 				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
@@ -16504,6 +16819,19 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			if inicioV and umaVez(char, inicioV, "v" .. math.floor(sv / 1.6)) then -- remexendo: barulho de coisas e poeirinha
+				local m = maoNoMundo(char, if math.random() < 0.5 then "Right" else "Left")
+				if m then
+					Audio.tocar("vasculhar", m)
+					Particulas.poeira(m, 2, 0.15)
+				end
+			end
+			vistos[char] = true
+			continue
+		end
+
+		-- ===== craftando =====
+		if craftar(char, agoraServ, posado, alturaCabeca, jRaiz, jPesc, jD, jE) then
 			vistos[char] = true
 			continue
 		end
@@ -16692,6 +17020,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			tirarCopo(char)
 			tirarComida(char)
 			tirarCura(char)
+			tirarMartelo(char)
+			marcas[char] = nil
 			if not posados[char] and not loco[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
 				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do
@@ -16708,7 +17038,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -16889,7 +17219,217 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="89">
+            <Properties>
+              <string name="Name">Audio</string>
+              <string name="Source"><![CDATA[--!strict
+-- Toca os sons do catálogo Shared/Sons (só no cliente): sorteia o id (sem repetir o último), varia o tom, põe o som
+-- em 3D no lugar certo (preso na peça/attachment que se mexe, ou parado num ponto do mundo) e limita quantos tocam
+-- ao mesmo tempo (Config.SOM_MAX no total e "max" por nome: o mais velho daquele nome para). Som longe da câmera
+-- (além do alcance) nem é criado. Nome sem id é ignorado sem erro. Pode ser chamado antes do init (cria o que falta).
+--   Audio.tocar(nome, onde, opcoes?) -> Sound?   onde: Vector3 | BasePart | Attachment | nil (nil = sem posição)
+--   Audio.tiro(tool, origem, silenciado)       tiro de cada arma; longe só chega a cauda (eco)
+--   Audio.tocarId(id, ponto, vol)              um "rbxassetid://" avulso (os Config.SOM_* do dono do jogo)
+--   Audio.loop(nome, pai) -> Sound?            som em loop (motor, chuva, fogo); quem chama cuida do volume e destrói
+--   Audio.ajustar(som, fator, tom?)            volume = volume do catálogo * fator (e o tom, se vier)
+local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Sons = require(Shared:WaitForChild("Sons") :: ModuleScript) :: any
+
+local Audio = {}
+
+type Def = { ids: { number }, vol: number, alcance: number, perto: number?, tom: number?, var: number?, cauda: string?, max: number? }
+type Vivo = { som: Sound, nome: string, ponto: Attachment? }
+local LISTA: { [string]: Def } = Sons.LISTA
+
+local grupo: SoundGroup? = nil
+local vivos: { Vivo } = {}
+local ultimoId: { [string]: number } = {}
+
+local function grupoJogo(): SoundGroup
+	if grupo and grupo.Parent then return grupo end
+	local g = Instance.new("SoundGroup")
+	g.Name = "Jogo"
+	g.Volume = Config.SOM_VOLUME or 1
+	g.Parent = SoundService
+	grupo = g
+	return g
+end
+
+local function sortear(nome: string, d: Def): number
+	local n = #d.ids
+	if n == 1 then return d.ids[1] end
+	local id = d.ids[math.random(1, n)]
+	if id == ultimoId[nome] then id = d.ids[(table.find(d.ids, id) or 0) % n + 1] end
+	ultimoId[nome] = id
+	return id
+end
+
+local function tirar(v: Vivo)
+	local i = table.find(vivos, v)
+	if i then table.remove(vivos, i) end
+	if v.ponto then v.ponto:Destroy() else v.som:Destroy() end
+end
+
+local function posicaoDe(onde: any): Vector3?
+	if typeof(onde) == "Vector3" then return onde end
+	if typeof(onde) == "Instance" then
+		if onde:IsA("BasePart") then return onde.Position end
+		if onde:IsA("Attachment") then return onde.WorldPosition end
+	end
+	return nil
+end
+
+-- um Sound pronto (sem tocar), com o rolloff do catálogo
+local function criar(nome: string, d: Def, tom: number?): Sound
+	local s = Instance.new("Sound")
+	s.Name = nome
+	s.SoundId = "rbxassetid://" .. sortear(nome, d)
+	s.Volume = d.vol
+	s.SoundGroup = grupoJogo()
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = d.perto or 6
+	s.RollOffMaxDistance = math.max(d.alcance, (d.perto or 6) + 1)
+	local var = d.var or 0.05
+	s.PlaybackSpeed = (d.tom or 1) * (tom or 1) * (1 + (math.random() * 2 - 1) * var)
+	return s
+end
+
+export type Opcoes = { vol: number?, tom: number?, prioridade: boolean? }
+
+function Audio.tocar(nome: string, onde: any, opcoes: Opcoes?): Sound?
+	if Config.SONS_LIGADOS == false then return nil end
+	local d = LISTA[nome]
+	if not d or #d.ids == 0 then return nil end
+	local pos = posicaoDe(onde)
+	local cam = workspace.CurrentCamera
+	if pos and cam and d.alcance > 0 and (cam.CFrame.Position - pos).Magnitude > d.alcance then return nil end
+	-- limite por nome: o mais velho daquele nome para; limite geral: ignora (menos os com prioridade)
+	local doNome, maisVelho = 0, nil :: Vivo?
+	for _, v in vivos do
+		if v.nome == nome then
+			doNome += 1
+			if not maisVelho then maisVelho = v end
+		end
+	end
+	if maisVelho and doNome >= (d.max or 4) then tirar(maisVelho) end
+	if #vivos >= (Config.SOM_MAX or 28) then
+		if not (opcoes and opcoes.prioridade) then return nil end
+		tirar(vivos[1])
+	end
+	local s = criar(nome, d, opcoes and opcoes.tom)
+	if opcoes and opcoes.vol then s.Volume *= opcoes.vol end
+	local v: Vivo = { som = s, nome = nome, ponto = nil }
+	if typeof(onde) == "Vector3" then
+		local a = Instance.new("Attachment") -- ponto parado no mundo
+		a.Name = "Som_" .. nome
+		a.Position = onde -- o Terrain fica na origem
+		a.Parent = workspace.Terrain
+		s.Parent = a
+		v.ponto = a
+	elseif typeof(onde) == "Instance" and (onde:IsA("BasePart") or onde:IsA("Attachment")) then
+		s.Parent = onde -- acompanha quem se mexe
+	else
+		s.Parent = SoundService -- sem posição (2D)
+	end
+	table.insert(vivos, v)
+	s.Ended:Once(function() tirar(v) end)
+	task.delay(12, function() -- segurança: nada fica pendurado
+		if table.find(vivos, v) then tirar(v) end
+	end)
+	s:Play()
+	if d.cauda then Audio.tocar(d.cauda, onde, opcoes) end
+	return s
+end
+
+-- tiro: escolhe pelo tipo da arma; longe do alcance do estampido só chega a cauda (o eco distante)
+function Audio.tiro(tool: Instance?, origem: Vector3, silenciado: boolean)
+	if typeof(origem) ~= "Vector3" then return end
+	if not silenciado and Config.SOM_TIRO ~= nil and Config.SOM_TIRO ~= "" then -- som próprio do dono do jogo
+		Audio.tocarId(Config.SOM_TIRO, origem, 0.8)
+		return
+	end
+	local tipo = if tool then tool:GetAttribute("Tipo") else nil
+	local nome = if silenciado then "tiro_silenciado" elseif typeof(tipo) == "string" and LISTA["tiro_" .. tipo] then "tiro_" .. tipo else "tiro_pistola"
+	local d = LISTA[nome]
+	local cam = workspace.CurrentCamera
+	local dist = if cam then (cam.CFrame.Position - origem).Magnitude else 0
+	if d and dist > d.alcance and d.cauda then
+		Audio.tocar(d.cauda, origem) -- só o eco
+	else
+		Audio.tocar(nome, origem, { prioridade = dist < 20 })
+	end
+end
+
+-- um id avulso ("rbxassetid://..."; os Config.SOM_* antigos), parado num ponto do mundo
+function Audio.tocarId(id: string, onde: Vector3, vol: number)
+	if id == "" then return end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = vol
+	s.SoundGroup = grupoJogo()
+	s.RollOffMaxDistance = 400
+	local a = Instance.new("Attachment")
+	a.Position = onde
+	a.Parent = workspace.Terrain
+	s.Parent = a
+	s:Play()
+	task.delay(8, function() a:Destroy() end)
+end
+
+function Audio.loop(nome: string, pai: Instance): Sound?
+	if Config.SONS_LIGADOS == false then return nil end
+	local d = LISTA[nome]
+	if not d or #d.ids == 0 then return nil end
+	local s = criar(nome, d, nil)
+	s.PlaybackSpeed = d.tom or 1
+	s.Looped = true
+	s:SetAttribute("VolBase", d.vol)
+	s:SetAttribute("TomBase", d.tom or 1)
+	s.Volume = 0
+	s.Parent = pai
+	s:Play()
+	return s
+end
+
+function Audio.ajustar(s: Sound, fator: number, tom: number?)
+	s.Volume = (s:GetAttribute("VolBase") :: number? or 1) * math.max(0, fator)
+	if tom then s.PlaybackSpeed = (s:GetAttribute("TomBase") :: number? or 1) * tom end
+end
+
+-- tem id? (para quem quer decidir antes, ex.: passos que trocam o som padrão)
+function Audio.tem(nome: string): boolean
+	local d = LISTA[nome]
+	return d ~= nil and #d.ids > 0 and Config.SONS_LIGADOS ~= false
+end
+
+function Audio.start()
+	grupoJogo()
+	-- pré-carrega os tiros e as caudas (o primeiro tiro não sai mudo)
+	task.spawn(function()
+		local lista: { Instance } = {}
+		for nome, d in LISTA do
+			if (string.sub(nome, 1, 5) == "tiro_" or string.sub(nome, 1, 6) == "cauda_") and #d.ids > 0 then
+				for _, id in d.ids do
+					local s = Instance.new("Sound")
+					s.SoundId = "rbxassetid://" .. id
+					table.insert(lista, s)
+				end
+			end
+		end
+		pcall(function() ContentProvider:PreloadAsync(lista) end)
+		for _, s in lista do s:Destroy() end
+	end)
+end
+
+return Audio
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -17153,7 +17693,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -17163,7 +17703,8 @@ return CameraOmbro
 --   Poças escuras e espelhadas aparecem perto da câmera conforme o chão molha (Umidade) e somem quando seca.
 --   Na chuva (sem teto em cima da câmera), gotas escorrem pela tela.
 --   Raio (Rede "Raio"): risco em zigue-zague do céu até o ponto, com galhos, clarão na tela, luz no chão e, depois de
---   um tempo que depende da distância, o tranco do trovão na câmera. Sons opcionais em Config.SOM_CHUVA / SOM_TROVAO.
+--   um tempo que depende da distância, o tranco do trovão na câmera. Sons: "chuva" (loop, mais baixo embaixo de teto),
+--   "trovao"/"trovao_longe" do catálogo Shared/Sons (Config.SOM_CHUVA / SOM_TROVAO, se tiverem id, valem no lugar).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -17173,6 +17714,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local evRaio = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Raio") :: RemoteEvent
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 
 local Chuva = {}
 
@@ -17296,13 +17838,16 @@ local function raio(ponto: Vector3)
 	local dist = (cam.CFrame.Position - ponto).Magnitude
 	task.delay(dist * 0.28 / 343, function()
 		tremor = math.max(tremor, math.clamp(1 - dist / 400, 0.15, 1))
+		local vol = math.clamp(1.4 - dist / 300, 0.3, 1.2)
 		if Config.SOM_TROVAO ~= "" then
 			local som = Instance.new("Sound")
 			som.SoundId = Config.SOM_TROVAO
-			som.Volume = math.clamp(1.4 - dist / 300, 0.3, 1.2)
+			som.Volume = vol
 			som.Parent = SoundService
 			som:Play()
 			Debris:AddItem(som, 8)
+		else
+			Audio.tocar(if dist > 250 then "trovao_longe" else "trovao", nil, { vol = vol, prioridade = true })
 		end
 	end)
 end
@@ -17370,7 +17915,10 @@ function Chuva.start()
 		s.Parent = SoundService
 		s:Play()
 		somChuva = s
+	else
+		somChuva = Audio.loop("chuva", SoundService)
 	end
+	local abafa, abafaAlvo = 1, 1 -- embaixo de teto a chuva fica mais baixa
 	evRaio.OnClientEvent:Connect(function(ponto: any)
 		if typeof(ponto) == "Vector3" then raio(ponto) end
 	end)
@@ -17422,13 +17970,17 @@ function Chuva.start()
 					p.Transparency = 1 - 0.7 * umidade
 				end
 			end
-			if somChuva then somChuva.Volume = forca * 0.6 end
+			if somChuva then
+				abafa += (abafaAlvo - abafa) * 0.5
+				if somChuva:GetAttribute("VolBase") then Audio.ajustar(somChuva, forca * 0.75 * abafa) else somChuva.Volume = forca * 0.6 * abafa end
+			end
 		end
 		-- gotas escorrendo na tela (só sem teto em cima da câmera)
 		accTela += dt
 		if forca > 0.15 and accTela > 0.5 / forca then
 			accTela = 0
 			local teto = workspace:Raycast(centro, Vector3.new(0, 60, 0), filtro)
+			abafaAlvo = if teto then 0.45 else 1
 			if not teto then escorrer(telaGotas[math.random(1, #telaGotas)]) end
 		end
 	end)
@@ -17444,7 +17996,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -17812,7 +18364,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -17920,7 +18472,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -17953,6 +18505,7 @@ local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScrip
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
@@ -17995,14 +18548,10 @@ local function sumir(p: Part, tempo: number, extra: { [string]: any }?)
 	Debris:AddItem(p, tempo + 0.05)
 end
 
-local function som(id: string, onde: Instance)
-	if id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Volume = 0.8
-	s.Parent = onde
-	s:Play()
-	Debris:AddItem(s, 3)
+-- sons: Controllers/Audio (catálogo em Shared/Sons). Tiro, golpe e explosão soam no SonsMundo (mesmos remotes);
+-- aqui só o que depende do tempo da animação (a bomba da escopeta)
+local function som(nome: string, idProprio: string?, onde: BasePart)
+	if idProprio and idProprio ~= "" then Audio.tocarId(idProprio, onde.Position, 0.8) else Audio.tocar(nome, onde) end
 end
 
 local function estadoDe(t: Tool): Estado
@@ -18125,7 +18674,6 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
 		if revolver then e.disparos += 1 end
 		coiceCorpo(tool)
-		som(Config.SOM_TIRO, flash)
 	end
 end
 
@@ -18147,7 +18695,7 @@ local function ejetar(tool: Tool, pistola: boolean)
 	if pistola then
 		fumacaPixel(c.Position, 2, 0.08, 0.8) -- fumacinha saindo da janela
 	else
-		som(Config.SOM_BOMBA, corpo)
+		som("bomba_escopeta", Config.SOM_BOMBA, corpo)
 	end
 end
 
@@ -18975,7 +19523,6 @@ local function aoExplosao(pos: Vector3, raio: number)
 			task.delay(8, function() sumir(m, 4) end)
 		end
 	end
-	som(Config.SOM_EXPLOSAO, flash)
 	-- tremor de câmera para quem está perto
 	local char = jogadorLocal.Character
 	local cabeca = char and char:FindFirstChild("Head")
@@ -19145,7 +19692,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -19153,17 +19700,22 @@ return EfeitosArma
 --   Para cada Model com a tag "Fogueira": chamas em blocos Neon (FogueiraModelo.CHAMAS) que tremem e mudam de altura,
 --   luz laranja piscando, fagulhas subindo e fumaça cinza levada pelo vento (VentoX/Z do workspace).
 --   Apagada (Fogo = 0): só o brilho fraco da brasa, que vai sumindo. Longe da câmera (> 140 studs) não anima.
+--   Acesa e perto: som de fogo crepitando em loop ("fogueira" em Shared/Sons, volume com o fogo) e brasas que
+--   estalam, pulam para fora e caem apagando no chão (Particulas.brasa).
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FogueiraModelo = require(Shared:WaitForChild("FogueiraModelo") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
 local Fogueiras = {}
 
 local LONGE = 140
 local MAX_FAGULHAS = 10
 local MAX_FUMACA = 8
+local PERTO_SOM = 45
 
 type Particula = { parte: BasePart, vida: number, dur: number, vel: Vector3, pos: Vector3, tam: number }
 type Fogo = {
@@ -19176,6 +19728,8 @@ type Fogo = {
 	acumFag: number,
 	acumFum: number,
 	brilho: number,
+	som: Sound?,
+	proxBrasa: number,
 }
 local fogos: { [Model]: Fogo } = {}
 local pasta: Folder
@@ -19208,7 +19762,7 @@ local function adicionar(m: Instance)
 	luz.Range = 22
 	luz.Shadows = true
 	luz.Parent = base
-	fogos[m] = { modelo = m, base = base, chamas = chamas, luz = luz, fagulhas = {}, fumaca = {}, acumFag = 0, acumFum = 0, brilho = 0 }
+	fogos[m] = { modelo = m, base = base, chamas = chamas, luz = luz, fagulhas = {}, fumaca = {}, acumFag = 0, acumFum = 0, brilho = 0, som = nil, proxBrasa = 0 }
 end
 
 local function remover(m: Instance)
@@ -19220,6 +19774,7 @@ local function remover(m: Instance)
 	for _, p in f.fagulhas do p.parte:Destroy() end
 	for _, p in f.fumaca do p.parte:Destroy() end
 	f.luz:Destroy()
+	if f.som then f.som:Destroy() end
 	fogos[m :: Model] = nil
 end
 
@@ -19313,6 +19868,20 @@ local function passo(dt: number)
 			end
 			f.acumFum = math.min(f.acumFum, 2)
 		end
+		-- som do fogo (só perto) e brasas estalando
+		local dist = (cam.CFrame.Position - centro).Magnitude
+		if b > 0.08 and dist < PERTO_SOM then
+			if not f.som or not f.som.Parent then f.som = Audio.loop("fogueira", f.base) end
+			if f.som then Audio.ajustar(f.som, 0.3 + 0.7 * b) end
+			if agora > f.proxBrasa then
+				f.proxBrasa = agora + (0.7 + math.random() * 2.2) / math.max(b, 0.3)
+				Particulas.brasa(centro + Vector3.new((math.random() - 0.5) * 0.8, 0.7, (math.random() - 0.5) * 0.8))
+				Audio.tocar("estalo_brasa", f.base)
+			end
+		elseif f.som then
+			f.som:Destroy()
+			f.som = nil
+		end
 		passoParticulas(f.fagulhas, dt, false)
 		passoParticulas(f.fumaca, dt, true)
 	end
@@ -19332,7 +19901,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -19507,7 +20076,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -19637,7 +20206,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -19815,7 +20384,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -20121,7 +20690,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -20764,7 +21333,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -20941,7 +21510,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -21189,7 +21758,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -21533,7 +22102,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -21768,7 +22337,274 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="105">
+            <Properties>
+              <string name="Name">Particulas</string>
+              <string name="Source"><![CDATA[--!strict
+-- Partículas em pixel (cubinhos, no estilo do Fumaca), só no cliente, com física simples (gravidade, quique no
+-- chão) e peças reaproveitadas (nada de criar/destruir Part a cada faísca). Tudo limitado a Config.PARTICULAS_MAX
+-- vivas e só nasce a menos de Config.PARTICULAS_RAIO da câmera. Também liga sozinho:
+--   * faíscas de impacto em METAL (tiro que bate em metal, chapa, carro) com som de ricochete;
+--   * poeira de impacto em terra/concreto e o som de cada impacto;
+--   * sangue estilizado discreto (poucos cubinhos escuros que caem e quicam) quando a bala ou o golpe pega carne.
+-- API (outros controllers): faiscas, poeira, migalhas, gotas, sangue, serragem, fiapos, brasa.
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+
+local Particulas = {}
+
+local rgb = Color3.fromRGB
+local MAX: number = Config.PARTICULAS_MAX or 240
+local RAIO: number = Config.PARTICULAS_RAIO or 90
+local LONGE = CFrame.new(0, -1e4, 0)
+
+type P = {
+	parte: Part, pos: Vector3, vel: Vector3, g: number, vida: number, dur: number,
+	tam: number, cresce: number, transp: number, chao: number?, quica: number, giro: number,
+}
+local vivas: { P } = {}
+local livres: { Part } = {}
+local pasta: Folder? = nil
+
+local function pastaDe(): Folder
+	if pasta and pasta.Parent then return pasta end
+	local f = Instance.new("Folder")
+	f.Name = "ParticulasLocal"
+	f.Parent = workspace
+	pasta = f
+	return f
+end
+
+local function pegarParte(): Part
+	local p = table.remove(livres)
+	if p and p.Parent then return p end
+	local n = Instance.new("Part")
+	n.Anchored, n.CanCollide, n.CanQuery, n.CanTouch, n.CastShadow = true, false, false, false, false
+	n.Material = Enum.Material.SmoothPlastic
+	n.CFrame = LONGE
+	n.Parent = pastaDe()
+	return n
+end
+
+-- perto da câmera?
+function Particulas.perto(pos: Vector3, raio: number?): boolean
+	local cam = workspace.CurrentCamera
+	return cam ~= nil and (cam.CFrame.Position - pos).Magnitude <= (raio or RAIO)
+end
+
+local filtro = RaycastParams.new()
+filtro.FilterType = Enum.RaycastFilterType.Exclude
+local function chaoEm(pos: Vector3, ignorar: Instance?): number?
+	filtro.FilterDescendantsInstances = if ignorar then { pastaDe(), ignorar } else { pastaDe() }
+	local r = workspace:Raycast(pos + Vector3.new(0, 0.3, 0), Vector3.new(0, -10, 0), filtro)
+	return if r then r.Position.Y else nil
+end
+
+export type Def = {
+	cores: { Color3 }, tam: { number }, vel: Vector3, espalha: number, gravidade: number, vida: { number },
+	neon: boolean?, cresce: number?, transp: number?, chao: boolean?, quica: number?, ignorar: Instance?,
+}
+
+-- solta `n` cubinhos em `pos` conforme a definição (respeita o limite e a distância da câmera)
+function Particulas.emitir(pos: Vector3, n: number, d: Def)
+	if not Particulas.perto(pos) then return end
+	local chao = if d.chao then chaoEm(pos, d.ignorar) else nil
+	for _ = 1, n do
+		if #vivas >= MAX then return end
+		local p = pegarParte()
+		local tam = d.tam[1] + math.random() * (d.tam[2] - d.tam[1])
+		p.Size = Vector3.one * tam
+		p.Color = d.cores[math.random(1, #d.cores)]
+		p.Material = if d.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		p.Transparency = d.transp or 0
+		local e = d.espalha
+		local vel = d.vel + Vector3.new((math.random() - 0.5) * 2 * e, (math.random() - 0.5) * e, (math.random() - 0.5) * 2 * e)
+		table.insert(vivas, {
+			parte = p, pos = pos, vel = vel, g = d.gravidade, vida = 0, dur = d.vida[1] + math.random() * (d.vida[2] - d.vida[1]),
+			tam = tam, cresce = d.cresce or 1, transp = d.transp or 0, chao = chao, quica = d.quica or 0.25, giro = math.random() * 6,
+		})
+	end
+end
+
+local function passo(dt: number)
+	if #vivas == 0 then return end
+	local partes: { BasePart } = table.create(#vivas)
+	local quadros: { CFrame } = table.create(#vivas)
+	for i = #vivas, 1, -1 do
+		local v = vivas[i]
+		v.vida += dt
+		if v.vida >= v.dur then
+			v.parte.CFrame = LONGE
+			v.parte.Transparency = 1
+			table.insert(livres, v.parte)
+			table.remove(vivas, i)
+			continue
+		end
+		v.vel -= Vector3.new(0, v.g * dt, 0)
+		v.pos += v.vel * dt
+		local chao = v.chao
+		if chao and v.pos.Y < chao + v.tam / 2 then -- bate no chão: quica um pouco e para
+			v.pos = Vector3.new(v.pos.X, chao + v.tam / 2, v.pos.Z)
+			v.vel = Vector3.new(v.vel.X * 0.4, math.abs(v.vel.Y) * v.quica, v.vel.Z * 0.4)
+			if v.vel.Y < 0.4 then v.vel = Vector3.new(v.vel.X * 0.5, 0, v.vel.Z * 0.5) end
+		end
+		local t = v.vida / v.dur
+		if v.cresce ~= 1 then v.parte.Size = Vector3.one * v.tam * (1 + (v.cresce - 1) * t) end
+		if t > 0.55 then v.parte.Transparency = v.transp + (1 - v.transp) * (t - 0.55) / 0.45 end
+		table.insert(partes, v.parte)
+		table.insert(quadros, CFrame.new(v.pos) * CFrame.Angles(v.giro * v.vida, v.giro * 0.7 * v.vida, 0))
+	end
+	if #partes > 0 then workspace:BulkMoveTo(partes, quadros, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+-- ===================== atalhos =====================
+local FAISCA = { rgb(255, 236, 160), rgb(255, 196, 90), rgb(255, 150, 60) }
+function Particulas.faiscas(pos: Vector3, normal: Vector3?, n: number?)
+	local nrm = normal or Vector3.yAxis
+	Particulas.emitir(pos + nrm * 0.05, n or 6, {
+		cores = FAISCA, tam = { 0.05, 0.1 }, vel = nrm * 9 + Vector3.new(0, 3, 0), espalha = 7, gravidade = 40,
+		vida = { 0.18, 0.4 }, neon = true, chao = true, quica = 0.35,
+	})
+end
+
+local POEIRA = { rgb(150, 132, 108), rgb(128, 114, 96), rgb(170, 156, 134) }
+-- poeira: forca 0..1 (passo leve .. queda/impacto)
+function Particulas.poeira(pos: Vector3, n: number?, forca: number?, cores: { Color3 }?)
+	local f = forca or 0.5
+	Particulas.emitir(pos, n or 4, {
+		cores = cores or POEIRA, tam = { 0.12 + 0.1 * f, 0.22 + 0.2 * f }, vel = Vector3.new(0, 1 + 2 * f, 0), espalha = 1.5 + 3 * f,
+		gravidade = 1.5, vida = { 0.5, 0.9 + 0.6 * f }, cresce = 2.2, transp = 0.35,
+	})
+end
+
+function Particulas.migalhas(pos: Vector3, cor: Color3, n: number?, ignorar: Instance?)
+	Particulas.emitir(pos, n or 4, {
+		cores = { cor, cor:Lerp(rgb(255, 255, 255), 0.15), cor:Lerp(rgb(0, 0, 0), 0.2) }, tam = { 0.05, 0.09 },
+		vel = Vector3.new(0, 0.5, 0), espalha = 1.6, gravidade = 30, vida = { 0.9, 1.4 }, chao = true, quica = 0.3, ignorar = ignorar,
+	})
+end
+
+local AGUA = { rgb(170, 205, 230), rgb(140, 185, 220), rgb(205, 228, 240) }
+function Particulas.gotas(pos: Vector3, n: number?, ignorar: Instance?)
+	Particulas.emitir(pos, n or 3, {
+		cores = AGUA, tam = { 0.05, 0.08 }, vel = Vector3.new(0, 0.6, 0), espalha = 1.2, gravidade = 35, vida = { 0.5, 0.8 },
+		transp = 0.25, chao = true, quica = 0, ignorar = ignorar,
+	})
+end
+
+local SANGUE = { rgb(120, 14, 14), rgb(96, 10, 10), rgb(140, 24, 20) }
+function Particulas.sangue(pos: Vector3, dir: Vector3?, n: number?)
+	local d = if dir and dir.Magnitude > 0.01 then dir.Unit else Vector3.zero
+	Particulas.emitir(pos, n or 4, {
+		cores = SANGUE, tam = { 0.07, 0.13 }, vel = d * 4 + Vector3.new(0, 2.5, 0), espalha = 2.5, gravidade = 35,
+		vida = { 0.5, 0.9 }, chao = true, quica = 0.1,
+	})
+end
+
+local SERRAGEM = { rgb(196, 160, 110), rgb(170, 132, 86), rgb(222, 196, 150) }
+function Particulas.serragem(pos: Vector3, n: number?)
+	Particulas.emitir(pos, n or 5, {
+		cores = SERRAGEM, tam = { 0.05, 0.1 }, vel = Vector3.new(0, 1.5, 0), espalha = 2.5, gravidade = 18, vida = { 0.7, 1.2 },
+		chao = true, quica = 0.2,
+	})
+end
+
+-- fiapos de pano (rasgando, enfaixando, costurando)
+function Particulas.fiapos(pos: Vector3, cor: Color3, n: number?)
+	Particulas.emitir(pos, n or 3, {
+		cores = { cor, cor:Lerp(rgb(255, 255, 255), 0.25) }, tam = { 0.04, 0.07 }, vel = Vector3.new(0, 0.8, 0), espalha = 1.2,
+		gravidade = 6, vida = { 0.8, 1.3 }, chao = true, quica = 0,
+	})
+end
+
+local BRASA = { rgb(255, 170, 60), rgb(255, 120, 40), rgb(230, 80, 30) }
+-- brasa que estala da fogueira: pula para o lado, cai e apaga no chão
+function Particulas.brasa(pos: Vector3)
+	local a = math.random() * math.pi * 2
+	Particulas.emitir(pos, 1, {
+		cores = BRASA, tam = { 0.08, 0.13 }, vel = Vector3.new(math.cos(a) * 2.5, 4.5, math.sin(a) * 2.5), espalha = 1, gravidade = 22,
+		vida = { 1.2, 2 }, neon = true, chao = true, quica = 0.25,
+	})
+end
+
+-- ===================== impactos de tiro e golpe =====================
+local METAIS: { [Enum.Material]: boolean } = {
+	[Enum.Material.Metal] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.Foil] = true,
+}
+local TERRA: { [Enum.Material]: boolean } = {
+	[Enum.Material.Ground] = true, [Enum.Material.Sand] = true, [Enum.Material.Mud] = true, [Enum.Material.Grass] = true,
+	[Enum.Material.LeafyGrass] = true, [Enum.Material.Sandstone] = true,
+}
+local filtroTiro = RaycastParams.new()
+filtroTiro.FilterType = Enum.RaycastFilterType.Exclude
+
+local function aoTiro(atirador: any, tool: any, origem: any, pontos: any, carne: any)
+	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
+	if typeof(carne) ~= "table" then carne = {} end
+	local ignora: { Instance } = { pastaDe() }
+	if typeof(atirador) == "Instance" and atirador:IsA("Player") and atirador.Character then table.insert(ignora, atirador.Character) end
+	filtroTiro.FilterDescendantsInstances = ignora
+	local somFeito = 0
+	for i, ponto in pontos do
+		if typeof(ponto) ~= "Vector3" or not Particulas.perto(ponto, 120) then continue end
+		local c = carne[i]
+		if c == true then
+			Particulas.sangue(ponto, (ponto - origem), 4)
+			if somFeito < 2 then Audio.tocar("impacto_carne", ponto) end
+			somFeito += 1
+			continue
+		elseif c == "colete" then
+			if somFeito < 2 then Audio.tocar("impacto_colete", ponto) end
+			somFeito += 1
+			continue
+		end
+		-- o que a bala acertou: um raio curto até o ponto (material e normal)
+		local dir = ponto - origem
+		if dir.Magnitude < 0.1 then continue end
+		local r = workspace:Raycast(origem, dir.Unit * (dir.Magnitude + 0.6), filtroTiro)
+		if not r then continue end
+		if METAIS[r.Material] then
+			Particulas.faiscas(r.Position, r.Normal, 7)
+			if somFeito < 2 then Audio.tocar(if math.random() < 0.35 then "ricochete" else "impacto_metal", r.Position) end
+		else
+			Particulas.poeira(r.Position + r.Normal * 0.1, 3, if TERRA[r.Material] then 0.7 else 0.4)
+			if somFeito < 2 then Audio.tocar("impacto_terra", r.Position) end
+		end
+		somFeito += 1
+	end
+end
+
+local function aoGolpe(_atacante: any, tool: any, _combo: any, pontos: any)
+	if typeof(pontos) ~= "table" then return end
+	local tipo = if typeof(tool) == "Instance" then tool:GetAttribute("Tipo") else nil
+	for _, ponto in pontos do
+		if typeof(ponto) ~= "Vector3" then continue end
+		Particulas.sangue(ponto, nil, 5)
+		Audio.tocar(if tipo == "machado" then "golpe_machado" else "golpe_faca", ponto)
+	end
+end
+
+function Particulas.init()
+	pastaDe()
+end
+
+function Particulas.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local evTiro = remotes:WaitForChild("EfeitoTiro") :: RemoteEvent
+	local evGolpe = remotes:WaitForChild("EfeitoGolpe") :: RemoteEvent
+	evTiro.OnClientEvent:Connect(aoTiro)
+	evGolpe.OnClientEvent:Connect(aoGolpe)
+	RunService.Heartbeat:Connect(passo)
+end
+
+return Particulas
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -22056,7 +22892,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -22137,7 +22973,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -22243,7 +23079,388 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="109">
+            <Properties>
+              <string name="Name">SonsMundo</string>
+              <string name="Source"><![CDATA[--!strict
+-- Liga os sons do mundo ao que já acontece no jogo (só no cliente, só perto da câmera):
+--   * armas: tiro de cada arma com a sua cauda (EfeitoTiro; silenciador = tiro abafado), golpe no ar da faca e do
+--     machado, pino da granada (EfeitoGolpe), explosão (EfeitoExplosao), metralhadora da viatura (EfeitoMetralhadora),
+--     recarga (começo e fim, olhando o atributo "Recarregando" da arma) e cada cartucho que entra na escopeta;
+--     clique de ligar/desligar a lanterna (do peito e da arma, atributo "LanternaLigada");
+--   * passos pelo material do chão (terra/areia/grama, metal, água/poça com chão molhado) com poeirinha; onde o
+--     material não tem id fica o passo padrão do Roblox. Queda forte: baque e anel de poeira;
+--   * moto e viatura: partida ao entrar alguém no volante e motor em loop com o tom subindo com a velocidade;
+--   * zumbis: gemido de vez em quando (não os que dormem), mordida/golpe ("Ataque") e o grito ao acordar.
+-- Comer, beber, curar e craftar soam no AnimCorpo (junto com a animação); chuva/trovão no Chuva; fogo no Fogueiras.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
+
+local SonsMundo = {}
+
+local RAIO_PASSOS, RAIO_RECARGA, RAIO_VEICULO, RAIO_ZUMBI = 50, 40, 180, 65
+
+local function camPos(): Vector3
+	local cam = workspace.CurrentCamera
+	return if cam then cam.CFrame.Position else Vector3.zero
+end
+
+local function corpoDe(tool: Instance?): BasePart?
+	local c = tool and tool:FindFirstChild("Corpo")
+	return if c and c:IsA("BasePart") then c else nil
+end
+
+-- ===================== armas =====================
+local function aoTiro(_atirador: any, tool: any, origem: any)
+	if typeof(origem) ~= "Vector3" then return end
+	local t = if typeof(tool) == "Instance" then tool else nil
+	Audio.tiro(t, origem, t ~= nil and t:GetAttribute("Acc_cano") == "silenciador")
+end
+
+local function aoGolpe(_atacante: any, tool: any, _combo: any, pontos: any)
+	if pontos ~= nil or typeof(tool) ~= "Instance" then return end -- acerto: o Particulas toca o som do impacto
+	local tipo = tool:GetAttribute("Tipo")
+	local onde = corpoDe(tool)
+	if not onde then return end
+	if tipo == "granada" then
+		Audio.tocar("granada_pino", onde)
+	elseif tipo == "faca" or tipo == "machado" then
+		task.delay(if tipo == "machado" then 0.3 else 0.12, function() -- o som no meio do golpe, não no começo
+			if onde.Parent then Audio.tocar("golpe_ar", onde, { tom = if tipo == "machado" then 0.8 else 1.1 }) end
+		end)
+	end
+end
+
+local function aoExplosao(pos: any, _raio: any)
+	if typeof(pos) ~= "Vector3" then return end
+	if Config.SOM_EXPLOSAO ~= nil and Config.SOM_EXPLOSAO ~= "" then
+		Audio.tocarId(Config.SOM_EXPLOSAO, pos, 1)
+	else
+		Audio.tocar("explosao", pos, { prioridade = true })
+	end
+end
+
+local function aoMetralhadora(v: any, _ponto: any)
+	if typeof(v) ~= "Instance" or not v:IsA("Model") then return end
+	local pasta = v:FindFirstChild("Metralhadora")
+	local arma = pasta and pasta:FindFirstChild("Arma")
+	local onde: Instance? = if arma and arma:IsA("BasePart") then arma else v.PrimaryPart
+	if onde then Audio.tocar("tiro_metralhadora", onde) end
+end
+
+-- recarga: começo e fim (pistolas e fuzis); escopeta: um som por cartucho que entra
+type EstadoArma = { rec: boolean, mun: number }
+local armas: { [Tool]: EstadoArma } = {}
+local GRUPO: { [string]: string } = { pistola = "pistola", pistola40 = "pistola", revolver = "pistola", sucata = "pistola", fuzil = "fuzil", ia2 = "fuzil" }
+
+-- lanterna (a do peito no personagem e a da arma na ferramenta, atributo "LanternaLigada"): clique ao mudar
+local luzes: { [Instance]: boolean } = {}
+local function olharLanterna(dono: Instance, onde: Instance, vistas: { [Instance]: boolean })
+	vistas[dono] = true
+	local liga = dono:GetAttribute("LanternaLigada") == true
+	local antes = luzes[dono]
+	if antes ~= nil and antes ~= liga then Audio.tocar("lanterna", onde, { tom = if liga then 1.05 else 0.95 }) end
+	luzes[dono] = liga
+end
+
+local function olharRecargas()
+	local olho = camPos()
+	local vistas: { [Tool]: boolean } = {}
+	local vistasLuz: { [Instance]: boolean } = {}
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local torso = char and char:FindFirstChild("Torso")
+		if char and torso and torso:IsA("BasePart") and (torso.Position - olho).Magnitude < RAIO_RECARGA then
+			olharLanterna(char, torso, vistasLuz)
+			local t = char:FindFirstChildOfClass("Tool")
+			local c = corpoDe(t)
+			if t and c then olharLanterna(t, c, vistasLuz) end
+		end
+		local tool = char and char:FindFirstChildOfClass("Tool")
+		local corpo = corpoDe(tool)
+		if not tool or not corpo or (corpo.Position - olho).Magnitude > RAIO_RECARGA then continue end
+		vistas[tool] = true
+		local rec = tool:GetAttribute("Recarregando") == true
+		local mun = tool:GetAttribute("Municao") :: number? or 0
+		local e = armas[tool]
+		if not e then
+			armas[tool] = { rec = rec, mun = mun }
+			continue
+		end
+		local tipo = tool:GetAttribute("Tipo")
+		local grupo = if typeof(tipo) == "string" then GRUPO[tipo] else nil
+		if tipo == "escopeta" then
+			if rec and mun > e.mun then Audio.tocar("cartucho_escopeta", corpo) end
+		elseif grupo then
+			if rec and not e.rec then
+				Audio.tocar("recarga_" .. grupo, corpo)
+				task.delay(0.25, function() if corpo.Parent then Audio.tocar("carregador", corpo) end end)
+			elseif not rec and e.rec then
+				Audio.tocar("recarga_" .. grupo .. "_fim", corpo)
+			end
+		end
+		e.rec, e.mun = rec, mun
+	end
+	for t in armas do
+		if not vistas[t] then armas[t] = nil end
+	end
+	for d in luzes do
+		if not vistasLuz[d] then luzes[d] = nil end
+	end
+end
+
+-- ===================== passos e quedas =====================
+local TERRA: { [Enum.Material]: boolean } = {
+	[Enum.Material.Ground] = true, [Enum.Material.Sand] = true, [Enum.Material.Mud] = true, [Enum.Material.Grass] = true,
+	[Enum.Material.LeafyGrass] = true, [Enum.Material.Sandstone] = true, [Enum.Material.Pebble] = true, [Enum.Material.Snow] = true,
+}
+local METAL: { [Enum.Material]: boolean } = {
+	[Enum.Material.Metal] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.Foil] = true,
+}
+local MADEIRA: { [Enum.Material]: boolean } = { [Enum.Material.Wood] = true, [Enum.Material.WoodPlanks] = true }
+local AGUA: { [Enum.Material]: boolean } = { [Enum.Material.Water] = true }
+
+local function somDoPasso(mat: Enum.Material): string
+	if AGUA[mat] then return "passo_agua" end
+	if (workspace:GetAttribute("Umidade") :: number? or 0) > 0.45 and not MADEIRA[mat] and not METAL[mat] then return "passo_agua" end -- chão encharcado
+	if TERRA[mat] then return "passo_terra" end
+	if METAL[mat] then return "passo_metal" end
+	if MADEIRA[mat] then return "passo_madeira" end
+	return "passo_concreto"
+end
+
+type Pes = { anda: number, lado: number, noAr: boolean, vyMin: number, somPadrao: Sound?, volPadrao: number }
+local pes: { [Model]: Pes } = {}
+
+-- o passo padrão do Roblox (Sound "Running" na raiz): mudo quando o nosso toca, de volta quando não
+local function padrao(char: Model, p: Pes, raiz: BasePart, mudo: boolean)
+	local s = p.somPadrao
+	if not s or not s.Parent then
+		local r = raiz:FindFirstChild("Running")
+		s = if r and r:IsA("Sound") then r else nil
+		p.somPadrao = s
+		if s then p.volPadrao = s.Volume end
+	end
+	if s then s.Volume = if mudo then 0 else p.volPadrao end
+end
+
+local function passos(dt: number)
+	if Config.SOM_PASSOS == false then return end
+	local olho = camPos()
+	local vistos: { [Model]: boolean } = {}
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if not char or not hum or not raiz or not raiz:IsA("BasePart") or hum.Health <= 0 then continue end
+		if (raiz.Position - olho).Magnitude > RAIO_PASSOS then continue end
+		vistos[char] = true
+		local p = pes[char]
+		if not p then
+			p = { anda = 0, lado = 1, noAr = false, vyMin = 0, somPadrao = nil, volPadrao = 0.5 }
+			pes[char] = p
+		end
+		local mat = hum.FloorMaterial
+		local vel = raiz.AssemblyLinearVelocity
+		local pe = raiz.Position - Vector3.new(0, 3, 0)
+		-- queda: guarda a velocidade de descida mais forte e, ao tocar o chão, baque e poeira
+		if mat == Enum.Material.Air then
+			p.noAr = true
+			p.vyMin = math.min(p.vyMin, vel.Y)
+			continue
+		end
+		if p.noAr then
+			p.noAr = false
+			local vy = -p.vyMin
+			p.vyMin = 0
+			if vy > 18 and not hum.Sit then
+				local forca = math.clamp((vy - 18) / 40, 0, 1)
+				if not AGUA[mat] then Particulas.poeira(pe, 4 + math.floor(6 * forca), 0.5 + 0.5 * forca) end
+				if vy > 30 then Audio.tocar("aterrissar", pe, { vol = 0.6 + 0.6 * forca }) end
+			end
+		end
+		if hum.Sit or char:GetAttribute("Deitado") or char:GetAttribute("Rolando") and workspace:GetServerTimeNow() - (char:GetAttribute("Rolando") :: number) < 0.9 then
+			continue
+		end
+		local horiz = Vector3.new(vel.X, 0, vel.Z).Magnitude
+		local nome = somDoPasso(mat)
+		local temSom = Audio.tem(nome)
+		padrao(char, p, raiz, temSom)
+		if horiz < 1.5 then
+			p.anda = 0
+			continue
+		end
+		local correndo = char:GetAttribute("Correndo") == true
+		p.anda += horiz * dt
+		local passada = if correndo then 4.6 else 3.4
+		if p.anda < passada then continue end
+		p.anda -= passada
+		p.lado = -p.lado
+		local ondePe = pe + raiz.CFrame.RightVector * 0.5 * p.lado
+		if temSom then Audio.tocar(nome, ondePe, { vol = if correndo then 1.35 else 1 }) end
+		if nome == "passo_agua" then
+			if math.random() < 0.6 then Particulas.gotas(ondePe + Vector3.new(0, 0.2, 0), 2) end
+		elseif TERRA[mat] and (correndo or math.random() < 0.3) then
+			Particulas.poeira(ondePe, if correndo then 3 else 1, if correndo then 0.35 else 0.15)
+		end
+	end
+	for char, p in pes do
+		if not vistos[char] then
+			local s = p.somPadrao
+			if s and s.Parent then s.Volume = p.volPadrao end
+			pes[char] = nil
+		end
+	end
+end
+
+-- ===================== veículos =====================
+type Motor = { som: Sound?, ligado: boolean, bancos: { VehicleSeat }, busca: number, vel: number }
+local motores: { [Model]: Motor } = {}
+
+local function bancosDe(m: Model): { VehicleSeat }
+	local l: { VehicleSeat } = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("VehicleSeat") then table.insert(l, d) end
+	end
+	return l
+end
+
+local function desligar(e: Motor)
+	if e.som then e.som:Destroy() end
+	e.som = nil
+end
+
+local function veiculos(agora: number)
+	local olho = camPos()
+	for _, tag in { "Moto", "Viatura" } do
+		local moto = tag == "Moto"
+		for _, m in CollectionService:GetTagged(tag) do
+			if not m:IsA("Model") then continue end
+			local raiz = m.PrimaryPart
+			if not raiz then continue end
+			local e = motores[m]
+			if not e then
+				e = { som = nil, ligado = false, bancos = bancosDe(m), busca = agora + 2, vel = 0 }
+				motores[m] = e
+			end
+			if agora > e.busca then -- com StreamingEnabled os bancos podem chegar depois
+				e.busca = agora + 2
+				e.bancos = bancosDe(m)
+			end
+			local ligado = false
+			for _, b in e.bancos do
+				if b.Occupant then ligado = true end
+			end
+			local perto = (raiz.Position - olho).Magnitude < RAIO_VEICULO
+			if ligado and not e.ligado and perto then Audio.tocar("partida", raiz, { tom = if moto then 1.3 else 1 }) end
+			e.ligado = ligado
+			if not ligado or not perto then
+				desligar(e)
+				continue
+			end
+			if not e.som or not e.som.Parent then
+				e.som = Audio.loop(if moto then "motor_moto" else "motor_viatura", raiz)
+			end
+			local s = e.som
+			if s then
+				local vel = raiz.AssemblyLinearVelocity.Magnitude
+				e.vel += (vel - e.vel) * 0.15
+				local k = math.clamp(e.vel / (if moto then 70 else 55), 0, 1)
+				Audio.ajustar(s, 0.55 + 0.6 * k, 0.8 + 0.75 * k)
+			end
+		end
+	end
+end
+
+-- ===================== zumbis =====================
+type Zumbi = { prox: number, conexoes: { RBXScriptConnection } }
+local zumbis: { [Model]: Zumbi } = {}
+
+local function cabecaDe(m: Model): BasePart?
+	local c = m:FindFirstChild("Head")
+	if c and c:IsA("BasePart") then return c end
+	return m.PrimaryPart
+end
+
+local function pertoZumbi(m: Model): BasePart?
+	local c = cabecaDe(m)
+	return if c and (c.Position - camPos()).Magnitude < RAIO_ZUMBI then c else nil
+end
+
+local function adicionarZumbi(m: Instance)
+	if not m:IsA("Model") or zumbis[m] then return end
+	local z: Zumbi = { prox = os.clock() + math.random() * 6, conexoes = {} }
+	zumbis[m] = z
+	table.insert(z.conexoes, m:GetAttributeChangedSignal("Ataque"):Connect(function()
+		local c = pertoZumbi(m)
+		if c and m:GetAttribute("Ataque") then Audio.tocar("zumbi_mordida", c) end
+	end))
+	table.insert(z.conexoes, m:GetAttributeChangedSignal("Acordou"):Connect(function()
+		local c = pertoZumbi(m)
+		if c and m:GetAttribute("Acordou") then Audio.tocar("zumbi_grito", c) end
+	end))
+end
+
+local function removerZumbi(m: Instance)
+	local z = zumbis[m :: Model]
+	if not z then return end
+	for _, c in z.conexoes do c:Disconnect() end
+	zumbis[m :: Model] = nil
+end
+
+local function gemidos(agora: number)
+	local intervalo = Config.SOM_ZUMBI_INTERVALO or { 5, 12 }
+	for m, z in zumbis do
+		if agora < z.prox then continue end
+		z.prox = agora + intervalo[1] + math.random() * (intervalo[2] - intervalo[1])
+		if m:GetAttribute("Dormindo") then continue end
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health <= 0 then continue end
+		local c = pertoZumbi(m)
+		if c then Audio.tocar("zumbi_gemido", c) end
+	end
+end
+
+function SonsMundo.start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	;(remotes:WaitForChild("EfeitoTiro") :: RemoteEvent).OnClientEvent:Connect(aoTiro)
+	;(remotes:WaitForChild("EfeitoGolpe") :: RemoteEvent).OnClientEvent:Connect(aoGolpe)
+	;(remotes:WaitForChild("EfeitoExplosao") :: RemoteEvent).OnClientEvent:Connect(aoExplosao)
+	;(remotes:WaitForChild("EfeitoMetralhadora") :: RemoteEvent).OnClientEvent:Connect(aoMetralhadora)
+	for _, tag in { "Moto", "Viatura" } do
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(m)
+			local e = motores[m :: Model]
+			if e then desligar(e) end
+			motores[m :: Model] = nil
+		end)
+	end
+	CollectionService:GetInstanceAddedSignal("Zumbi"):Connect(adicionarZumbi)
+	CollectionService:GetInstanceRemovedSignal("Zumbi"):Connect(removerZumbi)
+	for _, m in CollectionService:GetTagged("Zumbi") do adicionarZumbi(m) end
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		passos(dt)
+		acc += dt
+		if acc < 0.1 then return end
+		acc = 0
+		local agora = os.clock()
+		olharRecargas()
+		veiculos(agora)
+		gemidos(agora)
+	end)
+end
+
+return SonsMundo
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -22657,7 +23874,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -23271,7 +24488,7 @@ return TexturasMundo
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="108">
+  <Item class="Workspace" referent="112">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
