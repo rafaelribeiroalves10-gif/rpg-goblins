@@ -94,7 +94,18 @@ function prep(b,nome,escalaArma){
  return b}
 // ===================== cenas =====================
 const CENAS={};
-CENAS.rua={nome:'Prédios e rua (texturas da cidade)',itens:[{M:Mt.tr(0,0,0),cx:CID.map(b=>prep(b,qualMundo(b)))}],cam:{alvo:[-30,6,-40],yaw:.75,pitch:.12,dist:70},nev:[.62,.58,.52],nd:[120,220]};
+const sorteV=(b,sal)=>{const h=Math.sin(b.o[0]*12.9898+b.o[1]*78.233+b.o[2]*37.719+sal)*43758.5453;return h-Math.floor(h)};
+function quebrados(lista){if(!TEX.reboco_quebrado)return lista;const out=[...lista];const q=TEX.reboco_quebrado;
+ for(const b of lista){const s=b.s;if(b.tex!=='reboco'||s[1]<4||Math.max(s[0],s[2])<6||sorteV(b,19)>=.6)continue;
+  const n=Math.min(4,1+Math.floor(Math.max(s[0],s[2])*s[1]/120));
+  for(let k=1;k<=n;k++){const lado=Math.floor(sorteV(b,31+k)*4),emX=lado<2,comp=emX?s[0]:s[2];if(comp<5)continue;
+   const larg=Math.min(5+sorteV(b,29+k)*7,comp*.6),alt=larg*q.h/q.w,u=(sorteV(b,37+k)-.5)*(comp-larg),v=(sorteV(b,41+k)-.5)*(s[1]-alt);
+   const cy=b.o[1]+s[1]/2+v-alt/2;let o,sz;
+   if(emX){const cx=b.o[0]+s[0]/2+u-larg/2;o=[cx,cy,lado===0?b.o[2]+s[2]+.01:b.o[2]-.06];sz=[larg,alt,.05]}
+   else{const cz=b.o[2]+s[2]/2+u-larg/2;o=[lado===2?b.o[0]+s[0]+.01:b.o[0]-.06,cy,cz];sz=[.05,alt,larg]}
+   out.push({o,s:sz,c:'#cdb496',cor:H('#cdb496'),tex:'reboco_quebrado',adesivo:true,so:true})}}
+ return out}
+CENAS.rua={nome:'Prédios e rua (texturas da cidade)',itens:[{M:Mt.tr(0,0,0),cx:quebrados(CID.map(b=>prep(b,qualMundo(b))))}],cam:{alvo:[-30,6,-40],yaw:.75,pitch:.12,dist:70},nev:[.62,.58,.52],nd:[120,220]};
 {const lista=[];let i=0;for(const[k,v]of Object.entries(D.carros)){const x=(i%6)*16-40,z=Math.floor(i/6)*13;lista.push({M:Mt.mul(Mt.tr(x,0,z),Mt.ry(Math.PI/2)),cx:v.map(b=>prep(b,qualMundo(b)))});i++}
  CENAS.carros={nome:'Carros (lataria, vidro, pneu, ferrugem na borda)',itens:lista,cam:{alvo:[6,1.5,6],yaw:.2,pitch:.42,dist:82},nev:[.62,.58,.52],nd:[150,200]};}
 {const lista=[];let i=0;for(const[k,v]of Object.entries(D.armas)){const x=0,y=Math.floor(i/3)*-2.3,z=(i%3)*5.2-5.2;
@@ -119,7 +130,8 @@ function desenhar(){
   for(const b of it.cx){gl.uniform3fv(U.u_off,b.o);gl.uniform3fv(U.u_siz,b.s);gl.uniform3fv(U.u_cor,b.cor);
    const usa=comTextura&&b.tex&&GLT[b.tex];
    if(usa){gl.bindTexture(gl.TEXTURE_2D,GLT[b.tex]);gl.uniform2fv(U.u_tile,b.adesivo?[b.s[0]>b.s[2]?b.s[0]:b.s[2],b.s[1]]:b.tile);gl.uniform1f(U.u_tt,b.adesivo?0:b.tt);gl.uniform1f(U.u_modo,b.adesivo?2:1);
-    if(b.adesivo){gl.uniform1f(U.u_modo,0);gl.drawArrays(gl.TRIANGLES,0,36);gl.uniform1f(U.u_modo,2);gl.depthFunc(gl.LEQUAL)}}
+    if(b.adesivo){if(!b.so){gl.uniform1f(U.u_modo,0);gl.drawArrays(gl.TRIANGLES,0,36)}gl.uniform1f(U.u_modo,2);gl.depthFunc(gl.LEQUAL)}}
+   else if(b.so)continue;
    else gl.uniform1f(U.u_modo,0);
    gl.drawArrays(gl.TRIANGLES,0,36);gl.depthFunc(gl.LESS);
    if(usa&&b.borda&&GLT.ferrugem_borda){gl.bindTexture(gl.TEXTURE_2D,GLT.ferrugem_borda);gl.uniform2fv(U.u_tile,[8,b.s[1]]);gl.uniform1f(U.u_modo,2);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,36);gl.depthFunc(gl.LESS)}

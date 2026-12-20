@@ -126,27 +126,25 @@ def tala_quadriculada():
 
 
 # ===================== metal e lâmina =====================
-def metal(w, h, R, semente, riscos=3, brilho_azul=False):
-    """Metal cartoon: base lisa, faixa clara em cima, quina com brilho forte, sombra e contorno embaixo, 2-3 riscos."""
+def metal(w, h, R, semente, riscos=1, brilho_azul=False):
+    """Metal cartoon suave: base lisa, quina de cima com brilho, sombra e contorno embaixo, quase sem riscos."""
     r = random.Random(semente)
     t = Tela(w, h, R[2])
     for x in range(w):
         t.p(x, 0, R[4])
         t.p(x, 1, R[3])
-        t.p(x, 2, R[3] if x % 3 else R[4])
         t.p(x, h - 2, R[1])
         t.p(x, h - 1, R[0])
-    for y in range(3, h // 2):  # faixa de luz larga (reflexo do céu)
+    for y in range(2, h // 3):  # reflexo largo e suave (sem pontinhos)
         for x in range(w):
-            if (x + y * 2) % 11 < 2:
-                t.p(x, y, R[3])
-    if brilho_azul:  # fio da lâmina: branco com azul-claro (como na referência dos machados)
+            t.p(x, y, R[3] if y < h // 5 else R[2])
+    if brilho_azul:  # fio da lâmina: branco com azul-claro
         for x in range(w):
-            t.p(x, 0, "#ffffff"); t.p(x, 1, "#bfe6f8"); t.p(x, 2, "#ffffff" if x % 4 == 0 else R[3])
-    for _ in range(riscos):  # riscos claros curtos em diagonal
-        x, y = r.randint(0, w - 1), r.randint(h // 3, h - 4)
-        for k in range(r.randint(3, 5)):
-            t.p(x + k, y - k // 2, R[4] if k == 0 else R[3])
+            t.p(x, 0, "#ffffff"); t.p(x, 1, "#bfe6f8")
+    for _ in range(riscos):
+        x, y = r.randint(0, w - 1), r.randint(h // 2, h - 4)
+        for k in range(3):
+            t.p(x + k, y, R[3])
     return t.img
 
 
@@ -155,11 +153,11 @@ def aco_oxidado():
 
 
 def aco_escovado():
-    return metal(32, 32, LAMINA, 512, riscos=2, brilho_azul=True)
+    return metal(32, 32, LAMINA, 512, riscos=0, brilho_azul=True)
 
 
 def polimero_gasto():
-    return metal(32, 32, ["#121316", "#1e2024", "#2a2c32", "#3c3f46", "#6a6e78"], 513, riscos=2)
+    return metal(32, 32, ["#121316", "#1e2024", "#2a2c32", "#3c3f46", "#6a6e78"], 513, riscos=0)
 
 
 def grip_pontilhado():
@@ -174,7 +172,7 @@ def grip_pontilhado():
 
 def cano_fuligem():
     """Ponta do cano: metal cartoon que escurece em faixas até a boca (direita)."""
-    img = metal(32, 16, ACO, 514, riscos=1).convert("RGB")
+    img = metal(32, 16, ACO, 514, riscos=0).convert("RGB")
     t = Tela(32, 16, ACO[2])
     t.img = img
     t.px = img.load()
@@ -202,7 +200,7 @@ def ferrugem_pura():
     """Ferrugem cartoon: manchas grandes laranja com contorno marrom e luz em cima, sobre marrom."""
     r = random.Random(521)
     t = Tela(32, 32, "#7a3a1e")
-    for _ in range(5):
+    for _ in range(3):
         pts = t.mancha(r, r.randint(0, 31), r.randint(0, 31), r.randint(5, 8), "#b4582a")
         for x, y in pts:
             if (x, (y - 1) % 32) not in pts:
@@ -318,6 +316,34 @@ def reboco():
     return t.img
 
 
+def reboco_quebrado():
+    """Adesivo 48x32: pedaço de reboco que caiu mostrando o tijolo; borda irregular com contorno e luz (fundo
+    transparente: vai por cima da parede de reboco, só em algumas paredes, sorteado)."""
+    r = random.Random(545)
+    w, h = 48, 32
+    tij = tijolo().load()
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    pts = set()
+    cx, cy = w / 2, h / 2
+    for a in range(0, 360, 3):
+        rr = 1 + 0.25 * math.sin(math.radians(a * 3 + 40)) + 0.12 * math.sin(math.radians(a * 7)) + r.random() * 0.08
+        for k in range(100):
+            f = k / 100 * rr
+            x = int(round(cx + math.cos(math.radians(a)) * f * (w / 2 - 4)))
+            y = int(round(cy + math.sin(math.radians(a)) * f * (h / 2 - 4)))
+            if 0 <= x < w and 0 <= y < h:
+                pts.add((x, y))
+    for x, y in pts:
+        px[x, y] = tij[x % 32, y % 32] + (255,)
+    for x, y in pts:  # beirada: reboco grosso com luz em cima/esquerda e sombra (contorno) embaixo/direita
+        for dx, dy in ((0, -1), (-1, 0), (0, 1), (1, 0)):
+            q = (x + dx, y + dy)
+            if q not in pts and 0 <= q[0] < w and 0 <= q[1] < h:
+                px[q] = hexc("#f2e2c8" if dy < 0 or dx < 0 else "#5a4434") + (255,)
+    return img
+
+
 def telha(R, semente, w=32, h=16):
     """Telhas cartoon em escamas: arco com contorno embaixo, luz em cima."""
     t = Tela(w, h, R[2])
@@ -352,12 +378,10 @@ def chapa_zinco():
     t = Tela(32, 32, R[2])
     for x in range(32):
         k = x % 6
-        vline(t, x, 0, 32, [R[4], R[3], R[2], R[2], R[1], R[0]][k])
+        vline(t, x, 0, 32, [R[3], R[3], R[2], R[2], R[2], R[1]][k])
     for y in (4, 20):
         for x in range(2, 32, 12):
-            t.p(x, y, REBITE); t.p(x, y + 1, "#7a3418"); t.p(x, y - 1, "#f0a060")
-            for k in range(1, 5):  # ferrugem escorrida
-                t.p(x, y + 1 + k, "#a24a22" if k < 3 else "#7a3418")
+            t.p(x, y, REBITE); t.p(x, y - 1, "#f0a060"); t.p(x, y + 1, "#a24a22")  # rebite, ferrugem curta
     return t.img
 
 
@@ -424,25 +448,17 @@ def trinca():
 
 
 def lataria(base, luz, brilho, sombra, contorno, semente):
-    """Lataria cartoon: pintura lisa, reflexo diagonal (faixa larga clara + fio de brilho), ferrugem contornada."""
+    """Lataria cartoon suave: pintura lisa, um reflexo diagonal largo (sem fios), 1 manchinha de ferrugem embaixo."""
     r = random.Random(semente)
     t = Tela(32, 32, base)
     for y in range(32):
         for x in range(32):
-            k = (x - y) % 32
-            if k in (6, 7, 8, 9, 10):
+            if (x - y) % 32 in (6, 7, 8, 9, 10, 11):
                 t.p(x, y, luz)
-            if k == 8:
-                t.p(x, y, brilho)
-            if k in (14,):
-                t.p(x, y, luz)
-    for _ in range(2):
-        pts = t.mancha(r, r.randint(0, 31), r.randint(22, 28), r.randint(3, 5), "#b4582a")
-        for x, y in pts:
-            if (x, (y - 1) % 32) not in pts:
-                t.p(x, y - 1, contorno)
-            elif (x, (y + 1) % 32) not in pts:
-                t.p(x, y + 1, sombra)
+    pts = t.mancha(r, r.randint(0, 31), r.randint(26, 29), 3, "#a45428")
+    for x, y in pts:
+        if (x, (y - 1) % 32) not in pts:
+            t.p(x, y - 1, sombra)
     return t.img
 
 
@@ -487,8 +503,8 @@ def ferrugem_borda():
     px = img.load()
     r = random.Random(578)
     t = Tela(32, 16, "#8a2a24")
-    for _ in range(7):
-        pts = t.mancha(r, r.randint(0, 31), r.randint(10, 15), r.randint(4, 6), "#b4582a")
+    for _ in range(4):
+        pts = t.mancha(r, r.randint(0, 31), r.randint(12, 15), r.randint(3, 4), "#b4582a")
         for x, y in pts:
             if (x, (y - 1) % 16) not in pts:
                 t.p(x, y - 1, "#e08a40")
@@ -508,7 +524,7 @@ TODAS = {
     "concreto_rachado": concreto_rachado, "reboco": reboco, "tijolo": tijolo, "telha_barro": telha_barro,
     "telha_amianto": telha_amianto, "asfalto": asfalto, "asfalto_faixa": asfalto_faixa, "calcada": calcada,
     "compensado": compensado, "chapa_zinco": chapa_zinco, "ferrugem_pura": ferrugem_pura, "vidro_sujo": vidro_sujo,
-    "trinca": trinca,
+    "trinca": trinca, "reboco_quebrado": reboco_quebrado,
     # carros
     "lataria_vinho": lataria_vinho, "lataria_azul": lataria_azul, "lataria_branca": lataria_branca,
     "lataria_verde": lataria_verde, "lataria_preta": lataria_preta, "lataria_amarela": lataria_amarela,
@@ -520,6 +536,17 @@ TODAS = {
     "fita_prata": fita_prata, "fita_isolante": fita_isolante, "fita_oliva": fita_oliva, "couro_cabo": couro_cabo,
     "borracha_soleira": borracha_soleira,
 }
+
+
+def suavizar(img, k):
+    """Diminui o contraste: cada pixel vai k em direção à cor média (mantém o desenho, fica mais macio)."""
+    img = img.convert("RGBA")
+    px = list(img.get_flattened_data())
+    vis = [p for p in px if p[3] > 0]
+    m = [sum(p[i] for p in vis) / len(vis) for i in range(3)]
+    out = Image.new("RGBA", img.size)
+    out.putdata([tuple(round(p[i] + (m[i] - p[i]) * k) for i in range(3)) + (p[3],) if p[3] > 0 else p for p in px])
+    return out
 
 
 def folha(imgs, arq, por_linha=7):
@@ -577,6 +604,9 @@ def modulo(imgs, arq):
 if __name__ == "__main__":
     os.makedirs(SAIDA, exist_ok=True)
     imgs = {n: f() for n, f in TODAS.items()}
+    for n in list(imgs):
+        if n not in ("trinca", "reboco_quebrado", "ferrugem_borda"):
+            imgs[n] = suavizar(imgs[n], 0.3)
     for n, img in imgs.items():
         img.save(os.path.join(SAIDA, n + ".png"))
     folha(imgs, os.path.join(SAIDA, "folha.png"))

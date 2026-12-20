@@ -322,6 +322,26 @@ local function aplicar(p: BasePart)
 			table.insert(reg.extras, adesivo(p, face, timg, larg, alt, (sorte(p, 17) - 0.5) * (math.max(s.X, s.Z) - larg), v))
 		end
 	end
+	-- reboco quebrado (só no estilo cartoon): em ~60% das peças de reboco grandes (parede ou prédio maciço), 1 a 4
+	-- pedaços caídos (5 a 12 studs) mostrando o tijolo, em faces e lugares sorteados pela posição (sempre iguais para todo mundo)
+	local qinfo = TexturasCartoon.TEXTURAS.reboco_quebrado
+	if CARTOON and qinfo and nome == "reboco" and s.Y >= 4 and math.max(s.X, s.Z) >= 6 and sorte(p, 19) < 0.6 then
+		local qimg = idDe("reboco_quebrado")
+		if qimg then
+			local LADOS = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+			local n = math.min(4, 1 + math.floor(math.max(s.X, s.Z) * s.Y / 120))
+			for k = 1, n do
+				local face = LADOS[math.floor(sorte(p, 31 + k) * 4) + 1]
+				local comp = if face == Enum.NormalId.Front or face == Enum.NormalId.Back then s.X else s.Z
+				if comp < 5 then continue end
+				local larg = math.min(5 + sorte(p, 29 + k) * 7, comp * 0.6)
+				local alt = larg * qinfo.altura / qinfo.largura
+				local u = (sorte(p, 37 + k) - 0.5) * (comp - larg)
+				local v = (sorte(p, 41 + k) - 0.5) * (s.Y - alt)
+				table.insert(reg.extras, adesivo(p, face, qimg, larg, alt, u, v))
+			end
+		end
+	end
 	if #reg.texturas == 0 and #reg.extras == 0 then return end
 	aplicadas[p] = reg
 	quantas += 1
