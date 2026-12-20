@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.22.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.23.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.22.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.23.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,15 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Subir lombadas e obstáculos (novo na 0.23.0)
+- [ ] Na moto, painel → MUNDO → PISTA DE OBSTÁCULOS e acelerar reto: passa por cima da lombada, sobe o meio-fio,
+      pula o poste caído, sobe o entulho e o caixote, sem "bateu!"; no muro (3,5 de altura) bate.
+- [ ] Devagar (quase parado) também sobe a lombada e o meio-fio; de ré também.
+- [ ] O nariz empina na subida e abaixa na descida; não sai voando nem afunda no chão.
+- [ ] Viatura: igual, e o muro ainda bloqueia; dá para subir o capô de um carro abandonado.
+- [ ] Na cidade: as lombadas listradas depois dos cruzamentos; passar rápido por elas dá um solavanco leve.
+- [ ] Rampa da favela e do elevado: continua subindo liso, agora inclinando junto.
 
 ### Carros abandonados (novo na 0.20.0)
 - [ ] Andar pela cidade: carros de vários modelos (sedã, hatch, picape, kombi, táxi, polícia) largados, batidos,

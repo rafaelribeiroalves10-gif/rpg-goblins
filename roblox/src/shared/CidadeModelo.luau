@@ -206,6 +206,24 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			if t.eixoX then fn(u, y, t.fixo + v, du, h, dv, c, m) else fn(t.fixo + v, y, u, dv, h, du, c, m) end
 		end
 		P(B, t.a0, -0.25, 0.05, len, 0.5, 0.02, AMARELO, M.SmoothPlastic) -- faixa do meio
+		-- lombada logo depois do cruzamento (3 degraus baixos, sólidos, com listras amarelas e pretas em cima)
+		if len > 45 and r() < 0.45 then
+			local ul = t.a0 + 0.4
+			P(S, ul, -MEIA, 0.05, 2.6, 2 * MEIA, 0.13, ASFALTO2, M.Asphalt)
+			P(S, ul + 0.45, -MEIA, 0.18, 1.7, 2 * MEIA, 0.13, ASFALTO2, M.Asphalt)
+			P(S, ul + 0.85, -MEIA, 0.31, 0.9, 2 * MEIA, 0.1, ASFALTO2, M.Asphalt)
+			local amarela = true
+			local v0 = -MEIA
+			while v0 < MEIA - 0.1 do
+				local w = math.min(1.4, MEIA - v0)
+				if amarela then
+					P(B, ul + 0.85, v0, 0.41, 0.9, w, 0.02, AMARELO, M.SmoothPlastic)
+					P(B, ul, v0, 0.18, 0.45, w, 0.02, AMARELO, M.SmoothPlastic); P(B, ul + 2.15, v0, 0.18, 0.45, w, 0.02, AMARELO, M.SmoothPlastic)
+				end
+				amarela = not amarela
+				v0 += 1.4
+			end
+		end
 		for _ = 1, math.floor(len / 30) do -- buracos e remendos
 			local u = r(t.a0, t.a1 - 3)
 			if r() < 0.6 then P(B, u, r(-6, 3), 0.05, r(1.2, 3), r(1, 2.5), 0.02, ASFALTO2, M.Asphalt)

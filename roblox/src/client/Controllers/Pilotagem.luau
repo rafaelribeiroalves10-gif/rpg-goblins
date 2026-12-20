@@ -94,6 +94,38 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 	local h = math.atan2(-look.X, -look.Z)
 	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
 	pesadaAtual = P.pesada
+	-- suspensão arcade: 4 raios para baixo (frente e trás, dos dois lados); obstáculo até DEGRAU de altura é subido
+	-- (a frente olha um pouco adiante, conforme a velocidade, para começar a subir antes de encostar) e o veículo
+	-- empina/desce acompanhando o chão. Mais alto que o DEGRAU: o raio começa dentro dele, não acha nada e é parede.
+	local DEGRAU = if P.pesada then Config.VIATURA_DEGRAU else Config.MOTO_DEGRAU
+	local tam = raiz.Size
+	local meioC, meioL = tam.Z / 2, tam.X / 2 * 0.75
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local proxFiltro = 0
+	local function filtrar()
+		local ignorar: { Instance } = { moto }
+		for _, p in Players:GetPlayers() do
+			if p.Character then table.insert(ignorar, p.Character) end
+		end
+		for _, nome in { "Zumbis", "Itens", "ArmasNoChao", "Granadas", "Carros", "Motos" } do
+			local f = workspace:FindFirstChild(nome)
+			if f then table.insert(ignorar, f) end
+		end
+		rp.FilterDescendantsInstances = ignorar
+	end
+	-- altura do chão num ponto (x de lado, z para trás no referencial do veículo, só com o giro h); nil = vão
+	local function chao(x: number, z: number): number?
+		local base = CFrame.new(raiz.Position) * CFrame.Angles(0, h, 0)
+		local origem = (base * CFrame.new(x, -tam.Y / 2 + DEGRAU + 0.1, z)).Position
+		local res = workspace:Raycast(origem, Vector3.new(0, -(DEGRAU + 5), 0), rp)
+		return if res then res.Position.Y else nil
+	end
+	local function maior(a: number?, b: number?): number?
+		if a and b then return math.max(a, b) end
+		return a or b
+	end
+	local pitch = 0
 	hud.Enabled = true
 
 	ContextActionService:BindAction("DescerMoto", function(_, estado)
@@ -132,12 +164,49 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		h -= ester * P.giro * (1 - 0.2 * molhada) * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
 		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
-		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
+
+		-- ===== suspensão: subir lombada, meio-fio, poste caído, entulho, capô de carro =====
+		if os.clock() > proxFiltro then
+			proxFiltro = os.clock() + 1
+			filtrar()
+		end
+		local adiante = math.clamp(math.abs(v) * 0.15, 0.6, 3)
+		-- frente e trás; do lado para onde está indo, 3 amostras até "adiante" (poste fino não passa entre os raios)
+		local zF = -meioC + 0.3 - (if v >= 0 then adiante else 0)
+		local zT = meioC - 0.3 + (if v < 0 then adiante else 0)
+		local yF: number?, yT: number? = nil, nil
+		for k = 0, 2 do
+			local zf = -meioC + 0.3 - (if v >= 0 then adiante * k / 2 else 0)
+			local zt = meioC - 0.3 + (if v < 0 then adiante * k / 2 else 0)
+			yF = maior(yF, maior(chao(-meioL, zf), chao(meioL, zf)))
+			yT = maior(yT, maior(chao(-meioL, zt), chao(meioL, zt)))
+		end
+		local subindo = false
+		if yF or yT then
+			-- o meio do fundo vai para a média da frente e de trás (a inclinação faz cada ponta encostar na sua altura)
+			local alvo = ((yF or yT or 0) + (yT or yF or 0)) / 2
+			local fundo = raiz.Position.Y - tam.Y / 2
+			if alvo > fundo + 0.04 then
+				-- ergue: velocidade para cima proporcional ao degrau (sem tranco e sem voar)
+				local vel = raiz.AssemblyLinearVelocity
+				local vy = math.clamp((alvo - fundo) * 16, 0, 40)
+				if vy > vel.Y then raiz.AssemblyLinearVelocity = Vector3.new(vel.X, vy, vel.Z) end
+				subindo = alvo > fundo + 0.15
+			end
+			-- empina/abaixa o nariz conforme a diferença de altura entre frente e trás
+			if yF and yT then
+				local alvoP = math.clamp(math.atan2(yF - yT, zT - zF), -0.45, 0.45)
+				pitch += (alvoP - pitch) * math.min(1, dt * 10)
+			end
+		else
+			pitch += (0 - pitch) * math.min(1, dt * 2) -- no ar: volta devagar
+		end
+		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, incl)
 		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
 
 		-- bateu em algo: a velocidade real ficou muito abaixo da pedida
 		local real = raiz.AssemblyLinearVelocity:Dot(dir * math.sign(v))
-		if av > 12 and real < av * 0.35 then
+		if av > 12 and real < av * 0.35 and not subindo then
 			tBatida += dt
 			if tBatida > 0.08 then
 				v = -v * 0.25

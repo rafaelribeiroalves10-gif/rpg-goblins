@@ -151,6 +151,34 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "brutamontes" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 25
 		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "obstaculos" then -- pista de teste da suspensão: do mais baixo ao muro (que tem que bloquear)
+		local antiga = workspace:FindFirstChild("TesteObstaculos")
+		if antiga then antiga:Destroy() end
+		local pasta = Instance.new("Folder")
+		pasta.Name = "TesteObstaculos"
+		local frente = raiz.CFrame.LookVector * Vector3.new(1, 0, 1)
+		frente = if frente.Magnitude > 0.01 then frente.Unit else Vector3.new(0, 0, -1)
+		local chao = raiz.Position - Vector3.new(0, 3, 0)
+		local base = CFrame.lookAt(chao, chao + frente)
+		local function obst(d: number, tam: Vector3, cor: Color3, nome: string)
+			local p = Instance.new("Part")
+			p.Name = nome
+			p.Anchored = true
+			p.Size = tam
+			p.Color = cor
+			p.Material = Enum.Material.Concrete
+			p.CFrame = base * CFrame.new(0, tam.Y / 2, -d)
+			p.Parent = pasta
+		end
+		obst(20, Vector3.new(14, 0.4, 2.6), Color3.fromRGB(201, 162, 58), "Lombada")
+		obst(40, Vector3.new(14, 0.4, 12), Color3.fromRGB(154, 148, 138), "MeioFio")
+		obst(64, Vector3.new(14, 0.6, 0.6), Color3.fromRGB(93, 96, 100), "PosteCaido")
+		obst(84, Vector3.new(6, 1.2, 3), Color3.fromRGB(141, 135, 125), "Entulho")
+		obst(104, Vector3.new(5, 2, 4), Color3.fromRGB(122, 90, 58), "Caixote")
+		obst(130, Vector3.new(14, 3.5, 1), Color3.fromRGB(184, 160, 122), "Muro")
+		pasta.Parent = workspace
+		task.delay(180, function() pasta:Destroy() end)
+		aviso(j, "PISTA DE OBSTÁCULOS NA SUA FRENTE (O MURO TEM QUE BLOQUEAR)")
 	elseif cmd == "alarme" then -- dispara o alarme do carro mais perto
 		if not Carros.alarmePerto(raiz.Position) then aviso(j, "NENHUM CARRO PERTO (IR PARA → CARRO)") end
 	elseif cmd == "ninhos" then

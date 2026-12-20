@@ -1069,6 +1069,24 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			if t.eixoX then fn(u, y, t.fixo + v, du, h, dv, c, m) else fn(t.fixo + v, y, u, dv, h, du, c, m) end
 		end
 		P(B, t.a0, -0.25, 0.05, len, 0.5, 0.02, AMARELO, M.SmoothPlastic) -- faixa do meio
+		-- lombada logo depois do cruzamento (3 degraus baixos, sólidos, com listras amarelas e pretas em cima)
+		if len > 45 and r() < 0.45 then
+			local ul = t.a0 + 0.4
+			P(S, ul, -MEIA, 0.05, 2.6, 2 * MEIA, 0.13, ASFALTO2, M.Asphalt)
+			P(S, ul + 0.45, -MEIA, 0.18, 1.7, 2 * MEIA, 0.13, ASFALTO2, M.Asphalt)
+			P(S, ul + 0.85, -MEIA, 0.31, 0.9, 2 * MEIA, 0.1, ASFALTO2, M.Asphalt)
+			local amarela = true
+			local v0 = -MEIA
+			while v0 < MEIA - 0.1 do
+				local w = math.min(1.4, MEIA - v0)
+				if amarela then
+					P(B, ul + 0.85, v0, 0.41, 0.9, w, 0.02, AMARELO, M.SmoothPlastic)
+					P(B, ul, v0, 0.18, 0.45, w, 0.02, AMARELO, M.SmoothPlastic); P(B, ul + 2.15, v0, 0.18, 0.45, w, 0.02, AMARELO, M.SmoothPlastic)
+				end
+				amarela = not amarela
+				v0 += 1.4
+			end
+		end
 		for _ = 1, math.floor(len / 30) do -- buracos e remendos
 			local u = r(t.a0, t.a1 - 3)
 			if r() < 0.6 then P(B, u, r(-6, 3), 0.05, r(1.2, 3), r(1, 2.5), 0.02, ASFALTO2, M.Asphalt)
@@ -1499,7 +1517,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.22.0-beta",
+	VERSAO = "0.23.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1516,6 +1534,7 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	MOTO_DEGRAU = 2.2, -- altura máxima de obstáculo que a moto sobe (lombada, meio-fio, poste caído, capô)
 	-- viatura 4x4 do exército (sem toldo): 2 na cabine, 4 sentados na carroceria e espaço para ir em pé; fica parada
 	-- pelo mapa, qualquer um pega
 	VIATURA_VEL_MAX = 52, -- studs/s (~52 km/h)
@@ -1523,6 +1542,7 @@ local Config = {
 	VIATURA_FREIO = 36,
 	VIATURA_RE_MAX = 10,
 	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
+	VIATURA_DEGRAU = 3, -- altura máxima de obstáculo que a viatura sobe (entulho, sacos de areia, carro)
 	VIATURA_ATROPELO = 1.4,
 	-- clima e roupas: a temperatura segue o relógio (meio-dia ~32°C, madrugada ~4°C). Calor acima de CALOR_INICIO e
 	-- frio abaixo de FRIO_INICIO viram "estresse" (1 nível a cada CLIMA_PASSO °C), que a roupa desconta (campos
@@ -13131,6 +13151,34 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "brutamontes" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 25
 		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)
+	elseif cmd == "obstaculos" then -- pista de teste da suspensão: do mais baixo ao muro (que tem que bloquear)
+		local antiga = workspace:FindFirstChild("TesteObstaculos")
+		if antiga then antiga:Destroy() end
+		local pasta = Instance.new("Folder")
+		pasta.Name = "TesteObstaculos"
+		local frente = raiz.CFrame.LookVector * Vector3.new(1, 0, 1)
+		frente = if frente.Magnitude > 0.01 then frente.Unit else Vector3.new(0, 0, -1)
+		local chao = raiz.Position - Vector3.new(0, 3, 0)
+		local base = CFrame.lookAt(chao, chao + frente)
+		local function obst(d: number, tam: Vector3, cor: Color3, nome: string)
+			local p = Instance.new("Part")
+			p.Name = nome
+			p.Anchored = true
+			p.Size = tam
+			p.Color = cor
+			p.Material = Enum.Material.Concrete
+			p.CFrame = base * CFrame.new(0, tam.Y / 2, -d)
+			p.Parent = pasta
+		end
+		obst(20, Vector3.new(14, 0.4, 2.6), Color3.fromRGB(201, 162, 58), "Lombada")
+		obst(40, Vector3.new(14, 0.4, 12), Color3.fromRGB(154, 148, 138), "MeioFio")
+		obst(64, Vector3.new(14, 0.6, 0.6), Color3.fromRGB(93, 96, 100), "PosteCaido")
+		obst(84, Vector3.new(6, 1.2, 3), Color3.fromRGB(141, 135, 125), "Entulho")
+		obst(104, Vector3.new(5, 2, 4), Color3.fromRGB(122, 90, 58), "Caixote")
+		obst(130, Vector3.new(14, 3.5, 1), Color3.fromRGB(184, 160, 122), "Muro")
+		pasta.Parent = workspace
+		task.delay(180, function() pasta:Destroy() end)
+		aviso(j, "PISTA DE OBSTÁCULOS NA SUA FRENTE (O MURO TEM QUE BLOQUEAR)")
 	elseif cmd == "alarme" then -- dispara o alarme do carro mais perto
 		if not Carros.alarmePerto(raiz.Position) then aviso(j, "NENHUM CARRO PERTO (IR PARA → CARRO)") end
 	elseif cmd == "ninhos" then
@@ -19459,7 +19507,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
-		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "ENCHER NINHOS", cmd = "ninhos" }, { nome = "ALARME DE CARRO", cmd = "alarme" },
+		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "ENCHER NINHOS", cmd = "ninhos" }, { nome = "ALARME DE CARRO", cmd = "alarme" }, { nome = "PISTA DE OBSTÁCULOS", cmd = "obstaculos" },
 		{ nome = "ESCONDERIJO", cmd = "esconderijo" },
 		{ nome = "TEMPO: LIMPO", cmd = "tempo", arg = "limpo" }, { nome = "TEMPO: CHUVA", cmd = "tempo", arg = "chuva" },
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
@@ -19627,6 +19675,38 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 	local h = math.atan2(-look.X, -look.Z)
 	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
 	pesadaAtual = P.pesada
+	-- suspensão arcade: 4 raios para baixo (frente e trás, dos dois lados); obstáculo até DEGRAU de altura é subido
+	-- (a frente olha um pouco adiante, conforme a velocidade, para começar a subir antes de encostar) e o veículo
+	-- empina/desce acompanhando o chão. Mais alto que o DEGRAU: o raio começa dentro dele, não acha nada e é parede.
+	local DEGRAU = if P.pesada then Config.VIATURA_DEGRAU else Config.MOTO_DEGRAU
+	local tam = raiz.Size
+	local meioC, meioL = tam.Z / 2, tam.X / 2 * 0.75
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local proxFiltro = 0
+	local function filtrar()
+		local ignorar: { Instance } = { moto }
+		for _, p in Players:GetPlayers() do
+			if p.Character then table.insert(ignorar, p.Character) end
+		end
+		for _, nome in { "Zumbis", "Itens", "ArmasNoChao", "Granadas", "Carros", "Motos" } do
+			local f = workspace:FindFirstChild(nome)
+			if f then table.insert(ignorar, f) end
+		end
+		rp.FilterDescendantsInstances = ignorar
+	end
+	-- altura do chão num ponto (x de lado, z para trás no referencial do veículo, só com o giro h); nil = vão
+	local function chao(x: number, z: number): number?
+		local base = CFrame.new(raiz.Position) * CFrame.Angles(0, h, 0)
+		local origem = (base * CFrame.new(x, -tam.Y / 2 + DEGRAU + 0.1, z)).Position
+		local res = workspace:Raycast(origem, Vector3.new(0, -(DEGRAU + 5), 0), rp)
+		return if res then res.Position.Y else nil
+	end
+	local function maior(a: number?, b: number?): number?
+		if a and b then return math.max(a, b) end
+		return a or b
+	end
+	local pitch = 0
 	hud.Enabled = true
 
 	ContextActionService:BindAction("DescerMoto", function(_, estado)
@@ -19665,12 +19745,49 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		h -= ester * P.giro * (1 - 0.2 * molhada) * math.min(1, av / 10) * (1 - 0.45 * math.min(1, av / max)) * math.sign(v) * dt
 		incl += (-ester * math.min(1, av / 24) * P.incl * math.sign(v) - incl) * math.min(1, dt * 5)
 		local dir = Vector3.new(-math.sin(h), 0, -math.cos(h))
-		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(0, 0, incl)
+
+		-- ===== suspensão: subir lombada, meio-fio, poste caído, entulho, capô de carro =====
+		if os.clock() > proxFiltro then
+			proxFiltro = os.clock() + 1
+			filtrar()
+		end
+		local adiante = math.clamp(math.abs(v) * 0.15, 0.6, 3)
+		-- frente e trás; do lado para onde está indo, 3 amostras até "adiante" (poste fino não passa entre os raios)
+		local zF = -meioC + 0.3 - (if v >= 0 then adiante else 0)
+		local zT = meioC - 0.3 + (if v < 0 then adiante else 0)
+		local yF: number?, yT: number? = nil, nil
+		for k = 0, 2 do
+			local zf = -meioC + 0.3 - (if v >= 0 then adiante * k / 2 else 0)
+			local zt = meioC - 0.3 + (if v < 0 then adiante * k / 2 else 0)
+			yF = maior(yF, maior(chao(-meioL, zf), chao(meioL, zf)))
+			yT = maior(yT, maior(chao(-meioL, zt), chao(meioL, zt)))
+		end
+		local subindo = false
+		if yF or yT then
+			-- o meio do fundo vai para a média da frente e de trás (a inclinação faz cada ponta encostar na sua altura)
+			local alvo = ((yF or yT or 0) + (yT or yF or 0)) / 2
+			local fundo = raiz.Position.Y - tam.Y / 2
+			if alvo > fundo + 0.04 then
+				-- ergue: velocidade para cima proporcional ao degrau (sem tranco e sem voar)
+				local vel = raiz.AssemblyLinearVelocity
+				local vy = math.clamp((alvo - fundo) * 16, 0, 40)
+				if vy > vel.Y then raiz.AssemblyLinearVelocity = Vector3.new(vel.X, vy, vel.Z) end
+				subindo = alvo > fundo + 0.15
+			end
+			-- empina/abaixa o nariz conforme a diferença de altura entre frente e trás
+			if yF and yT then
+				local alvoP = math.clamp(math.atan2(yF - yT, zT - zF), -0.45, 0.45)
+				pitch += (alvoP - pitch) * math.min(1, dt * 10)
+			end
+		else
+			pitch += (0 - pitch) * math.min(1, dt * 2) -- no ar: volta devagar
+		end
+		estab.CFrame = CFrame.Angles(0, h, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, incl)
 		motor.PlaneVelocity = Vector2.new(dir.X * v, dir.Z * v)
 
 		-- bateu em algo: a velocidade real ficou muito abaixo da pedida
 		local real = raiz.AssemblyLinearVelocity:Dot(dir * math.sign(v))
-		if av > 12 and real < av * 0.35 then
+		if av > 12 and real < av * 0.35 and not subindo then
 			tBatida += dt
 			if tBatida > 0.08 then
 				v = -v * 0.25

@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.22.0-beta",
+	VERSAO = "0.23.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -20,6 +20,7 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	MOTO_DEGRAU = 2.2, -- altura máxima de obstáculo que a moto sobe (lombada, meio-fio, poste caído, capô)
 	-- viatura 4x4 do exército (sem toldo): 2 na cabine, 4 sentados na carroceria e espaço para ir em pé; fica parada
 	-- pelo mapa, qualquer um pega
 	VIATURA_VEL_MAX = 52, -- studs/s (~52 km/h)
@@ -27,6 +28,7 @@ local Config = {
 	VIATURA_FREIO = 36,
 	VIATURA_RE_MAX = 10,
 	VIATURA_GIRO = 1.05, -- rad/s de curva no máximo
+	VIATURA_DEGRAU = 3, -- altura máxima de obstáculo que a viatura sobe (entulho, sacos de areia, carro)
 	VIATURA_ATROPELO = 1.4,
 	-- clima e roupas: a temperatura segue o relógio (meio-dia ~32°C, madrugada ~4°C). Calor acima de CALOR_INICIO e
 	-- frio abaixo de FRIO_INICIO viram "estresse" (1 nível a cada CLIMA_PASSO °C), que a roupa desconta (campos

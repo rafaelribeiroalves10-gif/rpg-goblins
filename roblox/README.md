@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.22.0)
+## Versão beta (0.23.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,17 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Subir lombadas e obstáculos (0.23.0)
+A moto e a viatura têm uma **suspensão arcade** (no cliente de quem pilota, em `Controllers/Pilotagem.luau`): raios
+para baixo na frente e atrás, dos dois lados — e, do lado para onde o veículo vai, três amostras olhando adiante
+conforme a velocidade. Obstáculo até `MOTO_DEGRAU` (2,2 studs) na moto e `VIATURA_DEGRAU` (3) na viatura é **subido**:
+o veículo é erguido por cima antes de encostar e **empina e desce acompanhando o chão** — lombada, meio-fio, calçada,
+poste caído, entulho, sacos de areia, rampa da favela, até o capô de um carro abandonado. Mais alto que isso (muro,
+parede, carro de lado na viatura) continua batendo ("bateu!"). Subindo, não conta como batida. Zumbis e jogadores
+não entram na conta (são atropelados, como antes). As ruas da cidade ganharam **lombadas** logo depois de alguns
+cruzamentos (três degraus baixos com listras amarelas e pretas). Painel: **MUNDO → PISTA DE OBSTÁCULOS** (lombada,
+meio-fio, poste caído, entulho, caixote e um muro que tem que bloquear, na sua frente).
 
 ### Carros abandonados da cidade (0.20.0)
 Os carros largados nas ruas agora são modelos de verdade em blocos (`Shared/CarroModelo.luau`, ~50 peças cada):
