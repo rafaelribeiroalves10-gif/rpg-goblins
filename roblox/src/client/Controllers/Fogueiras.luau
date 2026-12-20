@@ -3,17 +3,22 @@
 --   Para cada Model com a tag "Fogueira": chamas em blocos Neon (FogueiraModelo.CHAMAS) que tremem e mudam de altura,
 --   luz laranja piscando, fagulhas subindo e fumaça cinza levada pelo vento (VentoX/Z do workspace).
 --   Apagada (Fogo = 0): só o brilho fraco da brasa, que vai sumindo. Longe da câmera (> 140 studs) não anima.
+--   Acesa e perto: som de fogo crepitando em loop ("fogueira" em Shared/Sons, volume com o fogo) e brasas que
+--   estalam, pulam para fora e caem apagando no chão (Particulas.brasa).
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FogueiraModelo = require(Shared:WaitForChild("FogueiraModelo") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
 local Fogueiras = {}
 
 local LONGE = 140
 local MAX_FAGULHAS = 10
 local MAX_FUMACA = 8
+local PERTO_SOM = 45
 
 type Particula = { parte: BasePart, vida: number, dur: number, vel: Vector3, pos: Vector3, tam: number }
 type Fogo = {
@@ -26,6 +31,8 @@ type Fogo = {
 	acumFag: number,
 	acumFum: number,
 	brilho: number,
+	som: Sound?,
+	proxBrasa: number,
 }
 local fogos: { [Model]: Fogo } = {}
 local pasta: Folder
@@ -58,7 +65,7 @@ local function adicionar(m: Instance)
 	luz.Range = 22
 	luz.Shadows = true
 	luz.Parent = base
-	fogos[m] = { modelo = m, base = base, chamas = chamas, luz = luz, fagulhas = {}, fumaca = {}, acumFag = 0, acumFum = 0, brilho = 0 }
+	fogos[m] = { modelo = m, base = base, chamas = chamas, luz = luz, fagulhas = {}, fumaca = {}, acumFag = 0, acumFum = 0, brilho = 0, som = nil, proxBrasa = 0 }
 end
 
 local function remover(m: Instance)
@@ -70,6 +77,7 @@ local function remover(m: Instance)
 	for _, p in f.fagulhas do p.parte:Destroy() end
 	for _, p in f.fumaca do p.parte:Destroy() end
 	f.luz:Destroy()
+	if f.som then f.som:Destroy() end
 	fogos[m :: Model] = nil
 end
 
@@ -162,6 +170,20 @@ local function passo(dt: number)
 				table.insert(f.fumaca, { parte = p, vida = 0, dur = 3 + math.random() * 2, vel = vel, pos = pos, tam = tam })
 			end
 			f.acumFum = math.min(f.acumFum, 2)
+		end
+		-- som do fogo (só perto) e brasas estalando
+		local dist = (cam.CFrame.Position - centro).Magnitude
+		if b > 0.08 and dist < PERTO_SOM then
+			if not f.som or not f.som.Parent then f.som = Audio.loop("fogueira", f.base) end
+			if f.som then Audio.ajustar(f.som, 0.3 + 0.7 * b) end
+			if agora > f.proxBrasa then
+				f.proxBrasa = agora + (0.7 + math.random() * 2.2) / math.max(b, 0.3)
+				Particulas.brasa(centro + Vector3.new((math.random() - 0.5) * 0.8, 0.7, (math.random() - 0.5) * 0.8))
+				Audio.tocar("estalo_brasa", f.base)
+			end
+		elseif f.som then
+			f.som:Destroy()
+			f.som = nil
 		end
 		passoParticulas(f.fagulhas, dt, false)
 		passoParticulas(f.fumaca, dt, true)

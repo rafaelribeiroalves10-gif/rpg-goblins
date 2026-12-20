@@ -13,6 +13,11 @@
 --            (o tronco continua apontando a arma); no pouso de um pulo/queda o corpo desce e volta; correndo sem
 --            arma, os braços balançam mais (ver Locomocao e NOTAS_JOGABILIDADE.md);
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
+--   craftando (CraftReceita/CraftFim do servidor): na bancada, curvado sobre o tampo com o martelo na direita batendo
+--            na peça que a esquerda segura (pausa para ajeitar a cada 4 golpes; faíscas ou serragem a cada batida);
+--            sem bancada, as duas mãos na frente do peito puxando/amarrando (fiapos de pano);
+--   sons e partículas das ações (mordida, gole, tampa, zíper, pano rasgando, martelo; migalhas, gotas, fiapos) pelo
+--   Controllers/Audio e Controllers/Particulas, cada momento uma vez por ação;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
 --                injeta na coxa com tranco de dor, enfaixa o antebraço, puxa o nó com os dentes e respira aliviado);
@@ -42,6 +47,9 @@ local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
+local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
 local mexidos: { [Model]: boolean } = {}
 local locoAnt: { [Model]: boolean } = {} -- quem a locomoção mexeu no quadro passado
@@ -77,6 +85,30 @@ end
 local function noC0(j: Motor6D, r: CFrame): CFrame
 	local c = j.C0.Rotation
 	return c:Inverse() * r * c
+end
+
+-- momentos de som/partícula das ações: cada chave acontece uma vez por ação (a ação é a hora em que começou)
+local marcas: { [Model]: { inicio: number, feitas: { [string]: boolean } } } = {}
+local function umaVez(char: Model, inicio: number, chave: string): boolean
+	local m = marcas[char]
+	if not m or m.inicio ~= inicio then
+		local novo: { inicio: number, feitas: { [string]: boolean } } = { inicio = inicio, feitas = {} }
+		marcas[char] = novo
+		m = novo
+	end
+	local feitas = (m :: { inicio: number, feitas: { [string]: boolean } }).feitas
+	if feitas[chave] then return false end
+	feitas[chave] = true
+	return true
+end
+-- ponta da mão (direita/esquerda) e boca no mundo, para pôr som e partícula no lugar certo
+local function maoNoMundo(char: Model, lado: string): Vector3?
+	local b = char:FindFirstChild(lado .. " Arm")
+	return if b and b:IsA("BasePart") then (b.CFrame * CFrame.new(0, -1.05, 0)).Position else nil
+end
+local function bocaNoMundo(char: Model): Vector3?
+	local c = char:FindFirstChild("Head")
+	return if c and c:IsA("BasePart") then (c.CFrame * CFrame.new(0.15, -0.4, -0.85)).Position else nil
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
@@ -258,20 +290,9 @@ local function tirarComida(char: Model)
 	comidas[char] = nil
 end
 
--- migalhas caindo na mordida
-local function migalhas(pos: Vector3, cor: Color3)
-	for _ = 1, 3 do
-		local f = Instance.new("Part")
-		f.Anchored, f.CanCollide, f.CanQuery, f.CanTouch, f.CastShadow = true, false, false, false, false
-		f.Size = Vector3.one * 0.06
-		f.Color = cor
-		f.CFrame = CFrame.new(pos)
-		f.Parent = workspace
-		TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.5, -1.2, (math.random() - 0.5) * 0.5)), Transparency = 1,
-		}):Play()
-		Debris:AddItem(f, 0.6)
-	end
+-- migalhas caindo na mordida (cubinhos que caem e quicam no chão: Particulas)
+local function migalhas(pos: Vector3, cor: Color3, char: Model, n: number)
+	Particulas.migalhas(pos, cor, n, char)
 end
 
 -- fumacinha de respiração saindo da boca
@@ -388,6 +409,119 @@ local function gota(char: Model)
 	end)
 end
 
+-- ===================== craftando =====================
+-- martelo na mão direita (só neste cliente) enquanto faz uma receita de bancada
+local martelos: { [Model]: BasePart } = {}
+local function marteloNaMao(char: Model): BasePart?
+	local m = martelos[char]
+	if m and m.Parent then return m end
+	local braco = char:FindFirstChild("Right Arm")
+	if not braco or not braco:IsA("BasePart") then return nil end
+	local cabo = peca(Vector3.new(0.1, 0.8, 0.1), rgb(138, 90, 50), Enum.Material.Wood) -- continua o braço, saindo do punho
+	cabo.Name = "Martelo"
+	grudar(braco, cabo, CFrame.new(0, -1.45, -0.05))
+	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
+	cabo.Parent = char
+	martelos[char] = cabo
+	return cabo
+end
+local function tirarMartelo(char: Model)
+	local m = martelos[char]
+	if m then m:Destroy() end
+	martelos[char] = nil
+end
+
+-- do que é feita a receita (para o som e a partícula de cada batida)
+local function materiais(r: any): (boolean, boolean, boolean)
+	local sucata, pano, lenha = false, false, false
+	for _, ing in (r and r.ingredientes or {}) :: { any } do
+		if ing.id == "sucata" then sucata = true elseif ing.id == "pano" then pano = true elseif ing.id == "lenha" then lenha = true end
+	end
+	return sucata, pano, lenha
+end
+
+-- Na bancada: curvado sobre o tampo, a esquerda segura a peça e a direita bate com o martelo (sobe devagar, desce
+-- rápido; a cada 4 golpes para e ajeita a peça); cada batida faz faísca (sucata) ou serragem e o som do martelo.
+-- Sem bancada: as duas mãos na frente do peito puxando e amarrando (pano rasgando, fiapos).
+-- Armado (posado) só soa, sem mexer no corpo. Devolve true se animou.
+local RITMO = 0.5
+local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+	local id = char:GetAttribute("CraftReceita") :: string?
+	local fim = char:GetAttribute("CraftFim") :: number?
+	if not id or not fim then
+		tirarMartelo(char)
+		return false
+	end
+	local r = Receitas.POR_ID[id]
+	local T: number = if r then r.tempo else 3
+	local inicio = fim - T
+	local s = agoraServ - inicio
+	if s < 0 or s > T + 0.3 then
+		tirarMartelo(char)
+		return false
+	end
+	local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.35 then 1 else 1 - suave((s - (T - 0.35)) / 0.35)
+	local sucata, pano, lenha = materiais(r)
+	if r and r.bancada then
+		local golpe = math.floor(s / RITMO)
+		local fase = (s % RITMO) / RITMO
+		local ajeita = golpe % 4 == 3
+		local alto = if fase < 0.7 then suave(fase / 0.7) elseif fase < 0.85 then 1 - (fase - 0.7) / 0.15 else 0
+		if ajeita then alto = 0.4 + 0.05 * math.sin(s * 12) end
+		local bateu = not ajeita and fase >= 0.85 and s > 0.35 and s < T - 0.35 and umaVez(char, inicio, "g" .. golpe)
+		if posado then
+			tirarMartelo(char)
+		else
+			local maoD = Vector3.new(0.35, -0.6 + 0.9 * alto, -1.2 + 0.25 * alto)
+			local maoE = Vector3.new(-0.3 + (if ajeita then math.sin(fase * math.pi) * 0.15 else 0), -0.62, -1.3)
+			if bateu then maoD += Vector3.new(0, 0.04, 0) end -- tranco do martelo voltando
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(maoD, k)))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(maoE, k)))
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((16 + 4 * alto) * k))
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco((26 + (if ajeita then 6 else 0)) * k, (if ajeita then 8 else 0) * k, alturaCabeca))
+			marteloNaMao(char)
+		end
+		if bateu then
+			local m = martelos[char]
+			local onde = if m then (m.CFrame * CFrame.new(0, -0.38, 0)).Position else maoNoMundo(char, "Right")
+			if onde then
+				if sucata then
+					Audio.tocar("martelo_metal", onde)
+					Particulas.faiscas(onde, Vector3.yAxis, 5)
+				else
+					Audio.tocar("martelo_madeira", onde)
+					Particulas.serragem(onde, 4)
+				end
+				if pano and golpe % 4 == 2 then Particulas.fiapos(onde, rgb(163, 71, 58), 2) end
+			end
+		end
+		if ajeita and umaVez(char, inicio, "a" .. golpe) then -- ajeitando a peça: catraca/serrote de vez em quando
+			local m = maoNoMundo(char, "Left")
+			if m then Audio.tocar(if golpe % 8 == 3 then "serrote" else "catraca", m) end
+			if m and not sucata then Particulas.serragem(m, 3) end
+		end
+		return not posado
+	end
+	-- sem bancada: puxa e amarra na frente do peito
+	local puxa = math.abs(math.sin(s * math.pi / 0.6))
+	local n = math.floor(s / 0.6)
+	if s > 0.3 and s < T - 0.3 and umaVez(char, inicio, "p" .. n) then
+		local m = maoNoMundo(char, "Right")
+		if m then
+			Audio.tocar(if pano and n % 2 == 0 then "rasgar_pano" else "catraca", m, { vol = 0.8 })
+			if pano then Particulas.fiapos(m, rgb(233, 228, 214), 2) end
+			if lenha then Particulas.serragem(m, 2) end
+		end
+	end
+	tirarMartelo(char)
+	if posado then return false end
+	jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(Vector3.new(0.12 + 0.28 * puxa, -0.25, -0.9), k)))
+	jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.12 - 0.28 * puxa, -0.25 + 0.05 * puxa, -0.9), k)))
+	jRaiz.Transform = PosesArma.transform(jRaiz, tronco((6 + 2 * puxa) * k))
+	jPesc.Transform = PosesArma.transform(jPesc, pescoco(32 * k, 0, alturaCabeca))
+	return true
+end
+
 function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
@@ -497,18 +631,38 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 
-		-- ===== bebendo =====
+		-- ===== bebendo: leva à boca, inclina o corpo para trás a cada gole (som de gole, gotinha escorrendo do canto
+		-- da boca); a caneca do poço vai com as duas mãos; no fim solta o ar =====
 		local inicio = char:GetAttribute("Bebendo") :: number?
 		if inicio then
 			local s = agoraServ - inicio
 			local T = Config.BEBER_TEMPO
+			local de = char:GetAttribute("BebendoDe") :: string? or "garrafa"
 			local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.35 then 1 else 1 - suave((s - (T - 0.35)) / 0.35)
 			local mao = DESCANSO_D:Lerp(BOCA, k)
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
-			local gole = if s > 0.35 and s < T - 0.35 then math.sin((s - 0.35) * 9) * 0.04 else 0 -- goladas
+			if de == "caneca" then -- caneca: a esquerda ampara por baixo
+				local maoE = Vector3.new(-1.5, -1, 0):Lerp(BOCA + Vector3.new(-0.3, -0.12, 0.05), k)
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			end
+			local fase = math.max(0, s - 0.35) * 9
+			local bebendo = s > 0.35 and s < T - 0.35
+			local gole = if bebendo then math.sin(fase) * 0.04 else 0 -- goladas
 			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.5 * k + gole, 0, 0))
-			jRaiz.Transform = CFrame.identity
-			copo(char, char:GetAttribute("BebendoDe") :: string? or "garrafa")
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco(-4 * k + gole * 30))
+			local cp = copo(char, de)
+			if de == "garrafa" and umaVez(char, inicio, "tampa") and cp then Audio.tocar("abrir_garrafa", cp) end
+			local nGole = math.floor(fase / (2 * math.pi))
+			if bebendo and umaVez(char, inicio, "gole" .. nGole) then
+				local cab = char:FindFirstChild("Head")
+				if cab and cab:IsA("BasePart") then Audio.tocar("gole", cab) end
+				local boca = bocaNoMundo(char)
+				if boca and math.random() < 0.6 then Particulas.gotas(boca, 2, char) end
+			end
+			if s > T - 0.3 and umaVez(char, inicio, "ah") then
+				local cab = char:FindFirstChild("Head")
+				if cab and cab:IsA("BasePart") then respirar(cab) end
+			end
 			vistos[char] = true
 			continue
 		end
@@ -551,10 +705,21 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local u = math.clamp((s - abrir[1]) / (abrir[2] - abrir[1]), 0, 1)
 				maoE = Vector3.new(0.0, 0.3 + math.abs(math.sin(u * 2 * math.pi)) * 0.18, -0.95)
 				cabecaBaixo = 30
+				if s >= abrir[1] + 0.25 and umaVez(char, inicioC, "abrir") then
+					local m = maoNoMundo(char, "Left")
+					if m then Audio.tocar("abrir_lata", m) end
+				end
 			elseif desemb and s >= desemb[1] - 0.2 and s < desemb[2] + 0.2 then -- puxa a embalagem para baixo, 2 vezes
 				local u = math.clamp((s - desemb[1]) / (desemb[2] - desemb[1]), 0, 1)
 				maoE = Vector3.new(0.05, 0.1 - math.abs(math.sin(u * 2 * math.pi)) * 0.3, -0.9)
 				cabecaBaixo = 28
+				if s >= desemb[1] and umaVez(char, inicioC, "embalagem") then
+					local m = maoNoMundo(char, "Left")
+					if m then
+						Audio.tocar("desembrulhar", m)
+						Particulas.fiapos(m, rgb(201, 162, 58), 3) -- pedacinhos da embalagem
+					end
+				end
 			end
 			local inclina = 0
 			if plano.beber and s >= plano.beber - 0.3 and s < plano.beber + 0.5 then -- bebe o caldo: lata inclinada, cabeça para trás
@@ -562,6 +727,12 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				maoD = maoD:Lerp(Vector3.new(0.1, 1.35, -0.5), suave(u))
 				cabecaBaixo = mix(cabecaBaixo, -25, suave(u))
 				inclina = -5 * u
+				if s >= plano.beber and umaVez(char, inicioC, "caldo") then
+					local cab = char:FindFirstChild("Head")
+					if cab and cab:IsA("BasePart") then Audio.tocar("gole", cab, { tom = 0.9 }) end
+					local bocaM = bocaNoMundo(char)
+					if bocaM then Particulas.migalhas(bocaM, rgb(120, 62, 34), 3, char) end -- caldo pingando
+				end
 			end
 			maoD = DESCANSO_D:Lerp(maoD, k)
 			maoE = Vector3.new(-1.5, -1, 0):Lerp(maoE, k)
@@ -574,8 +745,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			if c and mordeu > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
 				c.mordidas = mordeu
 				c.parte.Size *= if id == "comida" then 0.9 else 0.72
-				migalhas(c.parte.Position, c.parte.Color)
-				if plano.rapido then migalhas(c.parte.Position, c.parte.Color) end -- bolacha esfarela mais
+				migalhas(c.parte.Position, c.parte.Color, char, if plano.rapido then 7 else 4) -- bolacha esfarela mais
+				Audio.tocar(if id == "maca" then "mordida_maca" else "mordida", c.parte, { tom = if plano.rapido then 1.15 else 1 })
 			end
 			vistos[char] = true
 			continue
@@ -590,6 +761,25 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local T = char:GetAttribute("CuraTempo") :: number? or 3
 			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
 			local item = curaNaMao(char, com)
+			-- sons e partículas de cada tratamento (uma vez cada momento)
+			local cab = char:FindFirstChild("Head")
+			local mundoD = maoNoMundo(char, "Right")
+			if com == "remedio" or com == "antibiotico" then
+				if s >= 0.15 and umaVez(char, inicioT, "frasco") and item then Audio.tocar("frasco", item) end
+				if s >= T * 0.55 and umaVez(char, inicioT, "engole") and cab and cab:IsA("BasePart") then Audio.tocar("gole", cab, { vol = 0.6, tom = 1.1 }) end
+			elseif com == "bandagem" then
+				if s >= 0.1 and umaVez(char, inicioT, "rasga") and mundoD then Audio.tocar("rasgar_pano", mundoD) end
+				if s >= 0.45 and umaVez(char, inicioT, "enrola") and mundoD then Audio.tocar("bandagem", mundoD) end
+				if mundoD and umaVez(char, inicioT, "fiapo" .. math.floor(s / 0.7)) then Particulas.fiapos(mundoD, rgb(233, 228, 214), 2) end
+			elseif com == "kit" then
+				local tt = s * 5 / T -- fases da tabela KIT
+				if tt >= 0.7 and umaVez(char, inicioT, "ziper1") and item then Audio.tocar("ziper", item) end
+				if tt >= 1.0 and umaVez(char, inicioT, "ziper2") and item then Audio.tocar("ziper", item, { tom = 1.15 }) end
+				if tt >= 2.2 and umaVez(char, inicioT, "rasga") and mundoD then Audio.tocar("rasgar_pano", mundoD) end
+				if tt >= 2.4 and umaVez(char, inicioT, "enrola") and mundoD then Audio.tocar("bandagem", mundoD) end
+				if tt >= 2.2 and tt < 3.8 and mundoD and umaVez(char, inicioT, "fiapo" .. math.floor(tt / 0.4)) then Particulas.fiapos(mundoD, rgb(233, 228, 214), 2) end
+				if tt >= 4.3 and umaVez(char, inicioT, "alivio") and cab and cab:IsA("BasePart") then respirar(cab) end -- solta o ar, aliviado
+			end
 			if com == "remedio" or com == "antibiotico" then
 				-- frasco à boca; no fim, a cabeça joga para trás para engolir
 				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
@@ -670,6 +860,19 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			if inicioV and umaVez(char, inicioV, "v" .. math.floor(sv / 1.6)) then -- remexendo: barulho de coisas e poeirinha
+				local m = maoNoMundo(char, if math.random() < 0.5 then "Right" else "Left")
+				if m then
+					Audio.tocar("vasculhar", m)
+					Particulas.poeira(m, 2, 0.15)
+				end
+			end
+			vistos[char] = true
+			continue
+		end
+
+		-- ===== craftando =====
+		if craftar(char, agoraServ, posado, alturaCabeca, jRaiz, jPesc, jD, jE) then
 			vistos[char] = true
 			continue
 		end
@@ -858,6 +1061,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			tirarCopo(char)
 			tirarComida(char)
 			tirarCura(char)
+			tirarMartelo(char)
+			marcas[char] = nil
 			if not posados[char] and not loco[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
 				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do

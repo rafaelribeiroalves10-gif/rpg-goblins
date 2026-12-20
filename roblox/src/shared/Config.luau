@@ -393,5 +393,14 @@ local Config = {
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)
+
+	-- som e partículas (agente)
+	SONS_LIGADOS = true, -- false: nenhum som do catálogo Shared/Sons toca (os SOM_* acima continuam valendo)
+	SOM_VOLUME = 1, -- volume geral dos efeitos (SoundGroup "Jogo")
+	SOM_MAX = 28, -- sons tocando ao mesmo tempo neste cliente (o resto é ignorado)
+	SOM_PASSOS = true, -- passos por material do chão (onde não tem id fica o passo padrão do Roblox)
+	SOM_ZUMBI_INTERVALO = { 5, 12 }, -- segundos entre gemidos de cada zumbi perto
+	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
+	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }
 return Config

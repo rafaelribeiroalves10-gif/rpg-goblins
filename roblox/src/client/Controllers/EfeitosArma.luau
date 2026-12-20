@@ -28,6 +28,7 @@ local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScrip
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
@@ -70,14 +71,10 @@ local function sumir(p: Part, tempo: number, extra: { [string]: any }?)
 	Debris:AddItem(p, tempo + 0.05)
 end
 
-local function som(id: string, onde: Instance)
-	if id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Volume = 0.8
-	s.Parent = onde
-	s:Play()
-	Debris:AddItem(s, 3)
+-- sons: Controllers/Audio (catálogo em Shared/Sons). Tiro, golpe e explosão soam no SonsMundo (mesmos remotes);
+-- aqui só o que depende do tempo da animação (a bomba da escopeta)
+local function som(nome: string, idProprio: string?, onde: BasePart)
+	if idProprio and idProprio ~= "" then Audio.tocarId(idProprio, onde.Position, 0.8) else Audio.tocar(nome, onde) end
 end
 
 local function estadoDe(t: Tool): Estado
@@ -200,7 +197,6 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
 		if revolver then e.disparos += 1 end
 		coiceCorpo(tool)
-		som(Config.SOM_TIRO, flash)
 	end
 end
 
@@ -222,7 +218,7 @@ local function ejetar(tool: Tool, pistola: boolean)
 	if pistola then
 		fumacaPixel(c.Position, 2, 0.08, 0.8) -- fumacinha saindo da janela
 	else
-		som(Config.SOM_BOMBA, corpo)
+		som("bomba_escopeta", Config.SOM_BOMBA, corpo)
 	end
 end
 
@@ -1050,7 +1046,6 @@ local function aoExplosao(pos: Vector3, raio: number)
 			task.delay(8, function() sumir(m, 4) end)
 		end
 	end
-	som(Config.SOM_EXPLOSAO, flash)
 	-- tremor de câmera para quem está perto
 	local char = jogadorLocal.Character
 	local cabeca = char and char:FindFirstChild("Head")

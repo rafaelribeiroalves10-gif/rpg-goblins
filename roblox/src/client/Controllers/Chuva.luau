@@ -5,7 +5,8 @@
 --   Poças escuras e espelhadas aparecem perto da câmera conforme o chão molha (Umidade) e somem quando seca.
 --   Na chuva (sem teto em cima da câmera), gotas escorrem pela tela.
 --   Raio (Rede "Raio"): risco em zigue-zague do céu até o ponto, com galhos, clarão na tela, luz no chão e, depois de
---   um tempo que depende da distância, o tranco do trovão na câmera. Sons opcionais em Config.SOM_CHUVA / SOM_TROVAO.
+--   um tempo que depende da distância, o tranco do trovão na câmera. Sons: "chuva" (loop, mais baixo embaixo de teto),
+--   "trovao"/"trovao_longe" do catálogo Shared/Sons (Config.SOM_CHUVA / SOM_TROVAO, se tiverem id, valem no lugar).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +16,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local evRaio = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Raio") :: RemoteEvent
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 
 local Chuva = {}
 
@@ -138,13 +140,16 @@ local function raio(ponto: Vector3)
 	local dist = (cam.CFrame.Position - ponto).Magnitude
 	task.delay(dist * 0.28 / 343, function()
 		tremor = math.max(tremor, math.clamp(1 - dist / 400, 0.15, 1))
+		local vol = math.clamp(1.4 - dist / 300, 0.3, 1.2)
 		if Config.SOM_TROVAO ~= "" then
 			local som = Instance.new("Sound")
 			som.SoundId = Config.SOM_TROVAO
-			som.Volume = math.clamp(1.4 - dist / 300, 0.3, 1.2)
+			som.Volume = vol
 			som.Parent = SoundService
 			som:Play()
 			Debris:AddItem(som, 8)
+		else
+			Audio.tocar(if dist > 250 then "trovao_longe" else "trovao", nil, { vol = vol, prioridade = true })
 		end
 	end)
 end
@@ -212,7 +217,10 @@ function Chuva.start()
 		s.Parent = SoundService
 		s:Play()
 		somChuva = s
+	else
+		somChuva = Audio.loop("chuva", SoundService)
 	end
+	local abafa, abafaAlvo = 1, 1 -- embaixo de teto a chuva fica mais baixa
 	evRaio.OnClientEvent:Connect(function(ponto: any)
 		if typeof(ponto) == "Vector3" then raio(ponto) end
 	end)
@@ -264,13 +272,17 @@ function Chuva.start()
 					p.Transparency = 1 - 0.7 * umidade
 				end
 			end
-			if somChuva then somChuva.Volume = forca * 0.6 end
+			if somChuva then
+				abafa += (abafaAlvo - abafa) * 0.5
+				if somChuva:GetAttribute("VolBase") then Audio.ajustar(somChuva, forca * 0.75 * abafa) else somChuva.Volume = forca * 0.6 * abafa end
+			end
 		end
 		-- gotas escorrendo na tela (só sem teto em cima da câmera)
 		accTela += dt
 		if forca > 0.15 and accTela > 0.5 / forca then
 			accTela = 0
 			local teto = workspace:Raycast(centro, Vector3.new(0, 60, 0), filtro)
+			abafaAlvo = if teto then 0.45 else 1
 			if not teto then escorrer(telaGotas[math.random(1, #telaGotas)]) end
 		end
 	end)
