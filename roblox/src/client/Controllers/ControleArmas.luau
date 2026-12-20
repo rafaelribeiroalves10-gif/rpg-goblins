@@ -233,6 +233,9 @@ local function tentarAtirar()
 	if not t then return end
 	local agora = os.clock()
 	if agora - equipadaEm < Config.SAQUE_TEMPO * 0.7 then return end -- ainda tirando do coldre/costas
+	local char = jogador.Character
+	local rolouEm = char and char:GetAttribute("Rolando") :: number?
+	if rolouEm and workspace:GetServerTimeNow() - rolouEm < Config.ROLAR_MIRA then return end -- rolando: a mira volta no fim
 	if agora - ultimo < ((t:GetAttribute("Cadencia") :: number?) or 0.9) then return end
 	if t:GetAttribute("Melee") then -- faca: só pede o golpe, o servidor decide combo e acerto
 		ultimo = agora

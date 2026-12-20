@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.28.0-beta",
+	VERSAO = "0.29.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -235,7 +235,16 @@ local Config = {
 	-- fome: cai de 100 a 0 em FOME_DURACAO segundos (correndo, 1,5x); zerada tira vida
 	FOME_DURACAO = 900,
 	FOME_DANO = 0.5, -- vida por segundo faminto
-	COMER_TEMPO = 2.2,
+	COMER_TEMPO = 2.2, -- comida sem tempo próprio em COMER_TEMPOS
+	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2 }, -- lata: abre, 3 mordidas e bebe o caldo
+	-- rolamento (tecla C): esquiva de 0,85 s; anda ROLAR_DIST no começo; invencível a mordida em ROLAR_INVENCIVEL
+	ROLAR_TEMPO = 0.85,
+	ROLAR_MOVE = 0.62, -- segundos se deslocando (o resto é levantar)
+	ROLAR_DIST = 11,
+	ROLAR_INVENCIVEL = { 0.06, 0.4 },
+	ROLAR_RECARGA = 0.35, -- depois de terminar
+	ROLAR_FOLEGO = 22, -- fôlego gasto (sem fôlego ou cansado, não rola)
+	ROLAR_MIRA = 0.6, -- a partir daqui já atira
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado

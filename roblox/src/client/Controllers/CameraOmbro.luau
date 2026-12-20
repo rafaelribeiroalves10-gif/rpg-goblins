@@ -182,7 +182,9 @@ local function quadro(dt: number)
 	hum.AutoRotate = false
 	local olhar = cam.CFrame.LookVector
 	local plano = Vector3.new(olhar.X, 0, olhar.Z)
-	if plano.Magnitude > 0.01 then
+	local rolouEm = char:GetAttribute("Rolando") :: number?
+	local rolando = rolouEm ~= nil and workspace:GetServerTimeNow() - rolouEm < 0.65 -- rolando: o corpo vai para onde rola
+	if plano.Magnitude > 0.01 and not rolando then
 		local alvo = CFrame.lookAt(raiz.Position, raiz.Position + plano)
 		raiz.CFrame = raiz.CFrame:Lerp(alvo, math.min(1, dt * 18))
 	end

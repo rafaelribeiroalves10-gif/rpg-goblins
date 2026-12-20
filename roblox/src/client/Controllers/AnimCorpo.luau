@@ -7,8 +7,8 @@
 --   correndo: tronco inclinado para a frente;
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
---                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
---                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
+--                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
+--                injeta na coxa com tranco de dor, enfaixa o antebraço, puxa o nó com os dentes e respira aliviado);
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
@@ -53,6 +53,71 @@ local function suave(x: number): number
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
+-- ===================== poses-chave (rolamento, kit, comer) =====================
+-- ângulos em graus; tronco: + inclina para a frente; pescoço: + olha para baixo; quadris: + coxa para a frente;
+-- mãos: alvo no espaço do tronco (x direita, y cima, -z frente), como nas outras poses deste arquivo
+local RAD = math.rad
+local function tronco(pitch: number, dy: number?, giro: number?): CFrame
+	return CFrame.new(0, dy or 0, 0) * CFrame.Angles(-RAD(pitch), RAD(giro or 0), 0)
+end
+local function pescoco(baixo: number, lado: number?, alturaCabeca: number): CFrame
+	return CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-RAD(baixo), 0, RAD(lado or 0))
+end
+-- acha o trecho entre duas chaves e o quanto já andou nele (0..1)
+local function trecho(chaves: { { number } }, s: number): (number, number)
+	for i = 1, #chaves - 1 do
+		if s < chaves[i + 1][1] then
+			return i, math.clamp((s - chaves[i][1]) / (chaves[i + 1][1] - chaves[i][1]), 0, 1)
+		end
+	end
+	return #chaves - 1, 1
+end
+local function mix(a: number, b: number, u: number): number return a + (b - a) * u end
+
+-- ROLAMENTO (0,85 s): t, tronco (graus, gira 360 para a frente), desce (studs), pescoço, quadril D, quadril E,
+-- mão D (x,y,z), mão E (x,y,z) — arma junto ao peito, corpo em bola no chão, levanta com um leve passo para trás
+local ROLO: { { number } } = {
+	{ 0.00, 0, 0, 0, 0, 0, 0.45, 0.25, -1.0, -0.3, 0.2, -1.0 },
+	{ 0.08, 15, -0.3, 10, 20, -10, 0.4, 0.2, -0.9, -0.3, 0.15, -0.9 },
+	{ 0.20, 70, -0.8, 35, 60, 30, 0.3, 0.05, -0.75, -0.3, 0.05, -0.75 },
+	{ 0.32, 180, -1.6, 45, 110, 110, 0.25, -0.1, -0.65, -0.25, -0.1, -0.65 },
+	{ 0.44, 270, -1.4, 40, 120, 115, 0.25, -0.1, -0.65, -0.25, -0.1, -0.65 },
+	{ 0.54, 340, -1.0, 25, 80, 40, 0.35, 0.0, -0.8, -0.3, 0.0, -0.8 },
+	{ 0.62, 370, -0.5, 10, 35, 10, 0.45, 0.2, -1.0, -0.3, 0.2, -1.0 },
+	{ 0.75, 355, 0, -3, 5, 0, 0.45, 0.25, -1.05, -0.3, 0.2, -1.0 },
+	{ 0.85, 360, 0, 0, 0, 0, 0.45, 0.25, -1.0, -0.3, 0.2, -1.0 },
+}
+
+-- KIT (desenhado para 5 s; esticado para o tempo do kit): t, tronco, pescoço, pescoço de lado, quadril E,
+-- mão D, mão E — baixa a arma, abre o zíper (2 trancos), pega a seringa, injeta na coxa (tranco de dor), enfaixa o
+-- antebraço esquerdo (voltas), puxa o nó com os dentes, alívio (olha para cima, expira)
+local KIT: { { number } } = {
+	{ 0.0, 0, 0, 0, 0, 1.5, -1, 0, -1.5, -1, 0 },
+	{ 0.4, 5, 15, 0, 0, 1.0, -1.0, -0.3, -1.0, -1.0, -0.3 },
+	{ 0.7, 8, 30, 0, 0, 0.15, -0.2, -0.95, -0.25, -0.3, -1.0 },
+	{ 0.85, 8, 30, 0, 0, 0.45, -0.3, -0.9, -0.25, -0.3, -1.0 },
+	{ 1.0, 8, 32, 0, 0, 0.15, -0.2, -0.95, -0.25, -0.3, -1.0 },
+	{ 1.15, 8, 32, 0, 0, 0.45, -0.3, -0.9, -0.25, -0.3, -1.0 },
+	{ 1.5, 12, 40, 10, 15, 0.25, -0.4, -0.9, -0.7, -0.7, -0.6 },
+	{ 1.7, 15, 45, 0, 15, -0.45, -1.2, -0.55, -0.7, -0.7, -0.6 },
+	{ 1.8, 8, 25, 0, 10, -0.45, -1.15, -0.55, -0.75, -0.6, -0.55 },
+	{ 2.2, 10, 35, 15, 0, -0.05, -0.1, -1.0, -0.4, -0.2, -1.25 },
+	{ 3.8, 10, 35, 15, 0, -0.05, -0.1, -1.0, -0.4, -0.2, -1.25 },
+	{ 4.0, 5, 5, 0, 0, 0.1, 1.1, -0.7, -0.1, 1.0, -0.75 },
+	{ 4.3, -6, -20, 0, 0, 0.7, -0.7, -0.45, -0.7, -0.7, -0.45 },
+	{ 4.7, 4, 10, 0, 0, 1.2, -0.9, -0.2, -1.2, -0.9, -0.2 },
+	{ 5.0, 0, 0, 0, 0, 1.5, -1, 0, -1.5, -1, 0 },
+}
+
+-- COMER: em que segundos são as mordidas de cada comida, e o que vem antes/depois
+type PlanoComer = { mordidas: { number }, abrir: { number }?, desembrulhar: { number }?, beber: number?, rapido: boolean?, girar: boolean? }
+local COMER: { [string]: PlanoComer } = {
+	comida = { abrir = { 0.3, 1.0 }, mordidas = { 1.55, 2.55, 3.55 }, beber = 4.2 }, -- lata de feijão: puxa o anel, come, bebe o caldo
+	barra = { desembrulhar = { 0.2, 0.8 }, mordidas = { 1.2, 2.0 } },
+	maca = { mordidas = { 0.8, 1.6, 2.4 }, girar = true },
+	bolacha = { mordidas = { 0.6, 1.15, 1.65 }, rapido = true },
+}
+
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
 	if c and c.Parent then return c end
@@ -316,6 +381,27 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if not jRaiz or not jPesc or not jD or not jE then continue end
 		local alturaCabeca = 1 + Config.CABECA_STUDS / 2
 		local posado = posados[char] == true
+
+		-- ===== rolamento (por cima de tudo, até da pose da arma) =====
+		local rolouEm = char:GetAttribute("Rolando") :: number?
+		local sr = if rolouEm then agoraServ - rolouEm else 99
+		if sr >= 0 and sr < ROLO[#ROLO][1] then
+			local i, u = trecho(ROLO, sr)
+			local a, b = ROLO[i], ROLO[i + 1]
+			-- no chão a rotação é quase linear (sem "flutuar"); nas pontas, suave
+			local w = if a[1] >= 0.08 and b[1] <= 0.54 then u else suave(u)
+			local function v(n: number): number return mix(a[n], b[n], w) end
+			local dy = -math.sin(math.clamp(sr / 0.75, 0, 1) * math.pi) * 1.4 -- desce e sobe em sino
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco(v(2), dy))
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(4), 0, alturaCabeca))
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(v(7), v(8), v(9))))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(10), v(11), v(12))))
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			if qD then qD.Transform = CFrame.Angles(0, 0, RAD(v(5))) end
+			if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(6))) end
+			vistos[char] = true
+			continue
+		end
 		local movendo = hum.MoveDirection.Magnitude > 0.1
 		local bob = math.sin(agora * 7 + #j.Name) -- respiração (cada um num ritmo)
 
@@ -336,30 +422,68 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		tirarCopo(char)
 
-		-- ===== comendo: leva à boca, 3 mordidas (a comida diminui) e mastiga =====
+		-- ===== comendo: cada comida do seu jeito (lata: puxa o anel, 3 mordidas e bebe o caldo; barra: desembrulha;
+		-- maçã: gira entre as mordidas; bolacha: mordidas rápidas com migalhas), mastigando e engolindo =====
 		local inicioC = char:GetAttribute("Comendo") :: number?
 		if inicioC then
 			local s = agoraServ - inicioC
-			local T = Config.COMER_TEMPO
-			local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
-			-- cada mordida: a mão encosta na boca e afasta um pouco
-			local fase = math.clamp((s - 0.35) / (T - 0.65), 0, 1) * 3
-			local mordendo = s > 0.35 and s < T - 0.3
-			local perto = if mordendo then 1 - math.abs(math.sin(fase * math.pi)) * 0.35 else 1
+			local id = char:GetAttribute("ComendoQue") :: string? or "comida"
+			local T = char:GetAttribute("ComerTempo") :: number? or Config.COMER_TEMPO
+			local plano: PlanoComer = COMER[id] or { mordidas = { T * 0.35, T * 0.55, T * 0.75 } } :: PlanoComer
+			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
+			local segura = Vector3.new(0.2, 0.05, -0.95) -- comida na frente do peito
 			local boca = Vector3.new(0.15, 1.15, -0.62)
-			local mao = DESCANSO_D:Lerp(boca + Vector3.new(0.05, -0.2, -0.25) * (1 - perto), k)
-			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
-			local mastiga = if mordendo then math.abs(math.sin(agora * 11)) * 0.07 else 0
-			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.08 * k - mastiga, 0, 0))
-			jRaiz.Transform = CFrame.identity
-			local c = comidaNaMao(char, char:GetAttribute("ComendoQue") :: string? or "comida")
-			if c then
-				local mordidas = math.clamp(math.floor(fase), 0, 3)
-				if mordidas > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
-					c.mordidas = mordidas
-					c.parte.Size *= 0.78
-					migalhas(c.parte.Position, c.parte.Color)
+			local ida, fica, volta = if plano.rapido then 0.18 else 0.25, if plano.rapido then 0.06 else 0.1, if plano.rapido then 0.3 else 0.35
+			local naBoca, mordeu, mastigando = 0, 0, false
+			local ultima = -99
+			for _, tb in plano.mordidas do
+				if s >= tb - ida and s < tb then naBoca = math.max(naBoca, suave((s - (tb - ida)) / ida))
+				elseif s >= tb and s < tb + fica then naBoca = 1
+				elseif s >= tb + fica and s < tb + fica + volta then naBoca = math.max(naBoca, 1 - suave((s - tb - fica) / volta)) end
+				if s >= tb then
+					mordeu += 1
+					ultima = tb
 				end
+			end
+			if s - ultima < 0.65 then mastigando = true end
+			local maoD = segura
+			if plano.girar then maoD += Vector3.new(math.sin(s * 5) * 0.08, 0, 0) end -- gira a maçã procurando onde morder
+			maoD = maoD:Lerp(boca, naBoca)
+			local cabecaBaixo = 12 * (1 - naBoca) + 6 * naBoca -- olha a comida; vai ao encontro da mão
+			if s - ultima >= 0 and s - ultima < 0.08 then cabecaBaixo -= 8 end -- o tranco da mordida
+			if mastigando then cabecaBaixo += math.sin((s - ultima) * 3 * 2 * math.pi) * 3 end
+			if s - ultima > 0.6 and s - ultima < 0.75 then cabecaBaixo += 6 end -- engole
+			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.55, -0.5, -0.7), 0.6)
+			local abrir, desemb = plano.abrir, plano.desembrulhar
+			if abrir and s >= abrir[1] - 0.2 and s < abrir[2] + 0.2 then -- puxa o anel da lata com a outra mão (2 trancos)
+				local u = math.clamp((s - abrir[1]) / (abrir[2] - abrir[1]), 0, 1)
+				maoE = Vector3.new(0.0, 0.3 + math.abs(math.sin(u * 2 * math.pi)) * 0.18, -0.95)
+				cabecaBaixo = 30
+			elseif desemb and s >= desemb[1] - 0.2 and s < desemb[2] + 0.2 then -- puxa a embalagem para baixo, 2 vezes
+				local u = math.clamp((s - desemb[1]) / (desemb[2] - desemb[1]), 0, 1)
+				maoE = Vector3.new(0.05, 0.1 - math.abs(math.sin(u * 2 * math.pi)) * 0.3, -0.9)
+				cabecaBaixo = 28
+			end
+			local inclina = 0
+			if plano.beber and s >= plano.beber - 0.3 and s < plano.beber + 0.5 then -- bebe o caldo: lata inclinada, cabeça para trás
+				local u = math.clamp((s - (plano.beber - 0.3)) / 0.3, 0, 1) * (1 - math.clamp((s - plano.beber - 0.2) / 0.3, 0, 1))
+				maoD = maoD:Lerp(Vector3.new(0.1, 1.35, -0.5), suave(u))
+				cabecaBaixo = mix(cabecaBaixo, -25, suave(u))
+				inclina = -5 * u
+			end
+			maoD = DESCANSO_D:Lerp(maoD, k)
+			maoE = Vector3.new(-1.5, -1, 0):Lerp(maoE, k)
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			local resp = math.sin(agora * 2 * math.pi / 3) * 1.2 -- respiração
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco(cabecaBaixo * k, 6 * k, alturaCabeca))
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((4 + inclina + resp) * k))
+			local c = comidaNaMao(char, id)
+			if c and mordeu > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
+				c.mordidas = mordeu
+				c.parte.Size *= if id == "comida" then 0.9 else 0.72
+				migalhas(c.parte.Position, c.parte.Color)
+				if plano.rapido then migalhas(c.parte.Position, c.parte.Color) end -- bolacha esfarela mais
 			end
 			vistos[char] = true
 			continue
@@ -415,6 +539,27 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.4 * k, 0.15 * k, 0))
 			end
 			jRaiz.Transform = CFrame.identity
+			if com == "kit" then -- kit de primeiros socorros: as fases da tabela KIT, esticadas para o tempo do kit
+				local tt = math.clamp(s * 5 / T, 0, 5)
+				local i, u = trecho(KIT, tt)
+				local ka, kb = KIT[i], KIT[i + 1]
+				local rapido = (ka[1] >= 1.6 and kb[1] <= 1.8) or (ka[1] >= 0.7 and kb[1] <= 1.15) -- agulhada e trancos do zíper
+				local w = if rapido then 1 - (1 - u) * (1 - u) else suave(u)
+				local function v(n: number): number return mix(ka[n], kb[n], w) end
+				local maoD = Vector3.new(v(6), v(7), v(8))
+				if tt >= 2.2 and tt < 3.8 then -- enfaixando: a mão direita dá voltas no antebraço esquerdo (uma a cada 0,5 s)
+					local ang = (tt - 2.2) / 0.5 * 2 * math.pi
+					maoD = Vector3.new(-0.4 + math.cos(ang) * 0.28, -0.2 + math.sin(ang) * 0.28, -1.15)
+				end
+				local periodo = if tt < 4.3 then 2.2 else 3.5 -- ofegante, depois mais calmo
+				local resp = math.sin(agora * 2 * math.pi / periodo) * 1.5
+				jRaiz.Transform = PosesArma.transform(jRaiz, tronco(v(2) + resp))
+				jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(3), v(4), alturaCabeca))
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(9), v(10), v(11))))
+				local qE = motor(torso, "Left Hip")
+				if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(5))) end
+			end
 			vistos[char] = true
 			continue
 		end

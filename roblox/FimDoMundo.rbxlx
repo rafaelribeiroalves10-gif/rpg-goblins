@@ -1555,7 +1555,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.28.0-beta",
+	VERSAO = "0.29.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1787,7 +1787,16 @@ local Config = {
 	-- fome: cai de 100 a 0 em FOME_DURACAO segundos (correndo, 1,5x); zerada tira vida
 	FOME_DURACAO = 900,
 	FOME_DANO = 0.5, -- vida por segundo faminto
-	COMER_TEMPO = 2.2,
+	COMER_TEMPO = 2.2, -- comida sem tempo próprio em COMER_TEMPOS
+	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2 }, -- lata: abre, 3 mordidas e bebe o caldo
+	-- rolamento (tecla C): esquiva de 0,85 s; anda ROLAR_DIST no começo; invencível a mordida em ROLAR_INVENCIVEL
+	ROLAR_TEMPO = 0.85,
+	ROLAR_MOVE = 0.62, -- segundos se deslocando (o resto é levantar)
+	ROLAR_DIST = 11,
+	ROLAR_INVENCIVEL = { 0.06, 0.4 },
+	ROLAR_RECARGA = 0.35, -- depois de terminar
+	ROLAR_FOLEGO = 22, -- fôlego gasto (sem fôlego ou cansado, não rola)
+	ROLAR_MIRA = 0.6, -- a partir daqui já atira
 	-- sede: cai de 100 a 0 em SEDE_DURACAO segundos (correndo, o dobro); zerada tira vida
 	SEDE_DURACAO = 600,
 	SEDE_DANO = 1, -- vida por segundo desidratado
@@ -5411,8 +5420,8 @@ return Receitas
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar" }
 return NOMES
 ]]></string>
         </Properties>
@@ -12562,6 +12571,61 @@ return Rede
         </Item>
         <Item class="ModuleScript" referent="62">
           <Properties>
+            <string name="Name">Rolamento</string>
+            <string name="Source"><![CDATA[--!strict
+-- Rolamento (esquiva, tecla C no cliente): o cliente se desloca na hora (física dele) e avisa; aqui valida (vivo, no
+-- chão, sem estar comendo/bebendo/se tratando, recarga, fôlego) e marca o atributo "Rolando" (hora do servidor) no
+-- personagem — os clientes animam o rolamento e os zumbis não mordem entre ROLAR_INVENCIVEL[1] e [2] s.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Rede = require(script.Parent.Rede)
+local Sobrevivencia = require(script.Parent.Sobrevivencia)
+
+local Rolamento = {}
+
+local proximo: { [Player]: number } = {}
+
+-- o personagem está na janela de invencibilidade do rolamento?
+function Rolamento.invencivel(char: Model): boolean
+	local t0 = char:GetAttribute("Rolando") :: number?
+	if not t0 then return false end
+	local s = workspace:GetServerTimeNow() - t0
+	local janela: { number } = Config.ROLAR_INVENCIVEL
+	return s >= janela[1] and s <= janela[2]
+end
+
+local function rolar(j: Player, quando: any)
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 or hum.Sit then return end
+	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
+	local agora = os.clock()
+	if agora < (proximo[j] or 0) then return end
+	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO) then
+		Rede.para(j, "AvisoInventario", "SEM FÔLEGO PARA ROLAR")
+		return
+	end
+	proximo[j] = agora + Config.ROLAR_TEMPO + Config.ROLAR_RECARGA - 0.1 -- folga para a rede
+	-- usa a hora em que o cliente começou (se for plausível), para a animação não "voltar" quando o atributo replica
+	local t0 = workspace:GetServerTimeNow()
+	if typeof(quando) == "number" and quando == quando and quando <= t0 and quando >= t0 - 0.35 then t0 = quando end
+	char:SetAttribute("Rolando", t0)
+	task.delay(Config.ROLAR_TEMPO + 0.2, function()
+		if char:GetAttribute("Rolando") == t0 then char:SetAttribute("Rolando", nil) end
+	end)
+end
+
+function Rolamento.init()
+	Rede.on("Rolar", 0.4, rolar)
+end
+
+return Rolamento
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="63">
+          <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
 -- Roupas e clima (decididos NO SERVIDOR).
@@ -12837,7 +12901,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -12894,9 +12958,11 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 	local e = estados[char]
 	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
+	local tempo: number = (Config.COMER_TEMPOS :: any)[id] or Config.COMER_TEMPO
 	char:SetAttribute("ComendoQue", id)
+	char:SetAttribute("ComerTempo", tempo) -- cada comida tem a sua animação (os clientes leem)
 	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
-	task.delay(Config.COMER_TEMPO, function()
+	task.delay(tempo, function()
 		char:SetAttribute("Comendo", nil)
 		if estados[char] == e and e.hum.Health > 0 then
 			e.fome = math.min(100, e.fome + fome)
@@ -12918,6 +12984,15 @@ function Sobrevivencia.beberChuva(char: Model, quanto: number): boolean
 end
 
 -- painel de teste da beta: põe fome, sede e fôlego num valor (nil = deixa como está)
+-- gasta `quanto` de fôlego se tiver (rolamento); false se está cansado ou sem fôlego suficiente
+function Sobrevivencia.gastarFolego(char: Model, quanto: number): boolean
+	local e = estados[char]
+	if not e or e.cansado or e.folego < quanto then return false end
+	e.folego -= quanto
+	char:SetAttribute("Folego", math.ceil(e.folego))
+	return true
+end
+
 function Sobrevivencia.definir(char: Model, fome: number?, sede: number?, folego: number?)
 	local e = estados[char]
 	if not e then return end
@@ -13088,7 +13163,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -13244,7 +13319,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -13489,7 +13564,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13838,7 +13913,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14109,7 +14184,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -14141,6 +14216,7 @@ local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
+local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
@@ -14585,7 +14661,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			task.delay(0.25, function()
 				local char = alvo.Parent
 				local h = char and char:FindFirstChildOfClass("Humanoid")
-				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5 then
+				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5
+					and not (char and char:IsA("Model") and Rolamento.invencivel(char)) then -- rolando: a mordida passa
 					Coletes.dano(h, e.tipo.dano, "mordida")
 				end
 			end)
@@ -14853,11 +14930,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="69">
+      <Item class="Folder" referent="70">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14881,7 +14958,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14922,7 +14999,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14961,7 +15038,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -15057,15 +15134,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="74">
+  <Item class="StarterPlayer" referent="75">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="75">
+    <Item class="StarterPlayerScripts" referent="76">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="76">
+      <Item class="LocalScript" referent="77">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -15091,11 +15168,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="77">
+        <Item class="Folder" referent="78">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -15107,8 +15184,8 @@ end
 --   correndo: tronco inclinado para a frente;
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
---                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
---                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
+--                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
+--                injeta na coxa com tranco de dor, enfaixa o antebraço, puxa o nó com os dentes e respira aliviado);
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
@@ -15153,6 +15230,71 @@ local function suave(x: number): number
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
+-- ===================== poses-chave (rolamento, kit, comer) =====================
+-- ângulos em graus; tronco: + inclina para a frente; pescoço: + olha para baixo; quadris: + coxa para a frente;
+-- mãos: alvo no espaço do tronco (x direita, y cima, -z frente), como nas outras poses deste arquivo
+local RAD = math.rad
+local function tronco(pitch: number, dy: number?, giro: number?): CFrame
+	return CFrame.new(0, dy or 0, 0) * CFrame.Angles(-RAD(pitch), RAD(giro or 0), 0)
+end
+local function pescoco(baixo: number, lado: number?, alturaCabeca: number): CFrame
+	return CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-RAD(baixo), 0, RAD(lado or 0))
+end
+-- acha o trecho entre duas chaves e o quanto já andou nele (0..1)
+local function trecho(chaves: { { number } }, s: number): (number, number)
+	for i = 1, #chaves - 1 do
+		if s < chaves[i + 1][1] then
+			return i, math.clamp((s - chaves[i][1]) / (chaves[i + 1][1] - chaves[i][1]), 0, 1)
+		end
+	end
+	return #chaves - 1, 1
+end
+local function mix(a: number, b: number, u: number): number return a + (b - a) * u end
+
+-- ROLAMENTO (0,85 s): t, tronco (graus, gira 360 para a frente), desce (studs), pescoço, quadril D, quadril E,
+-- mão D (x,y,z), mão E (x,y,z) — arma junto ao peito, corpo em bola no chão, levanta com um leve passo para trás
+local ROLO: { { number } } = {
+	{ 0.00, 0, 0, 0, 0, 0, 0.45, 0.25, -1.0, -0.3, 0.2, -1.0 },
+	{ 0.08, 15, -0.3, 10, 20, -10, 0.4, 0.2, -0.9, -0.3, 0.15, -0.9 },
+	{ 0.20, 70, -0.8, 35, 60, 30, 0.3, 0.05, -0.75, -0.3, 0.05, -0.75 },
+	{ 0.32, 180, -1.6, 45, 110, 110, 0.25, -0.1, -0.65, -0.25, -0.1, -0.65 },
+	{ 0.44, 270, -1.4, 40, 120, 115, 0.25, -0.1, -0.65, -0.25, -0.1, -0.65 },
+	{ 0.54, 340, -1.0, 25, 80, 40, 0.35, 0.0, -0.8, -0.3, 0.0, -0.8 },
+	{ 0.62, 370, -0.5, 10, 35, 10, 0.45, 0.2, -1.0, -0.3, 0.2, -1.0 },
+	{ 0.75, 355, 0, -3, 5, 0, 0.45, 0.25, -1.05, -0.3, 0.2, -1.0 },
+	{ 0.85, 360, 0, 0, 0, 0, 0.45, 0.25, -1.0, -0.3, 0.2, -1.0 },
+}
+
+-- KIT (desenhado para 5 s; esticado para o tempo do kit): t, tronco, pescoço, pescoço de lado, quadril E,
+-- mão D, mão E — baixa a arma, abre o zíper (2 trancos), pega a seringa, injeta na coxa (tranco de dor), enfaixa o
+-- antebraço esquerdo (voltas), puxa o nó com os dentes, alívio (olha para cima, expira)
+local KIT: { { number } } = {
+	{ 0.0, 0, 0, 0, 0, 1.5, -1, 0, -1.5, -1, 0 },
+	{ 0.4, 5, 15, 0, 0, 1.0, -1.0, -0.3, -1.0, -1.0, -0.3 },
+	{ 0.7, 8, 30, 0, 0, 0.15, -0.2, -0.95, -0.25, -0.3, -1.0 },
+	{ 0.85, 8, 30, 0, 0, 0.45, -0.3, -0.9, -0.25, -0.3, -1.0 },
+	{ 1.0, 8, 32, 0, 0, 0.15, -0.2, -0.95, -0.25, -0.3, -1.0 },
+	{ 1.15, 8, 32, 0, 0, 0.45, -0.3, -0.9, -0.25, -0.3, -1.0 },
+	{ 1.5, 12, 40, 10, 15, 0.25, -0.4, -0.9, -0.7, -0.7, -0.6 },
+	{ 1.7, 15, 45, 0, 15, -0.45, -1.2, -0.55, -0.7, -0.7, -0.6 },
+	{ 1.8, 8, 25, 0, 10, -0.45, -1.15, -0.55, -0.75, -0.6, -0.55 },
+	{ 2.2, 10, 35, 15, 0, -0.05, -0.1, -1.0, -0.4, -0.2, -1.25 },
+	{ 3.8, 10, 35, 15, 0, -0.05, -0.1, -1.0, -0.4, -0.2, -1.25 },
+	{ 4.0, 5, 5, 0, 0, 0.1, 1.1, -0.7, -0.1, 1.0, -0.75 },
+	{ 4.3, -6, -20, 0, 0, 0.7, -0.7, -0.45, -0.7, -0.7, -0.45 },
+	{ 4.7, 4, 10, 0, 0, 1.2, -0.9, -0.2, -1.2, -0.9, -0.2 },
+	{ 5.0, 0, 0, 0, 0, 1.5, -1, 0, -1.5, -1, 0 },
+}
+
+-- COMER: em que segundos são as mordidas de cada comida, e o que vem antes/depois
+type PlanoComer = { mordidas: { number }, abrir: { number }?, desembrulhar: { number }?, beber: number?, rapido: boolean?, girar: boolean? }
+local COMER: { [string]: PlanoComer } = {
+	comida = { abrir = { 0.3, 1.0 }, mordidas = { 1.55, 2.55, 3.55 }, beber = 4.2 }, -- lata de feijão: puxa o anel, come, bebe o caldo
+	barra = { desembrulhar = { 0.2, 0.8 }, mordidas = { 1.2, 2.0 } },
+	maca = { mordidas = { 0.8, 1.6, 2.4 }, girar = true },
+	bolacha = { mordidas = { 0.6, 1.15, 1.65 }, rapido = true },
+}
+
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
 	if c and c.Parent then return c end
@@ -15416,6 +15558,27 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if not jRaiz or not jPesc or not jD or not jE then continue end
 		local alturaCabeca = 1 + Config.CABECA_STUDS / 2
 		local posado = posados[char] == true
+
+		-- ===== rolamento (por cima de tudo, até da pose da arma) =====
+		local rolouEm = char:GetAttribute("Rolando") :: number?
+		local sr = if rolouEm then agoraServ - rolouEm else 99
+		if sr >= 0 and sr < ROLO[#ROLO][1] then
+			local i, u = trecho(ROLO, sr)
+			local a, b = ROLO[i], ROLO[i + 1]
+			-- no chão a rotação é quase linear (sem "flutuar"); nas pontas, suave
+			local w = if a[1] >= 0.08 and b[1] <= 0.54 then u else suave(u)
+			local function v(n: number): number return mix(a[n], b[n], w) end
+			local dy = -math.sin(math.clamp(sr / 0.75, 0, 1) * math.pi) * 1.4 -- desce e sobe em sino
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco(v(2), dy))
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(4), 0, alturaCabeca))
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(v(7), v(8), v(9))))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(10), v(11), v(12))))
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			if qD then qD.Transform = CFrame.Angles(0, 0, RAD(v(5))) end
+			if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(6))) end
+			vistos[char] = true
+			continue
+		end
 		local movendo = hum.MoveDirection.Magnitude > 0.1
 		local bob = math.sin(agora * 7 + #j.Name) -- respiração (cada um num ritmo)
 
@@ -15436,30 +15599,68 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		tirarCopo(char)
 
-		-- ===== comendo: leva à boca, 3 mordidas (a comida diminui) e mastiga =====
+		-- ===== comendo: cada comida do seu jeito (lata: puxa o anel, 3 mordidas e bebe o caldo; barra: desembrulha;
+		-- maçã: gira entre as mordidas; bolacha: mordidas rápidas com migalhas), mastigando e engolindo =====
 		local inicioC = char:GetAttribute("Comendo") :: number?
 		if inicioC then
 			local s = agoraServ - inicioC
-			local T = Config.COMER_TEMPO
-			local k = if s < 0.35 then suave(s / 0.35) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
-			-- cada mordida: a mão encosta na boca e afasta um pouco
-			local fase = math.clamp((s - 0.35) / (T - 0.65), 0, 1) * 3
-			local mordendo = s > 0.35 and s < T - 0.3
-			local perto = if mordendo then 1 - math.abs(math.sin(fase * math.pi)) * 0.35 else 1
+			local id = char:GetAttribute("ComendoQue") :: string? or "comida"
+			local T = char:GetAttribute("ComerTempo") :: number? or Config.COMER_TEMPO
+			local plano: PlanoComer = COMER[id] or { mordidas = { T * 0.35, T * 0.55, T * 0.75 } } :: PlanoComer
+			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
+			local segura = Vector3.new(0.2, 0.05, -0.95) -- comida na frente do peito
 			local boca = Vector3.new(0.15, 1.15, -0.62)
-			local mao = DESCANSO_D:Lerp(boca + Vector3.new(0.05, -0.2, -0.25) * (1 - perto), k)
-			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
-			local mastiga = if mordendo then math.abs(math.sin(agora * 11)) * 0.07 else 0
-			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.08 * k - mastiga, 0, 0))
-			jRaiz.Transform = CFrame.identity
-			local c = comidaNaMao(char, char:GetAttribute("ComendoQue") :: string? or "comida")
-			if c then
-				local mordidas = math.clamp(math.floor(fase), 0, 3)
-				if mordidas > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
-					c.mordidas = mordidas
-					c.parte.Size *= 0.78
-					migalhas(c.parte.Position, c.parte.Color)
+			local ida, fica, volta = if plano.rapido then 0.18 else 0.25, if plano.rapido then 0.06 else 0.1, if plano.rapido then 0.3 else 0.35
+			local naBoca, mordeu, mastigando = 0, 0, false
+			local ultima = -99
+			for _, tb in plano.mordidas do
+				if s >= tb - ida and s < tb then naBoca = math.max(naBoca, suave((s - (tb - ida)) / ida))
+				elseif s >= tb and s < tb + fica then naBoca = 1
+				elseif s >= tb + fica and s < tb + fica + volta then naBoca = math.max(naBoca, 1 - suave((s - tb - fica) / volta)) end
+				if s >= tb then
+					mordeu += 1
+					ultima = tb
 				end
+			end
+			if s - ultima < 0.65 then mastigando = true end
+			local maoD = segura
+			if plano.girar then maoD += Vector3.new(math.sin(s * 5) * 0.08, 0, 0) end -- gira a maçã procurando onde morder
+			maoD = maoD:Lerp(boca, naBoca)
+			local cabecaBaixo = 12 * (1 - naBoca) + 6 * naBoca -- olha a comida; vai ao encontro da mão
+			if s - ultima >= 0 and s - ultima < 0.08 then cabecaBaixo -= 8 end -- o tranco da mordida
+			if mastigando then cabecaBaixo += math.sin((s - ultima) * 3 * 2 * math.pi) * 3 end
+			if s - ultima > 0.6 and s - ultima < 0.75 then cabecaBaixo += 6 end -- engole
+			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.55, -0.5, -0.7), 0.6)
+			local abrir, desemb = plano.abrir, plano.desembrulhar
+			if abrir and s >= abrir[1] - 0.2 and s < abrir[2] + 0.2 then -- puxa o anel da lata com a outra mão (2 trancos)
+				local u = math.clamp((s - abrir[1]) / (abrir[2] - abrir[1]), 0, 1)
+				maoE = Vector3.new(0.0, 0.3 + math.abs(math.sin(u * 2 * math.pi)) * 0.18, -0.95)
+				cabecaBaixo = 30
+			elseif desemb and s >= desemb[1] - 0.2 and s < desemb[2] + 0.2 then -- puxa a embalagem para baixo, 2 vezes
+				local u = math.clamp((s - desemb[1]) / (desemb[2] - desemb[1]), 0, 1)
+				maoE = Vector3.new(0.05, 0.1 - math.abs(math.sin(u * 2 * math.pi)) * 0.3, -0.9)
+				cabecaBaixo = 28
+			end
+			local inclina = 0
+			if plano.beber and s >= plano.beber - 0.3 and s < plano.beber + 0.5 then -- bebe o caldo: lata inclinada, cabeça para trás
+				local u = math.clamp((s - (plano.beber - 0.3)) / 0.3, 0, 1) * (1 - math.clamp((s - plano.beber - 0.2) / 0.3, 0, 1))
+				maoD = maoD:Lerp(Vector3.new(0.1, 1.35, -0.5), suave(u))
+				cabecaBaixo = mix(cabecaBaixo, -25, suave(u))
+				inclina = -5 * u
+			end
+			maoD = DESCANSO_D:Lerp(maoD, k)
+			maoE = Vector3.new(-1.5, -1, 0):Lerp(maoE, k)
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			local resp = math.sin(agora * 2 * math.pi / 3) * 1.2 -- respiração
+			jPesc.Transform = PosesArma.transform(jPesc, pescoco(cabecaBaixo * k, 6 * k, alturaCabeca))
+			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((4 + inclina + resp) * k))
+			local c = comidaNaMao(char, id)
+			if c and mordeu > c.mordidas then -- deu mais uma mordida: a comida diminui e caem migalhas
+				c.mordidas = mordeu
+				c.parte.Size *= if id == "comida" then 0.9 else 0.72
+				migalhas(c.parte.Position, c.parte.Color)
+				if plano.rapido then migalhas(c.parte.Position, c.parte.Color) end -- bolacha esfarela mais
 			end
 			vistos[char] = true
 			continue
@@ -15515,6 +15716,27 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.4 * k, 0.15 * k, 0))
 			end
 			jRaiz.Transform = CFrame.identity
+			if com == "kit" then -- kit de primeiros socorros: as fases da tabela KIT, esticadas para o tempo do kit
+				local tt = math.clamp(s * 5 / T, 0, 5)
+				local i, u = trecho(KIT, tt)
+				local ka, kb = KIT[i], KIT[i + 1]
+				local rapido = (ka[1] >= 1.6 and kb[1] <= 1.8) or (ka[1] >= 0.7 and kb[1] <= 1.15) -- agulhada e trancos do zíper
+				local w = if rapido then 1 - (1 - u) * (1 - u) else suave(u)
+				local function v(n: number): number return mix(ka[n], kb[n], w) end
+				local maoD = Vector3.new(v(6), v(7), v(8))
+				if tt >= 2.2 and tt < 3.8 then -- enfaixando: a mão direita dá voltas no antebraço esquerdo (uma a cada 0,5 s)
+					local ang = (tt - 2.2) / 0.5 * 2 * math.pi
+					maoD = Vector3.new(-0.4 + math.cos(ang) * 0.28, -0.2 + math.sin(ang) * 0.28, -1.15)
+				end
+				local periodo = if tt < 4.3 then 2.2 else 3.5 -- ofegante, depois mais calmo
+				local resp = math.sin(agora * 2 * math.pi / periodo) * 1.5
+				jRaiz.Transform = PosesArma.transform(jRaiz, tronco(v(2) + resp))
+				jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(3), v(4), alturaCabeca))
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(9), v(10), v(11))))
+				local qE = motor(torso, "Left Hip")
+				if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(5))) end
+			end
 			vistos[char] = true
 			continue
 		end
@@ -15691,7 +15913,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -15872,7 +16094,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -16059,7 +16281,9 @@ local function quadro(dt: number)
 	hum.AutoRotate = false
 	local olhar = cam.CFrame.LookVector
 	local plano = Vector3.new(olhar.X, 0, olhar.Z)
-	if plano.Magnitude > 0.01 then
+	local rolouEm = char:GetAttribute("Rolando") :: number?
+	local rolando = rolouEm ~= nil and workspace:GetServerTimeNow() - rolouEm < 0.65 -- rolando: o corpo vai para onde rola
+	if plano.Magnitude > 0.01 and not rolando then
 		local alvo = CFrame.lookAt(raiz.Position, raiz.Position + plano)
 		raiz.CFrame = raiz.CFrame:Lerp(alvo, math.min(1, dt * 18))
 	end
@@ -16107,7 +16331,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -16398,7 +16622,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -16636,6 +16860,9 @@ local function tentarAtirar()
 	if not t then return end
 	local agora = os.clock()
 	if agora - equipadaEm < Config.SAQUE_TEMPO * 0.7 then return end -- ainda tirando do coldre/costas
+	local char = jogador.Character
+	local rolouEm = char and char:GetAttribute("Rolando") :: number?
+	if rolouEm and workspace:GetServerTimeNow() - rolouEm < Config.ROLAR_MIRA then return end -- rolando: a mira volta no fim
 	if agora - ultimo < ((t:GetAttribute("Cadencia") :: number?) or 0.9) then return end
 	if t:GetAttribute("Melee") then -- faca: só pede o golpe, o servidor decide combo e acerto
 		ultimo = agora
@@ -16758,7 +16985,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -17860,7 +18087,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -18047,7 +18274,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -18140,7 +18367,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -18298,7 +18525,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -18610,7 +18837,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -19257,7 +19484,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -19487,7 +19714,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -19831,7 +20058,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -20082,7 +20309,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -20370,7 +20597,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -20451,7 +20678,113 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="95">
+            <Properties>
+              <string name="Name">Rolamento</string>
+              <string name="Source"><![CDATA[--!strict
+-- Rolamento (esquiva): tecla C (controle: botão Y). Rola para onde está andando (parado: para onde a câmera olha),
+-- ROLAR_DIST studs em ROLAR_MOVE s (rápido no começo, freando), batendo na parede se tiver. O servidor valida
+-- (Systems/Rolamento: fôlego, recarga) e marca "Rolando"; aqui marcamos também na hora, para a animação
+-- (AnimCorpo) começar sem esperar a rede. Tranco leve na câmera quando os pés tocam o chão.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local evRolar = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Rolar") :: RemoteEvent
+
+local Rolamento = {}
+
+local jogador = Players.LocalPlayer
+local proximo = 0
+local rolando = false
+
+local function podeRolar(char: Model, hum: Humanoid): boolean
+	if rolando or os.clock() < proximo or hum.Health <= 0 or hum.Sit then return false end
+	if hum.FloorMaterial == Enum.Material.Air then return false end -- no ar não rola
+	if char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") or char:GetAttribute("Vasculhando") then return false end
+	if char:GetAttribute("Cansado") or (char:GetAttribute("Folego") :: number? or 100) < Config.ROLAR_FOLEGO then return false end
+	return true
+end
+
+local function tranco()
+	local t0 = os.clock()
+	local nome = "TrancoRolamento"
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local e = os.clock() - t0
+		if e > 0.12 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = (1 - e / 0.12) * 0.012
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * f, (math.random() - 0.5) * f, 0)
+	end)
+end
+
+local function rolar()
+	local char = jogador.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not raiz or not raiz:IsA("BasePart") or not podeRolar(char, hum) then return end
+	-- direção: para onde está andando; parado, para onde a câmera olha
+	local dir = hum.MoveDirection * Vector3.new(1, 0, 1)
+	if dir.Magnitude < 0.1 then dir = workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1) end
+	if dir.Magnitude < 0.01 then return end
+	dir = dir.Unit
+	rolando = true
+	proximo = os.clock() + Config.ROLAR_TEMPO + Config.ROLAR_RECARGA
+	local quando = workspace:GetServerTimeNow()
+	char:SetAttribute("Rolando", quando) -- já anima aqui; o servidor confirma com a mesma hora
+	evRolar:FireServer(quando)
+	local autoAntes = hum.AutoRotate
+	hum.AutoRotate = false
+	raiz.CFrame = CFrame.lookAt(raiz.Position, raiz.Position + dir)
+	local v0 = 2 * Config.ROLAR_DIST / Config.ROLAR_MOVE -- velocidade inicial (cai linear até 0: anda ROLAR_DIST)
+	local t0 = os.clock()
+	local tocou = false
+	local con: RBXScriptConnection
+	con = RunService.Heartbeat:Connect(function()
+		local s = os.clock() - t0
+		if s >= Config.ROLAR_TEMPO or hum.Health <= 0 or not raiz.Parent then
+			con:Disconnect()
+			hum.AutoRotate = autoAntes
+			rolando = false
+			return
+		end
+		if s < Config.ROLAR_MOVE then
+			local v = v0 * (1 - s / Config.ROLAR_MOVE)
+			local atual = raiz.AssemblyLinearVelocity
+			raiz.AssemblyLinearVelocity = Vector3.new(dir.X * v, math.min(atual.Y, 2), dir.Z * v)
+			raiz.CFrame = CFrame.lookAt(raiz.Position, raiz.Position + dir)
+		end
+		if not tocou and s > 0.54 then
+			tocou = true
+			tranco()
+		end
+	end)
+end
+
+function Rolamento.start()
+	ContextActionService:BindAction("Rolar", function(_, estado)
+		if estado == Enum.UserInputState.Begin then rolar() end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.C, Enum.KeyCode.ButtonY)
+end
+
+-- está no meio de um rolamento (até `ate` segundos dele)? (câmera do ombro e arma consultam)
+function Rolamento.rolando(char: Model, ate: number?): boolean
+	local t0 = char:GetAttribute("Rolando") :: number?
+	if not t0 then return false end
+	return workspace:GetServerTimeNow() - t0 < (ate or Config.ROLAR_TEMPO)
+end
+
+return Rolamento
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -20826,7 +21159,7 @@ return TexturasMundo
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="95">
+  <Item class="Workspace" referent="97">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

@@ -27,6 +27,7 @@ local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
+local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
@@ -471,7 +472,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			task.delay(0.25, function()
 				local char = alvo.Parent
 				local h = char and char:FindFirstChildOfClass("Humanoid")
-				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5 then
+				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5
+					and not (char and char:IsA("Model") and Rolamento.invencivel(char)) then -- rolando: a mordida passa
 					Coletes.dano(h, e.tipo.dano, "mordida")
 				end
 			end)

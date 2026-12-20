@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.28.0)
+## Versão beta (0.29.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -52,6 +52,7 @@ e para os UserIds em `Config.TESTADORES`; com `Config.BETA = false` ele some. Ro
 | Na caixa de suprimentos: segure **E** colete, **F** capacete, **G** cinto com suspensório | |
 | **I** inventário, **E** perto de um item ou mochila: pegar, **H** usa a melhor cura que tiver | |
 | **Shift** (segurar) corre; **E** no poço bebe água | |
+| **C** rola para o lado que está andando (esquiva; gasta fôlego) | |
 | **Botão direito** mira (com mira/luneta); **L** lanterna da arma | |
 | Com arma: câmera no ombro, **V** troca de ombro, **ALT** (segurar) solta o cursor | |
 
@@ -530,6 +531,24 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Rolamento, kit médico e comer (0.29.0)
+Animações procedurais novas em `Controllers/AnimCorpo.luau` (tabelas de poses-chave `ROLO`, `KIT` e `COMER`):
+- **Rolamento (tecla C / Y no controle):** esquiva de 0,85 s para o lado que você anda (parado: para onde a câmera
+  olha). O corpo dá **uma volta inteira para a frente em bola**, a arma fica **abraçada no peito**, as pernas dobram
+  e no fim levanta com um passinho. Anda `ROLAR_DIST` (11) studs, gasta `ROLAR_FOLEGO` (22) de fôlego, recarga
+  `ROLAR_RECARGA`. Não rola no ar, cansado, comendo, bebendo, se tratando ou vasculhando. **Zumbi não morde** entre
+  0,06 e 0,4 s do rolamento (`ROLAR_INVENCIVEL`). Atira de novo `ROLAR_MIRA` (0,6 s) depois de começar — role e já
+  levante atirando. O servidor (`Systems/Rolamento.luau`) confere tudo e gasta o fôlego.
+- **Kit médico (6 s):** baixa a arma, **abre o zíper** da bolsa (dois trancos), pega a seringa, **injeta na coxa**
+  (o corpo dá um tranco de dor), **enfaixa o antebraço** (a mão dá voltas), **puxa o nó com os dentes** e respira
+  aliviado olhando para cima. A respiração é ofegante e depois acalma.
+- **Comer, cada comida do seu jeito** (tempo em `COMER_TEMPOS`):
+  - **lata (5 s):** puxa o anel com a outra mão, 3 colheradas e **bebe o caldo** com a cabeça para trás;
+  - **barra (2,6 s):** desembrulha puxando a embalagem e dá 2 mordidas;
+  - **maçã (3 s):** gira a fruta entre 3 mordidas;
+  - **bolacha (2 s):** 3 mordidas rápidas, esfarelando.
+  Em todas: tranco na mordida, mastiga, engole, a comida diminui e caem migalhas.
 
 ### Zumbis entram nos prédios (0.28.0)
 Antes o zumbi só andava reto até o jogador (`MoveTo`) e empacava na parede. Agora:

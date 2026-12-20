@@ -52,9 +52,11 @@ function Sobrevivencia.comer(j: Player, char: Model, fome: number, sede: number,
 	local e = estados[char]
 	if not e or e.hum.Health <= 0 or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
+	local tempo: number = (Config.COMER_TEMPOS :: any)[id] or Config.COMER_TEMPO
 	char:SetAttribute("ComendoQue", id)
+	char:SetAttribute("ComerTempo", tempo) -- cada comida tem a sua animação (os clientes leem)
 	char:SetAttribute("Comendo", workspace:GetServerTimeNow())
-	task.delay(Config.COMER_TEMPO, function()
+	task.delay(tempo, function()
 		char:SetAttribute("Comendo", nil)
 		if estados[char] == e and e.hum.Health > 0 then
 			e.fome = math.min(100, e.fome + fome)
@@ -76,6 +78,15 @@ function Sobrevivencia.beberChuva(char: Model, quanto: number): boolean
 end
 
 -- painel de teste da beta: põe fome, sede e fôlego num valor (nil = deixa como está)
+-- gasta `quanto` de fôlego se tiver (rolamento); false se está cansado ou sem fôlego suficiente
+function Sobrevivencia.gastarFolego(char: Model, quanto: number): boolean
+	local e = estados[char]
+	if not e or e.cansado or e.folego < quanto then return false end
+	e.folego -= quanto
+	char:SetAttribute("Folego", math.ceil(e.folego))
+	return true
+end
+
 function Sobrevivencia.definir(char: Model, fome: number?, sede: number?, folego: number?)
 	local e = estados[char]
 	if not e then return end
