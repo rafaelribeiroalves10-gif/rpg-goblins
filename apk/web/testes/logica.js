@@ -2,6 +2,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:900,height:480},deviceScaleFactor:1});
 const erros=[];p.on('pageerror',e=>erros.push('PAGE '+e.message));
+await p.addInitScript(()=>localStorage.setItem('fimdomundo_aparencia_v1','{}'));
 await p.goto('file://'+__dirname+'/../dist/index.html');await p.waitForTimeout(2000);
 const R=async(f)=>p.evaluate(f);
 // 1) matar um zumbi mirando nele (no raio da câmera)

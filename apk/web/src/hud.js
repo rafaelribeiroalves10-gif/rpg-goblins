@@ -50,6 +50,7 @@ export function hudMunicao(a, e) {
 }
 export function hudArmas(ids, atual) {
   const box = $('armas');
+  if (box.dataset.ids !== ids.join()) { box.innerHTML = ''; box.dataset.ids = ids.join(); }
   if (!box.childElementCount) for (const [i, id] of ids.entries()) {
     const b = document.createElement('button'); b.dataset.id = id;
     b.innerHTML = `<small>${i + 1}</small>${DADOS.armas[id].nome}`;
@@ -87,3 +88,33 @@ export function hudMira(tipo, abertura = 0) {
 export function hudMorte(sim) { $('morte').style.display = sim ? 'flex' : 'none'; }
 export function hudPlacar(n) { $('mortes').textContent = n; }
 export function hudBotao(id, on) { const el = $(id); if (el) el.classList.toggle('on', !!on); }
+
+// ===== v3: equipamento (HudColete), relógio (HudCiclo), infecção, espaços, botão de pegar, menu e inventário =====
+let extra = null;
+function linhaExtra(id, nome, cor) {
+  const l = document.createElement('div'); l.className = 'linha mini-l'; l.style.display = 'none';
+  l.innerHTML = `<div class="barra fina"><i class="cheia" style="background:${cor}"></i><b>${nome}</b></div>`;
+  $('status').appendChild(l); return { l, i: l.querySelector('.cheia') };
+}
+export function hudEquip(eq, max, info) {
+  if (!extra) {
+    extra = { colete: linhaExtra('colete', 'COLETE', '#5b6876'), capacete: linhaExtra('capacete', 'CAPACETE', '#857e72'), infec: linhaExtra('infec', 'INFECÇÃO', '#6b8a2a') };
+    const r = document.createElement('div'); r.id = 'relogio'; r.className = 'hq'; $('status').appendChild(r); extra.rel = r;
+  }
+  for (const k of ['colete', 'capacete']) {
+    const v = eq[k] || 0; extra[k].l.style.display = v > 0 ? 'flex' : 'none';
+    extra[k].i.style.width = (v / max[k] * 100) + '%';
+  }
+  const inf = info.infec || 0;
+  extra.infec.l.style.display = inf > 0 ? 'flex' : 'none';
+  extra.infec.i.style.width = inf + '%';
+  extra.infec.l.querySelector('b').textContent = 'INFECÇÃO · ' + info.estagio;
+  extra.rel.textContent = info.relogio;
+}
+export function hudPegar(txt) {
+  const el = $('bPegar'); if (!el) return;
+  if (!txt) { el.style.display = 'none'; return; }
+  el.style.display = 'flex'; if (el.dataset.t !== txt) { el.dataset.t = txt; el.textContent = txt; }
+}
+export function hudEspacos(usado, total) { const el = $('espacos'); if (el) el.textContent = `ESPAÇOS ${usado}/${total}`; }
+export { icone };

@@ -80,6 +80,40 @@ border:3px solid var(--nanquim);border-radius:6px;box-shadow:0 3px 0 #000a}
 #morte{position:fixed;inset:0;background:#000b;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-family:HQ,Impact,sans-serif;font-size:52px;color:var(--vermelho);
 text-shadow:4px 4px 0 var(--nanquim),-2px -2px 0 var(--nanquim)}
 #bRenasce{position:static;width:auto;height:auto;border-radius:8px;padding:14px 28px;font-size:22px;background:var(--papel);color:var(--nanquim);text-shadow:none}
+
+/* v3 */
+.barra.fina{height:12px}.barra.fina b{font-size:10px;line-height:10px}.linha.mini-l{margin:2px 0 2px 36px}
+#relogio{font-size:12px;color:var(--alerta);margin:4px 0 0 2px;text-shadow:1px 1px 0 var(--nanquim)}
+#espacos{position:fixed;left:calc(max(16px,env(safe-area-inset-left)) + 76px);bottom:88px;font-family:HQ,Impact,sans-serif;font-size:11px;color:var(--papel);text-shadow:1px 1px 0 #000}
+#bGuardar{right:160px;bottom:228px;width:54px;height:54px;background:var(--madeira);font-size:11px}
+#bGranada{right:100px;bottom:236px;width:52px;height:52px;background:var(--oliva);font-size:11px}
+#bGranada .qtd{position:absolute;right:-6px;bottom:-6px;background:var(--vermelho);border:2px solid var(--nanquim);border-radius:9px;min-width:20px;padding:1px 4px;font-size:12px}
+#bPegar{position:fixed;left:50%;bottom:168px;transform:translateX(-50%) rotate(-1deg);display:none;font-family:HQ,Impact,sans-serif;font-size:15px;padding:8px 16px;background:var(--alerta);color:var(--nanquim);
+border:3px solid var(--nanquim);border-radius:6px;box-shadow:0 4px 0 var(--nanquim);white-space:nowrap}
+#bPegar.ap{transform:translateX(-50%) translateY(3px)}
+.mini.l2{top:96px}#bMenu{right:max(10px,env(safe-area-inset-right))}#bInv{right:126px}
+/* menu do personagem (Menu.luau) */
+body.emMenu .btn,body.emMenu #armas,body.emMenu .mini,body.emMenu #municao,body.emMenu #cruz,body.emMenu #placar,body.emMenu #dica,body.emMenu #espacos,body.emMenu #status{display:none!important}
+#menu{position:fixed;right:max(12px,env(safe-area-inset-right));top:10px;bottom:10px;width:min(430px,52vw);display:none;flex-direction:column;padding:12px 14px;overflow-y:auto;touch-action:pan-y;
+background:linear-gradient(180deg,#4a5560,#323840);border:3px solid var(--nanquim);border-radius:8px;box-shadow:0 4px 0 #000a}
+#menu h2{margin:4px 0 8px;font-family:HQ,Impact,sans-serif;font-weight:400;font-size:20px;color:var(--alerta);text-shadow:2px 2px 0 var(--nanquim)}
+#menu .grp{margin:0 0 9px}#menu .tit{font-family:HQ,Impact,sans-serif;font-size:12px;color:var(--papel);margin-bottom:4px}
+#menu .ops{display:flex;flex-wrap:wrap;gap:6px}
+#menu button{font-family:HQ,Impact,sans-serif;font-size:12px;padding:6px 10px;background:var(--papel);color:var(--nanquim);border:3px solid var(--nanquim);border-radius:5px;box-shadow:0 3px 0 #000a}
+#menu button.on{background:var(--ferrugem);color:#fff}
+#menu .cor{width:30px;height:30px;padding:0;border-radius:50%}#menu .cor.on{outline:3px solid var(--alerta);background-clip:padding-box}
+#menu .ciclo{display:flex;align-items:center;gap:8px}#menu .ciclo span{min-width:130px;text-align:center;font-family:HQ,Impact,sans-serif;font-size:14px}
+#menu .pronto{width:100%;font-size:16px;padding:10px;background:var(--alerta)}
+#menu .dicaModo{font:11px Texto,system-ui;color:#e8dfc8bb;margin-top:4px;line-height:1.3}
+/* inventário */
+#inv{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,80vw);max-height:84vh;overflow-y:auto;display:none;padding:12px 14px;touch-action:pan-y}
+#inv h3{margin:2px 0 8px;font-family:HQ,Impact,sans-serif;font-weight:400;font-size:17px}
+#inv .grade{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#inv .slot{width:58px;height:58px;border:3px solid var(--nanquim);border-radius:6px;background:#d8cdb0;position:relative;display:flex;align-items:center;justify-content:center}
+#inv .slot img{width:36px;height:36px;image-rendering:pixelated}#inv .slot span{position:absolute;right:2px;bottom:0;font-family:HQ,Impact,sans-serif;font-size:12px}
+#inv .slot.vazio{background:#b9ad8f66}
+#inv .eq{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}#inv .eq div{border:2px solid var(--nanquim);border-radius:5px;padding:4px 7px;background:#efe6cf}
+#inv .fechar{margin-top:8px;font-family:HQ,Impact,sans-serif;padding:7px 16px;background:var(--alerta);border:3px solid var(--nanquim);border-radius:5px}
 </style></head><body>
 <canvas id="tela"></canvas>
 <div id="vinheta"></div>
@@ -91,7 +125,7 @@ text-shadow:4px 4px 0 var(--nanquim),-2px -2px 0 var(--nanquim)}
 <div id="armas"></div>
 <div id="aviso"></div>
 <div id="acao" class="papel"><b></b><div class="barra"><i></i></div></div>
-<div id="dica">PROTÓTIPO para testar a jogabilidade (não é o jogo do Roblox). Esquerda: andar (empurre até a borda p/ correr) · direita: olhar · loot: chegue perto para pegar.</div>
+<div id="dica">PROTÓTIPO para testar a jogabilidade (não é o jogo do Roblox). Esquerda: andar (empurre até a borda p/ correr) · direita: olhar · itens: chegue perto · armas e equipamentos: PEGAR.</div>
 <div id="joy"><div id="joyBola"></div></div>
 <div class="btn" id="bFogo">ATIRAR</div>
 <div class="btn" id="bMirar">MIRAR</div>
@@ -107,6 +141,14 @@ text-shadow:4px 4px 0 var(--nanquim),-2px -2px 0 var(--nanquim)}
 <div class="mini" id="bNoite">NOITE</div>
 <div class="mini" id="bOmbro">OMBRO ⇄</div>
 <div class="mini" id="bQualidade">GRÁF.</div>
+<div class="btn" id="bGuardar">GUARDAR</div>
+<div class="btn" id="bGranada">GRANADA<span class="qtd">0</span></div>
+<div id="bPegar"></div>
+<div id="espacos"></div>
+<div class="mini l2" id="bMenu">PERSONAGEM</div>
+<div class="mini l2" id="bInv">MOCHILA</div>
+<div id="menu"></div>
+<div id="inv" class="papel"></div>
 <div id="fps"></div>
 <div id="morte"><div>VOCÊ MORREU</div><div class="btn" id="bRenasce">RENASCER</div></div>
 <script src="bundle.js"></script>

@@ -136,7 +136,7 @@ for _, id in { "comida", "barra", "maca", "bolacha", "agua", "bandagem", "kit" }
   for _, r in d.icone do table.insert(ic, string.format('[%s,%s,%s,%s,"%s"]', N(r[1]), N(r[2]), N(r[3]), N(r[4]), toHex(r[5]))) end
   local cx = {}
   caixas(d.caixas(), Vector3.new(d.escala, d.escala, d.escala), false, cx)
-  table.insert(its, string.format('"%s":{"nome":"%s","fome":%s,"sede":%s,"icone":[%s],"cx":[%s],"peso":%s}', id, d.nome, N(d.fome or 0), N(d.sede or 0), table.concat(ic, ","), table.concat(cx, ","), N(d.loot.peso)))
+  table.insert(its, string.format('"%s":{"nome":"%s","fome":%s,"sede":%s,"icone":[%s],"cx":[%s],"peso":%s,"pilha":%s}', id, d.nome, N(d.fome or 0), N(d.sede or 0), table.concat(ic, ","), table.concat(cx, ","), N(d.loot.peso), N(d.pilha or 1)))
 end
 table.insert(partes, '"itens":{' .. table.concat(its, ",") .. '}')
 local lt = {}
@@ -150,4 +150,99 @@ for _, k in extra do table.insert(ex, string.format('"%s":%s', k, N(Config[k])))
 local ct = {}
 for k, v in Config.COMER_TEMPOS do table.insert(ct, string.format('"%s":%s', k, N(v))) end
 table.insert(partes, '"config2":{' .. table.concat(ex, ",") .. ',"COMER_TEMPOS":{' .. table.concat(ct, ",") .. '}}')
+
+-- ===== v3: customização, equipamentos, roupas, porte das armas, animação do corpo =====
+-- listas em coordenadas da parte R6 do protótipo (mesma conta do visual() acima)
+local function conv(lista, nome, w)
+  local parte = PARTE[nome]
+  local mn, mx = limites(nome, w)
+  local d = mx - mn
+  local esc = Vector3.new(TAM[parte].X / d.X, TAM[parte].Y / d.Y, TAM[parte].Z / d.Z)
+  local meio = (mn + mx) / 2
+  local cx = {}
+  for _, b in lista do
+    local c = (b.o + b.s / 2 - meio) * esc
+    local s = b.s * esc
+    table.insert(cx, string.format('[%s,%s,%s,%s,%s,%s,"%s"]', N(c.X),N(c.Y),N(c.Z),N(s.X),N(s.Y),N(s.Z), toHex(b.c)))
+  end
+  return '[' .. table.concat(cx, ",") .. ']'
+end
+local function strs(t) local r = {} for _, v in t do table.insert(r, '"' .. tostring(v) .. '"') end return '[' .. table.concat(r, ",") .. ']' end
+local function pares(t) local r = {} for _, p in t do table.insert(r, '["' .. tostring(p[1]) .. '","' .. p[2] .. '"]') end return '[' .. table.concat(r, ",") .. ']' end
+do -- opções do menu (Aparencia.luau); a montagem das caixas foi portada para web/src/aparencia.js
+  local P = Ap.PADRAO
+  table.insert(partes, string.format('"aparencia":{"PELES":%s,"CORES_CABELO":%s,"OLHOS":%s,"CALCAS":%s,"CABELOS":%s,"BARBAS":%s,"SEXOS":%s,"DESGASTES":%s,"PADRAO":{"sexo":"%s","pele":"%s","olhos":"%s","cabelo":"%s","corCabelo":"%s","barba":"%s","calca":"%s","desgaste":%s}}',
+    strs(Ap.PELES), strs(Ap.CORES_CABELO), strs(Ap.OLHOS), strs(Ap.CALCAS), pares(Ap.CABELOS), pares(Ap.BARBAS), pares(Ap.SEXOS), pares(Ap.DESGASTES),
+    P.sexo, P.pele, P.olhos, P.cabelo, P.corCabelo, P.barba, P.calca, N(P.desgaste)))
+end
+do -- equipamentos vestidos
+  local Col, Moc, Cin, Cap = REQ("ColeteModelo"), REQ("MochilaModelo"), REQ("CintoModelo"), REQ("CapaceteModelo")
+  table.insert(partes, string.format('"equip":{"colete":%s,"mochila":%s,"mochilaC":%s,"cinto":%s,"cintoC":%s,"capacete":%s}',
+    conv(Col.montar().colete, "tronco", 4), conv(Moc.montar(false).mochila, "tronco", 4), conv(Moc.montar(true).mochila, "tronco", 4),
+    conv(Cin.montar(false).cinto, "tronco", 4), conv(Cin.montar(true).cinto, "tronco", 4), conv(Cap.montar().capacete, "cabeca", 4)))
+end
+do -- roupas (RoupaModelo): números + caixas para braço largo (4) e fino (3)
+  local Ro = REQ("RoupaModelo")
+  local rs = {}
+  for _, r in Ro.LISTA do
+    local vs = {}
+    for _, w in { 4, 3 } do
+      local ps = {}
+      for nome, lista in Ro.montar(r.id, w) do if #lista > 0 then table.insert(ps, string.format('"%s":%s', PARTE[nome], conv(lista, nome, w))) end end
+      table.insert(vs, '"w' .. w .. '":{' .. table.concat(ps, ",") .. '}')
+    end
+    table.insert(rs, string.format('"%s":{"nome":"%s","lugar":"%s","calor":%s,"frio":%s,"defesa":%s,"bolsos":%s,"vel":%s,"folego":%s,"cor":"%s",%s}',
+      r.id, r.nome, r.lugar, N(r.calor), N(r.frio), N(r.defesa), N(r.bolsos), N(r.vel), N(r.folego), r.cor, table.concat(vs, ",")))
+  end
+  table.insert(partes, '"roupas":{' .. table.concat(rs, ",") .. '}')
+end
+do -- porte (PorteModelo): onde cada arma prende, a posição dela no tronco e os coldres
+  local Po = REQ("PorteModelo")
+  local function E(e, g, x) return Vector3.new(Config[e .. "_ESCALA"] * (g and Config[e .. "_GROSSURA"] or 1), Config[e .. "_ESCALA"] * (x or 1), Config[e .. "_ESCALA"]) end
+  local escDe = { pistola = E("PISTOLA", true), pistola40 = E("P40", true), sucata = E("SUCATA", true), revolver = E("REVOLVER", false),
+    fuzil = E("FUZIL", true), ia2 = E("FUZIL", true), escopeta = E("ESCOPETA", true, Config.ESCOPETA_GROSSURA), faca = E("FACA", true), machado = E("MACHADO", true) }
+  local ts = {}
+  for tipo, lista in Po.ANCORAS do
+    local vs = {}
+    for _, a in lista do
+      for _, col in { false, true } do
+        local v = Po.vaga(tipo, a, col)
+        local base = Po.montar({}, col).porte
+        local tudo = Po.montar({ [tipo] = a }, col).porte
+        local extra = {}
+        for i = #base + 1, #tudo do table.insert(extra, tudo[i]) end
+        local q = ""
+        if v and escDe[tipo] then
+          local cf = Po.quadro(v, escDe[tipo])
+          local r = { cf:GetComponents() }
+          local nn = {} for _, x in r do table.insert(nn, N(x)) end
+          q = '"q":[' .. table.concat(nn, ",") .. '],'
+        end
+        table.insert(vs, string.format('"%s%s":{%s"cx":%s}', a, col and "C" or "", q, conv(extra, "tronco", 4)))
+      end
+    end
+    table.insert(ts, string.format('"%s":{"ancoras":%s,%s}', tipo, strs(lista), table.concat(vs, ",")))
+  end
+  table.insert(partes, string.format('"porte":{"base":%s,"baseC":%s,"armas":{%s}}', conv(Po.montar({}, false).porte, "tronco", 4), conv(Po.montar({}, true).porte, "tronco", 4), table.concat(ts, ",")))
+end
+do -- números do corpo, equipamento, granada, ciclo e infecção
+  local ks = { "CORPO_INCLINA_ANDAR","CORPO_INCLINA_CORRER","CORPO_INCLINA_ACEL","CORPO_INCLINA_CURVA","CORPO_INCLINA_LADO","CORPO_INCLINA_MAX",
+    "POUSO_AGACHA","POUSO_TEMPO","POUSO_DESCE","CAMERA_POUSO","VIDA_MANCANDO","INVENTARIO_ESPACOS","MOCHILA_ESPACOS","CINTO_ESPACOS",
+    "COLETE_DURABILIDADE","CAPACETE_DURABILIDADE","GRANADA_CAPACIDADE","GRANADA_INTERVALO","GRANADA_SOLTA","GRANADA_ALCANCE","GRANADA_PAVIO","GRANADA_RAIO","GRANADA_DANO","GRANADA_EMPURRAO",
+    "DIA_SEGUNDOS","NOITE_SEGUNDOS","HORDA_POR_NOITE","INFECCAO_CHANCE","INFECCAO_MINIMO","INFECCAO_DURACAO","INFECCAO_MORDIDA","INFECCAO_LIMPAR","INFECCAO_TOSSE_DANO","INFECCAO_TERMINAL_DANO" }
+  local r = {}
+  for _, k in ks do if Config[k] ~= nil then table.insert(r, string.format('"%s":%s', k, N(Config[k]))) end end
+  local function tab(t) local x = {} for k, v in t do table.insert(x, string.format('"%s":%s', k, N(v))) end return '{' .. table.concat(x, ",") .. '}' end
+  table.insert(r, '"COLETE_ABSORVE":' .. tab(Config.COLETE_ABSORVE)); table.insert(r, '"COLETE_DESGASTE":' .. tab(Config.COLETE_DESGASTE))
+  table.insert(r, '"CAPACETE_ABSORVE":' .. tab(Config.CAPACETE_ABSORVE)); table.insert(r, '"CAPACETE_DESGASTE":' .. tab(Config.CAPACETE_DESGASTE))
+  table.insert(r, string.format('"INFECCAO_TOSSE":[%s,%s]', N(Config.INFECCAO_TOSSE[1]), N(Config.INFECCAO_TOSSE[2])))
+  table.insert(partes, '"config3":{' .. table.concat(r, ",") .. '}')
+end
+do -- granada (modelo)
+  local G = REQ("GranadaModelo")
+  local o = {}
+  local e = Config.GRANADA_ESCALA
+  for _, l in G.montar() do if type(l) == "table" and l[1] and l[1].o then caixas(l, Vector3.new(e, e, e), false, o) end end
+  table.insert(partes, '"granada":{"cx":[' .. table.concat(o, ",") .. ']}')
+end
 print('{'..table.concat(partes, ",")..'}')

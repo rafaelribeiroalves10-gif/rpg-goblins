@@ -24,11 +24,37 @@ sem abrir o Studio. Ele **só lê** `roblox/src/shared` e `roblox/texturas`; **n
   botões redondos que afundam ao tocar, fontes de HQ, aviso ao pegar item, barra de ação.
 - Os números do jogador: andar 16, correr 24, cansado 11, fôlego, **rolar**, **deitar**, 18 zumbis no máximo.
 
+## Novo na v3 (também lido do Roblox)
+- **Customização do personagem** (menu "CRIAR SOBREVIVENTE", igual ao `Menu.luau`): sexo, tom de pele, olhos, cabelo,
+  cor do cabelo, barba, calça e desgaste (limpo/sujo/detonado), botão aleatório. Abre na primeira vez e no botão
+  PERSONAGEM (tecla M); fica salvo no celular. A montagem das caixas é um porte fiel do `Aparencia.montar`
+  (`web/src/aparencia.js`); as listas de opções vêm direto do `Aparencia.luau`.
+- **Armas presas no corpo** (`PorteModelo`/`Porte.luau`): faca na bainha da perna, Glock no coldre de perna (cinto),
+  .40 e revólver no peito (colete ou suspensório), fuzil/escopeta nas laterais da mochila ou em X no colete,
+  machado na mochila ou nas costas. **Sem onde prender, a arma fica presa na mão** e não dá para trocar até achar
+  o equipamento. GUARDAR (tecla X) guarda a arma e deixa as mãos livres.
+- **Equipamentos vestidos** com os modelos do jogo: colete (segura dano até quebrar), capacete, mochila (+8 espaços)
+  e cinto com suspensório (+2). **Roupas** do `RoupaModelo` (camisas, jaquetas, calças, calçados) com defesa,
+  bolsos, velocidade e fôlego.
+- **Inventário com espaços** (6 + mochila + cinto + bolsos), botão MOCHILA (tecla I) mostra tudo.
+- **Animações do corpo** (`AnimCorpo` + `Locomocao`): o corpo inclina com a velocidade, a aceleração, as curvas e o
+  passo de lado; braços balançam correndo sem arma; pouso do pulo; **rolamento** e **kit** com as mesmas
+  poses-chave do Roblox (lidas do `AnimCorpo.luau`); comer com as mordidas de cada comida; beber com a cabeça
+  para trás; bandagem dando voltas; cansado com as mãos nas coxas; mancando com pouca vida.
+- **Granada** (tecla G): arremesso em arco, pavio, raio e dano do `Config`, parede protege, arranca membros.
+- **Dia e noite** (`Ciclo`): 6 min de dia, 4 de noite, pôr do sol alaranjado; cada noite é uma **horda** a mais de
+  zumbis que já vêm atrás de você. Botão PULAR P/ NOITE/DIA para testar.
+- **Infecção** (`Infeccao`): mordida que passa do colete pode infectar; febre (tontura, mais sede), grave (tosse),
+  terminal (perde vida); o kit usado no começo limpa a ferida. Quem morre infectado levanta como zumbi.
+- Modo de início no menu: **COMPLETO** (tudo na mão para testar) ou **SOBREVIVÊNCIA** (como no Roblox: só a faca;
+  armas, colete, mochila, cinto, roupas e granadas se acham pelo mapa e se pegam com PEGAR / tecla T).
+
 ## O que é diferente / não tem
 - Sons são **sintetizados** (não há os áudios do Roblox aqui).
 - Zumbis **não têm pathfinding** (andam reto e contornam parede de forma simples): não entram em prédio como no Roblox.
 - O **jogador** só perde membros quando morre no Roblox; aqui ele não é desmembrado.
-- Não tem carros, moto, craft, fogueira, roupas/coletes, mochila com peso, multiplayer. Munição é infinita.
+- Não tem carros, moto, viatura com metralhadora, craft/bancada, fogueira, chuva/temperatura, antibiótico/soro,
+  acessórios de arma, multiplayer. Munição é infinita. Sons ainda sintetizados.
 - Cidade: só o `CidadeModelo` (sem favela, estrada, viaduto, ruínas nem os prédios grandes dos `PredioModelo`).
 - A física é simples (chão plano, colisão por caixas): serve para **sentir** o jogo, não para balanceamento fino.
 
@@ -47,7 +73,11 @@ sem abrir o Studio. Ele **só lê** `roblox/src/shared` e `roblox/texturas`; **n
 | Pular | PULAR | Espaço |
 | Comer / beber / curar | botões redondos embaixo à esquerda | E / Q / H |
 | Armas | cartas no topo (arraste para ver todas) | 1 a 9 |
-| Noite / lanterna / gráfico | NOITE, LANTERNA, GRÁF. | N, F |
+| Pular para noite/dia, lanterna, gráfico | PULAR P/ NOITE, LANTERNA, GRÁF. | N, F |
+| Guardar / sacar arma | GUARDAR | X |
+| Granada | GRANADA | G |
+| Pegar arma/equipamento/roupa | PEGAR (aparece perto) | T |
+| Personagem / inventário | PERSONAGEM, MOCHILA | M, I |
 
 ## Instalar no celular
 1. Copie `saida/FimDoMundo-teste.apk` para o celular (cabo, Drive, WhatsApp, e-mail...).
@@ -73,5 +103,5 @@ computador, abra `apk/web/dist/index.html`.
 
 ## Testes automáticos (no navegador, sem celular)
 `cd apk/web && node testes/logica.js` (acertar/matar zumbi, rolar, deitar, correr, mordida, recarga da escopeta) e
-`node testes/toque.js` (joystick, olhar, botões por toque) e `node testes/v2.js` (desmembramento, machado, comer,
-mira, sombras). Precisam do Playwright (`require('playwright')`).
+`node testes/toque.js` (joystick, olhar, botões por toque) `node testes/v2.js` (desmembramento, machado, comer,
+mira, sombras) e `node testes/v3.js` (porte, colete, infecção, kit, granada, rolamento, horda). Precisam do Playwright (`require('playwright')`).

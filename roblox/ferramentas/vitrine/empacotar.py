@@ -21,6 +21,20 @@ do local W={} W.__index=W
  W.__unm=function(a) return v2(-a.X,-a.Y) end
  function W:Dot(o) return self.X*o.X+self.Y*o.Y end
  Vector2={new=v2,zero=v2(0,0)} end
+do local mt=getmetatable(Vector3.new(0,0,0))
+ local metodos={Cross=function(a,b) return Vector3.new(a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X) end,
+  Dot=function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end,
+  Lerp=function(a,b,t) return Vector3.new(a.X+(b.X-a.X)*t,a.Y+(b.Y-a.Y)*t,a.Z+(b.Z-a.Z)*t) end}
+ mt.__index=function(v,k) if k=="Magnitude" then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) elseif k=="Unit" then local m=math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) return Vector3.new(v.X/m,v.Y/m,v.Z/m) end return metodos[k] end end
+-- CFrame mínimo (posição + matriz 3x3 por colunas X, Y, Z), só o que o PorteModelo usa
+do local F={} F.__index=F
+ local function cf(p,x,y,z) return setmetatable({p=p,x=x,y=y,z=z},F) end
+ local function rot(c,v) return c.x*v.X+c.y*v.Y+c.z*v.Z end
+ F.__mul=function(a,b) return cf(a.p+rot(a,b.p),rot(a,b.x),rot(a,b.y),rot(a,b.z)) end
+ function F:GetComponents() local p,x,y,z=self.p,self.x,self.y,self.z return p.X,p.Y,p.Z,x.X,y.X,z.X,x.Y,y.Y,z.Y,x.Z,y.Z,z.Z end
+ CFrame={new=function(a,b,c) local p=type(a)=="table" and a or Vector3.new(a or 0,b or 0,c or 0) return cf(p,Vector3.new(1,0,0),Vector3.new(0,1,0),Vector3.new(0,0,1)) end,
+  fromMatrix=function(p,x,y,z) z=z or x:Cross(y) return cf(p,x,y,z) end}
+ CFrame.identity=CFrame.new() end
 MODS={} local CACHE={}
 function REQ(n) if CACHE[n]==nil then CACHE[n]=MODS[n]() end return CACHE[n] end
 '''

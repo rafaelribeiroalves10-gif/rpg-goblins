@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const ctx=await b.newContext({viewport:{width:900,height:420},hasTouch:true,isMobile:true,deviceScaleFactor:1});
 const p=await ctx.newPage();const erros=[];p.on('pageerror',e=>erros.push('PAGE '+e.message));p.on('console',m=>{if(m.type()==='error')erros.push(m.text())});
+await p.addInitScript(()=>localStorage.setItem('fimdomundo_aparencia_v1','{}'));
 await p.goto('file://'+__dirname+'/../dist/index.html');await p.waitForTimeout(2500);
 const R=f=>p.evaluate(f);
 await R(()=>{const g=window.__jogo;g.zumbis.forEach(z=>g.scene.remove(z.h.raiz));g.zumbis.length=0;g.J.yaw=1.2;g.J.pitch=.05;g.passo(.016);
