@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.33.0)
+## Versão beta (0.34.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,17 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Texturas cartoon (0.34.0)
+Estilo novo pedido pelo dono do jogo, a partir de 3 referências (tábuas em vetor cartoon, machados em pixel art e o
+passo a passo forma → contorno → volume → brilho). Desenhos nossos, só inspirados: **contorno colorido** (nunca preto
+puro), **volume em 3 tons** (luz em cima, sombra embaixo), **brilho forte na quina** (lâmina com fio branco/azul-claro),
+pouco ruído; madeira com veio em curvas, pontas lascadas e ferragem com rebite; fita/pano enrolado no cabo.
+- 35 texturas com os mesmos nomes das do jogo (prédios, rua, carros, armas), em `ferramentas/texturas_cartoon.py` →
+  `texturas/cartoon/` (folha em `texturas/cartoon/folha.png`) e `Shared/TexturasCartoon.luau` (pixels, paleta própria).
+- **Chave:** `Config.TEXTURA_ESTILO = "cartoon"` (padrão agora) ou `"poeira"` para voltar à Poeira Pintada. As que não
+  têm versão cartoon (equipamento, pichações, lona) continuam as de antes.
+- `vitrine_cartoon.html` e `fotos/cartoon/`: como fica na cidade, nos carros e nas armas.
 
 ### Texturas nas armas + vitrine das texturas (0.33.0)
 13 texturas novas de arma (pesquisa de referência em pixel art; desenhadas em `ferramentas/texturas.py`, montadas na

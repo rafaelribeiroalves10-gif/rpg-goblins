@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.33.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.34.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.33.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.34.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,10 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Texturas cartoon (novo na 0.34.0)
+- [ ] Com Allow Mesh / Image APIs ligado: prédios, rua, carros e armas com contorno, volume e brilho (como fotos/cartoon/).
+- [ ] Trocar `TEXTURA_ESTILO` para "poeira" em Config.luau: volta ao estilo de antes.
 
 ### Texturas nas armas (novo na 0.33.0)
 - [ ] Com Allow Mesh / Image APIs ligado: sacar cada arma — ferrolho/receptor em aço oxidado, cabo pontilhado na pistola,

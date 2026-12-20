@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""Texturas no estilo "cartoon" (pedido do dono do jogo, com 3 referências de base: tábuas em vetor cartoon,
+machados em pixel art e o passo a passo forma -> contorno -> volume -> brilho). Desenhos NOSSOS, só inspirados:
+
+Regras do estilo:
+  - formas grandes e legíveis, pouco ruído;
+  - CONTORNO colorido (o tom mais escuro da rampa, nunca preto puro) separando cada peça (tábua, tijolo, telha...);
+  - VOLUME em 3 tons: luz em cima/esquerda, base, sombra embaixo/direita;
+  - BRILHO forte de 1-2 px na quina de cima (metal: quase branco; lâmina: branco com fio azul-claro);
+  - madeira: veio em curvas escuras, pontas lascadas, ferragem escura com rebite laranja;
+  - tudo emenda lado a lado (coordenadas dão a volta).
+Mesmos nomes das texturas do jogo: com Config.TEXTURA_ESTILO = "cartoon" o jogo usa estas no lugar das
+"Poeira Pintada" (as que não têm versão cartoon continuam as de antes).
+
+Uso: python3 ferramentas/texturas_cartoon.py -> texturas/cartoon/*.png, texturas/cartoon/folha.png e
+     src/shared/TexturasCartoon.luau (pixels para o jogo montar na hora).
+"""
+import math
+import os
+import random
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image, ImageDraw  # noqa: E402
+from texturas import Tela, hexc  # noqa: E402
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+SAIDA = os.path.join(AQUI, "..", "texturas", "cartoon")
+
+# rampas: contorno, sombra, base, luz, brilho
+MAD_ESC = ["#2b1a12", "#5a3a22", "#7a5232", "#9a6c44", "#c08a5c"]
+MAD_CLA = ["#3a2414", "#a8743e", "#c8935a", "#e0b27a", "#f4d6a0"]
+MAD_CINZA = ["#2a2a2e", "#7c7e82", "#9c9ea2", "#b8babc", "#dcdcd8"]
+ACO = ["#1a202c", "#343c4c", "#4c5668", "#6c788c", "#dfe8f2"]
+LAMINA = ["#283040", "#7e8898", "#a2acba", "#c8d0dc", "#ffffff"]
+FERRAGEM = ["#1c1a1a", "#2e2a28", "#433c38", "#5a524c", "#8a8078"]
+REBITE = "#c8642c"
+
+
+def ramp_tela(w, h, base):
+    return Tela(w, h, base)
+
+
+def hline(t, x0, x1, y, cor):
+    for x in range(x0, x1):
+        t.p(x, y, cor)
+
+
+def vline(t, x, y0, y1, cor):
+    for y in range(y0, y1):
+        t.p(x, y, cor)
+
+
+def arco(t, cx, cy, rx, ry, a0, a1, cor, passos=40):
+    for i in range(passos + 1):
+        a = a0 + (a1 - a0) * i / passos
+        t.p(int(round(cx + math.cos(a) * rx)), int(round(cy + math.sin(a) * ry)), cor)
+
+
+# ===================== madeira =====================
+def tabuas(w, h, n, R, semente, ferragem=False, veio=True):
+    """n tábuas horizontais com contorno, luz em cima, sombra embaixo, veio em curvas, emendas e (opcional) ferragem."""
+    r = random.Random(semente)
+    t = Tela(w, h, R[2])
+    alt = h // n
+    for i in range(n):
+        y0 = i * alt
+        hline(t, 0, w, y0, R[0])  # contorno entre tábuas
+        hline(t, 0, w, y0 + 1, R[4] if i % 2 == 0 else R[3])  # brilho da quina de cima
+        hline(t, 0, w, y0 + alt - 1, R[1])  # sombra embaixo
+        # tom levemente diferente por tábua
+        if i % 2 == 1:
+            for y in range(y0 + 2, y0 + alt - 1):
+                for x in range(w):
+                    if (x + y) % 9 == 0:
+                        t.p(x, y, R[3])
+        # emenda (fim de tábua) com ponta lascada
+        xe = r.randint(0, w - 1)
+        vline(t, xe, y0 + 1, y0 + alt, R[0])
+        t.p(xe + 1, y0 + 1, R[4]); t.p(xe + 1, y0 + 2, R[3])
+        t.p(xe - 1, y0 + alt - 2, R[1]); t.p(xe + 1, y0 + alt // 2, R[0])
+        if veio:  # veio: arcos escuros e um nó
+            for _ in range(2):
+                cx, cy = r.randint(0, w - 1), y0 + alt // 2
+                rx = r.randint(4, 8)
+                arco(t, cx, cy, rx, max(1, alt // 4), math.pi * 1.05, math.pi * 1.95, R[1])
+                arco(t, cx + rx + 2, cy + 1, rx, max(1, alt // 5), math.pi * 0.05, math.pi * 0.95, R[1])
+            if alt >= 8:
+                kx = r.randint(0, w - 1)
+                arco(t, kx, y0 + alt // 2, 2, 1, 0, 2 * math.pi, R[0], 16)
+    if ferragem:  # ferragem vertical escura com rebites laranja (como a placa de madeira da referência)
+        xf = w // 2 - 2
+        for y in range(h):
+            for dx in range(4):
+                t.p(xf + dx, y, FERRAGEM[2] if dx in (1, 2) else FERRAGEM[0])
+            t.p(xf + 1, y, FERRAGEM[3])
+        for i in range(n):
+            yr = i * alt + alt // 2
+            t.p(xf + 1, yr, REBITE); t.p(xf + 2, yr, REBITE); t.p(xf + 1, yr - 1, "#f0a060")
+    return t.img
+
+
+def compensado():
+    return tabuas(32, 32, 3, MAD_ESC, 501, ferragem=True)
+
+
+def madeira_cabo():
+    return tabuas(32, 32, 2, MAD_CLA, 502)
+
+
+def madeira_coronha():
+    return tabuas(32, 32, 2, MAD_ESC, 503)
+
+
+def tala_quadriculada():
+    """Tala quadriculada em cartoon: losangos com contorno e luz em cima."""
+    t = Tela(16, 16, MAD_ESC[1])
+    for y in range(16):
+        for x in range(16):
+            if (x + y) % 8 == 0 or (x - y) % 8 == 0:
+                t.p(x, y, MAD_ESC[0])
+            elif (x + y) % 8 == 1:
+                t.p(x, y, MAD_ESC[3])
+    return t.img
+
+
+# ===================== metal e lâmina =====================
+def metal(w, h, R, semente, riscos=3, brilho_azul=False):
+    """Metal cartoon: base lisa, faixa clara em cima, quina com brilho forte, sombra e contorno embaixo, 2-3 riscos."""
+    r = random.Random(semente)
+    t = Tela(w, h, R[2])
+    for x in range(w):
+        t.p(x, 0, R[4])
+        t.p(x, 1, R[3])
+        t.p(x, 2, R[3] if x % 3 else R[4])
+        t.p(x, h - 2, R[1])
+        t.p(x, h - 1, R[0])
+    for y in range(3, h // 2):  # faixa de luz larga (reflexo do céu)
+        for x in range(w):
+            if (x + y * 2) % 11 < 2:
+                t.p(x, y, R[3])
+    if brilho_azul:  # fio da lâmina: branco com azul-claro (como na referência dos machados)
+        for x in range(w):
+            t.p(x, 0, "#ffffff"); t.p(x, 1, "#bfe6f8"); t.p(x, 2, "#ffffff" if x % 4 == 0 else R[3])
+    for _ in range(riscos):  # riscos claros curtos em diagonal
+        x, y = r.randint(0, w - 1), r.randint(h // 3, h - 4)
+        for k in range(r.randint(3, 5)):
+            t.p(x + k, y - k // 2, R[4] if k == 0 else R[3])
+    return t.img
+
+
+def aco_oxidado():
+    return metal(32, 32, ACO, 511)
+
+
+def aco_escovado():
+    return metal(32, 32, LAMINA, 512, riscos=2, brilho_azul=True)
+
+
+def polimero_gasto():
+    return metal(32, 32, ["#121316", "#1e2024", "#2a2c32", "#3c3f46", "#6a6e78"], 513, riscos=2)
+
+
+def grip_pontilhado():
+    """Cabo com textura em pirâmides de 4 px: cada uma com luz, base e sombra (cartoon, contorno escuro)."""
+    t = Tela(32, 32, "#2a2c32")
+    for by in range(0, 32, 4):
+        for bx in range(0, 32, 4):
+            t.p(bx, by, "#5a5e68"); t.p(bx + 1, by, "#3c3f46"); t.p(bx, by + 1, "#3c3f46")
+            t.p(bx + 2, by + 2, "#1e2024"); t.p(bx + 3, by + 3, "#121316"); t.p(bx + 3, by + 2, "#1e2024")
+    return t.img
+
+
+def cano_fuligem():
+    """Ponta do cano: metal cartoon que escurece em faixas até a boca (direita)."""
+    img = metal(32, 16, ACO, 514, riscos=1).convert("RGB")
+    t = Tela(32, 16, ACO[2])
+    t.img = img
+    t.px = img.load()
+    for y in range(16):
+        for x in range(20, 32):
+            if x >= 26 or (x + y) % 2 == 0:
+                t.p(x, y, "#141210" if x >= 26 else ACO[1])
+    vline(t, 25, 0, 16, ACO[0])
+    return t.img
+
+
+def oliva_granada():
+    """Gomos da granada: quadrados com contorno escuro, luz em cima/esquerda e brilho de canto."""
+    t = Tela(32, 32, "#5c6a30")
+    for by in range(0, 32, 8):
+        for bx in range(0, 32, 8):
+            hline(t, bx, bx + 8, by, "#262c14"); vline(t, bx, by, by + 8, "#262c14")
+            hline(t, bx + 1, bx + 7, by + 1, "#8a9a4a"); vline(t, bx + 1, by + 1, by + 7, "#7a8a40")
+            hline(t, bx + 1, bx + 8, by + 7, "#3e4820"); vline(t, bx + 7, by + 1, by + 8, "#3e4820")
+            t.p(bx + 2, by + 2, "#c4d07a")
+    return t.img
+
+
+def ferrugem_pura():
+    """Ferrugem cartoon: manchas grandes laranja com contorno marrom e luz em cima, sobre marrom."""
+    r = random.Random(521)
+    t = Tela(32, 32, "#7a3a1e")
+    for _ in range(5):
+        pts = t.mancha(r, r.randint(0, 31), r.randint(0, 31), r.randint(5, 8), "#b4582a")
+        for x, y in pts:
+            if (x, (y - 1) % 32) not in pts:
+                t.p(x, y - 1, "#e08a40")
+            if (x, (y + 1) % 32) not in pts:
+                t.p(x, y + 1, "#4a1e10")
+    return t.img
+
+
+# ===================== fitas, couro, borracha =====================
+def faixa_enrolada(R, semente, w=32, h=32, passo=8):
+    """Pano/fita enrolada (como o cabo do machado da referência): voltas diagonais com contorno, luz e sombra."""
+    t = Tela(w, h, R[2])
+    for y in range(h):
+        for x in range(w):
+            k = (x + y) % passo
+            if k == 0:
+                t.p(x, y, R[0])
+            elif k == 1:
+                t.p(x, y, R[4])
+            elif k == 2:
+                t.p(x, y, R[3])
+            elif k == passo - 1:
+                t.p(x, y, R[1])
+    r = random.Random(semente)
+    for _ in range(2):  # pontinha solta
+        x, y = r.randint(0, w - 3), r.randint(0, h - 3)
+        t.p(x, y, R[1]); t.p(x + 1, y + 1, R[1])
+    return t.img
+
+
+def fita_prata():
+    return faixa_enrolada(["#4a4a4c", "#9a9a96", "#bcbcb6", "#d8d8d2", "#f8f8f4"], 531)
+
+
+def fita_isolante():
+    return faixa_enrolada(["#08080a", "#16161a", "#24242a", "#36363e", "#5a5a66"], 532)
+
+
+def fita_oliva():
+    return faixa_enrolada(["#262c14", "#46522a", "#5c6a30", "#74843e", "#a4b462"], 533)
+
+
+def couro_cabo():
+    return faixa_enrolada(["#2a1a10", "#5a3820", "#7a4c2a", "#96643a", "#c08a58"], 534, passo=6)
+
+
+def borracha_soleira():
+    t = Tela(16, 16, "#2e2a26")
+    for y in range(0, 16, 4):
+        hline(t, 0, 16, y, "#141210"); hline(t, 0, 16, y + 1, "#4a4440")
+    return t.img
+
+
+# ===================== prédios =====================
+def tijolo():
+    """Tijolos cartoon: cada um com contorno, luz em cima/esquerda, sombra embaixo/direita; argamassa clara."""
+    r = random.Random(541)
+    R = ["#3e1a10", "#7a3220", "#a2462c", "#c2603e", "#e08a60"]
+    t = Tela(32, 32, "#c8b8a0")  # argamassa
+    for fila in range(4):
+        y0 = fila * 8
+        off = 0 if fila % 2 == 0 else 8
+        for b in range(2):
+            x0 = off + b * 16
+            for y in range(y0 + 1, y0 + 7):
+                for x in range(x0 + 1, x0 + 15):
+                    t.p(x, y, R[2])
+            hline(t, x0 + 1, x0 + 15, y0 + 1, R[4]); vline(t, x0 + 1, y0 + 1, y0 + 7, R[3])
+            hline(t, x0 + 1, x0 + 15, y0 + 6, R[1]); vline(t, x0 + 14, y0 + 2, y0 + 7, R[1])
+            hline(t, x0 + 1, x0 + 15, y0 + 7, R[0])
+            if r.random() < 0.5:  # lasquinha
+                cx = x0 + r.randint(4, 11)
+                t.p(cx, y0 + 3, R[1]); t.p(cx + 1, y0 + 3, R[1]); t.p(cx, y0 + 2, R[4])
+    return t.img
+
+
+def concreto_rachado():
+    """Concreto cartoon: placas grandes com junta contornada, 1 rachadura com contorno e luz, poucas pintas."""
+    r = random.Random(542)
+    R = ["#4a4038", "#8a7c6a", "#a8987e", "#c2b49a", "#e0d4bc"]
+    t = Tela(32, 32, R[2])
+    hline(t, 0, 32, 0, R[0]); hline(t, 0, 32, 1, R[4]); vline(t, 0, 0, 32, R[0]); vline(t, 1, 1, 32, R[3])
+    hline(t, 0, 32, 31, R[1])
+    x, y = 8, 9
+    for _ in range(14):
+        t.p(x, y, R[0]); t.p(x, y - 1, R[4])
+        x += 1
+        y += r.choice([-1, 0, 1, 1])
+    for _ in range(4):
+        px_, py = r.randint(3, 30), r.randint(3, 30)
+        t.p(px_, py, R[1]); t.p(px_ + 1, py, R[1]); t.p(px_, py - 1, R[3])
+    return t.img
+
+
+def reboco():
+    """Reboco cartoon: parede lisa com pinceladas largas de luz e um descascado grande e irregular mostrando tijolo."""
+    r = random.Random(543)
+    R = ["#5a4434", "#b49a80", "#cdb496", "#e0caae", "#f2e2c8"]
+    t = Tela(32, 32, R[2])
+    for _ in range(4):  # pinceladas largas mais claras
+        t.mancha(r, r.randint(0, 31), r.randint(0, 31), r.randint(6, 9), R[3])
+    tij = tijolo().load()
+    pts = set()
+    cx, cy = 20, 21
+    for a in range(0, 360, 4):
+        rr = 6 + 3 * math.sin(math.radians(a * 3)) + r.random() * 1.5
+        for k in range(int(rr * 10)):
+            x = int(round(cx + math.cos(math.radians(a)) * k / 10 * 1.4))
+            y = int(round(cy + math.sin(math.radians(a)) * k / 10 * 0.9))
+            pts.add((x % 32, y % 32))
+    for x, y in pts:
+        t.p(x, y, tij[x, y])
+    for x, y in pts:  # beirada do reboco: contorno escuro embaixo, luz em cima
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            if ((x + dx) % 32, (y + dy) % 32) not in pts:
+                t.p(x + dx, y + dy, R[4] if dy < 0 or dx < 0 else R[0])
+    return t.img
+
+
+def telha(R, semente, w=32, h=16):
+    """Telhas cartoon em escamas: arco com contorno embaixo, luz em cima."""
+    t = Tela(w, h, R[2])
+    for fila in range(2):
+        y0 = fila * 8
+        off = 0 if fila == 0 else 4
+        for x0 in range(off, w + off, 8):
+            arco(t, x0 + 4, y0 + 2, 4, 5, 0.05 * math.pi, 0.95 * math.pi, R[0], 30)
+            arco(t, x0 + 4, y0 + 1, 3, 4, 0.1 * math.pi, 0.9 * math.pi, R[1], 24)
+            t.p(x0 + 2, y0 + 1, R[4]); t.p(x0 + 3, y0 + 1, R[4]); t.p(x0 + 2, y0 + 2, R[3])
+    return t.img
+
+
+def telha_barro():
+    return telha(["#3e1a0e", "#7a3418", "#a24a22", "#c4683a", "#e8946a"], 551)
+
+
+def telha_amianto():
+    """Fibrocimento ondulado: ondas verticais com luz e sombra (cartoon)."""
+    R = ["#3a3a38", "#6e6c66", "#8e8c86", "#aaa8a2", "#d0cec8"]
+    t = Tela(32, 16, R[2])
+    for x in range(32):
+        k = x % 8
+        cor = [R[4], R[3], R[2], R[2], R[1], R[1], R[0], R[3]][k]
+        vline(t, x, 0, 16, cor)
+    hline(t, 0, 32, 15, R[0])
+    return t.img
+
+
+def chapa_zinco():
+    R = ["#2a2e34", "#5a6068", "#7a8088", "#9aa0a8", "#dfe4ea"]
+    t = Tela(32, 32, R[2])
+    for x in range(32):
+        k = x % 6
+        vline(t, x, 0, 32, [R[4], R[3], R[2], R[2], R[1], R[0]][k])
+    for y in (4, 20):
+        for x in range(2, 32, 12):
+            t.p(x, y, REBITE); t.p(x, y + 1, "#7a3418"); t.p(x, y - 1, "#f0a060")
+            for k in range(1, 5):  # ferrugem escorrida
+                t.p(x, y + 1 + k, "#a24a22" if k < 3 else "#7a3418")
+    return t.img
+
+
+def calcada():
+    R = ["#4a4640", "#86807a", "#a09a92", "#bab4ac", "#dcd6ce"]
+    t = Tela(16, 16, R[2])
+    hline(t, 0, 16, 0, R[0]); vline(t, 0, 0, 16, R[0]); hline(t, 1, 16, 1, R[4]); vline(t, 1, 1, 16, R[3])
+    hline(t, 1, 16, 15, R[1]); vline(t, 15, 1, 16, R[1])
+    t.p(9, 8, R[1]); t.p(10, 8, R[1]); t.p(9, 7, R[3])
+    return t.img
+
+
+def asfalto(faixa=False):
+    r = random.Random(561)
+    R = ["#1a1816", "#2e2b28", "#3c3936", "#4c4844", "#6e6862"]
+    t = Tela(32, 32, R[2])
+    for _ in range(9):  # pedrinhas com luz em cima
+        x, y = r.randint(0, 31), r.randint(0, 31)
+        t.p(x, y, R[3]); t.p(x, y - 1, R[4]); t.p(x + 1, y, R[1])
+    x, y = 4, 22
+    for _ in range(10):  # uma rachadura
+        t.p(x, y, R[0]); t.p(x, y - 1, R[3])
+        x += 1
+        y += r.choice([-1, 0, 0, 1])
+    if faixa:
+        for xx in (13, 14, 17, 18):
+            for yy in range(32):
+                t.p(xx, yy, "#e0b030" if xx in (13, 17) else "#b88a20")
+    return t.img
+
+
+def asfalto_faixa():
+    return asfalto(True)
+
+
+def vidro_sujo():
+    """Vidro cartoon: azul-esverdeado com 2 reflexos diagonais brancos (o clássico 'brilho de vidro')."""
+    R = ["#24302e", "#3e4e4c", "#4e605e", "#6a7e7c", "#e8f4f2"]
+    t = Tela(32, 32, R[2])
+    for y in range(32):
+        for x in range(32):
+            k = (x + y) % 32
+            if k in (4, 5, 6):
+                t.p(x, y, R[4] if k != 6 else R[3])
+            elif k in (10,):
+                t.p(x, y, R[3])
+            elif y > 26:
+                t.p(x, y, R[1])
+    return t.img
+
+
+def trinca():
+    """Adesivo: vidro quebrado em cartoon (linhas de impacto com contorno e brilho)."""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = (16, 16)
+    for a in range(0, 360, 45):
+        rad = math.radians(a + 10)
+        fim = (c[0] + math.cos(rad) * 15, c[1] + math.sin(rad) * 15)
+        d.line([c, fim], fill=hexc("#1c2422") + (255,), width=1)
+        d.line([(c[0] + 1, c[1]), (fim[0] + 1, fim[1])], fill=hexc("#ffffff") + (220,), width=1)
+    d.ellipse([10, 10, 22, 22], outline=hexc("#1c2422") + (255,))
+    return img
+
+
+def lataria(base, luz, brilho, sombra, contorno, semente):
+    """Lataria cartoon: pintura lisa, reflexo diagonal (faixa larga clara + fio de brilho), ferrugem contornada."""
+    r = random.Random(semente)
+    t = Tela(32, 32, base)
+    for y in range(32):
+        for x in range(32):
+            k = (x - y) % 32
+            if k in (6, 7, 8, 9, 10):
+                t.p(x, y, luz)
+            if k == 8:
+                t.p(x, y, brilho)
+            if k in (14,):
+                t.p(x, y, luz)
+    for _ in range(2):
+        pts = t.mancha(r, r.randint(0, 31), r.randint(22, 28), r.randint(3, 5), "#b4582a")
+        for x, y in pts:
+            if (x, (y - 1) % 32) not in pts:
+                t.p(x, y - 1, contorno)
+            elif (x, (y + 1) % 32) not in pts:
+                t.p(x, y + 1, sombra)
+    return t.img
+
+
+def lataria_vinho():
+    return lataria("#8a2a24", "#a8443a", "#e08a7a", "#5a1814", "#2e0a08", 571)
+
+
+def lataria_azul():
+    return lataria("#2f5a8a", "#4a78a8", "#a8d0f0", "#1c3a5c", "#0c1a2c", 572)
+
+
+def lataria_branca():
+    return lataria("#c9c2b5", "#e2ddd2", "#ffffff", "#8e887c", "#4a4640", 573)
+
+
+def lataria_verde():
+    return lataria("#4f6a3a", "#6a8a4e", "#b4d08a", "#304422", "#142010", 574)
+
+
+def lataria_preta():
+    return lataria("#22252a", "#3a3e46", "#8a92a0", "#121418", "#050608", 575)
+
+
+def lataria_amarela():
+    return lataria("#c08a2a", "#dcaa44", "#fff0a0", "#7a5418", "#3a2808", 576)
+
+
+def pneu():
+    t = Tela(16, 16, "#26262a")
+    for y in range(16):
+        for x in range(16):
+            k = (x + (y // 4) * 2) % 8
+            if k == 0:
+                t.p(x, y, "#0c0c0e")
+            elif k == 1:
+                t.p(x, y, "#4a4a52")
+    return t.img
+
+
+def ferrugem_borda():
+    img = lataria("#8a2a24", "#8a2a24", "#8a2a24", "#8a2a24", "#8a2a24", 577).crop((0, 16, 32, 32)).convert("RGBA")
+    px = img.load()
+    r = random.Random(578)
+    t = Tela(32, 16, "#8a2a24")
+    for _ in range(7):
+        pts = t.mancha(r, r.randint(0, 31), r.randint(10, 15), r.randint(4, 6), "#b4582a")
+        for x, y in pts:
+            if (x, (y - 1) % 16) not in pts:
+                t.p(x, y - 1, "#e08a40")
+    for x in range(32):
+        t.p(x, 15, "#4a1e10")
+    img = t.img.convert("RGBA")
+    px = img.load()
+    for y in range(16):
+        for x in range(32):
+            if px[x, y][:3] == hexc("#8a2a24"):
+                px[x, y] = (0, 0, 0, 0)
+    return img
+
+
+TODAS = {
+    # prédios e rua
+    "concreto_rachado": concreto_rachado, "reboco": reboco, "tijolo": tijolo, "telha_barro": telha_barro,
+    "telha_amianto": telha_amianto, "asfalto": asfalto, "asfalto_faixa": asfalto_faixa, "calcada": calcada,
+    "compensado": compensado, "chapa_zinco": chapa_zinco, "ferrugem_pura": ferrugem_pura, "vidro_sujo": vidro_sujo,
+    "trinca": trinca,
+    # carros
+    "lataria_vinho": lataria_vinho, "lataria_azul": lataria_azul, "lataria_branca": lataria_branca,
+    "lataria_verde": lataria_verde, "lataria_preta": lataria_preta, "lataria_amarela": lataria_amarela,
+    "pneu": pneu, "ferrugem_borda": ferrugem_borda,
+    # armas
+    "madeira_cabo": madeira_cabo, "madeira_coronha": madeira_coronha, "tala_quadriculada": tala_quadriculada,
+    "aco_oxidado": aco_oxidado, "aco_escovado": aco_escovado, "polimero_gasto": polimero_gasto,
+    "grip_pontilhado": grip_pontilhado, "cano_fuligem": cano_fuligem, "oliva_granada": oliva_granada,
+    "fita_prata": fita_prata, "fita_isolante": fita_isolante, "fita_oliva": fita_oliva, "couro_cabo": couro_cabo,
+    "borracha_soleira": borracha_soleira,
+}
+
+
+def folha(imgs, arq, por_linha=7):
+    esc, cel, marg = 4, 128, 14
+    linhas = (len(imgs) + por_linha - 1) // por_linha
+    W, H = marg + por_linha * (cel + marg), 50 + linhas * (cel + 30)
+    s = Image.new("RGB", (W, H), (30, 26, 22))
+    d = ImageDraw.Draw(s)
+    d.text((marg, 14), "TEXTURAS CARTOON (contorno + volume + brilho) — repetidas lado a lado", fill=(240, 220, 180))
+    for i, (n, img) in enumerate(imgs.items()):
+        x0, y0 = marg + (i % por_linha) * (cel + marg), 40 + (i // por_linha) * (cel + 30)
+        w, h = img.size
+        k = max(1, cel // (2 * max(w, h)))
+        big = img.convert("RGBA").resize((w * k, h * k), Image.NEAREST)
+        for a in range(0, cel, w * k):
+            for b in range(0, cel, h * k):
+                s.paste(big, (x0 + a, y0 + b), big)
+        d.text((x0, y0 + cel + 4), n, fill=(230, 220, 200))
+    s.save(arq)
+
+
+def modulo(imgs, arq):
+    """src/shared/TexturasCartoon.luau: pixels (paleta própria + índices) e a cor média de cada uma."""
+    paleta, indice, linhas = [], {}, []
+    for nome, img in imgs.items():
+        img = img.convert("RGBA")
+        w, h = img.size
+        cods, soma, n = [], [0, 0, 0], 0
+        for y in range(h):
+            for x in range(w):
+                px = img.getpixel((x, y))
+                if px[3] == 0:
+                    px = (0, 0, 0, 0)
+                else:
+                    soma[0] += px[0]; soma[1] += px[1]; soma[2] += px[2]; n += 1
+                if px not in indice:
+                    indice[px] = len(paleta)
+                    paleta.append(px)
+                cods.append("%02x" % indice[px])
+        cor = "#%02x%02x%02x" % tuple(round(v / max(n, 1)) for v in soma)
+        linhas.append('\t%s = { largura = %d, altura = %d, cor = "%s", px = "%s" },' % (nome, w, h, cor, "".join(cods)))
+    assert len(paleta) <= 256, len(paleta)
+    out = [
+        "--!strict",
+        "-- GERADO por ferramentas/texturas_cartoon.py: não edite à mão. Texturas no estilo CARTOON (contorno colorido,",
+        "-- volume em 3 tons, brilho na quina), com os mesmos nomes de Shared/Texturas.luau. Com Config.TEXTURA_ESTILO =",
+        '-- "cartoon" o TexturasMundo usa estas; as que não estão aqui continuam as "Poeira Pintada".',
+        "local TexturasCartoon = {}",
+        'TexturasCartoon.PALETA = "' + "".join("%02x%02x%02x%02x" % c for c in paleta) + '"',
+        "TexturasCartoon.TEXTURAS = {",
+    ] + linhas + ["} :: { [string]: { largura: number, altura: number, cor: string, px: string } }", "return TexturasCartoon", ""]
+    open(arq, "w", encoding="utf-8").write("\n".join(out))
+
+
+if __name__ == "__main__":
+    os.makedirs(SAIDA, exist_ok=True)
+    imgs = {n: f() for n, f in TODAS.items()}
+    for n, img in imgs.items():
+        img.save(os.path.join(SAIDA, n + ".png"))
+    folha(imgs, os.path.join(SAIDA, "folha.png"))
+    modulo(imgs, os.path.join(AQUI, "..", "src", "shared", "TexturasCartoon.luau"))
+    print("ok:", len(imgs), "texturas cartoon")

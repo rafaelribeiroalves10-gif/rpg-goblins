@@ -23,6 +23,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
 local TexturasPixels = require(Shared:WaitForChild("TexturasPixels") :: ModuleScript) :: any
+local TexturasCartoon = require(Shared:WaitForChild("TexturasCartoon") :: ModuleScript) :: any
+local CARTOON = Config.TEXTURA_ESTILO == "cartoon"
 local AssetService = game:GetService("AssetService")
 
 local TexturasMundo = {}
@@ -40,20 +42,31 @@ local pastaLocal: Folder
 -- ===================== as imagens (id subido ou montada na hora) =====================
 -- uma imagem é o texto "rbxassetid://..." ou um Content de EditableImage
 type Imagem = any
-local paleta: { number }? = nil -- cores já no formato do buffer (u32: r, g, b, a em bytes)
+local paletas: { [string]: { number } } = {} -- cores já no formato do buffer (u32: r, g, b, a em bytes)
 local montadas: { [string]: Imagem | false } = {}
 local editavelFalhou = false
 
-local function lerPaleta(): { number }
-	if paleta then return paleta end
+-- de onde vêm os pixels: estilo cartoon (se tiver essa textura) ou Poeira Pintada
+local function fonte(nome: string): (any, string, string)
+	if CARTOON and TexturasCartoon.TEXTURAS[nome] then return TexturasCartoon.TEXTURAS[nome], TexturasCartoon.PALETA, "cartoon" end
+	return TexturasPixels.TEXTURAS[nome], TexturasPixels.PALETA, "poeira"
+end
+-- cor média da textura em uso (para a transparência pela cor da peça)
+local function corDe(nome: string): Color3
+	local d = if CARTOON then TexturasCartoon.TEXTURAS[nome] else nil
+	return hex(if d then d.cor else Texturas[nome].cor)
+end
+
+local function lerPaleta(s: string, chave: string): { number }
+	local ja = paletas[chave]
+	if ja then return ja end
 	local p: { number } = {}
-	local s: string = TexturasPixels.PALETA
 	for i = 1, #s, 8 do
 		local rr, gg, bb, aa = tonumber(string.sub(s, i, i + 1), 16) :: number, tonumber(string.sub(s, i + 2, i + 3), 16) :: number,
 			tonumber(string.sub(s, i + 4, i + 5), 16) :: number, tonumber(string.sub(s, i + 6, i + 7), 16) :: number
 		table.insert(p, rr + gg * 256 + bb * 65536 + aa * 16777216)
 	end
-	paleta = p
+	paletas[chave] = p
 	return p
 end
 
@@ -61,14 +74,14 @@ end
 local function montar(nome: string): Imagem?
 	local ja = montadas[nome]
 	if ja ~= nil then return if ja then ja else nil end
-	local dados = TexturasPixels.TEXTURAS[nome]
+	local dados, pal, chave = fonte(nome)
 	if editavelFalhou or not dados then
 		montadas[nome] = false
 		return nil
 	end
 	local ok, res = pcall(function()
 		local w, h = dados.largura :: number, dados.altura :: number
-		local cores = lerPaleta()
+		local cores = lerPaleta(pal, chave)
 		local px: string = dados.px
 		local b = buffer.create(w * h * 4)
 		for i = 0, w * h - 1 do
@@ -93,6 +106,7 @@ end
 
 local function idDe(nome: string): Imagem?
 	local t = Texturas[nome]
+	if CARTOON and TexturasCartoon.TEXTURAS[nome] then return montar(nome) end -- o id subido é da Poeira Pintada
 	if t and t.id ~= "" then return "rbxassetid://" .. t.id end
 	return montar(nome)
 end
@@ -264,7 +278,7 @@ local function aplicar(p: BasePart)
 	if not info or not img then return end
 	local reg: Aplicada = { texturas = {}, extras = {} }
 	-- quanto mais a cor da peça foge da cor da textura, mais transparente (a cor da peça aparece por baixo)
-	local transp = math.clamp((dist(p.Color, hex(info.cor)) - 0.08) * 1.6, 0, 0.6)
+	local transp = math.clamp((dist(p.Color, corDe(nome)) - 0.08) * 1.6, 0, 0.6)
 	local tileU = if info.studs > 0 then info.studs else 8
 	local tileV = tileU * info.altura / info.largura
 	if info.quadros > 1 then tileU *= info.quadros end -- folha com N quadros lado a lado: desliza (ver passo)
@@ -456,7 +470,7 @@ local function texturizarArma(t: Tool)
 		if not nome or not info or not img then continue end
 		local adesivoUnico = info.studs == 0
 		local tile = info.studs * escala / 0.12 -- arma de escala 0,12 = 1 stud por ladrilho
-		local transp = math.clamp((dist(d.Color, hex(info.cor)) - 0.1) * 1.6, 0, 0.5)
+		local transp = math.clamp((dist(d.Color, corDe(nome)) - 0.1) * 1.6, 0, 0.5)
 		local s = d.Size
 		for _, f in FACES do
 			local fu, fv = eixo(s, f.u), eixo(s, f.v)
