@@ -1,5 +1,7 @@
 --!strict
 -- Menu de criação do sobrevivente (mesmas opções da versão web). Abre ao entrar; M abre/fecha.
+-- Visual do TemaUI: painel de metal com rebites, etiquetas de papel nos títulos, botões de contorno grosso e
+-- amostras de cor redondas. No celular encolhe (UIScale) sem perder a altura da tela.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -9,14 +11,15 @@ local Aparencia = require(Shared:WaitForChild("Aparencia") :: ModuleScript) :: a
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAparencia = Remotes:WaitForChild("AtualizarAparencia") :: RemoteEvent
 local evTrazer = Remotes:WaitForChild("TrazerMoto") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local T = TemaUI.COR
 
 local Menu = {}
 local jogador = Players.LocalPlayer
 
-local rgb = Color3.fromRGB
 local COR = {
-	painel = rgb(24, 21, 18), borda = rgb(74, 63, 51), ferrugem = rgb(181, 83, 42), areia = rgb(217, 199, 163),
-	apagado = rgb(140, 125, 104), botao = rgb(42, 36, 31), escuro = rgb(18, 15, 13),
+	painel = T.painel, borda = T.nanquim, ferrugem = T.ferrugem, areia = T.papel,
+	apagado = T.apagado, botao = T.painelClaro, escuro = T.buraco, alerta = T.alerta,
 }
 
 local cfg: { [string]: any } = {}
@@ -38,12 +41,8 @@ local function novo(classe: string, props: { [string]: any }, filhos: { Instance
 end
 
 local function botao(texto: string, ligado: boolean, aoClicar: () -> ()): TextButton
-	local b = novo("TextButton", {
-		Text = texto, Font = Enum.Font.GothamMedium, TextSize = 14, AutoButtonColor = true,
-		TextColor3 = if ligado then rgb(26, 15, 8) else COR.areia,
-		BackgroundColor3 = if ligado then COR.ferrugem else COR.botao,
-		Size = UDim2.new(1, 0, 0, 34),
-	}, { novo("UIStroke", { Color = if ligado then rgb(224, 122, 69) else COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local b = TemaUI.botao(nil, texto, COR.botao, { TextSize = 15, Size = UDim2.new(1, 0, 0, 34) }) :: TextButton
+	TemaUI.ligar(b, ligado, COR.alerta)
 	b.MouseButton1Click:Connect(aoClicar)
 	return b
 end
@@ -70,8 +69,10 @@ end
 local function grupo(titulo: string, ordem: number): Frame
 	local g = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = ordem }, {
 		novo("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
-		novo("TextLabel", { Text = string.upper(titulo), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = COR.apagado, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 }),
 	})
+	if titulo ~= "" then
+		TemaUI.texto(g, 13, COR.apagado, { Text = string.upper(titulo), Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0 })
+	end
 	g.Parent = lista
 	return g
 end
@@ -97,9 +98,11 @@ local function opCores(titulo: string, k: string, cores: { string }, ordem: numb
 	local l = linha(g, UDim2.fromOffset(30, 30))
 	for i, h in cores do
 		local ligado = cfg[k] == h
-		local b = novo("TextButton", { Text = "", BackgroundColor3 = Color3.fromHex(h), LayoutOrder = i, AutoButtonColor = true }, {
-			novo("UIStroke", { Color = if ligado then COR.areia else rgb(0, 0, 0), Thickness = if ligado then 3 else 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		local b = novo("TextButton", { Text = "", BackgroundColor3 = Color3.fromHex(h), LayoutOrder = i, AutoButtonColor = true, BorderSizePixel = 0 }, {
+			novo("UIStroke", { Color = if ligado then COR.alerta else COR.borda, Thickness = if ligado then 3.5 else 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			novo("UICorner", { CornerRadius = UDim.new(0.5, 0) }), -- amostra redonda
 		})
+		TemaUI.volume(b, 0.3)
 		b.MouseButton1Click:Connect(function() mudar(k, h) end)
 		b.Parent = l
 	end
@@ -122,17 +125,18 @@ local function opCiclo(titulo: string, k: string, pares: { { string } }, ordem: 
 	p.Size = UDim2.fromOffset(36, 34)
 	p.Position = UDim2.new(1, -36, 0, 0)
 	p.Parent = f
-	novo("TextLabel", {
-		Text = pares[idx][2], Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = COR.areia, BackgroundColor3 = COR.escuro,
-		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 0, 34), Parent = f,
-	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local nome = TemaUI.texto(f, 15, COR.areia, {
+		Text = pares[idx][2], BackgroundTransparency = 0, BackgroundColor3 = COR.escuro, TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 0, 34),
+	})
+	TemaUI.contorno(nome, 2.5)
+	TemaUI.cantos(nome, 6)
 end
 
 local function titulo(t: string, ordem: number)
-	novo("TextLabel", {
-		Text = t, Font = Enum.Font.Arcade, TextSize = 22, TextColor3 = COR.ferrugem, BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = ordem, Parent = lista,
-	})
+	local suporte = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = ordem, Parent = lista })
+	local e = TemaUI.etiqueta(suporte, t, 20, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(0, 28) })
+	e.Rotation = if ordem % 2 == 0 then 1.5 else -1.5 -- legenda de quadrinho meio torta
 end
 
 redesenhar = function()
@@ -169,7 +173,7 @@ redesenhar = function()
 	local trazer = botao("🏍 Trazer moto", false, function() evTrazer:FireServer() end)
 	trazer.LayoutOrder = 2
 	trazer.Parent = l
-	local pronto = botao("Pronto! (M abre de novo)", true, function() Menu.alternar(false) end)
+	local pronto = botao("PRONTO! (M ABRE DE NOVO)", true, function() Menu.alternar(false) end)
 	pronto.LayoutOrder = 3
 	pronto.Size = UDim2.new(1, 0, 0, 40)
 	pronto.Parent = acoes
@@ -182,11 +186,19 @@ end
 
 local function criarGui()
 	gui = novo("ScreenGui", { Name = "MenuPersonagem", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	painel = novo("Frame", {
-		Name = "Painel", BackgroundColor3 = COR.painel, BackgroundTransparency = 0.06,
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28), Parent = gui,
-	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2 }), novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900) }) })
+	painel = TemaUI.painel(nil, {
+		Name = "Painel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28),
+	}) :: Frame
+	novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900), Parent = painel })
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
+	painel.Parent = gui
+	TemaUI.fita(painel, 160, 4, 60)
+	-- celular: encolhe a largura, mas a altura continua a da tela (compensa a escala na altura)
+	TemaUI.escalar(painel, function(e: number)
+		painel.Size = UDim2.new(0, 320, 1 / e, -28 / e)
+		local lim = painel:FindFirstChildOfClass("UISizeConstraint")
+		if lim then lim.MaxSize = Vector2.new(320, 900 / e) end
+	end, Vector2.new(340, 0))
 	lista = novo("ScrollingFrame", {
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6, ScrollBarImageColor3 = COR.borda, BorderSizePixel = 0, Parent = painel,
@@ -195,12 +207,18 @@ local function criarGui()
 		novo("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 16) }),
 	})
 	-- botão fixo para abrir/fechar (útil no celular)
-	local abre = botao("☰", false, function() Menu.alternar() end)
-	abre.AnchorPoint = Vector2.new(1, 1)
-	abre.Position = UDim2.new(1, -14, 1, -14)
-	abre.Size = UDim2.fromOffset(48, 48)
-	abre.TextSize = 22
-	abre.Parent = gui
+	local suporte = novo("Frame", { -- encolhe no celular (o botão usa o UIScale dele para afundar)
+		BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(48, 48), Parent = gui,
+	})
+	TemaUI.escalar(suporte)
+	local abre = botao("", false, function() Menu.alternar() end)
+	abre.Size = UDim2.fromScale(1, 1)
+	TemaUI.cantos(abre, 24)
+	for i = 0, 2 do -- "hambúrguer" em três traços (não depende de símbolo da fonte)
+		local tr = TemaUI.bloco(abre, 13, 14 + i * 8, 22, 4, COR.areia)
+		TemaUI.cantos(tr, 2)
+	end
+	abre.Parent = suporte
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
 

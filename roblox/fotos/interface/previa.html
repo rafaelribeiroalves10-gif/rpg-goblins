@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Prévia da interface "quadrinho" (imita o layout dos controllers Hud*/Inventario/Menu com o TemaUI).
+     Abra no navegador; ?cena=inv mostra o inventário aberto. Só referência visual: o jogo monta tudo em Luau. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Prévia da interface — Fim do Mundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+:root{--nanquim:#1c1714;--fuligem:#3b3531;--aco:#5b6876;--concreto:#857e72;--oliva:#5c6339;--madeira:#7c5636;--ferr-esc:#6a2f1d;
+--ferrugem:#b4502c;--vermelho:#a1302a;--alerta:#d8a23c;--poeira:#c4b394;--papel:#e8dfc8;--painel:#2a2420;--painel-cl:#4a413a;--buraco:#171310;--apagado:#9a8d76}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;font-family:'Fredoka One',sans-serif;color:var(--papel)}
+#tela{position:relative;width:100vw;height:100vh;background:#555 url(../cidade_praca.png) 92% 22%/240% auto}
+.esc{position:absolute;transform-origin:var(--o,top center)}
+.tit{font-family:'Luckiest Guy',sans-serif;letter-spacing:.5px}
+.st1{text-shadow:-1.5px -1.5px 0 var(--nanquim),1.5px -1.5px 0 var(--nanquim),-1.5px 1.5px 0 var(--nanquim),1.5px 1.5px 0 var(--nanquim),0 2px 0 var(--nanquim)}
+.st3{text-shadow:-3px -3px 0 var(--nanquim),3px -3px 0 var(--nanquim),-3px 3px 0 var(--nanquim),3px 3px 0 var(--nanquim),0 5px 0 var(--nanquim)}
+.painel{position:absolute;background:linear-gradient(#2a2420,#221d1a 55%,#1d1916);border:3px solid var(--nanquim);border-radius:8px;box-shadow:inset 0 0 0 1px #4a413a}
+.rebite{position:absolute;width:5px;height:5px;border-radius:3px;background:var(--concreto);outline:1px solid var(--nanquim)}
+.fita{position:absolute;height:13px;background:rgba(216,162,60,.82);border:1.5px solid rgba(28,23,20,.7);z-index:5}
+.barra{position:absolute;width:196px;height:30px;background:linear-gradient(#2a2420,#1d1916);border:2.5px solid var(--nanquim);border-radius:8px}
+.barra.crit{border-color:var(--vermelho);animation:pisca .7s infinite alternate}
+@keyframes pisca{from{border-color:var(--nanquim)}to{border-color:var(--vermelho)}}
+.buraco{position:absolute;left:30px;top:5px;width:155px;height:16px;background:var(--buraco);border:2px solid var(--nanquim);border-radius:5px;overflow:hidden}
+.cheia,.rastro{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.rastro{background:rgba(232,223,200,.75)}
+.cheia::after{content:"";position:absolute;left:4px;right:4px;top:2px;height:3px;border-radius:2px;background:rgba(232,223,200,.45)}
+.rot{position:absolute;inset:0;font-size:12px;line-height:12px;text-align:center;white-space:nowrap}
+.selo{position:absolute;left:-8px;top:-5px;width:36px;height:36px;border-radius:18px;border:2.5px solid var(--nanquim);background:linear-gradient(#3b3531,#262220);overflow:hidden}
+.selo i{position:absolute;display:block}
+.botao{position:absolute;border:2.5px solid var(--nanquim);border-radius:6px;font-family:'Luckiest Guy';color:var(--nanquim);display:flex;align-items:center;justify-content:center;font-size:15px;
+background-image:linear-gradient(rgba(255,255,255,0),rgba(0,0,0,.28))}
+.cel{position:absolute;width:58px;height:58px;background:linear-gradient(#171310,#13100d);border:2.5px solid var(--nanquim);border-radius:6px}
+.cel.tr{background:rgba(30,26,23,.65);border-color:rgba(28,23,20,.45)}
+.cel.sel{border:3.5px solid var(--alerta)}
+.cel .tipo{position:absolute;left:3px;top:3px;width:10px;height:4px;border-radius:2px}
+.cel .q{position:absolute;right:4px;bottom:1px;font-family:'Luckiest Guy';font-size:16px}
+.cel i{position:absolute;display:block}
+.etq{position:absolute;background:linear-gradient(#e8dfc8,#d5ccb6);color:var(--nanquim);border:2.5px solid var(--nanquim);border-radius:3px;font-family:'Luckiest Guy';padding:2px 10px 0}
+</style></head><body><div id="tela"></div>
+<script>
+const T=document.getElementById('tela');const INV=new URLSearchParams(location.search).get('cena')=='inv';
+const E=Math.max(.6,Math.min(1.25,Math.min(innerWidth/1280,innerHeight/720)));
+const EI=Math.max(.45,Math.min(1.25,Math.min(innerWidth*.94/468,innerHeight*.92/482),Math.max(E,.8))); // inventário: o maior que cabe
+function el(pai,cls,css,html){const d=document.createElement('div');if(cls)d.className=cls;Object.assign(d.style,css||{});if(html!=null)d.innerHTML=html;pai.appendChild(d);return d}
+function b(pai,x,y,w,h,c){return el(pai,'',{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',background:c})}
+function rebites(p){for(const[a,c]of[['left','top'],['right','top'],['left','bottom'],['right','bottom']])el(p,'rebite',{[a]:'5px',[c]:'5px'})}
+function grupo(css,origem){const g=el(T,'esc',Object.assign({transform:`scale(${E})`,transformOrigin:origem},css));return g} // UIScale: escala em volta do AnchorPoint
+// topo: relógio
+const topo=grupo({left:'50%',top:'6px',width:'360px',height:'76px',marginLeft:'-180px'},'top center');
+const placa=el(topo,'painel',{left:'96px',top:0,width:'168px',height:'34px'});rebites(placa);
+const sol=el(placa,'selo',{left:'-14px',top:'-6px',width:'40px',height:'40px',borderRadius:'20px',background:'linear-gradient(#d8a23c,#a77a2c)'});
+b(sol,12,12,14,14,'#e8dfc8');b(sol,17,4,4,5,'#e8dfc8');b(sol,17,29,4,5,'#e8dfc8');b(sol,4,17,5,4,'#e8dfc8');b(sol,29,17,5,4,'#e8dfc8');
+el(placa,'tit st1',{position:'absolute',left:'26px',right:'6px',top:'4px',fontSize:'24px',textAlign:'center'},'17:42');
+el(topo,'tit st1',{position:'absolute',left:0,right:0,top:'40px',textAlign:'center',fontSize:'16px',color:'#b4502c'},'ANOITECE EM 0H48');
+el(topo,'st1',{position:'absolute',left:0,right:0,top:'60px',textAlign:'center',fontSize:'14px',color:'#aac8e1'},'NUBLADO  ·  VENTO 30 KM/H');
+// linha de barras
+const linha=grupo({left:'50%',top:'100px',width:'820px',height:'30px',marginLeft:'-410px'},'top center');
+function barra(x,y,nome,cor,frac,rastro,icone,crit){const c=el(linha,'barra'+(crit?' crit':''),{left:x+'px',top:y+'px'});
+ const f=el(c,'buraco');el(f,'rastro',{width:(rastro*100)+'%'});el(f,'cheia',{width:(frac*100)+'%',background:cor,boxShadow:'inset 0 -5px 0 rgba(0,0,0,.28)'});
+ el(f,'rot st1',{top:'2px'},nome);const s=el(c,'selo');icone(s);return c}
+barra(0,0,'VIDA 62 +ANALGÉSICO','#c8402f',.62,.8,s=>{b(s,7,8,7,7,'#c8322d');b(s,16,8,7,7,'#c8322d');b(s,7,12,16,5,'#c8322d');b(s,9,17,12,3,'#b02824');b(s,12,20,6,3,'#961e1c');b(s,9,10,2,2,'#f08c82')});
+barra(208,0,'COM FOME','#d9822f',.18,.18,s=>{b(s,8,6,12,11,'#b06432');b(s,10,8,4,3,'#d68c50');b(s,17,16,3,7,'#e9e4d6');b(s,19,21,4,3,'#e9e4d6')},true);
+barra(416,0,'SEDE','#4f8fc4',.71,.71,s=>{b(s,13,5,4,4,'#7fb4d6');b(s,11,9,8,6,'#7fb4d6');b(s,9,15,12,9,'#5096d2');b(s,11,16,3,4,'#dcf0fa')});
+barra(624,0,'FÔLEGO (SHIFT CORRE)','#d8a23c',.45,.45,s=>{b(s,14,4,2,8,'#c8beaa');b(s,7,9,7,15,'#c86e64');b(s,16,9,7,15,'#c86e64')});
+barra(0,40,'FEBRE 41%','#7fae3e',.41,.41,s=>{b(s,10,10,10,10,'#5eaa46');b(s,13,6,4,3,'#468232');b(s,13,21,4,3,'#468232');b(s,6,13,3,4,'#468232');b(s,21,13,3,4,'#468232')});
+barra(208,40,'31°C CALOR','#e6a03c',.78,.78,s=>{b(s,13,4,4,14,'#e6e1d7');b(s,14,9,2,9,'#c83c32');b(s,11,17,8,7,'#c83c32')});
+// proteção
+const prot=grupo({left:'16px',top:(innerWidth<32+1308*E?64+120*E:64)+'px',width:'240px',height:'160px'},'top left');
+function protecao(y,nome,n,v,cor){const c=el(prot,'painel',{left:0,top:y+'px',width:'228px',height:'52px',boxShadow:'none',borderWidth:'2.5px'});
+ const s=el(c,'selo',{left:'4px',top:'4px',width:'44px',height:'44px',borderRadius:'22px'});b(s,8,10,26,26,'#4b5232');b(s,12,4,6,8,'#4b5232');b(s,24,4,6,8,'#4b5232');for(let i=0;i<3;i++)b(s,9+i*8,26,7,9,'#8a7553');
+ el(c,'tit st1',{position:'absolute',left:'52px',top:'3px',fontSize:'14px',color:'#c4b394'},nome);el(c,'tit st1',{position:'absolute',right:'8px',top:'2px',fontSize:'16px'},v);
+ const t=el(c,'',{position:'absolute',left:'52px',top:'22px',width:'168px',height:'22px',background:'#171310',border:'2px solid #1c1714',borderRadius:'5px'});
+ for(let i=0;i<10;i++)el(t,'',{position:'absolute',left:(1+i*16.5)+'px',top:'1px',width:'13px',height:'16px',borderRadius:'3px',background:cor,boxShadow:'inset 0 -5px 0 rgba(0,0,0,.28)',opacity:i<n?1:.15})}
+protecao(0,'COLETE',7,'68','#8fa556');protecao(58,'CAPACETE',3,'22','#d8a23c');
+el(prot,'tit st1',{position:'absolute',left:0,top:'116px',fontSize:'18px',color:'#b4502c',transform:'rotate(-2deg)'},'OUTRO COLETE EM 31 S');
+// botão da mochila
+const mo=grupo({left:'16px',top:'50%',width:'56px',height:'56px',marginTop:'-28px'},'left center');
+const bm=el(mo,'botao',{inset:0,borderRadius:'28px',background:'#4a413a',backgroundImage:'linear-gradient(rgba(255,255,255,0),rgba(0,0,0,.3))'});
+b(bm,12,16,28,26,'#7a5f3e');b(bm,11,9,30,8,'#4a5a6a');b(bm,12,18,28,6,'#5e472d');b(bm,17,30,18,9,'#8f7550');
+el(mo,'etq',{left:'36px',top:'36px',fontSize:'13px',height:'20px'},'I');
+// inventário aberto
+const inv=INV&&grupo({left:'50%',top:'48%',width:'468px',height:'482px',marginLeft:'-234px',marginTop:'-241px'},'center center');if(INV)inv.style.transform=`scale(${EI})`;
+const P=INV?el(inv,'painel',{inset:0}):el(T,'',{display:'none'});rebites(P);
+el(P,'fita',{left:'11px',top:'-6px',width:'46px',transform:'rotate(-10deg)'});el(P,'fita',{left:'419px',top:'-6px',width:'38px',transform:'rotate(9deg)'});
+el(P,'tit st1',{position:'absolute',left:'14px',top:'14px',fontSize:'14px'},'9/14 ESPAÇOS');
+el(P,'st1',{position:'absolute',left:'14px',top:'38px',fontSize:'12px',color:'#9a8d76',width:'440px'},'COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM.');
+[['INVENTÁRIO',1],['CRAFT',0],['ARMAS',0],['ROUPAS',0]].forEach(([n,on],k)=>el(P,'botao',{left:(468-42-(4-k)*87)+'px',top:'7px',width:'84px',height:'26px',fontSize:'13px',background:on?'#d8a23c':'#4a413a',color:on?'#1c1714':'#e8dfc8',backgroundImage:'linear-gradient(rgba(255,255,255,0),rgba(0,0,0,.28))'},n));
+el(P,'botao',{left:'430px',top:'6px',width:'30px',height:'28px',background:'#a1302a',color:'#e8dfc8',display:'none'},'X');
+const itens=[['bandagem','#a1302a',3],['feijao','#5c6339',2],['sucata','#857e72',17],['pano','#857e72',6],['municao','#d8a23c',24],['mira','#5b6876',1],['jaqueta','#7c5636',1],['agua','#5c6339',2],['granada','#a1302a',3]];
+function icone(c,id){const k=40/16,B=(x,y,w,h,col)=>{const i=document.createElement('i');Object.assign(i.style,{left:9+x*k+'px',top:9+y*k+'px',width:w*k+'px',height:h*k+'px',background:col});c.appendChild(i)};
+ ({bandagem:()=>{B(2,5,12,6,'#e8e0cc');B(6,5,4,6,'#c8402f');B(7,6,2,4,'#e8e0cc')},feijao:()=>{B(4,3,8,11,'#9aa3a8');B(4,6,8,5,'#b4502c');B(4,3,8,1,'#c9d0d4')},
+ sucata:()=>{B(2,8,7,5,'#8a8f94');B(7,5,6,6,'#b4502c');B(4,10,4,2,'#5b6876')},pano:()=>{B(3,4,10,8,'#c4b394');B(3,4,10,2,'#a69878');B(5,8,6,1,'#857e72')},
+ municao:()=>{for(let i=0;i<3;i++){B(3+i*4,5,3,7,'#d8a23c');B(3+i*4,3,3,2,'#b4502c')}},mira:()=>{B(2,6,12,4,'#3b3531');B(1,5,3,6,'#5b6876');B(12,5,3,6,'#5b6876')},
+ jaqueta:()=>{B(3,3,10,11,'#7c5636');B(1,4,3,8,'#7c5636');B(12,4,3,8,'#7c5636');B(7,3,2,11,'#4a3828')},agua:()=>{B(6,2,4,2,'#3b6a9a');B(5,4,6,10,'#7fb4d6');B(6,6,2,6,'#dcf0fa')},
+ granada:()=>{B(4,5,8,9,'#5c6339');B(4,8,8,2,'#d8a23c');B(6,2,4,3,'#857e72')}})[id]()}
+for(let i=0;i<21;i++){const col=i%7,lin=Math.floor(i/7);const tr=i>=14;const c=el(P,'cel'+(tr?' tr':'')+(i==4?' sel':''),{left:(10+col*64)+'px',top:(70+lin*64)+'px'});
+ if(tr){const a=el(c,'',{position:'absolute',left:'19px',top:'12px',width:'16px',height:'14px',border:'4px solid #857e72',borderBottom:'none',borderRadius:'8px 8px 0 0'});
+  el(c,'',{position:'absolute',left:'16px',top:'23px',width:'22px',height:'18px',background:'#857e72',border:'2px solid #1c1714',borderRadius:'3px'})}
+ else if(itens[i]){el(c,'tipo',{background:itens[i][1]});icone(c,itens[i][0]);if(itens[i][2]>1)el(c,'q st1',{},itens[i][2])}}
+el(P,'tit st1',{position:'absolute',left:'10px',top:'270px',fontSize:'20px',color:'#d8a23c'},'MUNIÇÃO 9MM  X24');
+el(P,'st1',{position:'absolute',left:'10px',top:'298px',fontSize:'13px',color:'#9a8d76',width:'440px'},'Cartuchos de pistola. A recarga gasta direto do inventário. (até 60 por espaço)');
+el(P,'botao',{left:'10px',top:'352px',width:'104px',height:'34px',background:'#8fa556'},'USAR');
+el(P,'botao',{left:'124px',top:'352px',width:'104px',height:'34px',background:'#b4502c'},'LARGAR');
+// aviso grande
+const av=INV?el(T,'',{display:'none'}):grupo({left:'50%',top:'25%',width:'700px',marginLeft:'-350px'},'center center');
+el(av,'tit st3',{fontSize:'50px',textAlign:'center',color:'#e6463a',transform:'rotate(-3deg)',lineHeight:'52px'},'NOITE 3<br>A HORDA ESTÁ CHEGANDO');
+// avisos do inventário (embaixo)
+const ai=!INV?el(T,'',{display:'none'}):grupo({left:'50%',bottom:'110px',width:'600px',marginLeft:'-300px'},'bottom center');
+el(ai,'tit st1',{textAlign:'center',fontSize:'22px'},'+2 BANDAGEM');el(ai,'tit st1',{textAlign:'center',fontSize:'22px',color:'#b4502c'},'INVENTÁRIO CHEIO');
+// menu (fechado: só o botão) e munição (ControleArmas, sem mudança)
+const mb=grupo({right:'14px',bottom:'14px',width:'48px',height:'48px'},'bottom right');
+const bb=el(mb,'botao',{inset:0,borderRadius:'24px',background:'#4a413a'});for(let i=0;i<3;i++)b(bb,11,12+i*8,22,4,'#e8dfc8').style.borderRadius='2px';
+el(T,'',{position:'absolute',right:'76px',bottom:'16px',padding:'6px 10px',background:'rgba(24,21,18,.8)',border:'2px solid #4a3f33',fontFamily:'monospace',color:'#d9c7a3',fontSize:'15px'},'GLOCK  12 / 48  (sem mudança)');
+el(T,'tit',{position:'absolute',right:'8px',bottom:'70px',fontSize:'13px',color:'#c4b394',opacity:.75},'FIM DO MUNDO v0.35.0-beta · P: PAINEL DE TESTE');
+</script></body></html>
