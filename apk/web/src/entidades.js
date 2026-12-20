@@ -1,33 +1,53 @@
-// Corpos em blocos (R6: cabeça 1,6, tronco 2x2x1, braços/pernas 1x2x1), armas com as texturas do jogo e animação procedural.
+// Corpos em blocos com a aparência REAL do jogo (ZumbiModelo / Aparencia, encaixadas como no VisualR6.aplicar),
+// membros separáveis (desmembramento), armas com as texturas do jogo e animação procedural.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { H, DADOS, textura, tintaDe } from './mundo.js';
 import TEX from './texdata.js';
 
-const matCache = {};
-function mat(cor) { return matCache[cor] || (matCache[cor] = new THREE.MeshLambertMaterial({ color: new THREE.Color(...H(cor)) })); }
-function caixa(w, h, d, cor, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(cor));
-  m.position.set(x, y, z);
-  return m;
-}
 const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+const matCorpo = new THREE.MeshLambertMaterial({ vertexColors: true });
+export { matCorpo };
 
-// ---------- humanoide ----------
-export function humanoide({ pele, camisa, calca, escala = 1, zumbi = false }) {
+// ---------- geometria de cada membro (caixa base com a cor do corpo + os blocos de roupa/rosto), em cache ----------
+const TAM = { Head: [1.6, 1.6, 1.6], Torso: [2, 2, 1], 'Right Arm': [1, 2, 1], 'Left Arm': [1, 2, 1], 'Right Leg': [1, 2, 1], 'Left Leg': [1, 2, 1] };
+const COR_BASE = { Head: 'cabeca', Torso: 'tronco', 'Right Arm': 'bracos', 'Left Arm': 'bracos', 'Right Leg': 'pernas', 'Left Leg': 'pernas' };
+const cacheGeo = {};
+function geoCaixas(lista) {
+  const gs = lista.map(([x, y, z, sx, sy, sz, cor]) => {
+    const g = new THREE.BoxGeometry(Math.max(sx, .01), Math.max(sy, .01), Math.max(sz, .01)).toNonIndexed();
+    g.translate(x, y, z);
+    const c = H(cor), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set(c, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.deleteAttribute('uv');
+    return g;
+  });
+  return mergeGeometries(gs);
+}
+function geoMembro(id, parte) {
+  const k = id + '|' + parte;
+  if (cacheGeo[k]) return cacheGeo[k];
+  const v = DADOS.visuais[id], t = TAM[parte];
+  const lista = [[0, 0, 0, t[0] * .995, t[1] * .995, t[2] * .995, v.cores[COR_BASE[parte]]], ...(v.partes[parte] || [])];
+  return (cacheGeo[k] = geoCaixas(lista));
+}
+
+// ---------- humanoide R6: raiz (pés) > corpo (quadril) > tronco, cabeça, mira (ombros) > braços; pernas ----------
+export function humanoide(idVisual, escala = 1) {
   const raiz = new THREE.Group();
   const corpo = new THREE.Group(); corpo.position.y = 2; raiz.add(corpo);
-  corpo.add(caixa(2, 2, 1, camisa, 0, 1, 0));
-  corpo.add(caixa(1.6, 1.6, 1.6, pele, 0, 2.8, 0));
-  const olho = zumbi ? '#c01818' : '#161616';
-  corpo.add(caixa(.3, .3, .06, olho, -.35, 2.95, .81)); corpo.add(caixa(.3, .3, .06, olho, .35, 2.95, .81));
-  corpo.add(caixa(.8, .12, .06, '#161616', 0, 2.45, .81));
-  const mira = new THREE.Group(); mira.position.y = 1.9; corpo.add(mira); // ombros: gira com a mira
-  const braco = (x) => {
+  const malha = (parte) => { const m = new THREE.Mesh(geoMembro(idVisual, parte), matCorpo); m.userData.parte = parte; return m; };
+  const membros = {};
+  const tronco = malha('Torso'); tronco.position.y = 1; corpo.add(tronco); membros.Torso = tronco;
+  const cabeca = malha('Head'); cabeca.position.y = 2.8; corpo.add(cabeca); membros.Head = cabeca;
+  const mira = new THREE.Group(); mira.position.y = 1.9; corpo.add(mira);
+  const braco = (x, parte) => {
     const p = new THREE.Group(); p.position.set(x, 0, 0); p.rotation.order = 'YXZ';
-    p.add(caixa(1, 2, 1, pele, 0, -1, 0)); p.add(caixa(1.02, .9, 1.02, camisa, 0, -.45, 0)); mira.add(p); return p;
+    const m = malha(parte); m.position.y = -1; p.add(m); membros[parte] = m; mira.add(p); return p;
   };
-  const perna = (x) => { const p = new THREE.Group(); p.position.set(x, 0, 0); p.add(caixa(1, 2, 1, calca, 0, -1, 0)); corpo.add(p); return p; };
-  const h = { raiz, corpo, mira, armD: braco(-1.5), armE: braco(1.5), legD: perna(-.5), legE: perna(.5), arma: null };
+  const perna = (x, parte) => { const p = new THREE.Group(); p.position.set(x, 0, 0); const m = malha(parte); m.position.y = -1; p.add(m); membros[parte] = m; corpo.add(p); return p; };
+  const h = { raiz, corpo, mira, armD: braco(-1.5, 'Right Arm'), armE: braco(1.5, 'Left Arm'), legD: perna(-.5, 'Right Leg'), legE: perna(.5, 'Left Leg'), membros, arma: null, escala };
   raiz.scale.setScalar(escala);
   return h;
 }
@@ -38,7 +58,7 @@ function qualArma(b, cano) {
   const s = b.s, c = H(b.c), m = b.m;
   if (m === 'Neon' || Math.max(...s) < .15) return null;
   for (const x of NAO) if (dist(c, x) < .05) return null;
-  if (m === 'CorrodedMetal') return null; // no Roblox vira adesivo de ferrugem: aqui só a cor
+  if (m === 'CorrodedMetal') return null;
   if (m === 'Leather') return 'couro_cabo';
   if (m === 'Rubber') return 'borracha_soleira';
   if (m === 'Fabric') {
@@ -81,20 +101,26 @@ export function armaMesh(id) {
       material = new THREE.MeshLambertMaterial({ color: cor, emissive: b.m === 'Neon' ? cor : new THREE.Color(0, 0, 0) });
     }
     const m = new THREE.Mesh(geo, material);
+    m.castShadow = true;
     m.position.set(b.o[0] + sx / 2 - d.pega[0], b.o[1] + sy / 2 - d.pega[1], b.o[2] + sz / 2 - d.pega[2]);
     g.add(m);
   }
   g.userData.cano = new THREE.Vector3(d.cano[0] - d.pega[0], d.cano[1] - d.pega[1], d.cano[2] - d.pega[2]);
   return g;
 }
-export function lanternaMesh() {
+// modelo de item no chão (Itens.caixas, já na escala do item)
+export function itemMesh(id) {
+  const d = DADOS.itens[id];
   const g = new THREE.Group();
-  for (const b of DADOS.lanterna.cx)
-    g.add(caixa(Math.max(b.s[0], .005), Math.max(b.s[1], .005), Math.max(b.s[2], .005), b.c, b.o[0] + b.s[0] / 2, b.o[1] + b.s[1] / 2, b.o[2] + b.s[2] / 2));
+  for (const b of d.cx) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(b.s[0], .01), Math.max(b.s[1], .01), Math.max(b.s[2], .01)), new THREE.MeshLambertMaterial({ color: new THREE.Color(...H(b.c)) }));
+    m.position.set(b.o[0] + b.s[0] / 2, b.o[1] + b.s[1] / 2, b.o[2] + b.s[2] / 2);
+    g.add(m);
+  }
   return g;
 }
 
-// ---------- animação (inclinação, passos, rolar, deitar, coice) ----------
+// ---------- animação ----------
 const ROLO = [[0, 0, 0], [.08, 15, -.3], [.2, 70, -.8], [.32, 180, -1.6], [.44, 270, -1.4], [.54, 340, -1], [.62, 370, -.5], [.75, 355, 0], [.85, 360, 0]];
 function rolo(t) {
   for (let i = 0; i < ROLO.length - 1; i++) if (t < ROLO[i + 1][0]) {
@@ -103,29 +129,59 @@ function rolo(t) {
   }
   return [360, 0];
 }
-// s: {fase, vel, correr 0..1, deitado 0..1, rolo (s desde o início ou -1), coice, pitch, armado}
+// s: {fase, vel, correr, deitado, rolo, coice, pitch, melee, golpe (0..1 ou -1), acao ('comer'|'beber'|'curar'|null), acaoT, pouso}
 export function animar(h, s) {
   const andar = Math.min(1, s.vel / 16) * (1 - s.deitado);
   const bal = Math.sin(s.fase) * .9 * andar;
   h.legD.rotation.x = bal; h.legE.rotation.x = -bal;
-  if (s.deitado > .05) { // rasteja: alterna as pernas devagar
+  if (s.deitado > .05) {
     const r = Math.sin(s.fase) * .35 * Math.min(1, s.vel / 3.5);
     h.legD.rotation.x += r * s.deitado; h.legE.rotation.x -= r * s.deitado;
   }
-  const fr = s.armado ? 1 : 0;
   const baixa = s.correr * .75;
-  const swing = s.armado ? 0 : bal;
-  h.armD.rotation.set(-Math.PI / 2 * fr + .1 * fr + baixa * fr - swing, .57 * fr, 0);
-  h.armE.rotation.set(-Math.PI / 2 * fr + .1 * fr + baixa * fr + swing, -.62 * fr, 0);
-  h.mira.rotation.x = -s.pitch * .55 - s.coice * .9;
-  if (h.arma) h.arma.position.set(-.45, -.2, 1.75 - s.coice * 1.4);
-  // corpo: inclina com a velocidade (como Locomocao.luau), deita ou rola
-  let ang = .04 * Math.min(1, s.vel / 16) + .1 * s.correr, y = 2;
+  if (s.acao) { // comendo/bebendo: mão à boca; curando: braços à frente enfaixando
+    const k = Math.min(1, s.acaoT / .3), osc = Math.sin(s.acaoT * 9) * .12;
+    if (s.acao === 'curar') { h.armD.rotation.set(-1.2 + osc, .5, 0); h.armE.rotation.set(-1.0 - osc, -.5, 0); }
+    else { h.armD.rotation.set(-2.6 * k + osc, .55 * k, 0); h.armE.rotation.set(-.2, 0, 0); }
+    h.mira.rotation.x = 0;
+  } else if (s.melee) { // faca/machado: guarda e golpe em arco
+    const g = s.golpe >= 0 ? Math.sin(Math.min(1, s.golpe) * Math.PI) : 0;
+    const desce = s.golpe >= 0 ? Math.min(1, s.golpe * 1.6) : 0;
+    h.armD.rotation.set(-1.1 - g * 1.3 + desce * 1.2, .35 - g * .2, 0);
+    h.armE.rotation.set(-.9, -.4, 0);
+    h.mira.rotation.x = -s.pitch * .4;
+  } else {
+    h.armD.rotation.set(-Math.PI / 2 + .1 + baixa, .57, 0);
+    h.armE.rotation.set(-Math.PI / 2 + .1 + baixa, -.62, 0);
+    h.mira.rotation.x = -s.pitch * .55 - s.coice * .9;
+  }
+  if (h.arma) {
+    h.arma.visible = !s.acao;
+    if (s.melee) { if (h.arma.parent !== h.armD) h.armD.add(h.arma); h.arma.position.set(0, -2, 0); h.arma.rotation.set(Math.PI / 2, 0, 0); } // na mão, continuando o braço
+    else { h.arma.parent !== h.mira && h.mira.add(h.arma); h.arma.rotation.set(0, 0, 0); h.arma.position.set(-.45, -.2, 1.75 - s.coice * 1.4); }
+  }
+  let ang = .04 * Math.min(1, s.vel / 16) + .1 * s.correr, y = 2 - (s.pouso || 0);
   if (s.rolo >= 0) { const [g, dy] = rolo(s.rolo); ang = g * Math.PI / 180; y = 2 + dy * .8; }
   else if (s.deitado > 0) { ang = ang * (1 - s.deitado) + 84 * Math.PI / 180 * s.deitado; y = 2 - 1.4 * s.deitado; }
   h.corpo.rotation.x = ang; h.corpo.position.y = y;
 }
-export function pontaDoCano(h) { // ponta do cano no mundo
+// zumbi: andando com os braços à frente; rastejando (sem perna) de bruços puxando com os braços
+export function animarZumbi(h, z, andou, dt) {
+  z.fase += andou * .5;
+  const b = Math.sin(z.fase) * .8 * Math.min(1, andou / (Math.max(z.vel, .1) * dt || 1));
+  if (z.rastejando) {
+    const puxa = Math.sin(z.fase * 1.6);
+    h.corpo.rotation.x = 1.38; h.corpo.position.y = .75;
+    h.armD.rotation.set(-Math.PI + puxa * .45, .1, 0); h.armE.rotation.set(-Math.PI - puxa * .45, -.1, 0);
+    h.legD.rotation.x = .1 * puxa; h.legE.rotation.x = -.1 * puxa;
+    h.mira.rotation.x = 0;
+    return;
+  }
+  h.legD.rotation.x = b; h.legE.rotation.x = -b;
+  h.armD.rotation.set(-1.35 + b * .15 - z.golpe * .6, 0, 0); h.armE.rotation.set(-1.35 - b * .15 - z.golpe * .6, 0, 0);
+  h.corpo.rotation.x = .12 + (z.correndo ? .12 : 0); h.corpo.position.y = 2;
+}
+export function pontaDoCano(h) {
   const v = h.arma.userData.cano.clone();
   h.arma.localToWorld(v);
   return v;

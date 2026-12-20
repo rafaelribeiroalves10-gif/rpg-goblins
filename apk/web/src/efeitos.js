@@ -126,3 +126,54 @@ export function somGemido() {
 }
 export function somDano() { tocar(t => { const o = ac.createOscillator(); o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(70, t + .2);
   const g = ac.createGain(); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(mestre); o.start(t); o.stop(t + .23); }); }
+
+// ---------- pedaços (desmembramento): a cópia do membro voa, quica no chão e some (como workspace.Pedacos) ----------
+const pedacos = [];
+let PEDACO_DURA = 20, PEDACOS_MAX = 40;
+export function configPedacos(dura, max) { PEDACO_DURA = dura; PEDACOS_MAX = max; }
+const tmpP = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3();
+export function soltarPedaco(malha, vel, giro) {
+  malha.updateWorldMatrix(true, false);
+  malha.matrixWorld.decompose(tmpP, tmpQ, tmpS);
+  const ud = malha.userData; malha.userData = {}; // userData aponta para o zumbi (circular): não copia
+  const m = malha.clone();
+  malha.userData = ud;
+  m.position.copy(tmpP); m.quaternion.copy(tmpQ); m.scale.copy(tmpS);
+  m.castShadow = true;
+  cena.add(m);
+  const meia = Math.max(tmpS.x, tmpS.y, tmpS.z) * .5;
+  pedacos.push({ m, vel: vel.clone(), giro: giro.clone(), t: 0, meia });
+  if (pedacos.length > PEDACOS_MAX) { const v = pedacos.shift(); cena.remove(v.m); }
+  return m;
+}
+const tocos = [];
+// sangra do toco: `posFn` devolve onde está a junta agora (ou null)
+export function sangrarToco(posFn, dura = 2.5) { tocos.push({ posFn, t: 0, prox: 0, dura }); }
+const baixo = new THREE.Vector3(0, -.3, 0);
+export function atualizarPedacos(dt) {
+  for (let i = pedacos.length - 1; i >= 0; i--) {
+    const p = pedacos[i];
+    p.t += dt;
+    if (p.t > PEDACO_DURA) { cena.remove(p.m); pedacos.splice(i, 1); continue; }
+    if (p.parado) continue;
+    p.vel.y -= 196.2 * dt;
+    p.m.position.addScaledVector(p.vel, dt);
+    p.m.rotation.x += p.giro.x * dt; p.m.rotation.y += p.giro.y * dt; p.m.rotation.z += p.giro.z * dt;
+    const chao = p.meia * .55;
+    if (p.m.position.y < chao) {
+      p.m.position.y = chao;
+      p.vel.set(p.vel.x * .5, Math.abs(p.vel.y) * .3, p.vel.z * .5); p.giro.multiplyScalar(.5);
+      if (p.vel.y < 1.5) { p.vel.set(0, 0, 0); p.giro.set(0, 0, 0); p.parado = true; }
+    }
+  }
+  for (let i = tocos.length - 1; i >= 0; i--) {
+    const k = tocos[i];
+    k.t += dt;
+    if (k.t > k.dura) { tocos.splice(i, 1); continue; }
+    if (k.t >= k.prox) {
+      k.prox = k.t + .12 + k.t * .08; // vai diminuindo
+      const pos = k.posFn();
+      if (pos) sangue(pos, baixo, 2);
+    }
+  }
+}

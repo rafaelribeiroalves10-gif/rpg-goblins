@@ -16,5 +16,12 @@ for m in re.finditer(r'(\w+) = \{ arquivo = "([^"]+)", largura = (\d+), altura =
     cor = [round(sum(p[i] for p in px) / len(px)) / 255 for i in range(3)]
     tex[n] = dict(uri="data:image/png;base64," + base64.b64encode(open(cam, "rb").read()).decode(), w=im.size[0], h=im.size[1],
                   studs=float(st), q=int(q), cor=cor, cartoon=cam == cart)
+# adesivos que só existem no estilo cartoon (ex.: reboco quebrado mostrando o tijolo)
+for extra in ("reboco_quebrado",):
+    cam = os.path.join(R, "texturas", "cartoon", extra + ".png")
+    if os.path.exists(cam):
+        im = Image.open(cam).convert("RGBA")
+        tex[extra] = dict(uri="data:image/png;base64," + base64.b64encode(open(cam, "rb").read()).decode(), w=im.size[0], h=im.size[1],
+                          studs=0.0, q=1, cor=[.5, .5, .5], cartoon=True)
 open(os.path.join(AQUI, "..", "web", "src", "texdata.js"), "w").write("export default " + json.dumps(tex) + ";\n")
 print(len(tex), "texturas,", sum(t["cartoon"] for t in tex.values()), "no estilo cartoon")

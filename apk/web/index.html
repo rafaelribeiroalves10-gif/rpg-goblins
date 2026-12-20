@@ -3,63 +3,110 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Fim do Mundo — protótipo de teste</title>
 <style>
+/*FONTES*/
+/* paleta do TemaUI.luau (quadrinho) */
+:root{--nanquim:#1c1714;--fuligem:#3b3531;--aco:#5b6876;--concreto:#857e72;--oliva:#5c6339;--madeira:#7c5636;--ferr-esc:#6a2f1d;--ferrugem:#b4502c;
+--vermelho:#a1302a;--alerta:#d8a23c;--poeira:#c4b394;--papel:#e8dfc8;--u:min(1vw,1.9vh)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:Impact,'Arial Black',system-ui,sans-serif;color:#e8dfc8}
+html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:Texto,'Arial Rounded MT Bold',system-ui,sans-serif;color:var(--papel)}
 #tela{position:fixed;inset:0;width:100%;height:100%;display:block}
-.painel{position:fixed;background:#2a2622e6;border:3px solid #1c1714;border-radius:6px;box-shadow:0 2px 0 #000a;padding:4px 8px}
-#status{left:max(10px,env(safe-area-inset-left));top:10px;width:230px}
-.barra{height:16px;background:#1c1714;border:2px solid #1c1714;margin:3px 0;position:relative;border-radius:3px;overflow:hidden}
-.barra i{display:block;height:100%;width:100%;transition:width .12s}
-.barra b{position:absolute;left:6px;top:-2px;font-size:11px;letter-spacing:1px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
-#vida{background:#a1302a}#folego{background:#d8a23c}
-#municao{right:222px;bottom:30px;text-align:right;min-width:130px}
-#munNome{font-size:12px;color:#c4b394;letter-spacing:1px}#munNum{font-size:26px;letter-spacing:1px}
-#placar{right:max(10px,env(safe-area-inset-right));top:10px;text-align:right;font-size:14px}
-#fps{position:fixed;left:10px;bottom:6px;font:11px monospace;color:#b8a98f}
-#cruz{position:fixed;left:50%;top:50%;width:0;height:0}
-#cruz i{position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
-#cruz i:nth-child(1){left:-1px;top:-14px;width:2px;height:8px}#cruz i:nth-child(2){left:-1px;top:6px;width:2px;height:8px}
-#cruz i:nth-child(3){left:-14px;top:-1px;width:8px;height:2px}#cruz i:nth-child(4){left:6px;top:-1px;width:8px;height:2px}
-#cruz.acerto i{background:#ff3b2a}
-#dano{position:fixed;inset:0;background:radial-gradient(transparent 40%,#a1302a 120%);opacity:0;pointer-events:none}
-#aviso{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:26px;color:#d8a23c;text-shadow:3px 3px 0 #1c1714,-1px -1px 0 #1c1714;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#armas{position:fixed;left:50%;top:6px;transform:translateX(-50%);display:flex;gap:4px;max-width:60vw;flex-wrap:wrap;justify-content:center}
-#armas button{font:inherit;font-size:11px;padding:6px 8px;background:#2a2622;color:#c4b394;border:2px solid #1c1714;border-radius:5px}
-#armas button.on{background:#b4502c;color:#fff}
-.btn{position:fixed;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#2a2622cc;border:3px solid #1c1714;color:#e8dfc8;font-size:13px;letter-spacing:1px;box-shadow:0 3px 0 #000a;text-align:center;line-height:1}
-.btn.ap{transform:translateY(2px);background:#b4502c}.btn.on{background:#5c6339}
-#bFogo{right:max(18px,env(safe-area-inset-right));bottom:30px;width:104px;height:104px;font-size:18px;background:#a1302acc}
-#bRecarga{right:140px;bottom:26px;width:64px;height:64px}
-#bRolar{right:20px;bottom:150px;width:64px;height:64px}
-#bDeitar{right:92px;bottom:164px;width:64px;height:64px}
-#bPular{right:150px;bottom:96px;width:58px;height:58px}
-#bCorrer{left:max(16px,env(safe-area-inset-left));bottom:30px;width:60px;height:60px}
-#bLanterna,#bNoite{top:72px;width:54px;height:54px;font-size:11px}
-#bLanterna{right:max(10px,env(safe-area-inset-right))}#bNoite{right:76px}
-#joy{position:fixed;width:124px;height:124px;border:3px solid #e8dfc855;border-radius:50%;background:#2a262255;display:none;pointer-events:none}
-#joyBola{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#e8dfc8aa;border:3px solid #1c1714}
-#dica{position:fixed;left:max(10px,env(safe-area-inset-left));top:104px;font:11px system-ui;color:#c4b394aa;max-width:230px;line-height:1.35;pointer-events:none}
-#morte{position:fixed;inset:0;background:#000a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:44px;color:#a1302a;text-shadow:3px 3px 0 #000}
-#bRenasce{position:static;width:auto;height:auto;border-radius:6px;padding:14px 26px;font-size:20px}
+#vinheta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,#0008 120%)}
+.hq{font-family:HQ,Impact,sans-serif;letter-spacing:.04em}
+/* painel de metal com rebites */
+.metal{position:fixed;background:linear-gradient(180deg,#4a5560,#323840);border:3px solid var(--nanquim);border-radius:7px;box-shadow:0 3px 0 #000a,inset 0 1px 0 #ffffff33}
+.metal::before,.metal::after{content:'';position:absolute;top:4px;width:5px;height:5px;border-radius:50%;background:#8d98a4;box-shadow:0 1px 0 #000}
+.metal::before{left:4px}.metal::after{right:4px}
+/* etiqueta de papel */
+.papel{position:fixed;background:var(--papel);color:var(--nanquim);border:3px solid var(--nanquim);border-radius:4px;box-shadow:2px 3px 0 #000a;padding:4px 10px}
+#status{left:max(10px,env(safe-area-inset-left));top:8px;width:calc(var(--u)*26);min-width:200px;padding:9px 10px 7px}
+.linha{display:flex;align-items:center;gap:6px;margin:3px 0}
+.selo{width:30px;height:30px;flex:none;border-radius:50%;background:var(--papel);border:3px solid var(--nanquim);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #000a}
+.selo img{width:20px;height:20px;image-rendering:pixelated}
+.barra{flex:1;height:17px;background:var(--nanquim);border:2px solid var(--nanquim);border-radius:4px;position:relative;overflow:hidden}
+.barra i{position:absolute;left:0;top:0;bottom:0;width:100%}
+.barra .cheia{transition:width .25s ease-out;box-shadow:inset 0 3px 0 #ffffff40,inset 0 -3px 0 #0003}
+.barra .rastro{background:var(--papel);opacity:.85;transition:width .5s ease-in}
+.barra b{position:absolute;left:7px;top:0;font-family:HQ,Impact,sans-serif;font-weight:400;font-size:12px;line-height:15px;color:#fff;text-shadow:1px 1px 0 var(--nanquim),-1px -1px 0 var(--nanquim),1px -1px 0 var(--nanquim),-1px 1px 0 var(--nanquim)}
+.linha.critico .barra{animation:pisca .7s steps(2) infinite}.linha.critico .selo{animation:bate .7s ease-in-out infinite}
+@keyframes pisca{50%{border-color:#ff4030;box-shadow:0 0 0 2px #ff403088}}
+@keyframes bate{50%{transform:scale(1.14)}}
+#placar{right:max(10px,env(safe-area-inset-right));top:8px;font-size:15px;transform:rotate(1.5deg)}
+#placar span{font-size:22px;color:var(--vermelho)}
+#municao{right:calc(var(--u)*24 + 40px);bottom:24px;text-align:right;min-width:150px;transform:rotate(-1.5deg)}
+#munNome{font-size:12px;color:var(--madeira)}#munNum{font-size:30px;line-height:1}#munNum.vazio{color:var(--vermelho)}
+#armas{position:fixed;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:5px;max-width:52vw;overflow-x:auto;padding:2px 4px 6px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#armas::-webkit-scrollbar{display:none}
+#armas button{flex:none;font-family:HQ,Impact,sans-serif;font-size:12px;padding:6px 9px 5px;background:var(--papel);color:var(--nanquim);border:3px solid var(--nanquim);border-radius:5px;box-shadow:0 3px 0 #000a;white-space:nowrap}
+#armas button small{display:inline-block;margin-right:4px;color:var(--concreto)}
+#armas button.on{background:var(--ferrugem);color:#fff;transform:translateY(-2px) rotate(-2deg)}#armas button.on small{color:var(--papel)}
+/* mira */
+#cruz{position:fixed;left:50%;top:50%;width:0;height:0;--ab:6px}
+#cruz i{position:absolute;background:#fff;box-shadow:0 0 0 1px var(--nanquim);transition:transform .08s}
+#cruz i:nth-child(1){left:-1px;top:calc(-8px - var(--ab));width:3px;height:8px}#cruz i:nth-child(2){left:-1px;top:var(--ab);width:3px;height:8px}
+#cruz i:nth-child(3){left:calc(-8px - var(--ab));top:-1px;width:8px;height:3px}#cruz i:nth-child(4){left:var(--ab);top:-1px;width:8px;height:3px}
+#cruz.acerto i{background:#ff3b2a}#cruz.melee i{opacity:.35}
+#dano{position:fixed;inset:0;background:radial-gradient(transparent 40%,var(--vermelho) 125%);opacity:0;pointer-events:none}
+#aviso{position:fixed;left:50%;top:24%;transform:translate(-50%,0) scale(0);font-family:HQ,Impact,sans-serif;font-size:30px;color:var(--alerta);white-space:nowrap;pointer-events:none;
+text-shadow:3px 3px 0 var(--nanquim),-2px -2px 0 var(--nanquim),2px -2px 0 var(--nanquim),-2px 2px 0 var(--nanquim)}
+#aviso.pop{animation:estoura 1.5s forwards}
+@keyframes estoura{0%{transform:translate(-50%,0) scale(0) rotate(-3deg)}12%{transform:translate(-50%,0) scale(1.18) rotate(-3deg)}22%{transform:translate(-50%,0) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px) scale(1) rotate(-3deg)}}
+/* botões: selos com contorno de nanquim que afundam */
+.btn{position:fixed;display:flex;align-items:center;justify-content:center;flex-direction:column;border-radius:50%;border:3px solid var(--nanquim);color:#fff;
+font-family:HQ,Impact,sans-serif;font-size:13px;letter-spacing:.03em;text-align:center;line-height:1;box-shadow:0 4px 0 var(--nanquim);background:var(--aco);
+text-shadow:1px 1px 0 var(--nanquim)}
+.btn.ap{transform:translateY(3px);box-shadow:0 1px 0 var(--nanquim);filter:brightness(1.2)}.btn.on{background:var(--oliva);outline:3px solid var(--alerta)}
+#bFogo{right:max(18px,env(safe-area-inset-right));bottom:26px;width:104px;height:104px;font-size:20px;background:var(--vermelho)}
+#bMirar{right:max(30px,env(safe-area-inset-right));bottom:146px;width:70px;height:70px;background:var(--aco)}
+#bRecarga{right:136px;bottom:22px;width:62px;height:62px;background:var(--madeira)}
+#bPular{right:146px;bottom:94px;width:56px;height:56px;background:var(--concreto)}
+#bRolar{right:112px;bottom:160px;width:58px;height:58px;background:var(--ferrugem)}
+#bDeitar{right:186px;bottom:150px;width:58px;height:58px;background:var(--oliva)}
+#bCorrer{left:max(16px,env(safe-area-inset-left));bottom:24px;width:62px;height:62px;background:var(--alerta);color:var(--nanquim);text-shadow:none}
+.uso{bottom:28px;width:54px;height:54px;background:var(--papel)}
+.uso img{width:30px;height:30px;image-rendering:pixelated}
+.uso .qtd{position:absolute;right:-6px;bottom:-6px;background:var(--vermelho);border:2px solid var(--nanquim);border-radius:9px;min-width:20px;padding:1px 4px;font-size:12px}
+.uso.sem{filter:grayscale(1) brightness(.75)}
+#bComer{left:calc(max(16px,env(safe-area-inset-left)) + 76px)}#bBeber{left:calc(max(16px,env(safe-area-inset-left)) + 140px)}#bCurar{left:calc(max(16px,env(safe-area-inset-left)) + 204px)}
+.mini{position:fixed;top:60px;height:30px;padding:0 9px;display:flex;align-items:center;font-family:HQ,Impact,sans-serif;font-size:11px;background:var(--fuligem);color:var(--papel);
+border:3px solid var(--nanquim);border-radius:6px;box-shadow:0 3px 0 #000a}
+.mini.on{background:var(--oliva);color:#fff}.mini.ap{transform:translateY(2px)}
+#bLanterna{right:max(10px,env(safe-area-inset-right))}#bNoite{right:88px}#bOmbro{right:158px}#bQualidade{right:236px}
+#joy{position:fixed;width:124px;height:124px;border:3px solid #e8dfc866;border-radius:50%;background:#1c171466;display:none;pointer-events:none}
+#joyBola{position:absolute;left:33px;top:33px;width:52px;height:52px;border-radius:50%;background:var(--papel);border:3px solid var(--nanquim)}
+#acao{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);display:none;flex-direction:column;gap:5px;align-items:center;min-width:240px;padding:7px 12px}
+#acao b{font-family:HQ,Impact,sans-serif;font-weight:400;font-size:14px;color:var(--nanquim)}
+#acao .barra{width:100%;height:12px}#acao i{background:var(--oliva);width:0}
+#dica{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:100px;font:12px Texto,system-ui;color:#e8dfc8cc;max-width:250px;line-height:1.35;pointer-events:none;text-shadow:1px 1px 0 #000;transition:opacity 1.5s}#dica.some{opacity:0}
+#fps{position:fixed;left:84px;bottom:6px;font:11px monospace;color:#c4b394aa}
+#morte{position:fixed;inset:0;background:#000b;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-family:HQ,Impact,sans-serif;font-size:52px;color:var(--vermelho);
+text-shadow:4px 4px 0 var(--nanquim),-2px -2px 0 var(--nanquim)}
+#bRenasce{position:static;width:auto;height:auto;border-radius:8px;padding:14px 28px;font-size:22px;background:var(--papel);color:var(--nanquim);text-shadow:none}
 </style></head><body>
 <canvas id="tela"></canvas>
+<div id="vinheta"></div>
 <div id="cruz"><i></i><i></i><i></i><i></i></div>
 <div id="dano"></div>
-<div id="status" class="painel"><div class="barra"><i id="vida"></i><b>VIDA</b></div><div class="barra"><i id="folego"></i><b>FÔLEGO</b></div></div>
-<div id="placar" class="painel">ZUMBIS ABATIDOS <span id="mortes">0</span></div>
-<div id="municao" class="painel"><div id="munNome"></div><div id="munNum"></div></div>
+<div id="status" class="metal"></div>
+<div id="placar" class="papel hq">ABATIDOS <span id="mortes">0</span></div>
+<div id="municao" class="papel hq"><div id="munNome"></div><div id="munNum"></div></div>
 <div id="armas"></div>
 <div id="aviso"></div>
-<div id="dica">PROTÓTIPO para testar a jogabilidade (não é o jogo do Roblox). Esquerda: andar (empurre até a borda p/ correr) · direita: olhar.</div>
+<div id="acao" class="papel"><b></b><div class="barra"><i></i></div></div>
+<div id="dica">PROTÓTIPO para testar a jogabilidade (não é o jogo do Roblox). Esquerda: andar (empurre até a borda p/ correr) · direita: olhar · loot: chegue perto para pegar.</div>
 <div id="joy"><div id="joyBola"></div></div>
 <div class="btn" id="bFogo">ATIRAR</div>
+<div class="btn" id="bMirar">MIRAR</div>
 <div class="btn" id="bRecarga">RECAR.</div>
 <div class="btn" id="bRolar">ROLAR</div>
 <div class="btn" id="bDeitar">DEITAR</div>
 <div class="btn" id="bPular">PULAR</div>
 <div class="btn" id="bCorrer">CORRER</div>
-<div class="btn" id="bLanterna">LANT.</div>
-<div class="btn" id="bNoite">NOITE</div>
+<div class="btn uso" id="bComer"></div>
+<div class="btn uso" id="bBeber"></div>
+<div class="btn uso" id="bCurar"></div>
+<div class="mini" id="bLanterna">LANTERNA</div>
+<div class="mini" id="bNoite">NOITE</div>
+<div class="mini" id="bOmbro">OMBRO ⇄</div>
+<div class="mini" id="bQualidade">GRÁF.</div>
 <div id="fps"></div>
 <div id="morte"><div>VOCÊ MORREU</div><div class="btn" id="bRenasce">RENASCER</div></div>
 <script src="bundle.js"></script>

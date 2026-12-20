@@ -171,11 +171,71 @@ export function montarCidade(scene) {
   }
   for (const [nome, g] of Object.entries(grupos)) {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: nome === '_lisa' ? null : textura(nome) });
-    scene.add(malha(g, mat));
+    const m = malha(g, mat); m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
   }
+  rebocoQuebrado(scene);
   // chão fora das ruas
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshLambertMaterial({ color: new THREE.Color(.55, .5, .4) }));
-  chao.rotation.x = -Math.PI / 2; chao.position.y = -0.3;
+  chao.rotation.x = -Math.PI / 2; chao.position.y = -0.3; chao.receiveShadow = true;
   scene.add(chao);
   return Object.keys(grupos).length;
 }
+
+// ---------- reboco quebrado: as mesmas paredes e lugares que o TexturasMundo.luau sorteia ----------
+const sorte = (c, sal) => { const h = Math.sin(c[0] * 12.9898 + c[1] * 78.233 + c[2] * 37.719 + sal) * 43758.5453; return h - Math.floor(h); };
+function rebocoQuebrado(scene) {
+  const t = TEX.reboco_quebrado; if (!t) return;
+  const g = { pos: [], nor: [], uv: [], idx: [] };
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const b of DADOS.cidade) {
+    if (qualMundo(b) !== 'reboco') continue;
+    const [sx, sy, sz] = b.s;
+    const c = [b.o[0] + sx / 2, b.o[1] + sy / 2, b.o[2] + sz / 2];
+    if (sy < 4 || Math.max(sx, sz) < 6 || sorte(c, 19) >= .6) continue;
+    const n = Math.min(4, 1 + Math.floor(Math.max(sx, sz) * sy / 120));
+    for (let k = 1; k <= n; k++) {
+      const lado = Math.floor(sorte(c, 31 + k) * 4); // Front(-Z), Back(+Z), Left(-X), Right(+X)
+      const comp = lado < 2 ? sx : sz;
+      if (comp < 5) continue;
+      const larg = Math.min(5 + sorte(c, 29 + k) * 7, comp * .6, sy * .8 * t.w / t.h), alt = larg * t.h / t.w;
+      const u = (sorte(c, 37 + k) - .5) * (comp - larg), v = (sorte(c, 41 + k) - .5) * (sy - alt);
+      const nrm = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(1, 0, 0)][lado];
+      const centro = new THREE.Vector3(...c).addScaledVector(nrm, (lado < 2 ? sz : sx) / 2 + .04);
+      if (lado < 2) centro.x += u; else centro.z += u;
+      centro.y += v;
+      const U = new THREE.Vector3().crossVectors(up, nrm);
+      const base = g.pos.length / 3;
+      for (const [a, bb] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const p = centro.clone().addScaledVector(U, a * larg / 2).addScaledVector(up, bb * alt / 2);
+        g.pos.push(p.x, p.y, p.z); g.nor.push(nrm.x, nrm.y, nrm.z); g.uv.push((a + 1) / 2, (bb + 1) / 2);
+      }
+      g.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
+  if (!g.idx.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2));
+  geo.setIndex(g.idx);
+  const tx = textura('reboco_quebrado'); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tx, alphaTest: .5 }));
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
+// ---------- céu em degradê (topo -> horizonte), acompanha a câmera ----------
+export function criarCeu(scene) {
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { topo: { value: new THREE.Color() }, horizonte: { value: new THREE.Color() }, sol: { value: new THREE.Vector3(.4, .5, .3).normalize() }, corSol: { value: new THREE.Color() } },
+    vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 topo, horizonte, sol, corSol; varying vec3 v; void main(){ float h = clamp(v.y * 1.6, 0., 1.); vec3 c = mix(horizonte, topo, pow(h, .7)); float s = pow(max(dot(v, sol), 0.), 220.); gl_FragColor = vec4(c + corSol * s, 1.); }',
+  });
+  const ceu = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 12), mat);
+  ceu.renderOrder = -1; ceu.frustumCulled = false;
+  scene.add(ceu);
+  return ceu;
+}
+export { qualMundo };
