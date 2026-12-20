@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.34.0)
+## Versão beta (0.34.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -543,6 +543,7 @@ pouco ruído; madeira com veio em curvas, pontas lascadas e ferragem com rebite;
 - **Chave:** `Config.TEXTURA_ESTILO = "cartoon"` (padrão agora) ou `"poeira"` para voltar à Poeira Pintada. As que não
   têm versão cartoon (equipamento, pichações, lona) continuam as de antes.
 - `vitrine_cartoon.html` e `fotos/cartoon/`: como fica na cidade, nos carros e nas armas.
+- 0.34.1: reboco cartoon liso, só com pinceladas horizontais de luz e sombra (sem tijolo aparecendo).
 
 ### Texturas nas armas + vitrine das texturas (0.33.0)
 13 texturas novas de arma (pesquisa de referência em pixel art; desenhadas em `ferramentas/texturas.py`, montadas na

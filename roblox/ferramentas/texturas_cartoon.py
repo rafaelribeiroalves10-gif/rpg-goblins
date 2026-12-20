@@ -299,27 +299,22 @@ def concreto_rachado():
 
 
 def reboco():
-    """Reboco cartoon: parede lisa com pinceladas largas de luz e um descascado grande e irregular mostrando tijolo."""
-    r = random.Random(543)
+    """Reboco cartoon liso: parede pintada só com pinceladas horizontais de luz e sombra (sem tijolo aparecendo)."""
+    r = random.Random(544)
     R = ["#5a4434", "#b49a80", "#cdb496", "#e0caae", "#f2e2c8"]
     t = Tela(32, 32, R[2])
-    for _ in range(4):  # pinceladas largas mais claras
-        t.mancha(r, r.randint(0, 31), r.randint(0, 31), r.randint(6, 9), R[3])
-    tij = tijolo().load()
-    pts = set()
-    cx, cy = 20, 21
-    for a in range(0, 360, 4):
-        rr = 6 + 3 * math.sin(math.radians(a * 3)) + r.random() * 1.5
-        for k in range(int(rr * 10)):
-            x = int(round(cx + math.cos(math.radians(a)) * k / 10 * 1.4))
-            y = int(round(cy + math.sin(math.radians(a)) * k / 10 * 0.9))
-            pts.add((x % 32, y % 32))
-    for x, y in pts:
-        t.p(x, y, tij[x, y])
-    for x, y in pts:  # beirada do reboco: contorno escuro embaixo, luz em cima
-        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
-            if ((x + dx) % 32, (y + dy) % 32) not in pts:
-                t.p(x + dx, y + dy, R[4] if dy < 0 or dx < 0 else R[0])
+    for k in range(8):  # pinceladas espalhadas: uma por faixa de 4 px, alternando luz e sombra
+        y = k * 4 + r.randint(0, 1)
+        x = r.randint(0, 31)
+        comp = r.randint(7, 13)
+        cor = R[3] if k % 2 == 0 else R[1]
+        for d in range(comp):
+            t.p(x + d, y, cor)
+            if d > 1 and d < comp - 2:
+                t.p(x + d, y + 1, cor)
+        if cor == R[3]:
+            for d in range(1, comp - 1):
+                t.p(x + d, y - 1, R[4])
     return t.img
 
 
