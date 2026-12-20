@@ -7,7 +7,12 @@
 --   * às vezes dispara o ALARME (CARRO_ALARME, nunca no queimado): os faróis e as lanternas piscam e o barulho chama
 --     os zumbis num raio grande (CARRO_ALARME_RAIO) enquanto toca;
 --   * depois de vasculhado, o carro fica vazio por CARRO_VOLTA s.
+-- Animação: ao começar a segurar E, a porta do lado de quem vasculha abre (kombi: a de correr desliza) e o
+-- personagem se debruça para dentro (atributo "Vasculhando"; a pose é do cliente, em AnimCorpo). Soltou antes do
+-- fim: a porta fecha. Terminou: abrem também o porta-malas e o capô; tudo fecha sozinho CARRO_FECHA s depois.
+-- As peças que mexem só existem enquanto estão abertas (são criadas na hora e somem ao fechar).
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -15,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Inventario = require(script.Parent.Inventario)
 local Predios = require(script.Parent.Predios)
 
@@ -120,6 +126,76 @@ local function alarme(v: CarroModelo.Vaga)
 	end)
 end
 
+-- ===================== portas que abrem =====================
+type Aberta = { dobradica: BasePart, fechado: CFrame, aberto: CFrame, vao: { BasePart }, pasta: Model }
+type Mexe = { pecas: { [string]: CarroModelo.Peca }, abertas: { [string]: Aberta }, segurando: number, fecharEm: number }
+
+local ABRE = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local FECHA = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+local function abrir(v: CarroModelo.Vaga, mx: Mexe, nome: string)
+	local pc = mx.pecas[nome]
+	if not pc or mx.abertas[nome] then return end
+	local q = CarroModelo.quadro(v)
+	local fechado = q * CFrame.new(pc.dobradica)
+	local aberto = if pc.desliza then fechado * CFrame.new(pc.desliza)
+		elseif pc.eixo == "Y" then fechado * CFrame.Angles(0, pc.angulo, 0) else fechado * CFrame.Angles(0, 0, pc.angulo)
+	local m = Instance.new("Model")
+	m.Name = "Abrindo_" .. nome
+	local dob = Instance.new("Part")
+	dob.Name = "Dobradica"
+	dob.Anchored = true
+	dob.CanCollide = false
+	dob.CanQuery = false
+	dob.CanTouch = false
+	dob.Transparency = 1
+	dob.Size = Vector3.one * 0.2
+	dob.CFrame = fechado
+	dob.Parent = m
+	for _, cx in pc.caixas do Caixas.criar(cx, fechado, Vector3.one, dob, m) end
+	-- o vão escuro (aparece conforme abre)
+	local vao: { BasePart } = {}
+	for _, cx in pc.vao do
+		local b = Instance.new("Part")
+		b.Anchored = true
+		b.CanCollide = false
+		b.CanQuery = false
+		b.CanTouch = false
+		b.CastShadow = false
+		b.Size = cx.s
+		b.CFrame = q * CFrame.new(cx.o + cx.s / 2)
+		b.Color = cx.c
+		b.Material = cx.mat or Enum.Material.SmoothPlastic
+		b.Transparency = 1
+		b.Parent = m
+		table.insert(vao, b)
+	end
+	m.Parent = pasta
+	mx.abertas[nome] = { dobradica = dob, fechado = fechado, aberto = aberto, vao = vao, pasta = m }
+	TweenService:Create(dob, ABRE, { CFrame = aberto }):Play()
+	for _, b in vao do TweenService:Create(b, TweenInfo.new(0.15), { Transparency = 0 }):Play() end
+end
+
+local function fechar(mx: Mexe, nome: string)
+	local a = mx.abertas[nome]
+	if not a then return end
+	mx.abertas[nome] = nil
+	TweenService:Create(a.dobradica, FECHA, { CFrame = a.fechado }):Play()
+	task.delay(FECHA.Time, function()
+		a.pasta:Destroy() -- fechada, volta a ser só a lataria do carro
+	end)
+end
+
+local function fecharTudo(mx: Mexe)
+	for nome in mx.abertas do fechar(mx, nome) end
+end
+
+-- de que lado do carro o jogador está (-1 esquerdo, 1 direito, no referencial do carro)
+local function ladoDe(v: CarroModelo.Vaga, pos: Vector3): number
+	local local_ = CarroModelo.quadro(v):PointToObjectSpace(pos)
+	return if local_.Z < 0 then -1 else 1
+end
+
 local function prepararCarro(v: CarroModelo.Vaga)
 	local queimado = v.estado == "queimado"
 	local base = Instance.new("Part")
@@ -138,6 +214,34 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
+	local mx: Mexe = { pecas = {}, abertas = {}, segurando = 0, fecharEm = 0 }
+	for _, pc in CarroModelo.portas(v.tipo, v.estado, v.cor) do mx.pecas[pc.nome] = pc end
+	local function portaDoLado(j: Player): string
+		if mx.pecas.correr then return "correr" end
+		local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		local lado = if raiz and raiz:IsA("BasePart") then ladoDe(v, raiz.Position) else -1
+		return if lado < 0 then "portaE" else "portaD"
+	end
+	prompt.PromptButtonHoldBegan:Connect(function(j: Player)
+		local char = j.Character
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if not char or not raiz or not raiz:IsA("BasePart") then return end
+		mx.segurando += 1
+		abrir(v, mx, portaDoLado(j))
+		-- vira para o carro e se debruça (a pose é feita nos clientes)
+		local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
+		if (alvo - raiz.Position).Magnitude > 0.5 then raiz.CFrame = CFrame.lookAt(raiz.Position, alvo) end
+		char:SetAttribute("Vasculhando", workspace:GetServerTimeNow())
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(j: Player)
+		local char = j.Character
+		if char then char:SetAttribute("Vasculhando", nil) end
+		mx.segurando = math.max(0, mx.segurando - 1)
+		task.delay(0.25, function()
+			-- desistiu no meio (não terminou de vasculhar): fecha a porta
+			if mx.segurando == 0 and os.clock() > mx.fecharEm then fecharTudo(mx) end
+		end)
+	end)
 	local vazioAte = 0
 	prompt.Triggered:Connect(function(j: Player)
 		local char = j.Character
@@ -149,6 +253,14 @@ local function prepararCarro(v: CarroModelo.Vaga)
 			return
 		end
 		vazioAte = agora + Config.CARRO_VOLTA
+		-- terminou: abre o porta-malas e o capô também, e fecha tudo depois de um tempo
+		abrir(v, mx, portaDoLado(j))
+		abrir(v, mx, "portaMalas")
+		abrir(v, mx, "capo")
+		mx.fecharEm = agora + Config.CARRO_FECHA
+		task.delay(Config.CARRO_FECHA, function()
+			if mx.segurando == 0 and os.clock() >= mx.fecharEm - 0.1 then fecharTudo(mx) end
+		end)
 		local chance = if queimado then Config.CARRO_ACHAR * 0.5 else Config.CARRO_ACHAR
 		if rng:NextNumber() < chance then
 			local lista = ACHADOS[if queimado then "queimado" else v.tipo] or ACHADOS.seda

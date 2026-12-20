@@ -507,7 +507,12 @@ export type Sorteio = (number?, number?) -> number
 export type Modelo = { solido: { Caixa }, visual: { Caixa }, comprimento: number, largura: number }
 -- onde ficou um carro no mapa (o servidor põe o "vasculhar" e o alarme aqui)
 export type Vaga = { centro: Vector3, bau: Vector3, frente: Vector3, tras: Vector3, largura: number, eixoX: boolean,
-	tipo: string, estado: string }
+	sentido: number, tipo: string, estado: string, cor: Color3 }
+-- peça que abre (porta, porta-malas, capô): gira em volta da dobradiça (eixo Y ou Z do carro) ou desliza (kombi).
+-- `caixas` ficam em volta da dobradiça (coordenadas a partir dela); `vao` é o buraco escuro que aparece quando
+-- abre, em coordenadas do carro. lado: -1 = lado esquerdo (z negativo), 1 = direito, 0 = no meio.
+export type Peca = { nome: string, lado: number, dobradica: Vector3, eixo: string, angulo: number, desliza: Vector3?,
+	caixas: { Caixa }, vao: { Caixa } }
 
 local CarroModelo = {}
 
@@ -734,7 +739,7 @@ end
 -- põe as caixas de um carro no lugar: centro (cx, cz) com o chão em y0; eixoX = comprido em X; sentido = +1 ou -1
 -- (para onde a frente aponta no eixo). Devolve a vaga (centro, ponto do porta-malas e as duas pontas).
 function CarroModelo.colocar(solido: { Caixa }, visual: { Caixa }, m: Modelo, cx: number, y0: number, cz: number,
-	eixoX: boolean, sentido: number, tipo: string, estado: string): Vaga
+	eixoX: boolean, sentido: number, tipo: string, estado: string, cor: Color3?): Vaga
 	local function T(b: Caixa): Caixa
 		local o, s = b.o, b.s
 		local nx, nz, sx, sz
@@ -756,8 +761,97 @@ function CarroModelo.colocar(solido: { Caixa }, visual: { Caixa }, m: Modelo, cx
 	local hl = m.comprimento / 2
 	return {
 		centro = ponto(0), bau = ponto(-hl - 1.2), frente = ponto(hl), tras = ponto(-hl), largura = m.largura,
-		eixoX = eixoX, tipo = tipo, estado = estado,
+		eixoX = eixoX, sentido = sentido, tipo = tipo, estado = estado, cor = cor or CarroModelo.CORES[1],
 	}
+end
+
+-- CFrame do carro no mundo: origem no centro, no chão; X do carro = para onde a frente aponta, Z = lado direito
+function CarroModelo.quadro(v: Vaga): CFrame
+	local frente = if v.eixoX then Vector3.new(v.sentido, 0, 0) else Vector3.new(0, 0, v.sentido)
+	return CFrame.fromMatrix(v.centro, frente, Vector3.yAxis)
+end
+
+-- as peças que abrem de cada carro (só nos fechados: largado e batido; o aberto já está aberto, o queimado não tem)
+function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
+	if estado ~= "largado" and estado ~= "batido" then return {} end
+	local md = MEDIDAS[tipo] or MEDIDAS.seda
+	local L, W, hb = md.L, md.W, md.hb
+	local hl, hw = L / 2, W / 2
+	local base = 0.5
+	local frente0 = if estado == "batido" then hl - 0.9 else hl
+	local corpo = if tipo == "policia" then hex("#1e2024") elseif tipo == "taxi" then hex("#e2ded4") else cor
+	local escuro, motor = hex("#1a1716"), hex("#4a4d52")
+	local pecas: { Peca } = {}
+	local function cx(o: Vector3, s: Vector3, c: Color3, mat: Enum.Material?): Caixa
+		return { o = o, s = s, c = c, mat = mat }
+	end
+	if tipo == "kombi" then
+		-- porta de correr do lado direito: desliza para trás
+		local x0, x1 = -0.4, 1.8
+		local h = hb - base + md.hc - 0.2
+		table.insert(pecas, {
+			nome = "correr", lado = 1, dobradica = Vector3.new(x0, base + 0.1, hw), eixo = "Y", angulo = 0, desliza = Vector3.new(-2.4, 0, 0.18),
+			caixas = { cx(Vector3.new(0, 0, 0.01), Vector3.new(x1 - x0, h, 0.12), corpo, M.Metal),
+				cx(Vector3.new(0, h * 0.55, 0.01), Vector3.new(x1 - x0, h * 0.45, 0.13), hex("#e2ded4"), M.Metal),
+				cx(Vector3.new(0.25, h * 0.6, 0.02), Vector3.new(x1 - x0 - 0.5, h * 0.3, 0.13), VIDRO, M.Glass),
+				cx(Vector3.new(0.15, h * 0.45, 0.13), Vector3.new(0.35, 0.08, 0.05), PRETO, M.SmoothPlastic) },
+			vao = { cx(Vector3.new(x0, base + 0.1, hw + 0.005), Vector3.new(x1 - x0, h, 0.02), escuro, M.SmoothPlastic) },
+		})
+	else
+		-- portas da frente (as duas): dobradiça na frente da porta, abrem para fora
+		local px1 = md.c1 - 0.05
+		local px0 = if tipo == "seda" or tipo == "taxi" or tipo == "policia" then (md.c0 + md.c1) / 2 else md.c0 + 0.2
+		local hBaixo = hb - base - 0.1
+		for _, lado in { -1, 1 } do
+			local zf = if lado < 0 then -hw - 0.13 else hw + 0.01 -- face de fora da lataria
+			local zLocal = if lado < 0 then 0 else 0 -- a porta fica colada na lataria, do lado de fora
+			local caixas = {
+				cx(Vector3.new(-(px1 - px0), 0, zLocal), Vector3.new(px1 - px0, hBaixo, 0.12), corpo, M.Metal),
+				cx(Vector3.new(-0.8, hBaixo - 0.35, if lado < 0 then -0.04 else 0.12), Vector3.new(0.35, 0.08, 0.04), PRETO, M.SmoothPlastic), -- maçaneta
+				cx(Vector3.new(-(px1 - px0) + 0.15, hBaixo, if lado < 0 then 0.28 else -0.16), Vector3.new(px1 - px0 - 0.3, md.hc - 0.45, 0.06), VIDRO, M.Glass), -- vidro
+			}
+			if tipo == "policia" then
+				table.insert(caixas, cx(Vector3.new(-(px1 - px0) + 0.1, 0.25, if lado < 0 then -0.02 else 0.12), Vector3.new(px1 - px0 - 0.2, 0.45, 0.03), hex("#e2ded4"), M.SmoothPlastic))
+			end
+			table.insert(pecas, {
+				nome = if lado < 0 then "portaE" else "portaD", lado = lado,
+				dobradica = Vector3.new(px1, base + 0.1, zf), eixo = "Y", angulo = if lado < 0 then -math.rad(68) else math.rad(68),
+				caixas = caixas,
+				vao = { cx(Vector3.new(px0, base + 0.1, if lado < 0 then -hw - 0.02 else hw + 0.005), Vector3.new(px1 - px0, hBaixo, 0.015), escuro, M.SmoothPlastic),
+					cx(Vector3.new(px0 + 0.2, base + 0.1, if lado < 0 then -hw - 0.03 else hw + 0.01), Vector3.new(px1 - px0 - 0.4, 0.3, 0.02), hex("#3a3330"), M.Fabric) }, -- soleira
+			})
+		end
+		-- capô: dobradiça no pé do para-brisa, a frente sobe
+		local cap0 = md.c1 + 0.15
+		table.insert(pecas, {
+			nome = "capo", lado = 0, dobradica = Vector3.new(cap0, hb + 0.005, 0), eixo = "Z", angulo = math.rad(55),
+			caixas = { cx(Vector3.new(0, 0, -hw + 0.15), Vector3.new(frente0 - cap0 - 0.1, 0.1, W - 0.3), corpo, M.Metal),
+				cx(Vector3.new((frente0 - cap0) * 0.5, 0.1, -0.4), Vector3.new(0.6, 0.02, 0.8), corpo:Lerp(PRETO, 0.2), M.Metal) },
+			vao = { cx(Vector3.new(cap0 + 0.1, hb - 0.01, -hw + 0.3), Vector3.new(frente0 - cap0 - 0.3, 0.02, W - 0.6), escuro, M.SmoothPlastic),
+				cx(Vector3.new(cap0 + 0.6, hb - 0.005, -0.9), Vector3.new(1.2, 0.03, 1.8), motor, M.Metal), -- o motor lá embaixo
+				cx(Vector3.new(cap0 + 0.3, hb - 0.004, 0.9), Vector3.new(0.5, 0.03, 0.6), hex("#2a2a2c"), M.SmoothPlastic) }, -- bateria
+		})
+		-- porta-malas (sedã, táxi, polícia: tampa em cima; hatch: a porta de trás inteira; picape: nada, é caçamba)
+		if tipo == "hatch" then
+			local topo = hb + md.hc - 0.05
+			table.insert(pecas, {
+				nome = "portaMalas", lado = 0, dobradica = Vector3.new(-hl - 0.13, topo, 0), eixo = "Z", angulo = -math.rad(80),
+				caixas = { cx(Vector3.new(0, -(topo - base - 0.7), -hw + 0.3), Vector3.new(0.12, topo - base - 0.7, W - 0.6), corpo, M.Metal),
+					cx(Vector3.new(-0.01, -md.hc + 0.3, -hw + 0.6), Vector3.new(0.06, md.hc - 0.5, W - 1.2), VIDRO, M.Glass),
+					cx(Vector3.new(-0.04, -(topo - base - 0.7) + 0.3, -0.55), Vector3.new(0.05, 0.34, 1.1), PLACA, M.SmoothPlastic) },
+				vao = { cx(Vector3.new(-hl - 0.02, base + 0.7, -hw + 0.4), Vector3.new(0.02, topo - base - 0.8, W - 0.8), escuro, M.SmoothPlastic) },
+			})
+		elseif tipo ~= "picape" then
+			local m0 = md.c0 - 0.15
+			table.insert(pecas, {
+				nome = "portaMalas", lado = 0, dobradica = Vector3.new(m0, hb + 0.005, 0), eixo = "Z", angulo = -math.rad(75),
+				caixas = { cx(Vector3.new(-(m0 + hl) + 0.05, 0, -hw + 0.15), Vector3.new(m0 + hl - 0.05, 0.1, W - 0.3), corpo, M.Metal) },
+				vao = { cx(Vector3.new(-hl + 0.15, hb - 0.01, -hw + 0.3), Vector3.new(m0 + hl - 0.3, 0.02, W - 0.6), escuro, M.SmoothPlastic),
+					cx(Vector3.new(-hl + 0.4, hb - 0.005, -hw + 0.6), Vector3.new(1, 0.03, 1.2), hex("#7a6d50"), M.Fabric) }, -- uma bolsa lá dentro
+			})
+		end
+	end
+	return pecas
 end
 
 return CarroModelo
@@ -940,8 +1034,9 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			local q = r()
 			return if q < 0.2 then "queimado" elseif q < 0.4 then "batido" elseif q < 0.58 then "aberto" else "largado"
 		end)()
-		local m = CarroModelo.montar(tp, cor(r, CarroModelo.CORES), es, r)
-		table.insert(mod.carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, es))
+		local c = cor(r, CarroModelo.CORES)
+		local m = CarroModelo.montar(tp, c, es, r)
+		table.insert(mod.carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, es, c))
 	end
 
 	-- ===== ruas: asfalto (uma peça por rua), faixa amarela, buracos, bueiros =====
@@ -1404,7 +1499,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.20.0-beta",
+	VERSAO = "0.21.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1684,6 +1779,7 @@ local Config = {
 	CARRO_ALARME = 0.22, -- chance de disparar o alarme (queimado não tem alarme)
 	CARRO_ALARME_TEMPO = 12, -- segundos de alarme tocando e piscando
 	CARRO_ALARME_RAIO = 120, -- até onde os zumbis escutam o alarme
+	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
 	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
 	ESCONDERIJO_PEQUENO = { 1, 2 }, -- prêmios no esconderijo dos prédios caídos da cidade
@@ -8231,7 +8327,12 @@ return Armas
 --   * às vezes dispara o ALARME (CARRO_ALARME, nunca no queimado): os faróis e as lanternas piscam e o barulho chama
 --     os zumbis num raio grande (CARRO_ALARME_RAIO) enquanto toca;
 --   * depois de vasculhado, o carro fica vazio por CARRO_VOLTA s.
+-- Animação: ao começar a segurar E, a porta do lado de quem vasculha abre (kombi: a de correr desliza) e o
+-- personagem se debruça para dentro (atributo "Vasculhando"; a pose é do cliente, em AnimCorpo). Soltou antes do
+-- fim: a porta fecha. Terminou: abrem também o porta-malas e o capô; tudo fecha sozinho CARRO_FECHA s depois.
+-- As peças que mexem só existem enquanto estão abertas (são criadas na hora e somem ao fechar).
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -8239,6 +8340,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Inventario = require(script.Parent.Inventario)
 local Predios = require(script.Parent.Predios)
 
@@ -8344,6 +8446,76 @@ local function alarme(v: CarroModelo.Vaga)
 	end)
 end
 
+-- ===================== portas que abrem =====================
+type Aberta = { dobradica: BasePart, fechado: CFrame, aberto: CFrame, vao: { BasePart }, pasta: Model }
+type Mexe = { pecas: { [string]: CarroModelo.Peca }, abertas: { [string]: Aberta }, segurando: number, fecharEm: number }
+
+local ABRE = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local FECHA = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+
+local function abrir(v: CarroModelo.Vaga, mx: Mexe, nome: string)
+	local pc = mx.pecas[nome]
+	if not pc or mx.abertas[nome] then return end
+	local q = CarroModelo.quadro(v)
+	local fechado = q * CFrame.new(pc.dobradica)
+	local aberto = if pc.desliza then fechado * CFrame.new(pc.desliza)
+		elseif pc.eixo == "Y" then fechado * CFrame.Angles(0, pc.angulo, 0) else fechado * CFrame.Angles(0, 0, pc.angulo)
+	local m = Instance.new("Model")
+	m.Name = "Abrindo_" .. nome
+	local dob = Instance.new("Part")
+	dob.Name = "Dobradica"
+	dob.Anchored = true
+	dob.CanCollide = false
+	dob.CanQuery = false
+	dob.CanTouch = false
+	dob.Transparency = 1
+	dob.Size = Vector3.one * 0.2
+	dob.CFrame = fechado
+	dob.Parent = m
+	for _, cx in pc.caixas do Caixas.criar(cx, fechado, Vector3.one, dob, m) end
+	-- o vão escuro (aparece conforme abre)
+	local vao: { BasePart } = {}
+	for _, cx in pc.vao do
+		local b = Instance.new("Part")
+		b.Anchored = true
+		b.CanCollide = false
+		b.CanQuery = false
+		b.CanTouch = false
+		b.CastShadow = false
+		b.Size = cx.s
+		b.CFrame = q * CFrame.new(cx.o + cx.s / 2)
+		b.Color = cx.c
+		b.Material = cx.mat or Enum.Material.SmoothPlastic
+		b.Transparency = 1
+		b.Parent = m
+		table.insert(vao, b)
+	end
+	m.Parent = pasta
+	mx.abertas[nome] = { dobradica = dob, fechado = fechado, aberto = aberto, vao = vao, pasta = m }
+	TweenService:Create(dob, ABRE, { CFrame = aberto }):Play()
+	for _, b in vao do TweenService:Create(b, TweenInfo.new(0.15), { Transparency = 0 }):Play() end
+end
+
+local function fechar(mx: Mexe, nome: string)
+	local a = mx.abertas[nome]
+	if not a then return end
+	mx.abertas[nome] = nil
+	TweenService:Create(a.dobradica, FECHA, { CFrame = a.fechado }):Play()
+	task.delay(FECHA.Time, function()
+		a.pasta:Destroy() -- fechada, volta a ser só a lataria do carro
+	end)
+end
+
+local function fecharTudo(mx: Mexe)
+	for nome in mx.abertas do fechar(mx, nome) end
+end
+
+-- de que lado do carro o jogador está (-1 esquerdo, 1 direito, no referencial do carro)
+local function ladoDe(v: CarroModelo.Vaga, pos: Vector3): number
+	local local_ = CarroModelo.quadro(v):PointToObjectSpace(pos)
+	return if local_.Z < 0 then -1 else 1
+end
+
 local function prepararCarro(v: CarroModelo.Vaga)
 	local queimado = v.estado == "queimado"
 	local base = Instance.new("Part")
@@ -8362,6 +8534,34 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
+	local mx: Mexe = { pecas = {}, abertas = {}, segurando = 0, fecharEm = 0 }
+	for _, pc in CarroModelo.portas(v.tipo, v.estado, v.cor) do mx.pecas[pc.nome] = pc end
+	local function portaDoLado(j: Player): string
+		if mx.pecas.correr then return "correr" end
+		local raiz = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		local lado = if raiz and raiz:IsA("BasePart") then ladoDe(v, raiz.Position) else -1
+		return if lado < 0 then "portaE" else "portaD"
+	end
+	prompt.PromptButtonHoldBegan:Connect(function(j: Player)
+		local char = j.Character
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if not char or not raiz or not raiz:IsA("BasePart") then return end
+		mx.segurando += 1
+		abrir(v, mx, portaDoLado(j))
+		-- vira para o carro e se debruça (a pose é feita nos clientes)
+		local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
+		if (alvo - raiz.Position).Magnitude > 0.5 then raiz.CFrame = CFrame.lookAt(raiz.Position, alvo) end
+		char:SetAttribute("Vasculhando", workspace:GetServerTimeNow())
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(j: Player)
+		local char = j.Character
+		if char then char:SetAttribute("Vasculhando", nil) end
+		mx.segurando = math.max(0, mx.segurando - 1)
+		task.delay(0.25, function()
+			-- desistiu no meio (não terminou de vasculhar): fecha a porta
+			if mx.segurando == 0 and os.clock() > mx.fecharEm then fecharTudo(mx) end
+		end)
+	end)
 	local vazioAte = 0
 	prompt.Triggered:Connect(function(j: Player)
 		local char = j.Character
@@ -8373,6 +8573,14 @@ local function prepararCarro(v: CarroModelo.Vaga)
 			return
 		end
 		vazioAte = agora + Config.CARRO_VOLTA
+		-- terminou: abre o porta-malas e o capô também, e fecha tudo depois de um tempo
+		abrir(v, mx, portaDoLado(j))
+		abrir(v, mx, "portaMalas")
+		abrir(v, mx, "capo")
+		mx.fecharEm = agora + Config.CARRO_FECHA
+		task.delay(Config.CARRO_FECHA, function()
+			if mx.segurando == 0 and os.clock() >= mx.fecharEm - 0.1 then fecharTudo(mx) end
+		end)
 		local chance = if queimado then Config.CARRO_ACHAR * 0.5 else Config.CARRO_ACHAR
 		if rng:NextNumber() < chance then
 			local lista = ACHADOS[if queimado then "queimado" else v.tipo] or ACHADOS.seda
@@ -14338,6 +14546,7 @@ end
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
 --   correndo: tronco inclinado para a frente;
+--   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
 --                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
@@ -14751,6 +14960,23 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		tirarCura(char)
+
+		-- ===== vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo =====
+		local inicioV = char:GetAttribute("Vasculhando") :: number?
+		local sv = if inicioV then agoraServ - inicioV else 99
+		if sv < 6 and not posado then
+			local k = suave(math.min(sv / 0.45, 1))
+			local mexe = math.sin(sv * 8)
+			local mexe2 = math.sin(sv * 8 + 1.7)
+			jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.Angles(-0.6 * k, 0, 0))
+			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.3 * k, 0.25 * mexe * k, 0))
+			local maoD = DESCANSO_D:Lerp(Vector3.new(0.5 + mexe * 0.18, -0.55 + mexe2 * 0.12, -1.4), k)
+			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			vistos[char] = true
+			continue
+		end
 
 		-- ===== infecção: tosse e tremedeira =====
 		local tosse = char:GetAttribute("Tosse") :: number?

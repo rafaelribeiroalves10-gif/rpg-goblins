@@ -5,6 +5,7 @@
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
 --   correndo: tronco inclinado para a frente;
+--   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (segura a bolsa aberta na
 --                mão esquerda e a direita vai e volta tirando as coisas e aplicando no braço);
@@ -418,6 +419,23 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		tirarCura(char)
+
+		-- ===== vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo =====
+		local inicioV = char:GetAttribute("Vasculhando") :: number?
+		local sv = if inicioV then agoraServ - inicioV else 99
+		if sv < 6 and not posado then
+			local k = suave(math.min(sv / 0.45, 1))
+			local mexe = math.sin(sv * 8)
+			local mexe2 = math.sin(sv * 8 + 1.7)
+			jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.Angles(-0.6 * k, 0, 0))
+			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.3 * k, 0.25 * mexe * k, 0))
+			local maoD = DESCANSO_D:Lerp(Vector3.new(0.5 + mexe * 0.18, -0.55 + mexe2 * 0.12, -1.4), k)
+			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
+			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+			vistos[char] = true
+			continue
+		end
 
 		-- ===== infecção: tosse e tremedeira =====
 		local tosse = char:GetAttribute("Tosse") :: number?

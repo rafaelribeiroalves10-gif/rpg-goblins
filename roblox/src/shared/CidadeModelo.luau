@@ -171,8 +171,9 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			local q = r()
 			return if q < 0.2 then "queimado" elseif q < 0.4 then "batido" elseif q < 0.58 then "aberto" else "largado"
 		end)()
-		local m = CarroModelo.montar(tp, cor(r, CarroModelo.CORES), es, r)
-		table.insert(mod.carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, es))
+		local c = cor(r, CarroModelo.CORES)
+		local m = CarroModelo.montar(tp, c, es, r)
+		table.insert(mod.carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, es, c))
 	end
 
 	-- ===== ruas: asfalto (uma peça por rua), faixa amarela, buracos, bueiros =====

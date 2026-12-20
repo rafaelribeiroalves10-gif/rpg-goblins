@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.20.0)
+## Versão beta (0.21.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -548,6 +548,12 @@ vezes duas) — cada modelo tem o seu: polícia munição .40/9mm/12, bandagem, 
 lanche; picape sucata, lenha, cartucho, kit de reparo; kombi pano, comida, água, maçã; carcaça queimada só sucata e
 pano (metade da chance). Depois o carro fica vazio por 15 min. Em 22% das vezes dispara o **ALARME** (nunca no
 queimado): faróis e lanternas piscam por 12 s e o barulho chama os zumbis num raio de 120 studs enquanto toca.
+**Animações (0.21.0)**: ao começar a segurar E, a **porta do seu lado abre** (a do motorista ou a do
+passageiro, conforme o lado em que você está; na kombi, a **porta de correr** desliza para trás), aparece o vão escuro
+com a soleira, e o personagem vira para o carro e **se debruça para dentro**, as duas mãos remexendo. Soltou antes do
+fim: a porta fecha. Terminou: abrem também o **porta-malas** (sedã, táxi e polícia: a tampa sobe; hatch: a porta de
+trás inteira) e o **capô** (com o motor e a bateria lá dentro). Tudo fecha sozinho depois de `CARRO_FECHA` (40 s).
+Só nos carros fechados (largado e batido); as peças que mexem só existem enquanto estão abertas.
 Números em `Config.luau` (CARRO_*), achados por modelo em `Systems/Carros.luau`. Painel de teste: **IR PARA →
 CARRO ABANDONADO** e **MUNDO → ALARME DE CARRO**. A cidade ganhou ~3.000 peças com os carros novos.
 

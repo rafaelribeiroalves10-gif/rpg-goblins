@@ -16,7 +16,12 @@ export type Sorteio = (number?, number?) -> number
 export type Modelo = { solido: { Caixa }, visual: { Caixa }, comprimento: number, largura: number }
 -- onde ficou um carro no mapa (o servidor põe o "vasculhar" e o alarme aqui)
 export type Vaga = { centro: Vector3, bau: Vector3, frente: Vector3, tras: Vector3, largura: number, eixoX: boolean,
-	tipo: string, estado: string }
+	sentido: number, tipo: string, estado: string, cor: Color3 }
+-- peça que abre (porta, porta-malas, capô): gira em volta da dobradiça (eixo Y ou Z do carro) ou desliza (kombi).
+-- `caixas` ficam em volta da dobradiça (coordenadas a partir dela); `vao` é o buraco escuro que aparece quando
+-- abre, em coordenadas do carro. lado: -1 = lado esquerdo (z negativo), 1 = direito, 0 = no meio.
+export type Peca = { nome: string, lado: number, dobradica: Vector3, eixo: string, angulo: number, desliza: Vector3?,
+	caixas: { Caixa }, vao: { Caixa } }
 
 local CarroModelo = {}
 
@@ -243,7 +248,7 @@ end
 -- põe as caixas de um carro no lugar: centro (cx, cz) com o chão em y0; eixoX = comprido em X; sentido = +1 ou -1
 -- (para onde a frente aponta no eixo). Devolve a vaga (centro, ponto do porta-malas e as duas pontas).
 function CarroModelo.colocar(solido: { Caixa }, visual: { Caixa }, m: Modelo, cx: number, y0: number, cz: number,
-	eixoX: boolean, sentido: number, tipo: string, estado: string): Vaga
+	eixoX: boolean, sentido: number, tipo: string, estado: string, cor: Color3?): Vaga
 	local function T(b: Caixa): Caixa
 		local o, s = b.o, b.s
 		local nx, nz, sx, sz
@@ -265,8 +270,97 @@ function CarroModelo.colocar(solido: { Caixa }, visual: { Caixa }, m: Modelo, cx
 	local hl = m.comprimento / 2
 	return {
 		centro = ponto(0), bau = ponto(-hl - 1.2), frente = ponto(hl), tras = ponto(-hl), largura = m.largura,
-		eixoX = eixoX, tipo = tipo, estado = estado,
+		eixoX = eixoX, sentido = sentido, tipo = tipo, estado = estado, cor = cor or CarroModelo.CORES[1],
 	}
+end
+
+-- CFrame do carro no mundo: origem no centro, no chão; X do carro = para onde a frente aponta, Z = lado direito
+function CarroModelo.quadro(v: Vaga): CFrame
+	local frente = if v.eixoX then Vector3.new(v.sentido, 0, 0) else Vector3.new(0, 0, v.sentido)
+	return CFrame.fromMatrix(v.centro, frente, Vector3.yAxis)
+end
+
+-- as peças que abrem de cada carro (só nos fechados: largado e batido; o aberto já está aberto, o queimado não tem)
+function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
+	if estado ~= "largado" and estado ~= "batido" then return {} end
+	local md = MEDIDAS[tipo] or MEDIDAS.seda
+	local L, W, hb = md.L, md.W, md.hb
+	local hl, hw = L / 2, W / 2
+	local base = 0.5
+	local frente0 = if estado == "batido" then hl - 0.9 else hl
+	local corpo = if tipo == "policia" then hex("#1e2024") elseif tipo == "taxi" then hex("#e2ded4") else cor
+	local escuro, motor = hex("#1a1716"), hex("#4a4d52")
+	local pecas: { Peca } = {}
+	local function cx(o: Vector3, s: Vector3, c: Color3, mat: Enum.Material?): Caixa
+		return { o = o, s = s, c = c, mat = mat }
+	end
+	if tipo == "kombi" then
+		-- porta de correr do lado direito: desliza para trás
+		local x0, x1 = -0.4, 1.8
+		local h = hb - base + md.hc - 0.2
+		table.insert(pecas, {
+			nome = "correr", lado = 1, dobradica = Vector3.new(x0, base + 0.1, hw), eixo = "Y", angulo = 0, desliza = Vector3.new(-2.4, 0, 0.18),
+			caixas = { cx(Vector3.new(0, 0, 0.01), Vector3.new(x1 - x0, h, 0.12), corpo, M.Metal),
+				cx(Vector3.new(0, h * 0.55, 0.01), Vector3.new(x1 - x0, h * 0.45, 0.13), hex("#e2ded4"), M.Metal),
+				cx(Vector3.new(0.25, h * 0.6, 0.02), Vector3.new(x1 - x0 - 0.5, h * 0.3, 0.13), VIDRO, M.Glass),
+				cx(Vector3.new(0.15, h * 0.45, 0.13), Vector3.new(0.35, 0.08, 0.05), PRETO, M.SmoothPlastic) },
+			vao = { cx(Vector3.new(x0, base + 0.1, hw + 0.005), Vector3.new(x1 - x0, h, 0.02), escuro, M.SmoothPlastic) },
+		})
+	else
+		-- portas da frente (as duas): dobradiça na frente da porta, abrem para fora
+		local px1 = md.c1 - 0.05
+		local px0 = if tipo == "seda" or tipo == "taxi" or tipo == "policia" then (md.c0 + md.c1) / 2 else md.c0 + 0.2
+		local hBaixo = hb - base - 0.1
+		for _, lado in { -1, 1 } do
+			local zf = if lado < 0 then -hw - 0.13 else hw + 0.01 -- face de fora da lataria
+			local zLocal = if lado < 0 then 0 else 0 -- a porta fica colada na lataria, do lado de fora
+			local caixas = {
+				cx(Vector3.new(-(px1 - px0), 0, zLocal), Vector3.new(px1 - px0, hBaixo, 0.12), corpo, M.Metal),
+				cx(Vector3.new(-0.8, hBaixo - 0.35, if lado < 0 then -0.04 else 0.12), Vector3.new(0.35, 0.08, 0.04), PRETO, M.SmoothPlastic), -- maçaneta
+				cx(Vector3.new(-(px1 - px0) + 0.15, hBaixo, if lado < 0 then 0.28 else -0.16), Vector3.new(px1 - px0 - 0.3, md.hc - 0.45, 0.06), VIDRO, M.Glass), -- vidro
+			}
+			if tipo == "policia" then
+				table.insert(caixas, cx(Vector3.new(-(px1 - px0) + 0.1, 0.25, if lado < 0 then -0.02 else 0.12), Vector3.new(px1 - px0 - 0.2, 0.45, 0.03), hex("#e2ded4"), M.SmoothPlastic))
+			end
+			table.insert(pecas, {
+				nome = if lado < 0 then "portaE" else "portaD", lado = lado,
+				dobradica = Vector3.new(px1, base + 0.1, zf), eixo = "Y", angulo = if lado < 0 then -math.rad(68) else math.rad(68),
+				caixas = caixas,
+				vao = { cx(Vector3.new(px0, base + 0.1, if lado < 0 then -hw - 0.02 else hw + 0.005), Vector3.new(px1 - px0, hBaixo, 0.015), escuro, M.SmoothPlastic),
+					cx(Vector3.new(px0 + 0.2, base + 0.1, if lado < 0 then -hw - 0.03 else hw + 0.01), Vector3.new(px1 - px0 - 0.4, 0.3, 0.02), hex("#3a3330"), M.Fabric) }, -- soleira
+			})
+		end
+		-- capô: dobradiça no pé do para-brisa, a frente sobe
+		local cap0 = md.c1 + 0.15
+		table.insert(pecas, {
+			nome = "capo", lado = 0, dobradica = Vector3.new(cap0, hb + 0.005, 0), eixo = "Z", angulo = math.rad(55),
+			caixas = { cx(Vector3.new(0, 0, -hw + 0.15), Vector3.new(frente0 - cap0 - 0.1, 0.1, W - 0.3), corpo, M.Metal),
+				cx(Vector3.new((frente0 - cap0) * 0.5, 0.1, -0.4), Vector3.new(0.6, 0.02, 0.8), corpo:Lerp(PRETO, 0.2), M.Metal) },
+			vao = { cx(Vector3.new(cap0 + 0.1, hb - 0.01, -hw + 0.3), Vector3.new(frente0 - cap0 - 0.3, 0.02, W - 0.6), escuro, M.SmoothPlastic),
+				cx(Vector3.new(cap0 + 0.6, hb - 0.005, -0.9), Vector3.new(1.2, 0.03, 1.8), motor, M.Metal), -- o motor lá embaixo
+				cx(Vector3.new(cap0 + 0.3, hb - 0.004, 0.9), Vector3.new(0.5, 0.03, 0.6), hex("#2a2a2c"), M.SmoothPlastic) }, -- bateria
+		})
+		-- porta-malas (sedã, táxi, polícia: tampa em cima; hatch: a porta de trás inteira; picape: nada, é caçamba)
+		if tipo == "hatch" then
+			local topo = hb + md.hc - 0.05
+			table.insert(pecas, {
+				nome = "portaMalas", lado = 0, dobradica = Vector3.new(-hl - 0.13, topo, 0), eixo = "Z", angulo = -math.rad(80),
+				caixas = { cx(Vector3.new(0, -(topo - base - 0.7), -hw + 0.3), Vector3.new(0.12, topo - base - 0.7, W - 0.6), corpo, M.Metal),
+					cx(Vector3.new(-0.01, -md.hc + 0.3, -hw + 0.6), Vector3.new(0.06, md.hc - 0.5, W - 1.2), VIDRO, M.Glass),
+					cx(Vector3.new(-0.04, -(topo - base - 0.7) + 0.3, -0.55), Vector3.new(0.05, 0.34, 1.1), PLACA, M.SmoothPlastic) },
+				vao = { cx(Vector3.new(-hl - 0.02, base + 0.7, -hw + 0.4), Vector3.new(0.02, topo - base - 0.8, W - 0.8), escuro, M.SmoothPlastic) },
+			})
+		elseif tipo ~= "picape" then
+			local m0 = md.c0 - 0.15
+			table.insert(pecas, {
+				nome = "portaMalas", lado = 0, dobradica = Vector3.new(m0, hb + 0.005, 0), eixo = "Z", angulo = -math.rad(75),
+				caixas = { cx(Vector3.new(-(m0 + hl) + 0.05, 0, -hw + 0.15), Vector3.new(m0 + hl - 0.05, 0.1, W - 0.3), corpo, M.Metal) },
+				vao = { cx(Vector3.new(-hl + 0.15, hb - 0.01, -hw + 0.3), Vector3.new(m0 + hl - 0.3, 0.02, W - 0.6), escuro, M.SmoothPlastic),
+					cx(Vector3.new(-hl + 0.4, hb - 0.005, -hw + 0.6), Vector3.new(1, 0.03, 1.2), hex("#7a6d50"), M.Fabric) }, -- uma bolsa lá dentro
+			})
+		end
+	end
+	return pecas
 end
 
 return CarroModelo

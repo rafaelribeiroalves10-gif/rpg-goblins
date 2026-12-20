@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.20.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.21.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.20.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.21.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -140,6 +140,10 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] IR PARA → CARRO ABANDONADO: segurar E "Vasculhar" (2,5 s). Aviso "ACHOU ALGUMA COISA (ATRÁS DO CARRO)" e o item
       aparece atrás do porta-malas; ou "NADA ÚTIL NESSE CARRO".
 - [ ] Vasculhar de novo o mesmo carro: "JÁ VASCULHARAM ESSE CARRO".
+- [ ] (0.21.0) Ao segurar E: a porta do seu lado abre suave e o boneco se debruça para dentro, mexendo as mãos.
+      Do outro lado do carro, abre a outra porta. Kombi: a porta de correr desliza para trás.
+- [ ] Soltar o E no meio: a porta fecha. Terminar: abrem o porta-malas e o capô também; ~40 s depois tudo fecha.
+- [ ] Com arma na mão o boneco fica na pose da arma (a porta abre igual).
 - [ ] MUNDO → ALARME DE CARRO (perto de um carro): faróis e lanternas piscando 12 s, aviso do alarme e zumbis vindo.
 - [ ] Carro embaixo do elevado: o item aparece no chão (não em cima do elevado).
 - [ ] Carcaça queimada: só sucata/pano, e nunca alarme.
