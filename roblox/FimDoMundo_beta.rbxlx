@@ -1555,7 +1555,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.35.1-beta",
+	VERSAO = "0.36.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1900,6 +1900,42 @@ local Config = {
 	MAPA_ENTULHO = 450,
 	MAPA_RUINAS = 28,
 	MAPA_BARRIS = 30,
+
+	-- jogabilidade (agente): sensação de movimento e de tiro (só visual, nos clientes; ver NOTAS_JOGABILIDADE.md)
+	-- inclinação do corpo (radianos): para a frente andando/correndo, pela aceleração, para dentro da curva e de lado
+	CORPO_INCLINA_ANDAR = 0.04, -- andando para a frente (ANDAR_VEL)
+	CORPO_INCLINA_CORRER = 0.1, -- a mais correndo (CORRER_VEL); total ~0,14 (antes era 0,16 fixo)
+	CORPO_INCLINA_ACEL = 0.0012, -- por stud/s² de aceleração (arrancar inclina para a frente, frear para trás)
+	CORPO_INCLINA_CURVA = 0.035, -- por rad/s de giro, na velocidade de andar (deita para dentro da curva)
+	CORPO_INCLINA_LADO = 0.05, -- andando de lado (strafe): o corpo deita para o lado do passo
+	CORPO_INCLINA_MAX = 0.22,
+	PERNAS_LADO_MAX = math.rad(50), -- armado andando de lado/diagonal: as pernas giram para o lado do passo
+	-- pouso de pulo/queda: o corpo desce e volta (studs, segundos; DESCE = fração da duração descendo)
+	POUSO_AGACHA = 0.32,
+	POUSO_TEMPO = 0.3,
+	POUSO_DESCE = 0.22,
+	CAMERA_POUSO = 0.5, -- quanto da descida do corpo a câmera acompanha (0 desliga)
+	-- arma: balanço ao andar, atraso do tronco no giro e arma baixa correndo
+	ARMA_BALANCO = 0.03, -- rad de balanço da arma andando (correndo: x1,8; mirando: x0,3)
+	ARMA_ATRASO_GIRO = 0.03, -- rad de atraso do tronco por rad/s de giro (dá peso ao virar)
+	ARMA_CORRIDA_BAIXA = math.rad(36), -- correndo armado: arma abaixa (pose de corrida)
+	ARMA_CORRIDA_DESTORCE = 0.5, -- correndo armado: o tronco desfaz esta fração da torção de tiro (escopeta/fuzil)
+	ARMA_CORRIDA_SOBE = 0.25, -- segundos para baixar a arma ao começar a correr
+	ARMA_CORRIDA_VOLTA = 0.1, -- segundos para voltar a mirar (atirou, mirou, recarregou, parou de correr)
+	ARMA_CORRIDA_TIRO = 0.6, -- depois de um tiro, segura a mira por este tempo mesmo correndo
+	-- coice no corpo (picos para a escopeta; as outras armas são uma fração em COICE_CORPO)
+	COICE_BRACO = 0.2, -- rad: os braços levantam a arma
+	COICE_TRONCO = 0.06, -- rad: o tronco joga para trás
+	COICE_TORCE = 0.03, -- rad: torção para um lado (sorteado)
+	COICE_RECUA = 0.08, -- studs: a arma vem para trás
+	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
+	COICE_FREQ_TRONCO = 2.5,
+	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, fuzil = 0.3, ia2 = 0.25 },
+	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
+	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, fuzil = 0.3, ia2 = 0.24 },
+	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
+	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
+	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)
 }
 return Config
 ]]></string>
@@ -15473,7 +15509,11 @@ end
 --   deitado (tecla Z): de bruços, pernas abertas; rastejando alterna braços e pernas (armado: ver EfeitosArma);
 --   cansado: parado e sem arma, curva o tronco com as mãos nas coxas, ofegando; andando ou armado, só inclina e
 --            respira pesado. Sai fumacinha de respiração;
---   correndo: tronco inclinado para a frente;
+--   andando/correndo (todos): o corpo inclina para a frente com a velocidade e a aceleração (arranca: inclina mais;
+--            freia: joga para trás), deita para dentro das curvas e para o lado do passo; as pernas ficam retas
+--            (o quadril desfaz a inclinação); armado andando de lado/diagonal, as pernas giram para o lado do passo
+--            (o tronco continua apontando a arma); no pouso de um pulo/queda o corpo desce e volta; correndo sem
+--            arma, os braços balançam mais (ver Locomocao e NOTAS_JOGABILIDADE.md);
 --   vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo;
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
@@ -15503,8 +15543,10 @@ local DESCANSO_D = Vector3.new(1.5, -1, 0)
 local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
 
 local mexidos: { [Model]: boolean } = {}
+local locoAnt: { [Model]: boolean } = {} -- quem a locomoção mexeu no quadro passado
 local copos: { [Model]: BasePart } = {}
 local ultimaFumaca: { [Model]: number } = {}
 local ultimaGota: { [Model]: number } = {}
@@ -15519,6 +15561,24 @@ end
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
+end
+
+-- Mexe numa junta EM CIMA do que já está nela neste quadro (Animator, pose de arma ou outro bloco). Se ninguém
+-- reescreveu a junta desde o nosso último quadro (o Animator não anima toda junta), usa a base guardada: não acumula.
+local baseJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+local escritoJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
+	local atual = j.Transform
+	local base = if escritoJ[j] == atual then baseJ[j] or atual else atual
+	local novo = mexe(base)
+	baseJ[j] = base
+	escritoJ[j] = novo
+	j.Transform = novo
+end
+-- rotação no espaço do Part0 (em volta da junta) escrita no espaço da junta (C0)
+local function noC0(j: Motor6D, r: CFrame): CFrame
+	local c = j.C0.Rotation
+	return c:Inverse() * r * c
 end
 
 -- garrafa/caneca na mão direita enquanto bebe (só neste cliente)
@@ -15834,6 +15894,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
 	local vistos: { [Model]: boolean } = {}
+	local loco: { [Model]: boolean } = {} -- só a locomoção mexeu (separado: o reset de quem parou de comer/beber continua)
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -16238,31 +16299,77 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jRaiz.Transform = if posado then jRaiz.Transform * inclina else PosesArma.transform(jRaiz, inclina)
 			end
 			vistos[char] = true
-			continue
+		end
+		local cansadoParado = char:GetAttribute("Cansado") and not posado and not movendo
+		if cansadoParado and locoAnt[char] then -- parou ofegando: as pernas voltam retas (a pose de cansado é só do tronco)
+			for _, q in { motor(torso, "Right Hip"), motor(torso, "Left Hip") } do if q then q.Transform = CFrame.identity end end
 		end
 
-		-- ===== correndo =====
-		if char:GetAttribute("Correndo") and movendo then
-			local inclina = CFrame.Angles(-0.16, 0, 0)
-			jRaiz.Transform = if posado then jRaiz.Transform * inclina else PosesArma.transform(jRaiz, inclina)
-			vistos[char] = true
+		-- ===== andando / correndo / pouso (todos, armados ou não) =====
+		-- corpo: inclina para a frente em volta do quadril (pitch), deita para o lado em volta dos pés (rolo) e desce
+		-- no pouso; o quadril desfaz o pitch (pernas retas) e, armado andando de lado, gira as pernas para o passo
+		local L = Locomocao.de(char)
+		if L and not cansadoParado and raiz and raiz:IsA("BasePart") then
+			-- acabou de sair de outro bloco (comer, beber, vasculhar...): volta ao normal antes de inclinar
+			if mexidos[char] and not vistos[char] and not posado then
+				for _, jt in { jRaiz, jPesc, jD, jE } do jt.Transform = CFrame.identity end
+			end
+			local ag = L.agacha
+			local pitch = L.pitch - ag * 0.5 -- no pouso o tronco também vai um pouco para a frente
+			local corpo = CFrame.new(0, -3, 0) * CFrame.Angles(0, 0, L.rolo) * CFrame.new(0, 3 - ag, 0)
+				* CFrame.new(0, -1, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, 1, 0)
+			local qT = CFrame.identity -- giro do tronco (espaço da raiz) antes da inclinação
+			sobre(jRaiz, function(b)
+				qT = (jRaiz.C0 * b * jRaiz.C1:Inverse()).Rotation
+				return jRaiz.C0:Inverse() * corpo * jRaiz.C0 * b
+			end)
+			-- lado do passo (só armado, quando o corpo aponta para um lado e anda para outro): ângulo entre a frente do
+			-- tronco e a direção do movimento, dobrado para ±90° (andar de costas usa a mesma linha)
+			local vh = L.vel.Magnitude
+			local pernas = 0
+			if posado and vh > 2 then
+				local f = qT.LookVector
+				local ang = math.atan2(-L.vel.X, -L.vel.Z) - math.atan2(-f.X, -f.Z)
+				ang = (ang + math.pi) % (2 * math.pi) - math.pi
+				if ang > math.pi / 2 then ang -= math.pi elseif ang < -math.pi / 2 then ang += math.pi end
+				pernas = math.clamp(ang, -Config.PERNAS_LADO_MAX, Config.PERNAS_LADO_MAX) * math.clamp((vh - 2) / 6, 0, 1)
+			end
+			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			-- o pitch foi em volta do X da raiz; no espaço do tronco (que pode estar girado na pose de tiro) é este
+			local desfaz = qT:Inverse() * CFrame.Angles(-pitch, 0, 0) * qT * CFrame.Angles(0, pernas, 0)
+			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * b end) end
+			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * b end) end
+			-- correndo sem arma: os braços do Animate balançam mais
+			if not posado and movendo and char:GetAttribute("Correndo") then
+				local amp = 1 + 0.3 * math.clamp((vh - Config.ANDAR_VEL) / (Config.CORRER_VEL - Config.ANDAR_VEL), 0, 1)
+				for _, jb in { jD, jE } do
+					sobre(jb, function(b)
+						local eixo, a = b:ToAxisAngle()
+						return if a > 1e-4 then CFrame.new(b.Position) * CFrame.fromAxisAngle(eixo, a * amp) else b
+					end)
+				end
+			end
+			loco[char] = true
 		end
 	end
 	-- quem parou de beber/correr/ofegar volta ao normal (o que está posado o EfeitosArma já cuida)
-	for char in mexidos do
+	local sairam: { [Model]: boolean } = table.clone(mexidos)
+	for char in locoAnt do sairam[char] = true end
+	for char in sairam do
 		if not vistos[char] then
 			tirarCopo(char)
 			tirarComida(char)
 			tirarCura(char)
-			if not posados[char] then
+			if not posados[char] and not loco[char] then
 				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder") } do
+				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do
 					if jt then jt.Transform = CFrame.identity end
 				end
 			end
 		end
 	end
 	mexidos = vistos
+	locoAnt = loco
 end
 
 return AnimCorpo
@@ -16472,7 +16579,9 @@ local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
-local DEITADO_CAMERA = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any).DEITADO_CAMERA
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local DEITADO_CAMERA = Config.DEITADO_CAMERA
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any
 
 local CameraOmbro = {}
 
@@ -16553,6 +16662,11 @@ end
 
 function CameraOmbro.mirando(liga: boolean)
 	mirandoAgora = liga
+end
+
+-- botão direito segurado (o EfeitosArma diminui o balanço da arma e não baixa a arma correndo)
+function CameraOmbro.estaMirando(): boolean
+	return mirandoAgora
 end
 
 function CameraOmbro.ativo(): boolean
@@ -16658,6 +16772,17 @@ local function quadro(dt: number)
 	hum.CameraOffset = offsetAtual
 end
 
+-- pouso de pulo/queda: a câmera desce junto com o corpo (uma fração) e olha um tiquinho para baixo, e volta.
+-- Só desloca o quadro desenhado (a câmera do Roblox refaz o CFrame dela a cada quadro, então não acumula).
+local function pouso()
+	local char = jogador.Character
+	local L = char and Locomocao.de(char)
+	local cam = workspace.CurrentCamera
+	if not L or L.agacha <= 0.001 or cam.CameraType ~= Enum.CameraType.Custom then return end
+	local d = L.agacha * Config.CAMERA_POUSO
+	cam.CFrame *= CFrame.new(0, -d, 0) * CFrame.Angles(-d * 0.12, 0, 0)
+end
+
 function CameraOmbro.init()
 	criarCruz()
 	-- painéis que soltam o cursor quando abertos (marcados com o atributo "Tela" pelos controllers)
@@ -16676,6 +16801,7 @@ end
 function CameraOmbro.start()
 	-- depois da câmera do Roblox, para o cursor travado e o ombro valerem neste quadro
 	RunService:BindToRenderStep("CameraOmbro", Enum.RenderPriority.Camera.Value + 2, quadro)
+	RunService:BindToRenderStep("CameraPouso", Enum.RenderPriority.Camera.Value + 3, pouso)
 	ContextActionService:BindAction("TrocarOmbro", function(_, estado)
 		if estado ~= Enum.UserInputState.Begin or not ativo then return Enum.ContextActionResult.Pass end
 		lado = -lado
@@ -17008,6 +17134,7 @@ local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) 
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local TweenService = game:GetService("TweenService")
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- mira pelo centro da tela em 3ª pessoa
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- molas do coice
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
 local mirando = false
@@ -17203,20 +17330,23 @@ local function atualizarHud()
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
 end
 
--- coice: levanta a câmera um pouco e volta
+-- coice na câmera: molas (levantar, desvio de lado e um tiquinho de rolar) cutucadas a cada tiro. Sobe rápido e
+-- volta sozinho, sem tremer em volta (amortecimento alto = não enjoa); em rajada soma até CAMERA_COICE_MAX.
+local molaP, molaY, molaR = Locomocao.mola(5, 0.8), Locomocao.mola(5, 0.8), Locomocao.mola(5, 0.8)
 local function coice(forca: number)
-	local t0 = os.clock()
-	local nome = "CoiceArma"
-	RunService:UnbindFromRenderStep(nome)
-	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
-		local e = os.clock() - t0
-		if e > 0.25 then
-			RunService:UnbindFromRenderStep(nome)
-			return
-		end
-		local f = if e < 0.04 then e / 0.04 else 1 - (e - 0.04) / 0.21
-		workspace.CurrentCamera.CFrame *= CFrame.Angles(0.06 * f * forca, (math.random() - 0.5) * 0.01 * f, 0)
-	end)
+	local lado = if math.random() < 0.5 then -1 else 1
+	Locomocao.empurra(molaP, Config.CAMERA_COICE_PITCH * forca)
+	Locomocao.empurra(molaY, Config.CAMERA_COICE_LADO * forca * lado * (0.5 + math.random() * 0.5))
+	Locomocao.empurra(molaR, Config.CAMERA_COICE_LADO * 0.8 * forca * -lado)
+end
+local function camCoice(dt: number)
+	Locomocao.passoMola(molaP, dt)
+	Locomocao.passoMola(molaY, dt)
+	Locomocao.passoMola(molaR, dt)
+	if molaP.x == 0 and molaY.x == 0 and molaR.x == 0 then return end
+	local cam = workspace.CurrentCamera
+	if cam.CameraType ~= Enum.CameraType.Custom then return end
+	cam.CFrame *= CFrame.Angles(math.clamp(molaP.x, -0.03, Config.CAMERA_COICE_MAX), molaY.x, molaR.x)
 end
 
 local function tentarAtirar()
@@ -17246,9 +17376,9 @@ local function tentarAtirar()
 	end
 	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") ~= "escopeta" then return end
 	ultimo = agora
+	Locomocao.tiroLocal = agora
 	evAtirar:FireServer(CameraOmbro.mira())
-	local tipo = t:GetAttribute("Tipo")
-	local base = if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 elseif tipo == "ia2" then 0.24 else 1
+	local base = Config.COICE_CAMERA[t:GetAttribute("Tipo") :: string] or 1
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
 
@@ -17336,6 +17466,7 @@ function ControleArmas.start()
 		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
 	end)
 	RunService.RenderStepped:Connect(atualizarMira)
+	RunService:BindToRenderStep("CoiceArma", Enum.RenderPriority.Camera.Value + 1, camCoice)
 	observar(jogador:WaitForChild("Backpack"))
 	jogador.CharacterAdded:Connect(function(char)
 		guardar()
@@ -17486,6 +17617,9 @@ local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScri
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
+local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
+local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
@@ -17562,6 +17696,15 @@ local function fumacaPixel(pos: Vector3, n: number, tam: number, subida: number)
 	end
 end
 
+-- coice no corpo de quem atirou (braços levantam a arma, tronco joga para trás e torce): proporcional à arma e
+-- menor com empunhadura/silenciador, como o coice da câmera
+local function coiceCorpo(tool: Tool)
+	local char = tool.Parent
+	if not char or not char:IsA("Model") then return end
+	local base = Config.COICE_CORPO[tool:GetAttribute("Tipo") :: string] or 0
+	Locomocao.coice(char, base * Acessorios.efeitos(tool).coice)
+end
+
 local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { any })
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
@@ -17590,6 +17733,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			e.tiro = os.clock()
 			e.ejetou = revolver
 			if revolver then e.disparos += 1 end
+			coiceCorpo(tool)
 		end
 		return
 	end
@@ -17647,6 +17791,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		e.tiro = os.clock()
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
 		if revolver then e.disparos += 1 end
+		coiceCorpo(tool)
 		som(Config.SOM_TIRO, flash)
 	end
 end
@@ -17716,13 +17861,23 @@ local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
 	local torso = char:FindFirstChild("Torso")
 	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 end
-local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?)
+-- extraTronco (espaço da raiz) vem antes do tronco da pose; extraBracos (espaço do tronco) move os DOIS braços
+-- juntos (giro em volta da linha dos ombros: as mãos continuam na arma). A cabeça desfaz só o giro do tronco
+-- (continua olhando para a frente) e acompanha a inclinação.
+local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, extraTronco: CFrame?, extraBracos: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
-	raiz.Transform = PosesArma.transform(raiz, pose.tronco)
-	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
-	ombroD.Transform = PosesArma.transform(ombroD, bracoDireito or pose.bracoDireito)
-	ombroE.Transform = PosesArma.transform(ombroE, bracoEsquerdo or pose.bracoEsquerdo)
+	local tronco = if extraTronco then extraTronco * pose.tronco else pose.tronco
+	local b = extraBracos or CFrame.identity
+	raiz.Transform = PosesArma.transform(raiz, tronco)
+	if extraTronco then
+		local _, y, _ = tronco:ToEulerAnglesYXZ()
+		pescoco.Transform = PosesArma.transform(pescoco, CFrame.new(0, 1 + Config.CABECA_STUDS / 2, 0) * CFrame.Angles(0, -y, 0))
+	else
+		pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
+	end
+	ombroD.Transform = PosesArma.transform(ombroD, b * (bracoDireito or pose.bracoDireito))
+	ombroE.Transform = PosesArma.transform(ombroE, b * (bracoEsquerdo or pose.bracoEsquerdo))
 end
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
@@ -17735,7 +17890,7 @@ end
 -- não bate no chão), a cabeça abaixa olhando a arma e a mão esquerda vai ao bolso do peito buscar o carregador
 -- (quando a recarga em pé levaria a mão longe da arma) e volta encaixando junto com a arma.
 local BOLSO_DEITADO = Vector3.new(-0.45, -0.3, -0.8) -- na barriga, lado esquerdo (espaço do tronco)
-local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number)
+local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, f: number, k: number, extraBracos: CFrame?)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
 	local bD = bracoDireito or pose.bracoDireito
@@ -17752,8 +17907,49 @@ local function posarDeitado(char: Model, pose: any, bracoEsquerdo: CFrame?, brac
 	local cab = PosesArma.cabecaDeitado(1.35 - 0.5 * k, rad(6) * k, rad(12) * k, h)
 	raiz.Transform = PosesArma.transform(raiz, tronco)
 	pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, h):Lerp(cab, f))
-	ombroD.Transform = PosesArma.transform(ombroD, relD)
-	ombroE.Transform = PosesArma.transform(ombroE, relE)
+	local b = extraBracos or CFrame.identity
+	ombroD.Transform = PosesArma.transform(ombroD, b * relD)
+	ombroE.Transform = PosesArma.transform(ombroE, b * relE)
+end
+
+-- ===================== sensação: coice no corpo, balanço, atraso no giro e arma baixa correndo =====================
+-- Tudo em cima da pose (não muda onde o servidor acha que a arma está: só o desenho).
+local corridaF: { [Model]: number } = {} -- 0 mirando .. 1 arma baixa de corrida
+local jogadorL = Players.LocalPlayer
+-- giro rígido dos dois braços em volta da linha dos ombros (y = 0,5 no tronco), + levanta o cano; recua: para trás
+local function bracosJuntos(pitch: number, recua: number): CFrame
+	return CFrame.new(0, 0.5, recua) * CFrame.Angles(pitch, 0, 0) * CFrame.new(0, -0.5, 0)
+end
+-- só o coice (deitado)
+local function extrasCoice(L: any, escala: number): CFrame
+	return bracosJuntos(math.clamp(L.braco.x, -0.1, 0.45) * escala, math.clamp(L.recua.x, -0.05, 0.2) * escala)
+end
+-- em pé: devolve (extraTronco, extraBracos). `ocupado`: saque, golpe ou arremesso mexendo nos braços
+local function extrasEmPe(t: Tool, e: Estado, char: Model, hum: Humanoid, pose: any, ocupado: boolean, agora: number, dt: number): (CFrame?, CFrame?)
+	local L = Locomocao.de(char)
+	if not L then return nil, nil end
+	local movendo = hum.MoveDirection.Magnitude > 0.1 or L.vel.Magnitude > 4 -- (de outros jogadores o MoveDirection não vem)
+	local eu = char == jogadorL.Character
+	local mirando = eu and CameraOmbro.estaMirando()
+	local ultTiro = if eu then math.max(e.tiro, Locomocao.tiroLocal) else e.tiro
+	local quer = char:GetAttribute("Correndo") == true and movendo and not ocupado and not mirando
+		and agora - ultTiro > Config.ARMA_CORRIDA_TIRO and t:GetAttribute("Recarregando") ~= true
+	local c = corridaF[char] or 0
+	c = if quer then math.min(1, c + dt / Config.ARMA_CORRIDA_SOBE) else math.max(0, c - dt / Config.ARMA_CORRIDA_VOLTA)
+	corridaF[char] = c
+	local k = suave(c)
+	-- balanço da arma com o passo (2 batidas por passada no levantar, 1 no giro) e respiração parado
+	local anda = math.clamp(L.vel.Magnitude / Config.ANDAR_VEL, 0, 1.5)
+	local amp = Config.ARMA_BALANCO * anda * (1 + 0.8 * k) * (if mirando then 0.3 else 1)
+	local balP = math.sin(L.fase * 2) * amp + math.sin(agora * 1.7) * 0.006 * (if mirando then 0.4 else 1)
+	local balY = math.sin(L.fase) * amp * 0.8
+	-- atraso do tronco ao virar (peso), coice (molas) e, correndo, desfaz parte da torção de tiro
+	local atraso = math.clamp(-L.giro * Config.ARMA_ATRASO_GIRO, -0.15, 0.15) * (if mirando then 0.4 else 1)
+	local yaw = atraso + balY + math.clamp(L.torce.x, -0.08, 0.08) + pose.giro * Config.ARMA_CORRIDA_DESTORCE * k
+	local pitchT = math.clamp(L.tronco.x, -0.04, 0.15)
+	local exT = CFrame.Angles(0, yaw, 0) * CFrame.new(0, -1, 0) * CFrame.Angles(pitchT, 0, 0) * CFrame.new(0, 1, 0) -- tronco joga para trás em volta do quadril
+	local pitchB = math.clamp(L.braco.x, -0.1, 0.45) + balP - Config.ARMA_CORRIDA_BAIXA * k
+	return exT, bracosJuntos(pitchB, math.clamp(L.recua.x, -0.05, 0.2))
 end
 -- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model)
@@ -18520,6 +18716,7 @@ function EfeitosArma.start()
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
 		local agora = os.clock()
+		Locomocao.passo(dt) -- velocidade/giro/pouso/molas de todos, antes das poses
 		fumacaGranadas(agora)
 		local armados: { [Model]: boolean } = {}
 		for _, t in CollectionService:GetTagged("Arma") do
@@ -18561,13 +18758,17 @@ function EfeitosArma.start()
 			end
 			if modelo and hum and hum.Health > 0 and not hum.Sit then
 				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
+				local ocupado = bracoD ~= nil
 				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
-				if sD then bracoD, bracoE = sD, sE end
+				if sD then bracoD, bracoE, ocupado = sD, sE, true end
 				local fD = AnimCorpo.deitado(modelo)
 				if fD > 0 then
-					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true))
+					corridaF[modelo] = 0
+					local L = Locomocao.de(modelo)
+					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true), if L then extrasCoice(L, 0.5) else nil)
 				else
-					posar(modelo, pose, bracoE, bracoD)
+					local exT, exB = extrasEmPe(t, e, modelo, hum, pose, ocupado, agora, dt)
+					posar(modelo, pose, bracoE, bracoD, exT, exB)
 				end
 				agoraPosados[modelo] = true
 			end
@@ -18582,7 +18783,10 @@ function EfeitosArma.start()
 			if c and not armados[c] then mostrarGuardadas(c, nil, false) end
 		end
 		for char in posados do
-			if not agoraPosados[char] then soltar(char) end
+			if not agoraPosados[char] then
+				soltar(char)
+				corridaF[char] = nil
+			end
 		end
 		posados = agoraPosados
 		AnimCorpo.aplicar(agoraPosados) -- beber, cansaço e corrida por cima das poses
@@ -18960,25 +19164,23 @@ return Fumaca
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
 -- Relógio no topo da tela e os avisos grandes de "a horda está chegando" / "você sobreviveu".
+-- Visual do TemaUI: o relógio é uma plaquinha de metal com rebites e um selo de sol/lua em blocos; o aviso grande
+-- entra "estourando" em letra de quadrinho, meio torto. Encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local CollectionService = game:GetService("CollectionService")
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local HudCiclo = {}
 local jogador = Players.LocalPlayer
 
 local function texto(pai: Instance, props: { [string]: any }): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextStrokeTransparency = 0.2
-	t.TextColor3 = Color3.fromRGB(240, 226, 196)
+	local t = TemaUI.titulo(pai, (props.TextSize :: number?) or 16, COR.papel, { TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
 	for k, v in props do
 		(t :: any)[k] = v
 	end
-	t.Parent = pai
 	return t
 end
 
@@ -18986,22 +19188,57 @@ function HudCiclo.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Ciclo"
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 
-	local relogio = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(360, 30), TextSize = 26 })
-	local info = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = Color3.fromRGB(220, 120, 100) })
-	local tempoTxt = texto(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(170, 200, 225) })
+	-- topo: plaquinha de metal do relógio e, embaixo dela, a info da noite e o tempo (tudo encolhe junto)
+	local topo = Instance.new("Frame")
+	topo.BackgroundTransparency = 1
+	topo.AnchorPoint = Vector2.new(0.5, 0)
+	topo.Position = UDim2.new(0.5, 0, 0, 6)
+	topo.Size = UDim2.fromOffset(360, 76)
+	topo.Parent = gui
+	TemaUI.escalar(topo)
+	local placa = TemaUI.painel(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(168, 34) })
+	local selo = TemaUI.selo(placa, -12, -3, 40, COR.alerta)
+	selo.ZIndex = 2
+	local astro = Instance.new("Frame") -- sol (amarelo com raios) ou lua (crescente), em blocos
+	astro.BackgroundTransparency = 1
+	astro.Size = UDim2.fromOffset(40, 40)
+	astro.ZIndex = 2
+	astro.Parent = selo
+	local function desenharAstro(noite: boolean)
+		for _, c in astro:GetChildren() do c:Destroy() end
+		local function b(x: number, y: number, w: number, h: number, c: Color3)
+			local f = TemaUI.bloco(astro, x, y, w, h, c)
+			f.ZIndex = 3
+		end
+		if noite then
+			selo.BackgroundColor3 = COR.aco
+			b(13, 9, 12, 22, COR.papel); b(11, 13, 4, 14, COR.papel); b(19, 11, 9, 18, COR.aco); b(15, 12, 3, 3, COR.poeira)
+		else
+			selo.BackgroundColor3 = COR.alerta
+			b(13, 13, 14, 14, COR.papel); b(15, 15, 6, 4, Color3.new(1, 1, 1))
+			b(18, 5, 4, 5, COR.papel); b(18, 30, 4, 5, COR.papel); b(5, 18, 5, 4, COR.papel); b(30, 18, 5, 4, COR.papel)
+		end
+	end
+	local noiteDesenhada: boolean? = nil
+	local relogio = texto(placa, { Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -30, 1, 0), TextSize = 24 })
+	local info = texto(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = COR.ferrugem })
+	local tempoTxt = texto(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(170, 200, 225) })
+	tempoTxt.Font = TemaUI.FONTE
 	local NOMES_TEMPO = { limpo = "CÉU LIMPO", nublado = "NUBLADO", chuva = "CHUVA", tempestade = "TEMPESTADE!", neblina = "NEBLINA" } :: { [string]: string }
-	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 46, TextTransparency = 1, TextStrokeTransparency = 1 })
+	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 50, TextTransparency = 1 })
+	local sAviso = aviso:FindFirstChildOfClass("UIStroke")
+	if sAviso then sAviso.Thickness = 4; sAviso.Transparency = 1 end
+	TemaUI.escalar(aviso)
 
 	local function mostrar(msg: string, cor: Color3)
 		aviso.Text = msg
 		aviso.TextColor3 = cor
-		aviso.TextTransparency, aviso.TextStrokeTransparency = 0, 0.2
+		TemaUI.estourar(aviso)
 		task.delay(4, function()
-			if aviso.Text == msg then
-				TweenService:Create(aviso, TweenInfo.new(1.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-			end
+			if aviso.Text == msg then TemaUI.sumir(aviso, 1.5) end
 		end)
 	end
 
@@ -19022,7 +19259,11 @@ function HudCiclo.start()
 		local h = Lighting.ClockTime
 		local hh, mm = math.floor(h), math.floor((h % 1) * 60)
 		local noite = workspace:GetAttribute("Noite") == true
-		relogio.Text = string.format("%s %02d:%02d", if noite then "LUA" else "SOL", hh, mm)
+		relogio.Text = string.format("%02d:%02d", hh, mm) -- sol/lua vai no selo
+		if noiteDesenhada ~= noite then
+			noiteDesenhada = noite
+			desenharAstro(noite)
+		end
 		-- tempo (Systems/Tempo) e o vento
 		local t = workspace:GetAttribute("Tempo") :: string? or "limpo"
 		local v = Vector2.new(workspace:GetAttribute("VentoX") :: number? or 0, workspace:GetAttribute("VentoZ") :: number? or 0).Magnitude
@@ -19056,6 +19297,8 @@ return HudCiclo
 -- no canto de cima à esquerda. Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local HudColete = {}
 local jogador = Players.LocalPlayer
@@ -19079,41 +19322,50 @@ local function bloco(pai: Instance, x: number, y: number, w: number, h: number, 
 end
 
 local function texto(pai: Instance, tam: number, cor: Color3): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextSize = tam
-	t.TextColor3 = cor
-	t.TextStrokeTransparency = 0.4
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	t.Parent = pai
-	return t
+	return TemaUI.titulo(pai, tam, cor, { TextWrapped = false }) :: TextLabel
 end
 
 -- uma linha do HUD (colete ou capacete) com ícone em blocos e barra de 10 gomos
 local function criarLinha(nome: string, rotulo: string, icone: (Frame) -> ()): Linha
 	local caixa = Instance.new("Frame")
 	caixa.Size = UDim2.fromOffset(228, 52)
-	caixa.BackgroundColor3 = rgb(24, 21, 18)
-	caixa.BackgroundTransparency = 0.2
+	caixa.BackgroundColor3 = COR.painel
+	caixa.BackgroundTransparency = 0.1
+	caixa.BorderSizePixel = 0
 	caixa.Visible = false
 	caixa.LayoutOrder = #linhas
 	caixa.Parent = gui:FindFirstChild("Lista")
-	local borda = Instance.new("UIStroke")
-	borda.Color = rgb(74, 63, 51)
-	borda.Thickness = 2
-	borda.Parent = caixa
-	icone(caixa)
-	local titulo = texto(caixa, 14, rgb(217, 199, 163))
+	TemaUI.cantos(caixa, 8)
+	TemaUI.contorno(caixa, 2.5)
+	TemaUI.volume(caixa, 0.3)
+	local selo = TemaUI.selo(caixa, 4, 4, 44, COR.fuligem) -- ícone num selo redondo (desenho 46x48 encolhido)
+	local desenho = Instance.new("Frame")
+	desenho.BackgroundTransparency = 1
+	desenho.Size = UDim2.fromOffset(46, 48)
+	desenho.Position = UDim2.fromOffset(-1, -2)
+	desenho.Parent = selo
+	local enc = Instance.new("UIScale")
+	enc.Scale = 0.9
+	enc.Parent = desenho
+	icone(desenho)
+	local titulo = texto(caixa, 14, COR.poeira)
 	titulo.Text = rotulo
 	titulo.Position = UDim2.fromOffset(48, 4)
 	titulo.Size = UDim2.fromOffset(100, 16)
-	local numero = texto(caixa, 14, rgb(217, 199, 163))
+	local numero = texto(caixa, 16, COR.papel)
 	numero.Position = UDim2.fromOffset(170, 4)
 	numero.Size = UDim2.fromOffset(50, 16)
 	numero.TextXAlignment = Enum.TextXAlignment.Right
 	local gomos: { Frame } = {}
-	for i = 1, 10 do gomos[i] = bloco(caixa, 48 + (i - 1) * 17, 24, 14, 20, rgb(150, 160, 104)) end
+	local trilho = bloco(caixa, 52, 23, 168, 22, COR.buraco) -- gomos dentro de um buraco com contorno
+	TemaUI.cantos(trilho, 5)
+	TemaUI.contorno(trilho, 2)
+	for i = 1, 10 do
+		local g = bloco(trilho, 3 + (i - 1) * 16.5, 3, 13, 16, COR.ok)
+		TemaUI.cantos(g, 3)
+		TemaUI.volume(g, 0.35)
+		gomos[i] = g
+	end
 	local l: Linha = { nome = nome, rotulo = rotulo, caixa = caixa, gomos = gomos, numero = numero, ultimo = 0 }
 	table.insert(linhas, l)
 	return l
@@ -19123,12 +19375,20 @@ local function criar()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Protecao"
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local lista = Instance.new("Frame")
 	lista.Name = "Lista"
 	lista.BackgroundTransparency = 1
 	lista.Position = UDim2.fromOffset(16, 64)
-	lista.Size = UDim2.fromOffset(240, 120)
+	lista.Size = UDim2.fromOffset(240, 160)
 	lista.Parent = gui
+	-- encolhe no celular; em tela onde a lista bateria nas barras de vida/fome (HudSobrevivencia, 820 de largura
+	-- no meio), desce para baixo delas
+	TemaUI.escalar(lista, function(e: number)
+		local cam = workspace.CurrentCamera
+		local largura = if cam then cam.ViewportSize.X else 1280
+		lista.Position = UDim2.fromOffset(16, if largura < 32 + 1308 * e then 64 + 120 * e else 64)
+	end)
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -19145,19 +19405,19 @@ local function criar()
 		bloco(c, 11, 22, 10, 7, rgb(168, 118, 44)); bloco(c, 25, 22, 10, 7, rgb(168, 118, 44))
 		bloco(c, 8, 35, 5, 8, oliva); bloco(c, 33, 35, 5, 8, oliva)
 	end)
-	aviso = texto(gui, 18, rgb(235, 120, 90))
-	aviso.Position = UDim2.fromOffset(16, 186)
-	aviso.Size = UDim2.fromOffset(400, 20)
+	aviso = texto(lista, 18, COR.ferrugem) -- vai junto da lista (encolhe com ela no celular)
+	aviso.LayoutOrder = 99
+	aviso.Size = UDim2.fromOffset(400, 22)
 	aviso.TextTransparency = 1
-	aviso.TextStrokeTransparency = 1
+	local sa = aviso:FindFirstChildOfClass("UIStroke")
+	if sa then sa.Transparency = 1 end
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
 
 local function avisar(msg: string)
 	aviso.Text = msg
-	aviso.TextTransparency = 0
-	aviso.TextStrokeTransparency = 0.4
-	TweenService:Create(aviso, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TemaUI.estourar(aviso, -2)
+	TemaUI.sumir(aviso, 1.2, 1.8)
 end
 
 local function atualizar(char: Model, l: Linha)
@@ -19165,15 +19425,16 @@ local function atualizar(char: Model, l: Linha)
 	local max = char:GetAttribute(l.nome .. "Max") :: number? or 100
 	l.caixa.Visible = v > 0
 	local frac = math.clamp(v / math.max(max, 1), 0, 1)
-	local cor = if frac > 0.5 then rgb(150, 160, 104) elseif frac > 0.25 then rgb(214, 170, 60) else rgb(200, 70, 50)
+	local cor = if frac > 0.5 then COR.ok elseif frac > 0.25 then COR.alerta else COR.vida
 	for i, g in l.gomos do
 		g.BackgroundColor3 = cor
 		g.BackgroundTransparency = if i <= math.ceil(frac * 10 - 0.001) then 0 else 0.85
 	end
 	l.numero.Text = tostring(math.ceil(v))
 	if v < l.ultimo and v > 0 then -- levou dano: a caixa pisca em vermelho
-		l.caixa.BackgroundColor3 = rgb(120, 30, 24)
-		TweenService:Create(l.caixa, TweenInfo.new(0.35), { BackgroundColor3 = rgb(24, 21, 18) }):Play()
+		l.caixa.BackgroundColor3 = COR.vermelho
+		TweenService:Create(l.caixa, TweenInfo.new(0.35), { BackgroundColor3 = COR.painel }):Play()
+		TemaUI.pular(l.caixa, 1.08, 0.2)
 	elseif v <= 0 and l.ultimo > 0 then
 		avisar(`{l.rotulo} QUEBROU!`)
 	elseif v > 0 and l.ultimo <= 0 then
@@ -19221,6 +19482,8 @@ return HudColete
 -- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
 -- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
 -- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
+-- Visual do TemaUI (quadrinho): selo redondo com o ícone, barra que desce suave com rastro claro, contorno que
+-- pisca em vermelho e selo que bate quando está crítico; encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -19229,13 +19492,15 @@ local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 local evCorrer = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Correr") :: RemoteEvent
 
 local HudSobrevivencia = {}
 local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
-type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame }
+type Barra = { cheia: Frame, texto: TextLabel, caixa: Frame, fundo: Frame, definir: (number) -> (), critico: (boolean) -> () }
 local fome: Barra
 local sede: Barra
 local folego: Barra
@@ -19264,26 +19529,10 @@ local function bloco(pai: Instance, x: number, y: number, w: number, h: number, 
 	return f
 end
 
+-- uma barra do tema (TemaUI.barra): selo redondo com o ícone em blocos, buraco com contorno, enchimento que
+-- desce suave com rastro claro e pisca o contorno quando está crítica
 local function barra(pai: Instance, x: number, nome: string, cor: Color3, icone: (Frame) -> ()): Barra
-	local caixa = bloco(pai, x, 0, 196, 30, rgb(24, 21, 18))
-	caixa.BackgroundTransparency = 0.2
-	local s = Instance.new("UIStroke")
-	s.Color = rgb(74, 63, 51)
-	s.Thickness = 2
-	s.Parent = caixa
-	icone(caixa)
-	local fundo = bloco(caixa, 32, 9, 156, 12, rgb(40, 35, 29))
-	local cheia = bloco(fundo, 0, 0, 156, 12, cor)
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextSize = 12
-	t.TextColor3 = rgb(240, 230, 205)
-	t.TextStrokeTransparency = 0.3
-	t.Size = UDim2.fromScale(1, 1)
-	t.Text = nome
-	t.Parent = fundo
-	return { cheia = cheia, texto = t, caixa = caixa }
+	return TemaUI.barra(pai, x, 0, 196, nome, cor, icone) :: Barra
 end
 
 local function criar()
@@ -19291,6 +19540,7 @@ local function criar()
 	gui.Name = "Sobrevivencia"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	-- bordas escuras da sede
 	local lados: { { tam: UDim2, pos: UDim2, giro: number } } = {
 		{ tam = UDim2.new(1, 0, 0, 90), pos = UDim2.new(0, 0, 0, 0), giro = 90 },
@@ -19329,34 +19579,37 @@ local function criar()
 	linha.Position = UDim2.new(0.5, 0, 0, 100)
 	linha.Size = UDim2.fromOffset(820, 30)
 	linha.Parent = gui
-	vida = barra(linha, 0, "VIDA", rgb(176, 48, 40), function(c) -- coração em blocos
+	TemaUI.escalar(linha) -- celular: a linha toda encolhe em volta do meio de cima
+	vida = barra(linha, 0, "VIDA", COR.vida, function(c) -- coração em blocos
 		bloco(c, 7, 8, 7, 7, rgb(200, 50, 45)); bloco(c, 16, 8, 7, 7, rgb(200, 50, 45))
 		bloco(c, 7, 12, 16, 5, rgb(200, 50, 45)); bloco(c, 9, 17, 12, 3, rgb(176, 40, 36)); bloco(c, 12, 20, 6, 3, rgb(150, 30, 28))
 		bloco(c, 9, 10, 2, 2, rgb(240, 140, 130))
 	end)
 	-- marca de até onde a vida volta sozinha
-	local marca = bloco(vida.cheia.Parent :: Frame, math.floor(156 * Config.VIDA_REGEN_ATE / 100), -2, 2, 16, rgb(240, 230, 205))
-	marca.BackgroundTransparency = 0.35
+	local marca = bloco(vida.fundo, 0, 0, 2, 16, COR.papel)
+	marca.Position = UDim2.new(Config.VIDA_REGEN_ATE / 100, -1, 0, 0)
+	marca.Size = UDim2.new(0, 2, 1, 0)
+	marca.BackgroundTransparency = 0.2
 	marca.ZIndex = 2
 	vida.texto.ZIndex = 3
 	-- infecção: embaixo da vida, só quando infectado
-	infec = barra(linha, 0, "INFECÇÃO", rgb(94, 170, 70), function(c) -- vírus em blocos
+	infec = barra(linha, 0, "INFECÇÃO", COR.infec, function(c) -- vírus em blocos
 		bloco(c, 10, 10, 10, 10, rgb(94, 170, 70)); bloco(c, 13, 6, 4, 3, rgb(70, 130, 50)); bloco(c, 13, 21, 4, 3, rgb(70, 130, 50))
 		bloco(c, 6, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 21, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 12, 12, 2, 2, rgb(160, 220, 120))
 	end)
-	infec.caixa.Position = UDim2.fromOffset(0, 36)
+	infec.caixa.Position = UDim2.fromOffset(0, 40)
 	infec.caixa.Visible = false
 	-- termômetro embaixo da fome
-	termo = barra(linha, 208, "TEMPERATURA", rgb(120, 190, 110), function(c) -- termômetro em blocos
+	termo = barra(linha, 208, "TEMPERATURA", COR.temp, function(c) -- termômetro em blocos
 		bloco(c, 13, 4, 4, 14, rgb(230, 225, 215)); bloco(c, 14, 9, 2, 9, rgb(200, 60, 50)); bloco(c, 11, 17, 8, 7, rgb(200, 60, 50))
 		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
 	end)
-	termo.caixa.Position = UDim2.fromOffset(208, 36)
+	termo.caixa.Position = UDim2.fromOffset(208, 40)
 	-- molhado (só aparece molhado)
-	molhado = barra(linha, 416, "MOLHADO", rgb(90, 140, 200), function(c) -- gotas em blocos
+	molhado = barra(linha, 416, "MOLHADO", COR.molhado, function(c) -- gotas em blocos
 		bloco(c, 9, 8, 4, 6, rgb(127, 180, 214)); bloco(c, 17, 12, 4, 6, rgb(127, 180, 214)); bloco(c, 11, 18, 4, 5, rgb(127, 180, 214))
 	end)
-	molhado.caixa.Position = UDim2.fromOffset(416, 36)
+	molhado.caixa.Position = UDim2.fromOffset(416, 40)
 	molhado.caixa.Visible = false
 	-- bordas de gelo (frio)
 	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
@@ -19379,15 +19632,15 @@ local function criar()
 		f.Parent = gui
 		table.insert(bordasGelo, f)
 	end
-	fome = barra(linha, 208, "FOME", rgb(214, 120, 50), function(c) -- coxa de frango em blocos
+	fome = barra(linha, 208, "FOME", COR.fome, function(c) -- coxa de frango em blocos
 		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
 		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
 	end)
-	sede = barra(linha, 416, "SEDE", rgb(80, 150, 210), function(c) -- gota em blocos
+	sede = barra(linha, 416, "SEDE", COR.sede, function(c) -- gota em blocos
 		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
 		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
 	end)
-	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", rgb(214, 170, 60), function(c) -- pulmões em blocos
+	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", COR.folego, function(c) -- pulmões em blocos
 		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
 	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
@@ -19411,14 +19664,15 @@ local function atualizar()
 	local f = char:GetAttribute("Folego") :: number? or 100
 	local cansado = char:GetAttribute("Cansado") == true
 	local pisca = (math.floor(os.clock() * 3) % 2) == 0
-	fome.cheia.Size = UDim2.new(fo / 100, 0, 1, 0)
-	fome.cheia.BackgroundColor3 = if fo < 25 and pisca then rgb(200, 80, 60) else rgb(214, 120, 50)
+	fome.definir(fo / 100)
+	fome.critico(fo < 25)
 	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else "FOME"
-	sede.cheia.Size = UDim2.new(s / 100, 0, 1, 0)
-	sede.cheia.BackgroundColor3 = if s < 25 and pisca then rgb(200, 80, 60) else rgb(80, 150, 210)
+	sede.definir(s / 100)
+	sede.critico(s < 25)
 	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else "SEDE"
-	folego.cheia.Size = UDim2.new(f / 100, 0, 1, 0)
-	folego.cheia.BackgroundColor3 = if cansado then rgb(200, 70, 50) else rgb(214, 170, 60)
+	folego.definir(f / 100)
+	folego.cheia.BackgroundColor3 = if cansado then COR.ferrugem else COR.folego
+	folego.critico(cansado)
 	folego.texto.Text = if cansado then "CANSADO" else "FÔLEGO (SHIFT CORRE)"
 	local forca = if s < 25 then (25 - s) / 25 else 0
 	for _, b in bordas do b.BackgroundTransparency = 1 - forca * 0.55 end
@@ -19428,8 +19682,9 @@ local function atualizar()
 	local h = math.max(0, hum.Health)
 	local pct = h / math.max(1, hum.MaxHealth)
 	local sangra = char:GetAttribute("Sangrando") :: number? or 0
-	vida.cheia.Size = UDim2.new(pct, 0, 1, 0)
-	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then rgb(110, 20, 18) elseif pct < 0.25 and pisca then rgb(230, 70, 60) else rgb(176, 48, 40)
+	vida.definir(pct)
+	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then COR.ferrugemEscura else COR.vida
+	vida.critico(h > 0 and (pct < 0.25 or sangra >= 2))
 	vida.texto.Text = if h <= 0 then "MORTO"
 		elseif sangra >= 2 then "SANGRANDO MUITO!"
 		elseif sangra == 1 then "SANGRANDO"
@@ -19454,8 +19709,8 @@ local function atualizar()
 	local est = if inf <= 0 then 0 elseif inf < 30 then 1 elseif inf < 60 then 2 elseif inf < 90 then 3 else 4
 	infec.caixa.Visible = est > 0
 	if est > 0 then
-		infec.cheia.Size = UDim2.new(inf / 100, 0, 1, 0)
-		infec.cheia.BackgroundColor3 = if est >= 3 and pisca then rgb(60, 110, 40) else rgb(94, 170, 70)
+		infec.definir(inf / 100)
+		infec.critico(est >= 3)
 		infec.texto.Text = `{ESTAGIOS[est]} {math.floor(inf)}%` .. (if char:GetAttribute("InfeccaoSegura") then " (SEGURA)" else "")
 	end
 	local k = ({ [0] = 0, 0, 0.3, 0.55, 0.85 })[est] :: number
@@ -19467,17 +19722,17 @@ local function atualizar()
 	local T = workspace:GetAttribute("Temperatura") :: number? or 20
 	local quente = char:GetAttribute("Calor") :: number? or 0
 	local frio = char:GetAttribute("Frio") :: number? or 0
-	termo.cheia.Size = UDim2.new(math.clamp(T / 40, 0.05, 1), 0, 1, 0)
+	termo.definir(math.clamp(T / 40, 0.05, 1))
 	termo.cheia.BackgroundColor3 = if quente > 0 then rgb(230, 140 - math.min(quente, 4) * 20, 60)
-		elseif frio > 0 then rgb(110, 170, 235) else rgb(120, 190, 110)
+		elseif frio > 0 then rgb(110, 170, 235) else COR.temp
 	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
 	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO 🔥" end
 	termo.texto.Text = `{T}°C {estado}`
-	termo.texto.TextColor3 = if (quente > 3.5 or frio > 3.5) and pisca then rgb(255, 120, 100) else rgb(240, 230, 205)
+	termo.critico(quente > 3.5 or frio > 3.5)
 	local mo = char:GetAttribute("Molhado") :: number? or 0
 	molhado.caixa.Visible = mo > 0
-	molhado.cheia.Size = UDim2.new(mo / 100, 0, 1, 0)
+	molhado.definir(mo / 100)
 	molhado.texto.Text = if mo >= 70 then `ENCHARCADO {mo}%` else `MOLHADO {mo}%`
 	local g = math.clamp(frio / 4, 0, 1)
 	for _, b in bordasGelo do b.BackgroundTransparency = 1 - g * 0.6 end
@@ -19528,9 +19783,10 @@ return HudSobrevivencia
 -- Clique num espaço para ver o item e USAR ou LARGAR. H usa a melhor cura que tiver (bandagem, analgésico ou kit). Avisos de pegar/cheio embaixo.
 -- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
+-- Visual do TemaUI (quadrinho): painel de metal com rebites e fita, abas e botões de contorno grosso, espaços com
+-- cantos redondos, faixinha colorida pelo tipo do item e cadeado nos trancados. Encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
-local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19548,17 +19804,20 @@ local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 local evRoupa = Remotes:WaitForChild("Roupa") :: RemoteEvent
 local RoupaModelo = require(Shared:WaitForChild("RoupaModelo") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local Inventario = {}
 local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
 
-local FUNDO, BORDA, TEXTO, APAGADO = rgb(24, 21, 18), rgb(74, 63, 51), rgb(217, 199, 163), rgb(120, 110, 92)
+local BORDA, TEXTO, APAGADO = COR.nanquim, COR.papel, COR.apagado
+local CELULA, CELULA_TRANCADA, LINHA = COR.buraco, rgb(30, 26, 23), COR.fuligem -- fundo dos espaços e das linhas
 local TAM, PASSO, COLUNAS = 58, 64, 7
 local MAXIMO = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS + 5 -- + bolsos das roupas
 
 type Espaco = { id: string, qtd: number }
-type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel }
+type Celula = { quadro: Frame, icone: Frame, qtd: TextLabel, tipo: Frame, cadeado: Frame }
 
 local gui: ScreenGui
 local painel: Frame
@@ -19606,40 +19865,17 @@ local function bloco(pai: Instance, x: number, y: number, w: number, h: number, 
 end
 
 local function texto(pai: Instance, tam: number, cor: Color3, props: { [string]: any }?): TextLabel
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.Arcade
-	t.TextSize = tam
-	t.TextColor3 = cor
-	t.TextStrokeTransparency = 0.5
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	t.TextWrapped = true
-	for k, v in (props or {}) :: { [string]: any } do (t :: any)[k] = v end
-	t.Parent = pai
-	return t
+	return TemaUI.texto(pai, tam, cor, props) :: TextLabel
 end
 
+-- contorno de nanquim e cantos redondos (o UIStroke é o que a seleção pinta)
 local function moldura(f: GuiObject, cor: Color3)
-	local s = Instance.new("UIStroke")
-	s.Color = cor
-	s.Thickness = 2
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = f
+	TemaUI.contorno(f, 2.5, cor)
+	TemaUI.cantos(f, 6)
 end
 
 local function botao(pai: Instance, txt: string, x: number, cor: Color3): TextButton
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(104, 34)
-	b.Position = UDim2.fromOffset(x, 82)
-	b.BackgroundColor3 = cor
-	b.BorderSizePixel = 0
-	b.Font = Enum.Font.Arcade
-	b.TextSize = 16
-	b.TextColor3 = rgb(26, 15, 8)
-	b.Text = txt
-	b.AutoButtonColor = true
-	b.Parent = pai
-	return b
+	return TemaUI.botao(pai, txt, cor, { Size = UDim2.fromOffset(104, 34), Position = UDim2.fromOffset(x, 82) }) :: TextButton
 end
 
 -- desenha o ícone em blocos (grade 16x16) dentro de `f`
@@ -19656,14 +19892,15 @@ local function desenharIcone(f: Frame, id: string, icone: any?)
 end
 
 local function avisar(msg: string)
-	local t = texto(listaAvisos, 20, rgb(240, 225, 190), {
-		Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2,
-	})
+	local t = TemaUI.titulo(listaAvisos, 22, COR.papel, {
+		Size = UDim2.new(1, 0, 0, 26), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
+	}) :: TextLabel
 	t.Text = msg
 	if string.find(msg, "CHEIO", 1, true) or string.find(msg, "SEM ", 1, true) or string.find(msg, "JÁ TEM", 1, true) then
-		t.TextColor3 = rgb(235, 120, 90)
+		t.TextColor3 = COR.ferrugem
 	end
-	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	TemaUI.pular(t, 0.6, 0.3)
+	TemaUI.sumir(t, 0.8, 2)
 	task.delay(3, function() t:Destroy() end)
 end
 
@@ -19677,7 +19914,10 @@ local function mostrarDetalhe()
 	botaoUsar.Visible = d.usavel
 	for i, c in celulas do
 		local s = c.quadro:FindFirstChildOfClass("UIStroke")
-		if s then s.Color = if i == selecionado then rgb(224, 122, 69) else BORDA end
+		if s then
+			s.Color = if i == selecionado then COR.alerta else BORDA
+			s.Thickness = if i == selecionado then 3.5 else 2.5
+		end
 	end
 end
 
@@ -19690,17 +19930,21 @@ local function atualizar()
 	for i, c in celulas do
 		local e = espacos[i]
 		local aberto = i <= n
-		c.quadro.BackgroundColor3 = if aberto then rgb(40, 35, 29) else rgb(16, 14, 12)
-		c.quadro.BackgroundTransparency = if aberto then 0 else 0.3
+		c.quadro.BackgroundColor3 = if aberto then CELULA else CELULA_TRANCADA
+		c.quadro.BackgroundTransparency = if aberto then 0 else 0.35
 		local s = c.quadro:FindFirstChildOfClass("UIStroke")
-		if s then s.Transparency = if aberto then 0 else 0.7 end
+		if s then s.Transparency = if aberto then 0 else 0.55 end
+		c.cadeado.Visible = not aberto -- trancado: cadeado (abre com mochila, cinto ou bolsos)
 		if e and e.id ~= "" then
 			usados += 1
 			desenharIcone(c.icone, e.id)
 			c.qtd.Text = if e.qtd > 1 then tostring(e.qtd) else ""
+			c.tipo.Visible = true
+			c.tipo.BackgroundColor3 = TemaUI.corItem(Itens.POR_ID[e.id])
 		else
 			for _, f in c.icone:GetChildren() do f:Destroy() end
-			c.qtd.Text = if aberto then "" else "+"
+			c.qtd.Text = ""
+			c.tipo.Visible = false
 		end
 	end
 	local char = jogador.Character
@@ -19741,12 +19985,12 @@ atualizarCraft = function()
 		for n, ing in r.ingredientes do
 			local tem = contar(ing.id)
 			l.chips[n].Text = `{tem}/{ing.qtd}`
-			l.chips[n].TextColor3 = if tem >= ing.qtd then rgb(150, 190, 110) else rgb(220, 100, 80)
+			l.chips[n].TextColor3 = if tem >= ing.qtd then COR.ok else COR.ferrugem
 			if tem < ing.qtd then pode = false end
 		end
 		if r.bancada then
 			l.local_.Text = if bancada then "NA BANCADA: OK" else "PRECISA DA BANCADA"
-			l.local_.TextColor3 = if bancada then rgb(150, 190, 110) else rgb(220, 100, 80)
+			l.local_.TextColor3 = if bancada then COR.ok else COR.ferrugem
 			if not bancada then pode = false end
 		else
 			l.local_.Text = "EM QUALQUER LUGAR"
@@ -19760,8 +20004,8 @@ atualizarCraft = function()
 			pode = false
 		end
 		pode = pode and not fazendo
-		l.fazer.BackgroundColor3 = if pode then rgb(150, 160, 104) else rgb(70, 62, 52)
-		l.fazer.TextColor3 = if pode then rgb(26, 15, 8) else APAGADO
+		l.fazer.BackgroundColor3 = if pode then COR.ok else COR.painelClaro
+		l.fazer.TextColor3 = if pode then COR.nanquim else APAGADO
 	end
 	local fim = char and char:GetAttribute("CraftFim") :: number?
 	local r = fazendo and Receitas.POR_ID[fazendo]
@@ -19849,10 +20093,7 @@ trocarAba = function(id: string)
 	abaRoupas.Visible = id == "roupas"
 	atualizarArmas()
 	atualizarRoupas()
-	for k, b in botoesAba do
-		b.BackgroundColor3 = if k == id then rgb(181, 83, 42) else rgb(40, 35, 29)
-		b.TextColor3 = if k == id then rgb(26, 15, 8) else TEXTO
-	end
+	for k, b in botoesAba do TemaUI.ligar(b, k == id, COR.alerta) end
 	atualizar()
 	atualizarCraft()
 end
@@ -19863,58 +20104,51 @@ local function criar()
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	-- botão da mochila no canto esquerdo
-	local abrir = Instance.new("TextButton")
-	abrir.Text = ""
-	abrir.Size = UDim2.fromOffset(52, 52)
-	abrir.AnchorPoint = Vector2.new(0, 0.5)
-	abrir.Position = UDim2.new(0, 16, 0.5, 0)
-	abrir.BackgroundColor3 = FUNDO
-	abrir.BackgroundTransparency = 0.15
-	abrir.Parent = gui
-	moldura(abrir, BORDA)
+	-- botão da mochila no canto esquerdo (redondo, com a tecla numa etiqueta de papel)
+	local suporte = Instance.new("Frame") -- só para encolher no celular (o botão já usa o UIScale dele para afundar)
+	suporte.BackgroundTransparency = 1
+	suporte.Size = UDim2.fromOffset(56, 56)
+	suporte.AnchorPoint = Vector2.new(0, 0.5)
+	suporte.Position = UDim2.new(0, 16, 0.5, 0)
+	suporte.Parent = gui
+	TemaUI.escalar(suporte)
+	local abrir = TemaUI.botao(suporte, "", COR.painelClaro, { Size = UDim2.fromScale(1, 1) }) :: TextButton
+	TemaUI.cantos(abrir, 28)
+	local quadrado = Instance.new("UIAspectRatioConstraint")
+	quadrado.AspectRatio = 1
+	quadrado.Parent = abrir
 	local lona = rgb(122, 95, 62)
-	bloco(abrir, 12, 16, 28, 28, lona); bloco(abrir, 11, 9, 30, 8, rgb(74, 90, 106))
-	bloco(abrir, 12, 18, 28, 6, rgb(94, 71, 45)); bloco(abrir, 17, 31, 18, 10, rgb(143, 117, 80))
-	texto(abrir, 12, TEXTO, { Text = "I", Position = UDim2.fromOffset(40, 36), Size = UDim2.fromOffset(12, 14) })
+	bloco(abrir, 14, 18, 28, 26, lona); bloco(abrir, 13, 11, 30, 8, rgb(74, 90, 106))
+	bloco(abrir, 14, 20, 28, 6, rgb(94, 71, 45)); bloco(abrir, 19, 32, 18, 9, rgb(143, 117, 80))
+	TemaUI.etiqueta(abrir, "I", 13, { Position = UDim2.fromOffset(36, 38), Size = UDim2.fromOffset(0, 18), ZIndex = 3 })
 
 	local largura = COLUNAS * PASSO + 20
 	local linhas = math.ceil(MAXIMO / COLUNAS)
-	painel = Instance.new("Frame")
+	painel = TemaUI.painel(nil, {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
+		Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156), Visible = false,
+	}) :: Frame
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
-	painel.AnchorPoint = Vector2.new(0.5, 0.5)
-	painel.Position = UDim2.fromScale(0.5, 0.48)
-	painel.Size = UDim2.fromOffset(largura, 70 + linhas * PASSO + 156)
-	painel.BackgroundColor3 = FUNDO
-	painel.BackgroundTransparency = 0.08
-	painel.Visible = false
 	painel.Parent = gui
-	moldura(painel, BORDA)
-	titulo = texto(painel, 20, TEXTO, { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -60, 0, 24) })
-	dica = texto(painel, 12, APAGADO, { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 30) })
-	local fechar = Instance.new("TextButton")
-	fechar.Text = "X"
-	fechar.Font = Enum.Font.Arcade
-	fechar.TextSize = 18
-	fechar.TextColor3 = TEXTO
-	fechar.BackgroundTransparency = 1
-	fechar.Size = UDim2.fromOffset(36, 30)
-	fechar.Position = UDim2.new(1, -40, 0, 4)
-	fechar.Parent = painel
+	TemaUI.escalar(painel, nil, Vector2.new(largura, painel.Size.Y.Offset)) -- celular: o maior que couber
+	TemaUI.fita(painel, 34, -10)
+	TemaUI.fita(painel, largura - 30, 9, 38)
+	titulo = TemaUI.titulo(painel, 20, TEXTO, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -60, 0, 24), TextWrapped = false }) :: TextLabel
+	dica = texto(painel, 12, APAGADO, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -28, 0, 30) })
+	local fechar = TemaUI.botao(painel, "X", COR.vermelho, { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -38, 0, 6), TextColor3 = COR.papel }) :: TextButton
 	-- abas
 	for k, par in { { "inv", "INVENTÁRIO" }, { "craft", "CRAFT" }, { "armas", "ARMAS" }, { "roupas", "ROUPAS" } } do
-		local b = Instance.new("TextButton")
-		b.Size = UDim2.fromOffset(84, 26)
-		b.Position = UDim2.new(1, -40 - (5 - k) * 87, 0, 6)
-		b.BorderSizePixel = 0
-		b.Font = Enum.Font.Arcade
-		b.TextSize = 14
-		b.Text = par[2]
-		b.Parent = painel
+		local b = TemaUI.botao(painel, par[2], COR.painelClaro, {
+			Size = UDim2.fromOffset(84, 26), Position = UDim2.new(1, -42 - (5 - k) * 87, 0, 7), TextSize = 13,
+		}) :: TextButton
 		botoesAba[par[1]] = b
 	end
 	titulo.Size = UDim2.new(1, -396, 0, 24)
 	titulo.TextSize = 13
+	titulo.TextScaled = true -- cabe no espaço que sobra à esquerda das abas
+	local limTitulo = Instance.new("UITextSizeConstraint")
+	limTitulo.MaxTextSize = 16
+	limTitulo.Parent = titulo
 	abaInv = Instance.new("Frame")
 	abaInv.BackgroundTransparency = 1
 	abaInv.Size = UDim2.fromScale(1, 1)
@@ -19938,7 +20172,7 @@ local function criar()
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -20, 0, 58)
 		f.Position = UDim2.fromOffset(10, 70 + (k - 1) * 64)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Parent = abaRoupas
 		moldura(f, BORDA)
@@ -19947,8 +20181,8 @@ local function criar()
 		local ic = bloco(f, 8, 16, 36, 36, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
 		local nomeR = texto(f, 13, TEXTO, { Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -150, 0, 16) })
-		local funcao = texto(f, 10, rgb(190, 220, 150), { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
-		local tirarB = botao(f, "TIRAR", 0, rgb(181, 83, 42))
+		local funcao = texto(f, 11, COR.ok, { Position = UDim2.fromOffset(52, 28), Size = UDim2.new(1, -150, 0, 26) })
+		local tirarB = botao(f, "TIRAR", 0, COR.ferrugem)
 		tirarB.Size = UDim2.fromOffset(80, 30)
 		tirarB.Position = UDim2.new(1, -88, 0, 14)
 		tirarB.TextSize = 14
@@ -19963,12 +20197,12 @@ local function criar()
 	for _, tipo in ARMAS_FOGO do
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -20, 0, 56)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Visible = false
 		f.Parent = abaArmas
 		moldura(f, BORDA)
-		local nomeA = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
+		local nomeA = TemaUI.titulo(f, 16, TEXTO, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(130, 18) })
 		nomeA.Text = NOME_ARMA[tipo]
 		local estado = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(130, 14) })
 		local slots = {}
@@ -19980,7 +20214,7 @@ local function criar()
 			b.AutoButtonColor = true
 			b.Size = UDim2.fromOffset(52, 46)
 			b.Position = UDim2.fromOffset(x, 5)
-			b.BackgroundColor3 = rgb(28, 24, 20)
+			b.BackgroundColor3 = CELULA
 			b.BorderSizePixel = 0
 			b.Parent = f
 			moldura(b, BORDA)
@@ -19988,7 +20222,7 @@ local function criar()
 			rotulo.Text = Acessorios.NOME_SLOT[slot]
 			local icone = bloco(b, 12, 14, 28, 28, rgb(0, 0, 0))
 			icone.BackgroundTransparency = 1
-			local mais = texto(b, 20, rgb(110, 100, 84), { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
+			local mais = texto(b, 20, APAGADO, { Size = UDim2.new(1, 0, 1, 0), Position = UDim2.fromOffset(0, 6), TextXAlignment = Enum.TextXAlignment.Center })
 			mais.Text = "+"
 			local s = { botao = b, icone = icone, mais = mais, atual = nil :: string? }
 			slots[slot] = s
@@ -20020,21 +20254,38 @@ local function criar()
 		q.AutoButtonColor = false
 		q.Size = UDim2.fromOffset(TAM, TAM)
 		q.Position = UDim2.fromOffset(10 + col * PASSO, 70 + lin * PASSO)
-		q.BackgroundColor3 = rgb(40, 35, 29)
+		q.BackgroundColor3 = CELULA
 		q.BorderSizePixel = 0
 		q.Parent = abaInv
 		moldura(q, BORDA)
+		TemaUI.volume(q, 0.2)
+		local tipo = bloco(q, 4, 4, 10, 4, COR.concreto) -- faixinha com a cor do tipo do item
+		tipo.Visible = false
+		TemaUI.cantos(tipo, 2)
 		local icone = bloco(q, 9, 9, 40, 40, rgb(0, 0, 0))
 		icone.BackgroundTransparency = 1
-		local qtd = texto(q, 14, TEXTO, {
-			Position = UDim2.fromOffset(2, TAM - 18), Size = UDim2.fromOffset(TAM - 6, 16), TextXAlignment = Enum.TextXAlignment.Right,
-		})
-		local cel: Celula = { quadro = q :: any, icone = icone, qtd = qtd }
+		local qtd = TemaUI.titulo(q, 16, TEXTO, {
+			Position = UDim2.fromOffset(2, TAM - 19), Size = UDim2.fromOffset(TAM - 6, 17), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 2,
+		}) :: TextLabel
+		local cadeado = Instance.new("Frame") -- cadeado em blocos dos espaços trancados
+		cadeado.BackgroundTransparency = 1
+		cadeado.Size = UDim2.fromOffset(TAM, TAM)
+		cadeado.Visible = false
+		cadeado.Parent = q
+		local arco = bloco(cadeado, 21, 14, 16, 14, COR.concreto)
+		TemaUI.cantos(arco, 7)
+		bloco(arco, 4, 4, 8, 12, CELULA_TRANCADA)
+		local corpo = bloco(cadeado, 18, 25, 22, 18, COR.concreto)
+		TemaUI.cantos(corpo, 3)
+		TemaUI.contorno(corpo, 2)
+		bloco(corpo, 9, 5, 4, 7, COR.nanquim)
+		local cel: Celula = { quadro = q :: any, icone = icone, qtd = qtd, tipo = tipo, cadeado = cadeado }
 		celulas[i] = cel
 		q.MouseButton1Click:Connect(function()
 			if espacos[i] and espacos[i].id ~= "" then
 				selecionado = i
 				mostrarDetalhe()
+				TemaUI.pular(q, 0.88, 0.2)
 			end
 		end)
 	end
@@ -20045,10 +20296,10 @@ local function criar()
 	detalhe.Size = UDim2.new(1, -20, 0, 124)
 	detalhe.Visible = false
 	detalhe.Parent = abaInv
-	nomeTxt = texto(detalhe, 18, TEXTO, { Size = UDim2.new(1, 0, 0, 22) })
+	nomeTxt = TemaUI.titulo(detalhe, 20, COR.alerta, { Size = UDim2.new(1, 0, 0, 24) }) :: TextLabel
 	descTxt = texto(detalhe, 13, APAGADO, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 50) })
-	botaoUsar = botao(detalhe, "USAR", 0, rgb(150, 160, 104))
-	botaoLargar = botao(detalhe, "LARGAR", 114, rgb(181, 83, 42))
+	botaoUsar = botao(detalhe, "USAR", 0, COR.ok)
+	botaoLargar = botao(detalhe, "LARGAR", 114, COR.ferrugem)
 	botaoUsar.MouseButton1Click:Connect(function() if selecionado > 0 then evUsar:FireServer(selecionado) end end)
 	botaoLargar.MouseButton1Click:Connect(function() if selecionado > 0 then evLargar:FireServer(selecionado) end end)
 
@@ -20061,21 +20312,21 @@ local function criar()
 	rolagem.Size = UDim2.new(1, -20, 0, alturaPainel - 70 - 34)
 	rolagem.CanvasSize = UDim2.fromOffset(0, #Receitas.LISTA * 62)
 	rolagem.ScrollBarThickness = 6
-	rolagem.ScrollBarImageColor3 = rgb(110, 100, 84)
+	rolagem.ScrollBarImageColor3 = COR.poeira
 	rolagem.Parent = abaCraft
 	for k, r in Receitas.LISTA do
 		local y = (k - 1) * 62
 		local f = Instance.new("Frame")
 		f.Position = UDim2.fromOffset(0, y)
 		f.Size = UDim2.new(1, -10, 0, 56)
-		f.BackgroundColor3 = rgb(40, 35, 29)
+		f.BackgroundColor3 = LINHA
 		f.BorderSizePixel = 0
 		f.Parent = rolagem
 		moldura(f, BORDA)
 		local ic = bloco(f, 8, 8, 40, 40, rgb(0, 0, 0))
 		ic.BackgroundTransparency = 1
 		desenharIcone(ic, r.resultado, r.icone)
-		local nome = texto(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18) })
+		local nome = TemaUI.titulo(f, 16, TEXTO, { Position = UDim2.fromOffset(56, 4), Size = UDim2.fromOffset(240, 18), TextWrapped = false }) :: TextLabel
 		nome.Text = string.upper(r.nome) .. (if r.qtd > 1 then ` x{r.qtd}` else "")
 		local lugar = texto(f, 11, APAGADO, { Position = UDim2.fromOffset(56, 21), Size = UDim2.fromOffset(240, 14) })
 		local chips: { TextLabel } = {}
@@ -20086,36 +20337,36 @@ local function criar()
 			desenharIcone(mini, ing.id)
 			chips[n] = texto(f, 12, TEXTO, { Position = UDim2.fromOffset(x + 19, 37), Size = UDim2.fromOffset(48, 14) })
 		end
-		local fazer = Instance.new("TextButton")
-		fazer.Size = UDim2.fromOffset(92, 34)
-		fazer.Position = UDim2.new(1, -100, 0, 11)
-		fazer.BorderSizePixel = 0
-		fazer.Font = Enum.Font.Arcade
-		fazer.TextSize = 16
-		fazer.Text = "FAZER"
-		fazer.Parent = f
+		local fazer = TemaUI.botao(f, "FAZER", COR.ok, { Size = UDim2.fromOffset(92, 34), Position = UDim2.new(1, -100, 0, 11) }) :: TextButton
 		fazer.MouseButton1Click:Connect(function() evCraftar:FireServer(r.id) end)
 		table.insert(linhasCraft, { receita = r, local_ = lugar, chips = chips, fazer = fazer })
 	end
-	barra = bloco(abaCraft, 10, alturaPainel - 30, largura - 20, 20, rgb(40, 35, 29))
+	barra = bloco(abaCraft, 10, alturaPainel - 32, largura - 20, 22, COR.buraco)
 	moldura(barra, BORDA)
-	barraCheia = bloco(barra, 0, 0, 0, 20, rgb(150, 160, 104))
-	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center })
+	barra.ClipsDescendants = true
+	barraCheia = bloco(barra, 0, 0, 0, 22, COR.ok)
+	TemaUI.cantos(barraCheia, 6)
+	TemaUI.volume(barraCheia, 0.35)
+	barraTxt = texto(barra, 13, TEXTO, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2 })
 	barraTxt.Text = "ESCOLHA UMA RECEITA"
 
 	listaAvisos = Instance.new("Frame")
 	listaAvisos.BackgroundTransparency = 1
 	listaAvisos.AnchorPoint = Vector2.new(0.5, 1)
 	listaAvisos.Position = UDim2.new(0.5, 0, 1, -110)
-	listaAvisos.Size = UDim2.fromOffset(600, 120)
+	listaAvisos.Size = UDim2.fromOffset(600, 130)
 	listaAvisos.Parent = gui
+	TemaUI.escalar(listaAvisos)
 	local layout = Instance.new("UIListLayout")
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	layout.Parent = listaAvisos
 
 	local function alternar()
 		painel.Visible = not painel.Visible
-		if painel.Visible then atualizar() end
+		if painel.Visible then
+			atualizar()
+			TemaUI.pular(painel, 0.92, 0.22) -- usa o UIScale da escala de tela (só um UIScale por objeto)
+		end
 	end
 	for id, b in botoesAba do b.MouseButton1Click:Connect(function() trocarAba(id) end) end
 	trocarAba("inv")
@@ -20167,9 +20418,188 @@ return Inventario
           </Item>
           <Item class="ModuleScript" referent="96">
             <Properties>
+              <string name="Name">Locomocao</string>
+              <string name="Source"><![CDATA[--!strict
+-- Estado de movimento de TODOS os personagens (só leitura, nada aqui mexe em junta), atualizado uma vez por quadro
+-- pelo EfeitosArma (Locomocao.passo) e lido por EfeitosArma (balanço/coice/arma baixa), AnimCorpo (inclinação,
+-- pernas de lado, aterrissagem) e CameraOmbro (tranco do pouso):
+--   vel/acel: velocidade e aceleração no espaço da HumanoidRootPart (x direita, z para trás), suavizadas — o
+--             Humanoid acelera quase na hora, então a aceleração crua é um pico de 1 quadro;
+--   giro: velocidade de giro (rad/s, + = anti-horário visto de cima), pela diferença do ângulo entre quadros (o
+--         CameraOmbro gira a raiz direto no CFrame, sem velocidade angular);
+--   pitch/rolo: inclinação do corpo (para a frente / para o lado) já suavizada; agacha: studs que o corpo desce no
+--               pouso de um pulo/queda; fase: fase do passo (anda com a velocidade);
+--   molas do coice do corpo (braços, tronco, giro e recuo), cutucadas a cada tiro (Locomocao.coice).
+-- Molas: x'' = -w²·x - 2·z·w·x' (w = 2π·freq, z = amortecimento < 1: volta rápido com um tiquinho de passada).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+
+local Locomocao = {}
+Locomocao.tiroLocal = -9 -- os.clock() do último clique de tiro de quem joga (a arma sobe sem esperar a rede)
+
+export type Mola = { x: number, v: number, w: number, z: number, pico: number }
+export type Estado = {
+	vel: Vector3, acel: Vector3, giro: number, yaw: number,
+	pitch: number, rolo: number, agacha: number, fase: number,
+	vyAnt: number, vyMin: number, caindo: boolean, pousoEm: number, pousoForca: number,
+	braco: Mola, tronco: Mola, torce: Mola, recua: Mola,
+}
+
+-- quanto do impulso vira pico numa mola com amortecimento z (deslocamento máximo = v0 / w * fator)
+local function fatorPico(z: number): number
+	local r = math.sqrt(1 - z * z)
+	return math.exp(-z / r * math.atan2(r, z))
+end
+function Locomocao.mola(freq: number, z: number): Mola
+	return { x = 0, v = 0, w = 2 * math.pi * freq, z = z, pico = fatorPico(z) }
+end
+-- empurra a mola para o deslocamento máximo chegar perto de `pico` (somando com o que já está andando)
+function Locomocao.empurra(m: Mola, pico: number)
+	m.v += pico * m.w / m.pico
+end
+-- solução exata do oscilador amortecido para o passo dt (estável em qualquer fps, sem perder energia)
+function Locomocao.passoMola(m: Mola, dt: number)
+	if m.x == 0 and m.v == 0 then return end
+	local a, wd = m.z * m.w, m.w * math.sqrt(1 - m.z * m.z)
+	local ex, c, s = math.exp(-a * dt), math.cos(wd * dt), math.sin(wd * dt)
+	local x, v = m.x, m.v
+	m.x = ex * (x * c + (v + a * x) / wd * s)
+	m.v = ex * (v * c - (m.w * m.w * x + a * v) / wd * s)
+	if math.abs(m.x) < 1e-5 and math.abs(m.v) < 1e-4 then
+		m.x, m.v = 0, 0
+	end
+end
+
+local estados: { [Model]: Estado } = {}
+
+local function novo(yaw: number): Estado
+	return {
+		vel = Vector3.zero, acel = Vector3.zero, giro = 0, yaw = yaw,
+		pitch = 0, rolo = 0, agacha = 0, fase = 0,
+		vyAnt = 0, vyMin = 0, caindo = false, pousoEm = -9, pousoForca = 0,
+		braco = Locomocao.mola(Config.COICE_FREQ_BRACO, 0.55),
+		tronco = Locomocao.mola(Config.COICE_FREQ_TRONCO, 0.6),
+		torce = Locomocao.mola(Config.COICE_FREQ_TRONCO, 0.6),
+		recua = Locomocao.mola(Config.COICE_FREQ_BRACO, 0.6),
+	}
+end
+
+local function aprox(atual: number, alvo: number, tau: number, dt: number): number
+	return atual + (alvo - atual) * (1 - math.exp(-dt / tau))
+end
+
+local function suave(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- curva do pouso: desce rápido (POUSO_DESCE da duração) e volta devagar
+local function curvaPouso(u: number): number
+	local d = Config.POUSO_DESCE
+	if u < 0 then return 0 end
+	if u < d then return math.sin(u / d * math.pi / 2) end
+	return 1 - suave((u - d) / (1 - d))
+end
+
+-- estado do personagem (nil se ainda não tem); o EfeitosArma chama passo() antes de qualquer leitura
+function Locomocao.de(char: Model): Estado?
+	return estados[char]
+end
+
+local function atualizar(char: Model, raiz: BasePart, hum: Humanoid, dt: number, agora: number)
+	local look = raiz.CFrame.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local e = estados[char]
+	if not e then
+		e = novo(yaw)
+		estados[char] = e
+	end
+	-- giro (rad/s) pela diferença de ângulo, com volta em ±π
+	local dy = yaw - e.yaw
+	if dy > math.pi then dy -= 2 * math.pi elseif dy < -math.pi then dy += 2 * math.pi end
+	e.yaw = yaw
+	e.giro = aprox(e.giro, math.clamp(dy / math.max(dt, 1e-3), -12, 12), 0.08, dt)
+	-- velocidade e aceleração no espaço da raiz (horizontal)
+	local vm = raiz.AssemblyLinearVelocity
+	local vLocal = raiz.CFrame:VectorToObjectSpace(Vector3.new(vm.X, 0, vm.Z))
+	local antes = e.vel
+	e.vel = antes:Lerp(vLocal, 1 - math.exp(-dt / 0.12))
+	e.acel = e.acel:Lerp((e.vel - antes) / math.max(dt, 1e-3), 1 - math.exp(-dt / 0.1))
+	local vh = e.vel.Magnitude
+	local noChao = hum.FloorMaterial ~= Enum.Material.Air
+	-- fase do passo: uma passada por ~1,1 s andando, mais rápida correndo
+	e.fase = (e.fase + dt * 2 * math.pi * 0.9 * math.min(vh / Config.ANDAR_VEL, 1.6)) % (4 * math.pi)
+	-- inclinação para a frente (velocidade + aceleração) e para o lado (curva + andar de lado)
+	local frente = -e.vel.Z
+	local base = Config.CORPO_INCLINA_ANDAR * math.clamp(frente / Config.ANDAR_VEL, -0.5, 1)
+		+ Config.CORPO_INCLINA_CORRER * math.clamp((frente - Config.ANDAR_VEL) / (Config.CORRER_VEL - Config.ANDAR_VEL), 0, 1)
+	local alvoP = base + Config.CORPO_INCLINA_ACEL * (-e.acel.Z)
+	local rapidez = math.clamp(vh / Config.ANDAR_VEL, 0, 1.5)
+	local alvoR = Config.CORPO_INCLINA_CURVA * e.giro * rapidez
+		- Config.CORPO_INCLINA_ACEL * e.acel.X - Config.CORPO_INCLINA_LADO * math.clamp(e.vel.X / Config.ANDAR_VEL, -1, 1)
+	if not noChao or hum.Sit then alvoP, alvoR = alvoP * 0.3, 0 end
+	local m = Config.CORPO_INCLINA_MAX
+	-- pitch: + para trás (como CFrame.Angles em X); inclinar para a frente é negativo
+	e.pitch = aprox(e.pitch, -math.clamp(alvoP, -m * 0.5, m), 0.12, dt)
+	e.rolo = aprox(e.rolo, math.clamp(alvoR, -m * 0.6, m * 0.6), 0.12, dt)
+	-- pouso: caiu rápido (vy < -12) e parou de cair = pousou; força pela velocidade da queda
+	local vy = vm.Y
+	if vy < -12 and not hum.Sit then
+		e.caindo = true
+		e.vyMin = math.min(e.vyMin, vy)
+	elseif e.caindo and vy > -3 then
+		e.caindo = false
+		e.pousoEm = agora
+		e.pousoForca = math.clamp((-e.vyMin - 12) / 45, 0.25, 1)
+		e.vyMin = 0
+	end
+	e.vyAnt = vy
+	e.agacha = Config.POUSO_AGACHA * e.pousoForca * curvaPouso((agora - e.pousoEm) / Config.POUSO_TEMPO)
+	for _, mo in { e.braco, e.tronco, e.torce, e.recua } do Locomocao.passoMola(mo, dt) end
+end
+
+-- um passo para todos os jogadores (chamado uma vez por quadro, antes das poses)
+function Locomocao.passo(dt: number)
+	dt = math.clamp(dt, 1 / 240, 0.1)
+	local agora = os.clock()
+	local vivos: { [Model]: boolean } = {}
+	for _, j in Players:GetPlayers() do
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if char and hum and raiz and raiz:IsA("BasePart") and hum.Health > 0 then
+			atualizar(char, raiz, hum, dt, agora)
+			vivos[char] = true
+		end
+	end
+	for c in estados do
+		if not vivos[c] then estados[c] = nil end
+	end
+end
+
+-- coice no corpo de quem atirou: `forca` 1 = escopeta (os picos de Config.COICE_*), menor nas armas leves;
+-- o tronco torce um pouco para um lado ou outro (sorteado) para não ficar mecânico
+function Locomocao.coice(char: Model, forca: number)
+	local e = estados[char]
+	if not e or forca <= 0 then return end
+	Locomocao.empurra(e.braco, Config.COICE_BRACO * forca)
+	Locomocao.empurra(e.tronco, Config.COICE_TRONCO * forca)
+	Locomocao.empurra(e.recua, Config.COICE_RECUA * forca)
+	Locomocao.empurra(e.torce, Config.COICE_TORCE * forca * (if math.random() < 0.5 then -1 else 1))
+end
+
+return Locomocao
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="97">
+            <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
 -- Menu de criação do sobrevivente (mesmas opções da versão web). Abre ao entrar; M abre/fecha.
+-- Visual do TemaUI: painel de metal com rebites, etiquetas de papel nos títulos, botões de contorno grosso e
+-- amostras de cor redondas. No celular encolhe (UIScale) sem perder a altura da tela.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -20179,14 +20609,15 @@ local Aparencia = require(Shared:WaitForChild("Aparencia") :: ModuleScript) :: a
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAparencia = Remotes:WaitForChild("AtualizarAparencia") :: RemoteEvent
 local evTrazer = Remotes:WaitForChild("TrazerMoto") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local T = TemaUI.COR
 
 local Menu = {}
 local jogador = Players.LocalPlayer
 
-local rgb = Color3.fromRGB
 local COR = {
-	painel = rgb(24, 21, 18), borda = rgb(74, 63, 51), ferrugem = rgb(181, 83, 42), areia = rgb(217, 199, 163),
-	apagado = rgb(140, 125, 104), botao = rgb(42, 36, 31), escuro = rgb(18, 15, 13),
+	painel = T.painel, borda = T.nanquim, ferrugem = T.ferrugem, areia = T.papel,
+	apagado = T.apagado, botao = T.painelClaro, escuro = T.buraco, alerta = T.alerta,
 }
 
 local cfg: { [string]: any } = {}
@@ -20208,12 +20639,8 @@ local function novo(classe: string, props: { [string]: any }, filhos: { Instance
 end
 
 local function botao(texto: string, ligado: boolean, aoClicar: () -> ()): TextButton
-	local b = novo("TextButton", {
-		Text = texto, Font = Enum.Font.GothamMedium, TextSize = 14, AutoButtonColor = true,
-		TextColor3 = if ligado then rgb(26, 15, 8) else COR.areia,
-		BackgroundColor3 = if ligado then COR.ferrugem else COR.botao,
-		Size = UDim2.new(1, 0, 0, 34),
-	}, { novo("UIStroke", { Color = if ligado then rgb(224, 122, 69) else COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local b = TemaUI.botao(nil, texto, COR.botao, { TextSize = 15, Size = UDim2.new(1, 0, 0, 34) }) :: TextButton
+	TemaUI.ligar(b, ligado, COR.alerta)
 	b.MouseButton1Click:Connect(aoClicar)
 	return b
 end
@@ -20240,8 +20667,10 @@ end
 local function grupo(titulo: string, ordem: number): Frame
 	local g = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = ordem }, {
 		novo("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
-		novo("TextLabel", { Text = string.upper(titulo), Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = COR.apagado, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 }),
 	})
+	if titulo ~= "" then
+		TemaUI.texto(g, 13, COR.apagado, { Text = string.upper(titulo), Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0 })
+	end
 	g.Parent = lista
 	return g
 end
@@ -20267,9 +20696,11 @@ local function opCores(titulo: string, k: string, cores: { string }, ordem: numb
 	local l = linha(g, UDim2.fromOffset(30, 30))
 	for i, h in cores do
 		local ligado = cfg[k] == h
-		local b = novo("TextButton", { Text = "", BackgroundColor3 = Color3.fromHex(h), LayoutOrder = i, AutoButtonColor = true }, {
-			novo("UIStroke", { Color = if ligado then COR.areia else rgb(0, 0, 0), Thickness = if ligado then 3 else 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		local b = novo("TextButton", { Text = "", BackgroundColor3 = Color3.fromHex(h), LayoutOrder = i, AutoButtonColor = true, BorderSizePixel = 0 }, {
+			novo("UIStroke", { Color = if ligado then COR.alerta else COR.borda, Thickness = if ligado then 3.5 else 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			novo("UICorner", { CornerRadius = UDim.new(0.5, 0) }), -- amostra redonda
 		})
+		TemaUI.volume(b, 0.3)
 		b.MouseButton1Click:Connect(function() mudar(k, h) end)
 		b.Parent = l
 	end
@@ -20292,17 +20723,18 @@ local function opCiclo(titulo: string, k: string, pares: { { string } }, ordem: 
 	p.Size = UDim2.fromOffset(36, 34)
 	p.Position = UDim2.new(1, -36, 0, 0)
 	p.Parent = f
-	novo("TextLabel", {
-		Text = pares[idx][2], Font = Enum.Font.GothamMedium, TextSize = 15, TextColor3 = COR.areia, BackgroundColor3 = COR.escuro,
-		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 0, 34), Parent = f,
-	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local nome = TemaUI.texto(f, 15, COR.areia, {
+		Text = pares[idx][2], BackgroundTransparency = 0, BackgroundColor3 = COR.escuro, TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -84, 0, 34),
+	})
+	TemaUI.contorno(nome, 2.5)
+	TemaUI.cantos(nome, 6)
 end
 
 local function titulo(t: string, ordem: number)
-	novo("TextLabel", {
-		Text = t, Font = Enum.Font.Arcade, TextSize = 22, TextColor3 = COR.ferrugem, BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 28), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = ordem, Parent = lista,
-	})
+	local suporte = novo("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = ordem, Parent = lista })
+	local e = TemaUI.etiqueta(suporte, t, 20, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(0, 28) })
+	e.Rotation = if ordem % 2 == 0 then 1.5 else -1.5 -- legenda de quadrinho meio torta
 end
 
 redesenhar = function()
@@ -20339,7 +20771,7 @@ redesenhar = function()
 	local trazer = botao("🏍 Trazer moto", false, function() evTrazer:FireServer() end)
 	trazer.LayoutOrder = 2
 	trazer.Parent = l
-	local pronto = botao("Pronto! (M abre de novo)", true, function() Menu.alternar(false) end)
+	local pronto = botao("PRONTO! (M ABRE DE NOVO)", true, function() Menu.alternar(false) end)
 	pronto.LayoutOrder = 3
 	pronto.Size = UDim2.new(1, 0, 0, 40)
 	pronto.Parent = acoes
@@ -20352,11 +20784,19 @@ end
 
 local function criarGui()
 	gui = novo("ScreenGui", { Name = "MenuPersonagem", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-	painel = novo("Frame", {
-		Name = "Painel", BackgroundColor3 = COR.painel, BackgroundTransparency = 0.06,
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28), Parent = gui,
-	}, { novo("UIStroke", { Color = COR.borda, Thickness = 2 }), novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900) }) })
+	painel = TemaUI.painel(nil, {
+		Name = "Painel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28),
+	}) :: Frame
+	novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900), Parent = painel })
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
+	painel.Parent = gui
+	TemaUI.fita(painel, 160, 4, 60)
+	-- celular: encolhe a largura, mas a altura continua a da tela (compensa a escala na altura)
+	TemaUI.escalar(painel, function(e: number)
+		painel.Size = UDim2.new(0, 320, 1 / e, -28 / e)
+		local lim = painel:FindFirstChildOfClass("UISizeConstraint")
+		if lim then lim.MaxSize = Vector2.new(320, 900 / e) end
+	end, Vector2.new(340, 0))
 	lista = novo("ScrollingFrame", {
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 6, ScrollBarImageColor3 = COR.borda, BorderSizePixel = 0, Parent = painel,
@@ -20365,12 +20805,18 @@ local function criarGui()
 		novo("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 16) }),
 	})
 	-- botão fixo para abrir/fechar (útil no celular)
-	local abre = botao("☰", false, function() Menu.alternar() end)
-	abre.AnchorPoint = Vector2.new(1, 1)
-	abre.Position = UDim2.new(1, -14, 1, -14)
-	abre.Size = UDim2.fromOffset(48, 48)
-	abre.TextSize = 22
-	abre.Parent = gui
+	local suporte = novo("Frame", { -- encolhe no celular (o botão usa o UIScale dele para afundar)
+		BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(48, 48), Parent = gui,
+	})
+	TemaUI.escalar(suporte)
+	local abre = botao("", false, function() Menu.alternar() end)
+	abre.Size = UDim2.fromScale(1, 1)
+	TemaUI.cantos(abre, 24)
+	for i = 0, 2 do -- "hambúrguer" em três traços (não depende de símbolo da fonte)
+		local tr = TemaUI.bloco(abre, 13, 14 + i * 8, 22, 4, COR.areia)
+		TemaUI.cantos(tr, 2)
+	end
+	abre.Parent = suporte
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -20395,7 +20841,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -20739,14 +21185,14 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
 -- Versão beta: número da versão no canto da tela (todo mundo) e o PAINEL DE TESTE (tecla P), só para quem o
 -- servidor marcou como testador (no Studio, o dono do jogo e Config.TESTADORES). Os botões só pedem; quem faz é o
 -- servidor (Systems/Teste). Embaixo, o diagnóstico e os últimos erros do servidor e deste cliente, para tirar print
--- e mandar.
+-- e mandar. Visual do TemaUI (painel de metal, títulos em etiqueta de papel, botões de quadrinho); encolhe no celular.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
@@ -20755,24 +21201,18 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local evTeste = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teste") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local COR = TemaUI.COR
 
 local PainelTeste = {}
 
 local jogador = Players.LocalPlayer
-local rgb = Color3.fromRGB
 local painel: Frame? = nil
 local textoErros: TextLabel
 local errosCliente: { string } = {}
 
 local function texto(pai: Instance, t: string, tam: number, cor: Color3?): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.Arcade
-	l.TextSize = tam
-	l.TextColor3 = cor or rgb(240, 230, 205)
-	l.TextStrokeTransparency = 0.4
-	l.Text = t
-	l.Parent = pai
+	local l = TemaUI.titulo(pai, tam, cor or COR.papel, { Text = t, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
 	return l
 end
 
@@ -20789,9 +21229,11 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	lista.SortOrder = Enum.SortOrder.LayoutOrder
 	lista.Padding = UDim.new(0, 4)
 	lista.Parent = caixa
-	local t = texto(caixa, titulo, 14, rgb(214, 170, 60))
-	t.Size = UDim2.new(1, 0, 0, 18)
-	t.TextXAlignment = Enum.TextXAlignment.Left
+	local suporte = Instance.new("Frame")
+	suporte.BackgroundTransparency = 1
+	suporte.Size = UDim2.new(1, 0, 0, 24)
+	suporte.Parent = caixa
+	TemaUI.etiqueta(suporte, titulo, 14, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(0, 20) })
 	local grade = Instance.new("Frame")
 	grade.BackgroundTransparency = 1
 	grade.Size = UDim2.new(1, 0, 0, 0)
@@ -20804,20 +21246,11 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = grade
 	for i, b in botoes do
-		local bt = Instance.new("TextButton")
-		bt.LayoutOrder = i
-		bt.BackgroundColor3 = rgb(58, 48, 38)
-		bt.BorderSizePixel = 0
-		bt.AutoButtonColor = true
-		bt.Font = Enum.Font.Arcade
-		bt.TextSize = 11
-		bt.TextColor3 = rgb(240, 230, 205)
-		bt.TextWrapped = true
-		bt.Text = b.nome
-		local s = Instance.new("UIStroke")
-		s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		s.Color = rgb(90, 76, 60)
-		s.Parent = bt
+		local bt = TemaUI.botao(nil, b.nome, COR.painelClaro, { LayoutOrder = i, TextSize = 12, TextColor3 = COR.papel, Font = TemaUI.FONTE }) :: TextButton
+		local lim = Instance.new("UITextSizeConstraint")
+		lim.MaxTextSize = 12
+		lim.Parent = bt
+		bt.TextScaled = true
 		bt.Parent = grade
 		bt.Activated:Connect(function() evTeste:FireServer(b.cmd, b.arg) end)
 	end
@@ -20835,27 +21268,19 @@ local function atualizarErros()
 	table.insert(partes, if serv then "ERROS DO SERVIDOR:\n" .. serv else "ERROS DO SERVIDOR: NENHUM")
 	table.insert(partes, if #errosCliente > 0 then "ERROS DO CLIENTE:\n" .. table.concat(errosCliente, "\n") else "ERROS DO CLIENTE: NENHUM")
 	textoErros.Text = table.concat(partes, "\n")
-	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then rgb(235, 120, 90) else rgb(150, 210, 120)
+	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then COR.ferrugem else COR.ok
 end
 
 local function criarPainel(gui: ScreenGui)
-	local quadro = Instance.new("Frame")
+	local quadro = TemaUI.painel(nil, {
+		Name = "Painel", Visible = false, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.5, 0), Size = UDim2.new(0, 556, 0.8, 0),
+	}) :: Frame
 	painel = quadro
 	quadro:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
-	quadro.Name = "Painel"
-	quadro.Visible = false
-	quadro.AnchorPoint = Vector2.new(0, 0.5)
-	quadro.Position = UDim2.new(0, 16, 0.5, 0)
-	quadro.Size = UDim2.new(0, 556, 0.8, 0)
-	quadro.BackgroundColor3 = rgb(24, 21, 18)
-	quadro.BackgroundTransparency = 0.08
-	quadro.BorderSizePixel = 0
 	quadro.Parent = gui
-	local s = Instance.new("UIStroke")
-	s.Color = rgb(74, 63, 51)
-	s.Thickness = 2
-	s.Parent = quadro
-	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 16)
+	TemaUI.fita(quadro, 470, 7, 56)
+	TemaUI.escalar(quadro, function(e: number) quadro.Size = UDim2.new(0, 556, 0.8 / e, 0) end, Vector2.new(580, 0)) -- celular: mesma altura
+	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 18, COR.alerta)
 	titulo.Position = UDim2.fromOffset(10, 6)
 	titulo.Size = UDim2.new(1, -20, 0, 22)
 	titulo.TextXAlignment = Enum.TextXAlignment.Left
@@ -20867,6 +21292,7 @@ local function criarPainel(gui: ScreenGui)
 	rolagem.CanvasSize = UDim2.new()
 	rolagem.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rolagem.ScrollBarThickness = 6
+	rolagem.ScrollBarImageColor3 = COR.poeira
 	rolagem.Parent = quadro
 	local lista = Instance.new("UIListLayout")
 	lista.SortOrder = Enum.SortOrder.LayoutOrder
@@ -20927,14 +21353,16 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
 	local diag = Instance.new("Frame")
-	diag.BackgroundColor3 = rgb(16, 14, 12)
+	diag.BackgroundColor3 = COR.buraco
 	diag.BorderSizePixel = 0
+	TemaUI.cantos(diag, 6)
+	TemaUI.contorno(diag, 2)
 	diag.Size = UDim2.new(1, -8, 0, 0)
 	diag.AutomaticSize = Enum.AutomaticSize.Y
 	diag.LayoutOrder = 8
 	diag.Parent = rolagem
 	textoErros = texto(diag, "", 11)
-	textoErros.Font = Enum.Font.Code
+	textoErros.Font = TemaUI.FONTE_CODIGO
 	textoErros.Size = UDim2.new(1, -12, 0, 0)
 	textoErros.Position = UDim2.fromOffset(6, 6)
 	textoErros.AutomaticSize = Enum.AutomaticSize.Y
@@ -20954,12 +21382,14 @@ function PainelTeste.start()
 	gui.DisplayOrder = 20
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	-- versão no canto (todo mundo vê)
-	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 12, rgb(220, 205, 170))
+	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 13, COR.poeira)
 	v.AnchorPoint = Vector2.new(1, 1)
 	v.Position = UDim2.new(1, -8, 1, -4)
 	v.Size = UDim2.fromOffset(300, 16)
 	v.TextXAlignment = Enum.TextXAlignment.Right
 	v.TextTransparency = 0.25
+	local sv = v:FindFirstChildOfClass("UIStroke")
+	if sv then sv.Transparency = 0.4 end
 	if not Config.BETA then return end
 	-- erros deste cliente
 	ScriptContext.Error:Connect(function(msg: string, pilha: string)
@@ -20990,7 +21420,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -21278,7 +21708,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -21359,7 +21789,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -21465,7 +21895,421 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
+            <Properties>
+              <string name="Name">TemaUI</string>
+              <string name="Source"><![CDATA[--!strict
+-- Tema da interface "quadrinho pós-apocalíptico": a paleta de 12 cores de texturas/quadrinho (traço no nanquim,
+-- nunca preto puro), fontes, e as peças que os HUDs montam (painel de metal gasto, etiqueta de papel, botão com
+-- contorno grosso, barra que desce suave com rastro, ícone em blocos, aviso que "estoura" na tela).
+-- Não tem init/start: os controllers dão require nele. Sem imagens: tudo é Frame/TextLabel com UIStroke,
+-- UICorner e UIGradient. Escala para celular: TemaUI.escalar (UIScale pelo tamanho da tela).
+local TweenService = game:GetService("TweenService")
+
+local TemaUI = {}
+local hex = Color3.fromHex
+
+-- paleta de identidade (texturas/quadrinho/CORES.md) + as cores de cada status, puxadas para ela
+TemaUI.COR = {
+	nanquim = hex("1c1714"), fuligem = hex("3b3531"), aco = hex("5b6876"), concreto = hex("857e72"),
+	oliva = hex("5c6339"), madeira = hex("7c5636"), ferrugemEscura = hex("6a2f1d"), ferrugem = hex("b4502c"),
+	vermelho = hex("a1302a"), alerta = hex("d8a23c"), poeira = hex("c4b394"), papel = hex("e8dfc8"),
+	-- derivadas (fundo de painel, buraco de barra, texto apagado)
+	painel = hex("2a2420"), painelClaro = hex("4a413a"), buraco = hex("171310"), apagado = hex("9a8d76"),
+	-- status
+	vida = hex("c8402f"), fome = hex("d9822f"), sede = hex("4f8fc4"), folego = hex("d8a23c"),
+	infec = hex("7fae3e"), temp = hex("8fb46a"), molhado = hex("5f93c9"), ok = hex("8fa556"),
+}
+local COR = TemaUI.COR
+
+TemaUI.FONTE = Enum.Font.FredokaOne -- texto corrido: arredondada e legível no celular
+TemaUI.FONTE_TITULO = Enum.Font.LuckiestGuy -- títulos, números e avisos: letra de quadrinho
+TemaUI.FONTE_CODIGO = Enum.Font.Code
+
+-- cor de cada tipo de item (faixinha no canto do espaço do inventário)
+function TemaUI.corItem(d: any): Color3
+	if not d then return COR.concreto end
+	if d.calibre then return COR.alerta end
+	if d.encaixe then return COR.aco end
+	if d.roupa then return COR.madeira end
+	if d.fome or d.sede then return COR.oliva end
+	if d.usavel then return COR.vermelho end
+	return COR.concreto
+end
+
+function TemaUI.contorno(g: GuiObject, espessura: number?, cor: Color3?): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Color = cor or COR.nanquim
+	s.Thickness = espessura or 3
+	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = g
+	return s
+end
+
+function TemaUI.cantos(g: GuiObject, raio: number?): UICorner
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, raio or 6)
+	c.Parent = g
+	return c
+end
+
+-- sombreado de cima para baixo (volume de desenho animado: claro em cima, escuro embaixo)
+function TemaUI.volume(g: GuiObject, forca: number?)
+	local k = forca or 0.25
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 90
+	gr.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.55, Color3.new(1 - k * 0.4, 1 - k * 0.4, 1 - k * 0.4)),
+		ColorSequenceKeypoint.new(1, Color3.new(1 - k, 1 - k, 1 - k)),
+	})
+	gr.Parent = g
+end
+
+function TemaUI.bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.Position = UDim2.fromOffset(x, y)
+	f.Size = UDim2.fromOffset(w, h)
+	f.BackgroundColor3 = cor
+	f.Parent = pai
+	return f
+end
+
+-- texto com contorno de nanquim (UIStroke no texto, como balão de HQ)
+function TemaUI.texto(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = TemaUI.FONTE
+	t.TextSize = tam
+	t.TextColor3 = cor or COR.papel
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextWrapped = true
+	t.RichText = false
+	local s = Instance.new("UIStroke")
+	s.Color = COR.nanquim
+	s.Thickness = if tam >= 20 then 2.5 elseif tam >= 13 then 1.5 else 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Parent = t
+	for k, v in (props or {}) :: { [string]: any } do (t :: any)[k] = v end
+	t.Parent = pai
+	return t
+end
+
+function TemaUI.titulo(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+	local t = TemaUI.texto(pai, tam, cor, props)
+	t.Font = TemaUI.FONTE_TITULO
+	return t
+end
+
+-- some com o texto e o contorno juntos (o UIStroke não segue a TextTransparency)
+function TemaUI.sumir(t: TextLabel, dur: number, atraso: number?)
+	local info = TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, atraso or 0)
+	TweenService:Create(t, info, { TextTransparency = 1 }):Play()
+	local s = t:FindFirstChildOfClass("UIStroke")
+	if s then TweenService:Create(s, info, { Transparency = 1 }):Play() end
+end
+
+function TemaUI.mostrarTexto(t: TextLabel)
+	t.TextTransparency = 0
+	local s = t:FindFirstChildOfClass("UIStroke")
+	if s then s.Transparency = 0 end
+end
+
+-- rebites nos quatro cantos (chapa de metal aparafusada)
+function TemaUI.rebites(f: GuiObject, recuo: number?)
+	local r = recuo or 5
+	for _, a in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+		local p = Instance.new("Frame")
+		p.Name = "Rebite"
+		p.AnchorPoint = a
+		p.Position = UDim2.new(a.X, if a.X == 0 then r else -r, a.Y, if a.Y == 0 then r else -r)
+		p.Size = UDim2.fromOffset(5, 5)
+		p.BackgroundColor3 = COR.concreto
+		p.BorderSizePixel = 0
+		TemaUI.cantos(p, 3)
+		TemaUI.contorno(p, 1, COR.nanquim)
+		p.Parent = f
+	end
+end
+
+-- pedaço de fita adesiva amarela por cima (canto de cima)
+function TemaUI.fita(f: GuiObject, x: number, giro: number?, larg: number?)
+	local t = Instance.new("Frame")
+	t.Name = "Fita"
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.new(0, x, 0, 0)
+	t.Size = UDim2.fromOffset(larg or 46, 13)
+	t.Rotation = giro or -8
+	t.BackgroundColor3 = COR.alerta
+	t.BackgroundTransparency = 0.18
+	t.BorderSizePixel = 0
+	t.ZIndex = 5
+	TemaUI.contorno(t, 1.5, COR.nanquim).Transparency = 0.3
+	t.Parent = f
+end
+
+-- painel de metal gasto: fundo fuligem com volume, contorno grosso de nanquim, filete claro por dentro e rebites
+function TemaUI.painel(pai: Instance?, props: { [string]: any }?): Frame
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = COR.painel
+	f.BackgroundTransparency = 0.04
+	f.BorderSizePixel = 0
+	TemaUI.cantos(f, 8)
+	TemaUI.contorno(f, 3)
+	TemaUI.volume(f, 0.3)
+	local filete = Instance.new("Frame")
+	filete.Name = "Filete"
+	filete.BackgroundTransparency = 1
+	filete.Position = UDim2.fromOffset(3, 3)
+	filete.Size = UDim2.new(1, -6, 1, -6)
+	filete.ZIndex = 0
+	TemaUI.cantos(filete, 6)
+	TemaUI.contorno(filete, 1, COR.painelClaro)
+	filete.Parent = f
+	TemaUI.rebites(f, 7)
+	for k, v in (props or {}) :: { [string]: any } do (f :: any)[k] = v end
+	if pai then f.Parent = pai end
+	return f
+end
+
+-- etiqueta de papel velho (título de painel, legenda de quadrinho), meio torta
+function TemaUI.etiqueta(pai: Instance, txt: string, tam: number?, props: { [string]: any }?): TextLabel
+	local t = TemaUI.titulo(pai, tam or 18, COR.nanquim, props)
+	t.Text = txt
+	t.BackgroundTransparency = 0
+	t.BackgroundColor3 = COR.papel
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextWrapped = false
+	t.AutomaticSize = Enum.AutomaticSize.X
+	local s = t:FindFirstChildOfClass("UIStroke")
+	if s then s:Destroy() end
+	TemaUI.contorno(t, 2.5)
+	TemaUI.cantos(t, 3)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
+	pad.Parent = t
+	TemaUI.volume(t, 0.12)
+	return t
+end
+
+-- dá um "pulo" num GuiObject (UIScale) — item selecionado, aviso que aparece. O Roblox só usa um UIScale por
+-- objeto: se ele já tem o da escala de tela (TemaUI.escalar), o pulo é feito nele, voltando para a escala da tela.
+function TemaUI.pular(g: GuiObject, de: number?, dur: number?)
+	local tela = g:FindFirstChild("EscalaTela") :: UIScale?
+	if tela then
+		local base = tela:GetAttribute("Base") :: number? or TemaUI.fatorTela()
+		tela.Scale = base * (de or 0.85)
+		TweenService:Create(tela, TweenInfo.new(dur or 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
+		return
+	end
+	local esc = g:FindFirstChild("Pulo") :: UIScale?
+	if not esc then
+		local novo = Instance.new("UIScale")
+		novo.Name = "Pulo"
+		novo.Parent = g
+		esc = novo
+	end
+	local e = esc :: UIScale
+	e.Scale = de or 0.85
+	TweenService:Create(e, TweenInfo.new(dur or 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+-- botão de quadrinho: cor chapada com volume, contorno grosso, texto no nanquim; afunda ao apertar
+function TemaUI.botao(pai: Instance?, txt: string, cor: Color3?, props: { [string]: any }?): TextButton
+	local b = Instance.new("TextButton")
+	b.Text = txt
+	b.Font = TemaUI.FONTE_TITULO
+	b.TextSize = 16
+	b.TextColor3 = COR.nanquim
+	b.BackgroundColor3 = cor or COR.poeira
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = true
+	b.TextWrapped = true
+	TemaUI.cantos(b, 6)
+	TemaUI.contorno(b, 2.5)
+	TemaUI.volume(b, 0.28)
+	local esc = Instance.new("UIScale")
+	esc.Name = "Aperto"
+	esc.Parent = b
+	local function para(v: number) TweenService:Create(esc, TweenInfo.new(0.08), { Scale = v }):Play() end
+	b.MouseButton1Down:Connect(function() para(0.93) end)
+	b.MouseButton1Up:Connect(function() para(1) end)
+	b.MouseLeave:Connect(function() para(1) end)
+	for k, v in (props or {}) :: { [string]: any } do (b :: any)[k] = v end
+	if pai then b.Parent = pai end
+	return b
+end
+
+-- pinta um botão como ligado/desligado (abas, opções do menu)
+function TemaUI.ligar(b: TextButton, ligado: boolean, corLigado: Color3?)
+	b.BackgroundColor3 = if ligado then (corLigado or COR.ferrugem) else COR.painelClaro
+	b.TextColor3 = if ligado then COR.nanquim else COR.papel
+	local s = b:FindFirstChildOfClass("UIStroke")
+	if s then s.Color = if ligado then COR.nanquim else COR.nanquim end
+end
+
+-- ícone redondo (selo) onde vai o desenho em blocos do status
+function TemaUI.selo(pai: Instance, x: number, y: number, d: number, cor: Color3): Frame
+	local f = TemaUI.bloco(pai, x, y, d, d, cor)
+	TemaUI.cantos(f, math.floor(d / 2))
+	TemaUI.contorno(f, 2.5)
+	TemaUI.volume(f, 0.35)
+	return f
+end
+
+export type Barra = {
+	caixa: Frame,
+	fundo: Frame,
+	cheia: Frame,
+	rastro: Frame,
+	texto: TextLabel,
+	icone: Frame,
+	definir: (frac: number) -> (),
+	critico: (liga: boolean) -> (),
+}
+
+-- barra de status: buraco escuro com contorno, enchimento com brilho em cima, rastro claro que desce atrasado
+-- (mostra quanto acabou de perder) e um selo com o ícone em blocos à esquerda. `largura` é a caixa toda.
+function TemaUI.barra(pai: Instance, x: number, y: number, largura: number, nome: string, cor: Color3, icone: ((Frame) -> ())?): Barra
+	local caixa = Instance.new("Frame")
+	caixa.BackgroundColor3 = COR.painel
+	caixa.BackgroundTransparency = 0.12
+	caixa.BorderSizePixel = 0
+	caixa.Position = UDim2.fromOffset(x, y)
+	caixa.Size = UDim2.fromOffset(largura, 30)
+	TemaUI.cantos(caixa, 8)
+	local borda = TemaUI.contorno(caixa, 2.5)
+	TemaUI.volume(caixa, 0.3)
+	caixa.Parent = pai
+	local fundo = TemaUI.bloco(caixa, 30, 7, largura - 38, 16, COR.buraco)
+	TemaUI.cantos(fundo, 5)
+	TemaUI.contorno(fundo, 2)
+	fundo.ClipsDescendants = true
+	local rastro = TemaUI.bloco(fundo, 0, 0, 0, 16, COR.papel)
+	rastro.Size = UDim2.fromScale(1, 1)
+	rastro.BackgroundTransparency = 0.25
+	TemaUI.cantos(rastro, 5)
+	local cheia = TemaUI.bloco(fundo, 0, 0, 0, 16, cor)
+	cheia.Size = UDim2.fromScale(1, 1)
+	TemaUI.cantos(cheia, 5)
+	TemaUI.volume(cheia, 0.35)
+	local brilho = TemaUI.bloco(cheia, 4, 2, 0, 3, COR.papel)
+	brilho.Size = UDim2.new(1, -8, 0, 3)
+	brilho.BackgroundTransparency = 0.55
+	TemaUI.cantos(brilho, 2)
+	local t = TemaUI.texto(fundo, 13, COR.papel, {
+		Size = UDim2.fromScale(1, 1), Text = nome, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
+		TextScaled = true, ZIndex = 3,
+	})
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 13
+	lim.MinTextSize = 8
+	lim.Parent = t
+	-- selo redondo do ícone, saindo um pouco para fora da caixa (cara de HQ)
+	local sel = TemaUI.selo(caixa, -6, -3, 36, COR.fuligem)
+	sel.ZIndex = 2
+	local desenho = Instance.new("Frame")
+	desenho.BackgroundTransparency = 1
+	desenho.Position = UDim2.fromOffset(3, 3)
+	desenho.Size = UDim2.fromOffset(30, 30)
+	desenho.ZIndex = 2
+	desenho.Parent = sel
+	if icone then icone(desenho) end
+	local pulso = Instance.new("UIScale")
+	pulso.Parent = sel
+	local ultimo = -1
+	local tweens: { Tween } = {}
+	local b: Barra
+	b = {
+		caixa = caixa, fundo = fundo, cheia = cheia, rastro = rastro, texto = t, icone = desenho,
+		definir = function(frac: number)
+			frac = math.clamp(frac, 0, 1)
+			if math.abs(frac - ultimo) < 0.002 then return end
+			local caiu = frac < ultimo
+			if ultimo < 0 then
+				cheia.Size = UDim2.fromScale(frac, 1)
+				rastro.Size = UDim2.fromScale(frac, 1)
+			else
+				TweenService:Create(cheia, TweenInfo.new(0.25, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(frac, 1) }):Play()
+				if caiu then -- rastro claro fica um instante e desce atrás
+					TweenService:Create(rastro, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.35), { Size = UDim2.fromScale(frac, 1) }):Play()
+				else
+					rastro.Size = UDim2.fromScale(frac, 1)
+				end
+			end
+			ultimo = frac
+		end,
+		critico = function(liga: boolean)
+			if liga == (#tweens > 0) then return end
+			for _, tw in tweens do tw:Cancel() end
+			table.clear(tweens)
+			borda.Color = COR.nanquim
+			pulso.Scale = 1
+			if liga then -- contorno pisca em vermelho e o selo bate como coração
+				local info = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+				table.insert(tweens, TweenService:Create(borda, info, { Color = COR.vermelho }))
+				table.insert(tweens, TweenService:Create(pulso, info, { Scale = 1.14 }))
+				for _, tw in tweens do tw:Play() end
+			end
+		end,
+	}
+	return b
+end
+
+-- aviso grande de quadrinho: letra de HQ com contorno grosso, entra "estourando" (UIScale) e meio torto
+function TemaUI.estourar(t: TextLabel, giro: number?)
+	t.Rotation = giro or (math.random() < 0.5 and -3 or 3)
+	TemaUI.mostrarTexto(t)
+	TemaUI.pular(t, 0.4, 0.4)
+end
+
+-- escala para a tela: 1 em 1280x720, menor no celular (até 0,6), um pouco maior em monitor grande.
+function TemaUI.fatorTela(): number
+	local cam = workspace.CurrentCamera
+	local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	return math.clamp(math.min(v.X / 1280, v.Y / 720), 0.6, 1.25)
+end
+
+-- Põe um UIScale em `g` (o Roblox escala em volta do AnchorPoint) e chama `aoMudar(escala)` quando a tela muda.
+-- `caber` (tamanho do painel; 0 = não conta aquele eixo): telas grandes como o inventário ficam do maior tamanho
+-- que cabe na tela do celular (até 0,8 mesmo que o fator da tela seja menor), sem passar do fator no PC.
+function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2?): UIScale
+	local esc = Instance.new("UIScale")
+	esc.Name = "EscalaTela"
+	esc.Parent = g
+	local function aplicar()
+		local s = TemaUI.fatorTela()
+		if caber then
+			local cam = workspace.CurrentCamera
+			local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+			local cabe = math.min(if caber.X > 0 then v.X * 0.94 / caber.X else math.huge, if caber.Y > 0 then v.Y * 0.92 / caber.Y else math.huge)
+			s = math.clamp(math.min(cabe, math.max(s, 0.8)), 0.45, 1.25)
+		end
+		esc.Scale = s
+		esc:SetAttribute("Base", s)
+		if aoMudar then aoMudar(s) end
+	end
+	aplicar()
+	local ligada: RBXScriptConnection? = nil
+	local function ligarCam()
+		if ligada then ligada:Disconnect() end
+		local cam = workspace.CurrentCamera
+		if cam then ligada = cam:GetPropertyChangedSignal("ViewportSize"):Connect(aplicar) end
+		aplicar()
+	end
+	ligarCam()
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(ligarCam)
+	return esc
+end
+
+return TemaUI
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -22069,7 +22913,7 @@ return TexturasMundo
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="103">
+  <Item class="Workspace" referent="105">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

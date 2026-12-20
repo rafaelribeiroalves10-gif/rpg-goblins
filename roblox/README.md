@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.35.1)
+## Versão beta (0.36.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,20 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Jogabilidade e interface novas (0.36.0)
+Feitas por dois agentes (detalhes, números e roteiro de teste em `NOTAS_JOGABILIDADE.md` e `NOTAS_INTERFACE.md`):
+- **Jogabilidade** (`Controllers/Locomocao.luau` + EfeitosArma/AnimCorpo/ControleArmas/CameraOmbro): o corpo inclina com
+  a velocidade e a aceleração e deita nas curvas; armado andando de lado, as pernas giram para o passo; agacha no pouso
+  do pulo; coice no corpo a cada tiro (proporcional à arma, menor com empunhadura/silenciador); a arma balança ao
+  andar (menos mirando) e o tronco atrasa ao virar; correndo, a arma abaixa e volta na hora ao clicar/mirar; o coice
+  da câmera usa molas (sobe e volta em ~0,15 s, com teto na rajada). Tudo ajustável no bloco "-- jogabilidade
+  (agente)" do Config (zerar desliga).
+- **Interface** (`Controllers/TemaUI.luau` + HUDs, Inventário, Menu, Painel de teste): estilo quadrinho com a paleta de
+  12 cores e contorno em nanquim, fontes de HQ (LuckiestGuy/FredokaOne), painéis de metal com rebites, etiquetas de
+  papel, botões que afundam; barras que descem suave com rastro e piscam quando críticas; colete que pisca e pula ao
+  levar dano; relógio com sol/lua; inventário com faixa de cor por tipo e cadeado nos espaços trancados; escala para
+  celular. Prévias em `fotos/interface/` (HTML imitando o layout).
 
 ### Correções da vistoria (0.35.1)
 - **Shift preso correndo:** remotes de estado (Correr, Deitar) aplicam o último pedido em vez de descartar (`Rede.on(..., true)`).
