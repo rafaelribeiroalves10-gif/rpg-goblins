@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.27.0)
+## Versão beta (0.28.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,20 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Zumbis entram nos prédios (0.28.0)
+Antes o zumbi só andava reto até o jogador (`MoveTo`) e empacava na parede. Agora:
+- **Te vê no mesmo nível** (nada sólido entre o peito dele e você, diferença de altura pequena): vai reto, como antes.
+- **Parede no meio ou você em outro andar:** pede um caminho ao **PathfindingService** (agente do tamanho dele —
+  brutamontes mais largo —, pula e sobe escada de mão) e segue os pontos: **entra pela porta, sobe escada, contorna
+  parede, sobe rampa**. Se empacar no caminho, pula e recalcula daqui.
+- Também vale para **o barulho**: escutou tiro dentro de um prédio, vai pelo caminho até lá.
+- **Vagando:** `ZUMBI_ENTRA_PREDIO` (30%) das vezes vai para dentro de um prédio/ruína perto (os pontos de loot lá
+  dentro) — dá para encontrar zumbi dentro dos prédios também.
+- **Leve:** no máximo `ZUMBI_ROTAS_JUNTAS` (6) cálculos ao mesmo tempo no servidor; cada zumbi recalcula no máximo a
+  cada `ZUMBI_ROTA_INTERVALO` (1 s), e só se o alvo andou mais de 8 studs ou o caminho tem mais de `ZUMBI_ROTA_VELHA`
+  (3 s); alvo a mais de `ZUMBI_ROTA_RAIO` (160) vai reto. Seguindo um caminho ele não tenta escalar (a escalada fica
+  para carro e muro baixo quando ele te vê).
 
 ### Texturas "Poeira Pintada" no jogo (0.27.0)
 `Controllers/TexturasMundo.luau` (só no cliente) põe as texturas de `IDENTIDADE_VISUAL.md` nas peças de **prédios,

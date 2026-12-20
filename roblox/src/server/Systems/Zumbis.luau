@@ -7,6 +7,7 @@
 -- A animação (braços para a frente, pernas arrastando, golpe) é feita nos clientes (Controllers/AnimZumbi).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local PathfindingService = game:GetService("PathfindingService")
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 local Debris = game:GetService("Debris")
@@ -52,7 +53,12 @@ type Estado = {
 	escalando: boolean, -- subindo num carro/obstáculo (não pensa enquanto isso)
 	proxEscalar: number, -- quando pode tentar de novo
 	proxVidro: number, -- quando pode socar outro vidro
+	rota: Rota?, -- caminho calculado (entrar em prédio, subir escada, contornar parede)
+	calculando: boolean,
+	proxRota: number,
 }
+-- caminho do PathfindingService: os pontos, qual é o próximo, para onde ia e quando foi calculado
+type Rota = { pontos: { PathWaypoint }, i: number, alvo: Vector3, criada: number }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
 -- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
 type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
@@ -146,7 +152,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0, rota = nil, calculando = false, proxRota = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -321,8 +327,100 @@ local function socarVidro(m: Model, e: Estado, v: any, agora: number)
 	end)
 end
 
+-- ===== entrar nos prédios: pathfinding =====
+-- Com o alvo à vista e no mesmo nível, o zumbi vai reto (como sempre). Com parede no meio ou o alvo em outro andar,
+-- pede um caminho ao PathfindingService (entra pela porta, sobe escada e escada de mão, rampa, pula o que precisar)
+-- e segue os pontos. No máximo ZUMBI_ROTAS_JUNTAS cálculos ao mesmo tempo; cada zumbi recalcula de ZUMBI_ROTA_INTERVALO
+-- em ZUMBI_ROTA_INTERVALO s, e só se o alvo andou ou o caminho ficou velho.
+local rotasCalculando = 0
+local filtroVisao = RaycastParams.new()
+filtroVisao.FilterType = Enum.RaycastFilterType.Exclude
+local proxFiltroVisao = 0
+local function atualizarFiltroVisao(agora: number)
+	if agora < proxFiltroVisao then return end
+	proxFiltroVisao = agora + 1
+	local ignorar: { Instance } = { pasta }
+	for _, p in Players:GetPlayers() do
+		if p.Character then table.insert(ignorar, p.Character) end
+	end
+	for _, nome in { "Itens", "ArmasNoChao", "Motos", "Granadas", "Carros", "AdesivosLocais" } do
+		local f = workspace:FindFirstChild(nome)
+		if f then table.insert(ignorar, f) end
+	end
+	filtroVisao.FilterDescendantsInstances = ignorar
+end
+
+-- dá para ir reto até `alvo`? (mesmo nível e nada sólido entre o peito do zumbi e ele)
+local function veDireto(e: Estado, alvo: Vector3): boolean
+	local o = e.raiz.Position + Vector3.new(0, 1, 0)
+	if math.abs(alvo.Y - e.raiz.Position.Y) > 4 * e.tipo.escala then return false end
+	local res = workspace:Raycast(o, alvo - o, filtroVisao)
+	return res == nil
+end
+
+local function pedirRota(e: Estado, destino: Vector3, agora: number)
+	if e.calculando or agora < e.proxRota or rotasCalculando >= Config.ZUMBI_ROTAS_JUNTAS then return end
+	e.calculando = true
+	e.proxRota = agora + Config.ZUMBI_ROTA_INTERVALO
+	rotasCalculando += 1
+	local esc = e.tipo.escala
+	task.spawn(function()
+		local caminho = PathfindingService:CreatePath({
+			AgentRadius = 1.6 * esc, AgentHeight = 5.4 * esc, AgentCanJump = true, AgentCanClimb = true, WaypointSpacing = 4,
+		})
+		local ok = pcall(function() caminho:ComputeAsync(e.raiz.Position, destino) end)
+		rotasCalculando -= 1
+		e.calculando = false
+		if ok and caminho.Status == Enum.PathStatus.Success and e.hum.Health > 0 then
+			e.rota = { pontos = caminho:GetWaypoints(), i = 2, alvo = destino, criada = os.clock() }
+		else
+			e.rota = nil -- sem caminho: vai reto (e pula/escala/soca vidro como antes)
+		end
+		caminho:Destroy()
+	end)
+end
+
+-- anda para o próximo ponto da rota; devolve false se não há rota (ou acabou)
+local function seguirRota(e: Estado, pos: Vector3): boolean
+	local r = e.rota
+	if not r then return false end
+	local pe = pos.Y - 3 * e.tipo.escala
+	local wp = r.pontos[r.i]
+	while wp do
+		local dh = Vector2.new(wp.Position.X - pos.X, wp.Position.Z - pos.Z).Magnitude
+		if dh < 2.2 and math.abs(wp.Position.Y - pe) < 3.5 then
+			r.i += 1
+			wp = r.pontos[r.i]
+		else
+			break
+		end
+	end
+	if not wp then
+		e.rota = nil
+		return false
+	end
+	if wp.Action == Enum.PathWaypointAction.Jump then e.hum.Jump = true end
+	e.hum:MoveTo(wp.Position)
+	return true
+end
+
+-- vai até `destino`: reto se der, senão pelo caminho calculado
+local function irAte(e: Estado, destino: Vector3, agora: number, perto: boolean)
+	if perto or veDireto(e, destino) then
+		e.rota = nil
+		e.hum:MoveTo(destino)
+		return
+	end
+	local r = e.rota
+	if not r or (r.alvo - destino).Magnitude > 8 or os.clock() - r.criada > Config.ZUMBI_ROTA_VELHA then
+		pedirRota(e, destino, agora)
+	end
+	if not seguirRota(e, e.raiz.Position) then e.hum:MoveTo(destino) end
+end
+
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	if e.escalando then return end
+	atualizarFiltroVisao(agora)
 	local pos = e.raiz.Position
 	if e.dormindo then
 		-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
@@ -348,10 +446,13 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	end
 	if melhor then
 		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1)
-		e.hum:MoveTo(melhor.Position)
+		-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
+		irAte(e, melhor.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO)
 		-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
 		local acima = melhor.Position.Y - pos.Y
-		if dist < 9 and acima > 1.2 then
+		if e.rota then
+			-- seguindo um caminho: só se empacar (pula e recalcula)
+		elseif dist < 9 and acima > 1.2 then
 			if tentarEscalar(m, e, melhor.Position, agora) then return end
 		elseif e.tParado > 0.5 then
 			-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
@@ -378,8 +479,9 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	elseif e.ouviu and agora < e.ouviuAte then
 		-- escutou tiro: vai andando até de onde veio o barulho
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.8
-		e.hum:MoveTo(e.ouviu)
-		if (pos - e.ouviu).Magnitude < 6 then e.ouviuAte = 0 end
+		local ouviu = e.ouviu :: Vector3
+		irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
+		if (pos - ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
 		-- vagando encostado num carro: de vez em quando bate no vidro
@@ -390,11 +492,28 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 				return
 			end
 		end
-		if agora > e.proxVaguear then
+		if e.rota and seguirRota(e, pos) then
+			-- passeando para dentro de um prédio/ruína
+		elseif agora > e.proxVaguear then
 			e.proxVaguear = agora + rng:NextNumber(4, 9)
-			local a = rng:NextNumber(0, math.pi * 2)
-			local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
-			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
+			-- às vezes entra num prédio ou ruína perto (os pontos lá dentro), andando pelo caminho
+			local dentro: Vector3? = nil
+			if not e.ninho and rng:NextNumber() < Config.ZUMBI_ENTRA_PREDIO then
+				local perto: { Vector3 } = {}
+				for _, n in Predios.ninhos() do
+					if (n.pos - pos).Magnitude < 70 then table.insert(perto, n.pos) end
+				end
+				if #perto > 0 then dentro = perto[rng:NextInteger(1, #perto)] end
+			end
+			if dentro then
+				e.proxRota = 0
+				pedirRota(e, dentro, agora)
+				e.hum:MoveTo(dentro) -- até a rota chegar
+			else
+				local a = rng:NextNumber(0, math.pi * 2)
+				local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
+				e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
+			end
 		end
 	end
 	-- empacou em algum entulho: pula
@@ -403,6 +522,10 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		if e.tParado > 1.2 then
 			e.hum.Jump = true
 			e.tParado = 0
+			if e.rota then -- empacou no caminho: recalcula daqui
+				e.rota = nil
+				e.proxRota = 0
+			end
 		end
 	else
 		e.tParado = 0

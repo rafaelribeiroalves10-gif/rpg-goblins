@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.27.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.28.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.27.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.28.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Zumbis entram nos prédios (novo na 0.28.0)
+- [ ] IR PARA → DENTRO DA FARMÁCIA e chamar 5 ZUMBIS PERTO: eles entram pela porta (não ficam empurrando a parede).
+- [ ] IR PARA → TELHADO DO 10 e chamar zumbis: sobem pela escada (de mão) até o telhado.
+- [ ] Dentro do hotel/torre/shopping, de outro andar: eles acham a escada e sobem.
+- [ ] Atirar dentro de um prédio com zumbis fora: os que escutam vêm por dentro.
+- [ ] Andando pela cidade: de vez em quando um zumbi aparece dentro de uma loja/ruína.
+- [ ] Muitos zumbis (noite de horda): o servidor não trava (ver Ctrl+F7 / Script Performance).
 
 ### Texturas (novo na 0.27.0) — só depois de subir as imagens e preencher os ids
 - [ ] Sem ids: o jogo fica igual (nada de erro no Output).

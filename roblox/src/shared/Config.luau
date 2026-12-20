@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.27.0-beta",
+	VERSAO = "0.28.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -274,6 +274,12 @@ local Config = {
 	-- ninhos nas ruínas (pontos de loot do hotel, torre, shopping e das ruínas/baldios da cidade)
 	ZUMBI_ESCALAR_MIN = 1.2, -- obstáculo mais baixo que isso o zumbi só passa por cima andando
 	ZUMBI_ESCALAR_MAX = 6.5, -- até essa altura ele escala (capô, teto de carro, caçamba, teto da kombi, muro baixo)
+	-- zumbis entrando nos prédios (PathfindingService)
+	ZUMBI_ROTA_RAIO = 160, -- alvo mais longe que isso: vai reto (não gasta cálculo)
+	ZUMBI_ROTAS_JUNTAS = 6, -- cálculos de caminho ao mesmo tempo (o servidor todo)
+	ZUMBI_ROTA_INTERVALO = 1, -- segundos mínimos entre dois cálculos do mesmo zumbi
+	ZUMBI_ROTA_VELHA = 3, -- caminho com mais que isso é refeito (o alvo se mexe)
+	ZUMBI_ENTRA_PREDIO = 0.3, -- vagando: chance de ir para dentro de um prédio/ruína perto
 	NINHO_ATIVA = 70, -- jogador a essa distância: o grupo do ninho nasce (dormindo)
 	NINHO_ACORDA = 16, -- jogador a essa distância acorda o grupo (tiro, barulho e dano também acordam)
 	NINHO_VOLTA = 300, -- segundos até um ninho limpo encher de novo (e só sem ninguém por perto)
