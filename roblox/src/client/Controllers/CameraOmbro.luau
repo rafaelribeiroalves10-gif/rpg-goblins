@@ -17,7 +17,9 @@ local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
-local DEITADO_CAMERA = (require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any).DEITADO_CAMERA
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local DEITADO_CAMERA = Config.DEITADO_CAMERA
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any
 
 local CameraOmbro = {}
 
@@ -98,6 +100,11 @@ end
 
 function CameraOmbro.mirando(liga: boolean)
 	mirandoAgora = liga
+end
+
+-- botão direito segurado (o EfeitosArma diminui o balanço da arma e não baixa a arma correndo)
+function CameraOmbro.estaMirando(): boolean
+	return mirandoAgora
 end
 
 function CameraOmbro.ativo(): boolean
@@ -203,6 +210,17 @@ local function quadro(dt: number)
 	hum.CameraOffset = offsetAtual
 end
 
+-- pouso de pulo/queda: a câmera desce junto com o corpo (uma fração) e olha um tiquinho para baixo, e volta.
+-- Só desloca o quadro desenhado (a câmera do Roblox refaz o CFrame dela a cada quadro, então não acumula).
+local function pouso()
+	local char = jogador.Character
+	local L = char and Locomocao.de(char)
+	local cam = workspace.CurrentCamera
+	if not L or L.agacha <= 0.001 or cam.CameraType ~= Enum.CameraType.Custom then return end
+	local d = L.agacha * Config.CAMERA_POUSO
+	cam.CFrame *= CFrame.new(0, -d, 0) * CFrame.Angles(-d * 0.12, 0, 0)
+end
+
 function CameraOmbro.init()
 	criarCruz()
 	-- painéis que soltam o cursor quando abertos (marcados com o atributo "Tela" pelos controllers)
@@ -221,6 +239,7 @@ end
 function CameraOmbro.start()
 	-- depois da câmera do Roblox, para o cursor travado e o ombro valerem neste quadro
 	RunService:BindToRenderStep("CameraOmbro", Enum.RenderPriority.Camera.Value + 2, quadro)
+	RunService:BindToRenderStep("CameraPouso", Enum.RenderPriority.Camera.Value + 3, pouso)
 	ContextActionService:BindAction("TrocarOmbro", function(_, estado)
 		if estado ~= Enum.UserInputState.Begin or not ativo then return Enum.ContextActionResult.Pass end
 		lado = -lado

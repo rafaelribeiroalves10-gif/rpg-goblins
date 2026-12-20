@@ -17,6 +17,7 @@ local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) 
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local TweenService = game:GetService("TweenService")
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- mira pelo centro da tela em 3ª pessoa
+local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- molas do coice
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
 local mirando = false
@@ -212,20 +213,23 @@ local function atualizarHud()
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
 end
 
--- coice: levanta a câmera um pouco e volta
+-- coice na câmera: molas (levantar, desvio de lado e um tiquinho de rolar) cutucadas a cada tiro. Sobe rápido e
+-- volta sozinho, sem tremer em volta (amortecimento alto = não enjoa); em rajada soma até CAMERA_COICE_MAX.
+local molaP, molaY, molaR = Locomocao.mola(5, 0.8), Locomocao.mola(5, 0.8), Locomocao.mola(5, 0.8)
 local function coice(forca: number)
-	local t0 = os.clock()
-	local nome = "CoiceArma"
-	RunService:UnbindFromRenderStep(nome)
-	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
-		local e = os.clock() - t0
-		if e > 0.25 then
-			RunService:UnbindFromRenderStep(nome)
-			return
-		end
-		local f = if e < 0.04 then e / 0.04 else 1 - (e - 0.04) / 0.21
-		workspace.CurrentCamera.CFrame *= CFrame.Angles(0.06 * f * forca, (math.random() - 0.5) * 0.01 * f, 0)
-	end)
+	local lado = if math.random() < 0.5 then -1 else 1
+	Locomocao.empurra(molaP, Config.CAMERA_COICE_PITCH * forca)
+	Locomocao.empurra(molaY, Config.CAMERA_COICE_LADO * forca * lado * (0.5 + math.random() * 0.5))
+	Locomocao.empurra(molaR, Config.CAMERA_COICE_LADO * 0.8 * forca * -lado)
+end
+local function camCoice(dt: number)
+	Locomocao.passoMola(molaP, dt)
+	Locomocao.passoMola(molaY, dt)
+	Locomocao.passoMola(molaR, dt)
+	if molaP.x == 0 and molaY.x == 0 and molaR.x == 0 then return end
+	local cam = workspace.CurrentCamera
+	if cam.CameraType ~= Enum.CameraType.Custom then return end
+	cam.CFrame *= CFrame.Angles(math.clamp(molaP.x, -0.03, Config.CAMERA_COICE_MAX), molaY.x, molaR.x)
 end
 
 local function tentarAtirar()
@@ -255,9 +259,9 @@ local function tentarAtirar()
 	end
 	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") ~= "escopeta" then return end
 	ultimo = agora
+	Locomocao.tiroLocal = agora
 	evAtirar:FireServer(CameraOmbro.mira())
-	local tipo = t:GetAttribute("Tipo")
-	local base = if tipo == "pistola" then 0.45 elseif tipo == "pistola40" then 0.6 elseif tipo == "revolver" then 0.8 elseif tipo == "fuzil" then 0.3 elseif tipo == "ia2" then 0.24 else 1
+	local base = Config.COICE_CAMERA[t:GetAttribute("Tipo") :: string] or 1
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
 
@@ -345,6 +349,7 @@ function ControleArmas.start()
 		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
 	end)
 	RunService.RenderStepped:Connect(atualizarMira)
+	RunService:BindToRenderStep("CoiceArma", Enum.RenderPriority.Camera.Value + 1, camCoice)
 	observar(jogador:WaitForChild("Backpack"))
 	jogador.CharacterAdded:Connect(function(char)
 		guardar()
