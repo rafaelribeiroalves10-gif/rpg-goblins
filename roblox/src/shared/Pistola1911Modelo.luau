@@ -52,7 +52,7 @@ function Pistola1911Modelo.montar(): Types.Partes
 	B(C, 1.22, 2.2, 8, 0.04, 1, 1.5, hex("#7a3e1f"), Enum.Material.CorrodedMetal) -- ferrugem
 
 	-- ===== ferrolho =====
-	B(F, -1.3, 4, -3.5, 2.6, 3.2, 18, aco)
+	B(F, -1.3, 4, -3.5, 2.6, 3.2, 15, aco); B(F, -1.3, 4, 11.5, 2.6, 3.2, 3, aco) -- ponta à parte (só ela leva a fuligem)
 	for i = 0, 5 do B(F, -1.35, 4.4, -3.1 + i * 0.5, 2.7, 2.5, 0.22, acoEsc) end -- serrilha de trás
 	B(F, -1.35, 5.8, 4.5, 0.9, 1.45, 3.5, hex("#0d0d0e")) -- janela de ejeção (direita)
 	B(F, -0.55, 5.6, 4.8, 0.5, 0.6, 2.9, hex("#b08a3a")) -- cano dourado aparecendo

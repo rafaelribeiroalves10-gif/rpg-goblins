@@ -33,8 +33,9 @@ function PistolaModelo.montar(): Types.Partes
 	B(C, -0.3, -0.9, 3.2, 0.6, 2.2, 0.6, acoEsc, PLASTICO) -- gatilho
 	B(C, -0.15, -0.5, 3.75, 0.3, 1.2, 0.2, risco, PLASTICO) -- trava do gatilho
 	-- cabo inclinado (em degraus), com textura e rabo de castor
-	B(C, -1.3, -1.5, -2.5, 2.6, 3.5, 5, armacao, PLASTICO)
-	B(C, -1.3, -4.5, -3.2, 2.6, 3, 5, armacao, PLASTICO)
+	-- (em colunas mais altas que compridas: é assim que o TexturasMundo reconhece o cabo e dá o pontilhado)
+	B(C, -1.3, -4.5, -3.2, 2.6, 4.5, 2.5, armacao, PLASTICO); B(C, -1.3, -4.5, -0.7, 2.6, 4.5, 2.5, armacao, PLASTICO)
+	B(C, -1.3, -1.5, 1.8, 2.6, 1.5, 0.7, armacao, PLASTICO); B(C, -1.3, 0, -2.5, 2.6, 2, 5, armacao, PLASTICO)
 	B(C, -1.3, 1, -3.5, 2.6, 1.5, 1.5, armacao, PLASTICO)
 	for _, lado in { -1.33, 1.3 } do
 		for _, p in { { -0.8, -1.5 }, { -2.6, -2.2 }, { -3.8, -1 }, { -1.9, 0.3 }, { -4.2, -2.6 } } do
@@ -44,7 +45,8 @@ function PistolaModelo.montar(): Types.Partes
 	B(C, -1.32, -2.9, -3.1, 2.64, 0.5, 0.5, armacaoEsc, PLASTICO) -- encaixe do dedo
 
 	-- ferrolho
-	B(F, -1.4, 4, -3, 2.8, 3.5, 17, aco, METAL)
+	-- em duas peças: só a ponta (onde fica a boca) ganha a fuligem do cano, o resto fica aço oxidado
+	B(F, -1.4, 4, -3, 2.8, 3.5, 14, aco, METAL); B(F, -1.4, 4, 11, 2.8, 3.5, 3, aco, METAL)
 	for i = 0, 3 do B(F, -1.45, 4.4, -2.6 + i * 0.9, 2.9, 2.8, 0.35, acoEsc, METAL) end -- serrilhado
 	B(F, -1.45, 6.6, 6, 1.05, 0.95, 3.5, hex("#0d0d0e"), METAL) -- janela de ejeção
 	B(F, -0.55, 5.6, 6.3, 0.5, 0.6, 2.8, hex("#b08a3a"), METAL) -- cano aparecendo pela janela

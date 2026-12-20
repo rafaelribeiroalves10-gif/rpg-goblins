@@ -19,7 +19,7 @@ function MachadoModelo.montar(): Types.Partes
 	local P: Types.Partes = { corpo = {} }
 	local madeira, veio = hex("#8a5a32"), hex("#6b4224")
 	local vermelho, vermelhoEsc = hex("#b32418"), hex("#7a1610")
-	local aco, fio, bisel = hex("#8d9198"), hex("#dfe3e8"), hex("#a9adb3")
+	local aco, fio, bisel = hex("#8d9198"), hex("#dfe3e8"), hex("#989ca3") -- bisel perto do aço: pega o aço escovado
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(P.corpo, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -31,7 +31,7 @@ function MachadoModelo.montar(): Types.Partes
 	for _, z in { 14.5, 20, 25 } do B(-0.62, -0.5, z, 1.24, 0.25, 1.8, veio, MADEIRA) end
 	-- fita preta na pegada, com voltas
 	B(-0.66, -0.86, 0, 1.32, 1.72, 7.5, hex("#1b1b1d"), Enum.Material.Fabric)
-	for z = 0.5, 6.5, 1.5 do B(-0.7, -0.9, z, 1.4, 1.8, 0.4, hex("#2c2c30"), Enum.Material.Fabric) end
+	for z = 0.5, 6.5, 1.5 do B(-0.7, -0.9, z, 1.4, 1.8, 0.4, hex("#242427"), Enum.Material.Fabric) end -- (perto do preto da fita: pega a textura de fita isolante)
 	B(-0.66, -0.86, 9.5, 1.32, 1.72, 1.2, hex("#8d8d88"), Enum.Material.Fabric) -- fita prateada mais acima
 
 	-- ===== cabeça =====

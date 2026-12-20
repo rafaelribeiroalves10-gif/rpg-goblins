@@ -52,6 +52,7 @@ function RevolverModelo.montar(): Types.Partes
 	B(C, -1.15, -2.4, -5, 2.3, 3.3, 3.6, madeira, MADEIRA)
 	B(C, -1.15, -6.4, -5.7, 2.3, 4, 3.7, madeira, MADEIRA)
 	B(C, -1.2, -6.9, -5.9, 2.4, 0.5, 4, aco, METAL)
+	B(C, -0.9, 0.9, -4.4, 1.8, 2, 1.8, aco, METAL); B(C, -0.8, 2.9, -3.6, 1.6, 1.4, 1, aco, METAL) -- dorso do cabo subindo até o cão (antes o cabo acabava reto, solto da armação)
 	for _, lado in { -1.18, 1.15 } do
 		for _, v in { { -1.2, -3.6 }, { -3, -4.2 }, { -4.7, -3.2 }, { -5.6, -4.8 } } do B(C, lado, v[1], v[2], 0.03, 0.35, 1.4, veio, MADEIRA) end
 	end
