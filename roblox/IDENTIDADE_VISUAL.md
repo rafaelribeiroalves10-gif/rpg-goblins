@@ -39,14 +39,31 @@ Texturas em **pixel art com cara de pintado à mão** para **equipamentos, carro
 
 Tinta de carro desbotada: vinho `#8a2a24`→`#a8564a`, azul `#2f5a8a`→`#5a7898`, branco `#c9c2b5`.
 
-## Texturas
-Geradas por `ferramentas/texturas.py` (procedural, sem copiar arte de ninguém) em `texturas/`.
-Pilotos prontos: `concreto_rachado`, `lataria_vinho`, `vidro_sujo` (ladrilhos 32x32), `ferrugem_borda` (faixa 32x16),
-`trinca` (adesivo 32x32 transparente). Prévia: `texturas/previa.png`, montagem aplicada: `texturas/montagem.png`.
+## Texturas (lote completo — 31 imagens)
+Geradas por `ferramentas/texturas.py` (procedural, sem copiar arte de ninguém) em `texturas/`, no tamanho original
+(é assim que se sobe para o Roblox ficar nítido com `Pixelated`). Prévia de todas: `texturas/previa.png`; aplicada
+numa porta de carro e num muro: `texturas/montagem.png`. Rodar de novo: `python3 ferramentas/texturas.py`.
 
-Lote completo a fazer depois da aprovação: reboco pichado (+ adesivos de pichação inventada), tijolo à vista, telha de
-barro e de amianto, asfalto (+ variante com faixa), calçada, lataria azul/branca/verde, ferrugem pura, compensado,
-chapa de zinco, lona (animada), pneu, e as de equipamento (coletes, mochila, capacete, cabos das armas).
+| Grupo | Texturas (ladrilho; px por stud) |
+|---|---|
+| Prédios | `concreto_rachado`, `reboco` (descascado com tijolo), `tijolo`, `telha_barro`, `telha_amianto`, `compensado`, `chapa_zinco` |
+| Ruas | `asfalto`, `asfalto_faixa`, `calcada` |
+| Carros | `lataria_vinho/azul/branca/verde/preta/amarela`, `vidro_sujo`, `pneu`, `ferrugem_pura`, `ferrugem_borda` (faixa) |
+| Equipamentos | `tecido_tatico` (colete, cinto), `lona_mochila`, `capacete_fosco`, `fita_isolante`, `madeira_cabo` |
+| Adesivos (não repetem) | `trinca` (vidro quebrado pelos zumbis), `parafuso`, `pichacao_zumbis`, `pichacao_socorro`, `pichacao_fuga` (tags inventadas) |
+| Animada | `lona_animada` — 4 quadros lado a lado (128x32), toldos e barracas balançando |
+
+A lista para o jogo é `src/shared/Texturas.luau` (gerada pelo script): arquivo, tamanho, quantos studs cada ladrilho
+cobre, quadros e onde vai. Cada uma tem um campo `id` vazio.
+
+### Como subir (uma vez)
+1. No Roblox Studio, com o jogo aberto: **View → Asset Manager → Bulk Import** (botão de importar) e escolher todos os
+   `.png` de `roblox/texturas/` (menos `previa.png` e `montagem.png`).
+2. Esperar a moderação (normalmente minutos a algumas horas).
+3. Clicar com o direito em cada imagem → **Copy Asset ID** e colar no `id` dela em `src/shared/Texturas.luau`
+   (só o número, ex.: `id = "1234567890"`). Rodar o script de novo não apaga os ids já preenchidos.
+4. Próximo passo (código): aplicar as texturas nas peças de carros, prédios e equipamentos — personagens e zumbis
+   ficam de fora.
 
 ## Como entra no Roblox (pesquisado na documentação)
 - **Imagem só funciona depois de subida no Roblox** (Asset Manager → importação em lote, ou Open Cloud). Toda imagem
