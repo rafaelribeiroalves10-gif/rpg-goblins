@@ -25,6 +25,7 @@ local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
+local Carros = require(script.Parent.Carros)
 local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
@@ -50,6 +51,7 @@ type Estado = {
 	chefe: boolean, -- brutamontes que lidera o grupo do ninho: morto, deixa um prêmio raro
 	escalando: boolean, -- subindo num carro/obstáculo (não pensa enquanto isso)
 	proxEscalar: number, -- quando pode tentar de novo
+	proxVidro: number, -- quando pode socar outro vidro
 }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
 -- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
@@ -144,7 +146,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -294,9 +296,29 @@ local function tentarEscalar(m: Model, e: Estado, para: Vector3, agora: number):
 		end
 		e.escalando = false
 		e.tParado = 0
+		-- subiu num carro: às vezes pisa e estoura um vidro
+		if m.Parent and e.hum.Health > 0 and rng:NextNumber() < Config.ZUMBI_PISA_VIDRO then
+			local v = Carros.carroPerto(raiz.Position, 0.5)
+			if v then Carros.quebrarVidro(v, raiz.Position - Vector3.new(0, 2.5 * esc, 0)) end
+		end
 		e.ultimaPos = raiz.Position
 	end)
 	return true
+end
+
+-- soca a janela do carro encostado (anima o golpe nos clientes e o vidro estoura logo depois)
+local function socarVidro(m: Model, e: Estado, v: any, agora: number)
+	e.proxVidro = agora + rng:NextNumber(2, 3.5)
+	local raiz = e.raiz
+	local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
+	if (alvo - raiz.Position).Magnitude > 0.3 then raiz.CFrame = CFrame.lookAt(raiz.Position, alvo) end
+	e.hum:Move(Vector3.zero)
+	m:SetAttribute("Ataque", workspace:GetServerTimeNow())
+	task.delay(0.25, function()
+		if e.hum.Health > 0 and m.Parent then
+			Carros.quebrarVidro(v, raiz.Position + raiz.CFrame.LookVector * 1.5)
+		end
+	end)
 end
 
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
@@ -331,8 +353,14 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		local acima = melhor.Position.Y - pos.Y
 		if dist < 9 and acima > 1.2 then
 			if tentarEscalar(m, e, melhor.Position, agora) then return end
-		elseif e.tParado > 0.5 and tentarEscalar(m, e, melhor.Position, agora) then
-			return
+		elseif e.tParado > 0.5 then
+			-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
+			local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
+			if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
+				socarVidro(m, e, v, agora)
+				return
+			end
+			if tentarEscalar(m, e, melhor.Position, agora) then return end
 		end
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
 		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
@@ -354,6 +382,14 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		if (pos - e.ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
+		-- vagando encostado num carro: de vez em quando bate no vidro
+		if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
+			local v = Carros.carroPerto(pos, 2)
+			if v then
+				socarVidro(m, e, v, agora)
+				return
+			end
+		end
 		if agora > e.proxVaguear then
 			e.proxVaguear = agora + rng:NextNumber(4, 9)
 			local a = rng:NextNumber(0, math.pi * 2)

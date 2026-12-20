@@ -1517,7 +1517,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.24.0-beta",
+	VERSAO = "0.25.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1801,6 +1801,11 @@ local Config = {
 	CARRO_ALARME = 0.22, -- chance de disparar o alarme (queimado não tem alarme)
 	CARRO_ALARME_TEMPO = 12, -- segundos de alarme tocando e piscando
 	CARRO_ALARME_RAIO = 120, -- até onde os zumbis escutam o alarme
+	VIDRO_BARULHO = 45, -- vidro quebrando: até onde os zumbis escutam
+	VIDRO_ALARME = 0.3, -- chance do vidro quebrado disparar o alarme do carro
+	ZUMBI_SOCA_VIDRO = 0.5, -- zumbi perseguindo que empaca num carro: chance de socar a janela (senão escala)
+	ZUMBI_VIDRO_A_TOA = 0.004, -- zumbi vagando encostado num carro: chance por "pensada" (0,2 s) de bater no vidro
+	ZUMBI_PISA_VIDRO = 0.35, -- zumbi que subiu num carro: chance de pisar e estourar um vidro
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
 	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
@@ -8361,6 +8366,7 @@ return Armas
 -- fim: a porta fecha. Terminou: abrem também o porta-malas e o capô; tudo fecha sozinho CARRO_FECHA s depois.
 -- As peças que mexem só existem enquanto estão abertas (são criadas na hora e somem ao fechar).
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -8449,7 +8455,11 @@ local function pisca(v: CarroModelo.Vaga, ponto: Vector3, cor: Color3): Part
 	return p
 end
 
+local tocando: { [CarroModelo.Vaga]: boolean } = {}
 local function alarme(v: CarroModelo.Vaga)
+	if tocando[v] then return end
+	tocando[v] = true
+	task.delay(Config.CARRO_ALARME_TEMPO + 1, function() tocando[v] = nil end)
 	local f = pisca(v, v.frente, Color3.fromRGB(255, 196, 90))
 	local t = pisca(v, v.tras, Color3.fromRGB(230, 40, 30))
 	avisarPerto(v.centro, 60, "O ALARME DISPAROU! OS ZUMBIS VÃO OUVIR")
@@ -8628,6 +8638,102 @@ local function prepararCarro(v: CarroModelo.Vaga)
 		if not queimado and rng:NextNumber() < Config.CARRO_ALARME then alarme(v) end
 	end)
 	base.Parent = pasta
+end
+
+-- ===================== vidros quebrados (os zumbis socam as janelas) =====================
+local quebrados: { [BasePart]: boolean } = {}
+local VIDRO_CACO = Color3.fromRGB(190, 212, 220)
+
+local function caco(pai: Instance, tam: Vector3, cf: CFrame, ancorado: boolean): Part
+	local p = Instance.new("Part")
+	p.Name = "Caco"
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = VIDRO_CACO
+	p.Material = Enum.Material.Glass
+	p.Transparency = 0.25
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Anchored = ancorado
+	p.Massless = true
+	p.Parent = pai
+	return p
+end
+
+-- o carro (vaga) mais perto de `pos` até `raio` studs da lataria (aproximado pelo centro e o tamanho)
+function Carros.carroPerto(pos: Vector3, raio: number): CarroModelo.Vaga?
+	local melhor: CarroModelo.Vaga? = nil
+	local d = math.huge
+	for _, v in Predios.carros() do
+		local L, _W = CarroModelo.medidas(v.tipo)
+		local dv = Vector2.new(v.centro.X - pos.X, v.centro.Z - pos.Z).Magnitude - L / 2
+		if dv < raio and dv < d and math.abs(v.centro.Y - pos.Y) < 8 then melhor, d = v, dv end
+	end
+	return melhor
+end
+
+-- quebra a janela do carro `v` mais perto de `pos` (vidro estoura: cacos voando, beirada quebrada, caquinhos no
+-- chão). Faz barulho (os zumbis em volta vêm ver) e às vezes dispara o alarme. Devolve se quebrou alguma.
+function Carros.quebrarVidro(v: CarroModelo.Vaga, pos: Vector3): boolean
+	if v.estado == "queimado" then return false end -- carcaça queimada não tem mais vidro
+	local L, W = CarroModelo.medidas(v.tipo)
+	local q = CarroModelo.quadro(v)
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	local predios = workspace:FindFirstChild("Predios")
+	if not predios then return false end
+	op.FilterDescendantsInstances = { predios }
+	local melhor: BasePart? = nil
+	local d = math.huge
+	for _, p in workspace:GetPartBoundsInBox(q * CFrame.new(0, 2.4, 0), Vector3.new(L + 0.6, 4.4, W + 0.8), op) do
+		if p.Material == Enum.Material.Glass and not quebrados[p] and p.Transparency < 0.5 then
+			local dp = (p.Position - pos).Magnitude
+			if dp < d then melhor, d = p, dp end
+		end
+	end
+	if not melhor then return false end
+	quebrados[melhor] = true
+	local vidro = melhor
+	local cf, tam = vidro.CFrame, vidro.Size
+	vidro.Transparency = 1
+	vidro.CanQuery = false
+	-- beirada quebrada que sobra na moldura: dois pedaços tortos nos cantos de baixo (janela é de pé: fina em X ou Z)
+	local finoX = tam.X <= tam.Z
+	local fino = if finoX then tam.X else tam.Z
+	local largo = if finoX then tam.Z else tam.X
+	for _, s in { -1, 1 } do
+		local w, h = rng:NextNumber(0.2, 0.5), rng:NextNumber(0.25, 0.55)
+		local sz = if finoX then Vector3.new(fino, h, w) else Vector3.new(w, h, fino)
+		local ao = s * (largo / 2 - w / 2)
+		local off = if finoX then Vector3.new(0, -(tam.Y / 2 - h / 2), ao) else Vector3.new(ao, -(tam.Y / 2 - h / 2), 0)
+		caco(pasta, sz, cf * CFrame.new(off), true)
+	end
+	-- cacos voando para dentro e para baixo, e caquinhos que ficam no chão
+	local voo = Instance.new("Folder")
+	voo.Name = "Estilhaços"
+	voo.Parent = pasta
+	for _ = 1, 12 do
+		local s = rng:NextNumber(0.08, 0.22)
+		local u = rng:NextNumber(-largo / 2, largo / 2)
+		local local_ = if finoX then Vector3.new(0, rng:NextNumber(-tam.Y / 2, tam.Y / 2), u) else Vector3.new(u, rng:NextNumber(-tam.Y / 2, tam.Y / 2), 0)
+		local c = caco(voo, Vector3.new(s, s * rng:NextNumber(0.3, 1), 0.04), cf * CFrame.new(local_), false)
+		local fora = vidro.Position - pos
+		fora = if fora.Magnitude > 0.05 then fora.Unit else Vector3.yAxis
+		c.AssemblyLinearVelocity = fora * rng:NextNumber(4, 10) + Vector3.new(rng:NextNumber(-3, 3), rng:NextNumber(1, 6), rng:NextNumber(-3, 3))
+		c.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
+	end
+	Debris:AddItem(voo, 3)
+	local chao = Vector3.new(pos.X, v.centro.Y + 0.03, pos.Z)
+	for _ = 1, 7 do
+		local s = rng:NextNumber(0.1, 0.25)
+		local c = caco(pasta, Vector3.new(s, 0.03, s * rng:NextNumber(0.5, 1)), CFrame.new(chao + Vector3.new(rng:NextNumber(-1.4, 1.4), 0, rng:NextNumber(-1.4, 1.4))) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), true)
+		Debris:AddItem(c, 240)
+	end
+	Barulho.fazer(vidro.Position, Config.VIDRO_BARULHO)
+	if rng:NextNumber() < Config.VIDRO_ALARME then alarme(v) end
+	return true
 end
 
 -- painel de teste: dispara o alarme do carro mais perto
@@ -13892,6 +13998,7 @@ local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
 local Predios = require(script.Parent.Predios)
+local Carros = require(script.Parent.Carros)
 local LootRaro = require(Shared.LootRaro)
 
 local Zumbis = {}
@@ -13917,6 +14024,7 @@ type Estado = {
 	chefe: boolean, -- brutamontes que lidera o grupo do ninho: morto, deixa um prêmio raro
 	escalando: boolean, -- subindo num carro/obstáculo (não pensa enquanto isso)
 	proxEscalar: number, -- quando pode tentar de novo
+	proxVidro: number, -- quando pode socar outro vidro
 }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
 -- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
@@ -14011,7 +14119,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local e: Estado = {
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
-		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0,
+		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -14161,9 +14269,29 @@ local function tentarEscalar(m: Model, e: Estado, para: Vector3, agora: number):
 		end
 		e.escalando = false
 		e.tParado = 0
+		-- subiu num carro: às vezes pisa e estoura um vidro
+		if m.Parent and e.hum.Health > 0 and rng:NextNumber() < Config.ZUMBI_PISA_VIDRO then
+			local v = Carros.carroPerto(raiz.Position, 0.5)
+			if v then Carros.quebrarVidro(v, raiz.Position - Vector3.new(0, 2.5 * esc, 0)) end
+		end
 		e.ultimaPos = raiz.Position
 	end)
 	return true
+end
+
+-- soca a janela do carro encostado (anima o golpe nos clientes e o vidro estoura logo depois)
+local function socarVidro(m: Model, e: Estado, v: any, agora: number)
+	e.proxVidro = agora + rng:NextNumber(2, 3.5)
+	local raiz = e.raiz
+	local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
+	if (alvo - raiz.Position).Magnitude > 0.3 then raiz.CFrame = CFrame.lookAt(raiz.Position, alvo) end
+	e.hum:Move(Vector3.zero)
+	m:SetAttribute("Ataque", workspace:GetServerTimeNow())
+	task.delay(0.25, function()
+		if e.hum.Health > 0 and m.Parent then
+			Carros.quebrarVidro(v, raiz.Position + raiz.CFrame.LookVector * 1.5)
+		end
+	end)
 end
 
 local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
@@ -14198,8 +14326,14 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		local acima = melhor.Position.Y - pos.Y
 		if dist < 9 and acima > 1.2 then
 			if tentarEscalar(m, e, melhor.Position, agora) then return end
-		elseif e.tParado > 0.5 and tentarEscalar(m, e, melhor.Position, agora) then
-			return
+		elseif e.tParado > 0.5 then
+			-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
+			local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
+			if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
+				socarVidro(m, e, v, agora)
+				return
+			end
+			if tentarEscalar(m, e, melhor.Position, agora) then return end
 		end
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
 		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
@@ -14221,6 +14355,14 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		if (pos - e.ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
 		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
+		-- vagando encostado num carro: de vez em quando bate no vidro
+		if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
+			local v = Carros.carroPerto(pos, 2)
+			if v then
+				socarVidro(m, e, v, agora)
+				return
+			end
+		end
 		if agora > e.proxVaguear then
 			e.proxVaguear = agora + rng:NextNumber(4, 9)
 			local a = rng:NextNumber(0, math.pi * 2)

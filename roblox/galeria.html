@@ -868,6 +868,17 @@ function desenharEscalada(){const x=1690,z=44;
  desenharZumbi('corredor',x+.4,z+2.8,{y:1.3,giro:Math.PI,escalando:true});
  desenharZumbi('operario',x-2.6,z+7,{giro:Math.PI});
 }
+// zumbi socando as janelas de um táxi: as do lado dele estouradas (sobra a beirada nos cantos), cacos no chão
+function desenharVidros(){const x=1706,z=44,car=Mt.tr(x,0,z),c='#bed4dc';
+ for(const b of CARROS_G['taxi_largado']||[]){
+  const lado=b.c==='#3a4650'&&b.s[2]<.1&&b.o[2]<-1.5; // vidro da lateral esquerda (z negativo)
+  if(!lado){caixa(b,car);continue}
+  for(const s of[0,1]){const w=.3,h=.4;caixa({o:[b.o[0]+(s?b.s[0]-w:0),b.o[1],b.o[2]],s:[w,h,b.s[2]],c,r:.02},car)} // beirada quebrada
+ }
+ const r=i=>((Math.sin(i*12.9898)*43758.5453)%1+1)%1;
+ for(let i=0;i<14;i++){const s=.1+r(i)*.15;caixa({o:[-1.5+r(i+3)*3,.02,-3.8+r(i+7)*1.4],s:[s,.03,s*.7],c,r:.02},car)}
+ desenharZumbi('andarilho',x-1.6,z-4.1,{giro:.35});
+}
 function desenharNinhos(){
  for(const[id,x,z,g]of NINHO_DORME)desenharZumbi(id,1000+x,z,{y:.2,giro:g,dormindo:true});
  for(const[id,x,z,g]of NINHO_GRITA)desenharZumbi(id,1260+x,-10+z,{y:1,giro:g,grito:true});
@@ -1018,6 +1029,7 @@ const VISTAS=[
  {id:'carros',nome:'Carros abandonados',alvo:[1688,-2,-1],dist:70,yaw:3.35,pitch:.78,txt:'Os carros largados pela cidade, em blocos: sedã, hatch, picape (caçamba com tralha), kombi (duas cores, bagageiro), táxi e polícia (giroflex). Em linhas: largado (sujo, pneu murcho), batido (frente amassada, capô levantado, para-brisa trincado, farol quebrado), queimado (carcaça sem vidro nem pneu, fuligem) e aberto (porta escancarada e porta-malas aberto). Segure E num carro para vasculhar — às vezes dispara o alarme.'},
  {id:'carros_perto',nome:'Carros de perto',alvo:[1661,0,-14.5],dist:17,yaw:3.75,pitch:.42,txt:'Rodas com aro, para-choques, faróis e lanternas, grade, placa Mercosul, retrovisores, maçanetas, risco das portas, bancos e volante pela janela; no batido, a trinca do para-brisa e o capô de pé.'},
  {id:'carros_portas',nome:'Vasculhando: portas abertas',alvo:[1675,-1,21],dist:40,yaw:.45,pitch:.62,txt:'Segurou E para vasculhar: a porta do seu lado abre (na kombi, a de correr desliza para trás) e o personagem se debruça para dentro. Terminou: abrem também o porta-malas (no hatch, a porta de trás inteira) e o capô, com o motor e a bateria lá dentro; o que achou cai atrás do carro. Soltou antes: a porta fecha. Tudo fecha sozinho 40 s depois. (Nas outras vistas elas ficam abrindo e fechando.)'},
+ {id:'vidros',nome:'Zumbi quebrando o vidro',alvo:[1706,1.4,42],dist:15,yaw:2.35,pitch:.2,txt:'Empacou num carro te perseguindo? Às vezes o zumbi soca a janela em vez de subir: o vidro estoura (cacos voando, a beirada quebrada fica nos cantos da moldura, caquinhos no chão), o barulho chama os zumbis em volta e 30% das vezes dispara o alarme do carro. Quem sobe num carro às vezes pisa e estoura um vidro; zumbi vagando encostado num carro de vez em quando bate no vidro à toa. Os vidros ficam quebrados.'},
  {id:'zumbi_carro',nome:'Zumbis subindo no carro',alvo:[1689,1.5,45],dist:34,yaw:1.15,pitch:.22,txt:'Subiu no teto de um carro para fugir? Eles sobem atrás. Perseguindo, se o zumbi esbarra num obstáculo de 1,2 a 5,5 studs (capô, teto, caçamba, kombi, muro baixo) com espaço em cima — ou se você está mais alto, a menos de 9 studs —, ele agarra a lataria com os braços para cima, se puxa e fica de pé lá em cima. O corredor sobe rápido, o brutamontes devagar.'},
  {id:'esconderijo',nome:'Esconderijo do ninho (loot raro)',alvo:[1513,-2.5,13],dist:17,yaw:.2,pitch:1.15,txt:'Limpou o grupo do ninho inteiro: aparece o ESCONDERIJO (caixote militar trancado, faixa amarela, X de sangue). Segure E 1,5 s para arrombar: os prêmios saem em volta com feixe e brilho — AZUL = RARO (kit, antibiótico, munição de fuzil, granada, mira, empunhadura, carregador), ROXO = ÉPICO (soro, luneta, silenciador ou uma arma longa já montada). Ruína grande: 3 a 4 prêmios; prédio da cidade: 1 a 2. O chefe brutamontes sempre deixa um.'},
  {id:'ninho_dorme',nome:'Ninho: grupo dormindo',alvo:[1009,-3,-6],dist:30,yaw:.65,pitch:.95,txt:'Ninho no saguão do hotel (corte): o grupo nasce dormindo quando alguém chega a 70 studs da ruína — de pé, curvado, braços caídos, cabeça pendurada, balançando devagar, às vezes com um brutamontes de chefe. Chegar a 16 studs, atirar, fazer barulho ou acertar um deles acorda o grupo inteiro.'},
@@ -1136,7 +1148,7 @@ function quadro(){
  desenharComFuzil(SOBREVIVENTES[1],270,-1,false);
  SAQUES.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));
  SEDE.forEach((p,i)=>desenharArmado(SOBREVIVENTES[(i+1)%3],p.x,p.giro,p.o));
- VIDA.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));desenharCuras();desenharInfeccao();desenharPredios();desenharViaturas();desenharRoupas();desenharTempo();desenharFogueira();desenharRuinas();desenharNinhos();desenharCarros();desenharPortas();desenharEscalada();desenharEsconderijos();
+ VIDA.forEach((p,i)=>desenharArmado(SOBREVIVENTES[i%3],p.x,p.giro,p.o));desenharCuras();desenharInfeccao();desenharPredios();desenharViaturas();desenharRoupas();desenharTempo();desenharFogueira();desenharRuinas();desenharNinhos();desenharCarros();desenharPortas();desenharEscalada();desenharVidros();desenharEsconderijos();
  caixaLista(PORTE.poco,muls(Mt.tr(325,0,-1),Mt.sc3(.1,.1,.1)));
  COM_CINTO.forEach(p=>desenharComColete(SOBREVIVENTES[p.cfg],p.x,p.giro,0,p.capacete,0,p.mochila,p.semColete,true));
  COM_MOCHILA.forEach(p=>desenharComColete(SOBREVIVENTES[p.cfg],p.x,p.giro,0,p.capacete,0,true,p.semColete));

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.24.0)
+## Versão beta (0.25.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,16 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Zumbis quebram os vidros dos carros (0.25.0)
+- Zumbi te perseguindo que **empaca num carro**: `ZUMBI_SOCA_VIDRO` (50%) de chance de **socar a janela** em vez de
+  escalar (vira para o carro e dá o golpe).
+- Zumbi que **subiu num carro**: `ZUMBI_PISA_VIDRO` (35%) de pisar e estourar um vidro.
+- Zumbi **vagando** encostado num carro: de vez em quando bate no vidro à toa (`ZUMBI_VIDRO_A_TOA`).
+- O vidro **estoura**: 12 cacos voando (somem em 3 s), a **beirada quebrada** fica nos dois cantos de baixo da moldura
+  e **caquinhos no chão** (somem em 4 min). O barulho (`VIDRO_BARULHO`, 45 studs) chama os zumbis em volta e
+  `VIDRO_ALARME` (30%) das vezes **dispara o alarme** do carro — que chama mais zumbis ainda. Os vidros ficam quebrados
+  (até reiniciar o servidor). Carcaça queimada não tem vidro. Funções em `Carros.carroPerto`/`Carros.quebrarVidro`.
 
 ### Zumbis sobem nos carros (0.24.0)
 Subir no teto de um carro não salva mais ninguém. Perseguindo um jogador, o zumbi **escala** quando (a) você está mais
