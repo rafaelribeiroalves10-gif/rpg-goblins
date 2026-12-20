@@ -59,7 +59,25 @@ end
 local criadas = 0
 local LOTE = 1500
 
+-- asfalto e concreto compridos são divididos em pedaços de até 64 studs: textura pixelada distorce no celular depois
+-- de ~16 repetições numa peça só (IDENTIDADE_VISUAL.md)
+local PEDACO, DIVIDIR = 64, 96
 local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean)
+	if (cx.mat == Enum.Material.Asphalt or cx.mat == Enum.Material.Concrete) and cx.s.Y < 4 then
+		for _, e in { "X", "Z" } do
+			local len = if e == "X" then cx.s.X else cx.s.Z
+			if len > DIVIDIR then
+				local n = math.ceil(len / PEDACO)
+				local w = len / n
+				for i = 0, n - 1 do
+					local o = if e == "X" then cx.o + Vector3.new(i * w, 0, 0) else cx.o + Vector3.new(0, 0, i * w)
+					local s = if e == "X" then Vector3.new(w, cx.s.Y, cx.s.Z) else Vector3.new(cx.s.X, cx.s.Y, w)
+					parte(pai, { o = o, s = s, c = cx.c, mat = cx.mat }, base, colide)
+				end
+				return
+			end
+		end
+	end
 	criadas += 1
 	if criadas % LOTE == 0 then task.wait() end
 	local p = Instance.new("Part")

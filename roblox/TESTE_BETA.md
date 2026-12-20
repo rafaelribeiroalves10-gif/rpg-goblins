@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.26.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.27.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.26.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.27.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,15 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Texturas (novo na 0.27.0) — só depois de subir as imagens e preencher os ids
+- [ ] Sem ids: o jogo fica igual (nada de erro no Output).
+- [ ] Com ids: ruas com asfalto granulado e faixa, calçadas em ladrilho, paredes com reboco/concreto/tijolo pintados,
+      telhados de telha, carros com lataria desbotada e ferrugem subindo da borda, vidros sujos (alguns trincados),
+      pichações em algumas paredes grandes, lona das barracas balançando.
+- [ ] Personagens e zumbis continuam iguais; colete, capacete, cinto e mochila vestidos ganham textura.
+- [ ] Pixel nítido de perto (não borrado). Celular: o asfalto da BR e do elevado não distorce.
+- [ ] Andando pela cidade: a textura aparece perto e some longe sem travar (FPS com Ctrl+F7).
 
 ### Tudo na escala do jogador (novo na 0.26.0)
 - [ ] Do lado de um carro abandonado: o teto bate mais ou menos no ombro do boneco (antes batia no peito).

@@ -129,7 +129,14 @@ def ferrugem_borda():
         for x in range(32):
             if r.random() < 0.6:
                 t.p(x, y, f[1])
-    return t.img
+    # fundo transparente: só a ferrugem fica (vai por cima da lataria de qualquer cor)
+    img = t.img.convert("RGBA")
+    px = img.load()
+    for y in range(16):
+        for x in range(32):
+            if px[x, y][:3] == hexc("#8a2a24"):
+                px[x, y] = (0, 0, 0, 0)
+    return img
 
 
 def vidro_sujo():
@@ -672,7 +679,8 @@ def manifesto(arq):
         "-- (o jogo ignora). studs: quantos studs um ladrilho cobre (StudsPerTileU/V da Texture); 0 = adesivo (Decal).",
         "-- quadros: para as animadas, quantos quadros lado a lado na folha.",
         "-- ESTE ARQUIVO É GERADO: para mudar o uso/tamanho, mude USO em texturas.py; os ids preenchidos aqui são mantidos.",
-        "export type Textura = { arquivo: string, largura: number, altura: number, studs: number, quadros: number, uso: string, id: string }",
+        "-- cor: a cor média da textura (o jogo deixa a textura mais transparente quanto mais a peça for de outra cor).",
+        "export type Textura = { arquivo: string, largura: number, altura: number, studs: number, quadros: number, cor: string, uso: string, id: string }",
         "local Texturas: { [string]: Textura } = {",
     ]
     antigos = {}
@@ -685,10 +693,16 @@ def manifesto(arq):
     tudo.update({k: (f, 1) for k, f in EXTRAS.items()})
     tudo.update({k: v for k, v in ANIMADAS.items()})
     for nome, (f, quadros) in tudo.items():
-        w, h = f().size
+        img = f().convert("RGBA")
+        w, h = img.size
+        soma, n = [0, 0, 0], 0
+        for (rr, gg, bb, aa) in img.getdata():
+            if aa > 128:
+                soma[0] += rr; soma[1] += gg; soma[2] += bb; n += 1
+        cor = "#%02x%02x%02x" % tuple(round(s / max(n, 1)) for s in soma)
         uso, studs = USO[nome]
         idv = antigos.get(nome, "")
-        linhas.append(f'\t{nome} = {{ arquivo = "{nome}.png", largura = {w}, altura = {h}, studs = {studs}, quadros = {quadros}, uso = "{uso}", id = "{idv}" }},')
+        linhas.append(f'\t{nome} = {{ arquivo = "{nome}.png", largura = {w}, altura = {h}, studs = {studs}, quadros = {quadros}, cor = "{cor}", uso = "{uso}", id = "{idv}" }},')
     linhas += ["}", "", "return Texturas", ""]
     open(arq, "w", encoding="utf-8").write("\n".join(linhas))
 
@@ -702,7 +716,7 @@ def montagem(arq):
         for b in range(2):
             porta.paste(lat, (a * 32, b * 32))
     borda = ferrugem_borda()
-    porta.paste(borda, (0, 32)); porta.paste(borda, (32, 32))
+    porta.paste(borda, (0, 32), borda); porta.paste(borda, (32, 32), borda)
     jan = vidro_sujo().crop((0, 0, 40, 16)) if False else vidro_sujo().resize((32, 32)).crop((0, 0, 32, 16))
     janela = Image.new("RGB", (44, 18), hexc("#2a2a2c"))
     v = vidro_sujo()

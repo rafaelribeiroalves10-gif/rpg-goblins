@@ -62,8 +62,7 @@ cobre, quadros e onde vai. Cada uma tem um campo `id` vazio.
 2. Esperar a moderação (normalmente minutos a algumas horas).
 3. Clicar com o direito em cada imagem → **Copy Asset ID** e colar no `id` dela em `src/shared/Texturas.luau`
    (só o número, ex.: `id = "1234567890"`). Rodar o script de novo não apaga os ids já preenchidos.
-4. Próximo passo (código): aplicar as texturas nas peças de carros, prédios e equipamentos — personagens e zumbis
-   ficam de fora.
+4. Pronto: `Controllers/TexturasMundo.luau` aplica sozinho (ver README, seção Texturas). Não precisa mexer em mais nada.
 
 ## Como entra no Roblox (pesquisado na documentação)
 - **Imagem só funciona depois de subida no Roblox** (Asset Manager → importação em lote, ou Open Cloud). Toda imagem

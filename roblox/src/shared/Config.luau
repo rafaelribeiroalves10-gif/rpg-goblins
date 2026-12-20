@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.26.0-beta",
+	VERSAO = "0.27.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -292,6 +292,11 @@ local Config = {
 	ZUMBI_SOCA_VIDRO = 0.5, -- zumbi perseguindo que empaca num carro: chance de socar a janela (senão escala)
 	ZUMBI_VIDRO_A_TOA = 0.004, -- zumbi vagando encostado num carro: chance por "pensada" (0,2 s) de bater no vidro
 	ZUMBI_PISA_VIDRO = 0.35, -- zumbi que subiu num carro: chance de pisar e estourar um vidro
+	-- texturas "Poeira Pintada" (cliente; só com os ids preenchidos em Shared/Texturas.luau)
+	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
+	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)
+	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
+	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
 	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)

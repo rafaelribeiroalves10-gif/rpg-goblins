@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.26.0)
+## Versão beta (0.27.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,23 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Texturas "Poeira Pintada" no jogo (0.27.0)
+`Controllers/TexturasMundo.luau` (só no cliente) põe as texturas de `IDENTIDADE_VISUAL.md` nas peças de **prédios,
+ruas, carros, moto, viatura e equipamento vestido** (Colete, Capacete, Cinto, Mochila). **Personagens e zumbis não
+são tocados.** Enquanto nenhum `id` estiver preenchido em `Shared/Texturas.luau` (imagens não subidas), não faz nada.
+- **Qual textura:** pelo material e pela cor — asfalto, calçada, concreto, reboco (parede pintada), tijolo, telha
+  (barro/amianto), madeira, ferrugem, chapa de zinco, vidro, lataria pela cor do carro (vinho, azul, branca, verde,
+  preta, amarela), pneu, lona. A textura fica mais transparente quanto mais a cor da peça foge da cor média dela: a
+  parede rosa continua rosa, com o desenho por cima.
+- **Adesivos fixos** (sorteio pela posição, iguais para todo mundo): pichação inventada em ~7% das paredes grandes, na
+  altura de quem picha; trinca em ~12% dos vidros; ferrugem subindo da borda de baixo da lataria.
+- **Animação:** a lona azul de barracas/toldos troca de quadro a cada 0,25 s (balança).
+- **Pixel nítido:** `ResampleMode = Pixelated` (se a versão do Roblox tiver).
+- **Leve:** só num raio de `TEXTURA_RAIO` (110) studs, no máximo `TEXTURA_MAX` (1.400) peças, `TEXTURA_NOVAS` por
+  vez; o que fica longe perde a textura. Nada disso replica pela rede.
+- **Celular:** o servidor divide asfalto e concreto com mais de 96 studs em pedaços de até 64 (a textura pixelada
+  distorce numa peça muito comprida no celular).
 
 ### Tudo na escala do jogador (0.26.0)
 Referência: o R6 com a cabeça do jogo tem 5,6 studs ≈ 1,75 m, então **1 m ≈ 3,2 studs**. Medindo tudo contra isso:

@@ -1,0 +1,365 @@
+--!strict
+-- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS e EQUIPAMENTOS.
+-- Personagens e zumbis NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila).
+--   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
+--     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
+--     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
+--   * Qual textura: pelo material e pela cor da peça (asfalto, concreto, reboco, tijolo, telha, madeira, ferrugem,
+--     vidro, lataria pela cor do carro, pneu, lona). A textura fica mais transparente quanto mais a cor da peça foge da
+--     cor média dela — a parede rosa continua rosa, só ganha o desenho por cima.
+--   * Adesivos sorteados pela posição (sempre os mesmos lugares): pichações inventadas em paredes grandes, trinca em
+--     alguns vidros, ferrugem subindo da borda de baixo da lataria. A lona das barracas desliza (balança).
+--   * Pixel nítido: ResampleMode = Pixelated (se a versão do Roblox tiver; senão fica no modo normal).
+--   * Sem nenhum id preenchido em Shared/Texturas.luau (imagens ainda não subidas), não faz nada.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
+
+local TexturasMundo = {}
+
+local jogador = Players.LocalPlayer
+local M = Enum.Material
+local hex = Color3.fromHex
+
+type Aplicada = { texturas: { Instance }, extras: { Instance } }
+local aplicadas: { [BasePart]: Aplicada } = {}
+local quantas = 0
+local lonas: { Texture } = {}
+local pastaLocal: Folder
+
+-- ===================== a lista (ids) =====================
+local function idDe(nome: string): string?
+	local t = Texturas[nome]
+	if t and t.id ~= "" then return "rbxassetid://" .. t.id end
+	return nil
+end
+
+local function algumId(): boolean
+	for _, t in Texturas do
+		if t.id ~= "" then return true end
+	end
+	return false
+end
+
+-- ===================== qual textura =====================
+local LATARIAS: { { cor: Color3, nome: string } } = {
+	{ cor = hex("#8a2a24"), nome = "lataria_vinho" }, { cor = hex("#5a2f4a"), nome = "lataria_vinho" },
+	{ cor = hex("#2f5a8a"), nome = "lataria_azul" },
+	{ cor = hex("#c9c2b5"), nome = "lataria_branca" }, { cor = hex("#e2ded4"), nome = "lataria_branca" }, { cor = hex("#a8a49a"), nome = "lataria_branca" },
+	{ cor = hex("#4f6a3a"), nome = "lataria_verde" },
+	{ cor = hex("#1e2024"), nome = "lataria_preta" }, { cor = hex("#3a3d41"), nome = "lataria_preta" }, { cor = hex("#6a6e72"), nome = "lataria_preta" },
+	{ cor = hex("#b8862a"), nome = "lataria_amarela" }, { cor = hex("#c9a23a"), nome = "lataria_amarela" },
+	{ cor = hex("#b3392c"), nome = "lataria_vinho" }, -- ambulância (kombi vermelha)
+}
+local EQUIPAMENTO: { [string]: string } = {
+	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco",
+}
+
+local function dist(a: Color3, b: Color3): number
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
+end
+
+local function maisPerto(c: Color3, lista: { { cor: Color3, nome: string } }): (string, number)
+	local melhor, d = lista[1].nome, math.huge
+	for _, l in lista do
+		local dl = dist(c, l.cor)
+		if dl < d then melhor, d = l.nome, dl end
+	end
+	return melhor, d
+end
+
+local function quente(c: Color3): boolean -- bege/rosado claro de parede pintada
+	return c.R > c.B + 0.05 and (c.R + c.G + c.B) / 3 > 0.5
+end
+
+-- a pasta de equipamento vestido em que a peça está (ou nil); e se está dentro de um personagem/zumbi
+local function contexto(p: BasePart): (string?, boolean)
+	local a: Instance? = p.Parent
+	while a and a ~= workspace do
+		local eq = EQUIPAMENTO[a.Name]
+		if eq then return eq, false end
+		if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then return nil, true end
+		a = a.Parent
+	end
+	return nil, false
+end
+
+local function qualTextura(p: BasePart): string?
+	if p.Transparency > 0.5 or p.Name == "Traco" or p.Name == "Caco" then return nil end
+	if not (p:IsA("Part") or p:IsA("WedgePart")) then return nil end
+	if p:IsA("Part") and p.Shape ~= Enum.PartType.Block then return nil end
+	local s = p.Size
+	local maior = math.max(s.X, s.Y, s.Z)
+	local eq, personagem = contexto(p)
+	if eq then return if maior >= 0.4 and p.Material ~= M.Metal then eq else nil end
+	if personagem then return nil end -- corpo, roupa e rosto: nunca
+	if maior < 0.8 then return nil end -- detalhe pequeno (letra, olho, parafuso): fica liso
+	local mat, c = p.Material, p.Color
+	if mat == M.Asphalt then return "asfalto" end
+	if mat == M.Concrete or mat == M.Plaster then
+		if dist(c, hex("#9a948a")) < 0.06 or dist(c, hex("#7d776e")) < 0.06 then return "calcada" end
+		return if quente(c) or mat == M.Plaster then "reboco" else "concreto_rachado"
+	end
+	if mat == M.Brick then return "tijolo" end
+	if mat == M.Slate then return if c.R > c.B + 0.12 then "telha_barro" else "telha_amianto" end
+	if mat == M.Wood or mat == M.WoodPlanks or mat == M.Cardboard then return "compensado" end
+	if mat == M.CorrodedMetal then return "ferrugem_pura" end
+	if mat == M.DiamondPlate then return "chapa_zinco" end
+	if mat == M.Glass then return "vidro_sujo" end
+	if mat == M.Rubber or (mat == M.Fabric and dist(c, hex("#232325")) < 0.06) then return "pneu" end
+	if mat == M.Fabric and dist(c, hex("#3d6e8f")) < 0.08 then return "lona_animada" end
+	if mat == M.Metal then
+		local nome, d = maisPerto(c, LATARIAS)
+		if d < 0.12 then return nome end
+		-- chapa de metal cinza grande e fina (porta de enrolar, tapume): zinco
+		local fino = math.min(s.X, s.Y, s.Z) < 0.6
+		local cinza = math.abs(c.R - c.G) < 0.05 and math.abs(c.G - c.B) < 0.06
+		if fino and cinza and maior > 3 then return "chapa_zinco" end
+	end
+	return nil
+end
+
+-- sorteio fixo pela posição (o mesmo vidro trincado, a mesma pichação, para todo mundo e sempre)
+local function sorte(p: BasePart, sal: number): number
+	local q = p.Position
+	local h = math.sin(q.X * 12.9898 + q.Y * 78.233 + q.Z * 37.719 + sal) * 43758.5453
+	return h - math.floor(h)
+end
+
+-- ===================== aplicar =====================
+local FACES: { { n: Enum.NormalId, u: string, v: string } } = {
+	{ n = Enum.NormalId.Top, u = "X", v = "Z" }, { n = Enum.NormalId.Front, u = "X", v = "Y" },
+	{ n = Enum.NormalId.Back, u = "X", v = "Y" }, { n = Enum.NormalId.Left, u = "Z", v = "Y" },
+	{ n = Enum.NormalId.Right, u = "Z", v = "Y" },
+}
+
+local function pixelado(d: Decal)
+	pcall(function() (d :: any).ResampleMode = (Enum :: any).ResamplerMode.Pixelated end)
+end
+
+local function eixo(s: Vector3, e: string): number
+	return if e == "X" then s.X elseif e == "Y" then s.Y else s.Z
+end
+
+local function textura(p: BasePart, face: Enum.NormalId, img: string, tileU: number, tileV: number, transp: number): Texture
+	local t = Instance.new("Texture")
+	t.Texture = img
+	t.Face = face
+	t.StudsPerTileU = tileU
+	t.StudsPerTileV = tileV
+	t.Transparency = transp
+	pixelado(t)
+	t.Parent = p
+	return t
+end
+
+-- adesivo numa peça fina local grudada na face (Decal estica na face inteira: a peça tem o tamanho do adesivo)
+local function adesivo(p: BasePart, face: Enum.NormalId, img: string, larg: number, alt: number, ondeU: number, ondeV: number): BasePart
+	local normal = Vector3.fromNormalId(face)
+	local s = p.Size
+	local a = Instance.new("Part")
+	a.Name = "Adesivo"
+	a.Anchored = true
+	a.CanCollide = false
+	a.CanQuery = false
+	a.CanTouch = false
+	a.CastShadow = false
+	a.Transparency = 1
+	-- no plano da face: X/Z dela conforme a normal
+	local cf = p.CFrame * CFrame.new(normal * (Vector3.new(s.X, s.Y, s.Z) / 2 + Vector3.one * 0.03))
+	if face == Enum.NormalId.Front or face == Enum.NormalId.Back then
+		a.Size = Vector3.new(larg, alt, 0.05)
+		cf *= CFrame.new(ondeU, ondeV, 0)
+	else
+		a.Size = Vector3.new(0.05, alt, larg)
+		cf *= CFrame.new(0, ondeV, ondeU)
+	end
+	a.CFrame = cf
+	local d = Instance.new("Decal")
+	d.Texture = img
+	d.Face = face
+	pixelado(d)
+	d.Parent = a
+	a.Parent = pastaLocal
+	return a
+end
+
+local function aplicar(p: BasePart)
+	local nome = qualTextura(p)
+	if not nome then return end
+	local info = Texturas[nome]
+	local img = idDe(nome)
+	if not info or not img then return end
+	local reg: Aplicada = { texturas = {}, extras = {} }
+	-- quanto mais a cor da peça foge da cor da textura, mais transparente (a cor da peça aparece por baixo)
+	local transp = math.clamp((dist(p.Color, hex(info.cor)) - 0.08) * 1.6, 0, 0.6)
+	local tileU = if info.studs > 0 then info.studs else 8
+	local tileV = tileU * info.altura / info.largura
+	if info.quadros > 1 then tileU *= info.quadros end -- folha com N quadros lado a lado: desliza (ver passo)
+	local s = p.Size
+	for _, f in FACES do
+		local fu, fv = eixo(s, f.u), eixo(s, f.v)
+		if fu >= 0.4 and fv >= 0.4 then
+			local t = textura(p, f.n, img, tileU, tileV, transp)
+			table.insert(reg.texturas, t)
+			if info.quadros > 1 then table.insert(lonas, t) end
+		end
+	end
+	-- ferrugem subindo da borda de baixo da lataria (só nas laterais, faixa da altura da peça)
+	local fer = idDe("ferrugem_borda")
+	if fer and string.sub(nome, 1, 7) == "lataria" and s.Y > 1 and s.Y < 3.5 then
+		for _, f in FACES do
+			if f.n ~= Enum.NormalId.Top then
+				table.insert(reg.texturas, textura(p, f.n, fer, 8, s.Y, 0))
+			end
+		end
+	end
+	-- trinca em ~12% dos vidros
+	local tri = idDe("trinca")
+	if tri and nome == "vidro_sujo" and sorte(p, 3) < 0.12 then
+		local face = if s.X >= s.Z then Enum.NormalId.Front else Enum.NormalId.Right
+		local lado = math.min(math.max(s.X, s.Z), s.Y) * 0.9
+		table.insert(reg.extras, adesivo(p, face, tri, lado, lado, 0, 0))
+	end
+	-- pichação em ~7% das paredes grandes (reboco, concreto, tijolo)
+	if (nome == "reboco" or nome == "concreto_rachado" or nome == "tijolo") and s.Y >= 5 and math.max(s.X, s.Z) >= 9
+		and math.min(s.X, s.Z) < 3 and sorte(p, 7) < 0.07 then
+		local tags = { "pichacao_zumbis", "pichacao_socorro", "pichacao_fuga" }
+		local tag = tags[math.floor(sorte(p, 11) * #tags) + 1]
+		local timg, tinfo = idDe(tag), Texturas[tag]
+		if timg and tinfo then
+			local larg = math.min(math.max(s.X, s.Z) * 0.6, 12)
+			local alt = larg * tinfo.altura / tinfo.largura
+			local face = if s.X >= s.Z then (if sorte(p, 13) < 0.5 then Enum.NormalId.Front else Enum.NormalId.Back)
+				else (if sorte(p, 13) < 0.5 then Enum.NormalId.Left else Enum.NormalId.Right)
+			local v = -s.Y / 2 + alt / 2 + 2.2 -- na altura de quem picha (de pé no chão)
+			table.insert(reg.extras, adesivo(p, face, timg, larg, alt, (sorte(p, 17) - 0.5) * (math.max(s.X, s.Z) - larg), v))
+		end
+	end
+	if #reg.texturas == 0 and #reg.extras == 0 then return end
+	aplicadas[p] = reg
+	quantas += 1
+end
+
+local function tirar(p: BasePart)
+	local reg = aplicadas[p]
+	if not reg then return end
+	for _, t in reg.texturas do
+		local i = table.find(lonas, t :: any)
+		if i then table.remove(lonas, i) end
+		t:Destroy()
+	end
+	for _, e in reg.extras do e:Destroy() end
+	aplicadas[p] = nil
+	quantas -= 1
+end
+
+-- ===================== o que está perto =====================
+local function candidatas(foco: Vector3): { BasePart }
+	local lista: { { p: BasePart, d: number } } = {}
+	local vistos: { [BasePart]: boolean } = {}
+	local raio = Config.TEXTURA_RAIO
+	local function por(p: BasePart)
+		if vistos[p] then return end
+		vistos[p] = true
+		local d = (p.Position - foco).Magnitude - p.Size.Magnitude / 2
+		if d <= raio then table.insert(lista, { p = p, d = d }) end
+	end
+	-- mapa (prédios, cidade, estrada, elevado, favela, carros): consulta espacial
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	local incluir: { Instance } = {}
+	for _, nome in { "Predios", "Mapa" } do
+		local f = workspace:FindFirstChild(nome)
+		if f then table.insert(incluir, f) end
+	end
+	op.FilterDescendantsInstances = incluir
+	if #incluir > 0 then
+		for _, p in workspace:GetPartBoundsInRadius(foco, raio, op) do por(p) end
+	end
+	-- o que não entra na consulta (peças visuais sem CanQuery): veículos, portas abrindo, equipamento vestido e no chão
+	local function modelo(m: Instance)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then por(d) end
+		end
+	end
+	for _, tag in { "Moto", "Viatura" } do
+		for _, m in CollectionService:GetTagged(tag) do
+			local pp = if m:IsA("Model") then m.PrimaryPart else nil
+			if pp and (pp.Position - foco).Magnitude < raio + 20 then modelo(m) end
+		end
+	end
+	local carros = workspace:FindFirstChild("Carros")
+	if carros then
+		for _, m in carros:GetChildren() do
+			if m:IsA("Model") then modelo(m) end
+		end
+	end
+	for _, pl in Players:GetPlayers() do
+		local c = pl.Character
+		if c then
+			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila" } do
+				local f = c:FindFirstChild(nome, true)
+				if f then modelo(f) end
+			end
+		end
+	end
+	table.sort(lista, function(a, b) return a.d < b.d end)
+	local r: { BasePart } = {}
+	for i = 1, math.min(Config.TEXTURA_MAX, #lista) do r[i] = lista[i].p end
+	return r
+end
+
+local function atualizar()
+	local cam = workspace.CurrentCamera
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local foco = if raiz and raiz:IsA("BasePart") then raiz.Position else cam.Focus.Position
+	local querem = candidatas(foco)
+	local fica: { [BasePart]: boolean } = {}
+	for _, p in querem do fica[p] = true end
+	for p in aplicadas do
+		if not fica[p] or not p.Parent then tirar(p) end
+	end
+	local novas = 0
+	for _, p in querem do
+		if not aplicadas[p] then
+			aplicar(p)
+			novas += 1
+			if novas >= Config.TEXTURA_NOVAS then break end -- aos poucos, sem engasgar andando
+		end
+	end
+end
+
+function TexturasMundo.init()
+	pastaLocal = Instance.new("Folder")
+	pastaLocal.Name = "AdesivosLocais"
+	pastaLocal.Parent = workspace
+end
+
+function TexturasMundo.start()
+	if not algumId() then return end -- imagens ainda não subidas: o jogo fica como está
+	-- a lona das barracas e toldos balança: a folha desliza um quadro a cada 0,25 s
+	local t0 = os.clock()
+	RunService.Heartbeat:Connect(function()
+		if #lonas == 0 then return end
+		local q = math.floor((os.clock() - t0) / 0.25) % 4
+		for _, t in lonas do
+			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			local ok, erro = pcall(atualizar :: any)
+			if not ok then warn("[TexturasMundo] " .. tostring(erro)) end
+			task.wait(Config.TEXTURA_PASSO)
+		end
+	end)
+end
+
+return TexturasMundo

@@ -1555,7 +1555,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.26.0-beta",
+	VERSAO = "0.27.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1844,6 +1844,11 @@ local Config = {
 	ZUMBI_SOCA_VIDRO = 0.5, -- zumbi perseguindo que empaca num carro: chance de socar a janela (senão escala)
 	ZUMBI_VIDRO_A_TOA = 0.004, -- zumbi vagando encostado num carro: chance por "pensada" (0,2 s) de bater no vidro
 	ZUMBI_PISA_VIDRO = 0.35, -- zumbi que subiu num carro: chance de pisar e estourar um vidro
+	-- texturas "Poeira Pintada" (cliente; só com os ids preenchidos em Shared/Texturas.luau)
+	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
+	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)
+	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
+	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
 	ESCONDERIJO_GRANDE = { 3, 4 }, -- prêmios no esconderijo das ruínas grandes (hotel, torre, shopping)
@@ -6887,6 +6892,55 @@ return RuinaModelo
       </Item>
       <Item class="ModuleScript" referent="35">
         <Properties>
+          <string name="Name">Texturas</string>
+          <string name="Source"><![CDATA[--!strict
+-- Texturas "Poeira Pintada" (geradas por ferramentas/texturas.py; ver IDENTIDADE_VISUAL.md).
+-- id: o rbxassetid de cada imagem depois de subida no Roblox (Asset Manager > Import). Vazio = ainda não subiu
+-- (o jogo ignora). studs: quantos studs um ladrilho cobre (StudsPerTileU/V da Texture); 0 = adesivo (Decal).
+-- quadros: para as animadas, quantos quadros lado a lado na folha.
+-- ESTE ARQUIVO É GERADO: para mudar o uso/tamanho, mude USO em texturas.py; os ids preenchidos aqui são mantidos.
+-- cor: a cor média da textura (o jogo deixa a textura mais transparente quanto mais a peça for de outra cor).
+export type Textura = { arquivo: string, largura: number, altura: number, studs: number, quadros: number, cor: string, uso: string, id: string }
+local Texturas: { [string]: Textura } = {
+	concreto_rachado = { arquivo = "concreto_rachado.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#b79f7b", uso = "prédios: paredes de concreto, lajes, viadutos, pilares", id = "" },
+	reboco = { arquivo = "reboco.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#c7b097", uso = "casas e predinhos: paredes rebocadas (tijolo aparecendo onde descascou)", id = "" },
+	tijolo = { arquivo = "tijolo.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#9a5e48", uso = "favela e muros: tijolo à vista", id = "" },
+	telha_barro = { arquivo = "telha_barro.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#8f4a2e", uso = "telhados de telha das casas", id = "" },
+	telha_amianto = { arquivo = "telha_amianto.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#949187", uso = "telhados de fibrocimento (favela, galpões)", id = "" },
+	asfalto = { arquivo = "asfalto.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#3c3936", uso = "ruas, estrada, tabuleiro do elevado (em peças de até 64 studs)", id = "" },
+	asfalto_faixa = { arquivo = "asfalto_faixa.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#4a4136", uso = "meio das ruas (a faixa amarela dupla)", id = "" },
+	calcada = { arquivo = "calcada.png", largura = 16, altura = 16, studs = 4, quadros = 1, cor = "#958f84", uso = "calçadas e meio-fio", id = "" },
+	compensado = { arquivo = "compensado.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#6f543f", uso = "tapumes, portas, barracos, caixotes", id = "" },
+	chapa_zinco = { arquivo = "chapa_zinco.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#7a7e84", uso = "portas de enrolar, barracos, contêiner", id = "" },
+	ferrugem_pura = { arquivo = "ferrugem_pura.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#79462d", uso = "carcaças queimadas, tambores, ferragens", id = "" },
+	lataria_vinho = { arquivo = "lataria_vinho.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#8d2f28", uso = "carros vinho (CarroModelo)", id = "" },
+	lataria_azul = { arquivo = "lataria_azul.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#335d8c", uso = "carros azuis", id = "" },
+	lataria_branca = { arquivo = "lataria_branca.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#cac4b7", uso = "carros brancos, táxi, kombi (metade de cima)", id = "" },
+	lataria_verde = { arquivo = "lataria_verde.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#526c3d", uso = "carros verdes, viatura do exército", id = "" },
+	lataria_preta = { arquivo = "lataria_preta.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#212327", uso = "polícia (metade de baixo), carros pretos", id = "" },
+	lataria_amarela = { arquivo = "lataria_amarela.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#ba892e", uso = "kombi amarela, ônibus", id = "" },
+	vidro_sujo = { arquivo = "vidro_sujo.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#535e5a", uso = "vidros de carro e janelas", id = "" },
+	pneu = { arquivo = "pneu.png", largura = 16, altura = 16, studs = 2, quadros = 1, cor = "#232325", uso = "pneus da moto, carros e viatura", id = "" },
+	tecido_tatico = { arquivo = "tecido_tatico.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#505b3c", uso = "colete balístico, cinto com suspensório", id = "" },
+	lona_mochila = { arquivo = "lona_mochila.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#6c6243", uso = "mochila", id = "" },
+	capacete_fosco = { arquivo = "capacete_fosco.png", largura = 32, altura = 32, studs = 4, quadros = 1, cor = "#515b3b", uso = "capacete", id = "" },
+	fita_isolante = { arquivo = "fita_isolante.png", largura = 16, altura = 16, studs = 2, quadros = 1, cor = "#202023", uso = "empunhaduras das armas", id = "" },
+	madeira_cabo = { arquivo = "madeira_cabo.png", largura = 16, altura = 16, studs = 2, quadros = 1, cor = "#99754e", uso = "cabos de machado, coronhas de madeira", id = "" },
+	ferrugem_borda = { arquivo = "ferrugem_borda.png", largura = 32, altura = 16, studs = 4, quadros = 1, cor = "#8d3d21", uso = "borda de baixo da lataria (soleira, para-lama) — faixa", id = "" },
+	trinca = { arquivo = "trinca.png", largura = 32, altura = 32, studs = 0, quadros = 1, cor = "#cdd6d2", uso = "adesivo: vidro quebrado pelos zumbis", id = "" },
+	parafuso = { arquivo = "parafuso.png", largura = 8, altura = 16, studs = 0, quadros = 1, cor = "#8a504a", uso = "adesivo: parafuso enferrujado em chapas", id = "" },
+	pichacao_zumbis = { arquivo = "pichacao_zumbis.png", largura = 60, altura = 16, studs = 0, quadros = 1, cor = "#9e872f", uso = "adesivo: pichação em muros", id = "" },
+	pichacao_socorro = { arquivo = "pichacao_socorro.png", largura = 60, altura = 16, studs = 0, quadros = 1, cor = "#d0b0a0", uso = "adesivo: pichação em muros e telhados", id = "" },
+	pichacao_fuga = { arquivo = "pichacao_fuga.png", largura = 36, altura = 16, studs = 0, quadros = 1, cor = "#415523", uso = "adesivo: pichação em muros", id = "" },
+	lona_animada = { arquivo = "lona_animada.png", largura = 128, altura = 32, studs = 4, quadros = 4, cor = "#3f6d8b", uso = "animada: barracas e toldos balançando (4 quadros, 1 por 0,25 s)", id = "" },
+}
+
+return Texturas
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="36">
+        <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
 -- Tipos que cruzam cliente/servidor.
@@ -6927,7 +6981,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7166,7 +7220,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7403,7 +7457,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7561,11 +7615,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="39">
+  <Item class="ServerScriptService" referent="40">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="40">
+    <Item class="Script" referent="41">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -7602,11 +7656,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="41">
+      <Item class="Folder" referent="42">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -7701,7 +7755,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8412,7 +8466,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -8851,7 +8905,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -8945,7 +8999,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -9040,7 +9094,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -9336,7 +9390,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -9517,7 +9571,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -9743,7 +9797,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -10011,7 +10065,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -10490,7 +10544,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -10654,7 +10708,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -11047,7 +11101,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -11163,7 +11217,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -11507,7 +11561,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -11597,7 +11651,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -11750,7 +11804,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -12236,7 +12290,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -12300,7 +12354,25 @@ end
 local criadas = 0
 local LOTE = 1500
 
+-- asfalto e concreto compridos são divididos em pedaços de até 64 studs: textura pixelada distorce no celular depois
+-- de ~16 repetições numa peça só (IDENTIDADE_VISUAL.md)
+local PEDACO, DIVIDIR = 64, 96
 local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean)
+	if (cx.mat == Enum.Material.Asphalt or cx.mat == Enum.Material.Concrete) and cx.s.Y < 4 then
+		for _, e in { "X", "Z" } do
+			local len = if e == "X" then cx.s.X else cx.s.Z
+			if len > DIVIDIR then
+				local n = math.ceil(len / PEDACO)
+				local w = len / n
+				for i = 0, n - 1 do
+					local o = if e == "X" then cx.o + Vector3.new(i * w, 0, 0) else cx.o + Vector3.new(0, 0, i * w)
+					local s = if e == "X" then Vector3.new(w, cx.s.Y, cx.s.Z) else Vector3.new(cx.s.X, cx.s.Y, w)
+					parte(pai, { o = o, s = s, c = cx.c, mat = cx.mat }, base, colide)
+				end
+				return
+			end
+		end
+	end
 	criadas += 1
 	if criadas % LOTE == 0 then task.wait() end
 	local p = Instance.new("Part")
@@ -12420,7 +12492,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -12482,7 +12554,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -12759,7 +12831,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -13010,7 +13082,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -13166,7 +13238,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -13411,7 +13483,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13760,7 +13832,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14031,7 +14103,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -14652,11 +14724,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="68">
+      <Item class="Folder" referent="69">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14680,7 +14752,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -14721,7 +14793,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14760,7 +14832,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -14856,15 +14928,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="73">
+  <Item class="StarterPlayer" referent="74">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="74">
+    <Item class="StarterPlayerScripts" referent="75">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="75">
+      <Item class="LocalScript" referent="76">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -14890,11 +14962,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="76">
+        <Item class="Folder" referent="77">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="77">
+          <Item class="ModuleScript" referent="78">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -15490,7 +15562,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="78">
+          <Item class="ModuleScript" referent="79">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -15671,7 +15743,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="79">
+          <Item class="ModuleScript" referent="80">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -15906,7 +15978,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="80">
+          <Item class="ModuleScript" referent="81">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -16197,7 +16269,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="81">
+          <Item class="ModuleScript" referent="82">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -16557,7 +16629,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="82">
+          <Item class="ModuleScript" referent="83">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -17659,7 +17731,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="83">
+          <Item class="ModuleScript" referent="84">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -17846,7 +17918,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="84">
+          <Item class="ModuleScript" referent="85">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -17939,7 +18011,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="85">
+          <Item class="ModuleScript" referent="86">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -18097,7 +18169,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="86">
+          <Item class="ModuleScript" referent="87">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -18409,7 +18481,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="87">
+          <Item class="ModuleScript" referent="88">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -19056,7 +19128,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -19286,7 +19358,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -19630,7 +19702,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -19881,7 +19953,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -20169,7 +20241,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -20250,11 +20322,382 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
+          <Item class="ModuleScript" referent="94">
+            <Properties>
+              <string name="Name">TexturasMundo</string>
+              <string name="Source"><![CDATA[--!strict
+-- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS e EQUIPAMENTOS.
+-- Personagens e zumbis NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila).
+--   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
+--     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
+--     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
+--   * Qual textura: pelo material e pela cor da peça (asfalto, concreto, reboco, tijolo, telha, madeira, ferrugem,
+--     vidro, lataria pela cor do carro, pneu, lona). A textura fica mais transparente quanto mais a cor da peça foge da
+--     cor média dela — a parede rosa continua rosa, só ganha o desenho por cima.
+--   * Adesivos sorteados pela posição (sempre os mesmos lugares): pichações inventadas em paredes grandes, trinca em
+--     alguns vidros, ferrugem subindo da borda de baixo da lataria. A lona das barracas desliza (balança).
+--   * Pixel nítido: ResampleMode = Pixelated (se a versão do Roblox tiver; senão fica no modo normal).
+--   * Sem nenhum id preenchido em Shared/Texturas.luau (imagens ainda não subidas), não faz nada.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
+
+local TexturasMundo = {}
+
+local jogador = Players.LocalPlayer
+local M = Enum.Material
+local hex = Color3.fromHex
+
+type Aplicada = { texturas: { Instance }, extras: { Instance } }
+local aplicadas: { [BasePart]: Aplicada } = {}
+local quantas = 0
+local lonas: { Texture } = {}
+local pastaLocal: Folder
+
+-- ===================== a lista (ids) =====================
+local function idDe(nome: string): string?
+	local t = Texturas[nome]
+	if t and t.id ~= "" then return "rbxassetid://" .. t.id end
+	return nil
+end
+
+local function algumId(): boolean
+	for _, t in Texturas do
+		if t.id ~= "" then return true end
+	end
+	return false
+end
+
+-- ===================== qual textura =====================
+local LATARIAS: { { cor: Color3, nome: string } } = {
+	{ cor = hex("#8a2a24"), nome = "lataria_vinho" }, { cor = hex("#5a2f4a"), nome = "lataria_vinho" },
+	{ cor = hex("#2f5a8a"), nome = "lataria_azul" },
+	{ cor = hex("#c9c2b5"), nome = "lataria_branca" }, { cor = hex("#e2ded4"), nome = "lataria_branca" }, { cor = hex("#a8a49a"), nome = "lataria_branca" },
+	{ cor = hex("#4f6a3a"), nome = "lataria_verde" },
+	{ cor = hex("#1e2024"), nome = "lataria_preta" }, { cor = hex("#3a3d41"), nome = "lataria_preta" }, { cor = hex("#6a6e72"), nome = "lataria_preta" },
+	{ cor = hex("#b8862a"), nome = "lataria_amarela" }, { cor = hex("#c9a23a"), nome = "lataria_amarela" },
+	{ cor = hex("#b3392c"), nome = "lataria_vinho" }, -- ambulância (kombi vermelha)
+}
+local EQUIPAMENTO: { [string]: string } = {
+	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco",
+}
+
+local function dist(a: Color3, b: Color3): number
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
+end
+
+local function maisPerto(c: Color3, lista: { { cor: Color3, nome: string } }): (string, number)
+	local melhor, d = lista[1].nome, math.huge
+	for _, l in lista do
+		local dl = dist(c, l.cor)
+		if dl < d then melhor, d = l.nome, dl end
+	end
+	return melhor, d
+end
+
+local function quente(c: Color3): boolean -- bege/rosado claro de parede pintada
+	return c.R > c.B + 0.05 and (c.R + c.G + c.B) / 3 > 0.5
+end
+
+-- a pasta de equipamento vestido em que a peça está (ou nil); e se está dentro de um personagem/zumbi
+local function contexto(p: BasePart): (string?, boolean)
+	local a: Instance? = p.Parent
+	while a and a ~= workspace do
+		local eq = EQUIPAMENTO[a.Name]
+		if eq then return eq, false end
+		if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then return nil, true end
+		a = a.Parent
+	end
+	return nil, false
+end
+
+local function qualTextura(p: BasePart): string?
+	if p.Transparency > 0.5 or p.Name == "Traco" or p.Name == "Caco" then return nil end
+	if not (p:IsA("Part") or p:IsA("WedgePart")) then return nil end
+	if p:IsA("Part") and p.Shape ~= Enum.PartType.Block then return nil end
+	local s = p.Size
+	local maior = math.max(s.X, s.Y, s.Z)
+	local eq, personagem = contexto(p)
+	if eq then return if maior >= 0.4 and p.Material ~= M.Metal then eq else nil end
+	if personagem then return nil end -- corpo, roupa e rosto: nunca
+	if maior < 0.8 then return nil end -- detalhe pequeno (letra, olho, parafuso): fica liso
+	local mat, c = p.Material, p.Color
+	if mat == M.Asphalt then return "asfalto" end
+	if mat == M.Concrete or mat == M.Plaster then
+		if dist(c, hex("#9a948a")) < 0.06 or dist(c, hex("#7d776e")) < 0.06 then return "calcada" end
+		return if quente(c) or mat == M.Plaster then "reboco" else "concreto_rachado"
+	end
+	if mat == M.Brick then return "tijolo" end
+	if mat == M.Slate then return if c.R > c.B + 0.12 then "telha_barro" else "telha_amianto" end
+	if mat == M.Wood or mat == M.WoodPlanks or mat == M.Cardboard then return "compensado" end
+	if mat == M.CorrodedMetal then return "ferrugem_pura" end
+	if mat == M.DiamondPlate then return "chapa_zinco" end
+	if mat == M.Glass then return "vidro_sujo" end
+	if mat == M.Rubber or (mat == M.Fabric and dist(c, hex("#232325")) < 0.06) then return "pneu" end
+	if mat == M.Fabric and dist(c, hex("#3d6e8f")) < 0.08 then return "lona_animada" end
+	if mat == M.Metal then
+		local nome, d = maisPerto(c, LATARIAS)
+		if d < 0.12 then return nome end
+		-- chapa de metal cinza grande e fina (porta de enrolar, tapume): zinco
+		local fino = math.min(s.X, s.Y, s.Z) < 0.6
+		local cinza = math.abs(c.R - c.G) < 0.05 and math.abs(c.G - c.B) < 0.06
+		if fino and cinza and maior > 3 then return "chapa_zinco" end
+	end
+	return nil
+end
+
+-- sorteio fixo pela posição (o mesmo vidro trincado, a mesma pichação, para todo mundo e sempre)
+local function sorte(p: BasePart, sal: number): number
+	local q = p.Position
+	local h = math.sin(q.X * 12.9898 + q.Y * 78.233 + q.Z * 37.719 + sal) * 43758.5453
+	return h - math.floor(h)
+end
+
+-- ===================== aplicar =====================
+local FACES: { { n: Enum.NormalId, u: string, v: string } } = {
+	{ n = Enum.NormalId.Top, u = "X", v = "Z" }, { n = Enum.NormalId.Front, u = "X", v = "Y" },
+	{ n = Enum.NormalId.Back, u = "X", v = "Y" }, { n = Enum.NormalId.Left, u = "Z", v = "Y" },
+	{ n = Enum.NormalId.Right, u = "Z", v = "Y" },
+}
+
+local function pixelado(d: Decal)
+	pcall(function() (d :: any).ResampleMode = (Enum :: any).ResamplerMode.Pixelated end)
+end
+
+local function eixo(s: Vector3, e: string): number
+	return if e == "X" then s.X elseif e == "Y" then s.Y else s.Z
+end
+
+local function textura(p: BasePart, face: Enum.NormalId, img: string, tileU: number, tileV: number, transp: number): Texture
+	local t = Instance.new("Texture")
+	t.Texture = img
+	t.Face = face
+	t.StudsPerTileU = tileU
+	t.StudsPerTileV = tileV
+	t.Transparency = transp
+	pixelado(t)
+	t.Parent = p
+	return t
+end
+
+-- adesivo numa peça fina local grudada na face (Decal estica na face inteira: a peça tem o tamanho do adesivo)
+local function adesivo(p: BasePart, face: Enum.NormalId, img: string, larg: number, alt: number, ondeU: number, ondeV: number): BasePart
+	local normal = Vector3.fromNormalId(face)
+	local s = p.Size
+	local a = Instance.new("Part")
+	a.Name = "Adesivo"
+	a.Anchored = true
+	a.CanCollide = false
+	a.CanQuery = false
+	a.CanTouch = false
+	a.CastShadow = false
+	a.Transparency = 1
+	-- no plano da face: X/Z dela conforme a normal
+	local cf = p.CFrame * CFrame.new(normal * (Vector3.new(s.X, s.Y, s.Z) / 2 + Vector3.one * 0.03))
+	if face == Enum.NormalId.Front or face == Enum.NormalId.Back then
+		a.Size = Vector3.new(larg, alt, 0.05)
+		cf *= CFrame.new(ondeU, ondeV, 0)
+	else
+		a.Size = Vector3.new(0.05, alt, larg)
+		cf *= CFrame.new(0, ondeV, ondeU)
+	end
+	a.CFrame = cf
+	local d = Instance.new("Decal")
+	d.Texture = img
+	d.Face = face
+	pixelado(d)
+	d.Parent = a
+	a.Parent = pastaLocal
+	return a
+end
+
+local function aplicar(p: BasePart)
+	local nome = qualTextura(p)
+	if not nome then return end
+	local info = Texturas[nome]
+	local img = idDe(nome)
+	if not info or not img then return end
+	local reg: Aplicada = { texturas = {}, extras = {} }
+	-- quanto mais a cor da peça foge da cor da textura, mais transparente (a cor da peça aparece por baixo)
+	local transp = math.clamp((dist(p.Color, hex(info.cor)) - 0.08) * 1.6, 0, 0.6)
+	local tileU = if info.studs > 0 then info.studs else 8
+	local tileV = tileU * info.altura / info.largura
+	if info.quadros > 1 then tileU *= info.quadros end -- folha com N quadros lado a lado: desliza (ver passo)
+	local s = p.Size
+	for _, f in FACES do
+		local fu, fv = eixo(s, f.u), eixo(s, f.v)
+		if fu >= 0.4 and fv >= 0.4 then
+			local t = textura(p, f.n, img, tileU, tileV, transp)
+			table.insert(reg.texturas, t)
+			if info.quadros > 1 then table.insert(lonas, t) end
+		end
+	end
+	-- ferrugem subindo da borda de baixo da lataria (só nas laterais, faixa da altura da peça)
+	local fer = idDe("ferrugem_borda")
+	if fer and string.sub(nome, 1, 7) == "lataria" and s.Y > 1 and s.Y < 3.5 then
+		for _, f in FACES do
+			if f.n ~= Enum.NormalId.Top then
+				table.insert(reg.texturas, textura(p, f.n, fer, 8, s.Y, 0))
+			end
+		end
+	end
+	-- trinca em ~12% dos vidros
+	local tri = idDe("trinca")
+	if tri and nome == "vidro_sujo" and sorte(p, 3) < 0.12 then
+		local face = if s.X >= s.Z then Enum.NormalId.Front else Enum.NormalId.Right
+		local lado = math.min(math.max(s.X, s.Z), s.Y) * 0.9
+		table.insert(reg.extras, adesivo(p, face, tri, lado, lado, 0, 0))
+	end
+	-- pichação em ~7% das paredes grandes (reboco, concreto, tijolo)
+	if (nome == "reboco" or nome == "concreto_rachado" or nome == "tijolo") and s.Y >= 5 and math.max(s.X, s.Z) >= 9
+		and math.min(s.X, s.Z) < 3 and sorte(p, 7) < 0.07 then
+		local tags = { "pichacao_zumbis", "pichacao_socorro", "pichacao_fuga" }
+		local tag = tags[math.floor(sorte(p, 11) * #tags) + 1]
+		local timg, tinfo = idDe(tag), Texturas[tag]
+		if timg and tinfo then
+			local larg = math.min(math.max(s.X, s.Z) * 0.6, 12)
+			local alt = larg * tinfo.altura / tinfo.largura
+			local face = if s.X >= s.Z then (if sorte(p, 13) < 0.5 then Enum.NormalId.Front else Enum.NormalId.Back)
+				else (if sorte(p, 13) < 0.5 then Enum.NormalId.Left else Enum.NormalId.Right)
+			local v = -s.Y / 2 + alt / 2 + 2.2 -- na altura de quem picha (de pé no chão)
+			table.insert(reg.extras, adesivo(p, face, timg, larg, alt, (sorte(p, 17) - 0.5) * (math.max(s.X, s.Z) - larg), v))
+		end
+	end
+	if #reg.texturas == 0 and #reg.extras == 0 then return end
+	aplicadas[p] = reg
+	quantas += 1
+end
+
+local function tirar(p: BasePart)
+	local reg = aplicadas[p]
+	if not reg then return end
+	for _, t in reg.texturas do
+		local i = table.find(lonas, t :: any)
+		if i then table.remove(lonas, i) end
+		t:Destroy()
+	end
+	for _, e in reg.extras do e:Destroy() end
+	aplicadas[p] = nil
+	quantas -= 1
+end
+
+-- ===================== o que está perto =====================
+local function candidatas(foco: Vector3): { BasePart }
+	local lista: { { p: BasePart, d: number } } = {}
+	local vistos: { [BasePart]: boolean } = {}
+	local raio = Config.TEXTURA_RAIO
+	local function por(p: BasePart)
+		if vistos[p] then return end
+		vistos[p] = true
+		local d = (p.Position - foco).Magnitude - p.Size.Magnitude / 2
+		if d <= raio then table.insert(lista, { p = p, d = d }) end
+	end
+	-- mapa (prédios, cidade, estrada, elevado, favela, carros): consulta espacial
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Include
+	local incluir: { Instance } = {}
+	for _, nome in { "Predios", "Mapa" } do
+		local f = workspace:FindFirstChild(nome)
+		if f then table.insert(incluir, f) end
+	end
+	op.FilterDescendantsInstances = incluir
+	if #incluir > 0 then
+		for _, p in workspace:GetPartBoundsInRadius(foco, raio, op) do por(p) end
+	end
+	-- o que não entra na consulta (peças visuais sem CanQuery): veículos, portas abrindo, equipamento vestido e no chão
+	local function modelo(m: Instance)
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then por(d) end
+		end
+	end
+	for _, tag in { "Moto", "Viatura" } do
+		for _, m in CollectionService:GetTagged(tag) do
+			local pp = if m:IsA("Model") then m.PrimaryPart else nil
+			if pp and (pp.Position - foco).Magnitude < raio + 20 then modelo(m) end
+		end
+	end
+	local carros = workspace:FindFirstChild("Carros")
+	if carros then
+		for _, m in carros:GetChildren() do
+			if m:IsA("Model") then modelo(m) end
+		end
+	end
+	for _, pl in Players:GetPlayers() do
+		local c = pl.Character
+		if c then
+			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila" } do
+				local f = c:FindFirstChild(nome, true)
+				if f then modelo(f) end
+			end
+		end
+	end
+	table.sort(lista, function(a, b) return a.d < b.d end)
+	local r: { BasePart } = {}
+	for i = 1, math.min(Config.TEXTURA_MAX, #lista) do r[i] = lista[i].p end
+	return r
+end
+
+local function atualizar()
+	local cam = workspace.CurrentCamera
+	local char = jogador.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local foco = if raiz and raiz:IsA("BasePart") then raiz.Position else cam.Focus.Position
+	local querem = candidatas(foco)
+	local fica: { [BasePart]: boolean } = {}
+	for _, p in querem do fica[p] = true end
+	for p in aplicadas do
+		if not fica[p] or not p.Parent then tirar(p) end
+	end
+	local novas = 0
+	for _, p in querem do
+		if not aplicadas[p] then
+			aplicar(p)
+			novas += 1
+			if novas >= Config.TEXTURA_NOVAS then break end -- aos poucos, sem engasgar andando
+		end
+	end
+end
+
+function TexturasMundo.init()
+	pastaLocal = Instance.new("Folder")
+	pastaLocal.Name = "AdesivosLocais"
+	pastaLocal.Parent = workspace
+end
+
+function TexturasMundo.start()
+	if not algumId() then return end -- imagens ainda não subidas: o jogo fica como está
+	-- a lona das barracas e toldos balança: a folha desliza um quadro a cada 0,25 s
+	local t0 = os.clock()
+	RunService.Heartbeat:Connect(function()
+		if #lonas == 0 then return end
+		local q = math.floor((os.clock() - t0) / 0.25) % 4
+		for _, t in lonas do
+			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			local ok, erro = pcall(atualizar :: any)
+			if not ok then warn("[TexturasMundo] " .. tostring(erro)) end
+			task.wait(Config.TEXTURA_PASSO)
+		end
+	end)
+end
+
+return TexturasMundo
+]]></string>
+            </Properties>
+          </Item>
         </Item>
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="93">
+  <Item class="Workspace" referent="95">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
