@@ -519,6 +519,10 @@ local CarroModelo = {}
 local hex = Color3.fromHex
 local M = Enum.Material
 
+-- escala do carro em relação ao jogador (R6 de 5,6 studs ≈ 1,75 m; 1 m ≈ 3,2 studs): as medidas abaixo são da
+-- "base"; com 1,5 o sedã fica com 13,8 x 6,3 x 5,1 studs (4,3 x 2 x 1,6 m), do tamanho de um carro de verdade.
+CarroModelo.ESCALA = 1.5
+
 CarroModelo.TIPOS = { "seda", "hatch", "picape", "kombi", "taxi", "policia" }
 CarroModelo.ESTADOS = { "largado", "batido", "queimado", "aberto" }
 CarroModelo.CORES = { hex("#8a2a24"), hex("#2f5a8a"), hex("#c9c2b5"), hex("#3a3d41"), hex("#4f6a3a"), hex("#b8862a"),
@@ -542,12 +546,18 @@ local MEDIDAS: { [string]: Medidas } = {
 	policia = { L = 9.2, W = 4.2, hb = 1.9, c0 = -2.4, c1 = 1.6, hc = 1.4 },
 }
 
-function CarroModelo.medidas(tipo: string): (number, number)
+function CarroModelo.medidas(tipo: string, escala: number?): (number, number)
 	local m = MEDIDAS[tipo] or MEDIDAS.seda
-	return m.L, m.W
+	local k = escala or CarroModelo.ESCALA
+	return m.L * k, m.W * k
 end
 
-function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sorteio): Modelo
+local function escalar(l: { Caixa }, k: number)
+	for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat } end
+end
+
+-- escala: nil = CarroModelo.ESCALA (a estrada monta na base, 1, e escala o modelo inteiro junto)
+function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sorteio, escala: number?): Modelo
 	local md = MEDIDAS[tipo] or MEDIDAS.seda
 	local L, W, hb = md.L, md.W, md.hb
 	local hl, hw = L / 2, W / 2
@@ -733,6 +743,13 @@ function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sortei
 		B(-1.3, base + baixo + md.hc + 0.21, -hw + 0.4, 2.6, 0.15, W - 0.8, hex("#5a5d61"), M.Metal) -- bagageiro
 		B(-1, base + baixo + md.hc + 0.36, -hw + 0.6, 1.8, 0.6, 1.4, hex("#7a6d50"), M.Fabric) -- trouxa amarrada
 	end
+	local k = escala or CarroModelo.ESCALA
+	if k ~= 1 then
+		escalar(mod.solido, k)
+		escalar(mod.visual, k)
+		mod.comprimento *= k
+		mod.largura *= k
+	end
 	return mod
 end
 
@@ -772,7 +789,7 @@ function CarroModelo.quadro(v: Vaga): CFrame
 end
 
 -- as peças que abrem de cada carro (só nos fechados: largado e batido; o aberto já está aberto, o queimado não tem)
-function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
+function CarroModelo.portas(tipo: string, estado: string, cor: Color3, escala: number?): { Peca }
 	if estado ~= "largado" and estado ~= "batido" then return {} end
 	local md = MEDIDAS[tipo] or MEDIDAS.seda
 	local L, W, hb = md.L, md.W, md.hb
@@ -851,6 +868,15 @@ function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
 			})
 		end
 	end
+	local k = escala or CarroModelo.ESCALA
+	if k ~= 1 then
+		for _, pc in pecas do
+			pc.dobradica *= k
+			if pc.desliza then pc.desliza *= k end
+			escalar(pc.caixas, k)
+			escalar(pc.vao, k)
+		end
+	end
 	return pecas
 end
 
@@ -893,7 +919,7 @@ local M = Enum.Material
 
 CidadeModelo.RUAS_X = { -300, -130, -35, 35, 130, 310 } -- x das ruas que correm em Z
 CidadeModelo.RUAS_Z = { -300, -200, -105, -55, 55, 150 } -- z das ruas que correm em X
-local MEIA, CAL = 7, 3 -- meia largura do asfalto, largura da calçada
+local MEIA, CAL = 10, 3 -- meia largura do asfalto (2 faixas de 10: 3,1 m, cabe um carro), largura da calçada
 local BORDA = MEIA + CAL
 local XMIN, XMAX, ZMIN, ZMAX = -330, 340, -330, 180 -- até onde vão as ruas (depois é terra arrasada)
 
@@ -1003,6 +1029,15 @@ function CidadeModelo.ocupado(pl: Planta, p: Vector3, m: number): boolean
 	end
 	return false
 end
+
+-- escala as caixas da lista a partir do índice n0 + 1 em volta de `piv` (o chão no meio da peça)
+local function escalarDesde(l: { Caixa }, n0: number, piv: Vector3, k: number)
+	for i = n0 + 1, #l do
+		local b = l[i]
+		l[i] = { o = piv + (b.o - piv) * k, s = b.s * k, c = b.c, mat = b.mat }
+	end
+end
+CidadeModelo.escalarDesde = escalarDesde
 
 -- ============================== montar (os blocos) ==============================
 function CidadeModelo.montar(pl: Planta): Modelo
@@ -1119,17 +1154,17 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			u += r(38, 55)
 		end
 		-- carros largados (na pista, em fila ou atravessados) e de vez em quando um batido
-		if len > 30 and r() < 0.75 then
+		if len > 36 and r() < 0.75 then
 			for _ = 1, math.floor(r(1, 2.99)) do
-				local uc = r(t.a0 + 8, t.a1 - 8)
-				local vc = (if r() < 0.5 then -3.5 else 3.5)
+				local uc = r(t.a0 + 10, t.a1 - 10)
+				local vc = (if r() < 0.5 then -5 else 5) -- meio da faixa
 				local cm = if t.eixoX then Vector2.new(uc, t.fixo) else Vector2.new(t.fixo, uc)
 				if not livre(cm.X, cm.Y) then continue end
 				nCarros += 1
 				local sentido = if vc > 0 then 1 else -1
 				if t.eixoX then carro(uc, t.fixo + vc, true, sentido) else carro(t.fixo + vc, uc, false, sentido) end
 				if r() < 0.22 then -- outro carro bateu de lado (atravessado, frente amassada)
-					if t.eixoX then carro(uc + 7.6, t.fixo + vc * 0.2, false, -sentido, nil, "batido") else carro(t.fixo + vc * 0.2, uc + 7.6, true, -sentido, nil, "batido") end
+					if t.eixoX then carro(uc + 10.6, t.fixo + vc * 0.2, false, -sentido, nil, "batido") else carro(t.fixo + vc * 0.2, uc + 10.6, true, -sentido, nil, "batido") end
 				end
 			end
 		end
@@ -1176,15 +1211,18 @@ function CidadeModelo.montar(pl: Planta): Modelo
 		for n = 0, 3 do B(-56 + n * 1.8 + (k % 2) * 0.9, k * 0.8, -101, 1.8, 0.8, 1.4, hex("#8a7a5a"), M.Fabric) end
 	end
 	S(-56, 0, -101, 7.2, 2.4, 1.4, hex("#8a7a5a"), M.Fabric)
-	do -- ônibus na avenida de baixo, atravessado
+	do -- ônibus na avenida de baixo, atravessado (desenhado na base e escalado 1,5 em volta do meio: 11 x 2,6 x 2,9 m)
+		local n0s, n0v = #mod.solido, #mod.visual
 		local bx, bz = -80, -59
 		S(bx, 0.6, bz - 2.8, 24, 6.2, 5.6, hex("#c9a23a"), M.Metal)
 		B(bx + 1, 3.4, bz - 2.9, 22, 1.8, 5.8, hex("#2a3238"), M.Glass)
 		B(bx, 2.6, bz - 2.85, 24, 0.4, 5.7, hex("#3d6e8f"), M.SmoothPlastic)
 		for _, w in { 2, 18 } do B(bx + w, 0, bz - 3, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic); B(bx + w, 0, bz + 2.6, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic) end
+		escalarDesde(mod.solido, n0s, Vector3.new(bx + 12, 0, bz), 1.5)
+		escalarDesde(mod.visual, n0v, Vector3.new(bx + 12, 0, bz), 1.5)
 	end
 	-- pontos de ônibus
-	for _, pt in { { 60, -45.2, -1 }, { -90, 45.2, 1 }, { 160, 45.2, 1 } } do -- {x, z do fundo, lado da rua}
+	for _, pt in { { 60, -(55 - BORDA) - 0.2, -1 }, { -90, 55 - BORDA + 0.2, 1 }, { 160, 55 - BORDA + 0.2, 1 } } do -- {x, z do fundo, lado da rua}
 		local px, zf, d = pt[1], pt[2], pt[3]
 		B(px, 0.4, if d > 0 then zf else zf - 0.2, 6, 4, 0.2, hex("#5a7078"), M.Glass)
 		B(px - 0.2, 4.4, if d > 0 then zf else zf - 2.2, 6.4, 0.3, 2.2, hex("#3a3d41"), M.Metal)
@@ -1517,7 +1555,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.25.0-beta",
+	VERSAO = "0.26.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1589,9 +1627,9 @@ local Config = {
 	METRALHADORA_POS = Vector3.new(-30, 0, -86), -- uma no chão perto da viatura da rua dos prédios
 	METRALHADORA_VOLTA = 300, -- segundos para aparecer outra quando pegam -- atropela com mais força que a moto (é bem mais pesada)
 	VIATURAS_NO_MAPA = {
-		{ pos = Vector3.new(26, 0, -30), giro = 0.5 }, -- perto do nascimento
+		{ pos = Vector3.new(30, 0, -30), giro = 0.5 }, -- perto do nascimento (na rua x = 35)
 		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios
-		{ pos = Vector3.new(140, 0, 90), giro = 2.4 },
+		{ pos = Vector3.new(133, 0, 90), giro = 2.4 },
 	},
 	STUD_KMH = 1.008, -- 1 stud ≈ 0,28 m
 
@@ -1787,7 +1825,7 @@ local Config = {
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 	-- ninhos nas ruínas (pontos de loot do hotel, torre, shopping e das ruínas/baldios da cidade)
 	ZUMBI_ESCALAR_MIN = 1.2, -- obstáculo mais baixo que isso o zumbi só passa por cima andando
-	ZUMBI_ESCALAR_MAX = 5.5, -- até essa altura ele escala (capô, teto de carro, caçamba, kombi, muro baixo)
+	ZUMBI_ESCALAR_MAX = 6.5, -- até essa altura ele escala (capô, teto de carro, caçamba, teto da kombi, muro baixo)
 	NINHO_ATIVA = 70, -- jogador a essa distância: o grupo do ninho nasce (dormindo)
 	NINHO_ACORDA = 16, -- jogador a essa distância acorda o grupo (tiro, barulho e dano também acordam)
 	NINHO_VOLTA = 300, -- segundos até um ninho limpo encher de novo (e só sem ninguém por perto)
@@ -1938,12 +1976,15 @@ local EstradaModelo = {}
 local hex = Color3.fromHex
 local M = Enum.Material
 
-EstradaModelo.COMPRIMENTO = 680
-EstradaModelo.MEIA = 13 -- meia largura da pista
-local L, MEIA = EstradaModelo.COMPRIMENTO, EstradaModelo.MEIA
+-- desenhada na "base" (L = 680, meia largura 13) e escalada no fim por ESCALA (= a dos carros): no mapa fica com
+-- COMPRIMENTO x 2*MEIA de verdade
+EstradaModelo.ESCALA = CarroModelo.ESCALA
+local L, MEIA = 680, 13
+EstradaModelo.COMPRIMENTO = L * EstradaModelo.ESCALA
+EstradaModelo.MEIA = MEIA * EstradaModelo.ESCALA
 local VIA0, VIA1, VIA_ALT = 220, 380, 10 -- o viaduto (rampas de 220 a 260 e de 340 a 380; tabuleiro a 10)
 local TREM_X = 300 -- a linha de trem passa embaixo, correndo em Z
-EstradaModelo.VIADUTO = { VIA0, VIA1 }
+EstradaModelo.VIADUTO = { VIA0 * EstradaModelo.ESCALA, VIA1 * EstradaModelo.ESCALA }
 
 local ASFALTO, ACOST, AMARELO, BRANCO = hex("#3c3936"), hex("#4a4642"), hex("#c9a23a"), hex("#d8d4c8")
 local CONCRETO, PRETO, METAL, FERRO = hex("#9a948a"), hex("#1c1c1e"), hex("#8d9296"), hex("#5a3a26")
@@ -2023,7 +2064,7 @@ function EstradaModelo.montar(): Modelo
 			return if q < 0.34 then "seda" elseif q < 0.6 then "hatch" elseif q < 0.75 then "picape" elseif q < 0.86 then "kombi" elseif q < 0.95 then "taxi" else "policia"
 		end)()
 		local cc = c or cor(r, CarroModelo.CORES)
-		local m = CarroModelo.montar(tp, cc, estado, r)
+		local m = CarroModelo.montar(tp, cc, estado, r, 1) -- na base: a estrada inteira é escalada no fim
 		table.insert(carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, estado, cc))
 	end
 	-- estado sorteado de um carro da fila: queimado, aberto (porta escancarada), batido ou largado
@@ -2249,6 +2290,18 @@ function EstradaModelo.montar(): Modelo
 			S(tr[1], 0.6, gz, tr[2] - tr[1], 0.7, 0.3, METAL, M.Metal)
 			for gx = tr[1], tr[2], 8 do B(gx, 0, gz - 0.1, 0.4, 1.3, 0.4, hex("#6a6e72"), M.Metal) end
 		end
+	end
+	-- ===== escala: a estrada foi desenhada pequena (faixas de 1,4 m); tudo junto vai para o tamanho do jogador =====
+	-- (faixas de 2,1 m como numa fila parada, carros iguais aos da cidade, ônibus de 11 m, trem, pedágio, viaduto)
+	local k = EstradaModelo.ESCALA
+	local function esc(l: { Caixa })
+		for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat } end
+	end
+	esc(mod.solido); esc(mod.visual); esc(mod.escadas)
+	for i, c in cunhas do cunhas[i] = { o = c.o * k, s = c.s * k, c = c.c, mat = c.mat, sobe = c.sobe } end
+	for i, l in mod.loot do mod.loot[i] = l * k end
+	for _, v in carros do
+		v.centro *= k; v.bau *= k; v.frente *= k; v.tras *= k; v.largura *= k
 	end
 	return mod
 end
@@ -4707,21 +4760,21 @@ PredioModelo.TIPOS = {
 	torre = { nome = "Torre tombada", w = 188, d = 42, andares = 10, cx = -2.5, cz = -4 },
 	shopping = { nome = "Shopping desabado", w = 126, d = 107, andares = 3, cx = 2, cz = 16 },
 	favela = { nome = "Favela do morro", w = 284, d = 256, andares = 7, cx = 0, cz = -26 }, -- Shared/FavelaModelo
-	estrada = { nome = "Rodovia BR 101", w = 680, d = 90, andares = 1, cx = 340, cz = 0 }, -- Shared/EstradaModelo
-	viaduto = { nome = "Elevado", w = 14, d = 430, andares = 1, cx = 0, cz = -75 }, -- Shared/ViadutoModelo (só a rua: os lotes do lado ficam)
+	estrada = { nome = "Rodovia BR 101", w = 1020, d = 135, andares = 1, cx = 510, cz = 0 }, -- Shared/EstradaModelo
+	viaduto = { nome = "Elevado", w = 20, d = 430, andares = 1, cx = 0, cz = -75 }, -- Shared/ViadutoModelo (só a rua: os lotes do lado ficam)
 } :: { [string]: { nome: string, w: number, d: number, andares: number, cx: number?, cz: number? } }
 
 PredioModelo.ANDAR = 9 -- studs por andar
 
 -- onde ficam no mapa (giro 0: frente virada para +Z, para o lado do nascimento)
 PredioModelo.LUGARES = {
-	{ tipo = "farmacia", pos = Vector3.new(0, 0, -78) },
+	{ tipo = "farmacia", pos = Vector3.new(0, 0, -79.5) }, -- cabe entre as calçadas das ruas z = -105 e -55
 	{ tipo = "p5", pos = Vector3.new(-62, 0, -132) },
 	{ tipo = "p10", pos = Vector3.new(0, 0, -140) },
 	{ tipo = "p15", pos = Vector3.new(66, 0, -136) },
 	{ tipo = "hotel", pos = Vector3.new(210, 0, -150) },
 	{ tipo = "torre", pos = Vector3.new(181, 0, -25) }, -- caiu atravessada na rua de x = 130
-	{ tipo = "shopping", pos = Vector3.new(-215, 0, -185) }, -- o estacionamento dá na rua dos prédios
+	{ tipo = "shopping", pos = Vector3.new(-215, 0, -187.5) }, -- o estacionamento dá na rua dos prédios
 	{ tipo = "favela", pos = Vector3.new(0, 0, 330) }, -- o morro ao norte; a rua de subida continua a rua x = 35
 	{ tipo = "estrada", pos = Vector3.new(340, 0, -55) }, -- a rodovia continua a avenida z = -55 para o leste
 	{ tipo = "viaduto", pos = Vector3.new(-130, 0, 0) }, -- o elevado em cima da rua x = -130
@@ -7049,12 +7102,22 @@ function ViadutoModelo.montar(): Modelo
 	end
 	carro(-1, ALT, -45, false, 1, "batido") -- rodou e parou atravessado
 	table.insert(mod.loot, Vector3.new(-1, ALT, -48.5))
-	do -- o ônibus que furou a mureta: metade para fora do elevado
+	do -- o ônibus que furou a mureta: metade para fora do elevado (escalado 1,5 a partir da beirada: 10 x 2,6 m)
+		local n0s, n0v = #mod.solido, #mod.visual
 		local bz = ONIBUS_Z - 2.5
 		S(-MEIA - 11, ALT + 0.6, bz, 22, 6.2, 5.4, hex("#c9a23a"), M.Metal)
 		B(-MEIA - 10, ALT + 3.4, bz - 0.1, 20, 1.8, 5.6, hex("#2a3238"), M.Glass)
 		B(-MEIA - 11, ALT + 2.6, bz - 0.05, 22, 0.4, 5.5, hex("#3d6e8f"), M.SmoothPlastic)
 		for _, w in { -MEIA - 9, -MEIA + 6.5 } do B(w, ALT, bz - 0.2, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic); B(w, ALT, bz + 5.2, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic) end
+		local piv = Vector3.new(-MEIA, ALT, bz + 2.7)
+		local function esc(lista: { Caixa }, n0: number)
+			for i = n0 + 1, #lista do
+				local b = lista[i]
+				lista[i] = { o = piv + (b.o - piv) * 1.5, s = b.s * 1.5, c = b.c, mat = b.mat }
+			end
+		end
+		esc(mod.solido, n0s)
+		esc(mod.visual, n0v)
 		for _ = 1, 5 do B(r(-MEIA - 2, -MEIA + 1), r(0, 2), r(bz - 2, bz + 6), r(0.6, 1.6), r(0.4, 1), r(0.6, 1.6), CONCRETO, M.Concrete) end -- pedaços da mureta lá embaixo
 		table.insert(mod.loot, Vector3.new(-MEIA + 2, ALT, bz + 2.7))
 	end
@@ -8445,7 +8508,7 @@ local function pisca(v: CarroModelo.Vaga, ponto: Vector3, cor: Color3): Part
 	p.Color = cor
 	local w = v.largura - 0.6
 	p.Size = if v.eixoX then Vector3.new(0.3, 0.45, w) else Vector3.new(w, 0.45, 0.3)
-	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45, 0))
+	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45 * CarroModelo.ESCALA, 0)) -- na altura dos faróis
 	local luz = Instance.new("PointLight")
 	luz.Color = cor
 	luz.Range = 14
@@ -8565,12 +8628,12 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	base.CanTouch = false
 	base.Transparency = 1
 	base.Size = Vector3.one
-	base.CFrame = CFrame.new(v.centro + Vector3.new(0, 1.6, 0))
+	base.CFrame = CFrame.new(v.centro + Vector3.new(0, 2.4, 0))
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Vasculhar"
 	prompt.ObjectText = if queimado then "Carcaça queimada" elseif v.tipo == "policia" then "Viatura abandonada" else "Carro abandonado"
 	prompt.HoldDuration = Config.CARRO_VASCULHAR
-	prompt.MaxActivationDistance = 7
+	prompt.MaxActivationDistance = 9 -- o carro tem 14 de comprimento: da porta ou do porta-malas alcança
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
 	local mx: Mexe = { pecas = {}, abertas = {}, segurando = 0, fecharEm = 0 }
@@ -8687,7 +8750,7 @@ function Carros.quebrarVidro(v: CarroModelo.Vaga, pos: Vector3): boolean
 	op.FilterDescendantsInstances = { predios }
 	local melhor: BasePart? = nil
 	local d = math.huge
-	for _, p in workspace:GetPartBoundsInBox(q * CFrame.new(0, 2.4, 0), Vector3.new(L + 0.6, 4.4, W + 0.8), op) do
+	for _, p in workspace:GetPartBoundsInBox(q * CFrame.new(0, 2.4 * CarroModelo.ESCALA, 0), Vector3.new(L + 0.6, 4.4 * CarroModelo.ESCALA, W + 0.8), op) do
 		if p.Material == Enum.Material.Glass and not quebrados[p] and p.Transparency < 0.5 then
 			local dp = (p.Position - pos).Magnitude
 			if dp < d then melhor, d = p, dp end
@@ -13160,8 +13223,8 @@ local function lugar(nome: string): Vector3?
 		local v = Carros.maisPerto(Vector3.new(48, 0, -42))
 		if v then return v.centro + (if v.eixoX then Vector3.new(0, 4, 4.5) else Vector3.new(4.5, 4, 0)) end
 	end
-	if nome == "viaduto" then return Vector3.new(340 + 280, 14, -50) end
-	if nome == "pedagio" then return Vector3.new(340 + 470, 4, -50) end
+	if nome == "viaduto" then return Vector3.new(340 + 280 * 1.5, 19, -50) end
+	if nome == "pedagio" then return Vector3.new(340 + 470 * 1.5, 4, -50) end
 	if nome == "favela" then return Vector3.new(FavelaModelo.RUA_X, 4, 330 + FavelaModelo.ENTRADA_Z - 20) end -- pé do morro
 	if nome == "favelaTopo" then return Vector3.new(6, FavelaModelo.alturaEm(6, -12) + 4, 330 - 12) end -- campinho
 	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end

@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.25.0-beta",
+	VERSAO = "0.26.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -75,9 +75,9 @@ local Config = {
 	METRALHADORA_POS = Vector3.new(-30, 0, -86), -- uma no chão perto da viatura da rua dos prédios
 	METRALHADORA_VOLTA = 300, -- segundos para aparecer outra quando pegam -- atropela com mais força que a moto (é bem mais pesada)
 	VIATURAS_NO_MAPA = {
-		{ pos = Vector3.new(26, 0, -30), giro = 0.5 }, -- perto do nascimento
+		{ pos = Vector3.new(30, 0, -30), giro = 0.5 }, -- perto do nascimento (na rua x = 35)
 		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios
-		{ pos = Vector3.new(140, 0, 90), giro = 2.4 },
+		{ pos = Vector3.new(133, 0, 90), giro = 2.4 },
 	},
 	STUD_KMH = 1.008, -- 1 stud ≈ 0,28 m
 
@@ -273,7 +273,7 @@ local Config = {
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
 	-- ninhos nas ruínas (pontos de loot do hotel, torre, shopping e das ruínas/baldios da cidade)
 	ZUMBI_ESCALAR_MIN = 1.2, -- obstáculo mais baixo que isso o zumbi só passa por cima andando
-	ZUMBI_ESCALAR_MAX = 5.5, -- até essa altura ele escala (capô, teto de carro, caçamba, kombi, muro baixo)
+	ZUMBI_ESCALAR_MAX = 6.5, -- até essa altura ele escala (capô, teto de carro, caçamba, teto da kombi, muro baixo)
 	NINHO_ATIVA = 70, -- jogador a essa distância: o grupo do ninho nasce (dormindo)
 	NINHO_ACORDA = 16, -- jogador a essa distância acorda o grupo (tiro, barulho e dano também acordam)
 	NINHO_VOLTA = 300, -- segundos até um ninho limpo encher de novo (e só sem ninguém por perto)

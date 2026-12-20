@@ -52,8 +52,8 @@ local function lugar(nome: string): Vector3?
 		local v = Carros.maisPerto(Vector3.new(48, 0, -42))
 		if v then return v.centro + (if v.eixoX then Vector3.new(0, 4, 4.5) else Vector3.new(4.5, 4, 0)) end
 	end
-	if nome == "viaduto" then return Vector3.new(340 + 280, 14, -50) end
-	if nome == "pedagio" then return Vector3.new(340 + 470, 4, -50) end
+	if nome == "viaduto" then return Vector3.new(340 + 280 * 1.5, 19, -50) end
+	if nome == "pedagio" then return Vector3.new(340 + 470 * 1.5, 4, -50) end
 	if nome == "favela" then return Vector3.new(FavelaModelo.RUA_X, 4, 330 + FavelaModelo.ENTRADA_Z - 20) end -- pé do morro
 	if nome == "favelaTopo" then return Vector3.new(6, FavelaModelo.alturaEm(6, -12) + 4, 330 - 12) end -- campinho
 	if nome == "fogueira" then return Config.FOGUEIRA_ACAMPAMENTO + Vector3.new(4, 4, 4) end

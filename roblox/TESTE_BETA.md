@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.25.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.26.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.25.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.26.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,15 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Tudo na escala do jogador (novo na 0.26.0)
+- [ ] Do lado de um carro abandonado: o teto bate mais ou menos no ombro do boneco (antes batia no peito).
+- [ ] Ruas mais largas: dá para passar de moto/viatura entre os carros largados; carro no meio de cada faixa.
+- [ ] Vasculhar: o "E" aparece de perto da porta e do porta-malas; portas e capô abrem do tamanho do carro novo.
+- [ ] Ônibus da avenida e o pendurado no elevado do tamanho de um ônibus (bem mais alto que o boneco).
+- [ ] IR PARA → ESTRADA / VIADUTO / PEDÁGIO: pista larga, viaduto do trem alto, pedágio grande; nada flutuando.
+- [ ] Farmácia, prédios, hotel e shopping sem entrar na calçada; viaturas nascendo na rua.
+- [ ] Zumbis sobem no teto do carro e da kombi.
 
 ### Zumbis quebram os vidros (novo na 0.25.0)
 - [ ] IR PARA → CARRO ABANDONADO, ficar do outro lado do carro e chamar 5 ZUMBIS PERTO: alguns socam a janela —

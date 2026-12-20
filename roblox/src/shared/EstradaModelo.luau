@@ -27,12 +27,15 @@ local EstradaModelo = {}
 local hex = Color3.fromHex
 local M = Enum.Material
 
-EstradaModelo.COMPRIMENTO = 680
-EstradaModelo.MEIA = 13 -- meia largura da pista
-local L, MEIA = EstradaModelo.COMPRIMENTO, EstradaModelo.MEIA
+-- desenhada na "base" (L = 680, meia largura 13) e escalada no fim por ESCALA (= a dos carros): no mapa fica com
+-- COMPRIMENTO x 2*MEIA de verdade
+EstradaModelo.ESCALA = CarroModelo.ESCALA
+local L, MEIA = 680, 13
+EstradaModelo.COMPRIMENTO = L * EstradaModelo.ESCALA
+EstradaModelo.MEIA = MEIA * EstradaModelo.ESCALA
 local VIA0, VIA1, VIA_ALT = 220, 380, 10 -- o viaduto (rampas de 220 a 260 e de 340 a 380; tabuleiro a 10)
 local TREM_X = 300 -- a linha de trem passa embaixo, correndo em Z
-EstradaModelo.VIADUTO = { VIA0, VIA1 }
+EstradaModelo.VIADUTO = { VIA0 * EstradaModelo.ESCALA, VIA1 * EstradaModelo.ESCALA }
 
 local ASFALTO, ACOST, AMARELO, BRANCO = hex("#3c3936"), hex("#4a4642"), hex("#c9a23a"), hex("#d8d4c8")
 local CONCRETO, PRETO, METAL, FERRO = hex("#9a948a"), hex("#1c1c1e"), hex("#8d9296"), hex("#5a3a26")
@@ -112,7 +115,7 @@ function EstradaModelo.montar(): Modelo
 			return if q < 0.34 then "seda" elseif q < 0.6 then "hatch" elseif q < 0.75 then "picape" elseif q < 0.86 then "kombi" elseif q < 0.95 then "taxi" else "policia"
 		end)()
 		local cc = c or cor(r, CarroModelo.CORES)
-		local m = CarroModelo.montar(tp, cc, estado, r)
+		local m = CarroModelo.montar(tp, cc, estado, r, 1) -- na base: a estrada inteira é escalada no fim
 		table.insert(carros, CarroModelo.colocar(mod.solido, mod.visual, m, x, 0, z, eixoX, sentido, tp, estado, cc))
 	end
 	-- estado sorteado de um carro da fila: queimado, aberto (porta escancarada), batido ou largado
@@ -338,6 +341,18 @@ function EstradaModelo.montar(): Modelo
 			S(tr[1], 0.6, gz, tr[2] - tr[1], 0.7, 0.3, METAL, M.Metal)
 			for gx = tr[1], tr[2], 8 do B(gx, 0, gz - 0.1, 0.4, 1.3, 0.4, hex("#6a6e72"), M.Metal) end
 		end
+	end
+	-- ===== escala: a estrada foi desenhada pequena (faixas de 1,4 m); tudo junto vai para o tamanho do jogador =====
+	-- (faixas de 2,1 m como numa fila parada, carros iguais aos da cidade, ônibus de 11 m, trem, pedágio, viaduto)
+	local k = EstradaModelo.ESCALA
+	local function esc(l: { Caixa })
+		for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat } end
+	end
+	esc(mod.solido); esc(mod.visual); esc(mod.escadas)
+	for i, c in cunhas do cunhas[i] = { o = c.o * k, s = c.s * k, c = c.c, mat = c.mat, sobe = c.sobe } end
+	for i, l in mod.loot do mod.loot[i] = l * k end
+	for _, v in carros do
+		v.centro *= k; v.bau *= k; v.frente *= k; v.tras *= k; v.largura *= k
 	end
 	return mod
 end

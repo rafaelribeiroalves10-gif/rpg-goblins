@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.25.0)
+## Versão beta (0.26.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -530,6 +530,24 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Tudo na escala do jogador (0.26.0)
+Referência: o R6 com a cabeça do jogo tem 5,6 studs ≈ 1,75 m, então **1 m ≈ 3,2 studs**. Medindo tudo contra isso:
+- **Já estavam certos** (não mudaram): moto 160 (assento ~0,8–1,1 m, entre-eixos ~1,4 m), viatura 4x4 (6,1 x 2,1 m),
+  andar dos prédios (9 studs = 2,8 m), portas e escadas.
+- **Carros abandonados**: eram anões (2,9 x 1,3 x 1,06 m, o teto na altura do peito). Agora `CarroModelo.ESCALA = 1,5`:
+  o sedã tem 13,8 x 6,3 x 5,1 studs (4,3 x 2 x 1,6 m); portas, porta-malas, capô, vidros, alarme e "vasculhar" (alcance
+  9) acompanham.
+- **Ruas da cidade**: o asfalto passou de 14 para **20** studs (duas faixas de 3,1 m, cabe um carro em cada) — mais
+  largo não cabe nas quadras de 50 sem espremer os prédios. Os carros ficam no meio da faixa (±5). A farmácia recuou
+  1,5 stud e o shopping 2,5 para caber entre as calçadas; duas viaturas que nasciam na beira da rua foram para o meio.
+- **Ônibus**: de 7,5 x 1,9 m para ~11 x 2,9 m (o da avenida, o pendurado no elevado e o da estrada).
+- **Estrada BR 101**: estava desenhada pequena (faixas de 1,4 m). O modelo inteiro foi escalado 1,5 (`EstradaModelo.ESCALA`,
+  a mesma dos carros): pista de 39 studs, 1.020 de comprimento, viaduto do trem a 15 de altura, pedágio, trem, barreira
+  e caminhão maiores; os carros da fila são montados na base e crescem junto, ficando iguais aos da cidade.
+- **Elevado**: o tabuleiro de 18 já comporta dois carros novos lado a lado; só o ônibus cresceu.
+- Zumbis escalam até `ZUMBI_ESCALAR_MAX` = 6,5 (o teto da kombi). A moto (degrau 2,2) não sobe mais no capô
+  (2,85); a viatura (3) sobe.
 
 ### Zumbis quebram os vidros dos carros (0.25.0)
 - Zumbi te perseguindo que **empaca num carro**: `ZUMBI_SOCA_VIDRO` (50%) de chance de **socar a janela** em vez de

@@ -30,7 +30,7 @@ local M = Enum.Material
 
 CidadeModelo.RUAS_X = { -300, -130, -35, 35, 130, 310 } -- x das ruas que correm em Z
 CidadeModelo.RUAS_Z = { -300, -200, -105, -55, 55, 150 } -- z das ruas que correm em X
-local MEIA, CAL = 7, 3 -- meia largura do asfalto, largura da calçada
+local MEIA, CAL = 10, 3 -- meia largura do asfalto (2 faixas de 10: 3,1 m, cabe um carro), largura da calçada
 local BORDA = MEIA + CAL
 local XMIN, XMAX, ZMIN, ZMAX = -330, 340, -330, 180 -- até onde vão as ruas (depois é terra arrasada)
 
@@ -140,6 +140,15 @@ function CidadeModelo.ocupado(pl: Planta, p: Vector3, m: number): boolean
 	end
 	return false
 end
+
+-- escala as caixas da lista a partir do índice n0 + 1 em volta de `piv` (o chão no meio da peça)
+local function escalarDesde(l: { Caixa }, n0: number, piv: Vector3, k: number)
+	for i = n0 + 1, #l do
+		local b = l[i]
+		l[i] = { o = piv + (b.o - piv) * k, s = b.s * k, c = b.c, mat = b.mat }
+	end
+end
+CidadeModelo.escalarDesde = escalarDesde
 
 -- ============================== montar (os blocos) ==============================
 function CidadeModelo.montar(pl: Planta): Modelo
@@ -256,17 +265,17 @@ function CidadeModelo.montar(pl: Planta): Modelo
 			u += r(38, 55)
 		end
 		-- carros largados (na pista, em fila ou atravessados) e de vez em quando um batido
-		if len > 30 and r() < 0.75 then
+		if len > 36 and r() < 0.75 then
 			for _ = 1, math.floor(r(1, 2.99)) do
-				local uc = r(t.a0 + 8, t.a1 - 8)
-				local vc = (if r() < 0.5 then -3.5 else 3.5)
+				local uc = r(t.a0 + 10, t.a1 - 10)
+				local vc = (if r() < 0.5 then -5 else 5) -- meio da faixa
 				local cm = if t.eixoX then Vector2.new(uc, t.fixo) else Vector2.new(t.fixo, uc)
 				if not livre(cm.X, cm.Y) then continue end
 				nCarros += 1
 				local sentido = if vc > 0 then 1 else -1
 				if t.eixoX then carro(uc, t.fixo + vc, true, sentido) else carro(t.fixo + vc, uc, false, sentido) end
 				if r() < 0.22 then -- outro carro bateu de lado (atravessado, frente amassada)
-					if t.eixoX then carro(uc + 7.6, t.fixo + vc * 0.2, false, -sentido, nil, "batido") else carro(t.fixo + vc * 0.2, uc + 7.6, true, -sentido, nil, "batido") end
+					if t.eixoX then carro(uc + 10.6, t.fixo + vc * 0.2, false, -sentido, nil, "batido") else carro(t.fixo + vc * 0.2, uc + 10.6, true, -sentido, nil, "batido") end
 				end
 			end
 		end
@@ -313,15 +322,18 @@ function CidadeModelo.montar(pl: Planta): Modelo
 		for n = 0, 3 do B(-56 + n * 1.8 + (k % 2) * 0.9, k * 0.8, -101, 1.8, 0.8, 1.4, hex("#8a7a5a"), M.Fabric) end
 	end
 	S(-56, 0, -101, 7.2, 2.4, 1.4, hex("#8a7a5a"), M.Fabric)
-	do -- ônibus na avenida de baixo, atravessado
+	do -- ônibus na avenida de baixo, atravessado (desenhado na base e escalado 1,5 em volta do meio: 11 x 2,6 x 2,9 m)
+		local n0s, n0v = #mod.solido, #mod.visual
 		local bx, bz = -80, -59
 		S(bx, 0.6, bz - 2.8, 24, 6.2, 5.6, hex("#c9a23a"), M.Metal)
 		B(bx + 1, 3.4, bz - 2.9, 22, 1.8, 5.8, hex("#2a3238"), M.Glass)
 		B(bx, 2.6, bz - 2.85, 24, 0.4, 5.7, hex("#3d6e8f"), M.SmoothPlastic)
 		for _, w in { 2, 18 } do B(bx + w, 0, bz - 3, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic); B(bx + w, 0, bz + 2.6, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic) end
+		escalarDesde(mod.solido, n0s, Vector3.new(bx + 12, 0, bz), 1.5)
+		escalarDesde(mod.visual, n0v, Vector3.new(bx + 12, 0, bz), 1.5)
 	end
 	-- pontos de ônibus
-	for _, pt in { { 60, -45.2, -1 }, { -90, 45.2, 1 }, { 160, 45.2, 1 } } do -- {x, z do fundo, lado da rua}
+	for _, pt in { { 60, -(55 - BORDA) - 0.2, -1 }, { -90, 55 - BORDA + 0.2, 1 }, { 160, 55 - BORDA + 0.2, 1 } } do -- {x, z do fundo, lado da rua}
 		local px, zf, d = pt[1], pt[2], pt[3]
 		B(px, 0.4, if d > 0 then zf else zf - 0.2, 6, 4, 0.2, hex("#5a7078"), M.Glass)
 		B(px - 0.2, 4.4, if d > 0 then zf else zf - 2.2, 6.4, 0.3, 2.2, hex("#3a3d41"), M.Metal)

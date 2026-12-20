@@ -47,21 +47,21 @@ PredioModelo.TIPOS = {
 	torre = { nome = "Torre tombada", w = 188, d = 42, andares = 10, cx = -2.5, cz = -4 },
 	shopping = { nome = "Shopping desabado", w = 126, d = 107, andares = 3, cx = 2, cz = 16 },
 	favela = { nome = "Favela do morro", w = 284, d = 256, andares = 7, cx = 0, cz = -26 }, -- Shared/FavelaModelo
-	estrada = { nome = "Rodovia BR 101", w = 680, d = 90, andares = 1, cx = 340, cz = 0 }, -- Shared/EstradaModelo
-	viaduto = { nome = "Elevado", w = 14, d = 430, andares = 1, cx = 0, cz = -75 }, -- Shared/ViadutoModelo (só a rua: os lotes do lado ficam)
+	estrada = { nome = "Rodovia BR 101", w = 1020, d = 135, andares = 1, cx = 510, cz = 0 }, -- Shared/EstradaModelo
+	viaduto = { nome = "Elevado", w = 20, d = 430, andares = 1, cx = 0, cz = -75 }, -- Shared/ViadutoModelo (só a rua: os lotes do lado ficam)
 } :: { [string]: { nome: string, w: number, d: number, andares: number, cx: number?, cz: number? } }
 
 PredioModelo.ANDAR = 9 -- studs por andar
 
 -- onde ficam no mapa (giro 0: frente virada para +Z, para o lado do nascimento)
 PredioModelo.LUGARES = {
-	{ tipo = "farmacia", pos = Vector3.new(0, 0, -78) },
+	{ tipo = "farmacia", pos = Vector3.new(0, 0, -79.5) }, -- cabe entre as calçadas das ruas z = -105 e -55
 	{ tipo = "p5", pos = Vector3.new(-62, 0, -132) },
 	{ tipo = "p10", pos = Vector3.new(0, 0, -140) },
 	{ tipo = "p15", pos = Vector3.new(66, 0, -136) },
 	{ tipo = "hotel", pos = Vector3.new(210, 0, -150) },
 	{ tipo = "torre", pos = Vector3.new(181, 0, -25) }, -- caiu atravessada na rua de x = 130
-	{ tipo = "shopping", pos = Vector3.new(-215, 0, -185) }, -- o estacionamento dá na rua dos prédios
+	{ tipo = "shopping", pos = Vector3.new(-215, 0, -187.5) }, -- o estacionamento dá na rua dos prédios
 	{ tipo = "favela", pos = Vector3.new(0, 0, 330) }, -- o morro ao norte; a rua de subida continua a rua x = 35
 	{ tipo = "estrada", pos = Vector3.new(340, 0, -55) }, -- a rodovia continua a avenida z = -55 para o leste
 	{ tipo = "viaduto", pos = Vector3.new(-130, 0, 0) }, -- o elevado em cima da rua x = -130

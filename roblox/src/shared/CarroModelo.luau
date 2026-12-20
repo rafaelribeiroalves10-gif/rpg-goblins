@@ -28,6 +28,10 @@ local CarroModelo = {}
 local hex = Color3.fromHex
 local M = Enum.Material
 
+-- escala do carro em relação ao jogador (R6 de 5,6 studs ≈ 1,75 m; 1 m ≈ 3,2 studs): as medidas abaixo são da
+-- "base"; com 1,5 o sedã fica com 13,8 x 6,3 x 5,1 studs (4,3 x 2 x 1,6 m), do tamanho de um carro de verdade.
+CarroModelo.ESCALA = 1.5
+
 CarroModelo.TIPOS = { "seda", "hatch", "picape", "kombi", "taxi", "policia" }
 CarroModelo.ESTADOS = { "largado", "batido", "queimado", "aberto" }
 CarroModelo.CORES = { hex("#8a2a24"), hex("#2f5a8a"), hex("#c9c2b5"), hex("#3a3d41"), hex("#4f6a3a"), hex("#b8862a"),
@@ -51,12 +55,18 @@ local MEDIDAS: { [string]: Medidas } = {
 	policia = { L = 9.2, W = 4.2, hb = 1.9, c0 = -2.4, c1 = 1.6, hc = 1.4 },
 }
 
-function CarroModelo.medidas(tipo: string): (number, number)
+function CarroModelo.medidas(tipo: string, escala: number?): (number, number)
 	local m = MEDIDAS[tipo] or MEDIDAS.seda
-	return m.L, m.W
+	local k = escala or CarroModelo.ESCALA
+	return m.L * k, m.W * k
 end
 
-function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sorteio): Modelo
+local function escalar(l: { Caixa }, k: number)
+	for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat } end
+end
+
+-- escala: nil = CarroModelo.ESCALA (a estrada monta na base, 1, e escala o modelo inteiro junto)
+function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sorteio, escala: number?): Modelo
 	local md = MEDIDAS[tipo] or MEDIDAS.seda
 	local L, W, hb = md.L, md.W, md.hb
 	local hl, hw = L / 2, W / 2
@@ -242,6 +252,13 @@ function CarroModelo.montar(tipo: string, cor: Color3, estado: string, r: Sortei
 		B(-1.3, base + baixo + md.hc + 0.21, -hw + 0.4, 2.6, 0.15, W - 0.8, hex("#5a5d61"), M.Metal) -- bagageiro
 		B(-1, base + baixo + md.hc + 0.36, -hw + 0.6, 1.8, 0.6, 1.4, hex("#7a6d50"), M.Fabric) -- trouxa amarrada
 	end
+	local k = escala or CarroModelo.ESCALA
+	if k ~= 1 then
+		escalar(mod.solido, k)
+		escalar(mod.visual, k)
+		mod.comprimento *= k
+		mod.largura *= k
+	end
 	return mod
 end
 
@@ -281,7 +298,7 @@ function CarroModelo.quadro(v: Vaga): CFrame
 end
 
 -- as peças que abrem de cada carro (só nos fechados: largado e batido; o aberto já está aberto, o queimado não tem)
-function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
+function CarroModelo.portas(tipo: string, estado: string, cor: Color3, escala: number?): { Peca }
 	if estado ~= "largado" and estado ~= "batido" then return {} end
 	local md = MEDIDAS[tipo] or MEDIDAS.seda
 	local L, W, hb = md.L, md.W, md.hb
@@ -358,6 +375,15 @@ function CarroModelo.portas(tipo: string, estado: string, cor: Color3): { Peca }
 				vao = { cx(Vector3.new(-hl + 0.15, hb - 0.01, -hw + 0.3), Vector3.new(m0 + hl - 0.3, 0.02, W - 0.6), escuro, M.SmoothPlastic),
 					cx(Vector3.new(-hl + 0.4, hb - 0.005, -hw + 0.6), Vector3.new(1, 0.03, 1.2), hex("#7a6d50"), M.Fabric) }, -- uma bolsa lá dentro
 			})
+		end
+	end
+	local k = escala or CarroModelo.ESCALA
+	if k ~= 1 then
+		for _, pc in pecas do
+			pc.dobradica *= k
+			if pc.desliza then pc.desliza *= k end
+			escalar(pc.caixas, k)
+			escalar(pc.vao, k)
 		end
 	end
 	return pecas

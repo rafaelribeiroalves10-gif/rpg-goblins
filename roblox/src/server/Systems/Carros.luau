@@ -91,7 +91,7 @@ local function pisca(v: CarroModelo.Vaga, ponto: Vector3, cor: Color3): Part
 	p.Color = cor
 	local w = v.largura - 0.6
 	p.Size = if v.eixoX then Vector3.new(0.3, 0.45, w) else Vector3.new(w, 0.45, 0.3)
-	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45, 0))
+	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45 * CarroModelo.ESCALA, 0)) -- na altura dos faróis
 	local luz = Instance.new("PointLight")
 	luz.Color = cor
 	luz.Range = 14
@@ -211,12 +211,12 @@ local function prepararCarro(v: CarroModelo.Vaga)
 	base.CanTouch = false
 	base.Transparency = 1
 	base.Size = Vector3.one
-	base.CFrame = CFrame.new(v.centro + Vector3.new(0, 1.6, 0))
+	base.CFrame = CFrame.new(v.centro + Vector3.new(0, 2.4, 0))
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Vasculhar"
 	prompt.ObjectText = if queimado then "Carcaça queimada" elseif v.tipo == "policia" then "Viatura abandonada" else "Carro abandonado"
 	prompt.HoldDuration = Config.CARRO_VASCULHAR
-	prompt.MaxActivationDistance = 7
+	prompt.MaxActivationDistance = 9 -- o carro tem 14 de comprimento: da porta ou do porta-malas alcança
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
 	local mx: Mexe = { pecas = {}, abertas = {}, segurando = 0, fecharEm = 0 }
@@ -333,7 +333,7 @@ function Carros.quebrarVidro(v: CarroModelo.Vaga, pos: Vector3): boolean
 	op.FilterDescendantsInstances = { predios }
 	local melhor: BasePart? = nil
 	local d = math.huge
-	for _, p in workspace:GetPartBoundsInBox(q * CFrame.new(0, 2.4, 0), Vector3.new(L + 0.6, 4.4, W + 0.8), op) do
+	for _, p in workspace:GetPartBoundsInBox(q * CFrame.new(0, 2.4 * CarroModelo.ESCALA, 0), Vector3.new(L + 0.6, 4.4 * CarroModelo.ESCALA, W + 0.8), op) do
 		if p.Material == Enum.Material.Glass and not quebrados[p] and p.Transparency < 0.5 then
 			local dp = (p.Position - pos).Magnitude
 			if dp < d then melhor, d = p, dp end

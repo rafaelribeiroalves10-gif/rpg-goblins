@@ -170,12 +170,22 @@ function ViadutoModelo.montar(): Modelo
 	end
 	carro(-1, ALT, -45, false, 1, "batido") -- rodou e parou atravessado
 	table.insert(mod.loot, Vector3.new(-1, ALT, -48.5))
-	do -- o ônibus que furou a mureta: metade para fora do elevado
+	do -- o ônibus que furou a mureta: metade para fora do elevado (escalado 1,5 a partir da beirada: 10 x 2,6 m)
+		local n0s, n0v = #mod.solido, #mod.visual
 		local bz = ONIBUS_Z - 2.5
 		S(-MEIA - 11, ALT + 0.6, bz, 22, 6.2, 5.4, hex("#c9a23a"), M.Metal)
 		B(-MEIA - 10, ALT + 3.4, bz - 0.1, 20, 1.8, 5.6, hex("#2a3238"), M.Glass)
 		B(-MEIA - 11, ALT + 2.6, bz - 0.05, 22, 0.4, 5.5, hex("#3d6e8f"), M.SmoothPlastic)
 		for _, w in { -MEIA - 9, -MEIA + 6.5 } do B(w, ALT, bz - 0.2, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic); B(w, ALT, bz + 5.2, 2.2, 1.8, 0.4, PRETO, M.SmoothPlastic) end
+		local piv = Vector3.new(-MEIA, ALT, bz + 2.7)
+		local function esc(lista: { Caixa }, n0: number)
+			for i = n0 + 1, #lista do
+				local b = lista[i]
+				lista[i] = { o = piv + (b.o - piv) * 1.5, s = b.s * 1.5, c = b.c, mat = b.mat }
+			end
+		end
+		esc(mod.solido, n0s)
+		esc(mod.visual, n0v)
 		for _ = 1, 5 do B(r(-MEIA - 2, -MEIA + 1), r(0, 2), r(bz - 2, bz + 6), r(0.6, 1.6), r(0.4, 1), r(0.6, 1.6), CONCRETO, M.Concrete) end -- pedaços da mureta lá embaixo
 		table.insert(mod.loot, Vector3.new(-MEIA + 2, ALT, bz + 2.7))
 	end
