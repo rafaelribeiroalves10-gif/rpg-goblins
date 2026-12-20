@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.38.0-beta",
+	VERSAO = "0.39.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -400,6 +400,19 @@ local Config = {
 	SOM_MAX = 28, -- sons tocando ao mesmo tempo neste cliente (o resto é ignorado)
 	SOM_PASSOS = true, -- passos por material do chão (onde não tem id fica o passo padrão do Roblox)
 	SOM_ZUMBI_INTERVALO = { 5, 12 }, -- segundos entre gemidos de cada zumbi perto
+	-- desmembramento (Systems/Desmembramento): vida de cada membro do zumbi como fração da vida máxima dele
+	DESMEMBRAR = true,
+	DESMEMBRAR_JOGADOR = true, -- jogador: só no golpe que mata (cabeça no tiro na cabeça, 2-3 membros na granada)
+	DESMEMBRAR_CABECA = 0.35,
+	DESMEMBRAR_BRACO = 0.4,
+	DESMEMBRAR_PERNA = 0.5,
+	DESMEMBRAR_CORTE = 1.6, -- faca/machado arrancam mais fácil
+	DESMEMBRAR_EXPLOSAO = 1.6, -- chance de cada membro na granada = dano / vida máxima x isto
+	DESMEMBRAR_VEL_UMA_PERNA = 0.4, -- zumbi sem uma perna rasteja a esta fração da velocidade
+	DESMEMBRAR_VEL_SEM_PERNAS = 0.3,
+	DESMEMBRAR_DANO_POR_BRACO = 0.3, -- mordida perde isto por braço que falta
+	DESMEMBRAR_PEDACO_DURA = 20, -- segundos que o membro fica no chão
+	DESMEMBRAR_PEDACOS_MAX = 40, -- membros no chão ao mesmo tempo (o mais velho some)
 	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
 	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }

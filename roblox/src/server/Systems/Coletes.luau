@@ -18,6 +18,7 @@ local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Vida = require(script.Parent.Vida)
+local Desmembramento = require(script.Parent.Desmembramento)
 
 local Coletes = {}
 
@@ -177,7 +178,7 @@ end
 
 -- aplica `dano` no humanoide passando pelo colete e pelo capacete (se houver). `parte` = onde a bala pegou.
 -- Devolve quanto o equipamento segurou.
-function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?): number
+function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?, origem: Vector3?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
 	-- roupa grossa (couro, lona, coturno) segura parte das mordidas e cortes antes do colete
@@ -202,6 +203,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	end
 	hum:TakeDamage(dano - segurado)
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
+	Desmembramento.ferir(hum, dano - segurado, tipo, parte, origem) -- membro pode sair voando
 	return segurado
 end
 

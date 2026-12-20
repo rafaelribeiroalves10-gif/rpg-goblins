@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.38.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.39.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.38.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.39.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -133,6 +133,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - [ ] Segurar E nela: "+LENHA"; o fogo cresce. Sem lenha: aviso.
 - [ ] TEMPO: TEMPESTADE com a fogueira no descampado: ela apaga, fica a brasa com fumaça e depois some.
 - [ ] Pisar no meio do fogo machuca. À noite, zumbis vêm pra perto da fogueira que você montou.
+
+### Desmembramento (novo na 0.39.0)
+- [ ] Atirar 2 vezes na perna de um Corredor com a pistola: a perna voa, ele cai e rasteja devagar puxando com os braços.
+- [ ] Atirar no braço: o braço voa (com a manga), sangue espirra e o toco pinga; a mordida dele fica mais fraca.
+- [ ] Machado no braço/perna: corta mais rápido que a bala. Tiro na cabeça (zumbi com pouca vida): a cabeça voa.
+- [ ] Granada perto de um zumbi forte (Brutamontes) que sobrevive: perde membros.
+- [ ] Zumbi rastejando: não sobe em carro; sem os dois braços: não soca vidro.
+- [ ] Morrer com tiro na cabeça / granada / mordida: o membro voa. Pedaços somem depois de ~20 s; servidor sem travar.
 
 ### Som e partículas (novo na 0.38.0) — lista completa em NOTAS_SOM_PARTICULAS.md
 - [ ] Ouvir cada arma (tiro, cauda, recarga), passos em vários chãos (sem passo dobrado), moto/viatura, zumbis, chuva/trovão, fogueira.

@@ -242,7 +242,16 @@ end
 local filtroEscalar = RaycastParams.new()
 filtroEscalar.FilterType = Enum.RaycastFilterType.Exclude
 
+-- desmembrado (Systems/Desmembramento): sem perna rasteja devagar
+local function fatorVel(m: Model): number
+	return (m:GetAttribute("FatorVel") :: number?) or 1
+end
+local function semBracos(m: Model): boolean
+	return m:GetAttribute("SemBracoE") == true and m:GetAttribute("SemBracoD") == true
+end
+
 local function tentarEscalar(m: Model, e: Estado, para: Vector3, agora: number): boolean
+	if m:GetAttribute("Rastejando") or semBracos(m) then return false end -- rastejando ou sem braços: não escala
 	if e.escalando or agora < e.proxEscalar then return false end
 	e.proxEscalar = agora + 0.8
 	local raiz = e.raiz
@@ -315,6 +324,7 @@ end
 
 -- soca a janela do carro encostado (anima o golpe nos clientes e o vidro estoura logo depois)
 local function socarVidro(m: Model, e: Estado, v: any, agora: number)
+	if semBracos(m) then return end -- sem braços não soca
 	e.proxVidro = agora + rng:NextNumber(2, 3.5)
 	local raiz = e.raiz
 	local alvo = Vector3.new(v.centro.X, raiz.Position.Y, v.centro.Z)
@@ -448,7 +458,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 		if d < dist then melhor, dist = a, d end
 	end
 	if melhor then
-		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1)
+		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
 		-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
 		irAte(e, melhor.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO)
 		-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
@@ -476,18 +486,18 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 				local h = char and char:FindFirstChildOfClass("Humanoid")
 				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5
 					and not (char and char:IsA("Model") and Rolamento.invencivel(char)) then -- rolando: a mordida passa
-					Coletes.dano(h, e.tipo.dano, "mordida")
+					Coletes.dano(h, e.tipo.dano * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço morde mais fraco
 				end
 			end)
 		end
 	elseif e.ouviu and agora < e.ouviuAte then
 		-- escutou tiro: vai andando até de onde veio o barulho
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.8
+		e.hum.WalkSpeed = e.tipo.velocidade * 0.8 * fatorVel(m)
 		local ouviu = e.ouviu :: Vector3
 		irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
 		if (pos - ouviu).Magnitude < 6 then e.ouviuAte = 0 end
 	else
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.45
+		e.hum.WalkSpeed = e.tipo.velocidade * 0.45 * fatorVel(m)
 		-- vagando encostado num carro: de vez em quando bate no vidro
 		if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
 			local v = Carros.carroPerto(pos, 2)

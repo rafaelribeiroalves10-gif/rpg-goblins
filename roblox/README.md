@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.38.0)
+## Versão beta (0.39.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -532,6 +532,22 @@ todos dão um grito (braços para o alto, cabeça para trás) e vêm juntos. Sem
 Grupo limpo com mortes: o ninho só enche de novo depois de `NINHO_VOLTA` (300 s) **e** sem ninguém por perto.
 No máximo `NINHO_MAX` (30) zumbis de ninho no mapa, fora os andarilhos normais. Números em `Config.luau` (NINHO_*);
 o painel de teste tem **MUNDO → ENCHER NINHOS** (enche todos na hora).
+
+### Desmembramento (0.39.0)
+`Systems/Desmembramento.luau` (servidor) + `Controllers/Desmembramento.luau` (sangue e som) + pose nova no `AnimZumbi`.
+Todo dano passa pelo `Coletes.dano`, que agora avisa qual parte foi acertada e de onde veio o golpe.
+- **Zumbi vivo:** cada membro tem vida própria (cabeça 35%, braços 40%, pernas 50% da vida do zumbi). Bala ou golpe
+  naquele membro tira dela (faca/machado tiram 1,6x); zerou, o membro **sai voando** (com a roupa e o rosto em blocos que
+  estavam nele), com jato de sangue, som de carne e o toco pingando por 2,5 s. Granada arranca membros ao acaso
+  conforme a força.
+  - **Sem perna:** cai de bruços e **rasteja** puxando com os braços (40% da velocidade com uma perna, 30% sem as duas);
+    não sobe em carro.
+  - **Sem braço:** a mordida perde 30% por braço; sem os dois, não soca vidro nem escala.
+  - **Sem cabeça:** morre na hora (o tiro final na cabeça também faz a cabeça voar).
+- **Jogador:** só no golpe que mata (`DESMEMBRAR_JOGADOR`): tiro na cabeça leva a cabeça, granada leva 2 a 3 membros,
+  mordida fatal leva um braço, corte/bala leva o membro acertado.
+- O membro original fica no corpo invisível e sem colisão (a junta continua, o Humanoid não desaba); a cópia cai em
+  `workspace.Pedacos`, fica 20 s e no máximo 40 no chão. Números em `Config` (`DESMEMBRAR_*`; `DESMEMBRAR = false` desliga).
 
 ### Som, partículas e animações de ações (0.38.0)
 Agente de som (detalhes, tabela dos 100 ids com links e riscos em `NOTAS_SOM_PARTICULAS.md`):

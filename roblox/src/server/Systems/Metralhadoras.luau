@@ -305,7 +305,7 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 		local outro = m and m:FindFirstChildOfClass("Humanoid")
 		if outro and outro.Health > 0 then
 			local dano = Config.METRALHADORA_DANO * (1 - 0.5 * math.clamp(res.Distance / A, 0, 1))
-			local segurado = Coletes.dano(outro, dano, "bala", res.Instance)
+			local segurado = Coletes.dano(outro, dano, "bala", res.Instance, origem)
 			carne = if segurado >= dano * 0.5 then "colete" else true
 		elseif not res.Instance.Anchored then
 			res.Instance:ApplyImpulse(dd * 10 * res.Instance.AssemblyMass)

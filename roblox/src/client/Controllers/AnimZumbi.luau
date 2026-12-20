@@ -2,6 +2,7 @@
 -- Anima todos os zumbis em blocos: braços esticados para a frente balançando, pernas arrastando conforme a velocidade,
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
 -- "Escalando" (subindo num carro): braços para cima agarrando, pernas empurrando.
+-- "Rastejando" (perdeu perna, Systems/Desmembramento): de bruços puxando o corpo com os braços.
 -- Zumbi de ninho "Dormindo": de pé, curvado, braços caídos, cabeça pendurada, balançando devagar. "Acordou": o grito
 -- (cabeça para trás, braços para o alto, tronco esticado) por um segundo.
 local RunService = game:GetService("RunService")
@@ -126,6 +127,20 @@ function AnimZumbi.start()
 			local oD, oE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
 			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
 			local pescoco, cintura = motor(torso, "Neck"), motor(raiz, "RootJoint")
+			-- sem perna (Systems/Desmembramento): deitado de bruços, rastejando com os braços (um puxa, o outro estica);
+			-- a perna que sobrou arrasta. O corpo desce de verdade (a Transform move a peça: o tiro acerta onde se vê)
+			if m:GetAttribute("Rastejando") then
+				local puxa = math.sin(e.fase * 1.6)
+				if cintura then
+					cintura.Transform = cintura.C0:Inverse() * (CFrame.new(0, -2.3 * escala, -0.4 * escala) * CFrame.Angles(-1.38, 0, puxa * 0.08)) * cintura.C1
+				end
+				if oD then oD.Transform = CFrame.Angles(0, 0, 2.75 + puxa * 0.45 + golpe * 0.3) end
+				if oE then oE.Transform = CFrame.Angles(0, 0, -2.75 + puxa * 0.45 - golpe * 0.3) end
+				if qD then qD.Transform = CFrame.Angles(0, 0, 0.15 + puxa * 0.1 * passo) end
+				if qE then qE.Transform = CFrame.Angles(0, 0, -0.15 + puxa * 0.1 * passo) end
+				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(1.0 + golpe * 0.2, math.sin(s * 0.7) * 0.15, 0)) end
+				continue
+			end
 			if m:GetAttribute("Dormindo") then
 				local resp = math.sin(s * 0.9) * 0.05
 				if oD then oD.Transform = CFrame.Angles(0, 0, 0.12 + resp) end
