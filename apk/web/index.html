@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Fim do Mundo — protótipo de teste</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:Impact,'Arial Black',system-ui,sans-serif;color:#e8dfc8}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block}
+.painel{position:fixed;background:#2a2622e6;border:3px solid #1c1714;border-radius:6px;box-shadow:0 2px 0 #000a;padding:4px 8px}
+#status{left:max(10px,env(safe-area-inset-left));top:10px;width:230px}
+.barra{height:16px;background:#1c1714;border:2px solid #1c1714;margin:3px 0;position:relative;border-radius:3px;overflow:hidden}
+.barra i{display:block;height:100%;width:100%;transition:width .12s}
+.barra b{position:absolute;left:6px;top:-2px;font-size:11px;letter-spacing:1px;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
+#vida{background:#a1302a}#folego{background:#d8a23c}
+#municao{right:222px;bottom:30px;text-align:right;min-width:130px}
+#munNome{font-size:12px;color:#c4b394;letter-spacing:1px}#munNum{font-size:26px;letter-spacing:1px}
+#placar{right:max(10px,env(safe-area-inset-right));top:10px;text-align:right;font-size:14px}
+#fps{position:fixed;left:10px;bottom:6px;font:11px monospace;color:#b8a98f}
+#cruz{position:fixed;left:50%;top:50%;width:0;height:0}
+#cruz i{position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
+#cruz i:nth-child(1){left:-1px;top:-14px;width:2px;height:8px}#cruz i:nth-child(2){left:-1px;top:6px;width:2px;height:8px}
+#cruz i:nth-child(3){left:-14px;top:-1px;width:8px;height:2px}#cruz i:nth-child(4){left:6px;top:-1px;width:8px;height:2px}
+#cruz.acerto i{background:#ff3b2a}
+#dano{position:fixed;inset:0;background:radial-gradient(transparent 40%,#a1302a 120%);opacity:0;pointer-events:none}
+#aviso{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:26px;color:#d8a23c;text-shadow:3px 3px 0 #1c1714,-1px -1px 0 #1c1714;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#armas{position:fixed;left:50%;top:6px;transform:translateX(-50%);display:flex;gap:4px;max-width:60vw;flex-wrap:wrap;justify-content:center}
+#armas button{font:inherit;font-size:11px;padding:6px 8px;background:#2a2622;color:#c4b394;border:2px solid #1c1714;border-radius:5px}
+#armas button.on{background:#b4502c;color:#fff}
+.btn{position:fixed;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#2a2622cc;border:3px solid #1c1714;color:#e8dfc8;font-size:13px;letter-spacing:1px;box-shadow:0 3px 0 #000a;text-align:center;line-height:1}
+.btn.ap{transform:translateY(2px);background:#b4502c}.btn.on{background:#5c6339}
+#bFogo{right:max(18px,env(safe-area-inset-right));bottom:30px;width:104px;height:104px;font-size:18px;background:#a1302acc}
+#bRecarga{right:140px;bottom:26px;width:64px;height:64px}
+#bRolar{right:20px;bottom:150px;width:64px;height:64px}
+#bDeitar{right:92px;bottom:164px;width:64px;height:64px}
+#bPular{right:150px;bottom:96px;width:58px;height:58px}
+#bCorrer{left:max(16px,env(safe-area-inset-left));bottom:30px;width:60px;height:60px}
+#bLanterna,#bNoite{top:72px;width:54px;height:54px;font-size:11px}
+#bLanterna{right:max(10px,env(safe-area-inset-right))}#bNoite{right:76px}
+#joy{position:fixed;width:124px;height:124px;border:3px solid #e8dfc855;border-radius:50%;background:#2a262255;display:none;pointer-events:none}
+#joyBola{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#e8dfc8aa;border:3px solid #1c1714}
+#dica{position:fixed;left:max(10px,env(safe-area-inset-left));top:104px;font:11px system-ui;color:#c4b394aa;max-width:230px;line-height:1.35;pointer-events:none}
+#morte{position:fixed;inset:0;background:#000a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:44px;color:#a1302a;text-shadow:3px 3px 0 #000}
+#bRenasce{position:static;width:auto;height:auto;border-radius:6px;padding:14px 26px;font-size:20px}
+</style></head><body>
+<canvas id="tela"></canvas>
+<div id="cruz"><i></i><i></i><i></i><i></i></div>
+<div id="dano"></div>
+<div id="status" class="painel"><div class="barra"><i id="vida"></i><b>VIDA</b></div><div class="barra"><i id="folego"></i><b>FÔLEGO</b></div></div>
+<div id="placar" class="painel">ZUMBIS ABATIDOS <span id="mortes">0</span></div>
+<div id="municao" class="painel"><div id="munNome"></div><div id="munNum"></div></div>
+<div id="armas"></div>
+<div id="aviso"></div>
+<div id="dica">PROTÓTIPO para testar a jogabilidade (não é o jogo do Roblox). Esquerda: andar (empurre até a borda p/ correr) · direita: olhar.</div>
+<div id="joy"><div id="joyBola"></div></div>
+<div class="btn" id="bFogo">ATIRAR</div>
+<div class="btn" id="bRecarga">RECAR.</div>
+<div class="btn" id="bRolar">ROLAR</div>
+<div class="btn" id="bDeitar">DEITAR</div>
+<div class="btn" id="bPular">PULAR</div>
+<div class="btn" id="bCorrer">CORRER</div>
+<div class="btn" id="bLanterna">LANT.</div>
+<div class="btn" id="bNoite">NOITE</div>
+<div id="fps"></div>
+<div id="morte"><div>VOCÊ MORREU</div><div class="btn" id="bRenasce">RENASCER</div></div>
+<script src="bundle.js"></script>
+</body></html>
