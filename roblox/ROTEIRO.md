@@ -1,0 +1,164 @@
+# Roteiro do Fim do Mundo — o mapa do que vamos fazer
+
+> Documento de planejamento. Nada aqui é código. A ideia é seguir de cima para baixo, marcando `[x]` quando terminar.
+> Versão atual do jogo: **0.39.0-beta**. Nada foi testado ainda no Roblox Studio de verdade.
+
+---
+
+## 1. A ideia do jogo em uma frase
+
+**Você nasce numa zona segura no centro da cidade, sai para buscar loot nos pontos iluminados em volta e precisa voltar
+antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior.**
+
+### O ciclo que o jogador repete
+
+```
+  ZONA SEGURA ──► PREPARAÇÃO (tempo para sair) ──► LOOT nos pontos iluminados
+       ▲                                                   │
+       │                                                   ▼
+  DESCANSO / CRAFT ◄── SOBREVIVEU À ONDA ◄── ONDA DE ZUMBIS (vêm até os jogadores)
+```
+
+1. **Preparação**: um contador na tela ("PRÓXIMA ONDA EM 2:00"). Hora de sair, lootear e voltar.
+2. **Onda**: os zumbis nascem a uma distância média dos jogadores e vão atrás deles.
+3. **Fim da onda**: quando o último zumbi da onda morre (ou o tempo acaba), vem um respiro e recompensa.
+4. Repete. Cada onda sobe a dificuldade.
+
+---
+
+## 2. O mapa
+
+```
+                    [ ruínas / prédios caídos ]
+                   ★ loot raro (ninhos)   ★
+          ✦ loot                                 ✦ loot
+                 \                             /
+   [ favela ] ✦ ── ── ── ┌───────────────┐ ── ── ── ✦ [ estrada ]
+                         │  ZONA SEGURA  │
+                         │  (nascimento) │
+          ✦ loot ── ──   └───────────────┘   ── ── ✦ loot
+                 /                             \
+          ✦ loot          [ viaduto ]             ✦ loot
+
+   ✦ = ponto de loot iluminado (luz visível de longe)
+   ★ = loot raro, longe e perigoso
+```
+
+- **Centro = zona segura**: onde todo mundo nasce. Já existem perto do nascimento a fogueira que nunca apaga e a
+  caixa de colete/capacete: viram o "acampamento base".
+- **Anéis de distância** (quanto mais longe do centro, melhor o loot e maior o risco):
+  - **Anel 1 (perto)**: comida, água, bandagem, munição comum.
+  - **Anel 2 (médio)**: armas comuns, roupas, mochila, cinto, peças de craft.
+  - **Anel 3 (longe)**: os ninhos com loot raro/épico (já existe o `LootRaro`), colete, armas boas, acessórios.
+- **Luzes**: cada ponto de loot tem uma luz que se vê de longe (lampião, poste piscando, fogueira, sinalizador).
+  À noite isso guia o jogador. A luz apaga quando o ponto foi pego e acende de novo quando o loot volta.
+
+---
+
+## 3. As ondas (waves)
+
+### Como os zumbis chegam
+- Nascem a uma **distância média** dos jogadores (fora da tela, mas não tão longe que demorem demais).
+- Vão até o jogador mais próximo, cercando por vários lados.
+- Os que vagam pelo mapa e os ninhos continuam existindo entre as ondas (o mapa nunca fica 100% seguro).
+
+### Como cada onda fica mais difícil (sobe tudo junto, aos poucos)
+| Onda | Quantidade | Tipos | Velocidade | Extra |
+|---|---|---|---|---|
+| 1–2 | poucos | andarilhos | normal | aprendizado |
+| 3–4 | mais | + corredores | um pouco mais rápidos | — |
+| 5 | **especial** | horda grande | — | primeira "onda especial" |
+| 6–9 | muitos | + operários, brutamontes | rápidos | zumbis com colete/capacete |
+| 10 | **chefe** | brutamontes gigante | — | loot épico garantido |
+| 11+ | escala sem fim | tudo misturado | — | ondas especiais a cada 5 |
+
+**Ondas especiais** (ideias para sortear): onda de corredores, onda na neblina, onda à noite sem luz,
+onda de brutamontes, onda que vem toda de um lado só.
+
+### Recompensa por onda
+- Caixa de suprimentos que cai na zona segura (melhor a cada onda).
+- Pontos/placar da rodada.
+
+---
+
+## 4. Decisões que você precisa tomar (antes de começar)
+
+- [ ] **Zumbi entra na zona segura?** Opções: (a) nunca entra; (b) entra, mas a zona tem muros/barricadas para
+      defender; (c) só entra em ondas especiais. *Sugestão: (b) — vira defesa de base e o craft ganha sentido.*
+- [ ] **As ondas trocam o dia/noite atual?** Hoje cada noite já é uma "horda". Opções: onda = noite (cada noite
+      uma onda), ou ondas por contador, independente da hora. *Sugestão: onda = noite, preparação = dia.*
+- [ ] **O que acontece quando todos morrem?** Fim da partida e volta para a onda 1, ou renasce e continua?
+- [ ] **Quanto tempo de preparação entre ondas?** *Sugestão: começa com 2–3 min e vai diminuindo.*
+- [ ] **Solo, cooperativo ou os dois?** Muda o número de zumbis por onda (escala por quantidade de jogadores).
+- [ ] **O que fica salvo entre partidas?** Só a aparência (como hoje) ou também nível/desbloqueios?
+
+---
+
+## 5. O que já existe no jogo (não precisa fazer de novo)
+
+- [x] Personagem com customização, roupas, colete, capacete, mochila, cinto, armas presas no corpo
+- [x] 9 armas + granada + metralhadora da viatura, acessórios (mira de ponto vermelho, luneta, silenciador...)
+- [x] 4 tipos de zumbi, grupos/ninhos com loot raro, zumbis sobem em carros e entram em prédios
+- [x] Desmembramento
+- [x] Fome, sede, frio/calor, chuva, infecção, sangramento
+- [x] Fogueira, craft, inventário
+- [x] Carros, motos, viatura
+- [x] Dia e noite com hordas
+- [x] Mapa: cidade, favela, estrada, viaduto, ruínas, prédios
+- [x] Texturas cartoon, partículas, sons, animações
+- [x] Protótipo APK para testar fora do Roblox
+
+---
+
+## 6. As fases (a ordem de fazer)
+
+### Fase 0 — Fechar as decisões (seção 4)
+- [ ] Responder as perguntas da seção 4
+- [ ] Desenhar (mesmo à mão) onde fica a zona segura e os pontos de loot no mapa atual
+
+### Fase 1 — Zona segura
+- [ ] Marcar a área da zona segura no centro (borda visível no chão + aviso "ZONA SEGURA" ao entrar/sair)
+- [ ] Juntar fogueira, caixa de colete e uma bancada de craft dentro dela (acampamento base)
+- [ ] Regra dos zumbis na zona (conforme a decisão)
+- [ ] Se tiver defesa: muros/barricadas que dá para consertar
+
+### Fase 2 — Pontos de loot iluminados
+- [ ] Escolher os pontos em 3 anéis (perto, médio, longe)
+- [ ] Luz em cada ponto (acende com loot, apaga quando pegam)
+- [ ] Tabela de loot por anel (o que sai em cada um)
+- [ ] Tempo para o loot voltar
+- [ ] Marcador no mapa/bússola dos pontos ainda com loot
+
+### Fase 3 — Sistema de ondas
+- [ ] Contador de preparação na tela ("PRÓXIMA ONDA EM...")
+- [ ] Spawn a distância média dos jogadores, vindo de vários lados
+- [ ] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
+- [ ] Fim da onda: aviso "ONDA 3 SOBREVIVIDA" + recompensa
+- [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
+- [ ] Ajuste pela quantidade de jogadores no servidor
+
+### Fase 4 — Progressão e recompensa
+- [ ] Caixa de suprimentos após cada onda
+- [ ] Placar da partida (onda alcançada, abates, tempo)
+- [ ] O que salva entre partidas (conforme decisão)
+
+### Fase 5 — Interface e sensação
+- [ ] HUD da onda (número, zumbis restantes, contador)
+- [ ] Sons de alarme antes da onda, música de tensão durante
+- [ ] Tela de fim de partida
+- [ ] Tutorial curto na primeira vez (sair, lootear, voltar)
+
+### Fase 6 — Teste e lançamento
+- [ ] Testar o loop no protótipo APK primeiro (mais rápido de mexer)
+- [ ] Testar no Roblox Studio (sozinho e com amigos)
+- [ ] Ajustar números (tempo de preparação, dificuldade)
+- [ ] Beta fechado → publicar
+
+---
+
+## 7. Depois (ideias para o futuro, sem pressa)
+- Classes/profissões (médico, mecânico, atirador)
+- Mais mapas/zonas com outras zonas seguras
+- Eventos (helicóptero de resgate, avião largando suprimentos)
+- Missões curtas entre as ondas
+- Ranking global de onda mais alta
