@@ -23,6 +23,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
    Hora de sair, lootear e voltar.
 2. **Noite = onda**: ao escurecer, os zumbis nascem a uma distância média dos jogadores e vão atrás deles.
 3. **Amanhecer = fim da onda**: quem sobreviveu até o sol nascer passa de onda, ganha recompensa e prepara a próxima.
+   Os zumbis da onda que sobraram saem correndo e somem (os que vagam pelo mapa e os ninhos continuam).
 4. Repete. Cada onda sobe a dificuldade.
 
 ---
@@ -88,6 +89,7 @@ onda de brutamontes, onda que vem toda de um lado só.
       defender; (c) só entra em ondas especiais. *Sugestão: (b) — vira defesa de base e o craft ganha sentido.*
 - [x] **As ondas trocam o dia/noite atual?** ✅ **DECIDIDO: de noite vêm as ondas, de dia é a preparação.**
       Cada noite = uma onda (o sistema de hordas do `Ciclo` vira o sistema de ondas).
+- [x] **O que acontece com os zumbis da onda quando amanhece?** ✅ **DECIDIDO: saem correndo e desaparecem.**
 - [ ] **O que acontece quando todos morrem?** Fim da partida e volta para a onda 1, ou renasce e continua?
 - [ ] **Quanto tempo de preparação entre ondas?** Agora é o tamanho do dia (hoje 6 min de dia e 4 de noite).
       *Sugestão: manter 6 min de dia no começo e encurtar o dia um pouco a cada onda.*
@@ -136,7 +138,8 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] Contador de preparação durante o dia ("ONDA 3 EM 2:00")
 - [ ] Spawn a distância média dos jogadores, vindo de vários lados
 - [ ] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
-- [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa (zumbis da onda que sobraram fogem ou ficam?)
+- [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa
+- [ ] Ao amanhecer, os zumbis da onda que sobraram **saem correndo para longe e desaparecem** (✅ decidido)
 - [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
 - [ ] Ajuste pela quantidade de jogadores no servidor
 
