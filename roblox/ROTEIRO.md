@@ -93,7 +93,9 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] **O que acontece quando todos morrem?** Fim da partida e volta para a onda 1, ou renasce e continua?
 - [ ] **Quanto tempo de preparação entre ondas?** Agora é o tamanho do dia (hoje 6 min de dia e 4 de noite).
       *Sugestão: manter 6 min de dia no começo e encurtar o dia um pouco a cada onda.*
-- [ ] **Solo, cooperativo ou os dois?** Muda o número de zumbis por onda (escala por quantidade de jogadores).
+- [x] **Solo, cooperativo ou os dois?** ✅ **DECIDIDO: online, todo mundo junto no mesmo servidor do Roblox.**
+      As ondas crescem com a quantidade de jogadores no servidor; quem entra no meio da partida nasce na zona segura.
+- [ ] **Quantos jogadores por servidor?** *Sugestão: até 6–8, para as ondas não ficarem pesadas demais.*
 - [ ] **O que fica salvo entre partidas?** Só a aparência (como hoje) ou também nível/desbloqueios?
 
 ---
@@ -141,7 +143,9 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa
 - [ ] Ao amanhecer, os zumbis da onda que sobraram **saem correndo para longe e desaparecem** (✅ decidido)
 - [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
-- [ ] Ajuste pela quantidade de jogadores no servidor
+- [ ] Ajuste pela quantidade de jogadores no servidor (mais gente = mais zumbis por onda)
+- [ ] Zumbis da onda escolhem alvos espalhados entre os jogadores (não vão todos no mesmo)
+- [ ] Quem entra com a partida rolando nasce na zona segura e pega a onda atual
 
 ### Fase 4 — Progressão e recompensa
 - [ ] Caixa de suprimentos após cada onda
@@ -156,7 +160,7 @@ onda de brutamontes, onda que vem toda de um lado só.
 
 ### Fase 6 — Teste e lançamento
 - [ ] Testar o loop no protótipo APK primeiro (mais rápido de mexer)
-- [ ] Testar no Roblox Studio (sozinho e com amigos)
+- [ ] Testar no Roblox Studio (sozinho e com vários jogadores, no modo de teste de servidor com 2+ clientes)
 - [ ] Ajustar números (tempo de preparação, dificuldade)
 - [ ] Beta fechado → publicar
 
