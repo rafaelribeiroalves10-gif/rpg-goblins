@@ -19,9 +19,10 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
   DESCANSO / CRAFT ◄── SOBREVIVEU À ONDA ◄── ONDA DE ZUMBIS (vêm até os jogadores)
 ```
 
-1. **Preparação**: um contador na tela ("PRÓXIMA ONDA EM 2:00"). Hora de sair, lootear e voltar.
-2. **Onda**: os zumbis nascem a uma distância média dos jogadores e vão atrás deles.
-3. **Fim da onda**: quando o último zumbi da onda morre (ou o tempo acaba), vem um respiro e recompensa.
+1. **Dia = preparação**: o sol está no céu e um contador mostra quanto falta para anoitecer ("ONDA 3 EM 2:00").
+   Hora de sair, lootear e voltar.
+2. **Noite = onda**: ao escurecer, os zumbis nascem a uma distância média dos jogadores e vão atrás deles.
+3. **Amanhecer = fim da onda**: quem sobreviveu até o sol nascer passa de onda, ganha recompensa e prepara a próxima.
 4. Repete. Cada onda sobe a dificuldade.
 
 ---
@@ -85,10 +86,11 @@ onda de brutamontes, onda que vem toda de um lado só.
 
 - [ ] **Zumbi entra na zona segura?** Opções: (a) nunca entra; (b) entra, mas a zona tem muros/barricadas para
       defender; (c) só entra em ondas especiais. *Sugestão: (b) — vira defesa de base e o craft ganha sentido.*
-- [ ] **As ondas trocam o dia/noite atual?** Hoje cada noite já é uma "horda". Opções: onda = noite (cada noite
-      uma onda), ou ondas por contador, independente da hora. *Sugestão: onda = noite, preparação = dia.*
+- [x] **As ondas trocam o dia/noite atual?** ✅ **DECIDIDO: de noite vêm as ondas, de dia é a preparação.**
+      Cada noite = uma onda (o sistema de hordas do `Ciclo` vira o sistema de ondas).
 - [ ] **O que acontece quando todos morrem?** Fim da partida e volta para a onda 1, ou renasce e continua?
-- [ ] **Quanto tempo de preparação entre ondas?** *Sugestão: começa com 2–3 min e vai diminuindo.*
+- [ ] **Quanto tempo de preparação entre ondas?** Agora é o tamanho do dia (hoje 6 min de dia e 4 de noite).
+      *Sugestão: manter 6 min de dia no começo e encurtar o dia um pouco a cada onda.*
 - [ ] **Solo, cooperativo ou os dois?** Muda o número de zumbis por onda (escala por quantidade de jogadores).
 - [ ] **O que fica salvo entre partidas?** Só a aparência (como hoje) ou também nível/desbloqueios?
 
@@ -129,11 +131,12 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] Tempo para o loot voltar
 - [ ] Marcador no mapa/bússola dos pontos ainda com loot
 
-### Fase 3 — Sistema de ondas
-- [ ] Contador de preparação na tela ("PRÓXIMA ONDA EM...")
+### Fase 3 — Sistema de ondas (noite = onda, dia = preparação)
+- [ ] Transformar as hordas noturnas do `Ciclo` no sistema de ondas (número da onda = número da noite)
+- [ ] Contador de preparação durante o dia ("ONDA 3 EM 2:00")
 - [ ] Spawn a distância média dos jogadores, vindo de vários lados
 - [ ] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
-- [ ] Fim da onda: aviso "ONDA 3 SOBREVIVIDA" + recompensa
+- [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa (zumbis da onda que sobraram fogem ou ficam?)
 - [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
 - [ ] Ajuste pela quantidade de jogadores no servidor
 
