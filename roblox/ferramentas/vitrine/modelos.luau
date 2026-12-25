@@ -52,6 +52,7 @@ local L = {
   { "faca", "FacaModelo", function(M) return M.montar() end, V3(Config.FACA_ESCALA*Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA), "arma" },
   { "machado", "MachadoModelo", function(M) return M.montar() end, V3(Config.MACHADO_ESCALA*Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA), "arma" },
   { "granada", "GranadaModelo", function(M) return M.montar() end, V3(Config.GRANADA_ESCALA, Config.GRANADA_ESCALA, Config.GRANADA_ESCALA), "arma" },
+  { "giratoria", "GiratoriaModelo", function(M) return M.montar() end, V3(0.1, 0.1, 0.1), "arma" },
   { "metralhadora", "MetralhadoraModelo", function(M) return M.montar() end, V3(1,1,1), "arma" },
   { "moto", "MotoModelo", function(M) DESL = { garfo = M.PIVO_GARFO, rodaF = M.PIVO_GARFO + V3(0, M.EIXO_GARFO, 0), rodaT = M.PIVO_RODA_T } return M.montar("#8a2a24", 1) end, V3(Config.MOTO_ESCALA, Config.MOTO_ESCALA, Config.MOTO_ESCALA), "mundo" },
   { "viatura", "ViaturaModelo", function(M) local m = M.montar() DESL = {} for k, c in M.RODAS do DESL["rodas."..k] = c end return { corpo = m.corpo, rodas = m.rodas } end, V3(1,1,1), "mundo" },

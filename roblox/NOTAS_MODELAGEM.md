@@ -86,3 +86,26 @@ Como ligar:
 3. Se passar a lanterna pelo `texturaDeArma`, mandar `cano = nil` (não tem boca): o alumínio pega `aco_oxidado`,
    os anéis `borracha_soleira`, o cordão `fita_oliva`; a lente fica lisa (como deve).
 4. Porte: cabe no cinto/colete na vaga da faca ou da pistola (comprimento parecido com a pistola).
+
+## Modelo novo: GiratoriaModelo (metralhadora giratória de mão)
+
+`src/shared/GiratoriaModelo.luau`. Carcaça de aço escuro chanfrada, motor elétrico atrás com 5 aletas e eixo pintado
+de amarelo, **6 canos** em volta de um eixo com rotor e 3 braçadeiras (massa de mira na da boca), alça de transporte
+com fita isolante, cabo de pistola com frisos e gatilho, botão vermelho do motor, empunhadura dianteira num trilho,
+bateria presa com fita prateada e cabos até o motor, caixa de munição verde-oliva do lado esquerdo (tampa, alça,
+trava, estêncil, tira de couro) com a calha da fita e os cartuchos entrando na carcaça. Ferrugem e faixa amarela.
+**Escala própria**: `GiratoriaModelo.ESCALA = 0.1` stud/px (uniforme) → 1,13 × 1,53 × 4,56 studs.
+Listas: `corpo` (fixo), `canos` (GIRA em volta de Z passando por `EIXO`), `caixa` (balança/cai na recarga), `fita`
+(anda `PASSO_FITA` por tiro). Pontos: `PEGA` (mão direita), `MAO_E` (empunhadura dianteira), `EIXO`, `CANO` (boca do
+feixe; o tiro sai do cano de cima, a `RAIO_CANOS` px do eixo), `JANELA` (cápsulas, lado direito), `CENTRO_CAIXA`.
+
+Como ligar (ainda NÃO ligado):
+1. **Config**: `GIRATORIA_ESCALA = 0.1`, dano, cadência bem alta, `GIRATORIA_GIRO` (tempo para os canos
+   embalarem antes de atirar), capacidade grande, recarga longa, espalhamento alto, velocidade de andar reduzida.
+2. **Armas.luau** (`DEFS.giratoria`): `partes = GiratoriaModelo.montar`, `esc = Vector3.one * Config.GIRATORIA_ESCALA`,
+   `pega`/`cano` do modelo, `moveis` = canos (girando em Z), caixa e fita.
+3. **PosesArma**: pose de duas mãos na altura do quadril (`PEGA` + `MAO_E`), arma pesada.
+4. **EfeitosArma/ControleArmas**: giro dos canos (acelera segurando o gatilho, desacelera solto), clarão no cano de
+   cima, cápsulas pela `JANELA`, fita andando, som de motor embalando.
+5. **Porte**: só na mochila (atravessada) ou presa na mão; `PorteModelo.ANCORAS.giratoria = { "mochila" }`.
+6. Loot: arma rara (ninho épico ou onda de chefe do `ROTEIRO.md`).
