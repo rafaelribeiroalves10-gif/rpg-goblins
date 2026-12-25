@@ -161,6 +161,8 @@ local DEFS: { [string]: Def } = {
 		partes = GiratoriaModelo.montar,
 		moveis = {
 			{ lista = "canos", pivo = "Canos", junta = "JCanos", origem = GiratoriaModelo.EIXO },
+			{ lista = "pontas", pivo = "Canos", junta = "JCanos", origem = GiratoriaModelo.EIXO },
+			{ lista = "tampa", pivo = "Tampa", junta = "JTampa", origem = GiratoriaModelo.DOBRADICA },
 			{ lista = "caixa", pivo = "Caixa", junta = "JCaixa" },
 			{ lista = "fita", pivo = "Fita", junta = "JFita" },
 		},

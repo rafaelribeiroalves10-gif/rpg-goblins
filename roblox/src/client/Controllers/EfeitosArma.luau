@@ -44,6 +44,7 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
+	calor: number, contados: number, brasa: boolean, etapa: number, pontas: { BasePart }?, pecasFita: { BasePart }?, -- giratória: brasa nos canos, etapa da recarga
 	embalo: number, motorSom: Sound?, -- giratória: quanto os canos já embalaram (0..1) e o som do motor
 	golpe: number, combo: number, pino: boolean, colher: boolean,
 	naMao: boolean, saque: number, mostrou: boolean, -- saque: quando a arma entrou na mão; mostrou: já apareceu nela -- granada: pino já puxado / colher já voou nesse arremesso
@@ -84,7 +85,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, calor = 0, contados = 0, brasa = false, etapa = 0, pontas = nil, pecasFita = nil, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 			naMao = false, saque = -9, mostrou = true,
 		}
 		estados[t] = e
@@ -145,6 +146,9 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		end
 		return
 	end
+	-- giratória: quem atira é o cano que está em cima
+	local corpoG = if giratoria and tool then tool:FindFirstChild("Corpo") else nil
+	if corpoG and corpoG:IsA("BasePart") then origem += corpoG.CFrame.UpVector * (GiratoriaModelo.RAIO_CANOS * Config.GIRATORIA_ESCALA) end
 	-- clarão do cano
 	local tamFlash = if pistola then 0.35 else 0.7
 	local flash = efeito(Vector3.one * tamFlash, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 190, 80), true)
@@ -801,23 +805,43 @@ end
 local POSE_GI = PosesArma.giratoria
 local ESC_G = Vector3.one * Config.GIRATORIA_ESCALA
 local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
-local CENTRO_CAIXA_G = (QUADRO_G * CFrame.new(GiratoriaModelo.CENTRO_CAIXA * ESC_G)).Position -- no espaço do Corpo
-local NA_CAIXA = POSE_GI.maoDireita + CENTRO_CAIXA_G -- com a arma apontada para a frente
-local CINTO_G = Vector3.new(-0.7, -0.9, -0.9)
--- recarga: solta a caixa vazia (0,9 s), pega outra no cinto, encaixa (3 s) e bate na tampa
+local function noCorpo(px: Vector3): Vector3 return (QUADRO_G * CFrame.new(px * ESC_G)).Position end -- pixel do modelo -> espaço do Corpo
+local FUNDO_CAIXA_G = noCorpo(GiratoriaModelo.FUNDO_CAIXA)
+-- na recarga a arma desce e deita de lado (a caixa e a tampa ficam para cima, à vista); a mão direita vai junto
+local ARMA_RECARGA = CFrame.new(0.95, -0.75, -0.15) * CFrame.Angles(0.1, 0, math.rad(-45)) -- o Corpo, no espaço da HumanoidRootPart
+local MAO_NA_ARMA = (POSE_GI.tronco * POSE_GI.bracoDireito):Inverse() * CFrame.new(POSE_GI.maoDireita) -- braço direito -> Corpo (na pose de tiro)
+local NA_CAIXA = (ARMA_RECARGA * CFrame.new(FUNDO_CAIXA_G)).Position -- mão por baixo da caixa
+local NA_TAMPA = (ARMA_RECARGA * CFrame.new(noCorpo(Vector3.new(4.5, 2.5, -4.5)))).Position -- mão por cima da tampa da fita
+local CINTO_G = Vector3.new(-0.7, -0.95, -0.9)
+-- recarga: abre a tampa, puxa a fita velha, solta a caixa, pega outra no cinto, encaixa, passa a fita, fecha a tampa
+-- com um tapa e dá um giro de teste nos canos
 local CAMINHO_G = {
 	{ t = 0, p = POSE_GI.maoEsquerda },
-	{ t = 0.6, p = NA_CAIXA },
-	{ t = 0.9, p = NA_CAIXA + Vector3.new(0, -0.35, 0) },
-	{ t = 1.6, p = CINTO_G },
+	{ t = 0.45, p = NA_TAMPA },
+	{ t = 0.75, p = NA_TAMPA + Vector3.new(0, 0.35, 0.1) },
+	{ t = 0.9, p = NA_TAMPA + Vector3.new(0, -0.05, 0) },
+	{ t = 1.15, p = NA_TAMPA + Vector3.new(-0.35, 0.25, 0) },
+	{ t = 1.4, p = NA_CAIXA },
+	{ t = 1.55, p = NA_CAIXA + Vector3.new(0, -0.3, 0) },
 	{ t = 2.0, p = CINTO_G },
-	{ t = 2.7, p = NA_CAIXA + Vector3.new(0, -0.3, 0) },
-	{ t = 3.0, p = NA_CAIXA },
-	{ t = 3.4, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
-	{ t = 3.55, p = NA_CAIXA + Vector3.new(0, 0.3, 0) },
-	{ t = 3.8, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
+	{ t = 2.2, p = CINTO_G },
+	{ t = 2.75, p = NA_CAIXA + Vector3.new(0, -0.3, 0) },
+	{ t = 2.95, p = NA_CAIXA },
+	{ t = 3.2, p = NA_TAMPA + Vector3.new(-0.35, 0.2, 0) },
+	{ t = 3.45, p = NA_TAMPA + Vector3.new(0, -0.05, 0) },
+	{ t = 3.65, p = NA_TAMPA + Vector3.new(0, 0.55, 0.1) },
+	{ t = 3.75, p = NA_TAMPA },
+	{ t = 3.9, p = NA_TAMPA },
 	{ t = Config.GIRATORIA_RECARGA, p = POSE_GI.maoEsquerda },
 }
+-- som de cada etapa: abre a tampa, caixa sai, caixa entra, tampa fecha
+local SONS_G = {
+	{ t = 0.55, nome = "recarga_fuzil" }, { t = 1.5, nome = "carregador" }, { t = 2.95, nome = "carregador" }, { t = 3.75, nome = "recarga_fuzil_fim" },
+}
+local BRASA_1, BRASA_2 = Color3.fromRGB(13, 13, 14), Color3.fromRGB(255, 96, 28)
+local function tranco(tr: number, em: number): number -- batida curta (0..1..0) no momento `em`
+	return math.max(0, 1 - math.abs(tr - em) / 0.1)
+end
 local function pararMotor(e: Estado)
 	if e.motorSom then
 		e.motorSom:Destroy()
@@ -825,10 +849,11 @@ local function pararMotor(e: Estado)
 	end
 	e.embalo = 0
 end
-local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, dt: number): CFrame?
+local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, dt: number): (CFrame?, CFrame?)
 	local jC, jK, jX, jF = junta(t, "Corpo", "JCorpo"), junta(t, "Canos", "JCanos"), junta(t, "Caixa", "JCaixa"), junta(t, "Fita", "JFita")
+	local jT = junta(t, "Tampa", "JTampa")
 	local corpo = t:FindFirstChild("Corpo")
-	if not jC or not jK or not jX or not jF or not corpo or not corpo:IsA("BasePart") then return nil end
+	if not jC or not jK or not jX or not jF or not jT or not corpo or not corpo:IsA("BasePart") then return nil, nil end
 
 	-- canos: embalam enquanto segura o gatilho e param devagar depois de soltar; o som do motor sobe junto
 	local gira = t:GetAttribute("Girando") == true or t:GetAttribute("GirandoLocal") == true
@@ -841,12 +866,29 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 		pararMotor(e)
 	end
 
-	-- cada tiro: tranco curto, a fita anda e (um tiro sim, um não) sai uma cápsula
+	-- cada tiro: tranco curto (um para cada lado), a fita anda um cartucho e sai uma cápsula (um tiro sim, um não)
 	local s = agora - e.tiro
-	local r = if s < 0.02 then s / 0.02 elseif s < 0.08 then 1 - (s - 0.02) / 0.06 else 0
+	local r = if s < 0.02 then s / 0.02 elseif s < 0.09 then 1 - (s - 0.02) / 0.07 else 0
+	local lado = if e.disparos % 2 == 0 then 1 else -1
 	if s >= 0.02 and not e.ejetou then
 		e.ejetou = true
 		if e.disparos % 2 == 0 then ejetar(t, true) end
+	end
+	-- pontas dos canos: ficam em brasa atirando sem parar e esfriam depois
+	if e.disparos ~= e.contados then
+		e.calor = math.min(1, e.calor + (e.disparos - e.contados) / 80)
+		e.contados = e.disparos
+	else
+		e.calor = math.max(0, e.calor - dt * 0.14)
+	end
+	local brasa = suave((e.calor - 0.3) / 0.7)
+	if brasa > 0 or e.brasa then
+		e.brasa = brasa > 0
+		if not e.pontas then e.pontas = pecasGrupo(t, "pontas") end
+		for _, p in e.pontas :: { BasePart } do
+			p.Color = BRASA_1:Lerp(BRASA_2, brasa)
+			p.Material = if brasa > 0 then Enum.Material.Neon else Enum.Material.Metal
+		end
 	end
 
 	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
@@ -855,40 +897,71 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 	if inicio ~= e.recarga then
 		e.recarga = inicio
 		e.caiu = false
+		e.etapa = 0
 	end
-	if not e.pecasMag then
-		local lista = pecasGrupo(t, "caixa")
-		for _, p in pecasGrupo(t, "fita") do table.insert(lista, p) end
-		e.pecasMag = lista
-	end
+	if not e.pecasMag then e.pecasMag = pecasGrupo(t, "caixa") end
+	if not e.pecasFita then e.pecasFita = pecasGrupo(t, "fita") end
 	local pecas = e.pecasMag :: { BasePart }
 	local bracoE: CFrame? = nil
+	local bracoD: CFrame? = nil
+	local desceT = CFrame.identity
 	local caixaT = CFrame.identity
-	local esconder, inclina = false, 0
+	-- fita: um passo por tiro para dentro da carcaça (+X do Corpo); no fim do passo volta e parece contínua
+	local anda = GiratoriaModelo.PASSO_FITA * Config.GIRATORIA_ESCALA
+	local fitaX = if s < Config.GIRATORIA_CADENCIA then anda * s / Config.GIRATORIA_CADENCIA else 0
+	local semCaixa, semFita = false, (t:GetAttribute("Municao") :: number? or 0) <= 0
+	local tampa, bate = 0, 0
 	if recarregando then
-		inclina = janela(tr, 0, 0.4, 3.8, 4.4)
-		bracoE = PosesArma.bracoEsquerdoPara(POSE_GI, percorrer(CAMINHO_G, tr))
-		if tr >= 0.9 and not e.caiu then
+		-- a arma vai para a posição de recarga: o braço direito acompanha e o Corpo compensa o giro do braço
+		-- (deitado a arma não desce: bateria no chão; quem vira de lado é o corpo)
+		local k = janela(tr, 0, 0.45, 3.85, 4.4)
+		local naPose = CFrame.new(POSE_GI.maoDireita)
+		local parada = ARMA_RECARGA:Lerp(naPose, if char then AnimCorpo.deitado(char) else 0)
+		local alvo = naPose:Lerp(parada, k)
+		local bD = PosesArma.bracoDireitoPara(POSE_GI, alvo.Position)
+		bracoD = bD
+		desceT = (POSE_GI.tronco * bD * MAO_NA_ARMA):Inverse() * alvo
+		tampa = if tr < 3.65 then suave((tr - 0.5) / 0.25) else 1 - math.clamp((tr - 3.65) / 0.1, 0, 1) -- abre macio, fecha no tapa
+		bate = tranco(tr, 1.5) + tranco(tr, 2.95) + 1.3 * tranco(tr, 3.77)
+		-- fita velha puxada para fora; a nova vem da caixa até a entrada
+		if tr < 1.15 then
+			fitaX = -0.3 * suave((tr - 0.9) / 0.25)
+		else
+			fitaX = -0.3 * (1 - suave((tr - 3.2) / 0.25))
+			semFita = tr < 3.2
+		end
+		local mao = percorrer(CAMINHO_G, tr)
+		bracoE = PosesArma.bracoEsquerdoPara(POSE_GI, mao:Lerp(parada * ARMA_RECARGA:Inverse() * mao, k))
+		while SONS_G[e.etapa + 1] and tr >= SONS_G[e.etapa + 1].t do
+			e.etapa += 1
+			if tr - SONS_G[e.etapa].t < 0.3 then som(SONS_G[e.etapa].nome, nil, corpo) end -- quem chegou no meio não ouve o que passou
+		end
+		if tr >= 1.55 and not e.caiu then
 			e.caiu = true
-			soltarCarregador(t, pecas) -- a caixa vazia cai no chão
+			if tr < 2 then soltarCarregador(t, pecas) end -- a caixa vazia cai no chão
 		end
-		esconder = tr >= 0.9 and tr < 2
+		semCaixa = tr >= 1.55 and tr < 2.2
 		local raiz = char and char:FindFirstChild("HumanoidRootPart")
-		if tr >= 2 and tr < 3 and raiz and raiz:IsA("BasePart") then -- caixa nova na mão esquerda, encaixando no fim
+		if tr >= 2.2 and tr < 2.95 and raiz and raiz:IsA("BasePart") then -- caixa nova na mão esquerda, encaixando no fim
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_GI, bracoE :: CFrame)
-			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_CAIXA_G))
-			caixaT = if tr < 2.7 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 2.7) / 0.3))
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-FUNDO_CAIXA_G))
+			caixaT = naMao:Lerp(CFrame.identity, suave((tr - 2.7) / 0.25))
 		end
+		-- giro de teste antes de voltar a atirar
+		if tr > 3.9 then e.giro = (e.giro + 14 * janela(tr, 3.9, 4.1, 4.2, 4.5) * dt) % (2 * math.pi) end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+	for _, p in pecas do p.LocalTransparencyModifier = if semCaixa then 1 else 0 end
+	for _, p in e.pecasFita :: { BasePart } do p.LocalTransparencyModifier = if semFita then 1 else 0 end
 
 	-- motor girando faz a arma tremer de leve
-	local treme = e.embalo * 0.006
-	jC.Transform = CFrame.new((math.random() - 0.5) * treme, (math.random() - 0.5) * treme, 0.04 * r) * CFrame.Angles(0.03 * r, 0, 0.2 * inclina)
+	local treme = e.embalo * 0.008
+	jC.Transform = desceT * CFrame.new((math.random() - 0.5) * treme, (math.random() - 0.5) * treme - 0.05 * bate, 0.07 * r)
+		* CFrame.Angles(0.035 * r - 0.03 * bate, 0.012 * r * lado, 0.015 * r * lado)
 	jK.Transform = CFrame.Angles(0, 0, e.giro)
 	jX.Transform = caixaT
-	jF.Transform = if recarregando then caixaT else CFrame.new(0, 0, GiratoriaModelo.PASSO_FITA * Config.GIRATORIA_ESCALA * r)
-	return bracoE
+	jF.Transform = CFrame.new(fitaX, 0, 0)
+	jT.Transform = CFrame.Angles(0, 0, 1.9 * tampa)
+	return bracoE, bracoD
 end
 
 -- ===================== faca =====================
@@ -1268,7 +1341,7 @@ function EfeitosArma.start()
 			elseif tipo == "fuzil" or tipo == "ia2" then
 				bracoE = animarFuzil(t, e, modelo, agora)
 			elseif tipo == "giratoria" then
-				bracoE = animarGiratoria(t, e, modelo, agora, dt)
+				bracoE, bracoD = animarGiratoria(t, e, modelo, agora, dt)
 			elseif tipo == "granada" then
 				bracoD, bracoE = animarGranada(t, e, modelo, agora)
 			elseif tipo == "faca" or tipo == "machado" then

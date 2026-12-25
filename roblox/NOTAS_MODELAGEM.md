@@ -95,8 +95,8 @@ com fita isolante, cabo de pistola com frisos e gatilho, botão vermelho do moto
 bateria presa com fita prateada e cabos até o motor, caixa de munição verde-oliva do lado esquerdo (tampa, alça,
 trava, estêncil, tira de couro) com a calha da fita e os cartuchos entrando na carcaça. Ferrugem e faixa amarela.
 **Escala própria**: `GiratoriaModelo.ESCALA = 0.1` stud/px (uniforme) → 1,13 × 1,53 × 4,56 studs.
-Listas: `corpo` (fixo), `canos` (GIRA em volta de Z passando por `EIXO`), `caixa` (balança/cai na recarga), `fita`
-(anda `PASSO_FITA` por tiro). Pontos: `PEGA` (mão direita), `MAO_E` (empunhadura dianteira), `EIXO`, `CANO` (boca do
+Listas: `corpo` (fixo), `canos` e `pontas` (GIRAM em volta de Z passando por `EIXO`; as pontas ficam em brasa), `caixa`
+(cai na recarga), `fita` (anda `PASSO_FITA` por tiro), `tampa` (abre em Z em volta de `DOBRADICA`). Pontos: `PEGA` (mão direita), `MAO_E` (empunhadura dianteira), `EIXO`, `CANO` (boca do
 feixe; o tiro sai do cano de cima, a `RAIO_CANOS` px do eixo), `JANELA` (cápsulas, lado direito), `CENTRO_CAIXA`.
 
 Ligada no jogo na 0.40.0: `Config.GIRATORIA_*`, `Armas.DEFS.giratoria`, `PosesArma.giratoria`, `animarGiratoria` no

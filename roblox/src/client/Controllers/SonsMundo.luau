@@ -73,7 +73,7 @@ end
 -- recarga: começo e fim (pistolas e fuzis); escopeta: um som por cartucho que entra
 type EstadoArma = { rec: boolean, mun: number }
 local armas: { [Tool]: EstadoArma } = {}
-local GRUPO: { [string]: string } = { pistola = "pistola", pistola40 = "pistola", revolver = "pistola", sucata = "pistola", fuzil = "fuzil", ia2 = "fuzil", giratoria = "fuzil" }
+local GRUPO: { [string]: string } = { pistola = "pistola", pistola40 = "pistola", revolver = "pistola", sucata = "pistola", fuzil = "fuzil", ia2 = "fuzil" } -- (a giratória toca os dela por etapa: EfeitosArma)
 
 -- lanterna (a do peito no personagem e a da arma na ferramenta, atributo "LanternaLigada"): clique ao mudar
 local luzes: { [Instance]: boolean } = {}

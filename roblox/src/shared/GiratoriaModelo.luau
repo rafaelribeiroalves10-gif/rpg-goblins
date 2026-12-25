@@ -7,8 +7,10 @@
 -- Partes (cada uma mexe sozinha):
 --   corpo: carcaça, motor, alça, cabos, bateria (fixo na mão);
 --   canos: os 6 canos e as braçadeiras — GIRAM em volta do eixo Z que passa por EIXO (gira mais rápido atirando);
---   caixa: caixa de munição (balança um pouco ao andar, cai na recarga);
---   fita: calha com os cartuchos (anda a cada tiro, como a fita da metralhadora da viatura).
+--   pontas: a ponta de cada cano (gira junto; fica em brasa depois de muito tiro);
+--   caixa: caixa de munição (cai na recarga);
+--   fita: os cartuchos (andam um passo por tiro);
+--   tampa: a tampa da entrada da fita (abre na recarga, gira em Z em volta de DOBRADICA).
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
@@ -23,20 +25,22 @@ GiratoriaModelo.CANO = Vector3.new(0, 0, 31) -- boca do feixe de canos (o tiro s
 GiratoriaModelo.RAIO_CANOS = 2 -- distância de cada cano até o eixo
 GiratoriaModelo.JANELA = Vector3.new(-3.1, -1, -2) -- cápsulas saem pela direita
 GiratoriaModelo.CENTRO_CAIXA = Vector3.new(5.5, -4, -2)
-GiratoriaModelo.PASSO_FITA = 0.8 -- px que a fita anda por tiro
+GiratoriaModelo.PASSO_FITA = 0.75 -- px que a fita anda por tiro (distância entre dois cartuchos)
+GiratoriaModelo.DOBRADICA = Vector3.new(3, 0.35, -4.5)
+GiratoriaModelo.FUNDO_CAIXA = Vector3.new(5.5, -8, -2) -- onde a mão esquerda segura a caixa, por baixo
 
 local hex = Color3.fromHex
 local METAL = Enum.Material.Metal
 local PLASTICO = Enum.Material.Plastic
 
 function GiratoriaModelo.montar(): Types.Partes
-	local P: Types.Partes = { corpo = {}, canos = {}, caixa = {}, fita = {} }
+	local P: Types.Partes = { corpo = {}, canos = {}, pontas = {}, caixa = {}, fita = {}, tampa = {} }
 	local aco, acoClaro, acoEsc, preto = hex("#2c2e32"), hex("#4a4d53"), hex("#17181a"), hex("#0c0c0e")
 	local oliva, olivaEsc, amarelo, latao = hex("#4d5a2c"), hex("#38421f"), hex("#c9a23a"), hex("#b08a3a")
 	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
-	local C, K, X, F = P.corpo, P.canos, P.caixa, P.fita
+	local C, K, X, F, T = P.corpo, P.canos, P.caixa, P.fita, P.tampa
 
 	-- carcaça (caixa principal com cantos chanfrados por duas caixas cruzadas)
 	B(C, -3, -2.4, -8, 6, 4.8, 14, aco, METAL)
@@ -86,7 +90,8 @@ function GiratoriaModelo.montar(): Types.Partes
 	for i = 0, 5 do
 		local a = i * math.pi / 3 + math.pi / 2 -- o primeiro cano fica em cima
 		local cx, cy = math.cos(a) * R, math.sin(a) * R
-		B(K, cx - 0.5, cy - 0.5, 8, 1, 1, 23, aco, METAL)
+		B(K, cx - 0.5, cy - 0.5, 8, 1, 1, 22, aco, METAL)
+		B(P.pontas, cx - 0.52, cy - 0.52, 29.9, 1.04, 1.04, 1.1, hex("#0d0d0e"), METAL) -- ponta escurecida pelo calor
 		B(K, cx - 0.3, cy - 0.3, 31, 0.6, 0.6, 0.05, preto) -- boca escura
 	end
 	bracadeira(17, 1.2, 2.9, acoClaro)
@@ -102,14 +107,18 @@ function GiratoriaModelo.montar(): Types.Partes
 	B(X, 8.02, -4.9, -5, 0.06, 0.4, 2.2, amarelo)
 	B(X, 3.15, -7.6, -6.05, 4.9, 0.5, 8.1, hex("#5a3d26"), Enum.Material.Leather) -- tira de couro embaixo
 
-	-- fita: calha articulada da caixa até a entrada da carcaça, com cartuchos aparecendo
-	for i = 0, 3 do
-		B(F, 3 + i * 0.05, -1.4 + i * 0.25, -5.6 + i * 0.1, 1.2, 1.1, 2.8, olivaEsc, METAL)
+	-- bocal da caixa, por onde a fita sai
+	B(X, 6.3, -0.6, -6, 1.4, 0.9, 2.8, olivaEsc, METAL)
+	-- fita: cartuchos deitados (ponta para a frente) passando por cima da caixa até a entrada da carcaça; andam para
+	-- -X, um PASSO_FITA por tiro (o da ponta some dentro da carcaça e o de trás sai do bocal)
+	for i = 0, 4 do
+		local x = 3.1 + i * GiratoriaModelo.PASSO_FITA
+		B(F, x, -0.45, -5.9, 0.5, 0.5, 1.7, latao, METAL)
+		B(F, x + 0.08, -0.37, -4.2, 0.34, 0.34, 0.6, hex("#8a5a2a"), METAL)
 	end
-	for i = 0, 3 do
-		B(F, 3.3, -0.2, -5.4 + i * 0.8, 0.6, 0.45, 0.45, latao, METAL)
-		B(F, 3.32, -0.25, -5.4 + i * 0.8 + 0.45, 0.56, 0.35, 0.2, amarelo, METAL)
-	end
+	-- tampa da entrada da fita: abre para cima na recarga, dobradiça encostada na carcaça
+	B(T, 3, 0.2, -6.2, 1.9, 0.3, 3.4, acoClaro, METAL)
+	B(T, 4.7, -0.1, -5.2, 0.25, 0.45, 1.4, hex("#a1302a"), METAL) -- trava vermelha
 	return P
 end
 

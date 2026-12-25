@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.40.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.41.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.40.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.41.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -368,3 +368,10 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 6. Guarde: fica atravessada na mochila. Sem mochila: "PRESA NA MÃO".
 7. Com 2 jogadores: o outro vê os canos girando e ouve o motor.
 8. Confira também deitado: a caixa de munição pode encostar no chão.
+
+## Novo na 0.41.0: animações da giratória
+1. Segure o clique por uns 5 s: a fita anda, as pontas dos canos ficam laranja. Solte: esfriam em uns 7 s.
+2. R com a caixa gasta e olhe pelo ombro direito: arma deita de lado, tampa abre, fita sai, caixa cai, outra entra,
+   fita passa, tampa fecha (tapa) e os canos dão um giro curto. Um som em cada etapa.
+3. Troque de arma no meio da recarga e volte: nenhuma peça pode ficar invisível.
+4. Repita deitado (Z) e com outro jogador olhando.

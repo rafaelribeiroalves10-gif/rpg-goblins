@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.40.0)
+## Versão beta (0.41.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -15,6 +15,12 @@ Arma épica dos esconderijos dos ninhos (a mais rara). Segure o clique: os 6 can
 dispara, ~1000 tiros por minuto, com espalhamento quase 3x o do fuzil. Caixa de 150 balas 7,62 (as mesmas do AK),
 recarga de 4,5 s trocando a caixa. Com ela na mão o jogador anda a 60% e não corre. Só prende na mochila; sem
 mochila fica presa na mão. Quem decide o embalo e os tiros é o servidor. Números em `Config.GIRATORIA_*`.
+
+## Animações da giratória (0.41.0)
+Tiro: a cada bala a arma dá um tranco alternando o lado, a fita anda um cartucho para dentro, o clarão sai do cano de
+cima, caem cápsulas e, atirando sem parar, as pontas dos canos ficam em brasa e esfriam depois. Recarga (4,5 s): baixa
+e deita a arma de lado, abre a tampa, puxa a fita velha, solta a caixa vazia no chão, pega outra no cinto, encaixa,
+passa a fita, fecha a tampa com um tapa e dá um giro de teste nos canos, com som em cada etapa. Também deitado.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
