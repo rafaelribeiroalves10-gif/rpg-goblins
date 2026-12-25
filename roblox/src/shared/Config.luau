@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.39.0-beta",
+	VERSAO = "0.40.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -145,6 +145,18 @@ local Config = {
 	IA2_ESPALHAMENTO = 0.016,
 	IA2_ALCANCE = 240,
 	IA2_DANO = 23,
+	-- metralhadora giratória de mão (arma rara: só nos ninhos épicos). Os canos precisam EMBALAR antes do 1º tiro;
+	-- atira muito rápido mas espalha muito; pesada: anda mais devagar e não corre com ela na mão
+	GIRATORIA_ESCALA = 0.1,
+	GIRATORIA_CAPACIDADE = 150, -- uma caixa de fita
+	GIRATORIA_CADENCIA = 0.06, -- 1000 tiros por minuto
+	GIRATORIA_ESPALHAMENTO = 0.055, -- quase 3x o fuzil
+	GIRATORIA_ALCANCE = 200,
+	GIRATORIA_DANO = 16,
+	GIRATORIA_RECARGA = 4.5, -- troca a caixa de munição inteira
+	GIRATORIA_GIRO = 0.7, -- segundos segurando o gatilho até os canos embalarem e começar a atirar
+	GIRATORIA_PARA = 1.2, -- segundos para os canos pararem de girar depois de soltar
+	GIRATORIA_VEL = 0.6, -- fração da velocidade de andar com ela na mão (e não corre)
 	-- faca (combo de 3: corte, corte de volta, estocada)
 	FACA_ESCALA = 0.055,
 	FACA_GROSSURA = 1.8, -- só na largura
@@ -277,7 +289,7 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12" },
+	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", giratoria = "m762" },
 	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
@@ -387,9 +399,9 @@ local Config = {
 	COICE_RECUA = 0.08, -- studs: a arma vem para trás
 	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
 	COICE_FREQ_TRONCO = 2.5,
-	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25 },
+	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
 	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
-	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24 },
+	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)

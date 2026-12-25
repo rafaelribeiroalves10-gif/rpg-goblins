@@ -99,13 +99,5 @@ Listas: `corpo` (fixo), `canos` (GIRA em volta de Z passando por `EIXO`), `caixa
 (anda `PASSO_FITA` por tiro). Pontos: `PEGA` (mão direita), `MAO_E` (empunhadura dianteira), `EIXO`, `CANO` (boca do
 feixe; o tiro sai do cano de cima, a `RAIO_CANOS` px do eixo), `JANELA` (cápsulas, lado direito), `CENTRO_CAIXA`.
 
-Como ligar (ainda NÃO ligado):
-1. **Config**: `GIRATORIA_ESCALA = 0.1`, dano, cadência bem alta, `GIRATORIA_GIRO` (tempo para os canos
-   embalarem antes de atirar), capacidade grande, recarga longa, espalhamento alto, velocidade de andar reduzida.
-2. **Armas.luau** (`DEFS.giratoria`): `partes = GiratoriaModelo.montar`, `esc = Vector3.one * Config.GIRATORIA_ESCALA`,
-   `pega`/`cano` do modelo, `moveis` = canos (girando em Z), caixa e fita.
-3. **PosesArma**: pose de duas mãos na altura do quadril (`PEGA` + `MAO_E`), arma pesada.
-4. **EfeitosArma/ControleArmas**: giro dos canos (acelera segurando o gatilho, desacelera solto), clarão no cano de
-   cima, cápsulas pela `JANELA`, fita andando, som de motor embalando.
-5. **Porte**: só na mochila (atravessada) ou presa na mão; `PorteModelo.ANCORAS.giratoria = { "mochila" }`.
-6. Loot: arma rara (ninho épico ou onda de chefe do `ROTEIRO.md`).
+Ligada no jogo na 0.40.0: `Config.GIRATORIA_*`, `Armas.DEFS.giratoria`, `PosesArma.giratoria`, `animarGiratoria` no
+`EfeitosArma`, porte só na mochila e prêmio épico no `LootRaro`. Sem encaixe de acessório. A caixa não balança ao andar.

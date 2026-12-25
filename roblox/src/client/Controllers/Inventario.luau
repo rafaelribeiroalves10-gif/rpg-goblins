@@ -64,8 +64,8 @@ local totalRoupa: TextLabel
 type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
 local linhasArmas: { LinhaArma } = {}
 local semArmas: TextLabel
-local ARMAS_FOGO = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta" }
-local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", sucata = "PISTOLA CASEIRA", revolver = "REVÓLVER", fuzil = "FUZIL AK", ia2 = "FUZIL 5,56", escopeta = "ESCOPETA" }
+local ARMAS_FOGO = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "giratoria" }
+local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", sucata = "PISTOLA CASEIRA", revolver = "REVÓLVER", fuzil = "FUZIL AK", ia2 = "FUZIL 5,56", escopeta = "ESCOPETA", giratoria = "GIRATÓRIA" }
 local botoesAba: { [string]: TextButton } = {}
 type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
 local linhasCraft: { Linha } = {}

@@ -46,6 +46,7 @@ Acessorios.DEFS = {
 -- `w`/`d`/`h` = tamanho do carregador estendido (pixels de acessório)
 export type Encaixe = { pos: Vector3, l: number?, w: number?, d: number?, h: number? }
 Acessorios.ENCAIXES = {
+	giratoria = {}, -- metralhadora giratória: sem encaixe de acessório
 	sucata = {}, -- pistola caseira de sucata: sem encaixe de acessório (é improvisada)
 	pistola = {
 		mira = { pos = Vector3.new(0, 7.55, 1.5) }, cano = { pos = Vector3.new(0, 5.6, 14.2), l = 11 },
@@ -1556,7 +1557,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.39.0-beta",
+	VERSAO = "0.40.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -1698,6 +1699,18 @@ local Config = {
 	IA2_ESPALHAMENTO = 0.016,
 	IA2_ALCANCE = 240,
 	IA2_DANO = 23,
+	-- metralhadora giratória de mão (arma rara: só nos ninhos épicos). Os canos precisam EMBALAR antes do 1º tiro;
+	-- atira muito rápido mas espalha muito; pesada: anda mais devagar e não corre com ela na mão
+	GIRATORIA_ESCALA = 0.1,
+	GIRATORIA_CAPACIDADE = 150, -- uma caixa de fita
+	GIRATORIA_CADENCIA = 0.06, -- 1000 tiros por minuto
+	GIRATORIA_ESPALHAMENTO = 0.055, -- quase 3x o fuzil
+	GIRATORIA_ALCANCE = 200,
+	GIRATORIA_DANO = 16,
+	GIRATORIA_RECARGA = 4.5, -- troca a caixa de munição inteira
+	GIRATORIA_GIRO = 0.7, -- segundos segurando o gatilho até os canos embalarem e começar a atirar
+	GIRATORIA_PARA = 1.2, -- segundos para os canos pararem de girar depois de soltar
+	GIRATORIA_VEL = 0.6, -- fração da velocidade de andar com ela na mão (e não corre)
 	-- faca (combo de 3: corte, corte de volta, estocada)
 	FACA_ESCALA = 0.055,
 	FACA_GROSSURA = 1.8, -- só na largura
@@ -1830,7 +1843,7 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12" },
+	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", giratoria = "m762" },
 	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
@@ -1940,9 +1953,9 @@ local Config = {
 	COICE_RECUA = 0.08, -- studs: a arma vem para trás
 	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
 	COICE_FREQ_TRONCO = 2.5,
-	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25 },
+	COICE_CORPO = { escopeta = 1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
 	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
-	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24 },
+	COICE_CAMERA = { escopeta = 1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)
@@ -3131,6 +3144,128 @@ return FuzilModelo
       </Item>
       <Item class="ModuleScript" referent="17">
         <Properties>
+          <string name="Name">GiratoriaModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Metralhadora giratória de mão em blocos (sem marca), no estilo improvisado do fim do mundo: carcaça de aço escuro,
+-- motor elétrico atrás com aletas, 6 canos em volta de um eixo presos por 3 braçadeiras, alça de transporte em cima,
+-- cabo de pistola (mão direita) e empunhadura dianteira (mão esquerda), caixa de munição verde-oliva do lado
+-- esquerdo com a fita subindo por uma calha articulada, bateria presa com fita embaixo do motor.
+-- Pixels, frente = +Z (vira -Z no Roblox), +X = esquerda de quem segura (lado direito = -X, onde saem as cápsulas).
+-- Partes (cada uma mexe sozinha):
+--   corpo: carcaça, motor, alça, cabos, bateria (fixo na mão);
+--   canos: os 6 canos e as braçadeiras — GIRAM em volta do eixo Z que passa por EIXO (gira mais rápido atirando);
+--   caixa: caixa de munição (balança um pouco ao andar, cai na recarga);
+--   fita: calha com os cartuchos (anda a cada tiro, como a fita da metralhadora da viatura).
+local Types = require(script.Parent.Types)
+
+type Caixa = Types.Caixa
+
+local GiratoriaModelo = {}
+
+GiratoriaModelo.ESCALA = 0.1 -- stud por pixel (uniforme): 4,4 studs de comprimento, igual de "pesada" ao personagem
+GiratoriaModelo.PEGA = Vector3.new(0, -5.5, -6.5) -- cabo de pistola (mão direita)
+GiratoriaModelo.MAO_E = Vector3.new(0, -5, 4) -- empunhadura dianteira (mão esquerda)
+GiratoriaModelo.EIXO = Vector3.new(0, 0, 0) -- eixo dos canos (giram em volta de Z)
+GiratoriaModelo.CANO = Vector3.new(0, 0, 31) -- boca do feixe de canos (o tiro sai do cano que está em cima, ver RAIO_CANOS)
+GiratoriaModelo.RAIO_CANOS = 2 -- distância de cada cano até o eixo
+GiratoriaModelo.JANELA = Vector3.new(-3.1, -1, -2) -- cápsulas saem pela direita
+GiratoriaModelo.CENTRO_CAIXA = Vector3.new(5.5, -4, -2)
+GiratoriaModelo.PASSO_FITA = 0.8 -- px que a fita anda por tiro
+
+local hex = Color3.fromHex
+local METAL = Enum.Material.Metal
+local PLASTICO = Enum.Material.Plastic
+
+function GiratoriaModelo.montar(): Types.Partes
+	local P: Types.Partes = { corpo = {}, canos = {}, caixa = {}, fita = {} }
+	local aco, acoClaro, acoEsc, preto = hex("#2c2e32"), hex("#4a4d53"), hex("#17181a"), hex("#0c0c0e")
+	local oliva, olivaEsc, amarelo, latao = hex("#4d5a2c"), hex("#38421f"), hex("#c9a23a"), hex("#b08a3a")
+	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	local C, K, X, F = P.corpo, P.canos, P.caixa, P.fita
+
+	-- carcaça (caixa principal com cantos chanfrados por duas caixas cruzadas)
+	B(C, -3, -2.4, -8, 6, 4.8, 14, aco, METAL)
+	B(C, -2.4, -3, -8, 4.8, 6, 14, aco, METAL)
+	B(C, -2.5, 3, -7, 5, 0.3, 12, acoClaro, METAL) -- tampa de cima
+	for _, z in { -6, -4.5, -3 } do B(C, -2.55, 3.3, z, 5.1, 0.15, 0.5, acoEsc, METAL) end -- parafusos da tampa
+	B(C, -3.05, -1.6, -4, 0.1, 2, 4, preto) -- janela de ejeção (direita)
+	B(C, 2.95, -2, -6, 0.1, 3, 3.5, acoEsc, METAL) -- entrada da fita (esquerda)
+	-- motor elétrico atrás, com aletas de refrigeração e tampa
+	B(C, -2.2, -2.2, -13.5, 4.4, 4.4, 5.5, acoEsc, METAL)
+	for _, z in { -13, -12, -11, -10, -9 } do B(C, -2.6, -2.6, z, 5.2, 5.2, 0.35, acoClaro, METAL) end
+	B(C, -1.6, -1.6, -14.3, 3.2, 3.2, 0.8, aco, METAL)
+	B(C, -0.5, -0.5, -14.6, 1, 1, 0.3, amarelo, METAL) -- eixo do motor pintado
+	-- alça de transporte em cima
+	B(C, -0.6, 3, -5, 1.2, 3, 1.2, aco, METAL); B(C, -0.6, 3, 3, 1.2, 3, 1.2, aco, METAL)
+	B(C, -0.7, 6, -5.5, 1.4, 1.1, 9.8, acoEsc, METAL)
+	B(C, -0.75, 6.1, -2.5, 1.5, 0.95, 4, hex("#1c1c1e"), Enum.Material.Fabric) -- fita isolante na pega
+	-- cabo de pistola (mão direita) com guarda-mato e gatilho
+	B(C, -0.9, -6.5, -7.5, 1.8, 3.6, 2.4, preto, PLASTICO)
+	B(C, -0.9, -8.2, -8.1, 1.8, 1.9, 2.4, preto, PLASTICO)
+	for _, y in { -5.8, -6.6, -7.4 } do B(C, -0.95, y, -5.2, 1.9, 0.25, 0.15, acoEsc, PLASTICO) end -- frisos
+	B(C, -0.3, -4.2, -5.1, 0.6, 0.4, 3, aco, METAL); B(C, -0.3, -4.2, -2.4, 0.6, 1.4, 0.4, aco, METAL)
+	B(C, -0.25, -3.9, -4.4, 0.5, 1.2, 0.4, acoEsc, METAL) -- gatilho
+	B(C, -3.1, -0.4, -7, 0.1, 0.9, 1.6, hex("#a1302a"), METAL) -- botão vermelho do motor
+	-- empunhadura dianteira (mão esquerda) presa num trilho embaixo
+	B(C, -1, -3.4, 0, 2, 0.6, 6, acoEsc, METAL)
+	B(C, -0.8, -7.2, 3.2, 1.6, 3.8, 1.6, preto, PLASTICO)
+	B(C, -0.9, -7.5, 3.1, 1.8, 0.4, 1.8, acoEsc, PLASTICO)
+	-- bateria embaixo do motor, presa com fita prateada, e o cabo até o motor
+	B(C, -2, -6.2, -14, 4, 3.4, 5, hex("#2a2e3a"), PLASTICO)
+	B(C, -2.1, -5.8, -13.2, 4.2, 0.4, 0.8, hex("#8d8d88"), Enum.Material.Fabric)
+	B(C, -2.1, -5.8, -10.6, 4.2, 0.4, 0.8, hex("#8d8d88"), Enum.Material.Fabric)
+	B(C, 1.2, -2.8, -12, 0.5, 0.6, 0.5, hex("#a1302a"), PLASTICO); B(C, 1.2, -3.4, -12, 0.5, 0.6, 0.5, hex("#a1302a"), PLASTICO)
+	-- desgaste: ferrugem e tinta descascada
+	B(C, 2.42, -1.5, 1, 0.05, 1.6, 2.5, hex("#7a3e1f"), Enum.Material.CorrodedMetal)
+	B(C, -2.45, 0.8, -1, 0.05, 1, 1.8, hex("#7a3e1f"), Enum.Material.CorrodedMetal)
+	B(C, -2.45, 1.8, -7.5, 0.05, 0.9, 3.5, amarelo, METAL) -- faixa amarela de aviso
+
+	-- canos: rotor na frente da carcaça, 6 canos em volta do eixo e 3 braçadeiras (meio, frente e boca)
+	local function bracadeira(z: number, comp: number, r: number, c: Color3)
+		B(K, -r, -r * 0.55, z, 2 * r, r * 1.1, comp, c, METAL)
+		B(K, -r * 0.55, -r, z, r * 1.1, 2 * r, comp, c, METAL)
+	end
+	bracadeira(6, 2.2, 3.1, acoEsc) -- rotor
+	B(K, -0.6, -0.6, 6, 1.2, 1.2, 24, acoEsc, METAL) -- eixo central
+	local R = GiratoriaModelo.RAIO_CANOS
+	for i = 0, 5 do
+		local a = i * math.pi / 3 + math.pi / 2 -- o primeiro cano fica em cima
+		local cx, cy = math.cos(a) * R, math.sin(a) * R
+		B(K, cx - 0.5, cy - 0.5, 8, 1, 1, 23, aco, METAL)
+		B(K, cx - 0.3, cy - 0.3, 31, 0.6, 0.6, 0.05, preto) -- boca escura
+	end
+	bracadeira(17, 1.2, 2.9, acoClaro)
+	bracadeira(28.5, 1.4, 2.9, acoClaro)
+	B(K, -0.3, 2.6, 28.6, 0.6, 0.7, 1.2, acoEsc, METAL) -- massa de mira na braçadeira da boca
+
+	-- caixa de munição verde-oliva pendurada do lado esquerdo, com tampa, alça, trava e estêncil
+	B(X, 3.2, -7.5, -6, 4.8, 6.5, 8, oliva, METAL)
+	B(X, 3.1, -1.2, -6.1, 5, 0.7, 8.2, olivaEsc, METAL) -- tampa
+	B(X, 4.9, -0.5, -3.5, 1.4, 0.5, 3, acoEsc, METAL) -- alça
+	B(X, 8, -2.8, -2.6, 0.15, 1.2, 1.2, acoClaro, METAL) -- trava
+	B(X, 8.02, -6, -5, 0.06, 0.6, 4, amarelo) -- estêncil "7,62"
+	B(X, 8.02, -4.9, -5, 0.06, 0.4, 2.2, amarelo)
+	B(X, 3.15, -7.6, -6.05, 4.9, 0.5, 8.1, hex("#5a3d26"), Enum.Material.Leather) -- tira de couro embaixo
+
+	-- fita: calha articulada da caixa até a entrada da carcaça, com cartuchos aparecendo
+	for i = 0, 3 do
+		B(F, 3 + i * 0.05, -1.4 + i * 0.25, -5.6 + i * 0.1, 1.2, 1.1, 2.8, olivaEsc, METAL)
+	end
+	for i = 0, 3 do
+		B(F, 3.3, -0.2, -5.4 + i * 0.8, 0.6, 0.45, 0.45, latao, METAL)
+		B(F, 3.32, -0.25, -5.4 + i * 0.8 + 0.45, 0.56, 0.35, 0.2, amarelo, METAL)
+	end
+	return P
+end
+
+return GiratoriaModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Granada de mão "abacaxi" em blocos: corpo verde-oliva em gomos, espoleta de metal, colher (alavanca) do lado de fora
@@ -3224,7 +3359,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">IA2Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3330,7 +3465,7 @@ return IA2Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -3775,7 +3910,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">LanternaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3861,7 +3996,7 @@ return LanternaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">LootRaro</string>
           <string name="Source"><![CDATA[--!strict
@@ -3904,6 +4039,7 @@ LootRaro.PREMIOS = {
 	{ arma = "ia2", acc = { mira = "mira_ponto", baixo = "empunhadura" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ arma = "fuzil", acc = { mira = "luneta", cano = "silenciador" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ arma = "escopeta", acc = { lateral = "lanterna" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
+	{ arma = "giratoria", acc = {}, min = 1, max = 1, peso = 0.35, nivel = "epico" }, -- a mais rara do jogo
 } :: { Premio }
 
 -- sorteia um prêmio do nível pedido entre os que `pode` aceita (sem filtro: qualquer um)
@@ -4010,7 +4146,7 @@ return LootRaro
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4077,7 +4213,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4221,7 +4357,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4299,7 +4435,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4426,7 +4562,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4510,7 +4646,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4583,7 +4719,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4675,7 +4811,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4685,7 +4821,8 @@ return PistolaSucataModelo
 --   pistola .40 e revólver: no colete ou no suspensório (coldres de peito);
 --   granadas: no cinto ou no colete (penduradas no quadril);
 --   fuzil e escopeta: na mochila (laterais) ou no colete (em X nas costas, bandoleira presa no colete);
---   machado: na mochila (atravessado por fora) ou no suspensório (em pé nas costas).
+--   machado: na mochila (atravessado por fora) ou no suspensório (em pé nas costas);
+--   metralhadora giratória: só na mochila (atravessada por fora, canos para cima à esquerda).
 -- Sem onde prender, a arma fica presa na mão direita (sistema Porte).
 -- Espaços:
 --   * vagas (Vaga): espaço LOCAL do Torso em studs (+X = direita do personagem, +Y = cima, -Z = frente). O ponto
@@ -4717,6 +4854,7 @@ PorteModelo.ANCORAS = {
 	ia2 = { "mochila", "colete" },
 	escopeta = { "mochila", "colete" },
 	machado = { "mochila", "cinto" },
+	giratoria = { "mochila" }, -- pesada demais para o colete: só atravessada na mochila
 } :: { [string]: { string } }
 
 PorteModelo.NOME_ANCORA = { cinto = "cinto com suspensório", colete = "colete", mochila = "mochila" } :: { [string]: string }
@@ -4780,6 +4918,8 @@ function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vag
 			return { pos = V(1.4, 0.1, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 5) }
 		end
 		return { pos = V(0, 0, zc + 0.66), frente = V(-0.42, 0.9, 0).Unit, cima = V(0.9, 0.42, 0).Unit, ancora = V(0, 0, 5) }
+	elseif tipo == "giratoria" then
+		return { pos = V(0, 0.6, mochilaFora(comColete) + 0.35), frente = V(-0.55, 1, 0).Unit, cima = V(1, 0.55, 0).Unit, ancora = V(0, 0, 10) }
 	elseif tipo == "machado" then
 		if ancora == "mochila" then
 			return { pos = V(0, 0, mochilaFora(comColete) + 0.1), frente = V(0.35, 1, 0).Unit, cima = V(-1, 0.35, 0).Unit, ancora = V(0, 0, 17) }
@@ -4812,6 +4952,7 @@ function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Ve
 	elseif tipo == "fuzil" then return if ancora == "mochila" then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.75, 1.1, zc + 0.2)
 	elseif tipo == "ia2" then return if ancora == "mochila" then V(0.4, 1.25, mochilaFora(comColete) + 0.3) else V(0.3, 1.3, zc + 0.9)
 	elseif tipo == "escopeta" then return if ancora == "mochila" then V(1.2, 1.1, mochilaMeio(comColete)) else V(0.8, -0.6, zc + 0.3)
+	elseif tipo == "giratoria" then return V(1.1, -0.3, mochilaFora(comColete) * 0.5) -- o cabo fica embaixo, à direita
 	elseif tipo == "machado" then return V(-0.45, 1.15, zc + 0.3)
 	end
 	return V(1.5, -1, 0)
@@ -4858,7 +4999,7 @@ function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): T
 		for i = 0, 2 do B(4.55, -1.2, -1.35 + i * 1.2, 0.25, 0.6, 0.5, metal, Enum.Material.Metal) end
 	end
 	-- armas grandes
-	local naMochila = presas.fuzil == "mochila" or presas.escopeta == "mochila" or presas.machado == "mochila"
+	local naMochila = presas.fuzil == "mochila" or presas.escopeta == "mochila" or presas.machado == "mochila" or presas.ia2 == "mochila" or presas.giratoria == "mochila"
 	if naMochila then
 		local zb = if comColete then -4.15 else -2
 		for _, y in { 3.5, 9 } do
@@ -4867,6 +5008,7 @@ function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): T
 		end
 		if presas.machado == "mochila" then B(-1.2, 4.5, zb - 4.95, 0.6, 3, 0.25, fita) end
 		if presas.ia2 == "mochila" then B(0.6, 6.5, zb - 4.95, 0.6, 3, 0.25, fita) end
+		if presas.giratoria == "mochila" then B(-2.2, 2.5, zb - 4.95, 0.7, 3.5, 0.3, fita); B(1.6, 8.5, zb - 4.95, 0.7, 3, 0.3, fita) end
 	end
 	if presas.fuzil == "colete" or presas.escopeta == "colete" or presas.ia2 == "colete" then
 		-- bandoleira presa nos ombros do colete
@@ -4884,7 +5026,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -5028,6 +5170,9 @@ end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
 PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.6, -1.9))
 PosesArma.ia2 = PosesArma.fuzil -- mesmo encaixe de mão
+-- metralhadora giratória: no quadril direito, corpo bem de lado (65°) para o motor passar na frente do tronco sem
+-- atravessar; mão direita no cabo de pistola e a esquerda na empunhadura dianteira (~1 stud à frente)
+PosesArma.giratoria = PosesArma.criar(math.rad(65), Vector3.new(1.1, -0.3, -0.3), Vector3.new(1.1, -0.25, -1.35))
 -- granada: no punho direito na frente do peito, mão esquerda segurando a argola (a granada continua o braço)
 do
 	local giro = 0.15
@@ -5040,7 +5185,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5606,7 +5751,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -5727,7 +5872,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -5738,7 +5883,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5830,7 +5975,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6152,7 +6297,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7218,7 +7363,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -7258,6 +7403,7 @@ Sons.LISTA = {
 	tiro_revolver = { ids = { 9118163044 }, vol = 1.3, alcance = 300, perto = 12, tom = 1, var = 0.04, cauda = "cauda_revolver", max = 3 }, -- Revolver Standard Bullets 5
 	tiro_fuzil = { ids = AS_FUZIL, vol = 1.2, alcance = 340, perto = 14, tom = 0.93, var = 0.04, cauda = "cauda_fuzil", max = 5 }, -- AK
 	tiro_ia2 = { ids = AS_FUZIL, vol = 1.1, alcance = 320, perto = 14, tom = 1.06, var = 0.04, cauda = "cauda_ia2", max = 5 },
+	tiro_giratoria = { ids = AS_FUZIL, vol = 0.8, alcance = 340, perto = 14, tom = 1.15, var = 0.05, max = 8 }, -- sem cauda por tiro (1000 por minuto)
 	tiro_escopeta = { ids = AS_ESCOPETA, vol = 1.4, alcance = 320, perto = 14, tom = 1, var = 0.05, cauda = "cauda_escopeta", max = 3 },
 	tiro_sucata = { ids = AS_TIRO, vol = 1.2, alcance = 260, perto = 12, tom = 0.8, var = 0.08, cauda = "cauda_sucata", max = 4 }, -- pistola caseira: mais grave e irregular
 	tiro_silenciado = { ids = AS_SILENCIADO, vol = 0.9, alcance = 70, perto = 6, tom = 1, var = 0.06, max = 4 },
@@ -7316,6 +7462,7 @@ Sons.LISTA = {
 	catraca = { ids = { 9118046636 }, vol = 0.5, alcance = 30, perto = 4, var = 0.08 }, -- Ratchet Wrench Gear Winding 5
 	-- ===== veículos (motor em loop: o tom segue a velocidade) =====
 	motor_moto = { ids = { 9112787430 }, vol = 0.5, alcance = 160, perto = 10 }, -- Go Kart Engine Constant 1
+	motor_giratoria = { ids = { 9112787430 }, vol = 0.35, alcance = 90, perto = 8, tom = 1.6 }, -- motor elétrico dos canos (o mesmo loop da moto, mais agudo)
 	motor_viatura = { ids = { 9112787519 }, vol = 0.6, alcance = 180, perto = 12, tom = 0.6 }, -- Go Kart Exhaust Constant 1
 	partida = { ids = { 9112983172 }, vol = 0.7, alcance = 90, perto = 8 }, -- 1987 Jeep Wrangler Hard Start Engine Start 1
 	-- ===== zumbis =====
@@ -7334,7 +7481,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -7396,7 +7543,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -7447,7 +7594,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -7462,7 +7609,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -7521,7 +7668,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -7563,7 +7710,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7802,7 +7949,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8040,7 +8187,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8198,11 +8345,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="46">
+  <Item class="ServerScriptService" referent="47">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="47">
+    <Item class="Script" referent="48">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -8239,11 +8386,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="48">
+      <Item class="Folder" referent="49">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -8338,7 +8485,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -8359,6 +8506,7 @@ local PistolaSucataModelo = require(Shared.PistolaSucataModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local IA2Modelo = require(Shared.IA2Modelo)
+local GiratoriaModelo = require(Shared.GiratoriaModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
@@ -8388,6 +8536,7 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	giro: number?, -- metralhadora giratória: segundos segurando o gatilho até os canos embalarem
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
 	arremesso: boolean?, -- granada: o clique arremessa
 	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
@@ -8492,6 +8641,20 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	giratoria = {
+		nome = "Metralhadora giratória", dica = "Metralhadora giratória — segure o clique: os canos embalam e ela dispara sem parar; R troca a caixa",
+		chumbos = 1, espalhamento = Config.GIRATORIA_ESPALHAMENTO, alcance = Config.GIRATORIA_ALCANCE,
+		dano = Config.GIRATORIA_DANO, cadencia = Config.GIRATORIA_CADENCIA, capacidade = Config.GIRATORIA_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.GIRATORIA_RECARGA, pose = PosesArma.giratoria, automatica = true,
+		giro = Config.GIRATORIA_GIRO,
+		esc = Vector3.one * Config.GIRATORIA_ESCALA, pega = GiratoriaModelo.PEGA, cano = GiratoriaModelo.CANO,
+		partes = GiratoriaModelo.montar,
+		moveis = {
+			{ lista = "canos", pivo = "Canos", junta = "JCanos", origem = GiratoriaModelo.EIXO },
+			{ lista = "caixa", pivo = "Caixa", junta = "JCaixa" },
+			{ lista = "fita", pivo = "Fita", junta = "JFita" },
+		},
+	},
 	faca = {
 		nome = "Faca", dica = "Faca — clique golpeia (combo de 3: corte, corte, estocada)",
 		chumbos = 0, espalhamento = 0, alcance = Config.FACA_ALCANCE, dano = 0, cadencia = Config.FACA_INTERVALO,
@@ -8536,7 +8699,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -8544,6 +8707,9 @@ Armas.ORDEM = ORDEM
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
 local proxTiro: { [Tool]: number } = {} -- hora "teórica" do próximo tiro (cadência pela média)
+-- metralhadora giratória: desde quando o gatilho está apertado (canos embalando) e o último pedido de tiro
+local giroDesde: { [Tool]: number } = {}
+local giroPedido: { [Tool]: number } = {}
 
 local function pivo(nome: string, pai: Instance): Part
 	local p = Instance.new("Part")
@@ -8767,6 +8933,13 @@ local function atirar(j: Player, alvo: any)
 	if agora < tat - d.cadencia * 0.4 then return end
 	local mun = tool:GetAttribute("Municao") :: number? or 0
 	if mun <= 0 then return end
+	if d.giro then
+		-- giratória: o cliente manda pedidos enquanto segura o gatilho; os primeiros só embalam os canos
+		if not giroDesde[tool] or agora - (giroPedido[tool] or 0) > 0.3 then giroDesde[tool] = agora end
+		giroPedido[tool] = agora
+		if not tool:GetAttribute("Girando") then tool:SetAttribute("Girando", true) end -- os clientes giram os canos
+		if agora - giroDesde[tool] < d.giro * 0.85 then return end -- 15% de folga para a rede
+	end
 	if tool:GetAttribute("Recarregando") then
 		if d.recarga == "carregador" then return end -- no meio da troca de carregador não atira
 		tool:SetAttribute("Recarregando", false) -- na escopeta, atirar interrompe a recarga
@@ -9033,7 +9206,7 @@ function Armas.init()
 	for _, tipo in ORDEM do
 		modelos[tipo] = construir(tipo)
 	end
-	Rede.on("Atirar", 0.05, atirar)
+	Rede.on("Atirar", 0.04, atirar) -- a giratória atira a cada 0,06 s
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
 	Rede.on("Lanterna", 0.25, lanterna)
@@ -9047,16 +9220,24 @@ function Armas.init()
 		if t:IsA("Tool") then
 			ultimoTiro[t] = nil
 			proxTiro[t] = nil
+			giroDesde[t] = nil
+			giroPedido[t] = nil
 			combos[t] = nil
 			repor[t] = nil
 		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
 	RunService.Heartbeat:Connect(function()
+		local agora = os.clock()
 		for _, t in CollectionService:GetTagged(TAG) do
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]
 			if not d then continue end
+			-- giratória: soltou o gatilho (sem pedidos há 0,3 s), guardou ou largou: os canos desembalam
+			if d.giro and t:GetAttribute("Girando") and (agora - (giroPedido[t] or 0) > 0.3 or not t:IsDescendantOf(workspace)) then
+				t:SetAttribute("Girando", false)
+				giroDesde[t] = nil
+			end
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
 			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.grip or d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end
@@ -9068,7 +9249,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -9528,7 +9709,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -9622,7 +9803,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -9717,7 +9898,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -10015,7 +10196,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -10196,7 +10377,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -10248,7 +10429,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -10482,7 +10663,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -10708,7 +10889,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -10976,7 +11157,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -11455,7 +11636,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -11559,7 +11740,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -11723,7 +11904,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -12116,7 +12297,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -12232,7 +12413,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -12580,7 +12761,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -12670,7 +12851,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -12823,7 +13004,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -12869,7 +13050,7 @@ local pastaChao: Folder
 local CENTRO: { [string]: Vector3 } = {
 	pistola = Vector3.new(0, 2, 5), pistola40 = Vector3.new(0, 2, 5), sucata = Vector3.new(0, 2, 5), revolver = Vector3.new(0, 2, 6),
 	fuzil = Vector3.new(0, 0, 6), ia2 = Vector3.new(0, 0, 6), escopeta = Vector3.new(0, 0, 5), machado = Vector3.new(0, 0, 17),
-	faca = Vector3.new(0, 0, 2), granada = Vector3.new(0, 1.5, 0),
+	faca = Vector3.new(0, 0, 2), granada = Vector3.new(0, 1.5, 0), giratoria = Vector3.new(0, 0, 10),
 }
 
 local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
@@ -13309,7 +13490,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -13511,7 +13692,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -13591,7 +13772,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -13648,7 +13829,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -13925,7 +14106,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -14038,7 +14219,10 @@ local function passo(dt: number)
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
 		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Curando") ~= nil
 		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
-		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido
+		-- metralhadora giratória na mão: pesada demais para correr e anda mais devagar
+		local naMao = char:FindFirstChildOfClass("Tool")
+		local pesada = naMao ~= nil and naMao:GetAttribute("Tipo") == "giratoria"
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not pesada
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
 			e.gastou = agora
@@ -14074,6 +14258,7 @@ local function passo(dt: number)
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
 			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
+			if pesada and not char:GetAttribute("Deitado") then vel *= Config.GIRATORIA_VEL end
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
@@ -14187,7 +14372,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -14343,7 +14528,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -14419,7 +14604,7 @@ local function lugar(nome: string): Vector3?
 	return nil
 end
 
-local ARMAS: { string } = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada" }
+local ARMAS: { string } = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada", "giratoria" }
 
 local function comando(j: Player, cmd: any, arg: any)
 	if typeof(cmd) ~= "string" or not podeTestar(j) then return end
@@ -14588,7 +14773,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14941,7 +15126,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -15212,7 +15397,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -15971,11 +16156,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="79">
+      <Item class="Folder" referent="80">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -15999,7 +16184,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -16040,7 +16225,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -16079,7 +16264,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -16175,15 +16360,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="84">
+  <Item class="StarterPlayer" referent="85">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="85">
+    <Item class="StarterPlayerScripts" referent="86">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="86">
+      <Item class="LocalScript" referent="87">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -16209,11 +16394,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="87">
+        <Item class="Folder" referent="88">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="88">
+          <Item class="ModuleScript" referent="89">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -17297,7 +17482,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="89">
+          <Item class="ModuleScript" referent="90">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -17493,7 +17678,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="90">
+          <Item class="ModuleScript" referent="91">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -17703,7 +17888,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="91">
+          <Item class="ModuleScript" referent="92">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -17967,7 +18152,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="92">
+          <Item class="ModuleScript" referent="93">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -18270,7 +18455,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="93">
+          <Item class="ModuleScript" referent="94">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -18410,12 +18595,15 @@ local function criarHud()
 end
 
 -- refaz os ícones para a arma da mão (cada ícone: corpo + base, em blocos)
+local balasPorIcone = 1 -- giratória: 150 balas em 30 ícones de 5
 local function montarIcones(t: Tool)
 	for _, i in icones do i:Destroy() end
 	table.clear(icones)
 	local pistola = t:GetAttribute("Tipo") ~= "escopeta" -- pistola e revólver: balas douradas
 	local granada = t:GetAttribute("Arremesso") == true
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
+	balasPorIcone = if cap > 60 then 5 else 1
+	cap = math.ceil(cap / balasPorIcone)
 	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
 	if cap > 15 then w, h, passo = 4, 20, 7 end -- fuzil: 30 balas finas
 	if granada then w, h, passo = 18, 22, 26 end
@@ -18468,7 +18656,7 @@ local function atualizarHud()
 	end
 	local mun = t:GetAttribute("Municao") :: number? or 0
 	for i, c in icones do
-		c.BackgroundTransparency = if i <= mun then 0 else 0.85
+		c.BackgroundTransparency = if (i - 1) * balasPorIcone < mun then 0 else 0.85
 		local base = c:FindFirstChildOfClass("Frame")
 		if base then base.BackgroundTransparency = c.BackgroundTransparency end
 	end
@@ -18482,7 +18670,7 @@ local function atualizarHud()
 		return
 	end
 	local res = reserva(t)
-	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" else "RECARREGANDO")
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" elseif t:GetAttribute("Tipo") == "giratoria" then "TROCANDO A CAIXA DE MUNIÇÃO" else "RECARREGANDO")
 		elseif mun == 0 and res == 0 then `SEM MUNIÇÃO {calibreDe(t)}`
 		elseif mun == 0 then `VAZIA - R  (+{res})`
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
@@ -18507,6 +18695,8 @@ local function camCoice(dt: number)
 	cam.CFrame *= CFrame.Angles(math.clamp(molaP.x, -0.03, Config.CAMERA_COICE_MAX), molaY.x, molaR.x)
 end
 
+-- giratória: desde quando o gatilho está apertado (canos embalando) e o último pedido, como o servidor conta
+local giroDesde, giroPedido = -9, -9
 local function tentarAtirar()
 	local t = empunhada
 	if not t then return end
@@ -18536,6 +18726,11 @@ local function tentarAtirar()
 	ultimo = agora
 	Locomocao.tiroLocal = agora
 	evAtirar:FireServer(CameraOmbro.mira())
+	if t:GetAttribute("Tipo") == "giratoria" then
+		if agora - giroPedido > 0.3 then giroDesde = agora end
+		giroPedido = agora
+		if agora - giroDesde < Config.GIRATORIA_GIRO then return end -- só embalando: ainda não tem coice
+	end
 	local base = Config.COICE_CAMERA[t:GetAttribute("Tipo") :: string] or 1
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
@@ -18573,6 +18768,7 @@ local function equipar(t: Tool)
 end
 
 local function guardar()
+	if empunhada and empunhada:GetAttribute("GirandoLocal") then empunhada:SetAttribute("GirandoLocal", false) end
 	empunhada = nil
 	segurando = false
 	mouse.Icon = ""
@@ -18622,6 +18818,10 @@ function ControleArmas.start()
 	RunService.Heartbeat:Connect(function()
 		local t = empunhada
 		if segurando and t and t:GetAttribute("Automatica") then tentarAtirar() end
+		if t and t:GetAttribute("Tipo") == "giratoria" then -- os canos de quem joga giram sem esperar a rede (só neste cliente)
+			local gira = segurando and (t:GetAttribute("Municao") :: number? or 0) > 0 and t:GetAttribute("Recarregando") ~= true
+			if (t:GetAttribute("GirandoLocal") == true) ~= gira then t:SetAttribute("GirandoLocal", gira) end
+		end
 	end)
 	RunService.RenderStepped:Connect(atualizarMira)
 	RunService:BindToRenderStep("CoiceArma", Enum.RenderPriority.Camera.Value + 1, camCoice)
@@ -18638,7 +18838,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="94">
+          <Item class="ModuleScript" referent="95">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -18746,7 +18946,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="95">
+          <Item class="ModuleScript" referent="96">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -18799,7 +18999,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="96">
+          <Item class="ModuleScript" referent="97">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -18824,6 +19024,7 @@ local Pistola1911Modelo = require(Shared:WaitForChild("Pistola1911Modelo") :: Mo
 local PistolaSucataModelo = require(Shared:WaitForChild("PistolaSucataModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
+local GiratoriaModelo = require(Shared:WaitForChild("GiratoriaModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
@@ -18847,6 +19048,7 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
+	embalo: number, motorSom: Sound?, -- giratória: quanto os canos já embalaram (0..1) e o som do motor
 	golpe: number, combo: number, pino: boolean, colher: boolean,
 	naMao: boolean, saque: number, mostrou: boolean, -- saque: quando a arma entrou na mão; mostrou: já apareceu nela -- granada: pino já puxado / colher já voou nesse arremesso
 	-- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
@@ -18886,7 +19088,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 			naMao = false, saque = -9, mostrou = true,
 		}
 		estados[t] = e
@@ -18918,7 +19120,8 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
-	local fuzil = tipo == "fuzil" or tipo == "ia2"
+	local giratoria = tipo == "giratoria"
+	local fuzil = tipo == "fuzil" or tipo == "ia2" or giratoria
 	local pistola = tipo == "pistola" or tipo == "pistola40" or tipo == "sucata" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
 	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
 		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
@@ -18967,7 +19170,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			fumacaPixel(fresta - corpo.CFrame.RightVector * 0.15, 3, 0.09, 0.9)
 		end
 	elseif fuzil then
-		fumacaPixel(origem, 4, 0.13, 1.5)
+		fumacaPixel(origem, if giratoria then 1 else 4, 0.13, 1.5) -- giratória: ~16 tiros por segundo, pouca fumaça em cada
 	elseif pistola then
 		fumacaPixel(origem, 6, 0.12, 1.3)
 	else
@@ -18999,7 +19202,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		local e = estadoDe(tool)
 		e.tiro = os.clock()
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
-		if revolver then e.disparos += 1 end
+		if revolver or giratoria then e.disparos += 1 end
 		coiceCorpo(tool)
 	end
 end
@@ -19598,6 +19801,100 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 	return bracoE
 end
 
+-- ===================== metralhadora giratória =====================
+local POSE_GI = PosesArma.giratoria
+local ESC_G = Vector3.one * Config.GIRATORIA_ESCALA
+local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
+local CENTRO_CAIXA_G = (QUADRO_G * CFrame.new(GiratoriaModelo.CENTRO_CAIXA * ESC_G)).Position -- no espaço do Corpo
+local NA_CAIXA = POSE_GI.maoDireita + CENTRO_CAIXA_G -- com a arma apontada para a frente
+local CINTO_G = Vector3.new(-0.7, -0.9, -0.9)
+-- recarga: solta a caixa vazia (0,9 s), pega outra no cinto, encaixa (3 s) e bate na tampa
+local CAMINHO_G = {
+	{ t = 0, p = POSE_GI.maoEsquerda },
+	{ t = 0.6, p = NA_CAIXA },
+	{ t = 0.9, p = NA_CAIXA + Vector3.new(0, -0.35, 0) },
+	{ t = 1.6, p = CINTO_G },
+	{ t = 2.0, p = CINTO_G },
+	{ t = 2.7, p = NA_CAIXA + Vector3.new(0, -0.3, 0) },
+	{ t = 3.0, p = NA_CAIXA },
+	{ t = 3.4, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
+	{ t = 3.55, p = NA_CAIXA + Vector3.new(0, 0.3, 0) },
+	{ t = 3.8, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
+	{ t = Config.GIRATORIA_RECARGA, p = POSE_GI.maoEsquerda },
+}
+local function pararMotor(e: Estado)
+	if e.motorSom then
+		e.motorSom:Destroy()
+		e.motorSom = nil
+	end
+	e.embalo = 0
+end
+local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, dt: number): CFrame?
+	local jC, jK, jX, jF = junta(t, "Corpo", "JCorpo"), junta(t, "Canos", "JCanos"), junta(t, "Caixa", "JCaixa"), junta(t, "Fita", "JFita")
+	local corpo = t:FindFirstChild("Corpo")
+	if not jC or not jK or not jX or not jF or not corpo or not corpo:IsA("BasePart") then return nil end
+
+	-- canos: embalam enquanto segura o gatilho e param devagar depois de soltar; o som do motor sobe junto
+	local gira = t:GetAttribute("Girando") == true or t:GetAttribute("GirandoLocal") == true
+	e.embalo = if gira then math.min(1, e.embalo + dt / Config.GIRATORIA_GIRO) else math.max(0, e.embalo - dt / Config.GIRATORIA_PARA)
+	e.giro = (e.giro + 26 * e.embalo * e.embalo * dt) % (2 * math.pi)
+	if e.embalo > 0 then
+		if not e.motorSom then e.motorSom = Audio.loop("motor_giratoria", corpo) end
+		if e.motorSom then Audio.ajustar(e.motorSom, e.embalo, 0.5 + 0.5 * e.embalo) end
+	elseif e.motorSom then
+		pararMotor(e)
+	end
+
+	-- cada tiro: tranco curto, a fita anda e (um tiro sim, um não) sai uma cápsula
+	local s = agora - e.tiro
+	local r = if s < 0.02 then s / 0.02 elseif s < 0.08 then 1 - (s - 0.02) / 0.06 else 0
+	if s >= 0.02 and not e.ejetou then
+		e.ejetou = true
+		if e.disparos % 2 == 0 then ejetar(t, true) end
+	end
+
+	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
+	local tr = workspace:GetServerTimeNow() - inicio
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.GIRATORIA_RECARGA
+	if inicio ~= e.recarga then
+		e.recarga = inicio
+		e.caiu = false
+	end
+	if not e.pecasMag then
+		local lista = pecasGrupo(t, "caixa")
+		for _, p in pecasGrupo(t, "fita") do table.insert(lista, p) end
+		e.pecasMag = lista
+	end
+	local pecas = e.pecasMag :: { BasePart }
+	local bracoE: CFrame? = nil
+	local caixaT = CFrame.identity
+	local esconder, inclina = false, 0
+	if recarregando then
+		inclina = janela(tr, 0, 0.4, 3.8, 4.4)
+		bracoE = PosesArma.bracoEsquerdoPara(POSE_GI, percorrer(CAMINHO_G, tr))
+		if tr >= 0.9 and not e.caiu then
+			e.caiu = true
+			soltarCarregador(t, pecas) -- a caixa vazia cai no chão
+		end
+		esconder = tr >= 0.9 and tr < 2
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if tr >= 2 and tr < 3 and raiz and raiz:IsA("BasePart") then -- caixa nova na mão esquerda, encaixando no fim
+			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_GI, bracoE :: CFrame)
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_CAIXA_G))
+			caixaT = if tr < 2.7 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 2.7) / 0.3))
+		end
+	end
+	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+
+	-- motor girando faz a arma tremer de leve
+	local treme = e.embalo * 0.006
+	jC.Transform = CFrame.new((math.random() - 0.5) * treme, (math.random() - 0.5) * treme, 0.04 * r) * CFrame.Angles(0.03 * r, 0, 0.2 * inclina)
+	jK.Transform = CFrame.Angles(0, 0, e.giro)
+	jX.Transform = caixaT
+	jF.Transform = if recarregando then caixaT else CFrame.new(0, 0, GiratoriaModelo.PASSO_FITA * Config.GIRATORIA_ESCALA * r)
+	return bracoE
+end
+
 -- ===================== faca =====================
 local escK = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA)
 local PONTA_K = (GIRO * CFrame.new(-FacaModelo.PEGA * escK) * CFrame.new(FacaModelo.PONTA * escK)).Position
@@ -19945,7 +20242,10 @@ function EfeitosArma.start()
 			if not t:IsA("Tool") then continue end
 			if not t:IsDescendantOf(workspace) then
 				local eFora = estados[t]
-				if eFora then eFora.naMao = false end
+				if eFora then
+					eFora.naMao = false
+					if eFora.motorSom then pararMotor(eFora) end
+				end
 				continue
 			end
 			local tipo = t:GetAttribute("Tipo")
@@ -19971,6 +20271,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" or tipo == "ia2" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "giratoria" then
+				bracoE = animarGiratoria(t, e, modelo, agora, dt)
 			elseif tipo == "granada" then
 				bracoD, bracoE = animarGranada(t, e, modelo, agora)
 			elseif tipo == "faca" or tipo == "machado" then
@@ -20019,7 +20321,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="97">
+          <Item class="ModuleScript" referent="98">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -20228,7 +20530,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="98">
+          <Item class="ModuleScript" referent="99">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -20382,7 +20684,7 @@ function Fumaca.start()
 	evTiro.OnClientEvent:Connect(function(_atirador: Player, tool: Tool?)
 		if typeof(tool) ~= "Instance" or not tool:IsA("Tool") then return end
 		local tipo = tool:GetAttribute("Tipo")
-		local esquenta = if tipo == "escopeta" then 2 elseif tipo == "fuzil" or tipo == "ia2" then 0.8 else 1
+		local esquenta = if tipo == "escopeta" then 2 elseif tipo == "fuzil" or tipo == "ia2" then 0.8 elseif tipo == "giratoria" then 0.45 else 1
 		calor[tool] = math.min(CALOR_MAX, (calor[tool] or 0) + esquenta)
 		proxArma[tool] = os.clock() + 0.25 -- começa depois da fumaça do tiro
 	end)
@@ -20403,7 +20705,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="99">
+          <Item class="ModuleScript" referent="100">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -20533,7 +20835,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="100">
+          <Item class="ModuleScript" referent="101">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -20711,7 +21013,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="101">
+          <Item class="ModuleScript" referent="102">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -21017,7 +21319,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="103">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -21086,8 +21388,8 @@ local totalRoupa: TextLabel
 type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [string]: { botao: TextButton, icone: Frame, mais: TextLabel, atual: string? } } }
 local linhasArmas: { LinhaArma } = {}
 local semArmas: TextLabel
-local ARMAS_FOGO = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta" }
-local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", sucata = "PISTOLA CASEIRA", revolver = "REVÓLVER", fuzil = "FUZIL AK", ia2 = "FUZIL 5,56", escopeta = "ESCOPETA" }
+local ARMAS_FOGO = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "giratoria" }
+local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", sucata = "PISTOLA CASEIRA", revolver = "REVÓLVER", fuzil = "FUZIL AK", ia2 = "FUZIL 5,56", escopeta = "ESCOPETA", giratoria = "GIRATÓRIA" }
 local botoesAba: { [string]: TextButton } = {}
 type Linha = { receita: any, local_: TextLabel, chips: { TextLabel }, fazer: TextButton }
 local linhasCraft: { Linha } = {}
@@ -21660,7 +21962,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -21837,7 +22139,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -22085,7 +22387,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -22429,7 +22731,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -22548,7 +22850,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "REVÓLVER .38", cmd = "arma", arg = "revolver" }, { nome = "FUZIL AK", cmd = "arma", arg = "fuzil" },
 		{ nome = "FUZIL 5,56", cmd = "arma", arg = "ia2" }, { nome = "ESCOPETA", cmd = "arma", arg = "escopeta" },
 		{ nome = "MACHADO", cmd = "arma", arg = "machado" }, { nome = "3 GRANADAS", cmd = "arma", arg = "granada" },
-		{ nome = "TODAS", cmd = "arma", arg = "todas" },
+		{ nome = "GIRATÓRIA", cmd = "arma", arg = "giratoria" }, { nome = "TODAS", cmd = "arma", arg = "todas" },
 	})
 	secao(rolagem, 2, "EQUIPAMENTO", {
 		{ nome = "COLETE", cmd = "vestir", arg = "colete" }, { nome = "CAPACETE", cmd = "vestir", arg = "capacete" },
@@ -22664,7 +22966,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -22931,7 +23233,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -23219,7 +23521,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -23300,7 +23602,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -23406,7 +23708,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -23484,7 +23786,7 @@ end
 -- recarga: começo e fim (pistolas e fuzis); escopeta: um som por cartucho que entra
 type EstadoArma = { rec: boolean, mun: number }
 local armas: { [Tool]: EstadoArma } = {}
-local GRUPO: { [string]: string } = { pistola = "pistola", pistola40 = "pistola", revolver = "pistola", sucata = "pistola", fuzil = "fuzil", ia2 = "fuzil" }
+local GRUPO: { [string]: string } = { pistola = "pistola", pistola40 = "pistola", revolver = "pistola", sucata = "pistola", fuzil = "fuzil", ia2 = "fuzil", giratoria = "fuzil" }
 
 -- lanterna (a do peito no personagem e a da arma na ferramenta, atributo "LanternaLigada"): clique ao mudar
 local luzes: { [Instance]: boolean } = {}
@@ -23787,7 +24089,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -24201,7 +24503,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -24647,7 +24949,7 @@ end
 local ARMA_RAIO = 60
 local ESCALA_ARMA: { [string]: number } = {
 	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, sucata = Config.SUCATA_ESCALA, revolver = Config.REVOLVER_ESCALA,
-	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA,
+	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA, giratoria = Config.GIRATORIA_ESCALA,
 	faca = Config.FACA_ESCALA, machado = Config.MACHADO_ESCALA, granada = Config.GRANADA_ESCALA,
 }
 local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),
@@ -24815,7 +25117,7 @@ return TexturasMundo
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="114">
+  <Item class="Workspace" referent="115">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

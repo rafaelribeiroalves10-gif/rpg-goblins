@@ -20,6 +20,7 @@ local Pistola1911Modelo = require(Shared:WaitForChild("Pistola1911Modelo") :: Mo
 local PistolaSucataModelo = require(Shared:WaitForChild("PistolaSucataModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
+local GiratoriaModelo = require(Shared:WaitForChild("GiratoriaModelo") :: ModuleScript) :: any
 local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) :: any
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
@@ -43,6 +44,7 @@ type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
+	embalo: number, motorSom: Sound?, -- giratória: quanto os canos já embalaram (0..1) e o som do motor
 	golpe: number, combo: number, pino: boolean, colher: boolean,
 	naMao: boolean, saque: number, mostrou: boolean, -- saque: quando a arma entrou na mão; mostrou: já apareceu nela -- granada: pino já puxado / colher já voou nesse arremesso
 	-- faca: quando começou o golpe e qual do combo -- revólver: tiros dados (tambor), ângulo mostrado, carregador rápido na mão
@@ -82,7 +84,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 			naMao = false, saque = -9, mostrou = true,
 		}
 		estados[t] = e
@@ -114,7 +116,8 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
 	local revolver = tipo == "revolver"
-	local fuzil = tipo == "fuzil" or tipo == "ia2"
+	local giratoria = tipo == "giratoria"
+	local fuzil = tipo == "fuzil" or tipo == "ia2" or giratoria
 	local pistola = tipo == "pistola" or tipo == "pistola40" or tipo == "sucata" or revolver or fuzil -- clarão/fumaça de arma de bala (não de chumbo)
 	if tool and tool:GetAttribute("Acc_cano") == "silenciador" then
 		-- silenciado: sem clarão nem luz, só um fiapo de fumaça na ponta do silenciador
@@ -163,7 +166,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 			fumacaPixel(fresta - corpo.CFrame.RightVector * 0.15, 3, 0.09, 0.9)
 		end
 	elseif fuzil then
-		fumacaPixel(origem, 4, 0.13, 1.5)
+		fumacaPixel(origem, if giratoria then 1 else 4, 0.13, 1.5) -- giratória: ~16 tiros por segundo, pouca fumaça em cada
 	elseif pistola then
 		fumacaPixel(origem, 6, 0.12, 1.3)
 	else
@@ -195,7 +198,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		local e = estadoDe(tool)
 		e.tiro = os.clock()
 		e.ejetou = revolver -- revólver não cospe cápsula no tiro
-		if revolver then e.disparos += 1 end
+		if revolver or giratoria then e.disparos += 1 end
 		coiceCorpo(tool)
 	end
 end
@@ -794,6 +797,100 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 	return bracoE
 end
 
+-- ===================== metralhadora giratória =====================
+local POSE_GI = PosesArma.giratoria
+local ESC_G = Vector3.one * Config.GIRATORIA_ESCALA
+local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
+local CENTRO_CAIXA_G = (QUADRO_G * CFrame.new(GiratoriaModelo.CENTRO_CAIXA * ESC_G)).Position -- no espaço do Corpo
+local NA_CAIXA = POSE_GI.maoDireita + CENTRO_CAIXA_G -- com a arma apontada para a frente
+local CINTO_G = Vector3.new(-0.7, -0.9, -0.9)
+-- recarga: solta a caixa vazia (0,9 s), pega outra no cinto, encaixa (3 s) e bate na tampa
+local CAMINHO_G = {
+	{ t = 0, p = POSE_GI.maoEsquerda },
+	{ t = 0.6, p = NA_CAIXA },
+	{ t = 0.9, p = NA_CAIXA + Vector3.new(0, -0.35, 0) },
+	{ t = 1.6, p = CINTO_G },
+	{ t = 2.0, p = CINTO_G },
+	{ t = 2.7, p = NA_CAIXA + Vector3.new(0, -0.3, 0) },
+	{ t = 3.0, p = NA_CAIXA },
+	{ t = 3.4, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
+	{ t = 3.55, p = NA_CAIXA + Vector3.new(0, 0.3, 0) },
+	{ t = 3.8, p = NA_CAIXA + Vector3.new(0, 0.5, 0) },
+	{ t = Config.GIRATORIA_RECARGA, p = POSE_GI.maoEsquerda },
+}
+local function pararMotor(e: Estado)
+	if e.motorSom then
+		e.motorSom:Destroy()
+		e.motorSom = nil
+	end
+	e.embalo = 0
+end
+local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, dt: number): CFrame?
+	local jC, jK, jX, jF = junta(t, "Corpo", "JCorpo"), junta(t, "Canos", "JCanos"), junta(t, "Caixa", "JCaixa"), junta(t, "Fita", "JFita")
+	local corpo = t:FindFirstChild("Corpo")
+	if not jC or not jK or not jX or not jF or not corpo or not corpo:IsA("BasePart") then return nil end
+
+	-- canos: embalam enquanto segura o gatilho e param devagar depois de soltar; o som do motor sobe junto
+	local gira = t:GetAttribute("Girando") == true or t:GetAttribute("GirandoLocal") == true
+	e.embalo = if gira then math.min(1, e.embalo + dt / Config.GIRATORIA_GIRO) else math.max(0, e.embalo - dt / Config.GIRATORIA_PARA)
+	e.giro = (e.giro + 26 * e.embalo * e.embalo * dt) % (2 * math.pi)
+	if e.embalo > 0 then
+		if not e.motorSom then e.motorSom = Audio.loop("motor_giratoria", corpo) end
+		if e.motorSom then Audio.ajustar(e.motorSom, e.embalo, 0.5 + 0.5 * e.embalo) end
+	elseif e.motorSom then
+		pararMotor(e)
+	end
+
+	-- cada tiro: tranco curto, a fita anda e (um tiro sim, um não) sai uma cápsula
+	local s = agora - e.tiro
+	local r = if s < 0.02 then s / 0.02 elseif s < 0.08 then 1 - (s - 0.02) / 0.06 else 0
+	if s >= 0.02 and not e.ejetou then
+		e.ejetou = true
+		if e.disparos % 2 == 0 then ejetar(t, true) end
+	end
+
+	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
+	local tr = workspace:GetServerTimeNow() - inicio
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.GIRATORIA_RECARGA
+	if inicio ~= e.recarga then
+		e.recarga = inicio
+		e.caiu = false
+	end
+	if not e.pecasMag then
+		local lista = pecasGrupo(t, "caixa")
+		for _, p in pecasGrupo(t, "fita") do table.insert(lista, p) end
+		e.pecasMag = lista
+	end
+	local pecas = e.pecasMag :: { BasePart }
+	local bracoE: CFrame? = nil
+	local caixaT = CFrame.identity
+	local esconder, inclina = false, 0
+	if recarregando then
+		inclina = janela(tr, 0, 0.4, 3.8, 4.4)
+		bracoE = PosesArma.bracoEsquerdoPara(POSE_GI, percorrer(CAMINHO_G, tr))
+		if tr >= 0.9 and not e.caiu then
+			e.caiu = true
+			soltarCarregador(t, pecas) -- a caixa vazia cai no chão
+		end
+		esconder = tr >= 0.9 and tr < 2
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if tr >= 2 and tr < 3 and raiz and raiz:IsA("BasePart") then -- caixa nova na mão esquerda, encaixando no fim
+			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_GI, bracoE :: CFrame)
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-CENTRO_CAIXA_G))
+			caixaT = if tr < 2.7 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 2.7) / 0.3))
+		end
+	end
+	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+
+	-- motor girando faz a arma tremer de leve
+	local treme = e.embalo * 0.006
+	jC.Transform = CFrame.new((math.random() - 0.5) * treme, (math.random() - 0.5) * treme, 0.04 * r) * CFrame.Angles(0.03 * r, 0, 0.2 * inclina)
+	jK.Transform = CFrame.Angles(0, 0, e.giro)
+	jX.Transform = caixaT
+	jF.Transform = if recarregando then caixaT else CFrame.new(0, 0, GiratoriaModelo.PASSO_FITA * Config.GIRATORIA_ESCALA * r)
+	return bracoE
+end
+
 -- ===================== faca =====================
 local escK = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA)
 local PONTA_K = (GIRO * CFrame.new(-FacaModelo.PEGA * escK) * CFrame.new(FacaModelo.PONTA * escK)).Position
@@ -1141,7 +1238,10 @@ function EfeitosArma.start()
 			if not t:IsA("Tool") then continue end
 			if not t:IsDescendantOf(workspace) then
 				local eFora = estados[t]
-				if eFora then eFora.naMao = false end
+				if eFora then
+					eFora.naMao = false
+					if eFora.motorSom then pararMotor(eFora) end
+				end
 				continue
 			end
 			local tipo = t:GetAttribute("Tipo")
@@ -1167,6 +1267,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" or tipo == "ia2" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "giratoria" then
+				bracoE = animarGiratoria(t, e, modelo, agora, dt)
 			elseif tipo == "granada" then
 				bracoD, bracoE = animarGranada(t, e, modelo, agora)
 			elseif tipo == "faca" or tipo == "machado" then

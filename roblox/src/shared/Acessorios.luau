@@ -28,6 +28,7 @@ Acessorios.DEFS = {
 -- `w`/`d`/`h` = tamanho do carregador estendido (pixels de acessório)
 export type Encaixe = { pos: Vector3, l: number?, w: number?, d: number?, h: number? }
 Acessorios.ENCAIXES = {
+	giratoria = {}, -- metralhadora giratória: sem encaixe de acessório
 	sucata = {}, -- pistola caseira de sucata: sem encaixe de acessório (é improvisada)
 	pistola = {
 		mira = { pos = Vector3.new(0, 7.55, 1.5) }, cano = { pos = Vector3.new(0, 5.6, 14.2), l = 11 },

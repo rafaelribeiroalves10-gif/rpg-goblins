@@ -35,6 +35,7 @@ Sons.LISTA = {
 	tiro_revolver = { ids = { 9118163044 }, vol = 1.3, alcance = 300, perto = 12, tom = 1, var = 0.04, cauda = "cauda_revolver", max = 3 }, -- Revolver Standard Bullets 5
 	tiro_fuzil = { ids = AS_FUZIL, vol = 1.2, alcance = 340, perto = 14, tom = 0.93, var = 0.04, cauda = "cauda_fuzil", max = 5 }, -- AK
 	tiro_ia2 = { ids = AS_FUZIL, vol = 1.1, alcance = 320, perto = 14, tom = 1.06, var = 0.04, cauda = "cauda_ia2", max = 5 },
+	tiro_giratoria = { ids = AS_FUZIL, vol = 0.8, alcance = 340, perto = 14, tom = 1.15, var = 0.05, max = 8 }, -- sem cauda por tiro (1000 por minuto)
 	tiro_escopeta = { ids = AS_ESCOPETA, vol = 1.4, alcance = 320, perto = 14, tom = 1, var = 0.05, cauda = "cauda_escopeta", max = 3 },
 	tiro_sucata = { ids = AS_TIRO, vol = 1.2, alcance = 260, perto = 12, tom = 0.8, var = 0.08, cauda = "cauda_sucata", max = 4 }, -- pistola caseira: mais grave e irregular
 	tiro_silenciado = { ids = AS_SILENCIADO, vol = 0.9, alcance = 70, perto = 6, tom = 1, var = 0.06, max = 4 },
@@ -93,6 +94,7 @@ Sons.LISTA = {
 	catraca = { ids = { 9118046636 }, vol = 0.5, alcance = 30, perto = 4, var = 0.08 }, -- Ratchet Wrench Gear Winding 5
 	-- ===== veículos (motor em loop: o tom segue a velocidade) =====
 	motor_moto = { ids = { 9112787430 }, vol = 0.5, alcance = 160, perto = 10 }, -- Go Kart Engine Constant 1
+	motor_giratoria = { ids = { 9112787430 }, vol = 0.35, alcance = 90, perto = 8, tom = 1.6 }, -- motor elétrico dos canos (o mesmo loop da moto, mais agudo)
 	motor_viatura = { ids = { 9112787519 }, vol = 0.6, alcance = 180, perto = 12, tom = 0.6 }, -- Go Kart Exhaust Constant 1
 	partida = { ids = { 9112983172 }, vol = 0.7, alcance = 90, perto = 8 }, -- 1987 Jeep Wrangler Hard Start Engine Start 1
 	-- ===== zumbis =====

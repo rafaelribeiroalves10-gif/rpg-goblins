@@ -16,6 +16,7 @@ local PistolaSucataModelo = require(Shared.PistolaSucataModelo)
 local RevolverModelo = require(Shared.RevolverModelo)
 local FuzilModelo = require(Shared.FuzilModelo)
 local IA2Modelo = require(Shared.IA2Modelo)
+local GiratoriaModelo = require(Shared.GiratoriaModelo)
 local FacaModelo = require(Shared.FacaModelo)
 local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
@@ -45,6 +46,7 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	giro: number?, -- metralhadora giratória: segundos segurando o gatilho até os canos embalarem
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
 	arremesso: boolean?, -- granada: o clique arremessa
 	grip: CFrame?, -- encaixe próprio na mão (senão vem da pose)
@@ -149,6 +151,20 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	giratoria = {
+		nome = "Metralhadora giratória", dica = "Metralhadora giratória — segure o clique: os canos embalam e ela dispara sem parar; R troca a caixa",
+		chumbos = 1, espalhamento = Config.GIRATORIA_ESPALHAMENTO, alcance = Config.GIRATORIA_ALCANCE,
+		dano = Config.GIRATORIA_DANO, cadencia = Config.GIRATORIA_CADENCIA, capacidade = Config.GIRATORIA_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.GIRATORIA_RECARGA, pose = PosesArma.giratoria, automatica = true,
+		giro = Config.GIRATORIA_GIRO,
+		esc = Vector3.one * Config.GIRATORIA_ESCALA, pega = GiratoriaModelo.PEGA, cano = GiratoriaModelo.CANO,
+		partes = GiratoriaModelo.montar,
+		moveis = {
+			{ lista = "canos", pivo = "Canos", junta = "JCanos", origem = GiratoriaModelo.EIXO },
+			{ lista = "caixa", pivo = "Caixa", junta = "JCaixa" },
+			{ lista = "fita", pivo = "Fita", junta = "JFita" },
+		},
+	},
 	faca = {
 		nome = "Faca", dica = "Faca — clique golpeia (combo de 3: corte, corte, estocada)",
 		chumbos = 0, espalhamento = 0, alcance = Config.FACA_ALCANCE, dano = 0, cadencia = Config.FACA_INTERVALO,
@@ -193,7 +209,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -201,6 +217,9 @@ Armas.ORDEM = ORDEM
 local modelos: { [string]: Tool } = {}
 local ultimoTiro: { [Tool]: number } = {}
 local proxTiro: { [Tool]: number } = {} -- hora "teórica" do próximo tiro (cadência pela média)
+-- metralhadora giratória: desde quando o gatilho está apertado (canos embalando) e o último pedido de tiro
+local giroDesde: { [Tool]: number } = {}
+local giroPedido: { [Tool]: number } = {}
 
 local function pivo(nome: string, pai: Instance): Part
 	local p = Instance.new("Part")
@@ -424,6 +443,13 @@ local function atirar(j: Player, alvo: any)
 	if agora < tat - d.cadencia * 0.4 then return end
 	local mun = tool:GetAttribute("Municao") :: number? or 0
 	if mun <= 0 then return end
+	if d.giro then
+		-- giratória: o cliente manda pedidos enquanto segura o gatilho; os primeiros só embalam os canos
+		if not giroDesde[tool] or agora - (giroPedido[tool] or 0) > 0.3 then giroDesde[tool] = agora end
+		giroPedido[tool] = agora
+		if not tool:GetAttribute("Girando") then tool:SetAttribute("Girando", true) end -- os clientes giram os canos
+		if agora - giroDesde[tool] < d.giro * 0.85 then return end -- 15% de folga para a rede
+	end
 	if tool:GetAttribute("Recarregando") then
 		if d.recarga == "carregador" then return end -- no meio da troca de carregador não atira
 		tool:SetAttribute("Recarregando", false) -- na escopeta, atirar interrompe a recarga
@@ -690,7 +716,7 @@ function Armas.init()
 	for _, tipo in ORDEM do
 		modelos[tipo] = construir(tipo)
 	end
-	Rede.on("Atirar", 0.05, atirar)
+	Rede.on("Atirar", 0.04, atirar) -- a giratória atira a cada 0,06 s
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
 	Rede.on("Lanterna", 0.25, lanterna)
@@ -704,16 +730,24 @@ function Armas.init()
 		if t:IsA("Tool") then
 			ultimoTiro[t] = nil
 			proxTiro[t] = nil
+			giroDesde[t] = nil
+			giroPedido[t] = nil
 			combos[t] = nil
 			repor[t] = nil
 		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
 	RunService.Heartbeat:Connect(function()
+		local agora = os.clock()
 		for _, t in CollectionService:GetTagged(TAG) do
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]
 			if not d then continue end
+			-- giratória: soltou o gatilho (sem pedidos há 0,3 s), guardou ou largou: os canos desembalam
+			if d.giro and t:GetAttribute("Girando") and (agora - (giroPedido[t] or 0) > 0.3 or not t:IsDescendantOf(workspace)) then
+				t:SetAttribute("Girando", false)
+				giroDesde[t] = nil
+			end
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
 			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.grip or d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end

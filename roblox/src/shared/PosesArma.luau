@@ -139,6 +139,9 @@ end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
 PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.6, -1.9))
 PosesArma.ia2 = PosesArma.fuzil -- mesmo encaixe de mão
+-- metralhadora giratória: no quadril direito, corpo bem de lado (65°) para o motor passar na frente do tronco sem
+-- atravessar; mão direita no cabo de pistola e a esquerda na empunhadura dianteira (~1 stud à frente)
+PosesArma.giratoria = PosesArma.criar(math.rad(65), Vector3.new(1.1, -0.3, -0.3), Vector3.new(1.1, -0.25, -1.35))
 -- granada: no punho direito na frente do peito, mão esquerda segurando a argola (a granada continua o braço)
 do
 	local giro = 0.15

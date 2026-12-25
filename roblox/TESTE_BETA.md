@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.39.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.40.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.39.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.40.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -358,3 +358,13 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 - Força da tontura e do borrão da tela na infecção.
 - Números de jogo (dano, tempo de fome/sede, chance de infecção): todos ficam em `src/shared/Config.luau`.
 - A regeneração padrão do Roblox é desligada com um script vazio "Health"; se a vida voltar até 100 sozinha, me avise.
+
+## Novo na 0.40.0: metralhadora giratória
+1. Painel (P) → ARMAS → **GIRATÓRIA** (com mochila vestida e munição 7,62 no inventário).
+2. Segure o clique: os canos giram, o motor sobe de tom e o 1º tiro só sai depois de ~0,7 s. Solte: param em ~1,2 s.
+3. Clique curto não atira. O HUD mostra 30 ícones (cada um vale 5 balas).
+4. Ande e aperte correr: anda mais devagar e não corre. Troque de arma: a velocidade volta e o motor cala.
+5. R com a caixa gasta: a caixa cai no chão, entra outra pela mão esquerda (4,5 s).
+6. Guarde: fica atravessada na mochila. Sem mochila: "PRESA NA MÃO".
+7. Com 2 jogadores: o outro vê os canos girando e ouve o motor.
+8. Confira também deitado: a caixa de munição pode encostar no chão.
