@@ -1,5 +1,6 @@
 --!strict
 -- Gira as rodas e vira o guidão de TODAS as motos e as 4 rodas das viaturas, com as da frente virando
+-- (o caminhão tem mais um eixo atrás, T2E/T2D)
 -- (efeito só visual, roda em cada cliente).
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -57,11 +58,11 @@ function Rodas.start()
 				estados[m] = e
 			end
 			local v = raiz.AssemblyLinearVelocity:Dot(raiz.CFrame.LookVector)
-			e.giro = (e.giro + v * dt / raioV) % (math.pi * 2)
+			e.giro = (e.giro + v * dt / (m:GetAttribute("RaioRoda") :: number? or raioV)) % (math.pi * 2)
 			local banco = m:FindFirstChild("Banco")
 			local alvo = if banco and banco:IsA("VehicleSeat") and banco.Occupant then banco.SteerFloat else 0
 			e.ester += (alvo - e.ester) * math.min(1, dt * 5)
-			for _, nome in { "FE", "FD", "TE", "TD" } do
+			for _, nome in { "FE", "FD", "TE", "TD", "T2E", "T2D" } do
 				local j = junta(m, "Roda" .. nome, "J" .. nome)
 				if j then
 					local frente = nome == "FE" or nome == "FD"

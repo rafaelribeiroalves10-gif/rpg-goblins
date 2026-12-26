@@ -23,6 +23,7 @@ local FabricaModelo = {}
 
 FabricaModelo.RUA = 4
 FabricaModelo.FRENTE = RuasModelo.MEIA + RuasModelo.CALCADA + 0.3
+FabricaModelo.CAMINHAO = Vector3.new(24, 0.12, 14.6) -- o que anda (sistema Viaturas): bico no portão, traseira no galpão
 FabricaModelo.LUGARES = {
 	fabrica = { nome = "Metalurgica", lado = 1, centro = 400, largura = 150, fundo = 112 },
 	ferrovelho = { nome = "FerroVelho", lado = -1, centro = 400, largura = 90, fundo = 72 },
@@ -226,13 +227,13 @@ local function patio(o: Obra)
 	o.janela(true, 7.4, 14, 3, 3.5, 7.1, 0.5); o.janela(false, 4.6, 9.4, 14.9, 3.5, 7.1, 0.5); S(5.4, 8.5, 2.4, 10.6, 0.5, 9.2, CONC_ESC, M.Concrete); Portas.porta(AB, onde(8.05, 0.5, 10.75, 0), 3.7, 6.95, "madeira", AZUL)
 	Moveis.gaveteiro(I, onde(8.6, 0.5, 4.8, 0), AB, "Mesa da guarita", "mesa", 3, 2.8, 1.8, 3, FERRO_CL, M.Metal); Moveis.cadeira(I, onde(12.6, 0.5, 6, 160), PRETO, false); Moveis.extintor(I, onde(13.6, 0.5, 10.4, 180)); em(o.mod.armas, 13, 0.6, 8.6)
 	-- caminhões, empilhadeira, contêiner, paletes
-	caminhao(I, AB, onde(47, 0.12, 21, 0), AZUL, "PEDRAVALE"); caminhao(I, AB, onde(-50, 0.12, 21, 90), VERMELHO, "FERRO E ACO")
+	palete(I, onde(46, 0.12, 12, 4), 1); palete(I, onde(46.4, 0.12, 18.4, -6), 3); palete(I, onde(52, 0.12, 13, 90), 2); caminhao(I, AB, onde(-50, 0.12, 21, 90), VERMELHO, "FERRO E ACO")
 	empilhadeira(I, onde(9, 0.12, 24, -70)); palete(I, onde(-1, 0.12, 27, 8), 1); palete(I, onde(-6.6, 0.12, 27.4, -4), 3); palete(I, onde(-14, 0.12, 8, 90), 2); palete(I, onde(-3.4, 0.12, 15, 20), 3)
 	palete(I, onde(-14.2, 0.12, 29.4, 90), 2); bobina(I, onde(68, 0.12, 8, 90), 2.3); bobina(I, onde(68, 0.12, 13.6, 90), 2.3); bobina(I, onde(68, 0.12, 19.2, 86), 2.3)
 	for _, p in { { -26, 6 }, { -24, 7 }, { -25, 8.4 }, { 58, 32 }, { 60.2, 33 }, { 59, 30 } } do Moveis.tambor(I, onde(p[1], 0.12, p[2], p[1] * 7), if p[2] % 2 < 1 then AZUL else FERRUGEM) end
 	Moveis.caixote(I, onde(-21, 0.12, 14, 12), 3.4, 1.9, 2.4, true, AMARELO, AB, "pecas"); Moveis.papelao(I, onde(-8.4, 0.12, 20, -20), AB, 2.6, 1.8, 2, "pecas")
 	o.carro("picape", "largado", hex("#b8862a"), -10, 0.12, 5, true, 1, true); o.carro("hatch", "queimado", FERRUGEM, 63, 0.12, 40, false, 1, false)
-	em(o.mod.suprimentos, 1.6, 0.2, 21); em(o.mod.suprimentos, 47, 3.6, -0.6 + 14); em(o.mod.suprimentos, -61, 0.2, 9); ninho(-24, 0.2, 26, false); ninho(64, 0.2, 28, false)
+	em(o.mod.suprimentos, 1.6, 0.2, 21); em(o.mod.suprimentos, 48, 0.2, 23); em(o.mod.suprimentos, -61, 0.2, 9); ninho(-24, 0.2, 26, false); ninho(64, 0.2, 28, false)
 	-- fundo: chaminé, tanques, caldeira, tubos
 	for k = 0, 5 do local w = 9.6 - k * 0.9; S(-68 - w / 2, k * 12, 101 - w / 2, w, 12, w, if k == 4 then BRANCO:Lerp(FERRUGEM, 0.15) elseif k == 5 or k == 3 then VERMELHO:Lerp(TIJOLO, 0.4) else TIJOLO, M.Brick); V(-68 - w / 2 - 0.2, k * 12 + 11.4, 101 - w / 2 - 0.2, w + 0.4, 0.6, w + 0.4, FERRO, M.Metal) end
 	V(-70, 72, 99, 4, 0.1, 4, PRETO); for k = 0, 34 do V(-68.6, 1 + k * 1.9, 95.95 + math.floor((1 + k * 1.9) / 12) * 0.45, 1.2, 0.16, 0.2, FERRO, M.Metal) end

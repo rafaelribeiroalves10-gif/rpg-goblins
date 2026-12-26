@@ -289,7 +289,7 @@ local function veiculos(agora: number)
 				local vel = raiz.AssemblyLinearVelocity.Magnitude
 				e.vel += (vel - e.vel) * 0.15
 				local k = math.clamp(e.vel / (if moto then 70 else 55), 0, 1)
-				Audio.ajustar(s, 0.55 + 0.6 * k, 0.8 + 0.75 * k)
+				Audio.ajustar(s, 0.55 + 0.6 * k, (0.8 + 0.75 * k) * (if m:GetAttribute("Tipo") == "caminhao" then 0.78 else 1)) -- caminhão: motor mais grosso
 			end
 		end
 	end

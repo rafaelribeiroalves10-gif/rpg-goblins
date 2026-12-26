@@ -92,11 +92,12 @@ local function consumir(dt: number)
 		vivos[m] = pos
 		local tem = litros(m)
 		if tem <= 0 then continue end
-		local pesada = CollectionService:HasTag(m, "Viatura")
+		local tipo = if CollectionService:HasTag(m, "Moto") then "MOTO" elseif m:GetAttribute("Tipo") == "caminhao" then "CAMINHAO" else "VIATURA"
+		local C = Config :: any
 		local antes = ultima[m] or pos
-		local max = (if pesada then Config.VIATURA_VEL_MAX else Config.MOTO_VEL_MAX) * dt * 1.5 -- teleporte não gasta o tanque
+		local max = C[tipo .. "_VEL_MAX"] * dt * 1.5 -- teleporte não gasta o tanque
 		local andou = math.min(((pos - antes) * Vector3.new(1, 0, 1)).Magnitude, max)
-		por(m, tem - andou * (if pesada then Config.VIATURA_CONSUMO else Config.MOTO_CONSUMO) - dt * (if pesada then Config.VIATURA_CONSUMO_PARADA else Config.MOTO_CONSUMO_PARADA))
+		por(m, tem - andou * C[tipo .. "_CONSUMO"] - dt * C[tipo .. "_CONSUMO_PARADA"])
 	end
 	ultima = vivos
 end

@@ -4,6 +4,8 @@
 -- comprida tem espaço para ir EM PÉ (piso e laterais colidem, quem está em pé vai junto com ela andando).
 -- "Dirigir" (E) senta no volante; "Sentar" (F) no lugar livre mais perto; "Em pé na carroceria" (G) sobe lá atrás.
 -- Espaço desce.
+-- O CAMINHÃO da metalúrgica (Shared/CaminhaoModelo) também é daqui: mesma etiqueta "Viatura", com o atributo "Tipo" =
+-- "caminhao" para quem precisa saber (Pilotagem, Combustivel, sons, metralhadora). O baú dele é do sistema Bau.
 -- Mesma física arcade da moto: caixa invisível (Raiz) sem atrito, AlignOrientation mantém em pé e LinearVelocity
 -- (plano XZ) empurra; quem dirige vira dono da física e o controle é o mesmo do cliente (Pilotagem), com outros
 -- números. Quem está dentro não bate nos zumbis: o atropelo é calculado aqui, com mais força que o da moto.
@@ -14,10 +16,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Types = require(Shared.Types)
 local Config = require(Shared.Config)
 local ViaturaModelo = require(Shared.ViaturaModelo)
+local CaminhaoModelo = require(Shared.CaminhaoModelo)
+local FabricaModelo = require(Shared.FabricaModelo)
 local QuartelModelo = require(Shared.QuartelModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Pecas = require(ServerScriptService.Server.Util.Pecas)
+local Bau = require(script.Parent.Bau)
 local Rede = require(script.Parent.Rede)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
@@ -25,7 +32,22 @@ local Ciclo = require(script.Parent.Ciclo)
 local Viaturas = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
-type Viatura = { modelo: Model, raiz: BasePart, volante: VehicleSeat, lugares: { Seat }, casa: CFrame, farois: { SpotLight } }
+-- o que muda de um veículo para o outro
+type Tipo = {
+	id: string, nome: string, rotulo: string, sentar: string, medidas: any,
+	tanque: number, comeca: { number }, atropelo: number, farois: { Vector3 },
+}
+local TIPOS: { [string]: Tipo } = {
+	viatura = {
+		id = "viatura", nome = "Viatura4x4", rotulo = "Viatura 4x4", sentar = "Sentar (6 lugares)", medidas = ViaturaModelo,
+		tanque = Config.VIATURA_TANQUE, comeca = Config.VIATURA_COMECA, atropelo = Config.VIATURA_ATROPELO, farois = { Vector3.new(1.9, 3.5, 7.9), Vector3.new(-1.9, 3.5, 7.9) },
+	},
+	caminhao = {
+		id = "caminhao", nome = "Caminhao", rotulo = "Caminhão", sentar = "Ir de carona", medidas = CaminhaoModelo,
+		tanque = Config.CAMINHAO_TANQUE, comeca = Config.CAMINHAO_COMECA, atropelo = Config.CAMINHAO_ATROPELO, farois = CaminhaoModelo.FAROIS,
+	},
+}
+type Viatura = { tipo: Tipo, modelo: Model, raiz: BasePart, volante: VehicleSeat, lugares: { Seat }, casa: CFrame, farois: { SpotLight } }
 local viaturas: { Viatura } = {}
 
 local function yawDe(cf: CFrame): number
@@ -64,17 +86,18 @@ local function ocupantes(v: Viatura): number
 end
 
 -- cf: no chão, olhando para onde a viatura aponta (-Z = frente)
-local function construir(cf: CFrame): Viatura
-	local mod = ViaturaModelo.montar()
+local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
+	local T = tipo.medidas
+	local caminhao = if tipo.id == "caminhao" then CaminhaoModelo.montar() else nil
 	local modelo = Instance.new("Model")
-	modelo.Name = "Viatura4x4"
+	modelo.Name = tipo.nome
 	local web = cf * GIRO -- sistema do modelo (frente = +Z)
 
 	local raiz = Instance.new("Part")
 	raiz.Name = "Raiz"
 	-- a caixa vai do chão até o piso da carroceria e cobre o comprimento todo (o meio fica em CENTRO_Z)
-	raiz.Size = Vector3.new(ViaturaModelo.LARGURA - 0.4, ViaturaModelo.PISO, ViaturaModelo.COMPRIMENTO - 0.8)
-	raiz.CFrame = cf * CFrame.new(0, ViaturaModelo.PISO / 2, -ViaturaModelo.CENTRO_Z)
+	raiz.Size = Vector3.new(T.LARGURA - 0.4, T.PISO, T.COMPRIMENTO - 0.8)
+	raiz.CFrame = cf * CFrame.new(0, T.PISO / 2, -T.CENTRO_Z)
 	raiz.Transparency = 1
 	raiz.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0, 0, 100, 1) -- sem atrito: quem manda é o LinearVelocity
 	raiz.CollisionGroup = "Motos"
@@ -82,15 +105,31 @@ local function construir(cf: CFrame): Viatura
 	modelo.PrimaryPart = raiz
 	local escape = Instance.new("Attachment") -- de onde sai a fumaça (Controllers/Fumaca)
 	escape.Name = "Escapamento"
-	escape.Position = raiz.CFrame:PointToObjectSpace((web * CFrame.new(ViaturaModelo.ESCAPAMENTO)).Position)
+	escape.Position = raiz.CFrame:PointToObjectSpace((web * CFrame.new(T.ESCAPAMENTO)).Position)
 	escape.Parent = raiz
 
 	local visual = Instance.new("Folder")
 	visual.Name = "Visual"
 	visual.Parent = modelo
-	for _, cx in mod.corpo do Caixas.criar(cx, web, Vector3.one, raiz, visual) end
+	local rodas: { [string]: (CFrame, BasePart) -> () } = {}
+	local bancos: { ViaturaModelo.Banco }
+	local paredes: { Types.Caixa } = {}
+	if caminhao then
+		Pecas.soldar(caminhao.corpo, web, raiz, visual) -- as paredes dele são as próprias chapas
+		for nome, L in caminhao.rodas do rodas[nome] = function(q, p) Pecas.soldar(L, q, p, visual) end end
+		bancos = caminhao.bancos
+	else
+		local mod = ViaturaModelo.montar()
+		for _, cx in mod.corpo do Caixas.criar(cx, web, Vector3.one, raiz, visual) end
+		for nome, L in mod.rodas do
+			rodas[nome] = function(q, p)
+				for _, cx in L do Caixas.criar(cx, q, Vector3.one, p, visual) end
+			end
+		end
+		bancos, paredes = mod.bancos, mod.solidos
+	end
 	-- paredes que colidem (invisíveis): laterais e tampa da carroceria, cabine e capô
-	for _, cx in mod.solidos do
+	for _, cx in paredes do
 		local p = Instance.new("Part")
 		p.Name = "Parede"
 		p.Size = cx.s
@@ -106,7 +145,7 @@ local function construir(cf: CFrame): Viatura
 		p.Parent = modelo
 	end
 	-- rodas: peça invisível no centro de cada uma, presa por Motor6D (o cliente gira e vira as da frente)
-	for nome, centro in ViaturaModelo.RODAS do
+	for nome, centro in T.RODAS do
 		local cfRoda = web * CFrame.new(centro)
 		local p = invisivel("Roda" .. nome, cfRoda, modelo)
 		local m = Instance.new("Motor6D")
@@ -115,12 +154,12 @@ local function construir(cf: CFrame): Viatura
 		m.Part1 = p
 		m.C0 = raiz.CFrame:ToObjectSpace(cfRoda)
 		m.Parent = p
-		for _, cx in mod.rodas[nome] do Caixas.criar(cx, cfRoda, Vector3.one, p, visual) end
+		rodas[nome](cfRoda, p)
 	end
 	-- faróis (acendem à noite)
 	local farois: { SpotLight } = {}
-	for _, x in { 1.9, -1.9 } do
-		local p = invisivel("Farol", web * CFrame.new(x, 3.5, 7.9), modelo)
+	for _, onde in tipo.farois do
+		local p = invisivel("Farol", web * CFrame.new(onde), modelo)
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1 = raiz, p
 		w.Parent = p
@@ -130,7 +169,7 @@ local function construir(cf: CFrame): Viatura
 		luz.Range = 50
 		luz.Angle = 60
 		luz.Color = Color3.fromRGB(255, 236, 190)
-		luz.Shadows = x > 0
+		luz.Shadows = onde.X > 0
 		luz.Enabled = Ciclo.estado().escuro > 0.3
 		luz.Parent = p
 		table.insert(farois, luz)
@@ -139,7 +178,7 @@ local function construir(cf: CFrame): Viatura
 	-- lugares
 	local volante: VehicleSeat? = nil
 	local lugares: { Seat } = {}
-	for i, b in mod.bancos do
+	for i, b in bancos do
 		local s: BasePart
 		if b.motorista then
 			local vs = Instance.new("VehicleSeat")
@@ -189,30 +228,39 @@ local function construir(cf: CFrame): Viatura
 	motor.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	motor.PrimaryTangentAxis = Vector3.xAxis
 	motor.SecondaryTangentAxis = Vector3.zAxis
-	motor.MaxForce = 2.5e5
+	motor.MaxForce = if caminhao then 6e5 else 2.5e5
 	motor.PlaneVelocity = Vector2.zero
 	motor.Parent = raiz
 
-	local v: Viatura = { modelo = modelo, raiz = raiz, volante = volante, lugares = lugares, casa = cf, farois = farois }
+	local v: Viatura = { tipo = tipo, modelo = modelo, raiz = raiz, volante = volante, lugares = lugares, casa = cf, farois = farois }
 
 	-- avisos: dirigir (E) e subir como passageiro (F)
-	local function aviso(texto: string, tecla: Enum.KeyCode, pad: Enum.KeyCode): ProximityPrompt
+	local function aviso(texto: string, tecla: Enum.KeyCode, pad: Enum.KeyCode, onde: Vector3?): ProximityPrompt
 		local pr = Instance.new("ProximityPrompt")
 		pr.ActionText = texto
-		pr.ObjectText = "Viatura 4x4"
+		pr.ObjectText = tipo.rotulo
 		pr.KeyboardKeyCode = tecla
 		pr.GamepadKeyCode = pad
 		pr.HoldDuration = 0
-		pr.MaxActivationDistance = 11
+		pr.MaxActivationDistance = if onde then 8 else 11
 		pr.RequiresLineOfSight = false
-		pr.Parent = raiz
+		local pai: Instance = raiz
+		if onde then -- comprido demais para um aviso só no meio: cada um na sua porta
+			local a = Instance.new("Attachment")
+			a.Name = "Porta"
+			a.Position = raiz.CFrame:PointToObjectSpace((web * CFrame.new(onde)).Position)
+			a.Parent = raiz
+			pai = a
+		end
+		pr.Parent = pai
 		return pr
 	end
-	local dirigir = aviso("Dirigir", Enum.KeyCode.E, Enum.KeyCode.ButtonY)
-	local subir = aviso("Sentar (6 lugares)", Enum.KeyCode.F, Enum.KeyCode.ButtonX)
-	subir.UIOffset = Vector2.new(0, 60)
+	local dirigir = aviso("Dirigir", Enum.KeyCode.E, Enum.KeyCode.ButtonY, if caminhao then CaminhaoModelo.PORTAS[1] else nil)
+	local subir = aviso(tipo.sentar, Enum.KeyCode.F, Enum.KeyCode.ButtonX, if caminhao then CaminhaoModelo.PORTAS[2] else nil)
+	if not caminhao then subir.UIOffset = Vector2.new(0, 60) end
 	local emPe = aviso("Em pé na carroceria", Enum.KeyCode.G, Enum.KeyCode.DPadDown)
 	emPe.UIOffset = Vector2.new(0, 120)
+	emPe.Enabled = caminhao == nil -- no caminhão sobe pela rampa do baú
 	local function livre(j: Player): Humanoid?
 		local char = j.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -237,13 +285,13 @@ local function construir(cf: CFrame): Viatura
 		elseif not volante.Occupant then
 			volante:Sit(hum)
 		else
-			Rede.para(j, "AvisoInventario", "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
+			Rede.para(j, "AvisoInventario", if caminhao then "CABINE CHEIA: VÁ NO BAÚ" else "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
 		end
 	end)
 	emPe.Triggered:Connect(function(j: Player)
 		local hum = livre(j)
 		local char = hum and hum.Parent
-		if not hum or not char or not char:IsA("Model") then return end
+		if caminhao or not hum or not char or not char:IsA("Model") then return end
 		-- um lugar livre no piso de trás, de frente para a cabine
 		local ponto = ViaturaModelo.EM_PE[math.random(1, #ViaturaModelo.EM_PE)]
 		local x, z = ponto.X, ponto.Z
@@ -253,7 +301,26 @@ local function construir(cf: CFrame): Viatura
 	end)
 	local function atualizarAvisos()
 		dirigir.Enabled = volante.Occupant == nil
-		subir.Enabled = ocupantes(v) < 6
+		subir.Enabled = ocupantes(v) < #lugares + 1
+	end
+
+	-- cabine fechada: quem desce sai pela porta do seu lado (ou pela outra, se tiver parede), não fica preso dentro
+	local function sair(char: Instance?, s: BasePart)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not char:IsA("Model") or not hum or hum.Health <= 0 or not raiz.Parent then return end
+		local rel = raiz.CFrame:PointToObjectSpace(s.Position)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { modelo, char }
+		for _, l in { math.sign(rel.X), -math.sign(rel.X) } do
+			local fora = raiz.CFrame * CFrame.new(l * 6.4, 1.8, rel.Z)
+			local meio = (raiz.CFrame * CFrame.new(0, 1.8, rel.Z)).Position
+			if not workspace:Raycast(meio, (fora.Position - meio) * 1.2, rp) then
+				char:PivotTo(fora)
+				return
+			end
+		end
+		char:PivotTo(raiz.CFrame * CFrame.new(0, 11, rel.Z)) -- apertado dos dois lados: em cima da cabine
 	end
 
 	-- quem senta: grupo de colisão; o motorista vira dono da física
@@ -266,6 +333,7 @@ local function construir(cf: CFrame): Viatura
 				grupo(quem, "Motos")
 			else
 				grupo(quem, "Default")
+				if caminhao then task.defer(sair, quem, s) end
 				quem = nil
 			end
 			atualizarAvisos()
@@ -278,6 +346,7 @@ local function construir(cf: CFrame): Viatura
 		if hum then
 			local j = Players:GetPlayerFromCharacter(hum.Parent)
 			if j then pcall(raiz.SetNetworkOwner, raiz, j) end
+			if caminhao then Bau.fechar(modelo) end
 		else
 			-- o cliente mexeu nas constraints só do lado dele: o servidor assume onde a viatura parou
 			estab.CFrame = CFrame.Angles(0, yawDe(raiz.CFrame), 0)
@@ -286,8 +355,11 @@ local function construir(cf: CFrame): Viatura
 		end
 	end)
 
-	modelo:SetAttribute("Tanque", Config.VIATURA_TANQUE) -- gasolina: Systems/Combustivel
-	modelo:SetAttribute("Combustivel", math.random(Config.VIATURA_COMECA[1], Config.VIATURA_COMECA[2]))
+	modelo:SetAttribute("Tipo", tipo.id)
+	modelo:SetAttribute("RaioRoda", T.RAIO_RODA)
+	modelo:SetAttribute("Tanque", tipo.tanque) -- gasolina: Systems/Combustivel
+	modelo:SetAttribute("Combustivel", math.random(tipo.comeca[1], tipo.comeca[2]))
+	if caminhao then Bau.montar(modelo, raiz, web, caminhao, carga) end
 	CollectionService:AddTag(modelo, "Viatura")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
@@ -306,7 +378,7 @@ local function atropelos()
 		if vel < Config.ATROPELO_VEL_MIN then continue end
 		local dir = horiz.Unit
 		local motorista = Players:GetPlayerFromCharacter(hum.Parent)
-		local meiaL, meiaC = ViaturaModelo.LARGURA / 2, ViaturaModelo.COMPRIMENTO / 2
+		local meiaL, meiaC = v.tipo.medidas.LARGURA / 2, v.tipo.medidas.COMPRIMENTO / 2
 		for _, z in CollectionService:GetTagged("Zumbi") do
 			if not z:IsA("Model") then continue end
 			local alvo = z:FindFirstChild("HumanoidRootPart")
@@ -314,7 +386,7 @@ local function atropelos()
 			local m = alvo.Size.X / 2
 			local rel = v.raiz.CFrame:PointToObjectSpace(alvo.Position)
 			if math.abs(rel.X) < meiaL + m and math.abs(rel.Y) < 5 and math.abs(rel.Z) < meiaC + m then
-				local morreu, tipo = Zumbis.atropelar(z, dir, vel * Config.VIATURA_ATROPELO)
+				local morreu, tipo = Zumbis.atropelar(z, dir, vel * v.tipo.atropelo)
 				if morreu ~= nil then
 					if motorista then Rede.para(motorista, "Atropelou", morreu, tipo, vel) end
 					Rede.todos("EfeitoAtropelo", alvo.Position, dir * vel)
@@ -337,7 +409,11 @@ function Viaturas.start()
 	end
 	for _, lugar in lugares do
 		local cf = CFrame.new(lugar.pos) * CFrame.Angles(0, lugar.giro, 0)
-		table.insert(viaturas, construir(cf))
+		table.insert(viaturas, construir(cf, TIPOS.viatura))
+	end
+	if Config.MAPA_ESTILO == "escola" then -- o caminhão, no pátio da metalúrgica de frente para o portão
+		local pos, giro = FabricaModelo.quadro("fabrica")
+		table.insert(viaturas, construir(CFrame.new(pos) * CFrame.Angles(0, giro, 0) * CFrame.new(FabricaModelo.CAMINHAO), TIPOS.caminhao))
 	end
 	while true do
 		task.wait(2)
@@ -346,8 +422,9 @@ function Viaturas.start()
 			for _, f in v.farois do f.Enabled = acesa end
 			-- caiu do mapa (ou sumiu) e está vazia: volta para onde nasceu
 			if (not v.modelo.Parent or v.raiz.Position.Y < -30) and ocupantes(v) == 0 then
+				local carga = Bau.carga(v.modelo) -- a carga volta com ele
 				v.modelo:Destroy()
-				viaturas[i] = construir(v.casa)
+				viaturas[i] = construir(v.casa, v.tipo, carga)
 			end
 		end
 	end

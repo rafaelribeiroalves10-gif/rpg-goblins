@@ -1,5 +1,5 @@
 --!strict
--- Pilotar a moto ou dirigir a viatura 4x4: W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em
+-- Pilotar a moto ou dirigir a viatura 4x4 e o caminhão (números CAMINHAO_*): W/S acelera/freia/ré, A/D curva (vem do VehicleSeat, funciona em
 -- teclado, controle e celular), Shift freio de mão, E ou Espaço desce. O cliente sentado é dono da física e ajusta
 -- as constraints. A viatura usa os números VIATURA_* (mais pesada: acelera e vira menos, não inclina nas curvas e
 -- perde menos velocidade quando atropela).
@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local evBau = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Bau") :: RemoteEvent
 local evAtropelou = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Atropelou") :: RemoteEvent
 
 local Pilotagem = {}
@@ -97,7 +98,26 @@ local VIATURA: Params = {
 	max = Config.VIATURA_VEL_MAX, acel = Config.VIATURA_ACEL, freio = Config.VIATURA_FREIO, re = Config.VIATURA_RE_MAX,
 	giro = Config.VIATURA_GIRO, incl = 0, pesada = true,
 }
+local CAMINHAO: Params = {
+	max = Config.CAMINHAO_VEL_MAX, acel = Config.CAMINHAO_ACEL, freio = Config.CAMINHAO_FREIO, re = Config.CAMINHAO_RE_MAX,
+	giro = Config.CAMINHAO_GIRO, incl = 0, pesada = true,
+}
 local pesadaAtual = false
+
+-- o baú tampa a visão de trás: no caminhão a câmera não chega perto demais; descendo, volta ao normal
+local ZOOM_MIN, ZOOM_MAX = jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance
+local longe = false
+local function afastar(sim: boolean)
+	if sim == longe then return end
+	longe = sim
+	if sim then
+		jogador.CameraMinZoomDistance = Config.CAMINHAO_CAMERA
+		return
+	end
+	jogador.CameraMinZoomDistance = ZOOM_MIN
+	jogador.CameraMaxZoomDistance = 14 -- traz de volta e solta
+	task.delay(0.2, function() if not longe then jogador.CameraMaxZoomDistance = ZOOM_MAX end end)
+end
 
 local VERDE, AMARELO, VERMELHO = Color3.fromRGB(190, 220, 150), Color3.fromRGB(226, 178, 60), Color3.fromRGB(214, 84, 62)
 local function mostrarTanque(tem: number, tanque: number)
@@ -119,6 +139,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 	local look = raiz.CFrame.LookVector
 	local h = math.atan2(-look.X, -look.Z)
 	local v, ester, incl, tBatida, tAviso = 0, 0, 0, 0, 0
+	local proxFechar = 0
 	pesadaAtual = P.pesada
 	-- suspensão arcade: 4 raios para baixo (frente e trás, dos dois lados); obstáculo até DEGRAU de altura é subido
 	-- (a frente olha um pouco adiante, conforme a velocidade, para começar a subir antes de encostar) e o veículo
@@ -171,6 +192,20 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		local tem = moto:GetAttribute("Combustivel") :: number? or 1
 		mostrarTanque(tem, moto:GetAttribute("Tanque") :: number? or 1)
 		if tem <= 0 and acel * v >= 0 and (P.pesada or math.abs(v) >= Config.MOTO_SEM_GASOLINA) then acel = 0 end
+		-- baú aberto (Systems/Bau): está preso no lugar; acelerou, ele fecha e depois anda
+		if moto:GetAttribute("BauAberto") then
+			if acel ~= 0 and os.clock() > proxFechar then
+				proxFechar = os.clock() + 1
+				evBau:FireServer(moto, "fechar")
+			end
+			local l = raiz.CFrame.LookVector
+			h, v, ester = math.atan2(-l.X, -l.Z), 0, 0
+			motor.PlaneVelocity = Vector2.zero
+			velTxt.Text = "0 km/h"
+			avisoTxt.Text = "FECHANDO O BAÚ..."
+			tAviso = 0.1
+			return
+		end
 		-- pista molhada (Systems/Tempo): freia e acelera pior
 		local molhada = workspace:GetAttribute("Umidade") :: number? or 0
 		local fr, ac = P.freio * (1 - 0.35 * molhada), P.acel * (1 - 0.25 * molhada)
@@ -260,14 +295,17 @@ end
 
 local function aoPersonagem(char: Model)
 	parar()
+	afastar(false)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
 	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
+		local carro = if ativo and assento then assento.Parent else nil
+		afastar(carro ~= nil and carro:GetAttribute("Tipo") == "caminhao")
 		if ativo and assento and assento:IsA("VehicleSeat") then
 			local m = assento.Parent
 			if m and m:IsA("Model") and CollectionService:HasTag(m, "Moto") then
 				iniciar(assento, m, hum, MOTO)
 			elseif m and m:IsA("Model") and CollectionService:HasTag(m, "Viatura") then
-				iniciar(assento, m, hum, VIATURA)
+				iniciar(assento, m, hum, if m:GetAttribute("Tipo") == "caminhao" then CAMINHAO else VIATURA)
 			end
 		else
 			parar()

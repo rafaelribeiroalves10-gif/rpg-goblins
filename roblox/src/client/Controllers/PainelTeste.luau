@@ -150,7 +150,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },
 		{ nome = "HOSPITAL (ENTRADA)", cmd = "ir", arg = "hospital" }, { nome = "HOSPITAL: PRONTO-SOCORRO", cmd = "ir", arg = "hospitalPS" }, { nome = "HOSPITAL: UTI (1º ANDAR)", cmd = "ir", arg = "hospitalUTI" },
 		{ nome = "HOSPITAL: ALA DESABADA", cmd = "ir", arg = "hospitalAla" }, { nome = "HOSPITAL: TELHADO", cmd = "ir", arg = "hospitalTelhado" },
-		{ nome = "FÁBRICA (PORTÃO)", cmd = "ir", arg = "fabrica" }, { nome = "FÁBRICA: GALPÃO", cmd = "ir", arg = "fabricaGalpao" }, { nome = "FÁBRICA: ALMOXARIFADO", cmd = "ir", arg = "fabricaPecas" },
+		{ nome = "FÁBRICA (PORTÃO)", cmd = "ir", arg = "fabrica" }, { nome = "CAMINHÃO DA FÁBRICA", cmd = "ir", arg = "caminhao" }, { nome = "FÁBRICA: GALPÃO", cmd = "ir", arg = "fabricaGalpao" }, { nome = "FÁBRICA: ALMOXARIFADO", cmd = "ir", arg = "fabricaPecas" },
 		{ nome = "FÁBRICA: SALA DE CIMA", cmd = "ir", arg = "fabricaSala" }, { nome = "FÁBRICA: TELHADO", cmd = "ir", arg = "fabricaTelhado" }, { nome = "FERRO-VELHO", cmd = "ir", arg = "ferroVelho" },
 		{ nome = "BUEIRO (NA RUA)", cmd = "ir", arg = "bueiro" }, { nome = "ESGOTO", cmd = "ir", arg = "esgoto" },
 		{ nome = "ESGOTO DA AVENIDA", cmd = "ir", arg = "esgotoAvenida" }, { nome = "ESGOTO: PERTO DO NINHO", cmd = "ir", arg = "esgotoNinho" },

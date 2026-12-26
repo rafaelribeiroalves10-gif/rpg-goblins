@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.56.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.57.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.56.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.57.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -539,3 +539,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. Teste também com sniper (na hora), granada, bazuca e a metralhadora da viatura.
 6. Olhe a bomba de perto: o visor está no lugar certo dos dois lados? Ao abastecer (B), o bico sai do berço e aparece na moto?
 7. Depois de 8 min a bomba nova volta e abastece?
+
+## Novo na 0.57.0: caminhão da fábrica
+1. **P > IR PARA > CAMINHÃO DA FÁBRICA**. Atrás dele, E: as portas abrem e a rampa desce até o chão? Dá para subir a pé?
+2. Com o baú aberto, F: a tela abre? Clicar passa o item para o outro lado? PEGAR TUDO e GUARDAR TUDO funcionam?
+3. Vá na porta do motorista e aperte E: o baú fecha sozinho? Acelere: sai pelo portão sem bater? Vira bem na rua?
+4. A câmera mostra a rua por cima do baú? As 6 rodas giram e as da frente viram?
+5. Desça (E ou Espaço): você sai do lado da porta, e não preso na cabine? E encostado num muro?
+6. Com 2 jogadores: um dirige e o outro vai na carona e depois dentro do baú fechado. Quem está dentro fica firme?
+7. Os dois mexendo na carga ao mesmo tempo: some ou duplica alguma coisa?
+8. Atropele zumbis, abasteça no posto (tecla B) e confira se passa embaixo da cobertura.

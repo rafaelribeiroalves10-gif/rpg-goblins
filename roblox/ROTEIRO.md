@@ -55,6 +55,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] **Av. da Escola (0.54.0):** casas, lojinhas, praça com igreja e posto de gasolina
 - [x] **Gasolina (0.55.0):** posto maior com bombas que abastecem, tanque na moto e na viatura, galão
 - [x] **Bombas que explodem (0.56.0):** tiro, fogo, explosão em cadeia; modelos do posto refeitos
+- [x] **Caminhão da fábrica (0.57.0):** dirige, carona, baú que abre com rampa e carga dividida
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

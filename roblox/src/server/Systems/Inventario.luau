@@ -100,6 +100,17 @@ function Inventario.adicionar(j: Player, id: string, qtd: number): number
 	return qtd - falta
 end
 
+-- tira a pilha inteira do espaço `i` (para guardar em outro lugar: sistema Bau); nil = espaço vazio
+function Inventario.tirar(j: Player, i: number): (string?, number)
+	local inv = dados[j]
+	local e = inv and inv[i]
+	if not e or e.id == "" then return nil, 0 end
+	local id, qtd = e.id, e.qtd
+	e.id, e.qtd = "", 0
+	publicar(j)
+	return id, qtd
+end
+
 -- tira 1 do espaço `i`
 local function gastar(j: Player, i: number)
 	local e = dados[j][i]

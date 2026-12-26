@@ -70,8 +70,8 @@ end
 
 local function escapamentos(dt: number, agora: number, olho: Vector3)
 	for _, tag in { "Moto", "Viatura" } do
-		local grande = if tag == "Viatura" then 1.4 else 1
 		for _, m in CollectionService:GetTagged(tag) do
+			local grande = if m:GetAttribute("Tipo") == "caminhao" then 1.9 elseif tag == "Viatura" then 1.4 else 1
 			if not m:IsA("Model") then continue end
 			local raiz = m.PrimaryPart
 			local esc = raiz and raiz:FindFirstChild("Escapamento")

@@ -65,7 +65,7 @@ local function lugar(nome: string): Vector3?
 			local pos, giro = HospitalModelo.quadro()
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * noHospital
 		end
-		local naFabrica = ({ fabrica = Vector3.new(28, 4, -5), fabricaGalpao = Vector3.new(18, 4, 42), fabricaSala = Vector3.new(-50, 15, 66), fabricaTelhado = Vector3.new(36, 15, 56), fabricaPecas = Vector3.new(34, 4, 84) } :: { [string]: Vector3 })[nome]
+		local naFabrica = ({ caminhao = Vector3.new(31, 4, 20), fabrica = Vector3.new(28, 4, -5), fabricaGalpao = Vector3.new(18, 4, 42), fabricaSala = Vector3.new(-50, 15, 66), fabricaTelhado = Vector3.new(36, 15, 56), fabricaPecas = Vector3.new(34, 4, 84) } :: { [string]: Vector3 })[nome]
 		if naFabrica or nome == "ferroVelho" then
 			local pos, giro = FabricaModelo.quadro(if naFabrica then "fabrica" else "ferrovelho")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * (naFabrica or Vector3.new(0, 4, -5))

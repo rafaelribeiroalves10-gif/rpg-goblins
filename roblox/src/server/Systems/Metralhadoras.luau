@@ -158,7 +158,7 @@ local function viaturaLivre(pos: Vector3, dist: number): Model?
 	local melhor: Model?, d = nil, dist
 	for _, v in CollectionService:GetTagged("Viatura") do
 		local raiz = v:IsA("Model") and v.PrimaryPart
-		if raiz and not instalada(v :: Model) then
+		if raiz and v:GetAttribute("Tipo") ~= "caminhao" and not instalada(v :: Model) then
 			local x = (raiz.Position - pos).Magnitude
 			if x < d then melhor, d = v :: Model, x end
 		end
@@ -175,7 +175,7 @@ end
 
 -- avisos na viatura: instalar/atirar (T) e tirar (segurar Y)
 local function prepararViatura(v: Instance)
-	if not v:IsA("Model") then return end
+	if not v:IsA("Model") or v:GetAttribute("Tipo") == "caminhao" then return end -- caminhão não tem anel
 	local raiz = v:WaitForChild("Raiz", 10)
 	if not raiz or not raiz:IsA("BasePart") then return end
 	local function novo(tecla: Enum.KeyCode, pad: Enum.KeyCode, offset: number): ProximityPrompt

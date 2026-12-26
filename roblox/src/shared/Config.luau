@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.56.0-beta",
+	VERSAO = "0.57.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -93,6 +93,16 @@ local Config = {
 	METRALHADORA_BARULHO = 200,
 	METRALHADORA_POS = Vector3.new(-30, 0, -86), -- uma no chão perto da viatura da rua dos prédios
 	METRALHADORA_VOLTA = 300, -- segundos para aparecer outra quando pegam -- atropela com mais força que a moto (é bem mais pesada)
+	-- caminhão da metalúrgica (mesmo jeito de dirigir, mais pesado) e o baú dele
+	CAMINHAO_VEL_MAX = 44, CAMINHAO_ACEL = 9, CAMINHAO_FREIO = 30, CAMINHAO_RE_MAX = 9, CAMINHAO_GIRO = 0.8,
+	CAMINHAO_ATROPELO = 1.8, CAMINHAO_CAMERA = 28, -- distância mínima da câmera, para ver por cima do baú
+	CAMINHAO_TANQUE = 90, CAMINHAO_CONSUMO = 0.0034, CAMINHAO_CONSUMO_PARADA = 0.014, -- cheio: uns 9 min
+	CAMINHAO_COMECA = { 30, 45 },
+	BAU_ESPACOS = 40, BAU_TEMPO = 1.4, -- segundos abrindo as portas e descendo a rampa
+	BAU_CARGA = { -- o que já vem dentro
+		{ id = "sucata", qtd = 24 }, { id = "pano", qtd = 8 }, { id = "lenha", qtd = 8 }, { id = "reparo", qtd = 2 }, { id = "gasolina", qtd = 2 },
+		{ id = "agua", qtd = 4 }, { id = "comida", qtd = 3 }, { id = "bandagem", qtd = 4 }, { id = "m12", qtd = 10 },
+	},
 	VIATURAS_NO_MAPA = {
 		{ pos = Vector3.new(30, 0, -30), giro = 0.5 }, -- perto do nascimento (na rua x = 35)
 		{ pos = Vector3.new(-34, 0, -96), giro = 1.57 }, -- na rua dos prédios
