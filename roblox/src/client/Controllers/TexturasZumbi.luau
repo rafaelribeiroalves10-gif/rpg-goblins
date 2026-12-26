@@ -23,7 +23,9 @@ local MAXIMO: number = if CELULAR then Config.ZUMBI_TEXTURA_MAX_CELULAR else Con
 local PASSO, POR_PASSO = 0.3, 2 -- segundos entre conferidas; zumbis novos vestidos em cada uma
 local FACE_MIN, FACES_MAX, FACES_CHEFE, FINA = 0.3, 120, 170, 0.15 -- studs (no zumbi de tamanho normal); faces por zumbi e por chefe; peça mais fina que isso só leva textura por fora
 
-type Vestido = { escala: number, maximo: number, texturas: { Instance }, sinais: { RBXScriptConnection } }
+-- (tamanho sem a escala, cor, material, parte do corpo) -> textura
+export type Escolha = (Vector3, Color3, Enum.Material, string) -> string?
+export type Vestido = { escala: number, maximo: number, texturas: { Instance }, sinais: { RBXScriptConnection } }
 local vestidos: { [Instance]: Vestido } = {}
 
 local LADOS: { { n: Enum.NormalId, v: Vector3 } } = {
@@ -39,11 +41,11 @@ local function medidas(s: Vector3, v: Vector3): (number, number, number)
 	return s.X, s.Y, s.Z
 end
 
-local function vestirPeca(reg: Vestido, p: BasePart, base: BasePart?, pele: Color3, camisa: Color3, terno: boolean)
+local function vestirPeca(reg: Vestido, p: BasePart, base: BasePart?, escolha: Escolha)
 	if p.Transparency > 0.5 then return end
 	local membro = if base then base.Name else p.Name
 	local tam = p.Size / reg.escala -- chefe é grande: o desenho cresce junto com ele
-	local nome: string? = TexturasRegra.zumbi(tam, p.Color, p.Material, pele, camisa, membro == "Head", terno)
+	local nome: string? = escolha(tam, p.Color, p.Material, membro)
 	local img = nome and TexturasMundo.imagem(nome)
 	if not nome or not img then return end
 	local fora = if base then p.CFrame:VectorToObjectSpace(p.Position - base.Position) else Vector3.zero
@@ -77,51 +79,85 @@ local function coberta(p: BasePart, roupas: { BasePart }?): boolean
 	return false
 end
 
-local function vestir(m: Instance, corpo: { BasePart }, roupas: { [BasePart]: { BasePart } }, pele: Color3, camisa: Color3, terno: boolean, escala: number, chefe: boolean): Vestido
-	local reg: Vestido = { escala = escala, maximo = if chefe then FACES_CHEFE else FACES_MAX, texturas = {}, sinais = {} }
+-- a peça está toda dentro de outra (camiseta por baixo da jaqueta)?
+local function escondida(p: BasePart, lista: { BasePart }): boolean
+	for _, r in lista do
+		if r == p or r.Transparency > 0.5 or not r:IsA("Part") or r.Shape ~= Enum.PartType.Block then continue end
+		local a, b = r.Size, p.Size
+		if a.X < b.X or a.Y < b.Y or a.Z < b.Z or a == b then continue end
+		local d, folga = r.CFrame:PointToObjectSpace(p.Position), (a - b) / 2
+		if math.abs(d.X) <= folga.X + 0.002 and math.abs(d.Y) <= folga.Y + 0.002 and math.abs(d.Z) <= folga.Z + 0.002 then return true end
+	end
+	return false
+end
+
+local function vestir(corpo: { BasePart }, roupas: { [BasePart]: { BasePart } }, escolha: Escolha, escala: number, maximo: number): Vestido
+	local reg: Vestido = { escala = escala, maximo = maximo, texturas = {}, sinais = {} }
 	for _, p in corpo do
-		if not coberta(p, roupas[p]) then vestirPeca(reg, p, nil, pele, camisa, terno) end
+		if not coberta(p, roupas[p]) then vestirPeca(reg, p, nil, escolha) end
 	end
 	-- as maiores do corpo todo primeiro: se bater no limite, falta nas miúdas
 	local fila: { { p: BasePart, base: BasePart } } = {}
 	for base, lista in roupas do
-		for _, p in lista do table.insert(fila, { p = p, base = base }) end
+		for _, p in lista do
+			if not escondida(p, lista) then table.insert(fila, { p = p, base = base }) end
+		end
 	end
 	table.sort(fila, function(a, b) return a.p.Size.Magnitude > b.p.Size.Magnitude end)
-	for _, f in fila do vestirPeca(reg, f.p, f.base, pele, camisa, terno) end
+	for _, f in fila do vestirPeca(reg, f.p, f.base, escolha) end
 	return reg
+end
+
+local function deZumbi(pele: Color3, camisa: Color3, terno: boolean): Escolha
+	return function(s, c, mat, membro) return TexturasRegra.zumbi(s, c, mat, pele, camisa, membro == "Head", terno) end
+end
+
+-- as peças das pastas, separadas pela parte do corpo em que estão soldadas
+local function separar(m: Model, pastas: { Instance }): ({ BasePart }, { [BasePart]: { BasePart } })
+	local corpo: { BasePart }, roupas: { [BasePart]: { BasePart } } = {}, {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and Corpo.nome6(p.Name) then table.insert(corpo, p) end
+	end
+	for _, pasta in pastas do
+		for _, p in pasta:GetDescendants() do
+			if not p:IsA("BasePart") then continue end
+			local solda = p:FindFirstChildOfClass("Weld")
+			local base = solda and solda.Part0
+			if not base then continue end
+			local l = roupas[base]
+			if not l then
+				l = {}
+				roupas[base] = l
+			end
+			table.insert(l, p)
+		end
+	end
+	return corpo, roupas
 end
 
 local function vestirZumbi(m: Model)
 	local cabeca, torso, visual = m:FindFirstChild("Head"), Corpo.tronco(m) :: BasePart?, m:FindFirstChild("Visual")
 	if not cabeca or not cabeca:IsA("BasePart") or not torso or not visual then return end -- ainda chegando
 	if not visual:FindFirstChild("Perto") or not visual:FindFirstChild("Medio") then return end -- o AnimZumbi ainda vai devolver as peças
-	local corpo: { BasePart }, roupas: { [BasePart]: { BasePart } } = {}, {}
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") and Corpo.nome6(p.Name) then table.insert(corpo, p) end
-	end
-	for _, p in visual:GetDescendants() do
-		if not p:IsA("BasePart") then continue end
-		local solda = p:FindFirstChildOfClass("Weld")
-		local base = solda and solda.Part0
-		if not base then continue end
-		local l = roupas[base]
-		if not l then
-			l = {}
-			roupas[base] = l
-		end
-		table.insert(l, p)
-	end
-	vestidos[m] = vestir(m, corpo, roupas, cabeca.Color, torso.Color, m:GetAttribute("Terno") == true or m:GetAttribute("Tipo") == "terno", m:GetScale(), m:GetAttribute("Chefe") == true)
+	local corpo, roupas = separar(m, { visual })
+	local terno = m:GetAttribute("Terno") == true or m:GetAttribute("Tipo") == "terno"
+	vestidos[m] = vestir(corpo, roupas, deZumbi(cabeca.Color, torso.Color, terno), m:GetScale(), if m:GetAttribute("Chefe") then FACES_CHEFE else FACES_MAX)
+end
+
+local function soltar(reg: Vestido)
+	for _, s in reg.sinais do s:Disconnect() end
+	for _, t in reg.texturas do t:Destroy() end
 end
 
 local function despir(m: Instance)
 	local reg = vestidos[m]
 	if not reg then return end
 	vestidos[m] = nil
-	for _, s in reg.sinais do s:Disconnect() end
-	for _, t in reg.texturas do t:Destroy() end
+	soltar(reg)
 end
+
+-- para os jogadores (Controllers/TexturasPessoa)
+TexturasZumbi.vestir, TexturasZumbi.separar, TexturasZumbi.soltar = vestir, separar, soltar
 
 -- membro arrancado (Systems/Desmembramento): as cores do dono vêm nos atributos
 local function vestirPedaco(m: Instance)
@@ -133,7 +169,10 @@ local function vestirPedaco(m: Instance)
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") then table.insert(if Corpo.nome6(p.Name) then corpo else soltas, p) end
 	end
-	vestir(m, corpo, { [base] = soltas }, pele, camisa, m:GetAttribute("Terno") == true, m:GetAttribute("Escala") :: number? or 1, false)
+	local escolha: Escolha = if m:GetAttribute("Pessoa")
+		then function(s, c, mat, membro) return TexturasRegra.pessoa(s, c, mat, pele, camisa, membro) end
+		else deZumbi(pele, camisa, m:GetAttribute("Terno") == true)
+	vestir(corpo, { [base] = soltas }, escolha, m:GetAttribute("Escala") :: number? or 1, FACES_MAX)
 end
 
 local function conferir()

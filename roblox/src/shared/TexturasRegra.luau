@@ -13,6 +13,7 @@ Regra.NEUTRAS = {
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
 	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
+	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -91,8 +92,9 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 	return "plastico_tinta", true
 end
 
--- zumbis (Controllers/TexturasZumbi): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
-Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2 } :: { [string]: number }
+-- zumbis e jogadores (Controllers/TexturasZumbi e TexturasPessoa): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
+Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2,
+	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 1.5 } :: { [string]: number }
 
 -- mesma cor, só que mais clara ou mais escura (a sombra da pele é a pele misturada com preto)?
 local function mesmoTom(a: Color3, b: Color3): boolean
@@ -119,6 +121,26 @@ function Regra.zumbi(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, ca
 		return if claro < 0.46 and math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.34 then "cabelo_tinta" else "plastico_tinta"
 	end
 	return if terno then "tecido_tinta" else "roupa_zumbi_tinta" -- o terno anda bem passado
+end
+
+-- peça do jogador (corpo e roupa achada no mapa): limpa, sem ferida nem rasgo. `membro` = nome da parte do corpo
+local BOTINA, SOLA, CAPA, CAPA2 = Color3.fromHex("#3b2c21"), Color3.fromHex("#1e1712"), Color3.fromHex("#d8b62a"), Color3.fromHex("#9a7e18")
+function Regra.pessoa(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, camisa: Color3, membro: string): string?
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	if s.X + s.Y + s.Z - maior - menor < 0.3 or mat == M.Neon or mat == M.Glass or mat == M.Rubber or igual(c, SOLA) then return nil end -- olho, boca, botão, sola
+	if mat == M.Metal then return "metal_tinta" end
+	if mat == M.Leather or igual(c, BOTINA) then return "couro_tinta" end
+	if mat == M.SmoothPlastic and (igual(c, CAPA) or igual(c, CAPA2)) then return "plastico_tinta" end -- capa de chuva
+	if membro == "Head" then
+		if igual(c, pele) then return "pele_tinta" end
+		return if menor < 0.045 then nil else "cabelo_tinta" -- rosto, barba rala e cabelo raspado: lisos
+	end
+	if mat == M.Fabric or mesmoTom(c, camisa) then
+		return if string.find(membro, "Leg") and c.B > 0.35 and c.B > c.R * 1.2 then "jeans_tinta" else "malha_tinta"
+	end
+	if mesmoTom(c, pele) and not string.find(membro, "Leg") then return "pele_tinta" end
+	if igual(c, pele) then return "pele_tinta" end -- joelho de fora
+	return if string.find(membro, "Leg") and c.B > 0.35 and c.B > c.R * 1.2 then "jeans_tinta" else "malha_tinta"
 end
 
 -- até que distância (studs) vale a pena texturizar uma peça deste tamanho

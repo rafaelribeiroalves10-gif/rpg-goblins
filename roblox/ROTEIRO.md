@@ -75,6 +75,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Texturas da Rua do Quartel: camuflado, juta, gabião e taco (0.72.0).
 - [x] Texturas nos zumbis: pele podre, roupa rasgada, cabelo e carne, só nos mais perto (0.73.0).
 - [x] Texturas dos chefes no tamanho deles, com capuz, osso, madeira e concreto certos (0.73.1).
+- [x] Texturas nos personagens e nas roupas: pele, malha, jeans, couro e cabelo (0.74.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

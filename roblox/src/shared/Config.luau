@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.73.1-beta",
+	VERSAO = "0.74.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -463,6 +463,8 @@ local Config = {
 	ZUMBI_TEXTURA_RAIO = 45, -- studs da câmera: zumbi com textura (no celular, 70% disso)
 	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada; chefe, 170)
 	ZUMBI_TEXTURA_MAX_CELULAR = 5,
+	PESSOA_TEXTURA_MAX = 8, -- jogadores com textura ao mesmo tempo, contando você (mesmo raio dos zumbis)
+	PESSOA_TEXTURA_MAX_CELULAR = 4,
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS

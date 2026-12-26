@@ -795,11 +795,63 @@ def carne_tinta():
     return t.img
 
 
+def pele_tinta():
+    """Pele de gente: quase lisa, só um rubor macio e uma pincelada clara (o rosto fica limpo)."""
+    r = random.Random(731)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy, q in ((8, 23, 4), (25, 10, 4)):
+        t.mancha(r, cx, cy, q, "#d2d2d2")
+    for x, y, n in ((5, 5, 4), (19, 27, 5), (22, 17, 2)):
+        hline(t, x, x + n, y, "#e6e6e6")
+    return t.img
+
+
+def malha_tinta():
+    """Malha de camiseta e casaco: fio fino em pé e dobras macias."""
+    t = Tela(32, 32, CZ[2])
+    for y in range(32):
+        for x in range(0, 32, 2):
+            t.p(x, y, "#d6d6d6")
+    for x, y, n in ((3, 6, 8), (17, 15, 10), (6, 25, 7)):  # dobra: sombra embaixo da luz
+        for k in range(n):
+            t.p(x + k, y + k // 3, CZ[3]); t.p(x + k, y + k // 3 + 1, CZ[1])
+    return t.img
+
+
+def jeans_tinta():
+    """Jeans: sarja em diagonal, desbotado no meio e fio claro solto."""
+    r = random.Random(733)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy, q in ((16, 12, 7), (4, 28, 4)):
+        t.mancha(r, cx, cy, q, "#e6e6e6")
+    for y in range(32):
+        for x in range(32):
+            if (x + y) % 4 == 0:
+                t.p(x, y, "#c2c2c2")
+    for x, y in ((9, 5), (24, 20), (13, 27), (28, 7)):
+        hline(t, x, x + 2, y, CZ[4])
+    return t.img
+
+
+def couro_tinta():
+    """Couro: liso, com vinco escuro, arranhão claro e brilho no alto."""
+    t = Tela(32, 32, CZ[2])
+    hline(t, 4, 15, 3, CZ[3]); hline(t, 6, 11, 2, CZ[4])
+    for x, y, n in ((18, 10, 9), (3, 19, 8), (20, 27, 7)):
+        for k in range(n):
+            t.p(x + k, y - k // 3, CZ[1])
+        hline(t, x + 1, x + n - 2, y + 1, CZ[3])
+    for x, y in ((10, 11), (27, 19), (14, 24)):
+        t.p(x, y, CZ[4]); t.p(x + 1, y - 1, CZ[4])
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
     tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
     camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta,
-    pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta)}
+    pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta,
+    pele_tinta, malha_tinta, jeans_tinta, couro_tinta)}
 
 
 def cinzas(img):

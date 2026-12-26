@@ -1,6 +1,6 @@
 --!strict
 -- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS, EQUIPAMENTOS e ARMAS.
--- Personagens NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila); zumbis: TexturasZumbi.
+-- Em personagem, só as pastas de equipamento vestido (Colete, Capacete, Cinto, Mochila); corpo e roupa: TexturasPessoa; zumbis: TexturasZumbi.
 --   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
 --     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
 --     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
@@ -185,7 +185,7 @@ local function regraDe(p: BasePart): Regra?
 		local nome: string?, tingir = nil, false
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
-		elseif not personagem then -- corpo, roupa e rosto: nunca
+		elseif not personagem then -- corpo, roupa e rosto: não é aqui
 			nome, tingir = TexturasRegra.qual(s, p.Color, p.Material, forma == Enum.PartType.Cylinder)
 		end
 		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2 } end

@@ -127,9 +127,10 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 	end
 	pedaco.PrimaryPart = copia
 	local cabeca, tronco = char:FindFirstChild("Head"), Corpo.tronco(char)
-	if CollectionService:HasTag(char, "Zumbi") and cabeca and cabeca:IsA("BasePart") and tronco then -- para a textura do pedaço (cliente)
+	if cabeca and cabeca:IsA("BasePart") and tronco then -- para a textura do pedaço (cliente)
 		pedaco:SetAttribute("Pele", cabeca.Color)
 		pedaco:SetAttribute("Camisa", tronco.Color)
+		if not CollectionService:HasTag(char, "Zumbi") then pedaco:SetAttribute("Pessoa", true) end
 		pedaco:SetAttribute("Escala", char:GetScale())
 		if char:GetAttribute("Terno") or char:GetAttribute("Tipo") == "terno" then pedaco:SetAttribute("Terno", true) end
 	end

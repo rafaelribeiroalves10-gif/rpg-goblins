@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.73.1)
+## Versão beta (0.74.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -334,13 +334,23 @@ gabião) e `taco_tinta` (chão de casa e loja). Valem para o mapa todo; o resto 
 ## Texturas nos zumbis (0.73.0)
 
 Zumbi comum, blindado, chefe e o de terno ganham pele podre, roupa rasgada, cabelo em mechas e carne viva, na cor de cada
-um. Rosto (olho, dente, boca miúda) continua liso, e jogador não muda. O de terno usa tecido limpo.
+um. Rosto (olho, dente, boca miúda) continua liso. O de terno usa tecido limpo.
 
 - `Shared/TexturasRegra.zumbi` diz qual peça leva qual textura; `Controllers/TexturasZumbi` aplica, só no cliente.
 - Só os mais perto da câmera: até `ZUMBI_TEXTURA_RAIO` (45) studs e `ZUMBI_TEXTURA_MAX` (10) zumbis; no celular, 31 e 5.
 - Chefe e zumbi de terno têm preferência na conta. No chefe o desenho cresce junto com o tamanho dele (0.73.1).
 - Membro arrancado perde a textura no corpo e leva a dele no pedaço que cai.
 - Precisa de "Allow Mesh / Image APIs" ligado, como as outras texturas.
+
+## Texturas nos personagens (0.74.0)
+
+O corpo e as roupas do jogador ganham textura limpa, na cor escolhida: pele quase lisa, malha, jeans, couro e cabelo em
+mechas. Rosto, barba rala e cabelo raspado continuam lisos.
+
+- `Shared/TexturasRegra.pessoa` escolhe a textura; `Controllers/TexturasPessoa` aplica, só no cliente, e refaz quando a
+  pessoa troca de roupa ou de aparência. Peça escondida por baixo de outra não gasta textura.
+- Você sempre, e os outros mais perto da câmera: `PESSOA_TEXTURA_MAX` (8) no PC, 4 no celular.
+- Colete, capacete, cinto e mochila continuam com as texturas do `TexturasMundo`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
