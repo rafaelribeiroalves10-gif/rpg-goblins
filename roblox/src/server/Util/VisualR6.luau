@@ -1,5 +1,5 @@
 --!strict
--- Coisas comuns aos bonecos quadrados (sobreviventes em R15, zumbis em R6):
+-- Coisas comuns aos bonecos quadrados (sobreviventes e zumbis, os dois em R15; o nome do arquivo é de quando eram R6):
 -- criar o rig com cabeça em cubo e colar as "caixas" em pixels em cada parte do corpo.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,30 +16,6 @@ local VisualR6 = {}
 
 
 export type Cores = { cabeca: Color3, bracos: Color3, tronco: Color3, pernas: Color3 }
-
--- R6 sem acessórios/roupas, cabeça trocada por um cubo de CABECA_STUDS
-function VisualR6.criarRig(): Model
-	local desc = Instance.new("HumanoidDescription")
-	local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
-	for _, d in m:GetDescendants() do
-		if d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("Decal") then
-			d:Destroy()
-		end
-	end
-	local cabeca = m:FindFirstChild("Head")
-	if cabeca and cabeca:IsA("BasePart") then
-		for _, f in cabeca:GetChildren() do
-			if f:IsA("SpecialMesh") or f:IsA("Decal") then f:Destroy() end
-		end
-		cabeca.Size = Vector3.one * Config.CABECA_STUDS
-	end
-	local tronco = m:FindFirstChild("Torso")
-	local pescoco = tronco and tronco:FindFirstChild("Neck")
-	if pescoco and pescoco:IsA("Motor6D") then
-		pescoco.C1 = CFrame.new(0, -Config.CABECA_STUDS / 2, 0) * pescoco.C1.Rotation
-	end
-	return m
-end
 
 -- R15 em blocos, com as medidas do R6 quadrado: as animações padrão do Roblox (R15) funcionam nele
 function VisualR6.criarRigR15(): Model

@@ -1,5 +1,5 @@
 --!strict
--- Desmembramento (zumbi R6; no jogador R15 o membro sai inteiro, com os três pedaços): membros que saem voando com sangue.
+-- Desmembramento (o membro sai inteiro, com os três pedaços do R15): membros que saem voando com sangue.
 --   * ZUMBI VIVO: cada membro tem uma "vida" própria (fração da vida máxima: DESMEMBRAR_CABECA/BRACO/PERNA). Bala ou
 --     golpe NAQUELE membro tira dessa vida (corte de faca/machado tira DESMEMBRAR_CORTE vezes mais); zerou, o membro
 --     sai. Granada arranca membros ao acaso conforme a força. Consequências (atributos lidos pelo Zumbis/AnimZumbi):

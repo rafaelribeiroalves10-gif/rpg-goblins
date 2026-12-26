@@ -17,6 +17,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
+local Corpo = require(Shared.Corpo)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
@@ -100,18 +101,19 @@ local function alvosVivos(): { BasePart }
 	return r
 end
 
+-- estas juntas soltam na morte; cotovelo, punho, joelho, tornozelo e cintura ficam: cada membro cai inteiro
+local SOLTA: { [string]: boolean } = { Root = true, Neck = true, RightShoulder = true, LeftShoulder = true, RightHip = true, LeftHip = true }
 -- desmonta em blocos: solta as juntas dos membros (os enfeites continuam soldados em cada membro)
 local function desmontar(m: Model)
 	for _, d in m:GetDescendants() do
-		if d:IsA("Motor6D") and d.Parent and (d.Parent.Name == "Torso" or d.Parent.Name == "HumanoidRootPart") then
-			d:Destroy()
-		end
+		if d:IsA("Motor6D") and SOLTA[d.Name] then d:Destroy() end
 	end
 	local empurrao = (m:GetAttribute("Empurrao") :: Vector3?) or Vector3.zero -- atropelado: os blocos voam para a frente
 	for _, nome in { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" } do
-		local p = m:FindFirstChild(nome)
-		if p and p:IsA("BasePart") then
-			p.CanCollide = true
+		local pedacos = Corpo.pedacos(m, nome)
+		for _, q in pedacos do q.CanCollide = true end
+		local p = pedacos[1]
+		if p then
 			local sorte = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.5, 1.5), rng:NextNumber(-1, 1)) * 12
 			p:ApplyImpulse((sorte + empurrao * rng:NextNumber(0.5, 0.9) + Vector3.new(0, empurrao.Magnitude * 0.35, 0)) * p.AssemblyMass)
 		end
@@ -126,7 +128,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local m = b:Clone()
 	m.Name = "Zumbi"
 	for _, s in m:GetDescendants() do
-		if s:IsA("BaseScript") then s:Destroy() end
+		if s:IsA("BaseScript") or s:IsA("Animator") then s:Destroy() end
 	end
 	local vis = ZumbiModelo.montar(id)
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
@@ -138,6 +140,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 
 	local hum = m:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local raiz = m:FindFirstChild("HumanoidRootPart") :: BasePart
+	hum.HipHeight = 2 * t.escala
 	hum.MaxHealth = t.vida
 	hum.Health = t.vida
 	hum.WalkSpeed = t.velocidade * 0.45
@@ -693,10 +696,7 @@ function Zumbis.init()
 end
 
 function Zumbis.start()
-	local b = VisualR6.criarRig()
-	local hum = b:FindFirstChildOfClass("Humanoid")
-	if hum then hum.RigType = Enum.HumanoidRigType.R6 end
-	base = b
+	base = VisualR6.criarRigR15()
 	local proxNascer = 0
 	local proxNinhos = 0
 	local eraNoite = false

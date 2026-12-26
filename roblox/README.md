@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.62.0)
+## Versão beta (0.63.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -220,12 +220,19 @@ enche por 3 s (o visor vai contando), devolve o bico, fecha a tampa e levanta co
 
 ## Jogadores em R15 (0.62.0)
 Os sobreviventes agora são R15: cotovelo, punho, joelho e tornozelo dobram e as animações R15 do Roblox funcionam neles. O corpo
-tem as mesmas medidas quadradas de antes. Zumbis continuam em R6 (próxima etapa).
+tem as mesmas medidas quadradas de antes. Os zumbis passaram na 0.63.0.
 - `VisualR6.criarRigR15` monta o boneco; `Shared/Corpo` traduz: as poses do jogo continuam em "peças inteiras" (tronco, braço,
   perna) e ele resolve cotovelo, joelho e pé no chão.
 - Roupa, sujeira, botas e joelheiras são cortadas na dobra; um cilindro da mesma cor tapa o vão quando dobra.
 - Para soldar algo no corpo use `Corpo.ancora(char, "Torso" | "Right Arm" | ..., altura)`, não `FindFirstChild("Torso")`.
 - Tiro ou golpe na mão, antebraço, canela ou pé conta como o membro inteiro (desmembramento igual).
+
+## Zumbis em R15 (0.63.0)
+Mesmos zumbis, agora com cotovelo, punho, joelho e tornozelo. As poses ficam em `Shared/PosesZumbi` (andando, golpe, dormindo,
+grito, escalando, rastejando) e o `AnimZumbi` aplica nas juntas, com troca suave de uma pose para outra.
+- Andando, uma perna dobra o joelho e a outra arrasta; o corpo desce o necessário para o pé ficar no chão.
+- Morto, solta cabeça, braços e pernas inteiros (cotovelo e joelho não soltam). O desmembramento continua por membro.
+- Longe da câmera anima menos vezes (90 studs: 1 quadro em 2; 180: 1 em 5), porque cada zumbi tem mais peças.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
@@ -732,7 +739,7 @@ e desce) e **lateral** (60), alcance de 7 studs e empurrão forte; rastro em pix
 (`golpes` com dano, atraso e empurrão) em `Systems/Armas.luau`.
 
 ### Zumbis
-Quatro tipos em blocos R6, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
+Quatro tipos em blocos R15, pele verde e o rosto clássico do Roblox (olhos ovais + sorriso) em pixel art:
 **Andarilho** (sorriso com sangue, camisa azul rasgada), **Operário** (boca aberta, capacete e colete),
 **Corredor** (caolho, moletom com capuz, rápido) e **Brutamontes** (bravo, sem camisa, costelas expostas, 1,35x maior).
 Nascem longe dos jogadores (até 18 no mapa), vagam, correm atrás de quem chega a 80 studs (220 depois de levar tiro)
@@ -1140,7 +1147,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
   Util/Caixas.luau          transforma caixa em pixels em Part soldada
-  Util/VisualR6.luau        rig R15 (jogador) e R6 (zumbi) com cabeça em cubo + cola as caixas
+  Util/VisualR6.luau        rig R15 (jogador e zumbi) com cabeça em cubo + cola as caixas
 src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
   Controllers/Pilotagem.luau  física da moto e da viatura de quem está dirigindo + velocímetro

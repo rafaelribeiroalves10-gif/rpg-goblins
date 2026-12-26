@@ -1,5 +1,5 @@
 --!strict
--- Anima todos os zumbis em blocos: braços esticados para a frente balançando, pernas arrastando conforme a velocidade,
+-- Anima todos os zumbis (R15 em blocos; as poses estão em Shared/PosesZumbi): braços esticados para a frente balançando, pernas arrastando conforme a velocidade,
 -- cabeça torta, tronco curvado e o golpe (braços sobem e descem) quando o servidor marca "Ataque".
 -- "Escalando" (subindo num carro): braços para cima agarrando, pernas empurrando.
 -- "Rastejando" (perdeu perna, Systems/Desmembramento): de bruços puxando o corpo com os braços.
@@ -10,17 +10,18 @@ local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any
+local PosesZumbi = require(Shared:WaitForChild("PosesZumbi") :: ModuleScript) :: any
 local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoAtropelo") :: RemoteEvent
 
 local AnimZumbi = {}
 
-type Estado = { fase: number, semente: number, lado: number, tFogo: number }
+type Estado = { n: number, resto: number, fase: number, semente: number, lado: number, tFogo: number }
 local estados: { [Instance]: Estado } = {}
 
-local function motor(pai: Instance?, nome: string): Motor6D?
-	local m = pai and pai:FindFirstChild(nome)
-	return if m and m:IsA("Motor6D") then m else nil
-end
+-- longe da câmera anima menos vezes (até PERTO: todo quadro; até MEIO: 1 em 2; além: 1 em 5): são 13 juntas por zumbi
+local PERTO, MEIO = 90, 180
 
 -- gira a parte em torno do próprio centro (R no espaço da Part1)
 local function noCentro(j: Motor6D, R: CFrame): CFrame
@@ -94,28 +95,36 @@ function AnimZumbi.start()
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraServidor = workspace:GetServerTimeNow()
 		local t = os.clock()
+		local olho = workspace.CurrentCamera.CFrame.Position
 		for _, m in CollectionService:GetTagged("Zumbi") do
 			if not m:IsA("Model") then continue end
 			local hum = m:FindFirstChildOfClass("Humanoid")
 			local raiz = m:FindFirstChild("HumanoidRootPart")
-			local torso = m:FindFirstChild("Torso")
+			local torso: BasePart? = Corpo.tronco(m)
 			if not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") or not torso then continue end
 			local e = estados[m]
+			local novo = e == nil
 			if not e then
-				e = { fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
+				e = { n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
 				estados[m] = e
 			end
+			local longe = (raiz.Position - olho).Magnitude
+			local cada = if longe < PERTO then 1 elseif longe < MEIO then 2 else 5
+			e.n += 1
+			e.resto += dt
+			if not novo and e.n % cada ~= 0 then continue end
+			local passou = e.resto
+			e.resto = 0
 			local escala = raiz.Size.Y / 2
 			local v = Vector3.new(raiz.AssemblyLinearVelocity.X, 0, raiz.AssemblyLinearVelocity.Z).Magnitude / escala
-			e.fase += dt * v * 0.55
+			e.fase += passou * v * 0.55
 			local passo = math.min(1, v / 6)
-			local perna = math.sin(e.fase) * 0.55 * passo
 			local s = t + e.semente
 			if m:GetAttribute("Queimando") then
-				e.tFogo += dt
+				e.tFogo += passou
 				while e.tFogo > 0.05 do
 					e.tFogo -= 0.05
-					chama((torso :: BasePart).Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
+					chama(torso.Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
 				end
 			end
 
@@ -123,65 +132,29 @@ function AnimZumbi.start()
 			local dA = agoraServidor - ((m:GetAttribute("Ataque") :: number?) or -99)
 			local golpe = if dA >= 0 and dA < 0.45 then math.sin(dA / 0.45 * math.pi) else 0
 
-			local braco = 1.45 + math.sin(s * 2.1) * 0.07 + golpe * 0.75
-			local oD, oE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-			local pescoco, cintura = motor(torso, "Neck"), motor(raiz, "RootJoint")
-			-- sem perna (Systems/Desmembramento): deitado de bruços, rastejando com os braços (um puxa, o outro estica);
-			-- a perna que sobrou arrasta. O corpo desce de verdade (a Transform move a peça: o tiro acerta onde se vê)
-			if m:GetAttribute("Rastejando") then
-				local puxa = math.sin(e.fase * 1.6)
-				if cintura then
-					cintura.Transform = cintura.C0:Inverse() * (CFrame.new(0, -2.3 * escala, -0.4 * escala) * CFrame.Angles(-1.38, 0, puxa * 0.08)) * cintura.C1
-				end
-				if oD then oD.Transform = CFrame.Angles(0, 0, 2.75 + puxa * 0.45 + golpe * 0.3) end
-				if oE then oE.Transform = CFrame.Angles(0, 0, -2.75 + puxa * 0.45 - golpe * 0.3) end
-				if qD then qD.Transform = CFrame.Angles(0, 0, 0.15 + puxa * 0.1 * passo) end
-				if qE then qE.Transform = CFrame.Angles(0, 0, -0.15 + puxa * 0.1 * passo) end
-				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(1.0 + golpe * 0.2, math.sin(s * 0.7) * 0.15, 0)) end
-				continue
-			end
-			if m:GetAttribute("Dormindo") then
-				local resp = math.sin(s * 0.9) * 0.05
-				if oD then oD.Transform = CFrame.Angles(0, 0, 0.12 + resp) end
-				if oE then oE.Transform = CFrame.Angles(0, 0, -0.12 - resp) end
-				if qD then qD.Transform = CFrame.identity end
-				if qE then qE.Transform = CFrame.identity end
-				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(-0.75 + resp, 0, 0.3 * e.lado)) end
-				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(-0.38 + resp * 0.5, 0, math.sin(s * 0.5) * 0.06)) end
-				continue
-			end
+			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala }
 			local dE = agoraServidor - ((m:GetAttribute("Escalando") :: number?) or -99)
-			if dE >= 0 and dE < 4 then -- escalando: braços para cima agarrando, um de cada vez, pernas empurrando
-				local puxa = math.sin(dE * 9)
-				if oD then oD.Transform = CFrame.Angles(0, 0, 2.5 + puxa * 0.35) end
-				if oE then oE.Transform = CFrame.Angles(0, 0, -2.5 + puxa * 0.35) end
-				if qD then qD.Transform = CFrame.Angles(0, 0, -0.6 - puxa * 0.5) end
-				if qE then qE.Transform = CFrame.Angles(0, 0, 0.6 - puxa * 0.5) end
-				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(0.35, 0, 0)) end
-				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(-0.35, 0, 0)) end
-				continue
-			end
 			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)
-			if dG >= 0 and dG < 1 then -- o grito de quem acordou
-				local g = math.sin(dG * math.pi)
-				if oD then oD.Transform = CFrame.Angles(0, 0, 1.45 + g * 1.4) end
-				if oE then oE.Transform = CFrame.Angles(0, 0, -1.3 - g * 1.4) end
-				if pescoco then pescoco.Transform = noCentro(pescoco, CFrame.Angles(0.55 * g, 0, 0)) end
-				if cintura then cintura.Transform = noCentro(cintura, CFrame.Angles(0.15 * g, 0, 0)) end
-				if qD then qD.Transform = CFrame.Angles(0, 0, -perna) end
-				if qE then qE.Transform = CFrame.Angles(0, 0, -perna) end
-				continue
+			local pose
+			if m:GetAttribute("Rastejando") then -- sem perna (Systems/Desmembramento)
+				pose = PosesZumbi.rastejando(d)
+			elseif m:GetAttribute("Dormindo") then
+				pose = PosesZumbi.dormindo(d)
+			elseif dE >= 0 and dE < 4 then
+				d.g = dE
+				pose = PosesZumbi.escalando(d)
+			elseif dG >= 0 and dG < 1 then -- o grito de quem acordou
+				d.g = math.sin(dG * math.pi)
+				pose = PosesZumbi.acordando(d)
+			else
+				pose = PosesZumbi.andando(d)
 			end
-			if oD then oD.Transform = CFrame.Angles(0, 0, braco + math.sin(e.fase) * 0.12 * passo) end
-			if oE then oE.Transform = CFrame.Angles(0, 0, -(braco - 0.15) + math.sin(e.fase) * 0.12 * passo) end
-			if qD then qD.Transform = CFrame.Angles(0, 0, -perna) end
-			if qE then qE.Transform = CFrame.Angles(0, 0, -perna) end
-			if pescoco then
-				pescoco.Transform = noCentro(pescoco, CFrame.Angles(-0.18 + math.sin(s * 1.3) * 0.06 - golpe * 0.2, math.sin(s * 0.7) * 0.15, 0.22 * e.lado))
-			end
-			if cintura then
-				cintura.Transform = noCentro(cintura, CFrame.Angles(-0.12 - golpe * 0.15, 0, math.sin(e.fase) * 0.06 * passo))
+			local u = if novo then 1 else 1 - math.exp(-passou * 20) -- troca de pose sem estalo
+			for nome, cf in pose do
+				local j = Corpo.real(m, nome)
+				if not j then continue end
+				if nome == "Neck" then cf = noCentro(j, cf) end
+				j.Transform = j.Transform:Lerp(cf, u)
 			end
 		end
 	end)

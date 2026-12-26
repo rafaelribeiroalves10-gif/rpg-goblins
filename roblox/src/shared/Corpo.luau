@@ -1,6 +1,6 @@
 --!strict
--- O corpo dos personagens. JOGADORES são R15 em blocos (cotovelo, punho, joelho e tornozelo dobram) com as MESMAS medidas
--- do R6 quadrado de antes; zumbis ainda são R6. As poses do jogo (PosesArma, AnimCorpo) continuam pensadas em "peças
+-- O corpo dos personagens. Jogadores e zumbis são R15 em blocos (cotovelo, punho, joelho e tornozelo dobram) com as MESMAS medidas
+-- do R6 quadrado de antes. As poses do jogo (PosesArma, AnimCorpo) continuam pensadas em "peças
 -- inteiras": tronco 2x2x1, braço e perna 1x2x1, no nome e no espaço das partes do R6. Aqui isso vira R15:
 --   * Corpo.ancora(char, "Torso" | "Right Arm" | ..., y): em qual parte de verdade soldar e o quadro da peça inteira nela;
 --   * Corpo.vestir: cola caixas de roupa/equipamento, cortando no cotovelo e no joelho;
