@@ -5,7 +5,7 @@ local Types = require(script.Parent.Types)
 type Caixa = Types.Caixa
 local ChaveInglesaModelo = {}
 
-ChaveInglesaModelo.PEGA = Vector3.new(0, 0, 1)
+ChaveInglesaModelo.PEGA = Vector3.new(0, 0, 4)
 
 local hex = Color3.fromHex
 local METAL = Enum.Material.Metal

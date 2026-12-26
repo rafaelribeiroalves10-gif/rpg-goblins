@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.69.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.69.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.69.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.69.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -654,7 +654,7 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Subir na moto com uma arma na mão e descer: os dedos da mão esquerda somem e voltam.
 
 ## Novo na 0.69 (tamanho das armas e movimentos)
-- [ ] Todas as armas na mão: tamanho bom perto do boneco, dedos no cabo, nada solto.
+- [ ] Todas as armas na mão: tamanho bom perto do boneco, cabo dentro da mão, nada solto.
 - [ ] Botão direito com pistola, revólver, escopetas e fuzis: a arma sobe até o olho; soltar volta. Outro jogador também vê.
 - [ ] Atirar com cada uma: o coice leva as mãos junto; o revólver e a de cano duplo pulam mais.
 - [ ] Escopeta: a mão vai com a bomba; na recarga, um cartucho por vez sai do cinto e entra por baixo; atirar no meio interrompe.
@@ -662,3 +662,6 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Parado: pés afastados; começou a andar, as pernas andam normal (sem tranco na troca).
 - [ ] Deitado, na escada e em rampa com arma: nada torto.
 - [ ] Coldre da perna, coldres do peito e bainha: a arma cabe dentro.
+
+## Novo na 0.69.1 (mãos sem dedos)
+- [ ] Nenhuma arma com dedos, na sua mão, na dos outros jogadores e na do Paciente Zero; nada flutuando.

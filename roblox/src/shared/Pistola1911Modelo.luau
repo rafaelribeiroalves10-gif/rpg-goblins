@@ -8,7 +8,7 @@ type Caixa = Types.Caixa
 
 local Pistola1911Modelo = {}
 
-Pistola1911Modelo.PEGA = Vector3.new(0, -4.4, -0.4) -- no alto do cabo, que fica dentro da mão: o ferrolho passa rente por cima (os dedos: PegadaModelo)
+Pistola1911Modelo.PEGA = Vector3.new(0, -4.4, -0.4) -- no alto do cabo, que fica dentro da mão: o ferrolho passa rente por cima
 Pistola1911Modelo.CANO = Vector3.new(0, 5.6, 14.95)
 Pistola1911Modelo.CENTRO_CARREGADOR = Vector3.new(0, -3.2, -1.4)
 Pistola1911Modelo.CURSO_FERROLHO = 5

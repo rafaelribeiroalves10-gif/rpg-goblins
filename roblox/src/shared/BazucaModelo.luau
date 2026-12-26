@@ -10,7 +10,7 @@ type Caixa = Types.Caixa
 
 local BazucaModelo = {}
 
-BazucaModelo.PEGA = Vector3.new(0, -7.6, 2) -- cabo de trás (mão direita)
+BazucaModelo.PEGA = Vector3.new(0, -7.6, 4) -- cabo de trás (mão direita)
 BazucaModelo.MAO_E = Vector3.new(0, -4.6, 8.4) -- cabo da frente
 BazucaModelo.CANO = Vector3.new(0, 0, 17) -- boca da frente
 BazucaModelo.TRAS = Vector3.new(0, 0, -23) -- boca de trás (sopro)

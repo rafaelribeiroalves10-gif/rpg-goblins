@@ -20,7 +20,6 @@ local EstrategiaZumbi = require(Shared.EstrategiaZumbi)
 local GranadaModelo = require(Shared.GranadaModelo)
 local LootRaro = require(Shared.LootRaro)
 local ChaveInglesaModelo = require(Shared.ChaveInglesaModelo)
-local PegadaModelo = require(Shared.PegadaModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Armas = require(script.Parent.Armas)
 local Coletes = require(script.Parent.Coletes)
@@ -104,7 +103,6 @@ local function empunhar(m: Model, qual: string?)
 	for _, lista in if chave then ChaveInglesaModelo.montar() else d.partes() do
 		for _, cx in lista do Caixas.criar(cx, punho * CFrame.new(-pega * esc), esc, mao, pasta) end
 	end
-	for _, cx in PegadaModelo.dedos(qual, mao.Color) do Caixas.criar(cx, punho, Vector3.one, mao, pasta) end
 	pasta.Parent = m
 end
 -- a melhor que ele tem para essa distância

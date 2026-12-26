@@ -848,8 +848,8 @@ local CURSO_F = FuzilModelo.CURSO_FERROLHO * TAM.fuzil.Z
 local POSE_F = PosesArma.fuzil
 local mF: Vector3 = POSE_F.maoDireita
 local CINTO_F = Vector3.new(-0.75, -1, -0.55) -- cinto, com o tronco virado de lado
-local NO_CARREGADOR = mF + Vector3.new(0, -0.22, -0.55)
-local NA_ALAVANCA = mF + Vector3.new(0.26, 0.77, -0.85)
+local NO_CARREGADOR = mF + Vector3.new(0, -0.22, -0.4)
+local NA_ALAVANCA = mF + Vector3.new(0.26, 0.77, -0.7)
 -- mão esquerda: puxa o carregador e solta, busca outro no cinto, encaixa e puxa a alavanca de manejo
 local CAMINHO_F: { { t: number, p: Vector3 } } = {
 	{ t = 0, p = POSE_F.maoEsquerda },

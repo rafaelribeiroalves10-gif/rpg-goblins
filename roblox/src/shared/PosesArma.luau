@@ -139,7 +139,7 @@ function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, pu
 end
 
 PosesArma.GRIP_UMA_MAO = CFrame.identity
--- armas compridas: as mãos ficam por baixo, com o cano rente em cima delas (Shared/PegadaModelo põe os dedos)
+-- armas compridas: as mãos ficam por baixo, com o cano rente em cima delas
 PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, -0.005, -0.8), Vector3.new(-0.08, 0.065, -2.03))
 PosesArma.sniper = PosesArma.escopeta
 -- bazuca: tubo em cima do ombro direito, do lado da cabeça

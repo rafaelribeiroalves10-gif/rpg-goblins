@@ -11,7 +11,7 @@ type Caixa = Types.Caixa
 
 local FacaModelo = {}
 
-FacaModelo.PEGA = Vector3.new(0, 0, -7.7) -- meio do cabo
+FacaModelo.PEGA = Vector3.new(0, 0, -4) -- meio do cabo
 FacaModelo.PONTA = Vector3.new(0, 0.15, 14.6) -- ponta da lâmina (rastro do golpe)
 
 local hex = Color3.fromHex

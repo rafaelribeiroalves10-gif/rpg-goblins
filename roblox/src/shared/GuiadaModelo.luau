@@ -11,7 +11,7 @@ type Caixa = Types.Caixa
 
 local GuiadaModelo = {}
 
-GuiadaModelo.PEGA = Vector3.new(0, -8.2, 2)
+GuiadaModelo.PEGA = Vector3.new(0, -8.2, 4)
 GuiadaModelo.CANO = Vector3.new(0, 0, 19.6)
 GuiadaModelo.TRAS = Vector3.new(0, 0, -17.6)
 GuiadaModelo.FUNDO_TUBO = Vector3.new(0, -2.8, 5) -- a mão esquerda segura o tubo novo por baixo, aqui

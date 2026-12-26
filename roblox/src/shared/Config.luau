@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.69.0-beta",
+	VERSAO = "0.69.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -123,7 +123,7 @@ local Config = {
 	INTERVALO_TRAZER_MOTO = 3,
 
 	-- tamanho de cada arma: quantos studs vale 1 px do modelo em (largura, altura, comprimento). As mãos dos bonecos são blocos de
-	-- 1 stud, então as armas são gordinhas para a largura e a altura. Quem mudar aqui confere os dedos em Shared/PegadaModelo.
+	-- 1 stud, então as armas são gordinhas para a largura e a altura. Quem mudar aqui confere as mãos em Shared/PosesArma.
 	-- X = Y onde a peça gira no eixo do cano (tambor, canos da giratória, foguete, ferrolho da sniper).
 	ARMA_TAMANHO = {
 		pistola = Vector3.new(0.128, 0.077, 0.077), pistola40 = Vector3.new(0.128, 0.077, 0.077), sucata = Vector3.new(0.128, 0.077, 0.077),

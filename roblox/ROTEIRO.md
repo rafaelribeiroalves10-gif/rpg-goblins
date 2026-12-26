@@ -69,6 +69,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Paciente Zero em toda onda: chave inglesa, pistola, rouba e pega armas, desvia de golpes; pegada nova das pistolas (0.68.0).
 - [x] Pegada de todas as armas, com os dedos das duas mãos (0.68.1).
 - [x] Proporções de todas as armas e movimentos novos (mirar no olho, coice nas mãos, cartucho por cartucho, golpes com o corpo) (0.69.0).
+- [x] Dedos retirados de todas as armas; o cabo entra na mão (0.69.1).
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

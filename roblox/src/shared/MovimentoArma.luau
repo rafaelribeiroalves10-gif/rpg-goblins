@@ -19,7 +19,7 @@ local function suave(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
--- a mão direita com a arma no quadro `alvo` (o Corpo da arma): o punho gira junto, então os dedos não soltam o cabo
+-- a mão direita com a arma no quadro `alvo` (o Corpo da arma): o punho gira junto com o cabo
 function MovimentoArma.bracoComArma(pose: any, alvo: CFrame): CFrame
 	local maoNaArma = (pose.tronco * pose.bracoDireito):Inverse() * CFrame.new(pose.maoDireita)
 	return pose.tronco:Inverse() * alvo * maoNaArma:Inverse()

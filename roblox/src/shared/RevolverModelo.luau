@@ -8,7 +8,7 @@ type Caixa = Types.Caixa
 
 local RevolverModelo = {}
 
-RevolverModelo.PEGA = Vector3.new(0, -3.4, -2.6) -- no alto do cabo, que fica dentro da mão: o ferrolho passa rente por cima (os dedos: PegadaModelo)
+RevolverModelo.PEGA = Vector3.new(0, -3.4, -2.6) -- no alto do cabo, que fica dentro da mão: o ferrolho passa rente por cima
 RevolverModelo.CANO = Vector3.new(0, 5, 18.3) -- boca do cano
 RevolverModelo.EIXO_TAMBOR = Vector3.new(0, 3.9, 2) -- centro do tambor (gira em volta do eixo Z)
 RevolverModelo.FRESTA = Vector3.new(0, 4.6, 5.9) -- vão entre tambor e cano (solta fumaça no tiro)

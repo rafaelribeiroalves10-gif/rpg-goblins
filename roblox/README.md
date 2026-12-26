@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.69.0)
+## Versão beta (0.69.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -289,10 +289,13 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
 - Faca, machado e chave inglesa: o cabo inteiro sai da mão com quatro dedos fechados em volta. Granada: os dedos abraçam por um lado.
 - Dirigindo, os dedos da mão esquerda somem (ela está no guidão ou no volante).
 
+### Novidades da 0.69.1: mãos sem dedos
+- Os dedos em volta das armas saíram de todas (jogadores e Paciente Zero): a mão volta a ser o bloco liso, com o cabo entrando nela.
+
 ### Novidades da 0.69: armas do tamanho certo e movimentos novos
 - **Proporções**: pistolas, revólver, faca, machado e chave inglesa ficaram maiores e mais grossos; escopetas, sniper e
   fuzis ficaram mais encorpados (a sniper e a bazuca também encurtaram). A giratória, a teleguiada e a granada já estavam na medida. Tudo
-  numa tabela só: `Config.ARMA_TAMANHO`. Dedos, coldres e bainha acompanham.
+  numa tabela só: `Config.ARMA_TAMANHO`. Coldres e bainha acompanham.
 - **Mirar** (botão direito): pistolas, revólver, escopetas e fuzis sobem até o olho e a cabeça encosta na arma. Os outros veem.
 - **Coice**: as mãos vão para trás e para cima junto com a arma, cada uma com a sua força.
 - **Escopeta**: a mão esquerda vai junto com a bomba e, na recarga, busca um cartucho por vez no cinto e empurra por baixo.

@@ -12,7 +12,7 @@ type Caixa = Types.Caixa
 
 local IA2Modelo = {}
 
-IA2Modelo.PEGA = Vector3.new(0, -4.5, -1.5)
+IA2Modelo.PEGA = Vector3.new(0, -4.5, 0)
 IA2Modelo.CANO = Vector3.new(0, 1.6, 24.7) -- boca do quebra-chama
 IA2Modelo.CURSO_FERROLHO = 5
 IA2Modelo.CENTRO_CARREGADOR = Vector3.new(0, -3.8, 4.8)
