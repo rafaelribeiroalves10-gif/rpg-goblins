@@ -1901,7 +1901,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.49.0-beta",
+	VERSAO = "0.50.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -7668,7 +7668,7 @@ QuartelModelo.PORTAO = 18
 QuartelModelo.Z = RuasModelo.FIM + 12 -- distância do portão ao centro do mapa
 QuartelModelo.ROMBO = { 83, 89 } -- vão na grade da esquerda (z)
 -- viaturas que andam: lugar e ângulo da frente (0 = virada para o portão, 90 = para -X)
-QuartelModelo.VIATURAS = { { pos = Vector3.new(24, 0, 40), giro = 0 }, { pos = Vector3.new(63, 0.2, 67), giro = 90 }, { pos = Vector3.new(63, 0.2, 79.9), giro = 90 } }
+QuartelModelo.VIATURAS = { { pos = Vector3.new(24, 0, 40), giro = 0 }, { pos = Vector3.new(63, 0, 67), giro = 90 }, { pos = Vector3.new(63, 0, 79.9), giro = 90 } }
 QuartelModelo.MOTOS = { { pos = Vector3.new(45.5, 0, 91), giro = 70, cor = "#3f4528", desgaste = 1 }, { pos = Vector3.new(45.5, 0, 95), giro = 78, cor = "#5c6339", desgaste = 2 }, { pos = Vector3.new(17, 0.1, 20), giro = -20, cor = "#3f4528", desgaste = 0 } }
 local ALT = 10 -- altura da grade
 
@@ -8040,15 +8040,15 @@ function QuartelModelo.montar(): Modelo
 	-- ===================== garagem =====================
 	do
 		local x0, z0, x1, z1, h = 50, 60, 92, 100, 14
-		S(x0 - 0.4, 0, z0 - 0.4, x1 - x0 + 0.8, 0.2, z1 - z0 + 0.8, PISO, M.Concrete)
-		parede(true, x0, x1, z0, 0.2, h - 0.2, { { 60, 66, 6, 10 }, { 76, 82, 6, 10 } }, CREME); parede(true, x0, x1, z1 - 1, 0.2, h - 0.2, {}, CREME)
-		parede(false, z0 + 1, z1 - 1, x1 - 1, 0.2, h - 0.2, {}, CREME)
-		for _, z in { z0 + 12.6, z0 + 25.6 } do S(x0, 0.2, z, 1.6, h - 0.2, 1.6, OLIVA, M.Concrete); V(x0 - 0.06, 0.2, z - 0.06, 1.72, 3, 1.72, AMARELO) end
+		V(x0 - 0.4, 0, z0 - 0.4, x1 - x0 + 0.8, 0.14, z1 - z0 + 0.8, PISO, M.Concrete)
+		parede(true, x0, x1, z0, 0, h, { { 60, 66, 6, 10 }, { 76, 82, 6, 10 } }, CREME); parede(true, x0, x1, z1 - 1, 0, h, {}, CREME)
+		parede(false, z0 + 1, z1 - 1, x1 - 1, 0, h, {}, CREME)
+		for _, z in { z0 + 12.6, z0 + 25.6 } do S(x0, 0, z, 1.6, h, 1.6, OLIVA, M.Concrete); V(x0 - 0.06, 0.2, z - 0.06, 1.72, 3, 1.72, AMARELO) end
 		S(x0 - 1.5, h, z0 - 1.2, x1 - x0 + 3, 0.8, z1 - z0 + 2.4, CONC_ESC, M.Concrete); V(x0 - 0.4, h - 2.6, z0, 0.4, 2.6, z1 - z0, OLIVA, M.Metal)
 		for k = 0, 2 do V(x0 + 0.2, h - 3.4, z0 + 1.6 + k * 13, 1, 1.4, 11, FERRO_CL, M.CorrodedMetal) end -- portas de enrolar recolhidas
 		placa("GARAGEM", 50, 17.4, 58.2, 0.3, OLIVA)
-		-- vagas pintadas para as viaturas do jogo (sistema Viaturas põe elas ali), oficina no último vão
-		for k = 0, 2 do V(52, 0.21, 61.6 + k * 12.9, 26, 0.02, 0.4, AMARELO); V(52, 0.21, 72 + k * 12.9, 26, 0.02, 0.4, AMARELO) end
+		-- piso sem degrau: a viatura (caixa lisa) não sobe quina. Vagas pintadas para as viaturas do jogo (sistema Viaturas põe elas ali), oficina no último vão
+		for k = 0, 2 do V(52, 0.14, 61.6 + k * 12.9, 26, 0.02, 0.4, AMARELO); V(52, 0.14, 72 + k * 12.9, 26, 0.02, 0.4, AMARELO) end
 		carro("picape", "aberto", hex("#6a7448"), 68, 0.2, 91.4, true, 1)
 		Moveis.bancadaOficina(I, onde(62, 0.2, 97.4, 180)); Moveis.carrinhoFerramentas(I, onde(74, 0.2, 97.4, 180)); Moveis.guincho(I, onde(83.4, 0.2, 90.6, -90))
 		for k = 0, 4 do Moveis.tambor(I, onde(89.4 - (k % 2) * 2.3, 0.2, 63 + math.floor(k / 2) * 2.3, k * 40), if k % 3 == 0 then VERMELHO elseif k % 3 == 1 then OLIVA_ESC else hex("#4a7fa8")) end

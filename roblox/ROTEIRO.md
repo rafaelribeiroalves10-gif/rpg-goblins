@@ -48,6 +48,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [ ] Decidir: a escola ganha uma saída secreta para o esgoto? Zumbi da onda pode usar o esgoto?
 - [x] **Etapa 2, primeira parte (0.48.0):** Rua do Mercado (shopping, farmácia, feira, lojas) e Rua do Morro (casas e favela)
 - [x] **Quartel (0.49.0):** base cercada de grade no fim da Rua do Quartel, com armas, munição, curas e suprimentos
+- [x] **Quartel refeito (0.50.0):** veículos do jogo, móveis e barracas novos, suportes de arma e armários de remédio que funcionam
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** Rua do Hospital, Rua da Fábrica, Av. da Escola (casas e lojinhas), os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

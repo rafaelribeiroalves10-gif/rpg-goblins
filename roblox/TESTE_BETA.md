@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.49.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.50.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.49.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.50.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -461,3 +461,15 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 6. Zumbis: fique atrás da grade com eles do outro lado. Eles têm que dar a volta pelo portão aberto ou pelo rombo, sem ficar empacados. Atire pela grade.
 7. Pegue a viatura e saia pelo portão. Veja se as barreiras em zigue-zague deixam passar.
 8. Desempenho no meio do pátio (o mapa tem perto de 25 mil blocos).
+
+## Novo na 0.50.0: quartel refeito
+1. Painel (P) → IR PARA → **ARSENAL**. Chegue perto de um fuzil na estante e aperte E: ele vai para você.
+2. Segure uma arma e aperte E num gancho vazio: ela fica pendurada. Pegue de novo: tem que voltar com as mesmas balas e acessórios.
+3. Tente pendurar uma pistola na estante de fuzil e a faca em qualquer lugar: aparece "ESSA ARMA NÃO CABE AQUI".
+4. Com dois jogadores: um pendura, o outro pega. Os dois apertando E juntos, só um leva.
+5. **ENFERMARIA**: no armário com a cruz, E pega 1 e F guarda 1. Cheio (4), o F some; sem o item, avisa.
+6. Garagem: tire as duas viaturas, volte com elas para dentro. Pilote as motos ao lado da garagem.
+7. Vasculhe a picape, o carro da polícia e a kombi. Portas e porta-malas têm que abrir no lugar certo.
+8. Entre nas barracas do pátio e na da saúde: não pode enroscar na lona. Ande entre os beliches.
+9. Olhe se alguma arma pendurada ficou torta, afundada ou flutuando.
+10. Desempenho no pátio (o quartel tem perto de 9 mil blocos e o mapa, 30 mil).

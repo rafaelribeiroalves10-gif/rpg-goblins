@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.49.0)
+## Versão beta (0.50.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -97,6 +97,18 @@ blindado. Loot por tipo: 18 armas, 18 de munição, 10 de curas, 19 de supriment
 (`QUARTEL_*_VOLTA` no Config). Na jaula do arsenal sai arma pesada (sniper, bazuca, giratória ou teleguiada). 9 ninhos de zumbi.
 Tiro e visão passam pela grade, o corpo não: o zumbi dá a volta (`QuartelModelo.gradeNoMeio`). Uma viatura dirigível lá dentro.
 Código: `QuartelModelo` (blocos e pontos), `Quartel` (monta e sorteia), `Portao` (agora serve à escola e ao quartel).
+
+## Quartel refeito (0.50.0)
+- **Veículos do jogo:** saíram os caminhões inventados. Três viaturas 4x4 que andam (uma no pátio, duas na garagem),
+  três motos de uso livre (`Motos`, lista `soltas`) e carros abandonados que dão para vasculhar (picape, polícia, kombi).
+- **Móveis novos** (`Shared/MoveisModelo`): peças em qualquer ângulo e cilindros de verdade. Beliches com escada, cama
+  revirada, camas de hospital, armários, barracas com lona inclinada e cordas, cozinha, estantes, oficina, blindado.
+- **Suportes que funcionam** (`Systems/Suportes`): estantes de fuzil, painel de pistolas e cavaletes de arma pesada.
+  E pega; com o lugar vazio, E pendura a arma da mão. Ela guarda as balas e os acessórios. Só entram armas do jogo.
+- **Armários de remédio que funcionam:** cada lugar é de uma cura do jogo (bandagem, analgésico, antibiótico, kit,
+  soro). E pega 1, F guarda 1, até 4 por lugar.
+- O que nasceu ali volta sozinho (`QUARTEL_ARMA_VOLTA`, `QUARTEL_PESADA_VOLTA`, `QUARTEL_LOOT_VOLTA`); o que os
+  jogadores guardam fica até alguém pegar, mas não é salvo entre partidas.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
