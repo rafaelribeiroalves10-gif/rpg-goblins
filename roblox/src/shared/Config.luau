@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.68.1-beta",
+	VERSAO = "0.69.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -122,9 +122,19 @@ local Config = {
 	INTERVALO_APARENCIA = 0.3,
 	INTERVALO_TRAZER_MOTO = 3,
 
-	-- escopeta (1 px do modelo = ESCOPETA_ESCALA studs)
-	ESCOPETA_ESCALA = 0.1,
-	ESCOPETA_GROSSURA = 1.5, -- engrossa largura/altura (visual mais "quadradão")
+	-- tamanho de cada arma: quantos studs vale 1 px do modelo em (largura, altura, comprimento). As mãos dos bonecos são blocos de
+	-- 1 stud, então as armas são gordinhas para a largura e a altura. Quem mudar aqui confere os dedos em Shared/PegadaModelo.
+	-- X = Y onde a peça gira no eixo do cano (tambor, canos da giratória, foguete, ferrolho da sniper).
+	ARMA_TAMANHO = {
+		pistola = Vector3.new(0.128, 0.077, 0.077), pistola40 = Vector3.new(0.128, 0.077, 0.077), sucata = Vector3.new(0.128, 0.077, 0.077),
+		revolver = Vector3.new(0.085, 0.085, 0.078),
+		escopeta = Vector3.new(0.18, 0.175, 0.1), dupla = Vector3.new(0.176, 0.172, 0.1), sniper = Vector3.new(0.17, 0.17, 0.094),
+		fuzil = Vector3.new(0.185, 0.12, 0.1), ia2 = Vector3.new(0.185, 0.12, 0.1),
+		giratoria = Vector3.new(0.1, 0.1, 0.1), bazuca = Vector3.new(0.112, 0.112, 0.092), teleguiada = Vector3.new(0.1, 0.1, 0.1),
+		faca = Vector3.new(0.132, 0.074, 0.072), machado = Vector3.new(0.168, 0.104, 0.086), chave = Vector3.new(0.11, 0.085, 0.08),
+		granada = Vector3.new(0.077, 0.077, 0.077),
+	},
+	-- escopeta
 	ESCOPETA_CAPACIDADE = 6, -- cartuchos no tubo
 	ESCOPETA_CADENCIA = 0.9, -- segundos entre tiros (tempo da bomba)
 	ESCOPETA_CHUMBOS = 8,
@@ -132,7 +142,7 @@ local Config = {
 	ESCOPETA_ALCANCE = 140, -- studs
 	ESCOPETA_DANO = 12, -- por chumbo, cai até 40% no alcance máximo
 	ESCOPETA_RECARGA = 0.45, -- segundos por cartucho
-	-- escopeta de cano duplo (mesma escala): 2 tiros quase juntos, muito forte de perto; abre no meio para recarregar
+	-- escopeta de cano duplo: 2 tiros quase juntos, muito forte de perto; abre no meio para recarregar
 	DUPLA_CAPACIDADE = 2,
 	DUPLA_CADENCIA = 0.25, -- entre um cano e o outro
 	DUPLA_CHUMBOS = 10,
@@ -140,7 +150,7 @@ local Config = {
 	DUPLA_ALCANCE = 110,
 	DUPLA_DANO = 13, -- por chumbo
 	DUPLA_RECARGA = 2.4, -- os dois cartuchos de uma vez
-	-- sniper de ferrolho (mesma escala): um tiro forte e muito longe; sem mirar espalha bastante
+	-- sniper de ferrolho: um tiro forte e muito longe; sem mirar espalha bastante
 	SNIPER_CAPACIDADE = 5,
 	SNIPER_CADENCIA = 1.35, -- tempo de puxar o ferrolho
 	SNIPER_ESPALHAMENTO = 0.05, -- do quadril
@@ -154,7 +164,6 @@ local Config = {
 	SNIPER_SENSIBILIDADE = 0.25, -- do mouse na luneta
 	SNIPER_BALANCO = 0.0035, -- rad da respiração (deitado: 1/4)
 	-- bazuca: um foguete por vez, que voa e explode onde bater; quem está colado atrás do tubo leva o sopro
-	BAZUCA_ESCALA = 0.1,
 	BAZUCA_CADENCIA = 1,
 	BAZUCA_RECARGA = 3.4,
 	BAZUCA_VEL = 150, -- studs/s depois de embalar (sai a 40% disto)
@@ -167,7 +176,6 @@ local Config = {
 	BAZUCA_SOPRO = 9, -- studs para trás
 	BAZUCA_SOPRO_DANO = 45,
 	-- lançador teleguiado: mirando, trava num zumbi; o míssil sobe, persegue e cai em cima dele
-	GUIADA_ESCALA = 0.1,
 	GUIADA_CADENCIA = 1,
 	GUIADA_RECARGA = 4, -- troca o tubo inteiro
 	GUIADA_TRAVA = 1.4, -- s com o alvo no quadro até travar
@@ -184,9 +192,7 @@ local Config = {
 	MIRA_PROPRIA = { bazuca = 45, teleguiada = 30 },
 	-- armas pesadas: fração da velocidade de andar com ela na mão (e não corre)
 	ARMA_PESADA = { giratoria = 0.6, bazuca = 0.75, teleguiada = 0.7 },
-	-- pistola (1 px do modelo = PISTOLA_ESCALA studs)
-	PISTOLA_ESCALA = 0.06,
-	PISTOLA_GROSSURA = 1.6, -- só na largura (a altura segue a escala)
+	-- pistola
 	PISTOLA_CAPACIDADE = 15,
 	PISTOLA_CADENCIA = 0.18, -- semiautomática: um tiro por clique
 	PISTOLA_ESPALHAMENTO = 0.012,
@@ -194,8 +200,6 @@ local Config = {
 	PISTOLA_DANO = 24,
 	PISTOLA_RECARGA = 1.8, -- troca de carregador (tempo da animação inteira)
 	-- pistola .40 estilo 1911 (cão aparente; recarga solta o ferrolho pelo retém)
-	P40_ESCALA = 0.06,
-	P40_GROSSURA = 1.6,
 	P40_CAPACIDADE = 10,
 	P40_CADENCIA = 0.22,
 	P40_ESPALHAMENTO = 0.01,
@@ -203,16 +207,13 @@ local Config = {
 	P40_DANO = 32,
 	P40_RECARGA = 1.7,
 	-- pistola caseira de sucata (PistolaSucataModelo): mais fraca e imprecisa que as de fábrica, 9 mm
-	SUCATA_ESCALA = 0.06,
-	SUCATA_GROSSURA = 1.6,
 	SUCATA_CAPACIDADE = 8,
 	SUCATA_CADENCIA = 0.3,
 	SUCATA_ESPALHAMENTO = 0.03,
 	SUCATA_ALCANCE = 120,
 	SUCATA_DANO = 22,
 	SUCATA_RECARGA = 2.1,
-	-- revólver (escala igual nos 3 eixos para o tambor girar sem deformar)
-	REVOLVER_ESCALA = 0.065,
+	-- revólver
 	REVOLVER_CAPACIDADE = 6,
 	REVOLVER_CADENCIA = 0.45, -- ação dupla: cão engatilha e o tambor gira a cada tiro
 	REVOLVER_ESPALHAMENTO = 0.008,
@@ -220,15 +221,13 @@ local Config = {
 	REVOLVER_DANO = 55,
 	REVOLVER_RECARGA = 2.6, -- abre o tambor, ejeta, carregador rápido, fecha
 	-- fuzil (automático: segure o clique)
-	FUZIL_ESCALA = 0.1,
-	FUZIL_GROSSURA = 1.4, -- só na largura
 	FUZIL_CAPACIDADE = 30,
 	FUZIL_CADENCIA = 0.1, -- 600 tiros por minuto
 	FUZIL_ESPALHAMENTO = 0.02,
 	FUZIL_ALCANCE = 220,
 	FUZIL_DANO = 28,
 	FUZIL_RECARGA = 2.2,
-	-- fuzil 5,56 estilo IA2 (mesma escala e mesmo tempo de recarga do AK: usa a mesma animação)
+	-- fuzil 5,56 estilo IA2 (mesmo tamanho e mesmo tempo de recarga do AK: usa a mesma animação)
 	IA2_CAPACIDADE = 30,
 	IA2_CADENCIA = 0.08, -- 750 tiros por minuto
 	IA2_ESPALHAMENTO = 0.016,
@@ -236,7 +235,6 @@ local Config = {
 	IA2_DANO = 23,
 	-- metralhadora giratória de mão (arma rara: só nos ninhos épicos). Os canos precisam EMBALAR antes do 1º tiro;
 	-- atira muito rápido mas espalha muito; pesada: anda mais devagar e não corre com ela na mão
-	GIRATORIA_ESCALA = 0.1,
 	GIRATORIA_CAPACIDADE = 150, -- uma caixa de fita
 	GIRATORIA_CADENCIA = 0.06, -- 1000 tiros por minuto
 	GIRATORIA_ESPALHAMENTO = 0.055, -- quase 3x o fuzil
@@ -246,20 +244,15 @@ local Config = {
 	GIRATORIA_GIRO = 0.7, -- segundos segurando o gatilho até os canos embalarem e começar a atirar
 	GIRATORIA_PARA = 1.2, -- segundos para os canos pararem de girar depois de soltar
 	-- faca (combo de 3: corte, corte de volta, estocada)
-	FACA_ESCALA = 0.055,
-	FACA_GROSSURA = 1.8, -- só na largura
 	FACA_INTERVALO = 0.42, -- segundos entre golpes
 	FACA_COMBO_JANELA = 0.9, -- tempo para emendar o próximo golpe do combo
 	FACA_DANO = { 30, 30, 50 },
 	FACA_ALCANCE = 5.5,
 	-- machado de bombeiro (duas mãos; combo de 2: de cima para baixo e lateral)
-	MACHADO_ESCALA = 0.08,
-	MACHADO_GROSSURA = 1.5, -- só na largura
 	MACHADO_INTERVALO = 0.85,
 	MACHADO_COMBO_JANELA = 1.4,
 	MACHADO_DANO = { 75, 60 },
 	MACHADO_ALCANCE = 7,
-	GRANADA_ESCALA = 0.065,
 	GRANADA_CAPACIDADE = 3, -- granadas no bolso
 	GRANADA_REPOR = 0, -- segundos para ganhar mais uma (0 = desligado: granada só achando ou fazendo)
 	GRANADA_INTERVALO = 1.1, -- entre arremessos

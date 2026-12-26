@@ -495,11 +495,8 @@ end
 -- se mexem — ferrolho, carregador, tambor — levam a textura junto). Nada de mira, boca do cano, munição, sangue,
 -- neon ou peça menor que 0,15 stud.
 local ARMA_RAIO = 60
-local ESCALA_ARMA: { [string]: number } = {
-	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, sucata = Config.SUCATA_ESCALA, revolver = Config.REVOLVER_ESCALA,
-	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA, giratoria = Config.GIRATORIA_ESCALA, dupla = Config.ESCOPETA_ESCALA, sniper = Config.ESCOPETA_ESCALA, bazuca = Config.BAZUCA_ESCALA, teleguiada = Config.GUIADA_ESCALA,
-	faca = Config.FACA_ESCALA, machado = Config.MACHADO_ESCALA, granada = Config.GRANADA_ESCALA,
-}
+local ESCALA_ARMA: { [string]: number } = {}
+for tipo, e in Config.ARMA_TAMANHO do ESCALA_ARMA[tipo] = e.Z end
 local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),
 	hex("#b08a3a"), hex("#5a1712"), hex("#e4e8ec"), hex("#dfe3e8") }
 local armasFeitas: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- quantas peças tinha quando fez

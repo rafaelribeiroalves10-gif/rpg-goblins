@@ -88,11 +88,11 @@ function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vag
 	if tipo == "faca" then
 		return { pos = V(-1.15, -1.6, 0.03), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 0, 0) }
 	elseif tipo == "pistola" then
-		return { pos = V(1.17, -1.25, 0), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 5.6, 0) }
+		return { pos = V(1.2, -1.25, 0), frente = V(0, -1, 0), cima = V(0, 0, -1), ancora = V(0, 5.6, 0) }
 	elseif tipo == "pistola40" then
-		return { pos = V(0.64, 0.3, zf - 0.12), frente = V(-1, 0, 0), cima = V(0, 1, 0), ancora = V(0, 5.6, 0) }
+		return { pos = V(0.64, 0.3, zf - 0.19), frente = V(-1, 0, 0), cima = V(0, 1, 0), ancora = V(0, 5.6, 0) }
 	elseif tipo == "revolver" then
-		return { pos = V(-0.72, 0.55, zf - 0.16), frente = V(0, -1, 0), cima = V(-1, 0, 0), ancora = V(0, 5, 0) }
+		return { pos = V(-0.72, 0.55, zf - 0.21), frente = V(0, -1, 0), cima = V(-1, 0, 0), ancora = V(0, 5, 0) }
 	elseif tipo == "fuzil" then
 		if ancora == "mochila" then
 			return { pos = V(-1.38, 0.2, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 6) }
@@ -173,27 +173,27 @@ function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): T
 	local dz = if comColete then 1.1 else 0 -- quanto a frente avança com colete (pixels)
 
 	-- faca: bainha de couro na coxa esquerda (= +X do pixel), presa com duas tiras na perna (sempre)
-	B(4.12, -8.7, -0.8, 0.96, 5.1, 1.4, couro, Enum.Material.Leather)
-	B(4.08, -4.2, -0.84, 1.04, 0.6, 1.48, couroEsc, Enum.Material.Leather) -- boca
-	B(4.1, -8.9, -0.4, 0.9, 0.3, 0.6, metal, Enum.Material.Metal) -- ponteira
+	B(4.05, -10.2, -0.85, 1.12, 6.6, 1.5, couro, Enum.Material.Leather)
+	B(4.02, -4.2, -0.89, 1.18, 0.6, 1.58, couroEsc, Enum.Material.Leather) -- boca
+	B(4.15, -10.4, -0.4, 0.9, 0.3, 0.6, metal, Enum.Material.Metal) -- ponteira
 	for _, y in { -4.6, -7.4 } do B(0.1, y, -2.1, 4.1, 0.5, 4.2, couroEsc, Enum.Material.Leather) end -- tiras em volta da coxa
 
 	-- Glock: coldre de perna, direita (= -X do pixel), pendurado no cinto
 	if presas.pistola then
 		B(-5.0, -1.5, -0.3, 0.6, 1.6, 0.6, fita)
-		B(-5.26, -6.9, -0.84, 1.16, 5.4, 1.68, preto, Enum.Material.Plastic)
-		B(-5.3, -2.2, -0.88, 1.24, 0.7, 1.76, hex("#2b2d29"), Enum.Material.Plastic)
-		B(-5.32, -1.75, 0.6, 1.28, 0.5, 1.1, preto)
-		B(-5.3, -5.6, -1.1, 0.2, 0.9, 2.2, fita)
+		B(-5.6, -8.4, -1.08, 1.6, 6.9, 2.16, preto, Enum.Material.Plastic)
+		B(-5.65, -2.2, -1.12, 1.68, 0.7, 2.24, hex("#2b2d29"), Enum.Material.Plastic)
+		B(-5.66, -1.75, 0.85, 1.7, 0.5, 1.1, preto)
+		B(-5.66, -6.2, -1.2, 0.2, 0.9, 2.4, fita)
 	end
 	-- coldres de peito: no colete ou nas alças do suspensório
 	if presas.pistola40 then
-		B(-2.64, 7.0, 2.0 + dz, 3.76, 1.85, 1.0, couro, Enum.Material.Leather)
-		B(-2.7, 8.5, 1.98 + dz, 0.5, 0.6, 1.1, couroEsc, Enum.Material.Leather)
+		B(-2.64, 6.7, 2.0 + dz, 4.66, 2.4, 1.56, couro, Enum.Material.Leather)
+		B(-2.7, 8.6, 1.98 + dz, 0.5, 0.7, 1.66, couroEsc, Enum.Material.Leather)
 	end
 	if presas.revolver then
-		B(2.2, 2.1, 2.0 + dz, 1.36, 6.6, 1.28, couro, Enum.Material.Leather)
-		B(2.15, 8.0, 1.98 + dz, 1.46, 0.6, 1.36, couroEsc, Enum.Material.Leather)
+		B(2.05, 0.6, 2.0 + dz, 1.76, 8.1, 1.7, couro, Enum.Material.Leather)
+		B(2.0, 8.1, 1.98 + dz, 1.86, 0.6, 1.78, couroEsc, Enum.Material.Leather)
 		B(2.45, 8.6, 2.0 + dz, 0.9, 2.6, 0.3, couroEsc, Enum.Material.Leather)
 	end
 	-- granadas: tira com argolas no quadril esquerdo

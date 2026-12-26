@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.68.1)
+## Versão beta (0.69.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -288,6 +288,17 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
   no cabo da frente (giratória, bazuca e teleguiada) ou no cabo do machado. Os dedos da esquerda ficam presos nela e vão junto na recarga.
 - Faca, machado e chave inglesa: o cabo inteiro sai da mão com quatro dedos fechados em volta. Granada: os dedos abraçam por um lado.
 - Dirigindo, os dedos da mão esquerda somem (ela está no guidão ou no volante).
+
+### Novidades da 0.69: armas do tamanho certo e movimentos novos
+- **Proporções**: pistolas, revólver, faca, machado, granada e chave inglesa ficaram maiores e mais grossos; escopetas, sniper e
+  fuzis ficaram mais encorpados (a sniper e a bazuca também encurtaram). A giratória e a teleguiada já estavam na medida. Tudo
+  numa tabela só: `Config.ARMA_TAMANHO`. Dedos, coldres e bainha acompanham.
+- **Mirar** (botão direito): pistolas, revólver, escopetas e fuzis sobem até o olho e a cabeça encosta na arma. Os outros veem.
+- **Coice**: as mãos vão para trás e para cima junto com a arma, cada uma com a sua força.
+- **Escopeta**: a mão esquerda vai junto com a bomba e, na recarga, busca um cartucho por vez no cinto e empurra por baixo.
+- **Faca, machado e granada**: guarda nova, e o corpo inteiro gira no golpe e no arremesso.
+- **Parado armado**: pés afastados e fincados. **Recarregando**: a cabeça olha para a arma.
+- As contas ficam em `src/shared/MovimentoArma.luau`; o dano, o alcance e os tempos não mudaram.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

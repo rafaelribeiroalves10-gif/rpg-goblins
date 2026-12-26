@@ -12,35 +12,36 @@ local GIRO = CFrame.Angles(0, math.pi, 0)
 local PRETO, BRANCO = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 
 -- mão direita num cabo em pé. fino: meia largura do cabo; sobe: altura dos três dedos; gy, gz: onde o indicador entra no gatilho
-type Cabo = { fino: number, sobe: number, gy: number, gz: number }
-local CURTA: Cabo = { fino = 0.13, sobe = 0, gy = 0.11, gz = 0.22 }
+type Cabo = { fino: number, sobe: number, gy: number, gz: number, k: number } -- k: aumenta tudo, dedos juntos
+local CURTA: Cabo = { fino = 0.137, sobe = 0, gy = 0.11, gz = 0.22, k = 1.27 }
 local CABOS: { [string]: Cabo } = {
-	pistola = CURTA, pistola40 = CURTA, sucata = CURTA, revolver = { fino = 0.08, sobe = 0, gy = 0.11, gz = 0.22 },
-	escopeta = { fino = 0.14, sobe = 0.17, gy = 0.29, gz = 0.4 }, dupla = { fino = 0.14, sobe = 0.17, gy = 0.29, gz = 0.32 },
-	sniper = { fino = 0.13, sobe = 0.17, gy = 0.29, gz = 0.3 },
-	fuzil = { fino = 0.115, sobe = 0.19, gy = 0.33, gz = 0.25 }, ia2 = { fino = 0.115, sobe = 0.15, gy = 0.27, gz = 0.25 },
-	giratoria = { fino = 0.095, sobe = 0.22, gy = 0.37, gz = 0.25 },
-	bazuca = { fino = 0.08, sobe = 0.2, gy = 0.34, gz = 0.24 }, teleguiada = { fino = 0.085, sobe = 0.2, gy = 0.34, gz = 0.24 },
+	pistola = CURTA, pistola40 = CURTA, sucata = CURTA, revolver = { fino = 0.083, sobe = 0, gy = 0.11, gz = 0.21, k = 1.27 },
+	escopeta = { fino = 0.146, sobe = 0.17, gy = 0.295, gz = 0.35, k = 1.15 }, dupla = { fino = 0.143, sobe = 0.17, gy = 0.29, gz = 0.28, k = 1.15 },
+	sniper = { fino = 0.13, sobe = 0.17, gy = 0.29, gz = 0.25, k = 1.13 },
+	fuzil = { fino = 0.129, sobe = 0.195, gy = 0.337, gz = 0.215, k = 1.18 }, ia2 = { fino = 0.129, sobe = 0.153, gy = 0.275, gz = 0.215, k = 1.18 },
+	giratoria = { fino = 0.095, sobe = 0.22, gy = 0.37, gz = 0.25, k = 1 },
+	bazuca = { fino = 0.08, sobe = 0.2, gy = 0.34, gz = 0.2, k = 1.12 }, teleguiada = { fino = 0.085, sobe = 0.2, gy = 0.34, gz = 0.24, k = 1 },
 }
 -- cabo que continua o braço (faca, machado, chave inglesa): meia largura, meia altura e a largura de cada dedo
 local VARAS: { [string]: V3 } = {
-	faca = Vector3.new(0.078, 0.06, 0.1), machado = Vector3.new(0.085, 0.074, 0.125), chave = Vector3.new(0.062, 0.09, 0.12),
+	faca = Vector3.new(0.104, 0.081, 0.128), machado = Vector3.new(0.119, 0.096, 0.15), chave = Vector3.new(0.085, 0.109, 0.137),
 }
 -- mão esquerda por baixo da telha: meia largura dela, altura do fundo e até onde os dedos vão para a frente
 local TELHAS: { [string]: V3 } = {
-	escopeta = Vector3.new(0.166, 0.427, 1.42), dupla = Vector3.new(0.211, 0.472, 1.42), sniper = Vector3.new(0.172, 0.42, 1.42),
-	fuzil = Vector3.new(0.16, 0.49, 1.42), ia2 = Vector3.new(0.172, 0.425, 1.42),
+	escopeta = Vector3.new(0.2, 0.498, 1.42), dupla = Vector3.new(0.248, 0.541, 1.42), sniper = Vector3.new(0.195, 0.476, 1.42),
+	fuzil = Vector3.new(0.211, 0.588, 1.42), ia2 = Vector3.new(0.227, 0.51, 1.42),
 }
 -- mão esquerda num cabo em pé na frente: meia largura, altura do dedo de cima e meio do cabo para a frente
 local FRENTES: { [string]: V3 } = {
-	giratoria = Vector3.new(0.082, 0.28, 1.05), bazuca = Vector3.new(0.082, 0.26, 0.64), teleguiada = Vector3.new(0.082, 0.26, 0.64),
+	giratoria = Vector3.new(0.082, 0.28, 1.05), bazuca = Vector3.new(0.092, 0.29, 0.59), teleguiada = Vector3.new(0.082, 0.26, 0.64),
 }
 
 type Por = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3) -> ()
-local function lista(): ({ Caixa }, Por)
+local function lista(k: number?): ({ Caixa }, Por)
 	local L: { Caixa } = {}
+	local e = k or 1
 	return L, function(x, y, z, sx, sy, sz, c)
-		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c })
+		table.insert(L, { o = Vector3.new(x, y, z) * e, s = Vector3.new(sx, sy, sz) * e, c = c })
 	end
 end
 -- quatro dedos fechados num cabo que corre em +Z, a partir de z0, com o polegar por cima
@@ -56,7 +57,7 @@ local function emVara(B: Por, v: V3, z0: number, pele: Color3, sombra: Color3)
 end
 
 function PegadaModelo.dedos(tipo: string, pele: Color3): { Caixa }
-	local L, B = lista()
+	local L, B = lista(if CABOS[tipo] then CABOS[tipo].k elseif tipo == "granada" then 1.18 else 1)
 	local sombra = pele:Lerp(PRETO, 0.22)
 	if VARAS[tipo] then
 		emVara(B, VARAS[tipo], 0, pele, sombra)

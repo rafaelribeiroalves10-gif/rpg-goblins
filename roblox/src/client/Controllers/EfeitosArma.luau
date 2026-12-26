@@ -38,6 +38,7 @@ local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) ::
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Players = game:GetService("Players")
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
+local MovimentoArma = require(Shared:WaitForChild("MovimentoArma") :: ModuleScript) :: any -- mira no olho, golpes, recarga da escopeta, pés
 local evEfeito = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoTiro") :: RemoteEvent
 local evGolpe = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoGolpe") :: RemoteEvent
 local evExplosao = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoExplosao") :: RemoteEvent
@@ -46,11 +47,13 @@ local EfeitosArma = {}
 
 local rgb = Color3.fromRGB
 local GIRO = CFrame.Angles(0, math.pi, 0)
+local TAM: { [string]: Vector3 } = Config.ARMA_TAMANHO -- studs por px de cada arma
 type Estado = {
 	tiro: number, inclina: number, cartucho: number, ultMun: number, ejetou: boolean,
 	recarga: number, caiu: boolean, vazia: boolean, pecasMag: { BasePart }?,
 	disparos: number, giro: number, rapido: Model?,
 	calor: number, contados: number, brasa: boolean, etapa: number, pontas: { BasePart }?, pecasFita: { BasePart }?, -- giratória: brasa nos canos, etapa da recarga
+	olha: number, -- 0..1 cabeça virada para a arma na recarga
 	mira: number, etapaTiro: number, -- sniper: 0..1 arma no rosto; sons do ferrolho já tocados neste tiro
 	capD: boolean, capE: boolean, -- cano duplo: cápsula vazia esperando em cada câmara
 	embalo: number, motorSom: Sound?, -- giratória: quanto os canos já embalaram (0..1) e o som do motor
@@ -102,7 +105,7 @@ local function estadoDe(t: Tool): Estado
 	if not e then
 		e = {
 			tiro = -9, inclina = 0, cartucho = -9, ultMun = t:GetAttribute("Municao") :: number? or 0, ejetou = true,
-			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, calor = 0, contados = 0, brasa = false, etapa = 0, pontas = nil, pecasFita = nil, capD = false, capE = false, mira = 0, etapaTiro = 9, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
+			recarga = -1, caiu = true, vazia = false, pecasMag = nil, disparos = 0, giro = 0, embalo = 0, motorSom = nil, calor = 0, contados = 0, brasa = false, etapa = 0, pontas = nil, pecasFita = nil, capD = false, capE = false, olha = 0, mira = 0, etapaTiro = 9, rapido = nil, golpe = -9, combo = 1, pino = true, colher = true,
 			naMao = false, saque = -9, mostrou = true,
 		}
 		estados[t] = e
@@ -138,7 +141,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		-- lançamento: clarão curto na frente e a labareda com um nuvem de fumaça e poeira na boca de trás
 		local corpoB = tool:FindFirstChild("Corpo")
 		local olha = if corpoB and corpoB:IsA("BasePart") then corpoB.CFrame.LookVector else Vector3.zAxis
-		local tras = origem - olha * ((LM.CANO.Z - LM.TRAS.Z) * LM.ESCALA)
+		local tras = origem - olha * ((LM.CANO.Z - LM.TRAS.Z) * (TAM[tipo] :: Vector3).Z)
 		local f = efeito(Vector3.one * 0.8, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 200, 100), true)
 		local luzB = Instance.new("PointLight")
 		luzB.Color, luzB.Brightness, luzB.Range = rgb(255, 170, 80), 8, 26
@@ -196,12 +199,12 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 	end
 	-- giratória: quem atira é o cano que está em cima
 	local corpoG = if giratoria and tool then tool:FindFirstChild("Corpo") else nil
-	if corpoG and corpoG:IsA("BasePart") then origem += corpoG.CFrame.UpVector * (GiratoriaModelo.RAIO_CANOS * Config.GIRATORIA_ESCALA) end
+	if corpoG and corpoG:IsA("BasePart") then origem += corpoG.CFrame.UpVector * (GiratoriaModelo.RAIO_CANOS * TAM.giratoria.Y) end
 	-- cano duplo: o primeiro tiro é do cano direito, o segundo do esquerdo
 	local corpoD = if tipo == "dupla" and tool then tool:FindFirstChild("Corpo") else nil
 	if tool and corpoD and corpoD:IsA("BasePart") then
 		local ladoD = if (tool:GetAttribute("Municao") :: number? or 0) >= 1 then 1 else -1
-		origem += corpoD.CFrame.RightVector * (ladoD * DuplaModelo.LADO_CANO * Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA)
+		origem += corpoD.CFrame.RightVector * (ladoD * DuplaModelo.LADO_CANO * TAM.dupla.X)
 	end
 	-- clarão do cano
 	local tamFlash = if tipo == "sniper" then 0.6 elseif pistola then 0.35 else 0.7
@@ -217,7 +220,7 @@ local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: {
 		-- o revólver também cospe fumaça pelo vão entre o tambor e o cano
 		local corpo = tool:FindFirstChild("Corpo")
 		if corpo and corpo:IsA("BasePart") then
-			local escR = Vector3.one * Config.REVOLVER_ESCALA
+			local escR = TAM.revolver
 			local q = GIRO * CFrame.new(-RevolverModelo.PEGA * escR)
 			local fresta = (corpo.CFrame * q * CFrame.new(RevolverModelo.FRESTA * escR)).Position
 			fumacaPixel(fresta + corpo.CFrame.RightVector * 0.15, 3, 0.09, 0.9)
@@ -324,7 +327,7 @@ end
 -- extraTronco (espaço da raiz) vem antes do tronco da pose; extraBracos (espaço do tronco) move os DOIS braços
 -- juntos (giro em volta da linha dos ombros: as mãos continuam na arma). A cabeça desfaz só o giro do tronco
 -- (continua olhando para a frente) e acompanha a inclinação.
-local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, extraTronco: CFrame?, extraBracos: CFrame?)
+local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireito: CFrame?, extraTronco: CFrame?, extraBracos: CFrame?, cabeca: CFrame)
 	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
 	if not raiz or not pescoco or not ombroD or not ombroE then return end
 	local tronco = if extraTronco then extraTronco * pose.tronco else pose.tronco
@@ -332,9 +335,9 @@ local function posar(char: Model, pose: any, bracoEsquerdo: CFrame?, bracoDireit
 	raiz.Transform = PosesArma.transform(raiz, tronco)
 	if extraTronco then
 		local _, y, _ = tronco:ToEulerAnglesYXZ()
-		pescoco.Transform = PosesArma.transform(pescoco, CFrame.new(0, 1 + Config.CABECA_STUDS / 2, 0) * CFrame.Angles(0, -y, 0))
+		pescoco.Transform = PosesArma.transform(pescoco, CFrame.new(0, 1, 0) * CFrame.Angles(0, -y, 0) * cabeca * CFrame.new(0, Config.CABECA_STUDS / 2, 0))
 	else
-		pescoco.Transform = PosesArma.transform(pescoco, PosesArma.cabeca(pose, 1 + Config.CABECA_STUDS / 2))
+		pescoco.Transform = PosesArma.transform(pescoco, pose.tronco:Inverse() * CFrame.new(0, 1, 0) * cabeca * CFrame.new(0, Config.CABECA_STUDS / 2, 0))
 	end
 	ombroD.Transform = PosesArma.transform(ombroD, b * (bracoDireito or pose.bracoDireito))
 	ombroE.Transform = PosesArma.transform(ombroE, b * (bracoEsquerdo or pose.bracoEsquerdo))
@@ -411,6 +414,38 @@ local function extrasEmPe(t: Tool, e: Estado, char: Model, hum: Humanoid, pose: 
 	local pitchB = math.clamp(L.braco.x, -0.1, 0.45) + balP - Config.ARMA_CORRIDA_BAIXA * k
 	return exT, bracosJuntos(pitchB, math.clamp(L.recua.x, -0.05, 0.2))
 end
+-- parado com a arma na mão: pés afastados, um à frente do outro, joelhos soltos (e fincados: o tronco gira nos golpes sem arrastar
+-- as pernas). Andando ou no ar, as pernas voltam para a animação do Roblox.
+local baseF: { [Model]: number } = {} -- 0 andando .. 1 parado
+local JUNTAS_PERNA = { "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "LeftAnkle" }
+local function quantoBase(char: Model, hum: Humanoid, dt: number): number
+	local L = Locomocao.de(char)
+	local parado = L and L.vel.Magnitude < 1.5 and hum.MoveDirection.Magnitude < 0.1 and L.agacha < 0.05
+		and hum.FloorMaterial ~= Enum.Material.Air and hum.Health >= Config.VIDA_MANCANDO
+	local f = baseF[char] or 0
+	f = if parado then math.min(1, f + dt / 0.22) else math.max(0, f - dt / 0.12)
+	baseF[char] = f
+	return suave(f)
+end
+local function firmar(char: Model, pose: any, extraTronco: CFrame, k: number)
+	if k <= 0 then return end
+	local antes: { [string]: CFrame } = {}
+	for _, n in JUNTAS_PERNA do
+		local j = Corpo.real(char, n)
+		if not j then return end
+		antes[n] = j.Transform
+	end
+	local solaD, solaE = MovimentoArma.solas(pose)
+	local tronco = extraTronco * pose.tronco
+	Corpo.pisar(char, "Right", tronco, solaD)
+	Corpo.pisar(char, "Left", tronco, solaE)
+	if k < 1 then
+		for _, n in JUNTAS_PERNA do
+			local j = Corpo.real(char, n)
+			if j then j.Transform = antes[n]:Lerp(j.Transform, k) end
+		end
+	end
+end
 -- o que a animação do Roblox não mexe ficaria parado na pose: ao largar a arma, volta tudo ao normal
 local function soltar(char: Model) Corpo.soltar(char) end
 
@@ -422,28 +457,84 @@ end
 
 
 -- ===================== escopeta =====================
-local function animarEscopeta(t: Tool, e: Estado, dt: number, agora: number)
+-- modelinho que anda na mão esquerda (carregador rápido, cartucho): cada peça guarda o lugar dela em "Rel"
+local function pecaNaMao(m: Model, tam: Vector3, cf: CFrame, cor: Color3, mat: Enum.Material)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat
+	p:SetAttribute("Rel", cf)
+	p.Parent = m
+end
+local function moverRapido(m: Model, cf: CFrame)
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then p.CFrame = cf * (p:GetAttribute("Rel") :: CFrame) end
+	end
+end
+local function largarRapido(e: Estado)
+	if e.rapido then
+		e.rapido:Destroy()
+		e.rapido = nil
+	end
+end
+-- devolve (braço esquerdo, braço direito): bombeando, a mão esquerda vai junto com a bomba; recarregando, a arma deita e a esquerda
+-- busca um cartucho por vez no cinto e empurra na janela de baixo
+local function animarEscopeta(t: Tool, e: Estado, char: Model?, dt: number, agora: number): (CFrame?, CFrame?)
 	local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
-	if not jC or not jB then return end
+	if not jC or not jB then return nil, nil end
+	local pose = PosesArma.escopeta
 	local mun = t:GetAttribute("Municao") :: number? or 0
 	if mun > e.ultMun then e.cartucho = agora end -- entrou um cartucho na recarga
 	e.ultMun = mun
-	-- coice: sobe e vai para trás rápido, volta devagar
 	local s = agora - e.tiro
-	local r = if s < 0.04 then s / 0.04 elseif s < 0.3 then 1 - (s - 0.04) / 0.26 else 0
 	-- bomba: vai para trás de 0.3s a 0.45s e volta até 0.6s
 	local b = if s < 0.3 then 0 elseif s < 0.45 then (s - 0.3) / 0.15 elseif s < 0.6 then 1 - (s - 0.45) / 0.15 else 0
 	if s >= 0.42 and not e.ejetou then
 		e.ejetou = true
 		ejetar(t, false)
 	end
-	-- recarga: arma deitada de lado, com um tranco a cada cartucho
-	local alvoInc = if t:GetAttribute("Recarregando") then 1 else 0
-	e.inclina += (alvoInc - e.inclina) * math.min(1, dt * 10)
+	local curso = EscopetaModelo.CURSO_BOMBA * TAM.escopeta.Z * suave(b)
+	jB.Transform = CFrame.new(0, 0, curso)
+	-- tranco a cada cartucho e a cada bombada
+	local recarregando = t:GetAttribute("Recarregando") == true
 	local c = agora - e.cartucho
-	local tranco = if c < 0.15 then math.sin(c / 0.15 * math.pi) * 0.12 else 0
-	jC.Transform = CFrame.new(0, 0.08 * r - tranco * 0.5, 0.35 * r) * CFrame.Angles(0.45 * r - 0.35 * e.inclina, 0, 0.9 * e.inclina)
-	jB.Transform = CFrame.new(0, 0, EscopetaModelo.CURSO_BOMBA * Config.ESCOPETA_ESCALA * b)
+	local tr = if c < 0.12 then math.sin(c / 0.12 * math.pi) else 0
+	jC.Transform = CFrame.new(0, 0.04 * tr, -0.05 * tr) * CFrame.Angles(0.03 * tr - 0.05 * b, 0, 0)
+
+	e.inclina = if recarregando then math.min(1, e.inclina + dt / 0.2) else math.max(0, e.inclina - dt / 0.25)
+	if e.inclina <= 0 then
+		largarRapido(e)
+		return if b > 0 then PosesArma.bracoEsquerdoPara(pose, pose.maoEsquerda + Vector3.new(0, 0, curso)) else nil, nil
+	end
+	local deitado = if char then AnimCorpo.deitado(char) else 0
+	local arma = CFrame.new(pose.maoDireita):Lerp(MovimentoArma.quadroEscopeta(e.inclina), 1 - deitado) -- deitado a arma não desce
+	-- desde o último cartucho (ou o começo da recarga)
+	local inicio = agora - (workspace:GetServerTimeNow() - ((t:GetAttribute("RecargaInicio") :: number?) or -99))
+	local u = math.clamp((agora - math.max(e.cartucho, inicio)) / Config.ESCOPETA_RECARGA, 0, 1)
+	local alvo, comCartucho = MovimentoArma.cartucho(arma, u)
+	local bracoE = PosesArma.bracoEsquerdoPara(pose, pose.maoEsquerda:Lerp(alvo, suave(e.inclina)))
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	if recarregando and comCartucho and raiz and raiz:IsA("BasePart") then
+		local m = e.rapido
+		if not m then
+			local novo = Instance.new("Model")
+			novo.Name = "Cartucho"
+			pecaNaMao(novo, Vector3.new(0.17, 0.17, 0.3), CFrame.new(0, 0, -0.06), rgb(176, 40, 32), Enum.Material.SmoothPlastic)
+			pecaNaMao(novo, Vector3.new(0.19, 0.19, 0.1), CFrame.new(0, 0, 0.14), rgb(214, 170, 60), Enum.Material.Metal)
+			novo.Parent = workspace
+			e.rapido = novo
+			m = novo
+		end
+		local mao = PosesArma.pontaEsquerda(pose, bracoE)
+		moverRapido(m :: Model, raiz.CFrame * CFrame.new(mao) * arma.Rotation * CFrame.new(0, 0.12, 0))
+	else
+		largarRapido(e)
+	end
+	return bracoE, MovimentoArma.bracoComArma(pose, arma)
 end
 
 -- ===================== pistolas (Glock e 1911) =====================
@@ -456,54 +547,53 @@ type CfgPistola = {
 	soltar: number, -- quando o ferrolho travado aberto volta para a frente
 	fimInclina: number, cao: boolean,
 }
-local function cfgPistola(escala: number, grossura: number, modelo: any, recarga: number, caminho: { { t: number, p: Vector3 } }, puxar: { number }?, soltar: number, cao: boolean): CfgPistola
-	local esc = Vector3.new(escala * grossura, escala, escala)
+local function cfgPistola(esc: Vector3, modelo: any, recarga: number, caminho: { { t: number, p: Vector3 } }, puxar: { number }?, soltar: number, cao: boolean): CfgPistola
 	local quadro = GIRO * CFrame.new(-modelo.PEGA * esc)
 	return {
 		esc = esc, pega = modelo.PEGA, centro = (quadro * CFrame.new(modelo.CENTRO_CARREGADOR * esc)).Position,
-		curso = modelo.CURSO_FERROLHO * escala, pose = PosesArma.pistola, recarga = recarga, caminho = caminho,
+		curso = modelo.CURSO_FERROLHO * esc.Z, pose = PosesArma.pistola, recarga = recarga, caminho = caminho,
 		puxar = puxar, soltar = soltar, fimInclina = recarga - 0.2, cao = cao,
 	}
 end
 local PISTOLAS: { [string]: CfgPistola } = {
 	-- Glock: solta a arma, carregador no cinto, encaixa e PUXA o ferrolho
-	pistola = cfgPistola(Config.PISTOLA_ESCALA, Config.PISTOLA_GROSSURA, PistolaModelo, Config.PISTOLA_RECARGA, {
+	pistola = cfgPistola(TAM.pistola, PistolaModelo, Config.PISTOLA_RECARGA, {
 		{ t = 0, p = PosesArma.pistola.maoEsquerda },
 		{ t = 0.2, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) }, -- solta a arma
 		{ t = 0.55, p = CINTO_P }, -- carregador novo no cinto
 		{ t = 0.65, p = CINTO_P },
-		{ t = 1.05, p = mD + Vector3.new(0, -0.5, 0.05) }, -- embaixo do cabo
-		{ t = 1.2, p = mD + Vector3.new(0, -0.25, 0.05) }, -- empurra para dentro
-		{ t = 1.3, p = mD + Vector3.new(0, 0.7, -0.15) }, -- mão em cima do ferrolho
-		{ t = 1.45, p = mD + Vector3.new(0, 0.7, 0.2) }, -- puxa para trás
-		{ t = 1.55, p = mD + Vector3.new(0, 0.7, 0.2) },
+		{ t = 1.05, p = mD + Vector3.new(0, -0.62, 0.05) }, -- embaixo do cabo
+		{ t = 1.2, p = mD + Vector3.new(0, -0.32, 0.05) }, -- empurra para dentro
+		{ t = 1.3, p = mD + Vector3.new(0, 0.88, -0.15) }, -- mão em cima do ferrolho
+		{ t = 1.45, p = mD + Vector3.new(0, 0.88, 0.2) }, -- puxa para trás
+		{ t = 1.55, p = mD + Vector3.new(0, 0.88, 0.2) },
 		{ t = 1.8, p = PosesArma.pistola.maoEsquerda },
 	}, { 1.3, 1.45 }, 1.55, false),
 	-- 1911: depois de encaixar, o dedão aperta o RETÉM do ferrolho (lado esquerdo) e ele fecha sozinho
-	pistola40 = cfgPistola(Config.P40_ESCALA, Config.P40_GROSSURA, Pistola1911Modelo, Config.P40_RECARGA, {
+	pistola40 = cfgPistola(TAM.pistola40, Pistola1911Modelo, Config.P40_RECARGA, {
 		{ t = 0, p = PosesArma.pistola.maoEsquerda },
 		{ t = 0.2, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) },
 		{ t = 0.5, p = CINTO_P },
 		{ t = 0.6, p = CINTO_P },
-		{ t = 0.98, p = mD + Vector3.new(0, -0.5, 0.05) },
-		{ t = 1.12, p = mD + Vector3.new(0, -0.25, 0.05) }, -- encaixa
-		{ t = 1.28, p = mD + Vector3.new(-0.2, 0.3, -0.25) }, -- dedão no retém do ferrolho
-		{ t = 1.4, p = mD + Vector3.new(-0.18, 0.22, -0.25) }, -- aperta
+		{ t = 0.98, p = mD + Vector3.new(0, -0.62, 0.05) },
+		{ t = 1.12, p = mD + Vector3.new(0, -0.32, 0.05) }, -- encaixa
+		{ t = 1.28, p = mD + Vector3.new(-0.25, 0.38, -0.3) }, -- dedão no retém do ferrolho
+		{ t = 1.4, p = mD + Vector3.new(-0.23, 0.3, -0.3) }, -- aperta
 		{ t = 1.7, p = PosesArma.pistola.maoEsquerda },
 	}, nil, 1.38, true),
 	-- caseira: como a Glock, mas mais lenta (carregador reaproveitado emperra: um tranco a mais antes de entrar)
-	sucata = cfgPistola(Config.SUCATA_ESCALA, Config.SUCATA_GROSSURA, PistolaSucataModelo, Config.SUCATA_RECARGA, {
+	sucata = cfgPistola(TAM.sucata, PistolaSucataModelo, Config.SUCATA_RECARGA, {
 		{ t = 0, p = PosesArma.pistola.maoEsquerda },
 		{ t = 0.25, p = PosesArma.pistola.maoEsquerda + Vector3.new(-0.1, -0.25, 0.15) },
 		{ t = 0.65, p = CINTO_P },
 		{ t = 0.75, p = CINTO_P },
-		{ t = 1.15, p = mD + Vector3.new(0, -0.5, 0.05) },
-		{ t = 1.3, p = mD + Vector3.new(0, -0.3, 0.05) }, -- emperra
-		{ t = 1.4, p = mD + Vector3.new(0, -0.38, 0.05) },
-		{ t = 1.5, p = mD + Vector3.new(0, -0.22, 0.05) }, -- bate e entra
-		{ t = 1.62, p = mD + Vector3.new(0, 0.7, -0.15) },
-		{ t = 1.78, p = mD + Vector3.new(0, 0.7, 0.2) }, -- puxa o ferrolho
-		{ t = 1.86, p = mD + Vector3.new(0, 0.7, 0.2) },
+		{ t = 1.15, p = mD + Vector3.new(0, -0.62, 0.05) },
+		{ t = 1.3, p = mD + Vector3.new(0, -0.38, 0.05) }, -- emperra
+		{ t = 1.4, p = mD + Vector3.new(0, -0.48, 0.05) },
+		{ t = 1.5, p = mD + Vector3.new(0, -0.29, 0.05) }, -- bate e entra
+		{ t = 1.62, p = mD + Vector3.new(0, 0.88, -0.15) },
+		{ t = 1.78, p = mD + Vector3.new(0, 0.88, 0.2) }, -- puxa o ferrolho
+		{ t = 1.86, p = mD + Vector3.new(0, 0.88, 0.2) },
 		{ t = 2.1, p = PosesArma.pistola.maoEsquerda },
 	}, { 1.62, 1.78 }, 1.86, false),
 }
@@ -589,7 +679,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 	end
 	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
-	jC.Transform = CFrame.new(0, 0.03 * r, 0.12 * r) * CFrame.Angles(0.35 * r + 0.25 * inclina, 0, 0.5 * inclina)
+	jC.Transform = CFrame.Angles(0.06 * r + 0.25 * inclina, 0, 0.5 * inclina)
 	jF.Transform = CFrame.new(0, 0, cfg.curso * b)
 	jM.Transform = magT
 	if jK then jK.Transform = CFrame.Angles(cao, 0, 0) end
@@ -597,7 +687,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 end
 
 -- ===================== revólver =====================
-local escR = Vector3.one * Config.REVOLVER_ESCALA
+local escR = TAM.revolver
 local GUINDASTE = RevolverModelo.GUINDASTE * escR
 local POSE_R = PosesArma.revolver
 local mR: Vector3 = POSE_R.maoDireita
@@ -605,15 +695,15 @@ local CINTO = Vector3.new(-1.15, -1.0, -0.35)
 -- caminho da mão esquerda (espaço da HumanoidRootPart): abre o tambor, empurra o extrator, busca o carregador rápido, fecha
 local CAMINHO_R: { { t: number, p: Vector3 } } = {
 	{ t = 0, p = POSE_R.maoEsquerda },
-	{ t = 0.25, p = mR + Vector3.new(-0.3, 0.25, -0.3) }, -- dedão no tambor
-	{ t = 0.5, p = mR + Vector3.new(-0.45, 0.15, -0.3) }, -- tambor aberto
-	{ t = 0.6, p = mR + Vector3.new(-0.4, 0.4, -0.2) }, -- empurra o extrator
-	{ t = 0.75, p = mR + Vector3.new(-0.4, 0.4, -0.2) },
+	{ t = 0.25, p = mR + Vector3.new(-0.38, 0.32, -0.38) }, -- dedão no tambor
+	{ t = 0.5, p = mR + Vector3.new(-0.58, 0.19, -0.38) }, -- tambor aberto
+	{ t = 0.6, p = mR + Vector3.new(-0.51, 0.51, -0.26) }, -- empurra o extrator
+	{ t = 0.75, p = mR + Vector3.new(-0.51, 0.51, -0.26) },
 	{ t = 1.0, p = CINTO }, -- carregador rápido no cinto
 	{ t = 1.15, p = CINTO },
-	{ t = 1.55, p = mR + Vector3.new(-0.55, 0.1, 0.05) }, -- atrás do tambor aberto
-	{ t = 1.75, p = mR + Vector3.new(-0.5, 0.12, -0.05) }, -- encaixa as balas
-	{ t = 1.95, p = mR + Vector3.new(-0.3, 0.25, -0.3) }, -- fecha o tambor
+	{ t = 1.55, p = mR + Vector3.new(-0.7, 0.13, 0.06) }, -- atrás do tambor aberto
+	{ t = 1.75, p = mR + Vector3.new(-0.64, 0.15, -0.06) }, -- encaixa as balas
+	{ t = 1.95, p = mR + Vector3.new(-0.38, 0.32, -0.38) }, -- fecha o tambor
 	{ t = 2.25, p = POSE_R.maoEsquerda },
 	{ t = 2.6, p = POSE_R.maoEsquerda },
 }
@@ -651,26 +741,20 @@ local function criarRapido(): Model
 	peca(Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, 0, 0.1), rgb(30, 30, 34)) -- botão
 	for i = 0, 5 do
 		local a = i * math.pi / 3
-		local r = RevolverModelo.RAIO_CAMARAS * Config.REVOLVER_ESCALA
+		local r = RevolverModelo.RAIO_CAMARAS * TAM.revolver.X
 		peca(Vector3.new(0.06, 0.06, 0.16), CFrame.new(math.cos(a) * r, math.sin(a) * r, -0.06), rgb(201, 162, 58))
 	end
 	m.Parent = workspace
 	return m
 end
-local function moverRapido(m: Model, cf: CFrame)
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") then p.CFrame = cf * (p:GetAttribute("Rel") :: CFrame) end
-	end
-end
-
 -- 6 cápsulas vazias caem de trás do tambor
 local function ejetarCapsulas(tambor: BasePart)
 	for i = 0, 5 do
 		local a = i * math.pi / 3
-		local r = RevolverModelo.RAIO_CAMARAS * Config.REVOLVER_ESCALA
+		local r = RevolverModelo.RAIO_CAMARAS * TAM.revolver.X
 		local c = Instance.new("Part")
 		c.Size = Vector3.new(0.07, 0.07, 0.15)
-		c.CFrame = tambor.CFrame * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.new(0, 0, (RevolverModelo.TRAS_TAMBOR.Z - RevolverModelo.EIXO_TAMBOR.Z) * Config.REVOLVER_ESCALA) -- atrás (o +Z do pivô é a frente)
+		c.CFrame = tambor.CFrame * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.new(0, 0, (RevolverModelo.TRAS_TAMBOR.Z - RevolverModelo.EIXO_TAMBOR.Z) * TAM.revolver.Z) -- atrás (o +Z do pivô é a frente)
 		c.Color = rgb(214, 170, 60)
 		c.Material = Enum.Material.Metal
 		c.CanQuery = false
@@ -736,7 +820,7 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 			if not e.rapido then e.rapido = criarRapido() end
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_R, bracoE)
 			local naMao = CFrame.new(mao) * tambor.CFrame.Rotation
-			local atras = tambor.CFrame * CFrame.new(0, 0, (RevolverModelo.TRAS_TAMBOR.Z - RevolverModelo.EIXO_TAMBOR.Z - 1.2) * Config.REVOLVER_ESCALA)
+			local atras = tambor.CFrame * CFrame.new(0, 0, (RevolverModelo.TRAS_TAMBOR.Z - RevolverModelo.EIXO_TAMBOR.Z - 1.2) * TAM.revolver.Z)
 			local cf = if tr < 1.55 then naMao else naMao:Lerp(atras, suave((tr - 1.55) / 0.2))
 			moverRapido(e.rapido :: Model, cf)
 		elseif e.rapido then
@@ -749,7 +833,7 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 	end
 	for _, p in pecasGrupo(t, "balas") do ocultar(p, if esconderBalas then 1 else 0) end
 
-	jC.Transform = CFrame.new(0, 0.05 * r, 0.15 * r) * CFrame.Angles(0.55 * r + 0.2 * inclina + ponta, 0, -0.55 * inclina)
+	jC.Transform = CFrame.Angles(0.08 * r + 0.2 * inclina + ponta, 0, -0.55 * inclina)
 	-- tambor: abre girando no guindaste (para a esquerda) e gira no próprio eixo
 	jT.Transform = CFrame.new(GUINDASTE) * CFrame.Angles(0, 0, -1.45 * aberto) * CFrame.new(-GUINDASTE) * CFrame.Angles(0, 0, e.giro + giroExtra)
 	jK.Transform = CFrame.Angles(cao, 0, 0)
@@ -757,15 +841,15 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 end
 
 -- ===================== fuzil =====================
-local escF = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA)
+local escF = TAM.fuzil
 local quadroF = GIRO * CFrame.new(-FuzilModelo.PEGA * escF)
 local CENTRO_MAG_F = (quadroF * CFrame.new(FuzilModelo.CENTRO_CARREGADOR * escF)).Position
-local CURSO_F = FuzilModelo.CURSO_FERROLHO * Config.FUZIL_ESCALA
+local CURSO_F = FuzilModelo.CURSO_FERROLHO * TAM.fuzil.Z
 local POSE_F = PosesArma.fuzil
 local mF: Vector3 = POSE_F.maoDireita
 local CINTO_F = Vector3.new(-0.75, -1, -0.55) -- cinto, com o tronco virado de lado
-local NO_CARREGADOR = mF + Vector3.new(0, -0.16, -0.55)
-local NA_ALAVANCA = mF + Vector3.new(0.2, 0.64, -0.85)
+local NO_CARREGADOR = mF + Vector3.new(0, -0.22, -0.55)
+local NA_ALAVANCA = mF + Vector3.new(0.26, 0.77, -0.85)
 -- mão esquerda: puxa o carregador e solta, busca outro no cinto, encaixa e puxa a alavanca de manejo
 local CAMINHO_F: { { t: number, p: Vector3 } } = {
 	{ t = 0, p = POSE_F.maoEsquerda },
@@ -839,7 +923,7 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 	end
 	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
-	jC.Transform = CFrame.new(0, 0.02 * r, 0.08 * r) * CFrame.Angles(0.12 * r + 0.1 * inclina, 0, 0.4 * inclina)
+	jC.Transform = CFrame.new(0, 0, 0.02 * r) * CFrame.Angles(0.02 * r + 0.1 * inclina, 0, 0.4 * inclina)
 	jF.Transform = CFrame.new(0, 0, CURSO_F * b)
 	jM.Transform = magT
 	return bracoE
@@ -847,7 +931,7 @@ end
 
 -- ===================== metralhadora giratória =====================
 local POSE_GI = PosesArma.giratoria
-local ESC_G = Vector3.one * Config.GIRATORIA_ESCALA
+local ESC_G = TAM.giratoria
 local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
 local function noCorpo(px: Vector3): Vector3 return (QUADRO_G * CFrame.new(px * ESC_G)).Position end -- pixel do modelo -> espaço do Corpo
 local FUNDO_CAIXA_G = noCorpo(GiratoriaModelo.FUNDO_CAIXA)
@@ -951,7 +1035,7 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 	local desceT = CFrame.identity
 	local caixaT = CFrame.identity
 	-- fita: um passo por tiro para dentro da carcaça (+X do Corpo); no fim do passo volta e parece contínua
-	local anda = GiratoriaModelo.PASSO_FITA * Config.GIRATORIA_ESCALA
+	local anda = GiratoriaModelo.PASSO_FITA * TAM.giratoria.X
 	local fitaX = if s < Config.GIRATORIA_CADENCIA then anda * s / Config.GIRATORIA_CADENCIA else 0
 	local semCaixa, semFita = false, (t:GetAttribute("Municao") :: number? or 0) <= 0
 	local tampa, bate = 0, 0
@@ -962,7 +1046,7 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 		local naPose = CFrame.new(POSE_GI.maoDireita)
 		local parada = ARMA_RECARGA:Lerp(naPose, if char then AnimCorpo.deitado(char) else 0)
 		local alvo = naPose:Lerp(parada, k)
-		local bD = PosesArma.bracoDireitoPara(POSE_GI, alvo.Position)
+		local bD = MovimentoArma.bracoComArma(POSE_GI, alvo)
 		bracoD = bD
 		desceT = (POSE_GI.tronco * bD * MAO_NA_ARMA):Inverse() * alvo
 		tampa = if tr < 3.65 then suave((tr - 0.5) / 0.25) else 1 - math.clamp((tr - 3.65) / 0.1, 0, 1) -- abre macio, fecha no tapa
@@ -1009,26 +1093,8 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 end
 
 -- ===================== faca =====================
-local escK = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA)
+local escK = TAM.faca
 local PONTA_K = (GIRO * CFrame.new(-FacaModelo.PEGA * escK) * CFrame.new(FacaModelo.PONTA * escK)).Position
-local POSE_K = PosesArma.faca
-local mK: Vector3 = POSE_K.maoDireita
--- caminho da mão direita em cada golpe do combo (espaço da HumanoidRootPart)
-local GOLPES: { { { t: number, p: Vector3 } } } = {
-	{ -- 1: corte da direita para a esquerda
-		{ t = 0, p = mK }, { t = 0.08, p = Vector3.new(0.95, 0.7, -0.55) }, { t = 0.2, p = Vector3.new(0.15, 0.35, -1.45) },
-		{ t = 0.28, p = Vector3.new(-0.65, -0.05, -0.75) }, { t = 0.42, p = mK },
-	},
-	{ -- 2: corte de volta (costas da mão)
-		{ t = 0, p = mK }, { t = 0.08, p = Vector3.new(-0.55, 0.55, -0.85) }, { t = 0.2, p = Vector3.new(0.15, 0.25, -1.45) },
-		{ t = 0.28, p = Vector3.new(0.95, -0.05, -0.55) }, { t = 0.42, p = mK },
-	},
-	{ -- 3: estocada (mais forte)
-		{ t = 0, p = mK }, { t = 0.12, p = Vector3.new(0.55, 0.25, -0.45) }, { t = 0.22, p = Vector3.new(0.15, 0.3, -1.6) },
-		{ t = 0.32, p = Vector3.new(0.15, 0.3, -1.6) }, { t = 0.5, p = mK },
-	},
-}
-
 -- rastro da lâmina: cubinhos claros na ponta que somem rápido
 local function rastro(pos: Vector3)
 	local p = efeito(Vector3.one * 0.12, CFrame.new(pos), rgb(235, 235, 230))
@@ -1037,47 +1103,20 @@ local function rastro(pos: Vector3)
 end
 
 -- ===================== machado (duas mãos) =====================
-local escM = Vector3.new(Config.MACHADO_ESCALA * Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA)
+local escM = TAM.machado
 local PONTA_M = (GIRO * CFrame.new(-MachadoModelo.PEGA * escM) * CFrame.new(MachadoModelo.PONTA * escM)).Position
-local POSE_M = PosesArma.machado
-local mM: Vector3 = POSE_M.maoDireita
-local GOLPES_M: { { { t: number, p: Vector3 } } } = {
-	{ -- 1: de cima para baixo (levanta acima da cabeça e desce)
-		{ t = 0, p = mM }, { t = 0.25, p = Vector3.new(0.4, 1.9, 0.1) }, { t = 0.42, p = Vector3.new(0.25, 0.6, -1.4) },
-		{ t = 0.52, p = Vector3.new(0.2, -0.3, -1.2) }, { t = 0.85, p = mM },
-	},
-	{ -- 2: lateral, da direita para a esquerda
-		{ t = 0, p = mM }, { t = 0.2, p = Vector3.new(1.4, 0.6, 0.3) }, { t = 0.38, p = Vector3.new(0.4, 0.5, -1.4) },
-		{ t = 0.5, p = Vector3.new(-1, 0.4, -0.7) }, { t = 0.85, p = mM },
-	},
-}
+local PONTA_MELEE: { [string]: Vector3 } = { faca = PONTA_K, machado = PONTA_M }
 
-type Melee = { golpes: { { { t: number, p: Vector3 } } }, pose: any, ponta: Vector3, duasMaos: boolean }
-local MELEE: { [string]: Melee } = {
-	faca = { golpes = GOLPES, pose = POSE_K, ponta = PONTA_K, duasMaos = false },
-	machado = { golpes = GOLPES_M, pose = POSE_M, ponta = PONTA_M, duasMaos = true },
-}
-
--- golpe corpo a corpo: braço direito segue o caminho do golpe; no machado a mão esquerda acompanha o cabo.
--- Devolve (braço direito, braço esquerdo) ou nil quando não está golpeando.
-local function animarMelee(t: Tool, e: Estado, agora: number, m: Melee): (CFrame?, CFrame?)
+-- golpe corpo a corpo (os caminhos estão em Shared/MovimentoArma): devolve (braço direito, braço esquerdo, tronco) ou nil
+local function animarMelee(t: Tool, e: Estado, tipo: string, agora: number): (CFrame?, CFrame?, CFrame?)
 	local s = agora - e.golpe
-	local cam = m.golpes[e.combo] or m.golpes[1]
-	local fim = cam[#cam].t
-	if s < 0 or s > fim then return nil, nil end
-	-- rastro na ponta/fio enquanto corta
-	if s > fim * 0.25 and s < fim * 0.7 then
+	local bracoD, bracoE, tronco = MovimentoArma.golpe(tipo, e.combo, s)
+	local fim = MovimentoArma.fimGolpe(tipo, e.combo)
+	if bracoD and s > fim * 0.25 and s < fim * 0.7 then -- rastro na ponta enquanto corta
 		local corpo = t:FindFirstChild("Corpo")
-		if corpo and corpo:IsA("BasePart") then rastro((corpo.CFrame * CFrame.new(m.ponta)).Position) end
+		if corpo and corpo:IsA("BasePart") then rastro((corpo.CFrame * CFrame.new(PONTA_MELEE[tipo])).Position) end
 	end
-	local bracoD = PosesArma.bracoDireitoPara(m.pose, percorrer(cam, s))
-	local bracoE: CFrame? = nil
-	if m.duasMaos then
-		local mao = PosesArma.pontaDireita(m.pose, bracoD)
-		local dir = PosesArma.direcaoDireita(m.pose, bracoD)
-		bracoE = PosesArma.bracoEsquerdoPara(m.pose, mao + dir * PosesArma.MAO_ESQUERDA_MACHADO)
-	end
-	return bracoD, bracoE
+	return bracoD, bracoE, tronco
 end
 
 -- golpe: começo da animação (pontos = nil) ou acerto (pontos = onde o sangue espirra)
@@ -1151,7 +1190,7 @@ end
 
 -- As armas daqui em diante ficam cada uma no seu bloco (do ... end): o Luau só aceita 200 locais por função.
 type Animar = (t: Tool, e: Estado, char: Model?, agora: number, dt: number) -> (CFrame?, CFrame?)
-local ESC_D = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA)
+local ESC_D = TAM.dupla
 
 -- ===================== escopeta de cano duplo =====================
 local animarDupla: Animar
@@ -1230,7 +1269,7 @@ do
 			local naPose = CFrame.new(POSE_D.maoDireita)
 			local parada = ARMA_ABERTA:Lerp(naPose, if char then AnimCorpo.deitado(char) else 0) -- deitado a arma não desce
 			local alvo = naPose:Lerp(parada, k)
-			local bD = PosesArma.bracoDireitoPara(POSE_D, alvo.Position)
+			local bD = MovimentoArma.bracoComArma(POSE_D, alvo)
 			bracoD = bD
 			desceT = (POSE_D.tronco * bD * MAO_NA_ARMA_D):Inverse() * alvo
 			abre = if tr < 1.82 then suave((tr - 0.2) / 0.2) else 1 - math.clamp((tr - 1.82) / 0.13, 0, 1) -- fecha de uma vez
@@ -1262,7 +1301,7 @@ do
 			local raiz = char and char:FindFirstChild("HumanoidRootPart")
 			local giro = CFrame.Angles(ABERTO * abre, 0, 0)
 			local function novo(j: Motor6D, x: number, atraso: number): CFrame
-				local fora = giro * CFrame.new(0, 0, -DuplaModelo.CURSO_CARTUCHO * Config.ESCOPETA_ESCALA)
+				local fora = giro * CFrame.new(0, 0, -DuplaModelo.CURSO_CARTUCHO * ESC_D.Z)
 				if tr >= 1.3 + atraso then return fora:Lerp(giro, suave((tr - 1.3 - atraso) / 0.15)) end
 				if not raiz or not raiz:IsA("BasePart") then return fora end
 				local ponta = (raiz.CFrame * CFrame.new(PosesArma.pontaEsquerda(POSE_D, bracoE :: CFrame))).Position
@@ -1292,7 +1331,7 @@ do
 		jcE.Transform = CFrame.Angles(if armadoE then -0.7 else 0, 0, 0)
 		for _, p in pD do ocultar(p, if temD then 0 else 1) end
 		for _, p in pE do ocultar(p, if temE then 0 else 1) end
-		jC.Transform = desceT * CFrame.new(0, 0.1 * r - 0.05 * bate, 0.42 * r) * CFrame.Angles(0.55 * r - 0.06 * bate, 0, 0.1 * r * lado)
+		jC.Transform = desceT * CFrame.new(0, -0.05 * bate, 0.04 * r) * CFrame.Angles(0.05 * r - 0.06 * bate, 0, 0.1 * r * lado)
 		return bracoE, bracoD
 	end
 end
@@ -1301,11 +1340,11 @@ end
 local animarSniper: Animar
 do
 	local POSE_S = PosesArma.sniper
-	local QUADRO_S = GIRO * CFrame.new(-SniperModelo.PEGA * ESC_D) -- mesma escala da escopeta
-	local FERR_C0 = QUADRO_S * CFrame.new(SniperModelo.FERROLHO * ESC_D)
-	local BOLA_S = (SniperModelo.BOLA - SniperModelo.FERROLHO) * ESC_D
-	local CENTRO_MAG_S = (QUADRO_S * CFrame.new(SniperModelo.CENTRO_CARREGADOR * ESC_D)).Position
-	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.515, -0.85) -- a ocular fica na altura do olho
+	local QUADRO_S = GIRO * CFrame.new(-SniperModelo.PEGA * TAM.sniper)
+	local FERR_C0 = QUADRO_S * CFrame.new(SniperModelo.FERROLHO * TAM.sniper)
+	local BOLA_S = (SniperModelo.BOLA - SniperModelo.FERROLHO) * TAM.sniper
+	local CENTRO_MAG_S = (QUADRO_S * CFrame.new(SniperModelo.CENTRO_CARREGADOR * TAM.sniper)).Position
+	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.343, -0.85) -- a ocular fica na altura do olho
 	local MAO_NA_ARMA_S = (POSE_S.tronco * POSE_S.bracoDireito):Inverse() * CFrame.new(POSE_S.maoDireita)
 	local NO_PENTE = POSE_S.maoDireita + CENTRO_MAG_S + Vector3.new(0, -0.3, 0)
 	local CINTO_S = Vector3.new(-0.7, -0.95, -0.95)
@@ -1372,7 +1411,7 @@ do
 		-- puxando o ferrolho a arma balança: levanta a boca um pouco e deita para a esquerda
 		alvo *= CFrame.Angles(0.05 * naBola, 0, 0.1 * naBola + 0.08 * recua)
 
-		local ferrT = CFrame.new(0, 0, -SniperModelo.CURSO_FERROLHO * ESC_D.Z * recua) * CFrame.Angles(0, 0, -1.1 * gira)
+		local ferrT = CFrame.new(0, 0, -SniperModelo.CURSO_FERROLHO * TAM.sniper.Z * recua) * CFrame.Angles(0, 0, -1.1 * gira)
 		local esconder = false
 		local magT = CFrame.identity
 		local leva = alvo * naPose:Inverse()
@@ -1412,7 +1451,8 @@ do
 		local bracoD: CFrame? = nil
 		if movendo then
 			local bola = (alvo * FERR_C0 * ferrT * CFrame.new(BOLA_S)).Position
-			local bD = PosesArma.bracoDireitoPara(POSE_S, alvo.Position:Lerp(bola, naBola))
+			local bD = MovimentoArma.bracoComArma(POSE_S, alvo)
+			if naBola > 0 then bD = bD:Lerp(PosesArma.bracoDireitoPara(POSE_S, bola), naBola) end
 			bracoD = bD
 			compensa = (POSE_S.tronco * bD * MAO_NA_ARMA_S):Inverse() * alvo
 		end
@@ -1427,11 +1467,11 @@ end
 local animarBazuca: Animar
 do
 	local POSE_B = PosesArma.bazuca
-	local QUADRO_B = GIRO * CFrame.new(-BazucaModelo.PEGA * Config.BAZUCA_ESCALA)
-	local BASE_FOG = (QUADRO_B * CFrame.new(BazucaModelo.BASE_FOGUETE * Config.BAZUCA_ESCALA)).Position -- no Corpo
-	local FORA_FOG = CFrame.new(0, 0, -BazucaModelo.CURSO_FOGUETE * Config.BAZUCA_ESCALA) -- foguete ainda na frente da boca
+	local QUADRO_B = GIRO * CFrame.new(-BazucaModelo.PEGA * TAM.bazuca)
+	local BASE_FOG = (QUADRO_B * CFrame.new(BazucaModelo.BASE_FOGUETE * TAM.bazuca)).Position -- no Corpo
+	local FORA_FOG = CFrame.new(0, 0, -BazucaModelo.CURSO_FOGUETE * TAM.bazuca.Z) -- foguete ainda na frente da boca
 	local MAO_NA_ARMA_B = (POSE_B.tronco * POSE_B.bracoDireito):Inverse() * CFrame.new(POSE_B.maoDireita)
-	local MIRA_B = CFrame.new(1.02, 0.69, -0.86) -- mirando: tubo mais alto e mais perto do rosto
+	local MIRA_B = CFrame.new(1.02, 0.6, -0.86) -- mirando: tubo mais alto e mais perto do rosto
 	local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) * CFrame.new(0, -0.26, 0) -- sai do ombro, boca para cima e perto
 	local NA_BOCA = (ARMA_RECARGA_B * CFrame.new(BASE_FOG)).Position
 	local NA_FRENTE = (ARMA_RECARGA_B * FORA_FOG * CFrame.new(BASE_FOG)).Position
@@ -1513,7 +1553,7 @@ do
 		local compensa = CFrame.identity
 		local bracoD: CFrame? = nil
 		if movendo then
-			local bD = PosesArma.bracoDireitoPara(POSE_B, alvo.Position)
+			local bD = MovimentoArma.bracoComArma(POSE_B, alvo)
 			bracoD = bD
 			compensa = (POSE_B.tronco * bD * MAO_NA_ARMA_B):Inverse() * alvo
 		end
@@ -1529,8 +1569,8 @@ end
 local animarGuiada: Animar
 do
 	local POSE_T = PosesArma.teleguiada
-	local QUADRO_T = GIRO * CFrame.new(-GuiadaModelo.PEGA * Config.GUIADA_ESCALA)
-	local FUNDO_T = (QUADRO_T * CFrame.new(GuiadaModelo.FUNDO_TUBO * Config.GUIADA_ESCALA)).Position
+	local QUADRO_T = GIRO * CFrame.new(-GuiadaModelo.PEGA * TAM.teleguiada)
+	local FUNDO_T = (QUADRO_T * CFrame.new(GuiadaModelo.FUNDO_TUBO * TAM.teleguiada)).Position
 	local MAO_NA_ARMA_T = (POSE_T.tronco * POSE_T.bracoDireito):Inverse() * CFrame.new(POSE_T.maoDireita)
 	local MIRA_T = CFrame.new(1.02, 0.5, -0.82)
 	local ARMA_RECARGA_T = CFrame.new(0.75, -0.18, -0.42) * CFrame.Angles(0.15, 0.2, -0.15) * CFrame.new(0, -0.32, 0) -- desce para a cintura
@@ -1538,7 +1578,7 @@ do
 	local NO_TUBO = (ARMA_RECARGA_T * CFrame.new(FUNDO_T)).Position
 	local NO_TUBO_FORA = (ARMA_RECARGA_T * FORA_T * CFrame.new(FUNDO_T)).Position
 	local ATRAS_T = Vector3.new(-1.3, 1, 0.9) -- por cima do ombro esquerdo
-	local NO_VISOR = (ARMA_RECARGA_T * QUADRO_T * CFrame.new(Vector3.new(6, 7.4, 5) * Config.GUIADA_ESCALA)).Position
+	local NO_VISOR = (ARMA_RECARGA_T * QUADRO_T * CFrame.new(Vector3.new(6, 7.4, 5) * TAM.teleguiada)).Position
 	-- solta a trava, joga o tubo vazio fora, puxa outro das costas, encaixa com um tapa e liga o visor
 	local CAMINHO_T = {
 		{ t = 0, p = POSE_T.maoEsquerda },
@@ -1638,7 +1678,7 @@ do
 		local compensa = CFrame.identity
 		local bracoD: CFrame? = nil
 		if movendo then
-			local bD = PosesArma.bracoDireitoPara(POSE_T, alvo.Position)
+			local bD = MovimentoArma.bracoComArma(POSE_T, alvo)
 			bracoD = bD
 			compensa = (POSE_T.tronco * bD * MAO_NA_ARMA_T):Inverse() * alvo
 		end
@@ -1797,7 +1837,8 @@ local function animarSaque(e: Estado, char: Model, tipo: string, pose: any, agor
 		elseif s < PEGA + 0.05 then alvo
 		else alvo:Lerp(pose.maoDireita, suave((s - PEGA - 0.05) / (SAQUE - PEGA - 0.05)))
 	local maoE = DESCANSO_E:Lerp(pose.maoEsquerda, suave((s - PEGA) / (SAQUE - PEGA)))
-	return PosesArma.bracoDireitoPara(pose, maoD), PosesArma.bracoEsquerdoPara(pose, maoE)
+	local bD = PosesArma.bracoDireitoPara(pose, maoD):Lerp(pose.bracoDireito, suave((s - PEGA - 0.05) / (SAQUE - PEGA - 0.05))) -- o punho vai virando para a pose
+	return bD, PosesArma.bracoEsquerdoPara(pose, maoE)
 end
 
 -- antes da mão chegar, a arma ainda não está nela (fica escondida); quando pega, aparece de uma vez
@@ -1842,7 +1883,10 @@ function EfeitosArma.start()
 	evExplosao.OnClientEvent:Connect(aoExplosao)
 	evEfeito.OnClientEvent:Connect(aoTiro)
 	CollectionService:GetInstanceRemovedSignal("Arma"):Connect(function(t)
-		if t:IsA("Tool") then estados[t] = nil end
+		if t:IsA("Tool") then
+			if estados[t] then largarRapido(estados[t]) end
+			estados[t] = nil
+		end
 	end)
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraPosados: { [Model]: boolean } = {}
@@ -1857,6 +1901,7 @@ function EfeitosArma.start()
 				if eFora then
 					eFora.naMao = false
 					if eFora.motorSom then pararMotor(eFora) end
+					largarRapido(eFora)
 				end
 				continue
 			end
@@ -1877,6 +1922,7 @@ function EfeitosArma.start()
 			local modelo = if char and char:IsA("Model") then char else nil
 			local bracoE: CFrame? = nil
 			local bracoD: CFrame? = nil
+			local troncoGolpe: CFrame? = nil
 			if tipo == "pistola" or tipo == "pistola40" or tipo == "sucata" then
 				bracoE = animarPistola(t, e, modelo, agora, PISTOLAS[tipo :: string])
 			elseif tipo == "revolver" then
@@ -1895,14 +1941,29 @@ function EfeitosArma.start()
 				bracoE, bracoD = animarGiratoria(t, e, modelo, agora, dt)
 			elseif tipo == "granada" then
 				bracoD, bracoE = animarGranada(t, e, modelo, agora)
+				troncoGolpe = MovimentoArma.arremesso(agora - e.golpe)
 			elseif tipo == "faca" or tipo == "machado" then
-				bracoD, bracoE = animarMelee(t, e, agora, MELEE[tipo :: string])
+				bracoD, bracoE, troncoGolpe = animarMelee(t, e, tipo :: string, agora)
 			else
-				animarEscopeta(t, e, dt, agora)
+				bracoE, bracoD = animarEscopeta(t, e, modelo, dt, agora)
 			end
 			if modelo and hum and hum.Health > 0 and not hum.Sit then
 				local pose = if tipo == "escopeta" then PosesArma.escopeta else PosesArma[tipo :: string] or PosesArma.pistola
-				local ocupado = bracoD ~= nil
+				local recarrega = t:GetAttribute("Recarregando") == true
+				e.olha = if recarrega then math.min(1, e.olha + dt / 0.25) else math.max(0, e.olha - dt / 0.25)
+				-- mirando (e no coice) as duas mãos levam a arma até o olho; sniper, bazuca e teleguiada já fazem isso sozinhas
+				if MovimentoArma.MIRA[tipo :: string] then
+					local eu = modelo == jogadorL.Character
+					local quer = not recarrega and AnimCorpo.deitado(modelo) == 0 and (if eu then CameraOmbro.estaMirando() else t:GetAttribute("NoOlho") == true)
+					e.mira = if quer then math.min(1, e.mira + dt / MovimentoArma.MIRA_TEMPO) else math.max(0, e.mira - dt / MovimentoArma.MIRA_TEMPO)
+					if not bracoD and (e.mira > 0 or agora - e.tiro < 0.5) then
+						local arma = MovimentoArma.quadro(tipo, pose, e.mira, agora - e.tiro)
+						local maoE = if bracoE then PosesArma.pontaEsquerda(pose, bracoE) else pose.maoEsquerda
+						bracoE = PosesArma.bracoEsquerdoPara(pose, arma * (maoE - pose.maoDireita))
+						bracoD = MovimentoArma.bracoComArma(pose, arma)
+					end
+				end
+				local ocupado = bracoD ~= nil and (troncoGolpe ~= nil or tipo == "granada")
 				local sD, sE = animarSaque(e, modelo, tipo :: string, pose, agora)
 				if sD then bracoD, bracoE, ocupado = sD, sE, true end
 				local fD = AnimCorpo.deitado(modelo)
@@ -1912,7 +1973,11 @@ function EfeitosArma.start()
 					posarDeitado(modelo, pose, bracoE, bracoD, fD, AnimCorpo.recargaDeitado(modelo, t:GetAttribute("Recarregando") == true), if L then extrasCoice(L, 0.5) else nil)
 				else
 					local exT, exB = extrasEmPe(t, e, modelo, hum, pose, ocupado, agora, dt)
-					posar(modelo, pose, bracoE, bracoD, exT, exB)
+					local k = quantoBase(modelo, hum, dt)
+					local tronco = CFrame.new(0, -MovimentoArma.BASE_DESCE * k, 0) * (exT or CFrame.identity)
+					if troncoGolpe then tronco *= CFrame.identity:Lerp(troncoGolpe, 0.45 + 0.55 * k) end -- andando, o corpo gira menos
+					posar(modelo, pose, bracoE, bracoD, tronco, exB, MovimentoArma.cabeca(tipo, e.mira, e.olha))
+					firmar(modelo, pose, tronco, k)
 				end
 				agoraPosados[modelo] = true
 			end
@@ -1930,6 +1995,7 @@ function EfeitosArma.start()
 			if not agoraPosados[char] then
 				soltar(char)
 				corridaF[char] = nil
+				baseF[char] = nil
 			end
 		end
 		posados = agoraPosados

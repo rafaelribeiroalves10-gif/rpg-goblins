@@ -96,7 +96,7 @@ local function empunhar(m: Model, qual: string?)
 	local chave = qual == "chave"
 	local d = Armas.DEFS[qual]
 	if not chave and not d then return end
-	local pega, esc = if chave then ChaveInglesaModelo.PEGA else d.pega, if chave then ChaveInglesaModelo.ESCALA else d.esc
+	local pega, esc = if chave then ChaveInglesaModelo.PEGA else d.pega, if chave then Config.ARMA_TAMANHO.chave else d.esc
 	local pasta = Instance.new("Folder")
 	pasta.Name = "NaMao"
 	-- arma de fogo aponta para onde o braço aponta; chave e machado ficam atravessados na mão

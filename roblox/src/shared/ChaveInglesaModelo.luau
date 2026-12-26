@@ -6,7 +6,6 @@ type Caixa = Types.Caixa
 local ChaveInglesaModelo = {}
 
 ChaveInglesaModelo.PEGA = Vector3.new(0, 0, 1)
-ChaveInglesaModelo.ESCALA = Vector3.new(0.08, 0.07, 0.07)
 
 local hex = Color3.fromHex
 local METAL = Enum.Material.Metal

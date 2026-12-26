@@ -36,7 +36,7 @@ local function mirar(liga: boolean, t: Tool?)
 	end
 	local tipo = t and t:GetAttribute("Tipo") :: string?
 	local zoom: number? = if tipo then Config.MIRA_PROPRIA[tipo] else nil -- bazuca, teleguiada
-	if zoom then evMirar:FireServer(liga) end
+	if t then evMirar:FireServer(liga) end -- os outros jogadores veem a arma subir ao rosto
 	if tipo == "teleguiada" or not liga then Travamento.mirar(liga, t) end
 	local camera = workspace.CurrentCamera
 	local mira = t and t:GetAttribute("Acc_mira")

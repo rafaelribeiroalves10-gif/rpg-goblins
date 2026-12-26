@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local TAM: { [string]: Vector3 } = Config.ARMA_TAMANHO -- studs por px de cada arma
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
 local GuiadaModelo = require(Shared.GuiadaModelo)
@@ -80,7 +81,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = Config.ESCOPETA_CHUMBOS, espalhamento = Config.ESCOPETA_ESPALHAMENTO, alcance = Config.ESCOPETA_ALCANCE,
 		dano = Config.ESCOPETA_DANO, cadencia = Config.ESCOPETA_CADENCIA, capacidade = Config.ESCOPETA_CAPACIDADE,
 		recarga = "cartucho", tempoRecarga = Config.ESCOPETA_RECARGA, pose = PosesArma.escopeta,
-		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA), pega = EscopetaModelo.PEGA, cano = EscopetaModelo.CANO,
+		esc = TAM.escopeta, pega = EscopetaModelo.PEGA, cano = EscopetaModelo.CANO,
 		partes = EscopetaModelo.montar,
 		moveis = { { lista = "bomba", pivo = "Bomba", junta = "JBomba" } },
 	},
@@ -89,7 +90,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.PISTOLA_ESPALHAMENTO, alcance = Config.PISTOLA_ALCANCE,
 		dano = Config.PISTOLA_DANO, cadencia = Config.PISTOLA_CADENCIA, capacidade = Config.PISTOLA_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.PISTOLA_RECARGA, pose = PosesArma.pistola,
-		esc = Vector3.new(Config.PISTOLA_ESCALA * Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA), pega = PistolaModelo.PEGA, cano = PistolaModelo.CANO,
+		esc = TAM.pistola, pega = PistolaModelo.PEGA, cano = PistolaModelo.CANO,
 		partes = PistolaModelo.montar,
 		moveis = {
 			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho" },
@@ -101,7 +102,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.P40_ESPALHAMENTO, alcance = Config.P40_ALCANCE,
 		dano = Config.P40_DANO, cadencia = Config.P40_CADENCIA, capacidade = Config.P40_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.P40_RECARGA, pose = PosesArma.pistola40,
-		esc = Vector3.new(Config.P40_ESCALA * Config.P40_GROSSURA, Config.P40_ESCALA, Config.P40_ESCALA),
+		esc = TAM.pistola40,
 		pega = Pistola1911Modelo.PEGA, cano = Pistola1911Modelo.CANO,
 		partes = Pistola1911Modelo.montar,
 		moveis = {
@@ -115,7 +116,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.SUCATA_ESPALHAMENTO, alcance = Config.SUCATA_ALCANCE,
 		dano = Config.SUCATA_DANO, cadencia = Config.SUCATA_CADENCIA, capacidade = Config.SUCATA_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.SUCATA_RECARGA, pose = PosesArma.sucata,
-		esc = Vector3.new(Config.SUCATA_ESCALA * Config.SUCATA_GROSSURA, Config.SUCATA_ESCALA, Config.SUCATA_ESCALA),
+		esc = TAM.sucata,
 		pega = PistolaSucataModelo.PEGA, cano = PistolaSucataModelo.CANO,
 		partes = PistolaSucataModelo.montar,
 		moveis = {
@@ -128,7 +129,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.REVOLVER_ESPALHAMENTO, alcance = Config.REVOLVER_ALCANCE,
 		dano = Config.REVOLVER_DANO, cadencia = Config.REVOLVER_CADENCIA, capacidade = Config.REVOLVER_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.REVOLVER_RECARGA, pose = PosesArma.revolver,
-		esc = Vector3.one * Config.REVOLVER_ESCALA, pega = RevolverModelo.PEGA, cano = RevolverModelo.CANO,
+		esc = TAM.revolver, pega = RevolverModelo.PEGA, cano = RevolverModelo.CANO,
 		partes = RevolverModelo.montar,
 		moveis = {
 			{ lista = "tambor", pivo = "Tambor", junta = "JTambor", origem = RevolverModelo.EIXO_TAMBOR },
@@ -141,7 +142,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.FUZIL_ESPALHAMENTO, alcance = Config.FUZIL_ALCANCE,
 		dano = Config.FUZIL_DANO, cadencia = Config.FUZIL_CADENCIA, capacidade = Config.FUZIL_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.FUZIL_RECARGA, pose = PosesArma.fuzil, automatica = true,
-		esc = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA),
+		esc = TAM.fuzil,
 		pega = FuzilModelo.PEGA, cano = FuzilModelo.CANO,
 		partes = FuzilModelo.montar,
 		moveis = {
@@ -154,7 +155,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.IA2_ESPALHAMENTO, alcance = Config.IA2_ALCANCE,
 		dano = Config.IA2_DANO, cadencia = Config.IA2_CADENCIA, capacidade = Config.IA2_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.FUZIL_RECARGA, pose = PosesArma.ia2, automatica = true,
-		esc = Vector3.new(Config.FUZIL_ESCALA * Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA),
+		esc = TAM.ia2,
 		pega = IA2Modelo.PEGA, cano = IA2Modelo.CANO,
 		partes = IA2Modelo.montar,
 		moveis = {
@@ -167,7 +168,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 0, espalhamento = Config.BAZUCA_ESPALHAMENTO, espMira = Config.BAZUCA_ESPALHAMENTO_MIRA, alcance = Config.GUIADA_ALCANCE, dano = 0,
 		cadencia = Config.GUIADA_CADENCIA, capacidade = 1, recarga = "carregador", tempoRecarga = Config.GUIADA_RECARGA,
 		pose = PosesArma.teleguiada, foguete = true, guiado = true, tras = GuiadaModelo.TRAS,
-		esc = Vector3.one * Config.GUIADA_ESCALA, pega = GuiadaModelo.PEGA, cano = GuiadaModelo.CANO,
+		esc = TAM.teleguiada, pega = GuiadaModelo.PEGA, cano = GuiadaModelo.CANO,
 		partes = GuiadaModelo.montar,
 		moveis = {
 			{ lista = "tubo", pivo = "Tubo", junta = "JTubo" },
@@ -180,7 +181,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 0, espalhamento = Config.BAZUCA_ESPALHAMENTO, espMira = Config.BAZUCA_ESPALHAMENTO_MIRA, alcance = 500, dano = 0,
 		cadencia = Config.BAZUCA_CADENCIA, capacidade = 1, recarga = "carregador", tempoRecarga = Config.BAZUCA_RECARGA,
 		pose = PosesArma.bazuca, foguete = true, tras = BazucaModelo.TRAS,
-		esc = Vector3.one * Config.BAZUCA_ESCALA, pega = BazucaModelo.PEGA, cano = BazucaModelo.CANO,
+		esc = TAM.bazuca, pega = BazucaModelo.PEGA, cano = BazucaModelo.CANO,
 		partes = BazucaModelo.montar,
 		moveis = {
 			{ lista = "foguete", pivo = "Foguete", junta = "JFoguete" },
@@ -192,7 +193,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 1, espalhamento = Config.SNIPER_ESPALHAMENTO, espMira = Config.SNIPER_ESPALHAMENTO_MIRA, alcance = Config.SNIPER_ALCANCE,
 		dano = Config.SNIPER_DANO, cadencia = Config.SNIPER_CADENCIA, capacidade = Config.SNIPER_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.SNIPER_RECARGA, pose = PosesArma.sniper,
-		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA),
+		esc = TAM.sniper,
 		pega = SniperModelo.PEGA, cano = SniperModelo.CANO,
 		partes = SniperModelo.montar,
 		moveis = {
@@ -206,7 +207,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = Config.DUPLA_CHUMBOS, espalhamento = Config.DUPLA_ESPALHAMENTO, alcance = Config.DUPLA_ALCANCE,
 		dano = Config.DUPLA_DANO, cadencia = Config.DUPLA_CADENCIA, capacidade = Config.DUPLA_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.DUPLA_RECARGA, pose = PosesArma.dupla,
-		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA),
+		esc = TAM.dupla,
 		pega = DuplaModelo.PEGA, cano = DuplaModelo.CANO,
 		partes = DuplaModelo.montar,
 		moveis = {
@@ -223,7 +224,7 @@ local DEFS: { [string]: Def } = {
 		dano = Config.GIRATORIA_DANO, cadencia = Config.GIRATORIA_CADENCIA, capacidade = Config.GIRATORIA_CAPACIDADE,
 		recarga = "carregador", tempoRecarga = Config.GIRATORIA_RECARGA, pose = PosesArma.giratoria, automatica = true,
 		giro = Config.GIRATORIA_GIRO,
-		esc = Vector3.one * Config.GIRATORIA_ESCALA, pega = GiratoriaModelo.PEGA, cano = GiratoriaModelo.CANO,
+		esc = TAM.giratoria, pega = GiratoriaModelo.PEGA, cano = GiratoriaModelo.CANO,
 		partes = GiratoriaModelo.montar,
 		moveis = {
 			{ lista = "canos", pivo = "Canos", junta = "JCanos", origem = GiratoriaModelo.EIXO },
@@ -238,7 +239,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 0, espalhamento = 0, alcance = Config.FACA_ALCANCE, dano = 0, cadencia = Config.FACA_INTERVALO,
 		capacidade = 0, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.faca, melee = true,
 		grip = CFrame.identity, -- lâmina continuando o braço: aponta para onde o braço aponta (corte e estocada)
-		esc = Vector3.new(Config.FACA_ESCALA * Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA),
+		esc = TAM.faca,
 		pega = FacaModelo.PEGA, cano = FacaModelo.PONTA,
 		partes = FacaModelo.montar,
 		moveis = {},
@@ -254,7 +255,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 0, espalhamento = 0, alcance = Config.MACHADO_ALCANCE, dano = 0, cadencia = Config.MACHADO_INTERVALO,
 		capacidade = 0, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.machado, melee = true,
 		grip = CFrame.identity, -- o machado continua o braço direito
-		esc = Vector3.new(Config.MACHADO_ESCALA * Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA),
+		esc = TAM.machado,
 		pega = MachadoModelo.PEGA, cano = MachadoModelo.PONTA,
 		partes = MachadoModelo.montar,
 		moveis = {},
@@ -269,7 +270,7 @@ local DEFS: { [string]: Def } = {
 		chumbos = 0, espalhamento = 0, alcance = Config.GRANADA_ALCANCE, dano = 0, cadencia = Config.GRANADA_INTERVALO,
 		capacidade = Config.GRANADA_CAPACIDADE, recarga = "cartucho", tempoRecarga = 1, pose = PosesArma.granada,
 		arremesso = true, grip = CFrame.identity, -- a granada fica no punho, continuando o braço
-		esc = Vector3.one * Config.GRANADA_ESCALA, pega = GranadaModelo.PEGA, cano = GranadaModelo.CENTRO,
+		esc = TAM.granada, pega = GranadaModelo.PEGA, cano = GranadaModelo.CENTRO,
 		partes = GranadaModelo.montar,
 		moveis = {
 			{ lista = "colher", pivo = "Colher", junta = "JColher" },
@@ -589,7 +590,7 @@ local function criarGranada(cf: CFrame, vel: Vector3, raio: number?, dano: numbe
 	bola.CanTouch = false
 	bola.CustomPhysicalProperties = PhysicalProperties.new(2, 0.8, 0.25, 1, 1)
 	bola.CFrame = cf
-	local esc = Vector3.one * Config.GRANADA_ESCALA
+	local esc = TAM.granada
 	local quadro = cf * CFrame.new(-GranadaModelo.CENTRO * esc)
 	for _, cx in GranadaModelo.montar().corpo do Caixas.criar(cx, quadro, esc, bola, bola) end
 	bola.Parent = pastaGranadas
@@ -649,8 +650,12 @@ end
 -- mirar pela luneta (sniper): todos veem a arma subir ao rosto, quem mira anda devagar e o tiro sai certeiro
 local function mirar(j: Player, liga: any)
 	local tool, d = empunhada(j)
-	if not tool or not d or not d.espMira then return end
+	if not tool or not d or d.melee or d.arremesso then return end
 	local quer = liga == true and not tool:GetAttribute("Recarregando")
+	if not d.espMira then -- as outras armas: só o desenho para os outros jogadores
+		if (tool:GetAttribute("NoOlho") == true) ~= quer then tool:SetAttribute("NoOlho", quer) end
+		return
+	end
 	if (tool:GetAttribute("Mirando") == true) == quer then return end
 	tool:SetAttribute("Mirando", quer)
 	miraDesde[tool] = os.clock()
@@ -1027,7 +1032,10 @@ function Armas.init()
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]
 			if not d then continue end
-			if t:GetAttribute("Mirando") and not t:IsDescendantOf(workspace) then t:SetAttribute("Mirando", false) end -- guardou a sniper
+			if not t:IsDescendantOf(workspace) then
+				if t:GetAttribute("Mirando") then t:SetAttribute("Mirando", false) end
+				if t:GetAttribute("NoOlho") then t:SetAttribute("NoOlho", false) end
+			end -- guardou a sniper
 			-- giratória: soltou o gatilho (sem pedidos há 0,3 s), guardou ou largou: os canos desembalam
 			if d.giro and t:GetAttribute("Girando") and (agora - (giroPedido[t] or 0) > 0.3 or not t:IsDescendantOf(workspace)) then
 				t:SetAttribute("Girando", false)

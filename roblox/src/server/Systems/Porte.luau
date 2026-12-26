@@ -221,7 +221,7 @@ local function montarGranadas(char: Model, t: Tool?)
 	if antigo then antigo:Destroy() end
 	local g = Instance.new("Folder")
 	g.Name = "Granadas"
-	local esc = Vector3.one * Config.GRANADA_ESCALA
+	local esc = Config.ARMA_TAMANHO.granada
 	local partes = GranadaModelo.montar()
 	for i = 1, contarGranadas(t) do
 		local sub = Instance.new("Folder")

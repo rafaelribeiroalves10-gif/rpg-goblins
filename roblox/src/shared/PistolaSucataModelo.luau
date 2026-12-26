@@ -5,8 +5,7 @@
 -- carregador reaproveitado que sobra para fora do cabo (com puxador de fita prateada) e massa de mira de prego.
 -- Pixels, frente = +Z (vira -Z no Roblox), mão em PEGA. Mesmo formato da PistolaModelo (dá para usar as mesmas
 -- animações): partes corpo, ferrolho (o tubo de cima corre para trás ao atirar) e carregador (sai na recarga).
--- Medidas: ~19,8 px de comprimento x 14,6 px de altura; com SUCATA_ESCALA = 0,06 e grossura 1,6 na largura dá
--- ~1,19 x 0,88 x 0,27 studs (um pouco maior e mais bruta que a pistola de polímero, que tem 1,05 x 0,81 x 0,28).
+-- Medidas: ~19,8 px de comprimento x 14,6 px de altura (o tamanho em studs está em Config.ARMA_TAMANHO).
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa

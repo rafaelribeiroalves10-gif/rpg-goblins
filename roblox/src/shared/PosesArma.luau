@@ -21,6 +21,13 @@ function PosesArma.braco(ombro: Vector3, mao: Vector3, pivoLocal: Vector3): CFra
 	return CFrame.new(ombro - A * sobra) * R * CFrame.new(-pivoLocal)
 end
 
+-- braço com a mão em `mao` e a ferramenta apontada para `dir` (é o punho que gira): `n` é o eixo do corte, o fio vai para dir x n
+function PosesArma.bracoApontando(mao: Vector3, dir: Vector3, n: Vector3): CFrame
+	local f = n:Cross(dir)
+	f = if f.Magnitude > 0.05 then f.Unit else Vector3.yAxis
+	return CFrame.fromMatrix(mao - dir, dir:Cross(f), -dir, -f)
+end
+
 export type Pose = {
 	giro: number,
 	tronco: CFrame, -- RootJoint: HumanoidRootPart -> Torso
@@ -28,6 +35,7 @@ export type Pose = {
 	bracoEsquerdo: CFrame, -- Left Shoulder: Torso -> Left Arm
 	maoDireita: Vector3,
 	maoEsquerda: Vector3,
+	direcao: Vector3, -- para onde a ferramenta aponta
 	grip: CFrame, -- Tool.Grip que põe o cabo na mão direita apontando reto para a frente
 }
 
@@ -48,8 +56,17 @@ function PosesArma.criar(giro: number, maoD: Vector3, maoE: Vector3): Pose
 		bracoEsquerdo = tronco:Inverse() * bracoE,
 		maoDireita = maoD,
 		maoEsquerda = maoE,
+		direcao = -Vector3.zAxis,
 		grip = CFrame.new(maoD):Inverse() * bracoD * C0_MAO,
 	}
+end
+
+-- faca e machado: a mão direita em `maoD` com a ferramenta apontada para `dir`, o fio para baixo
+function PosesArma.criarApontando(giro: number, maoD: Vector3, dir: Vector3, maoE: Vector3): Pose
+	local pose = PosesArma.criar(giro, maoD, maoE)
+	pose.direcao = dir.Unit
+	pose.bracoDireito = pose.tronco:Inverse() * PosesArma.bracoApontando(maoD, pose.direcao, Vector3.xAxis)
+	return pose
 end
 
 -- braço esquerdo (Torso -> Left Arm) levando a mão até `alvo` (espaço da HumanoidRootPart); usado na recarga
@@ -123,30 +140,27 @@ end
 
 PosesArma.GRIP_UMA_MAO = CFrame.identity
 -- armas compridas: as mãos ficam por baixo, com o cano rente em cima delas (Shared/PegadaModelo põe os dedos)
-PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, -0.005, -0.8), Vector3.new(-0.08, -0.005, -2.03))
+PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, -0.005, -0.8), Vector3.new(-0.08, 0.065, -2.03))
 PosesArma.sniper = PosesArma.escopeta
 -- bazuca: tubo em cima do ombro direito, do lado da cabeça
 PosesArma.teleguiada = PosesArma.criar(math.rad(52), Vector3.new(1.06, 0.4, -0.76), Vector3.new(0.98, 0.4, -1.36))
-PosesArma.bazuca = PosesArma.criar(math.rad(52), Vector3.new(1.06, 0.52, -0.76), Vector3.new(0.98, 0.52, -1.36))
+PosesArma.bazuca = PosesArma.criar(math.rad(52), Vector3.new(1.06, 0.52, -0.76), Vector3.new(0.98, 0.52, -1.31))
 PosesArma.dupla = PosesArma.escopeta -- cano duplo: mão esquerda na telha
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))
 PosesArma.revolver = PosesArma.pistola -- mesma empunhadura de duas mãos
 PosesArma.pistola40 = PosesArma.pistola
 PosesArma.sucata = PosesArma.pistola -- pistola caseira: mesma empunhadura
--- faca: postura de luta, faca baixa à frente e braço esquerdo em guarda
-PosesArma.faca = PosesArma.criar(0.2, Vector3.new(0.27, -0.08, -1.09), Vector3.new(-0.4, 0.5, -1.2))
--- machado: duas mãos no cabo; a ferramenta continua o braço direito e a mão esquerda fica MAO_ESQUERDA_MACHADO
--- studs mais acima no cabo
+-- faca: postura de luta, a ponta para cima e para a frente e o braço esquerdo em guarda
+PosesArma.faca = PosesArma.criarApontando(0.3, Vector3.new(0.5, -0.02, -0.95), Vector3.new(-0.32, 0.42, -1), Vector3.new(-0.42, 0.42, -1.1))
+-- machado: em guarda, atravessado na frente do peito com a cabeça para cima; a mão esquerda fica MAO_ESQUERDA_MACHADO studs
+-- mais acima no cabo
 PosesArma.MAO_ESQUERDA_MACHADO = 0.68
 do
-	local giro = 0.45
-	local ombro = (CFrame.Angles(0, -giro, 0) * CFrame.new(1, 0.5, 0)).Position
-	local dir = Vector3.new(-0.45, -0.3, -1).Unit
-	local maoD = ombro + dir * PosesArma.ALCANCE
-	PosesArma.machado = PosesArma.criar(giro, maoD, maoD + dir * PosesArma.MAO_ESQUERDA_MACHADO)
+	local maoD, dir = Vector3.new(0.62, -0.4, -0.75), Vector3.new(-0.5, 0.72, -0.6).Unit
+	PosesArma.machado = PosesArma.criarApontando(0.45, maoD, dir, maoD + dir * PosesArma.MAO_ESQUERDA_MACHADO)
 end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
-PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.05, -0.8), Vector3.new(-0.1, 0.05, -2.03))
+PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.05, -0.8), Vector3.new(-0.1, 0.14, -2.03))
 PosesArma.ia2 = PosesArma.fuzil -- mesmo encaixe de mão
 -- metralhadora giratória: no quadril direito, corpo bem de lado (65°) para o motor passar na frente do tronco sem
 -- atravessar; mão direita no cabo de pistola e a esquerda na empunhadura dianteira (~1 stud à frente)
