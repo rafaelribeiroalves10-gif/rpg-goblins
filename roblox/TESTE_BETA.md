@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.58.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.59.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.58.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.59.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -556,3 +556,11 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] N com galão vazio enche o galão. Encostar numa bomba do posto e apertar B enche a carga (CARGA no painel do motorista).
 - [ ] Uns 6 tiros de pistola no tanque: pega fogo e explode 8 s depois. Dá para pular e deixar ele descer em cima dos zumbis.
 - [ ] Bazuca no tanque: explode quase na hora. A carcaça fica queimando e outro caminhão nasce no posto 10 min depois.
+
+## Novo na 0.59.0: texturas em tudo
+- [ ] Game Settings > Security > Allow Mesh / Image APIs ligado (sem isso o jogo fica sem textura e avisa no Output).
+- [ ] Posto, hospital, fábrica, quartel, escola e praça: parede, chão, móvel, porta, teto e veículo com textura, na mesma cor de antes.
+- [ ] Pneu, tambor e o tanque do caminhão (redondos): a textura dá a volta sem ficar torta.
+- [ ] Vidro das lojas e dos carros continua dando para ver através.
+- [ ] Armas nos cabides, no chão e nas costas com textura.
+- [ ] No celular: andar pela cidade sem travar (se travar, baixar TEXTURA_MAX_CELULAR em Config).

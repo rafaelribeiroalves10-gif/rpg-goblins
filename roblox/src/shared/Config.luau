@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.58.0-beta",
+	VERSAO = "0.59.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -431,6 +431,7 @@ local Config = {
 	TEXTURA_ESTILO = "cartoon", -- "cartoon" (contorno + volume + brilho) ou "poeira" (Poeira Pintada, o de antes)
 	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
 	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)
+	TEXTURA_MAX_CELULAR = 800, -- no celular
 	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos

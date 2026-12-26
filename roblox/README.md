@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.58.0)
+## Versão beta (0.59.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -190,6 +190,18 @@ caminhão da fábrica. Leva até 400 L de carga (começa com 200), à parte do t
   veículo perto, abastece o próprio caminhão. **N** enche um galão. As bombas do posto enchem a carga.
 - **Tiro ou explosão:** pega fogo e explode 8 s depois; com muito dano, na hora. Carga cheia: raio 42, dano 700. Sobra a
   carcaça queimando 1 min; 10 min depois nasce outro no posto. Números em `Config.TANQUE_*`.
+
+## Texturas em tudo que foi feito (0.59.0)
+As áreas novas (escola, ruas, quartel, hospital, fábrica, praça, posto, veículos) estavam quase lisas. Motivos corrigidos
+no `TexturasMundo`: a cota por passada era gasta com letrinhas que não levam textura; peça sem `CanQuery` não era achada;
+cilindro era pulado; e várias cores e materiais não tinham textura.
+- **Regra num lugar só:** `Shared/TexturasRegra.luau` (material + cor + tamanho). Cobre 74.771 das 74.938 peças do mapa
+  com 0,8 stud ou mais; o resto é luz (Neon). Detalhe menor que isso continua liso.
+- **14 texturas neutras** (`*_tinta`, em `ferramentas/texturas_cartoon.py`): cinza claro, tingidas com a cor da peça
+  (metal, ferrugem, parede, concreto, tijolo, tábua, telha, papelão, pano, plástico, piso, capim, terra, antiderrapante).
+- **Busca:** grade de 32 studs com só o que leva textura; peça pequena só de perto (`TexturasRegra.alcance`).
+- **Teto** alto e cilindro ganham a face de baixo; vidro continua transparente. Armas no cabide, no chão e nas costas também.
+- **Limite:** `TEXTURA_MAX` 1.400 peças; no celular `TEXTURA_MAX_CELULAR` 800 (baixe se travar).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

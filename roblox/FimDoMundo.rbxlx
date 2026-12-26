@@ -549,6 +549,7 @@ end
 
 -- ===================== o posto de gasolina =====================
 -- as bombas (centro de cada uma, no chão da ilha): o sistema Combustivel põe nelas o modelo (BombaModelo), o visor, a mangueira e os avisos
+AvenidaModelo.TANQUE = Vector3.new(-38.6, 0.12, 26) -- caminhão-tanque que anda (sistema Viaturas), de frente para a rua
 AvenidaModelo.BOMBAS = {} :: { Vector3 }
 local ILHAS = { -24, -8, 8, 24 }
 for _, x in ILHAS do for _, z in { 17.5, 28.5 } do table.insert(AvenidaModelo.BOMBAS, Vector3.new(x, 0.6, z)) end end
@@ -558,36 +559,6 @@ local function escova(I: Moveis.Lista, q: CFrame, alt: number, raio: number, cor
 	local B, P = pincel(I, q)
 	cilindro(B, 0, 0, 0, 0.35, alt + 0.6, "y", CROMO, M.Metal)
 	for f = 0, 2 do for k = 0, 3 do P(0, -alt / 3 + f * alt / 3, 0, raio * 2 * (1 - (k % 2) * 0.12), alt / 3 - 0.05, 0.3, (if f == 1 then cor else AZUL):Lerp(PRETO, (k % 2) * 0.18), M.Fabric, 0, k * 45 + f * 14, 0) end end
-end
-
--- caminhão-tanque que não chegou a descarregar (frente = -Z); 24 de comprimento
-local function caminhaoTanque(I: Moveis.Lista, q: CFrame)
-	local B, P = pincel(I, q)
-	-- chassi, tanque com cintas, passarela e três bocas em cima
-	for _, x in { -1, 1 } do B(x, 2.1, 0.8, 0.5, 0.8, 22, FERRO, M.Metal) end; cilindro(B, 0, 5.3, 3.4, 2.8, 15.4, "z", CROMO, M.Metal); for _, z in { -4.5, 11.3 } do cilindro(P, 0, 5.3, z, 2.45, 0.5, "z", FERRO_CL, M.Metal) end; for k = 0, 4 do cilindro(P, 0, 5.3, -3.6 + k * 3.5, 2.9, 0.26, "z", FERRO_CL, M.Metal) end
-	for _, x in { -0.9, 0.9 } do P(x, 8.2, 3.4, 0.7, 0.1, 14.4, FERRO, M.DiamondPlate) end; for k = 0, 2 do cilindro(P, 0, 8.2, -1.2 + k * 4.6, 0.75, 0.5, "y", FERRO, M.Metal); cilindro(P, 0, 8.5, -1.2 + k * 4.6, 0.6, 0.2, "y", VERMELHO, M.Metal); P(0.7, 8.5, -1.2 + k * 4.6, 0.3, 0.3, 0.3, CROMO, M.Metal) end
-	for _, x in { -1.4, 1.4 } do P(x, 8.9, 3.4, 0.1, 0.1, 14, AMARELO, M.Metal); for k = 0, 4 do P(x, 8.6, -3.4 + k * 3.4, 0.1, 0.7, 0.1, AMARELO, M.Metal) end end
-	for _, g in { 0, 180 } do
-		local Q = q * CFrame.new(0, 0, 3.4) * CFrame.Angles(0, math.rad(g + 90), 0); local _, V = pincel(I, Q) -- lado: +Z do pincel = para fora
-		V(0, 5.3, 2.86, 14.6, 1.5, 0.12, VERMELHO, M.Metal); V(0, 4.4, 2.8, 14.6, 0.16, 0.12, AMARELO, M.Metal); Moveis.texto(I, Q, "PERIGO", 0, 5.3, 2.94, 0.2, BRANCO)
-		for k = 0, 5 do V(-6.5 + k * 2.6, 2.1, 1.35, 0.5, 0.2, 0.08, if k % 2 == 0 then VERMELHO else BRANCO) end; V(-1.4, 1.5, 1.7, 5, 1.1, 0.9, FERRO_CL, M.Metal); for k = 0, 2 do cilindro(V, -2.8 + k * 1.4, 1.5, 2.2, 0.3, 0.3, "z", if k == 1 then AMARELO else CROMO, M.Metal) end
-	end
-	-- cabine: capô curto, para-brisa em dois vidros, grade, faróis, quebra-sol
-	B(0, 2.7, -9, 5.9, 1.7, 5.2, VERMELHO, M.Metal); B(0, 5.5, -8.4, 5.6, 4, 4, VERMELHO, M.Metal); P(0, 7.65, -8.4, 5.2, 0.4, 3.6, VERMELHO:Lerp(PRETO, 0.15), M.Metal); P(0, 3.6, -9, 5.96, 0.2, 5.24, BRANCO, M.Metal)
-	for _, x in { -1.28, 1.28 } do P(x, 6, -10.44, 2.3, 2, 0.12, VIDRO, M.Glass); P(x * 0.9, 5.2, -10.54, 1.5, 0.08, 0.08, PRETO, nil, 0, 0, 16) end; P(0, 7.3, -10.8, 5.4, 0.12, 0.9, PRETO, M.Metal, 14, 0, 0); for k = 0, 4 do P(-2 + k, 7.95, -9.8, 0.4, 0.24, 0.3, AMARELO, M.Glass) end
-	P(0, 2.8, -11.64, 3.2, 1.3, 0.1, PRETO, M.Metal); for k = 0, 3 do P(0, 2.35 + k * 0.3, -11.72, 3, 0.1, 0.08, CROMO, M.Metal) end; B(0, 1.5, -11.7, 6.1, 0.9, 0.6, CROMO, M.Metal); P(0, 1.5, -12.04, 1.6, 0.5, 0.06, BRANCO)
-	for _, x in { -2.3, 2.3 } do cilindro(P, x, 2.8, -11.66, 0.42, 0.2, "z", CROMO, M.Metal); cilindro(P, x, 2.8, -11.74, 0.32, 0.16, "z", hex("#e8dfc0"), M.Glass); P(x * 1.18, 2.8, -11.6, 0.4, 0.5, 0.2, AMARELO, M.Glass) end
-	for _, l in { -1, 1 } do
-		P(l * 2.84, 6, -8.8, 0.08, 1.8, 2.4, VIDRO, M.Glass); P(l * 2.84, 4.4, -8.6, 0.08, 1.2, 3, VERMELHO:Lerp(PRETO, 0.12), M.Metal); P(l * 2.9, 4.6, -7.6, 0.1, 0.14, 0.5, CROMO, M.Metal); P(l * 3.2, 6.6, -10.3, 0.7, 0.1, 0.1, PRETO); P(l * 3.5, 6, -10.3, 0.2, 1.6, 0.7, PRETO, M.Metal)
-		B(l * 2.9, 1.5, -6.6, 0.8, 0.3, 1.6, FERRO, M.DiamondPlate); cilindro(P, l * 2.4, 6.4, -5.9, 0.24, 5.4, "y", CROMO, M.Metal); P(l * 2.4, 9.2, -5.7, 0.4, 0.4, 0.6, CROMO, M.Metal, 30, 0, 0)
-		for _, z in { -9, 6.2, 9.6 } do -- rodas: pneu, aro, cubo e para-lama
-			cilindro(P, l * 2.35, 1.4, z, 1.4, 1.1, "x", hex("#26272a")); cilindro(P, l * 2.88, 1.4, z, 0.8, 0.1, "x", FERRO_CL, M.Metal); cilindro(P, l * 2.95, 1.4, z, 0.3, 0.2, "x", VERMELHO, M.Metal); P(l * 2.35, 2.95, z, 1.2, 0.14, 2.4, PRETO, M.Metal); for _, s in { -1, 1 } do P(l * 2.35, 2.6, z + s * 1.45, 1.2, 0.14, 0.9, PRETO, M.Metal, s * 45, 0, 0) end
-		end
-	end
-	-- traseira: para-choque, lanternas, escada, losango e a mangueira de descarga caída no chão
-	P(0, 1.7, 11.9, 5.8, 0.6, 0.3, AMARELO, M.Metal); for k = 0, 5 do P(-2.4 + k * 0.96, 1.7, 12.07, 0.4, 0.62, 0.04, PRETO, nil, 0, 0, 30) end; for _, x in { -2.5, 2.5 } do P(x, 2.4, 11.9, 0.7, 0.5, 0.2, VERMELHO, M.Glass) end
-	P(0, 5.6, 11.62, 1.7, 1.7, 0.1, AMARELO, nil, 0, 0, 45); P(0, 5.8, 11.7, 0.26, 0.9, 0.06, PRETO); P(0, 5, 11.7, 0.26, 0.24, 0.06, PRETO); for _, x in { 1.7, 2.5 } do P(x, 5, 11.75, 0.12, 6.6, 0.12, FERRO, M.Metal) end; for k = 0, 6 do P(2.1, 2.2 + k * 0.95, 11.75, 0.8, 0.1, 0.1, FERRO, M.Metal) end
-	for k = 0, 7 do P(3.4 + k * 0.75, 0.2, 4.6 + math.sin(k * 0.8) * 0.9, 0.95, 0.34, 0.34, hex("#26272a"), nil, 0, -math.deg(math.atan(math.cos(k * 0.8) * 0.96)), 0) end; cilindro(P, 9.2, 0.22, 4.4, 0.3, 0.4, "x", CROMO, M.Metal)
 end
 
 local function patio(o: Obra)
@@ -609,7 +580,6 @@ local function patio(o: Obra)
 	end
 	em(o.mod.luzes, -16, 11, 23); em(o.mod.luzes, 16, 11, 23)
 	o.carro("hatch", "aberto", hex("#4f6a3a"), 16, 0.12, 27, false, 1, true); o.carro("taxi", "batido", BRANCO, 41, 0.12, 14, false, -1, true)
-	caminhaoTanque(I, CFrame.new(-43, 0.12, 27) * CFrame.Angles(0, math.rad(4), 0))
 	-- totem de preço
 	for _, x in { -49, -45.8 } do S(x, 0, 3.1, 0.8, 20, 0.8, FERRO_CL, M.Metal) end; S(-49.8, 0, 2.2, 5.8, 1, 2.6, CONCRETO, M.Concrete); V(-49.6, 1, 2.4, 5.4, 0.3, 2.2, GRAMA, M.Grass); V(-50.1, 20, 2.6, 6.4, 0.5, 1.8, AMARELO, M.Metal); V(-50.1, 10.7, 2.6, 6.4, 0.3, 1.8, AMARELO, M.Metal); V(-49.9, 11, 2.8, 6, 9, 1.4, VERMELHO, M.Metal); for k, t in { "GASOL", "ALCOOL", "DIESEL" } do V(-49.4, 11.4 + (3 - k) * 2, 2.7, 5, 1.6, 0.12, PRETO, M.Metal); Letras.escrever(o.mod.visual, t, -46.9, 12.2 + (3 - k) * 2, 2.66, 0.16, 0.05, -1, AMARELO) end; Letras.escrever(o.mod.visual, "POSTO", -46.9, 18.6, 2.76, 0.2, 0.05, -1, BRANCO)
 	-- calibrador, gelo, extintor, tampas dos tanques
@@ -1156,7 +1126,8 @@ return BombaModelo
           <string name="Name">CaminhaoModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Caminhão de baú da metalúrgica, cara-chata, que anda (sistema Viaturas) e tem o baú de verdade (sistema Bau): duas
--- portas atrás, rampa que sai debaixo do piso, espaço para entrar a pé e a pilha de carga lá no fundo.
+-- portas atrás, rampa que sai debaixo do piso, espaço para entrar a pé e a pilha de carga lá no fundo. O caminhão-tanque
+-- do posto (TanqueModelo) usa a mesma cabine, chassi e rodas, em outra cor: base().
 -- Mesma convenção da viatura: 1 unidade = 1 stud, origem no chão, frente = +Z, motorista do lado esquerdo (+X), e os
 -- mesmos nomes (RODAS, bancos, PISO...). As peças são do pincel do MoveisModelo (podem ser cilindro e ficar inclinadas).
 local Moveis = require(script.Parent.MoveisModelo)
@@ -1197,7 +1168,7 @@ local C0 = CFrame.identity
 local T0, T1, FUNDO = -12.4, 4.5, 3.6 -- baú: traseira, frente e metade da largura
 local TETO = 10.2
 
-local function roda(l: number): Lista
+local function roda(l: number, AZUL_ESC: Color3): Lista
 	local L: Lista = {}
 	local _, V = pincel(L, C0)
 	cilindro(V, 0, 0, 0, 1.5, 1.2, "x", BORRACHA, M.Rubber); cilindro(V, l * 0.56, 0, 0, 0.92, 0.16, "x", FERRO_CL, M.Metal); cilindro(V, l * 0.68, 0, 0, 0.42, 0.24, "x", AZUL_ESC, M.Metal)
@@ -1206,11 +1177,11 @@ local function roda(l: number): Lista
 	return L
 end
 
-local function cabine(L: Lista)
+local function cabine(L: Lista, AZUL: Color3, AZUL_ESC: Color3, nome: string)
 	local S, V = pincel(L, C0)
 	S(0, 3.2, 8.3, 7, 0.4, 5.8, FERRO, M.DiamondPlate) -- assoalho
 	-- frente: painel baixo, grade, letreiro, faróis, para-choque
-	S(0, 4.7, 11.1, 6.9, 2.8, 0.3, AZUL, M.Metal); V(0, 4.1, 11.3, 4.4, 1.5, 0.1, PRETO, M.Metal); for k = 0, 4 do V(0, 3.55 + k * 0.28, 11.37, 4.2, 0.11, 0.08, CROMO, M.Metal) end; V(0, 5.35, 11.3, 5.6, 0.7, 0.08, BRANCO, M.Metal); Moveis.texto(L, C0, "PEDRAVALE", 0, 5.36, 11.36, 0.11, AZUL_ESC)
+	S(0, 4.7, 11.1, 6.9, 2.8, 0.3, AZUL, M.Metal); V(0, 4.1, 11.3, 4.4, 1.5, 0.1, PRETO, M.Metal); for k = 0, 4 do V(0, 3.55 + k * 0.28, 11.37, 4.2, 0.11, 0.08, CROMO, M.Metal) end; V(0, 5.35, 11.3, 5.6, 0.7, 0.08, BRANCO, M.Metal); Moveis.texto(L, C0, nome, 0, 5.36, 11.36, 0.11, AZUL_ESC)
 	S(0, 2.3, 11.2, 7.1, 1.2, 0.6, FERRO, M.Metal); V(0, 1.72, 11.25, 6.4, 0.3, 0.4, PRETO); V(0, 2.3, 11.53, 1.8, 0.55, 0.05, SUJO)
 	for _, l in { -1, 1 } do
 		V(l * 2.6, 2.55, 11.53, 1.2, 0.72, 0.08, PRETO, M.Metal); V(l * 2.75, 2.55, 11.58, 0.62, 0.52, 0.08, FAROL, M.Neon); V(l * 2.18, 2.55, 11.58, 0.3, 0.52, 0.08, AMARELO, M.Glass); V(l * 1.25, 1.95, 11.54, 0.34, 0.3, 0.2, VERMELHO, M.Metal)
@@ -1310,18 +1281,26 @@ local function carga(): { Lista }
 	return r
 end
 
-function CaminhaoModelo.montar(): Modelo
+-- cabine, chassi, rodas e bancos; `cor`, a mesma mais escura e o letreiro da frente
+function CaminhaoModelo.base(cor: Color3, escura: Color3, nome: string): Modelo
 	local L: Lista = {}
-	chassi(L); cabine(L); bau(L)
+	chassi(L); cabine(L, cor, escura, nome)
 	local rodas: { [string]: Lista } = {}
-	for nome, p in CaminhaoModelo.RODAS do rodas[nome] = roda(math.sign(p.X)) end
+	for n, p in CaminhaoModelo.RODAS do rodas[n] = roda(math.sign(p.X), escura) end
 	return {
-		corpo = L, rodas = rodas, folhas = { porta(1), porta(-1), rampa() }, carga = carga(),
+		corpo = L, rodas = rodas, folhas = {}, carga = {},
 		bancos = {
 			{ pos = Vector3.new(1.7, 5, 7.3), olha = Vector3.zAxis, motorista = true },
 			{ pos = Vector3.new(-1.7, 5, 7.3), olha = Vector3.zAxis, motorista = false },
 		},
 	}
+end
+
+function CaminhaoModelo.montar(): Modelo
+	local m = CaminhaoModelo.base(AZUL, AZUL_ESC, "PEDRAVALE")
+	bau(m.corpo)
+	m.folhas, m.carga = { porta(1), porta(-1), rampa() }, carga()
+	return m
 end
 
 return CaminhaoModelo
@@ -2568,7 +2547,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.57.0-beta",
+	VERSAO = "0.59.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -2663,6 +2642,12 @@ local Config = {
 	CAMINHAO_ATROPELO = 1.8, CAMINHAO_CAMERA = 28, -- distância mínima da câmera, para ver por cima do baú
 	CAMINHAO_TANQUE = 90, CAMINHAO_CONSUMO = 0.0034, CAMINHAO_CONSUMO_PARADA = 0.014, -- cheio: uns 9 min
 	CAMINHAO_COMECA = { 30, 45 },
+	-- caminhão-tanque do posto: dirige igual ao caminhão; a carga é à parte do tanque do motor
+	TANQUE_CABE = 400, TANQUE_COMECA = 200, TANQUE_VAZAO = 6, TANQUE_ALCANCE = 12, -- litros, litros, litros/s, studs
+	TANQUE_ENCHE = 3, -- a bomba do posto enche a carga tantas vezes mais rápido que um tanque comum
+	TANQUE_VIDA = 320, TANQUE_FOGO = 130, TANQUE_PAVIO = 8, -- pega fogo com TANQUE_FOGO de dano, explode PAVIO s depois
+	TANQUE_RAIO = { 16, 42 }, TANQUE_DANO = { 200, 700 }, TANQUE_EMPURRAO = 110, -- vazio .. com a carga cheia
+	TANQUE_QUEIMA = 60, TANQUE_VOLTA = 600, TANQUE_BARULHO = 380, -- segundos de fogo; segundos até nascer outro
 	BAU_ESPACOS = 40, BAU_TEMPO = 1.4, -- segundos abrindo as portas e descendo a rampa
 	BAU_CARGA = { -- o que já vem dentro
 		{ id = "sucata", qtd = 24 }, { id = "pano", qtd = 8 }, { id = "lenha", qtd = 8 }, { id = "reparo", qtd = 2 }, { id = "gasolina", qtd = 2 },
@@ -2990,6 +2975,7 @@ local Config = {
 	TEXTURA_ESTILO = "cartoon", -- "cartoon" (contorno + volume + brilho) ou "poeira" (Poeira Pintada, o de antes)
 	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
 	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)
+	TEXTURA_MAX_CELULAR = 800, -- no celular
 	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
@@ -12553,6 +12539,104 @@ return Sons
       </Item>
       <Item class="ModuleScript" referent="56">
         <Properties>
+          <string name="Name">TanqueModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Caminhão-tanque do posto: a cabine, o chassi e as rodas do CaminhaoModelo com o tanque de gasolina no lugar do baú.
+-- Anda pelo sistema Viaturas; a carga, a mangueira e a explosão são do sistema Tanque. Mesma convenção: 1 unidade = 1
+-- stud, origem no chão, frente = +Z, motorista do lado esquerdo (+X). queimado(): o que sobra quando explode.
+local Moveis = require(script.Parent.MoveisModelo)
+local CaminhaoModelo = require(script.Parent.CaminhaoModelo)
+
+type Lista = Moveis.Lista
+
+local TanqueModelo = {}
+
+TanqueModelo.RAIO_RODA = CaminhaoModelo.RAIO_RODA
+TanqueModelo.LARGURA = 7.4
+TanqueModelo.COMPRIMENTO = CaminhaoModelo.COMPRIMENTO
+TanqueModelo.CENTRO_Z = CaminhaoModelo.CENTRO_Z
+TanqueModelo.PISO = CaminhaoModelo.PISO
+TanqueModelo.ESCAPAMENTO = CaminhaoModelo.ESCAPAMENTO
+TanqueModelo.EM_PE = {} :: { Vector3 }
+TanqueModelo.RODAS = CaminhaoModelo.RODAS
+TanqueModelo.MEIO = Vector3.new(0, 6.25, -3.85) -- centro do tanque (de onde sai o estouro)
+-- a caixa de válvulas, uma de cada lado: aviso, visor e por onde a mangueira sai (x é multiplicado pelo lado)
+TanqueModelo.VALVULA = Vector3.new(4, 3, -1.4)
+TanqueModelo.VISOR = Vector3.new(3.76, 2.85, -0.62)
+TanqueModelo.VISOR_TAM = Vector3.new(1.2, 0.75, 0.05)
+TanqueModelo.SAIDA = Vector3.new(3.95, 2.3, -2.2)
+
+local hex, M = Color3.fromHex, Enum.Material
+local VERMELHO, VERM_ESC, BRANCO, PRETO, BORRACHA = hex("#a83228"), hex("#7c241d"), hex("#e2ddcf"), hex("#1c1d1f"), hex("#26272a")
+local FERRO, FERRO_CL, CROMO, AMARELO, FERRUGEM, QUEIMADO = hex("#3a3d41"), hex("#7d838a"), hex("#b4babf"), hex("#d8a62a"), hex("#7a4526"), hex("#2a2624")
+local cilindro, pincel = Moveis.cilindro, Moveis.pincel
+local C0 = CFrame.identity
+local CY, CZ, RAIO, COMP = 6.25, -3.85, 2.75, 16
+
+local function lado(l: number): CFrame return CFrame.Angles(0, l * math.pi / 2, 0) end -- +Z do pincel = para fora do lado l
+
+local function tanque(L: Lista)
+	local S, V = pincel(L, C0)
+	cilindro(S, 0, CY, CZ, RAIO, COMP, "z", CROMO, M.Metal)
+	for _, s in { -1, 1 } do cilindro(V, 0, CY, CZ + s * (COMP / 2 + 0.12), 2.4, 0.3, "z", FERRO_CL, M.Metal); cilindro(V, 0, CY, CZ + s * (COMP / 2 + 0.3), 1.7, 0.2, "z", CROMO, M.Metal) end
+	for k = 0, 5 do cilindro(V, 0, CY, CZ - 7.4 + k * 2.96, RAIO + 0.09, 0.26, "z", FERRO_CL, M.Metal) end
+	for _, z in { -11, -7.2, -3, 1, 3.6 } do S(0, 3.35, z, 4.2, 0.9, 0.5, FERRO, M.Metal); for _, l in { -1, 1 } do V(l * 2.1, 3.9, z, 0.3, 1.3, 0.5, FERRO, M.Metal, 0, 0, -l * 34) end end
+	-- em cima: passarela, corrimão, três bocas com trava, respiro
+	for _, x in { -1, 1 } do S(x, CY + RAIO + 0.08, CZ, 0.75, 0.12, COMP - 1, FERRO, M.DiamondPlate) end
+	for k = 0, 2 do local z = CZ - 5 + k * 5; cilindro(V, 0, CY + RAIO + 0.15, z, 0.78, 0.5, "y", FERRO, M.Metal); cilindro(V, 0, CY + RAIO + 0.46, z, 0.62, 0.18, "y", VERMELHO, M.Metal); V(0, CY + RAIO + 0.6, z, 1.5, 0.12, 0.2, CROMO, M.Metal); cilindro(V, 0, CY + RAIO + 0.3, z + 2.3, 0.2, 0.7, "y", CROMO, M.Metal) end
+	for _, x in { -1.45, 1.45 } do V(x, CY + RAIO + 1, CZ, 0.1, 0.1, COMP - 1, AMARELO, M.Metal); for k = 0, 5 do V(x, CY + RAIO + 0.55, CZ - 7.4 + k * 2.96, 0.1, 0.9, 0.1, AMARELO, M.Metal) end end
+	for _, l in { -1, 1 } do
+		-- faixa com o aviso, filete, tubo guarda-mangueira
+		local Q = CFrame.new(0, 0, CZ) * lado(l)
+		local _, F = pincel(L, Q)
+		F(0, CY, RAIO + 0.1, 14.4, 1.7, 0.12, VERMELHO, M.Metal); for _, y in { 0.98, -0.98 } do F(0, CY + y, RAIO - 0.02, 14.4, 0.16, 0.14, AMARELO, M.Metal) end; Moveis.texto(L, Q, "INFLAMAVEL", -l * 1.2, CY, RAIO + 0.18, 0.17, BRANCO)
+		F(l * 5.7, CY, RAIO + 0.17, 0.95, 0.95, 0.06, AMARELO, nil, 0, 0, 45); F(l * 5.7, CY + 0.12, RAIO + 0.22, 0.14, 0.5, 0.05, PRETO); F(l * 5.7, CY - 0.3, RAIO + 0.22, 0.14, 0.13, 0.05, PRETO)
+		cilindro(V, l * 2.9, 3.75, -6.8, 0.32, 8.4, "z", hex("#c9c4b0"), M.Plastic); for _, z in { -11, -2.6 } do cilindro(V, l * 2.9, 3.75, z, 0.38, 0.26, "z", PRETO) end
+		V(l * 2.62, CY - 1.7, CZ + l * 3, 0.1, 0.9, 1.4, FERRUGEM, M.CorrodedMetal, 0, 0, l * 36)
+		-- caixa de válvulas: moldura, visor, três registros, carretel com a mangueira
+		local q = CFrame.new(0, 0, -1.4) * lado(l)
+		local B, P = pincel(L, q)
+		B(0, 2.45, 3.25, 3.7, 1.9, 0.8, FERRO, M.Metal); P(0, 3.46, 3.3, 3.9, 0.14, 1, VERMELHO, M.Metal); P(0, 1.46, 3.3, 3.9, 0.12, 1, AMARELO, M.Metal)
+		P(-l * 0.78, 2.85, 3.68, 1.4, 0.95, 0.1, PRETO); for k = 0, 2 do local x = -l * (0.36 + k * 0.42); cilindro(P, x, 1.95, 3.72, 0.15, 0.24, "z", CROMO, M.Metal); P(x, 1.95, 3.88, 0.32, 0.07, 0.07, if k == 1 then AMARELO else VERMELHO, M.Metal, 0, 0, k * 35) end
+		cilindro(P, l * 0.8, 2.45, 3.75, 0.82, 0.16, "z", FERRO_CL, M.Metal); for k = 0, 2 do cilindro(P, l * 0.8, 2.45, 3.84, 0.74 - k * 0.2, 0.2 + k * 0.05, "z", if k % 2 == 0 then BORRACHA else PRETO) end; cilindro(P, l * 0.8, 2.45, 4, 0.14, 0.1, "z", CROMO, M.Metal)
+		-- extintor atrás da cabine
+		cilindro(V, l * 3.1, 4.5, 4.85, 0.32, 1.5, "y", VERMELHO, M.Metal); cilindro(V, l * 3.1, 5.35, 4.85, 0.13, 0.26, "y", PRETO)
+	end
+	-- traseira: escada e losango grande
+	for _, x in { 1.5, 2.3 } do V(x, 5.7, -12.62, 0.12, 7, 0.12, FERRO, M.Metal) end; for k = 0, 6 do V(1.9, 2.8 + k * 0.95, -12.62, 0.8, 0.1, 0.1, FERRO, M.Metal) end
+	V(-0.4, CY, -12.3, 1.7, 1.7, 0.1, AMARELO, nil, 0, 0, 45); V(-0.4, CY + 0.2, -12.38, 0.26, 0.9, 0.06, PRETO); V(-0.4, CY - 0.6, -12.38, 0.26, 0.24, 0.06, PRETO)
+end
+
+function TanqueModelo.montar(): CaminhaoModelo.Modelo
+	local m = CaminhaoModelo.base(VERMELHO, VERM_ESC, "POSTO")
+	tanque(m.corpo)
+	return m
+end
+
+function TanqueModelo.queimado(): Lista
+	local L: Lista = {}
+	local S, V = pincel(L, C0)
+	local LATA = VERMELHO:Lerp(QUEIMADO, 0.75)
+	cilindro(V, 0, 0.04, -2.5, 6.6, 0.06, "y", PRETO); cilindro(V, 1.6, 0.03, 5, 4.6, 0.05, "y", QUEIMADO)
+	for _, l in { -1, 1 } do S(l * 1.3, 1.5, -1, 0.4, 0.7, 22, QUEIMADO, M.CorrodedMetal, l * 1.4, 0, 0) end
+	-- tanque rasgado: o fundo ficou, os lados abriram para fora
+	for k = -2, 2 do local a = math.rad(k * 30); S(math.sin(a) * 2.6, 4.6 - math.cos(a) * 2.6, CZ, 1.5, 0.16, COMP - math.abs(k) * 1.6, if k % 2 == 0 then QUEIMADO else FERRUGEM:Lerp(QUEIMADO, 0.5), M.CorrodedMetal, 0, 0, k * 30) end
+	for _, l in { -1, 1 } do for k = 0, 3 do V(l * (2.9 + (k % 2) * 0.5), 4.9 + (k % 3) * 0.4, CZ - 5.6 + k * 3.8, 0.14, 2.6 + (k % 2) * 0.9, 3.4, if k == 1 then LATA else QUEIMADO, M.CorrodedMetal, k * 9 - 12, k * 6 - 8, -l * (24 + k * 11)) end end
+	cilindro(S, 0.3, 3.9, 4, 2.3, 0.3, "z", QUEIMADO, M.CorrodedMetal); S(4.6, 0.5, -11.5, 4, 0.2, 3, LATA, M.CorrodedMetal, 10, 30, 6); V(-6, 0.4, -4, 3, 0.16, 2.2, QUEIMADO, M.CorrodedMetal, -8, 50, 4)
+	-- cabine só na armação
+	S(0, 2.6, 8.4, 6.8, 1.6, 5.8, LATA, M.CorrodedMetal, 0, 0, 3); for _, x in { -3.2, 3.2 } do for _, z in { 5.8, 11 } do V(x, 5.4, z, 0.3, 4.4, 0.3, QUEIMADO, M.CorrodedMetal, if z > 8 then -9 else 4, 0, 3) end end
+	S(0.3, 7.5, 7.7, 6.8, 0.2, 5.4, QUEIMADO, M.CorrodedMetal, 7, 0, -4); S(0, 4.4, 5.5, 6.6, 2.4, 0.2, LATA, M.CorrodedMetal, 0, 0, 3); for _, x in { -1.7, 1.7 } do V(x, 4.3, 7, 1.6, 1.9, 0.2, FERRO, M.CorrodedMetal, -14, 0, 0) end; V(4.8, 0.9, 7.5, 0.2, 2.6, 4.4, LATA, M.CorrodedMetal, 0, 14, 68)
+	for nome, p in CaminhaoModelo.RODAS do if nome ~= "FE" then cilindro(V, p.X, 1.1, p.Z, 1.05, 0.9, "x", PRETO, M.CorrodedMetal); cilindro(V, p.X, 1.1, p.Z, 0.6, 1, "x", FERRUGEM, M.CorrodedMetal) end end
+	for k = 0, 9 do local a = k * 2.4; V(math.sin(a) * (4 + k % 4), 0.2, math.cos(a) * (5 + k % 5) - 2, 0.7, 0.24, 0.5, if k % 2 == 0 then QUEIMADO else FERRO, M.CorrodedMetal, k * 13, k * 40, 0) end
+	return L
+end
+
+return TanqueModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="57">
+        <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
 -- Texturas "Poeira Pintada" (geradas por ferramentas/texturas.py; ver IDENTIDADE_VISUAL.md).
@@ -12613,7 +12697,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -12621,7 +12705,7 @@ return Texturas
 -- volume em 3 tons, brilho na quina), com os mesmos nomes de Shared/Texturas.luau. Com Config.TEXTURA_ESTILO =
 -- "cartoon" o TexturasMundo usa estas; as que não estão aqui continuam as "Poeira Pintada".
 local TexturasCartoon = {}
-TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affb4582affe08a40ff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ff"
+TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affb4582affe08a40ff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ffe1e1e1ffedededfff9f9f9ffabababffc3c3c3ffdbdbdbfff3f3f3ffa5a5a5ffcfcfcfffe7e7e7ffbdbdbdff9f9f9fffd5d5d5ff"
 TexturasCartoon.TEXTURAS = {
 	concreto_rachado = { largura = 32, altura = 32, cor = "#a4947b", px = "00000000000000000000000000000000000000000000000000000000000000000001020202020202020202020202020202020202020202020202020202020202000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030301030303030303030303030303030303030303030303030300010303030303030404030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030302030202030303030303030303030303030303030303030300010303030303030002000002020203030303030303030303030303030303030001030303030303030003030000000203030303030303030303030303030303000103030303030303030303030303000202030302020303030303030303030300010303030303030303030303030303000002020000030303030303030303030001030303030303030303030303030303030000030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030103030001030303030303030303030303030303030303030303030303030303040403000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303010303030001030303030303030303030303030303030303030303030303030304040303000103010303030303030303030303030303030303030303030303030303030300010304040303030303030303030303030303030303030303030303030303030404040404040404040404040404040404040404040404040404040404040404" },
 	reboco = { largura = 32, altura = 32, cor = "#cdb597", px = "05050505050505060606060606060505050505050505050505050505050505050505050505050707070707070707070505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080808080805050505050505050505050505050505050505050508080808080808080805050505050505050505050505050505050606050505050505050505050505050505050505050505050505060606060606070707050505050505050505050505050505050505050505050707070707070707050505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050606060606060606060605050505050505050505050505050505050505050507070707070707070707070705050505050505050505050505050505050505050505070707070707070705050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808050505050505050505050505050505050505050505050505050508080808050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505060606060605050505050505050505050505050505050505050505050505050707070707070705050505050505050505050505050505050505050505050505050507070705050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505" },
@@ -12659,12 +12743,26 @@ TexturasCartoon.TEXTURAS = {
 	fita_oliva = { largura = 32, altura = 32, cor = "#5e6b34", px = "a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a6a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a6a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a6a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a6a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5a6a2a3a4a5a5a5a5" },
 	couro_cabo = { largura = 32, altura = 32, cor = "#774f2e", px = "a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaababa7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7aba9aaaaaba7a8a9aaaaaba7a8a9a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaababa7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaababa7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaababa7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaababa7a8a9aaaaaba7a8a9aaaaaba7aba9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9aaaaaba7a8a9" },
 	borracha_soleira = { largura = 16, altura = 16, cor = "#2e2a27", px = "acacacacacacacacacacacacacacacacadadadadadadadadadadadadadadadadaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeacacacacacacacacacacacacacacacacadadadadadadadadadadadadadadadadaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeacacacacacacacacacacacacacacacacadadadadadadadadadadadadadadadadaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeacacacacacacacacacacacacacacacacadadadadadadadadadadadadadadadadaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae" },
+	metal_tinta = { largura = 32, altura = 32, cor = "#e3e3e3", px = "afafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafb2b2b2afafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafb2b2b2afafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafb1b1b1afafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafb3b3b3b3b3b3afafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafb1b1b1b1b1afafafafafb0b0b0b0b0b0afafb1b1afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafafb1afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafafb1afb2b2b2b2afafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1b2b1b2b2afafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1afb1b1afafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafb2b2b2afafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafb2b2b2afafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafb1b1b1afafafafafafafafafafafafafafafafb0b0b0b0b0b0afafb1afafafafafafafafafafafafafafafafafaf" },
+	ferrugem_tinta = { largura = 32, altura = 32, cor = "#d8d8d8", px = "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b5b5b5b5b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b6b6b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b5b5b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b5b5b4b4b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b3b3b6b6b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b3b3b6b6b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b3b3b6b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b5b4b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b4b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b6b6b6b6b5b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b5b6b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b4b4b4b4b4b4b4b4b4b4b4b5b5b5b4b5b5b4b4b4b4b4b4b4b4b4b4b4b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b4b3b3b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b4b4b3b3b4b5b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b6b4b5b5b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b6b6b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b6b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b3b3" },
+	reboco_tinta = { largura = 32, altura = 32, cor = "#e0e0e0", px = "afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafb7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0b0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafb7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb7afafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafb7b7b7b7b7afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafaf" },
+	concreto_tinta = { largura = 32, altura = 32, cor = "#d7d7d7", px = "b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b0b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b6b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b6b5b4b5b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b5b5b6b6b5b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b6b6b4b4b6b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b5b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b5b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b6b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3" },
+	tijolo_tinta = { largura = 32, altura = 32, cor = "#d2d2d2", px = "b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b8b8b8b8b8b8b8b8b8b8b8b8b8b8b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b6b5b5b5b5b5b5b5b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b8b8b8b8b8b8b8b9b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b9b6b4b4b4b4b4b4b4b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b6b9b9b9b9b9b9b9" },
+	tabua_tinta = { largura = 32, altura = 32, cor = "#c8c8c8", px = "babababababababababababababababababababababababababababababababab5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5bab5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b9b9b4b4b4b4b4b4b4b4b4b4b4b4b4b4bab8b4b4b4b4b4b9b9b9b9b9b9b9b9b9b4b9b9b4b4b4b4b4b4b4b4b4b4b4b4b4bababab4b4b4b9b9b4b4b9b9b4b9b9b4b4b4b9b4b4b4b4b4b4b4b4b4b4b4b4bababab4bab4b4b9b4b4b4b9b4b4b4b9b4b9b9b4b9b9b4b4b9b9b4b4b4b4b4b4b4bababab4b4b4b4b4b4b4b4b4b9b9b4b4b9b9b9b9b9b9b9b9b4b4b4b4b4b4b4b9bab4b4b4b4b4b4b4b4b4b4b4b4b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9bab9b9b9b9b9b9b9b9b9b9b9b9b9b9b9babababababababababababababababababababababababababababababababab8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8bab5b8b8b8b8b8b8b8b4b4b4b4b4b4b9b9b9b9b9b9b9b4b4b4b4b9b9b9b9b9b9b9b8b4b8b4b4b4b4b4b4bababab9b9b4b8b4b4b4b4b4b9b9b9b9b4b4b4b4b4b4bab9b9b4b4b4b4b4b4bab4b4b4bab4b8b4b4b4b4b4b4b4b9b9b4b4b4b4b4b4b4babab9b4b4b4b4b4b4b9bababab4b8b4b4b4b4b4b9b9b4b8b4b4b4b4b4b9b9b9b9b4b4b4b4b4b4b4b9b4b4b4b4b8b4b4b4b4b4b4b4b9b9b9b9b9b9b9b9b9b4b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9bab9b9b9b9b9b9b9b9babababababababababababababababababababababababababababababababab5b5b5b5b5b5bab5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b9b9b9b9b9b9bab8b4b4b4b9b9b9b9b9b9b9b9b9b9b9b4b4b4b4b4b9b9b9b9b9b4b4b4b4b4b9b9b9b4b9b9b9b4b4b4b4b4b4b4b4b4b9bababab9b9b9b4b4b4b4b4b4b4b4b4b4bab9b4b9b4b4b4b4b4b4b4b4b4b4b4bab4b9b4bab4b4b4b4b4b4b9b4b9b9b4b4bab4b4b4b4b4b4b4b4b9b9b4b9b9b4b4bababab4b4b4b4b4b4b9b4b4b4b9b9b9b9b9b9b9b9b9b9b9b9b9b4b4b4b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9bab9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9bababababababababababababababababababababababababababababababababab5b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8b8bab8b4b4b4b4b4b4b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b4b4b9b4b4b4b4b9b9b9b4b8b4b4b4b4b4b4b9b9b9b9b9b9b4b4b4b4b4bababab9b9b9bab4b4b4b9b4b4b8b4b4b4b4b4b4b4b9b8b4b4b4b9b4b4b4b4bab4b4b4bab4bab4b4b4b4b4b4b8b4b9b9b4b4b4b4b9b9b4b4b4b4b4b4b4b4b8b9bababab9b9b9b9b9b9b9b9b9b9b9b9b4b4b4b4b4b8b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9bab9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9" },
+	telha_tinta = { largura = 32, altura = 16, cor = "#cccccc", px = "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b4b4b9b8b4b4b4b4b9b4b9b8b4b4b4b4b9b4b9b8b4b4b4b4b9b4b9b8b4b4b4b4b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b9bab4b9b4b4b4b9b4bab4b9b4b4b4b9b4bab4b9b4b4b4b9b4bab4b9b4b4b4b9b4b4bab4b9b9b9b4bab4bab4b9b9b9b4bab4bab4b9b9b9b4bab4bab4b9b9b9b4bab4babab4b4b4babab4babab4b4b4babab4babab4b4b4babab4babab4b4b4babab4b4b4bababab4b4b4b4b4bababab4b4b4b4b4bababab4b4b4b4b4bababab4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b4b4b4b5b5b4b4b4b9b4b9b8b4b4b4b4b9b4b9b8b4b4b4b4b9b4b9b8b4b4b4b4b9b4b9b8b4b4b4b9b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b9bab9b9b4b4b4b9b4bab4b9b4b4b4b9b4bab4b9b4b4b4b9b4bab4b9b4b4b4b9b4bab4b9b4b9b9b4bab4bab4b9b9b9b4bab4bab4b9b9b9b4bab4bab4b9b9b9b4bab4bab4b9b4b4babab4babab4b4b4babab4babab4b4b4babab4babab4b4b4babab4babab4babab4b4b4b4b4bababab4b4b4b4b4bababab4b4b4b4b4bababab4b4b4b4b4ba" },
+	papelao_tinta = { largura = 32, altura = 32, cor = "#dfdfdf", px = "b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1bbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3bbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afafbbb8afaf" },
+	tecido_tinta = { largura = 16, altura = 16, cor = "#e0e0e0", px = "b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b4b4b8b8b4b4b8b8b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b4b4b8b8b4b4b8b8b4b4b1b4b8b8b4b4b8b8b4b4b8b8b4b4b8b3b4b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b8b8b4b4b8b8b4b4b8b8b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b4b4b8b8b4b4b8b8b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b8b8b4b4b8b8b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b4b4b4b4b8b8b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b4b4b8b8b8b8b4b4b8b3b1b4b8b8b4b4b8b8b4b4b8b8b4b4b3b1b4b4b8b8b4b4b8b8b4b4" },
+	plastico_tinta = { largura = 32, altura = 32, cor = "#e1e1e1", px = "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafb0b0b0b0b0afafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafbbbbbbbbbbbbbbafafafafafafafafafafafafafafafafafafafafafafafafafafafbbbbbbbbafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafafb3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3" },
+	piso_tinta = { largura = 32, altura = 32, cor = "#d5d5d5", px = "b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b8b5b5b5b5b5b5b5b5b5b5b5b5b5b4b6b8b5b5b5b5b5b5b5b5b5b5b5b5b5b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b8b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b5b5b5b5b4b4b4b6b8b4b4b8b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b8b8b8b8b4b4b4b4b6b8b4b4b8b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b7b8b8b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b7b7b8b8b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b7b7b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b6b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b8b5b5b5b5b5b5b5b5b5b5b5b5b5b4b6b8b5b5b5b5b5b5b5b5b5b5b5b5b5b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b8b4b4b4b8b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b5b5b5b5b4b4b4b6b8b4b4b8b8b8b8b7b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b8b8b8b8b4b4b4b4b6b8b4b4b7b7b7b7b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b8b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b6b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3" },
+	grama_tinta = { largura = 32, altura = 32, cor = "#dbdbdb", px = "b0b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b6b1b6b0b6b4b4b4b4b4b1b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b3b6b3b6b3b4b4b4b4b4b1b4b0b4b6b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b4b1b3b0b3b3b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b1b4b0b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b6b4b6b4b4b4b4b4b1b4b0b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b3b3b3b4b4b4b0b4b1b4b0b4b6b4b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b4b4b4b4b4b4b0b4b1b4b0b3b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b6b4b6b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b1b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b1b0b0b4b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b0b6b1b6b0b4b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b0b3b1b3b0b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b6b4b6b4b4b4b4b4b4b0b4b1b4b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b1b4b6b4b6b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b4b0b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b6b4b6b4b4b4b4b4b0b1b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b0b1b1b0b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b6b1b6b0b6b4b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b3b1b3b0b3b4b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b6b4b6b4b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b4b4b1b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b4b0b4b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b3b0b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b4b1b4b0b4b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b4b6b4b6b4b4b4b4b4b4b4b1b1b4b0b4b4b4b4b4b4b4b1b4b4b4b4b4b4b4b4b3b3b3b3b3b4b4b4b4b4b4b0b1b1b0b0b4b4b4b4b4b4b4b1b4b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b1b1b0b0b4b4b4b4b4" },
+	terra_tinta = { largura = 32, altura = 32, cor = "#dadada", px = "b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b4bbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b0b4b4b4b4b4bbbbbbbbbbbbb4b4b4b4b4b4b4b4b4b4b4bbbbbbb4b4b4b4b6b6b6b4b4b4b4b4bbb4b4b4bbbbb4b4b4b4b4b4b4b4b4b4bbbbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbb4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b6b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b1b1b1b4b4b4b4b4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b0b4b4b4b4b4b4b0b0b0b4b4b4b4b4bbbbb4b4b4bbbbbbbbb4b4b4b4b4b4b6b6b6b4b4b4b4b4b4b6b6b6b4b4b4b4b4b4b4b4b4b4bbbbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbb4b4bbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbb4b4b4b4bbbbbbb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbbbb4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4bbbbbbb4b4b4b4b4b4b4b4b4b0b0b0b4b4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4bbbbb4b4b4b4b4b4b4b4b4b6b6b6b4b4b4b4b4b4b4b4b4b4b0b0b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b6b6b6b4b4b4b4b4b4b4" },
+	xadrez_tinta = { largura = 16, altura = 16, cor = "#cecece", px = "b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b5b7b7b7b7b7b7b7b7b7b7b7b7b5b7b7bab5b7b7b7b7b7b7b7b7b7b7b5bab7b7b7bab5b7b7b7b7b7b7b7b7b5bab7b7b7b7b7bab5b7b7b7b7b7b7b5bab7b7b7b7b7b7b7bab5b7b7b7b7b5bab7b7b7b7b7b7b7b7b7bab7b7b7b7bab7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b5b7b7b5b7b7b7b7b7b7b7b7b7b7b7b5bab7b7bab5b7b7b7b7b7b7b7b7b7b5bab7b7b7b7bab5b7b7b7b7b7b7b7b5bab7b7b7b7b7b7bab5b7b7b7b7b7b5bab7b7b7b7b7b7b7b7bab5b7b7b7b7bab7b7b7b7b7b7b7b7b7b7bab7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7" },
 } :: { [string]: { largura: number, altura: number, cor: string, px: string } }
 return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -12679,7 +12777,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -12738,7 +12836,102 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
+        <Properties>
+          <string name="Name">TexturasRegra</string>
+          <string name="Source"><![CDATA[--!strict
+-- Qual textura cada peça do mapa e dos veículos leva, pelo material, cor, tamanho e formato. Quem aplica é o cliente
+-- (Controllers/TexturasMundo); armas têm regra própria lá.
+--   * Cor conhecida (tijolo laranja, telha de barro, lataria dos carros...): a textura colorida de sempre.
+--   * Qualquer outra cor: a versão NEUTRA ("_tinta", cinza claro), que o cliente tinge com a cor da peça.
+local Regra = {}
+
+local M, hex = Enum.Material, Color3.fromHex
+
+-- neutras: studs que um ladrilho cobre
+Regra.NEUTRAS = {
+	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 6, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
+	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
+} :: { [string]: number }
+
+local LATARIAS: { { cor: Color3, nome: string } } = {
+	{ cor = hex("#8a2a24"), nome = "lataria_vinho" }, { cor = hex("#2f5a8a"), nome = "lataria_azul" }, { cor = hex("#4f6a3a"), nome = "lataria_verde" },
+	{ cor = hex("#c9c2b5"), nome = "lataria_branca" }, { cor = hex("#1e2024"), nome = "lataria_preta" },
+	{ cor = hex("#b8862a"), nome = "lataria_amarela" }, { cor = hex("#c9a23a"), nome = "lataria_amarela" },
+}
+local BARRO, REBOCO, TIJOLO, COMPENSADO, FERRUGEM = hex("#8f4a2e"), hex("#c7b097"), hex("#a5553a"), hex("#6f543f"), hex("#79462d")
+local CALCADAS, PNEU, LONA = { hex("#9a948a"), hex("#7d776e") }, hex("#232325"), hex("#3d6e8f")
+
+function Regra.dist(a: Color3, b: Color3): number
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
+end
+local dist = Regra.dist
+
+-- nome da textura (nil = fica lisa) e se é para tingir com a cor da peça
+function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (string?, boolean)
+	local maior = math.max(s.X, s.Y, s.Z)
+	if maior < 0.8 or mat == M.Neon or mat == M.ForceField then return nil, false end -- letra, parafuso, luz
+	local claro = (c.R + c.G + c.B) / 3
+	if mat == M.Asphalt then return "asfalto", false end
+	if mat == M.Concrete or mat == M.Plaster then
+		if dist(c, CALCADAS[1]) < 0.06 or dist(c, CALCADAS[2]) < 0.06 then return "calcada", false end
+		if mat == M.Plaster or (c.R > c.B + 0.05 and claro > 0.6) then
+			if dist(c, REBOCO) < 0.12 then return "reboco", false end
+			return "reboco_tinta", true
+		end
+		return "concreto_tinta", true
+	end
+	if mat == M.Brick then
+		if dist(c, TIJOLO) < 0.2 then return "tijolo", false end
+		return "tijolo_tinta", true
+	end
+	if mat == M.Slate then
+		if dist(c, BARRO) < 0.2 then return "telha_barro", false end
+		return "telha_tinta", true
+	end
+	if mat == M.WoodPlanks and dist(c, COMPENSADO) < 0.15 then return "compensado", false end
+	if mat == M.Wood or mat == M.WoodPlanks then return "tabua_tinta", true end
+	if mat == M.Cardboard then return "papelao_tinta", true end
+	if mat == M.CorrodedMetal then
+		if dist(c, FERRUGEM) < 0.25 then return "ferrugem_pura", false end
+		return "ferrugem_tinta", true
+	end
+	if mat == M.DiamondPlate then return "xadrez_tinta", true end
+	if mat == M.Glass then return "vidro_sujo", false end
+	if mat == M.Rubber then return "pneu", false end
+	if mat == M.Fabric then
+		if dist(c, PNEU) < 0.06 then return "pneu", false end
+		if dist(c, LONA) < 0.08 then return "lona_animada", false end
+		return "tecido_tinta", true
+	end
+	if mat == M.Grass or mat == M.LeafyGrass then return "grama_tinta", true end
+	if mat == M.Ground or mat == M.Sand or mat == M.Mud then return "terra_tinta", true end
+	if mat == M.Marble or mat == M.Granite or mat == M.Pebble or mat == M.Cobblestone then return "piso_tinta", true end
+	if mat == M.Metal then
+		for _, l in LATARIAS do
+			if dist(c, l.cor) < 0.05 then return l.nome, false end
+		end
+		-- chapa de metal cinza grande e fina (porta de enrolar, tapume): zinco
+		local cinza = math.abs(c.R - c.G) < 0.05 and math.abs(c.G - c.B) < 0.06
+		if not cil and cinza and claro > 0.38 and claro < 0.62 and math.min(s.X, s.Y, s.Z) < 0.6 and maior > 3 then return "chapa_zinco", false end
+		return "metal_tinta", true
+	end
+	-- plástico liso: pneu quando é roda preta, chão quando é enorme
+	if cil and claro < 0.2 and s.X < 3 and s.Y > 1.4 then return "pneu", false end
+	if maior > 60 and math.min(s.X, s.Z) > 30 then return "terra_tinta", true end
+	return "plastico_tinta", true
+end
+
+-- até que distância (studs) vale a pena texturizar uma peça deste tamanho
+function Regra.alcance(maior: number, raio: number): number
+	return if maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
+end
+
+return Regra
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -12780,7 +12973,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13020,7 +13213,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13258,7 +13451,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13416,11 +13609,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="64">
+  <Item class="ServerScriptService" referent="66">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="65">
+    <Item class="Script" referent="67">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -13457,11 +13650,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="66">
+      <Item class="Folder" referent="68">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -13556,7 +13749,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14018,7 +14211,7 @@ local function passoFoguetes()
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = f.ignorar
-		local res = workspace:Raycast(f.pos, novo - f.pos, rp)
+		local res = Impacto.raio(f.pos, novo - f.pos, rp)
 		f.pos = novo
 		if res or t > Config.BAZUCA_VIDA then
 			table.remove(foguetes, i) -- antes de explodir: um erro no dano não repete a explosão
@@ -14090,7 +14283,7 @@ local function passoMisseis(dt: number)
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = m.ignorar
-		local res = workspace:Raycast(m.pos, novo - m.pos, rp)
+		local res = Impacto.raio(m.pos, novo - m.pos, rp)
 		if res then estourar = res.Position + res.Normal * 0.8 end
 		m.pos = novo
 		if estourar or t > Config.GUIADA_VIDA then
@@ -14267,21 +14460,22 @@ local function atirar(j: Player, alvo: any, trava: any)
 	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
 	for _ = 1, d.chumbos do
 		local dd = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
-		local res = workspace:Raycast(origem, dd * A, params)
+		local res = Impacto.raio(origem, dd * A, params)
 		local ponto = if res then res.Position else origem + dd * A
 		local acertouCarne: boolean | string = false
 		if res then
-			local m = res.Instance:FindFirstAncestorOfClass("Model")
+			local parte = res.Instance :: BasePart
+			local m = parte:FindFirstAncestorOfClass("Model")
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
 				local dano = d.dano * queda * ef.dano
-				local segurado = Coletes.dano(outro, dano, "bala", res.Instance, origem)
+				local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
-			elseif not res.Instance.Anchored then
-				res.Instance:ApplyImpulse(dd * 8 * res.Instance.AssemblyMass)
+			elseif not Impacto.conta(parte) then
+				parte:ApplyImpulse(dd * 8 * parte.AssemblyMass)
 			else
-				Impacto.tiro(res.Instance, d.dano)
+				Impacto.tiro(parte, d.dano)
 			end
 		end
 		table.insert(pontos, ponto)
@@ -14561,7 +14755,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14590,7 +14784,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -14864,7 +15058,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -14961,7 +15155,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -15422,7 +15616,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -15516,7 +15710,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -15611,7 +15805,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -15909,7 +16103,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -15921,6 +16115,7 @@ return Coletes
 -- TIRO na bomba (Util/Impacto): com pouco dano ela pega fogo e explode uns segundos depois; com muito, na hora. Quanto mais
 -- gasolina, maior o estouro (Armas.explodir), e uma bomba leva as vizinhas junto. Sobra a bomba queimada pegando fogo, que
 -- machuca quem fica dentro; depois de BOMBA_CONSERTO segundos volta uma nova, pela metade.
+-- O CAMINHÃO-TANQUE (sistema Tanque) também enche nas bombas, a carga dele inclusive, e usa daqui a mangueira e o fogo.
 -- GALÃO cheio ("gasolina"): usar perto de um veículo despeja nele e devolve o galão vazio.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -15960,6 +16155,21 @@ local function por(m: Model, l: number)
 	m:SetAttribute("Combustivel", math.clamp(l, 0, tanque))
 end
 
+-- quanto ainda cabe (no caminhão-tanque conta a carga)
+local function falta(m: Model): number
+	local tem, tanque = litros(m)
+	return tanque - tem + (m:GetAttribute("TanqueCabe") :: number? or 0) - (m:GetAttribute("TanqueCarga") :: number? or 0)
+end
+
+-- põe `l` litros: o tanque do motor primeiro, o que sobrar vai para a carga
+local function colocar(m: Model, l: number)
+	local tem, tanque = litros(m)
+	por(m, tem + l)
+	local sobra = l - (tanque - tem)
+	local cabe = m:GetAttribute("TanqueCabe") :: number?
+	if cabe and sobra > 0 then m:SetAttribute("TanqueCarga", math.min(cabe, (m:GetAttribute("TanqueCarga") :: number? or 0) + sobra)) end
+end
+
 local function veiculos(): { Model }
 	local l: { Model } = {}
 	for _, tag in { "Moto", "Viatura" } do
@@ -15978,15 +16188,15 @@ local function encosto(raiz: BasePart, pos: Vector3): (Vector3, number)
 end
 
 -- o veículo mais perto com lugar no tanque; se todos estiverem cheios, segundo valor = true
-local function maisPerto(pos: Vector3, alcance: number): (Model?, boolean)
+local function maisPerto(pos: Vector3, alcance: number, menos: Model?): (Model?, boolean)
 	local melhor: Model?, dist, cheio = nil, alcance, false
 	for _, m in veiculos() do
+		if m == menos then continue end
 		local raiz = m.PrimaryPart :: BasePart
 		if math.abs(raiz.Position.Y - pos.Y) > 12 then continue end
 		local _, d = encosto(raiz, pos)
 		if d > alcance then continue end
-		local tem, tanque = litros(m)
-		if tem >= tanque - 0.05 then
+		if falta(m) <= 0.05 then
 			cheio = true
 		elseif d < dist then
 			melhor, dist = m, d
@@ -16066,6 +16276,33 @@ local function soldar(lista: MoveisModelo.Lista, cf: CFrame, raiz: BasePart, pai
 	end
 end
 
+-- bico preso na lataria de `raiz`, do lado de `de`, e a mangueira (Beam) da `saida` até ele
+local function prender(raiz: BasePart, de: Vector3, saida: Attachment, pai: Instance): (Part, Beam)
+	local p = encosto(raiz, de)
+	local ponta = parte("Ponta", Vector3.one * 0.2, raiz.CFrame * CFrame.new(p) * CFrame.new(0, 0.45, 0), PRETO, pai)
+	ponta.Transparency = 1
+	ponta.Anchored = false
+	ponta.Massless = true
+	local solda = Instance.new("WeldConstraint")
+	solda.Part0, solda.Part1 = raiz, ponta
+	solda.Parent = ponta
+	soldar(BombaModelo.bico(), ponta.CFrame * CFrame.Angles(math.rad(-65), 0, 0), ponta, ponta) -- enfiado de cima para baixo
+	local chegada = Instance.new("Attachment")
+	chegada.CFrame = CFrame.Angles(0, 0, math.rad(90)) -- curva por cima do bico
+	chegada.Parent = ponta
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = saida, chegada
+	beam.CurveSize0, beam.CurveSize1 = -3, 3 -- os dois lados caem para o chão
+	beam.Width0, beam.Width1 = 0.22, 0.22
+	beam.Segments = 14
+	beam.FaceCamera = true
+	beam.Color = ColorSequence.new(PRETO)
+	beam.Transparency = NumberSequence.new(0)
+	beam.LightInfluence = 1
+	beam.Parent = pai
+	return ponta, beam
+end
+
 local function ligar(b: Bomba, j: Player)
 	if b.estado ~= "boa" then return end
 	if b.reserva <= 0 then
@@ -16078,29 +16315,7 @@ local function ligar(b: Bomba, j: Player)
 		Inventario.aviso(j, if cheio then "O TANQUE JÁ ESTÁ CHEIO" else "ENCOSTE A MOTO OU A VIATURA NA BOMBA")
 		return
 	end
-	-- bico preso na lataria e a mangueira (Beam) da bomba até ele
-	local p = encosto(raiz, b.pos)
-	local ponta = parte("Ponta", Vector3.one * 0.2, raiz.CFrame * CFrame.new(p) * CFrame.new(0, 0.45, 0), PRETO, b.base)
-	ponta.Transparency = 1
-	ponta.Anchored = false
-	ponta.Massless = true
-	local solda = Instance.new("WeldConstraint")
-	solda.Part0, solda.Part1 = raiz, ponta
-	solda.Parent = ponta
-	soldar(BombaModelo.bico(), ponta.CFrame * CFrame.Angles(math.rad(-65), 0, 0), ponta, ponta) -- enfiado de cima para baixo
-	local chegada = Instance.new("Attachment")
-	chegada.CFrame = CFrame.Angles(0, 0, math.rad(90)) -- curva por cima do bico
-	chegada.Parent = ponta
-	local beam = Instance.new("Beam")
-	beam.Attachment0, beam.Attachment1 = b.saida, chegada
-	beam.CurveSize0, beam.CurveSize1 = -3, 3 -- os dois lados caem para o chão
-	beam.Width0, beam.Width1 = 0.22, 0.22
-	beam.Segments = 14
-	beam.FaceCamera = true
-	beam.Color = ColorSequence.new(PRETO)
-	beam.Transparency = NumberSequence.new(0)
-	beam.LightInfluence = 1
-	beam.Parent = b.base
+	local ponta, beam = prender(raiz, b.pos, b.saida, b.base)
 	b.veiculo, b.quem, b.ponta, b.mangueira, b.litros = m, j, ponta, beam, 0
 	for _, x in b.repouso do x.Transparency = 1 end -- saiu do berço
 	b.prompt.ActionText = "Parar"
@@ -16150,13 +16365,15 @@ local function abastecer(b: Bomba, dt: number)
 		return
 	end
 	local tem, tanque = litros(m)
-	local entra = math.min(Config.BOMBA_VAZAO * dt, tanque - tem, b.reserva)
-	por(m, tem + entra)
+	local vazao = Config.BOMBA_VAZAO * (if tem >= tanque - 0.05 then Config.TANQUE_ENCHE else 1) -- já na carga do caminhão-tanque
+	local entra = math.min(vazao * dt, falta(m), b.reserva)
+	colocar(m, entra)
+	local cheio = falta(m) <= 0.01
 	b.reserva -= entra
 	b.litros += entra
-	if tem + entra >= tanque - 0.01 or b.reserva <= 0.01 then
+	if cheio or b.reserva <= 0.01 then
 		if b.reserva <= 0.01 then b.reserva = 0 end
-		Inventario.aviso(j, if tem + entra >= tanque - 0.01 then "TANQUE CHEIO" else "A BOMBA SECOU")
+		Inventario.aviso(j, if cheio then "TANQUE CHEIO" else "A BOMBA SECOU")
 		soltar(b)
 	else
 		mostrar(b)
@@ -16171,6 +16388,25 @@ local function modelo(nome: string, lista: MoveisModelo.Lista, cf: CFrame, pai: 
 	return m
 end
 
+-- mostrador em cima de uma peça (+Z = para fora)
+function Combustivel.tela(v: BasePart): TextLabel
+	local tela = Instance.new("SurfaceGui")
+	tela.Face = Enum.NormalId.Back -- +Z da peça = para fora
+	tela.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	tela.PixelsPerStud = 60
+	tela.LightInfluence = 0
+	tela.MaxDistance = 60
+	tela.Parent = v
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Arcade
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromHex("#a8d66a")
+	t.Parent = tela
+	return t
+end
+
 -- põe a bomba nova no lugar (no começo e depois do conserto)
 local function vestir(b: Bomba)
 	if b.corpo then b.corpo:Destroy() end
@@ -16182,21 +16418,7 @@ local function vestir(b: Bomba)
 	end
 	for _, lado in { 0, 180 } do
 		local v = parte("Visor", BombaModelo.VISOR_TAM, b.cf * CFrame.Angles(0, math.rad(lado), 0) * CFrame.new(BombaModelo.VISOR), PRETO, corpo)
-		local tela = Instance.new("SurfaceGui")
-		tela.Face = Enum.NormalId.Back -- +Z da peça = para fora
-		tela.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		tela.PixelsPerStud = 60
-		tela.LightInfluence = 0
-		tela.MaxDistance = 60
-		tela.Parent = v
-		local t = Instance.new("TextLabel")
-		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromScale(1, 1)
-		t.Font = Enum.Font.Arcade
-		t.TextScaled = true
-		t.TextColor3 = Color3.fromHex("#a8d66a")
-		t.Parent = tela
-		table.insert(b.visores, t)
+		table.insert(b.visores, Combustivel.tela(v))
 	end
 	b.estado, b.vida = "boa", Config.BOMBA_VIDA
 	for _, p in b.prompts do p.Enabled = true end
@@ -16209,23 +16431,42 @@ local function apagar(b: Bomba)
 	b.fogo = nil
 end
 
--- fogo no pé da bomba: os clientes desenham (Controllers/Fogueiras, mesma chama da fogueira, maior)
-local function acender(b: Bomba, tamanho: number)
-	apagar(b)
+-- incêndio: os clientes desenham (Controllers/Fogueiras, mesma chama da fogueira, maior); quem fica a menos de
+-- `alcance` se queima. Apagar = destruir o modelo.
+local focos: { [Model]: { base: BasePart, alcance: number } } = {}
+function Combustivel.incendio(cf: CFrame, tamanho: number, alcance: number, pai: Instance): Model
 	local m = Instance.new("Model")
 	m.Name = "FogoBomba"
-	local base = parte("Base", Vector3.new(3, 0.4, 3), CFrame.new(b.cf.Position + Vector3.new(0, 0.6, 0)), PRETO, m)
+	local base = parte("Base", Vector3.new(3, 0.4, 3), cf, PRETO, m)
 	base.Transparency = 1
 	m.PrimaryPart = base
 	m:SetAttribute("Tamanho", tamanho)
 	m:SetAttribute("Fogo", 1)
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	m.Parent = b.base.Parent
+	m.Parent = pai
 	CollectionService:AddTag(m, "Fogueira")
-	b.fogo = m
+	focos[m] = { base = base, alcance = alcance }
+	return m
+end
+
+local function acender(b: Bomba, tamanho: number)
+	apagar(b)
+	b.fogo = Combustivel.incendio(CFrame.new(b.cf.Position + Vector3.new(0, 0.6, 0)), tamanho, if b.estado == "fogo" then 2.5 else 4.5, b.base.Parent :: Instance)
 end
 
 local rng = Random.new()
+-- chapas voando do estouro
+function Combustivel.chapas(pos: Vector3, n: number, pai: Instance)
+	for _ = 1, n do
+		local p = parte("Chapa", Vector3.new(rng:NextNumber(0.6, 1.6), 0.12, rng:NextNumber(0.5, 1.2)), CFrame.new(pos + Vector3.new(rng:NextNumber(-1, 1), 2.5, rng:NextNumber(-1, 1))), if rng:NextNumber() < 0.5 then PRETO else Color3.fromHex("#6b2a22"), pai)
+		p.Anchored = false
+		p.CanCollide = true
+		p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-30, 30), rng:NextNumber(35, 60), rng:NextNumber(-30, 30))
+		p.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
+		Debris:AddItem(p, 12)
+	end
+end
+
 local function explodirBomba(b: Bomba)
 	if b.estado == "quebrada" then return end
 	b.estado = "quebrada" -- antes do estouro: ele avisa todas as bombas, esta também
@@ -16238,15 +16479,7 @@ local function explodirBomba(b: Bomba)
 	b.corpo = modelo("BombaQueimada", BombaModelo.queimada(b.n), b.cf, b.base.Parent :: Instance)
 	acender(b, 2.6)
 	local fogo = b.fogo
-	-- chapas voando
-	for _ = 1, 5 do
-		local p = parte("Chapa", Vector3.new(rng:NextNumber(0.6, 1.6), 0.12, rng:NextNumber(0.5, 1.2)), CFrame.new(b.pos + Vector3.new(rng:NextNumber(-1, 1), 2.5, rng:NextNumber(-1, 1))), if rng:NextNumber() < 0.5 then PRETO else Color3.fromHex("#6b2a22"), b.base.Parent :: Instance)
-		p.Anchored = false
-		p.CanCollide = true
-		p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-30, 30), rng:NextNumber(35, 60), rng:NextNumber(-30, 30))
-		p.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
-		Debris:AddItem(p, 12)
-	end
+	Combustivel.chapas(b.pos, 5, b.base.Parent :: Instance)
 	local R, D = Config.BOMBA_RAIO, Config.BOMBA_DANO
 	Barulho.fazer(b.pos, Config.BOMBA_BARULHO)
 	Armas.explodir(b.pos + Vector3.new(0, 1.5, 0), R[1] + (R[2] - R[1]) * cheia, D[1] + (D[2] - D[1]) * cheia, Config.BOMBA_EMPURRAO)
@@ -16284,9 +16517,12 @@ local function queimar(agora: number)
 	if agora < proxQueima then return end
 	proxQueima = agora + 0.5
 	local corpos: { Model }? = nil
-	for _, b in bombas do
-		if not b.fogo then continue end
-		local alcance = if b.estado == "fogo" then 2.5 else 4.5
+	for fogo, f in focos do
+		if not fogo.Parent then
+			focos[fogo] = nil
+			continue
+		end
+		local pos, alcance = f.base.CFrame.Position, f.alcance
 		if not corpos then
 			local lista: { Model } = {}
 			for _, j in Players:GetPlayers() do
@@ -16298,9 +16534,9 @@ local function queimar(agora: number)
 			corpos = lista
 		end
 		for _, m in corpos :: { Model } do
-			local rel = m:GetPivot().Position - b.pos
+			local rel = m:GetPivot().Position - pos
 			local h = m:FindFirstChildOfClass("Humanoid")
-			if h and h.Health > 0 and math.abs(rel.Y) < 6 and (rel * Vector3.new(1, 0, 1)).Magnitude < alcance then
+			if h and h.Health > 0 and math.abs(rel.Y) < 7 and (rel * Vector3.new(1, 0, 1)).Magnitude < alcance then
 				Coletes.dano(h, Config.BOMBA_QUEIMA_DANO * 0.5, "outro")
 			end
 		end
@@ -16349,9 +16585,9 @@ local function despejar(j: Player, char: Model): boolean
 		Inventario.aviso(j, if cheio then "O TANQUE JÁ ESTÁ CHEIO" else "CHEGUE PERTO DA MOTO OU DA VIATURA")
 		return false
 	end
-	local tem, tanque = litros(m)
-	por(m, tem + Config.GALAO_LITROS)
-	Inventario.aviso(j, `+{math.floor(math.min(Config.GALAO_LITROS, tanque - tem) + 0.5)} L NO TANQUE`)
+	local entra = math.min(Config.GALAO_LITROS, falta(m))
+	colocar(m, entra)
+	Inventario.aviso(j, `+{math.floor(entra + 0.5)} L NO TANQUE`)
 	task.defer(Combustivel.entregar, j, "galao") -- depois que o cheio sair do inventário
 	return true
 end
@@ -16363,9 +16599,16 @@ function Combustivel.teste(pos: Vector3, cheio: boolean): boolean
 		local d = ((m.PrimaryPart :: BasePart).Position - pos).Magnitude
 		if d < dist then melhor, dist = m, d end
 	end
-	if melhor then por(melhor, if cheio then math.huge else 0) end
+	if melhor then
+		por(melhor, if cheio then math.huge else 0)
+		local cabe = melhor:GetAttribute("TanqueCabe")
+		if cabe then melhor:SetAttribute("TanqueCarga", if cheio then cabe else 0) end
+	end
 	return melhor ~= nil
 end
+
+-- o sistema Tanque usa
+Combustivel.litros, Combustivel.por, Combustivel.encosto, Combustivel.maisPerto, Combustivel.prender = litros, por, encosto, maisPerto, prender
 
 function Combustivel.init()
 	Inventario.definirUso("gasolina", despejar)
@@ -16430,7 +16673,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -16611,7 +16854,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -16663,7 +16906,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -16897,7 +17140,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -16926,7 +17169,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -17152,7 +17395,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -17241,7 +17484,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -17509,7 +17752,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -18045,7 +18288,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -18149,7 +18392,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -18357,7 +18600,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -18660,20 +18903,21 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 	params.FilterDescendantsInstances = ignorar
 	local S, A = Config.METRALHADORA_ESPALHAMENTO, Config.METRALHADORA_ALCANCE
 	local dd = (CFrame.lookAt(origem, origem + frente) * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
-	local res = workspace:Raycast(origem, dd * A, params)
+	local res = Impacto.raio(origem, dd * A, params)
 	local ponto = if res then res.Position else origem + dd * A
 	local carne: boolean | string = false
 	if res then
-		local m = res.Instance:FindFirstAncestorOfClass("Model")
+		local parte = res.Instance :: BasePart
+		local m = parte:FindFirstAncestorOfClass("Model")
 		local outro = m and m:FindFirstChildOfClass("Humanoid")
 		if outro and outro.Health > 0 then
 			local dano = Config.METRALHADORA_DANO * (1 - 0.5 * math.clamp(res.Distance / A, 0, 1))
-			local segurado = Coletes.dano(outro, dano, "bala", res.Instance, origem)
+			local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
 			carne = if segurado >= dano * 0.5 then "colete" else true
-		elseif not res.Instance.Anchored then
-			res.Instance:ApplyImpulse(dd * 10 * res.Instance.AssemblyMass)
+		elseif not Impacto.conta(parte) then
+			parte:ApplyImpulse(dd * 10 * parte.AssemblyMass)
 		else
-			Impacto.tiro(res.Instance, Config.METRALHADORA_DANO)
+			Impacto.tiro(parte, Config.METRALHADORA_DANO)
 		end
 	end
 	Barulho.fazer(origem, Config.METRALHADORA_BARULHO)
@@ -18753,7 +18997,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -18869,7 +19113,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -19241,7 +19485,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -19331,7 +19575,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -19484,7 +19728,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -19605,7 +19849,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -19883,7 +20127,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -20401,7 +20645,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -20741,7 +20985,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -20900,7 +21144,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -20980,7 +21224,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -21037,7 +21281,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -21314,7 +21558,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -21582,7 +21826,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -21804,7 +22048,330 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="104">
+          <Properties>
+            <string name="Name">Tanque</string>
+            <string name="Source"><![CDATA[--!strict
+-- O caminhão-tanque do posto (Shared/TanqueModelo; quem põe no mapa e cuida de dirigir é o sistema Viaturas).
+--   * Leva TANQUE_CABE litros de carga (atributos "TanqueCarga" e "TanqueCabe"), fora o tanque do próprio motor. Enche nas
+--     bombas do posto (Combustivel: primeiro o tanque do motor, depois a carga).
+--   * B na caixa de válvulas liga a mangueira no veículo mais perto de quem apertou; sem nenhum, abastece o próprio
+--     caminhão. N enche um galão. Funciona em qualquer lugar do mapa.
+--   * Tiro ou explosão: pega fogo e explode TANQUE_PAVIO segundos depois (dá para pular e deixar ele ir); com muito dano,
+--     na hora. Quanto mais carga, maior o estouro. Sobra a carcaça queimando; TANQUE_VOLTA s depois nasce outro no posto.
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local TanqueModelo = require(Shared.TanqueModelo)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Impacto = require(ServerScriptService.Server.Util.Impacto)
+local Pecas = require(ServerScriptService.Server.Util.Pecas)
+local Armas = require(script.Parent.Armas)
+local Combustivel = require(script.Parent.Combustivel)
+local Inventario = require(script.Parent.Inventario)
+local Quartel = require(script.Parent.Quartel)
+
+local Tanque = {}
+
+type Coisa = {
+	modelo: Model, raiz: BasePart, base: BasePart, prompts: { ProximityPrompt }, abastecer: { ProximityPrompt }, saidas: { Attachment },
+	visores: { TextLabel }, estado: string, vida: number, litros: number, -- estado: "bom", "fogo" ou "quebrado"
+	veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam?,
+}
+local tanques: { Coisa } = {}
+local GIRO = CFrame.Angles(0, math.pi, 0)
+
+local function webDe(raiz: BasePart): CFrame
+	return raiz.CFrame * CFrame.new(0, -TanqueModelo.PISO / 2, TanqueModelo.CENTRO_Z) * GIRO
+end
+
+-- ===================== carga =====================
+function Tanque.carga(modelo: Model): number
+	return modelo:GetAttribute("TanqueCarga") :: number? or 0
+end
+
+local function mostrar(t: Coisa)
+	local carga = Tanque.carga(t.modelo)
+	local texto = if t.estado ~= "bom" then "PERIGO\nFOGO" elseif t.veiculo then string.format("%05.1f L\nRESTA %d", t.litros, math.ceil(carga)) else `CARGA\n{math.ceil(carga)} L`
+	for _, v in t.visores do
+		if v.Text ~= texto then v.Text = texto end
+	end
+end
+
+local function tirar(t: Coisa, l: number)
+	t.modelo:SetAttribute("TanqueCarga", math.max(0, Tanque.carga(t.modelo) - l))
+end
+
+-- distância no plano entre as caixas dos dois veículos
+local function entre(a: BasePart, b: BasePart): number
+	local _, d = Combustivel.encosto(b, a.CFrame * Combustivel.encosto(a, b.Position))
+	return d
+end
+
+local function soltar(t: Coisa)
+	t.veiculo, t.quem = nil, nil
+	if t.mangueira then t.mangueira:Destroy() end
+	if t.ponta then t.ponta:Destroy() end
+	t.mangueira, t.ponta = nil, nil
+	for _, p in t.abastecer do p.ActionText = "Abastecer com a carga" end
+	t.base:SetAttribute("Ligada", nil)
+	mostrar(t)
+end
+
+local function ligar(t: Coisa, j: Player)
+	local char = j.Character
+	if t.estado ~= "bom" or not char then return end
+	if Tanque.carga(t.modelo) <= 0 then
+		Inventario.aviso(j, "CARGA VAZIA: ENCHA NAS BOMBAS DO POSTO")
+		return
+	end
+	local m, cheio = Combustivel.maisPerto(char:GetPivot().Position, Config.TANQUE_ALCANCE, t.modelo)
+	local alvo = m and m.PrimaryPart
+	if m and alvo then
+		local perto, dist = t.saidas[1], math.huge -- sai pelo lado em que o veículo está
+		for _, s in t.saidas do
+			local d = (s.WorldPosition - alvo.Position).Magnitude
+			if d < dist then perto, dist = s, d end
+		end
+		t.ponta, t.mangueira = Combustivel.prender(alvo, perto.WorldPosition, perto, t.base)
+		t.veiculo = m
+	else
+		local tem, tanque = Combustivel.litros(t.modelo)
+		if tem >= tanque - 0.05 then
+			Inventario.aviso(j, if cheio then "O TANQUE JÁ ESTÁ CHEIO" else "ENCOSTE UM VEÍCULO NO CAMINHÃO-TANQUE")
+			return
+		end
+		Inventario.aviso(j, "ABASTECENDO O PRÓPRIO CAMINHÃO")
+		t.veiculo = t.modelo
+	end
+	t.quem, t.litros = j, 0
+	for _, p in t.abastecer do p.ActionText = "Parar" end
+	t.base:SetAttribute("Ligada", true)
+	mostrar(t)
+end
+
+local function abastecer(t: Coisa, dt: number)
+	local m, j = t.veiculo, t.quem
+	if not m or not j then return end
+	local alvo = m.PrimaryPart
+	local proprio = m == t.modelo
+	if not alvo or not m:IsDescendantOf(workspace) or (not proprio and (not t.ponta or not t.ponta.Parent)) then
+		soltar(t)
+		return
+	end
+	local char = j.Character
+	local perto = char and (char:GetPivot().Position - t.raiz.Position).Magnitude < 45
+	if not perto or (not proprio and entre(t.raiz, alvo) > Config.TANQUE_ALCANCE + 2) then
+		if j.Parent then Inventario.aviso(j, "A MANGUEIRA SOLTOU") end
+		soltar(t)
+		return
+	end
+	local tem, tanque = Combustivel.litros(m)
+	local entra = math.min(Config.TANQUE_VAZAO * dt, tanque - tem, Tanque.carga(t.modelo))
+	Combustivel.por(m, tem + entra)
+	tirar(t, entra)
+	t.litros += entra
+	local cheio = tem + entra >= tanque - 0.01
+	if cheio or Tanque.carga(t.modelo) <= 0.01 then
+		if not cheio then t.modelo:SetAttribute("TanqueCarga", 0) end
+		Inventario.aviso(j, if cheio then "TANQUE CHEIO" else "A CARGA ACABOU")
+		soltar(t)
+	else
+		mostrar(t)
+	end
+end
+
+local function encherGalao(t: Coisa, j: Player)
+	if t.estado ~= "bom" then return end
+	if Inventario.contar(j, "galao") < 1 then
+		Inventario.aviso(j, "SEM GALÃO VAZIO NO INVENTÁRIO")
+		return
+	end
+	if Tanque.carga(t.modelo) < Config.GALAO_LITROS then
+		Inventario.aviso(j, "CARGA VAZIA: ENCHA NAS BOMBAS DO POSTO")
+		return
+	end
+	if not Inventario.remover(j, "galao", 1) then return end
+	tirar(t, Config.GALAO_LITROS)
+	Combustivel.entregar(j, "gasolina")
+	Inventario.aviso(j, "GALÃO CHEIO: USE PERTO DE UM VEÍCULO")
+end
+
+-- ===================== tiro, fogo e explosão =====================
+local function explodir(t: Coisa)
+	if t.estado == "quebrado" or not t.modelo.Parent then return end
+	t.estado = "quebrado" -- antes do estouro: ele avisa este tanque também
+	local modelo, raiz = t.modelo, t.raiz
+	local f = math.clamp(Tanque.carga(modelo) / Config.TANQUE_CABE, 0, 1)
+	soltar(t)
+	for _, p in t.prompts do p.Enabled = false end
+	local web = webDe(raiz)
+	local centro = (web * CFrame.new(TanqueModelo.MEIO)).Position
+	local R, D = Config.TANQUE_RAIO, Config.TANQUE_DANO
+	Barulho.fazer(centro, Config.TANQUE_BARULHO)
+	Armas.explodir(centro, R[1] + (R[2] - R[1]) * f, D[1] + (D[2] - D[1]) * f, Config.TANQUE_EMPURRAO)
+	modelo:SetAttribute("VoltaEm", os.clock() + Config.TANQUE_VOLTA) -- o sistema Viaturas põe outro no posto nessa hora
+	-- quem sobrou na cabine cai do banco antes de o caminhão sumir
+	for _, s in modelo:GetChildren() do
+		if s:IsA("Seat") or s:IsA("VehicleSeat") then
+			local solda = s:FindFirstChild("SeatWeld")
+			if solda then solda:Destroy() end
+		end
+	end
+	local look = web.LookVector
+	local chao = CFrame.new(web.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0)
+	local pai: Instance = workspace:FindFirstChild("Predios") or workspace
+	task.delay(0.1, function()
+		modelo:Destroy()
+		local resto = Instance.new("Model")
+		resto.Name = "TanqueQueimado"
+		Quartel.mobiliar(resto, TanqueModelo.queimado(), chao)
+		resto.Parent = pai
+		Combustivel.chapas(centro, 12, pai)
+		local fogos = {
+			Combustivel.incendio(chao * CFrame.new(0, 1.6, -4), 4.4, 8, pai),
+			Combustivel.incendio(chao * CFrame.new(1, 1.6, 6.5), 2.8, 5, pai),
+		}
+		task.delay(Config.TANQUE_QUEIMA, function()
+			for _, x in fogos do x:Destroy() end
+		end)
+		task.delay(Config.TANQUE_VOLTA, function() resto:Destroy() end)
+	end)
+end
+
+local function ferir(t: Coisa, dano: number)
+	if t.estado == "quebrado" or dano <= 0 then return end
+	t.vida -= dano
+	if t.vida <= 0 then
+		explodir(t)
+	elseif t.estado == "bom" and Config.TANQUE_VIDA - t.vida >= Config.TANQUE_FOGO then
+		t.estado = "fogo"
+		soltar(t)
+		for _, p in t.prompts do p.Enabled = false end
+		-- o fogo anda junto com ele
+		local fogo = Combustivel.incendio(webDe(t.raiz) * CFrame.new(0, 8.8, -4), 2, 4, t.modelo)
+		local base = fogo.PrimaryPart
+		if base then
+			local solda = Instance.new("WeldConstraint")
+			solda.Part0, solda.Part1 = t.raiz, base
+			solda.Parent = base
+			base.Massless = true
+			base.Anchored = false
+		end
+		for _, j in Players:GetPlayers() do
+			local char = j.Character
+			if char and (char:GetPivot().Position - t.raiz.Position).Magnitude < 90 then Inventario.aviso(j, "O CAMINHÃO-TANQUE PEGOU FOGO: CORRE!") end
+		end
+		task.delay(Config.TANQUE_PAVIO, explodir, t) -- se já explodiu, não faz nada
+	end
+end
+
+-- ===================== montagem =====================
+-- mangueiras, visores e avisos num caminhão recém-montado; web = sistema do modelo; carga = litros (nil = a do começo)
+function Tanque.montar(modelo: Model, raiz: BasePart, web: CFrame, carga: number?)
+	modelo:SetAttribute("TanqueCabe", Config.TANQUE_CABE)
+	modelo:SetAttribute("TanqueCarga", carga or Config.TANQUE_COMECA)
+	-- o que as balas acertam (elas atravessam os outros veículos): só o cilindro grande
+	local visual = modelo:FindFirstChild("Visual") or modelo
+	for _, p in visual:GetChildren() do
+		if p:IsA("BasePart") and p.CanCollide and p.Size.X > 12 then CollectionService:AddTag(p, "AlvoMovel") end
+	end
+	local base = Instance.new("Part") -- som da bomba e mangueira
+	base.Name = "Valvulas"
+	base.Size = Vector3.one * 0.2
+	base.Transparency = 1
+	base.CanCollide, base.CanQuery, base.CanTouch, base.Massless = false, false, false, true
+	base.CFrame = web * CFrame.new(0, 3, -1.4)
+	local solda = Instance.new("WeldConstraint")
+	solda.Part0, solda.Part1 = raiz, base
+	solda.Parent = base
+	base.Parent = modelo
+	CollectionService:AddTag(base, "BombaPosto")
+
+	local t: Coisa = {
+		modelo = modelo, raiz = raiz, base = base, prompts = {}, abastecer = {}, saidas = {}, visores = {},
+		estado = "bom", vida = Config.TANQUE_VIDA, litros = 0,
+	}
+	local function ponto(cf: CFrame): Attachment
+		local a = Instance.new("Attachment")
+		a.CFrame = raiz.CFrame:ToObjectSpace(cf)
+		a.Parent = raiz
+		return a
+	end
+	for _, l in { 1, -1 } do
+		local function em(p: Vector3): CFrame return web * CFrame.new(p.X * l, p.Y, p.Z) * CFrame.Angles(0, l * math.pi / 2, 0) end
+		table.insert(t.saidas, ponto(em(TanqueModelo.SAIDA) * CFrame.Angles(0, -math.pi / 2, 0)))
+		local onde = ponto(em(TanqueModelo.VALVULA))
+		local function aviso(texto: string, tecla: Enum.KeyCode, pad: Enum.KeyCode, segura: number, y: number): ProximityPrompt
+			local p = Instance.new("ProximityPrompt")
+			p.ObjectText = "Caminhão-tanque"
+			p.ActionText = texto
+			p.KeyboardKeyCode, p.GamepadKeyCode = tecla, pad
+			p.HoldDuration = segura
+			p.MaxActivationDistance = 8
+			p.RequiresLineOfSight = false
+			p.UIOffset = Vector2.new(0, y)
+			p.Parent = onde
+			table.insert(t.prompts, p)
+			return p
+		end
+		local abast = aviso("Abastecer com a carga", Enum.KeyCode.B, Enum.KeyCode.DPadRight, 0, 0)
+		table.insert(t.abastecer, abast)
+		abast.Triggered:Connect(function(j: Player)
+			if t.veiculo then soltar(t) else ligar(t, j) end
+		end)
+		aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 1.5, 60).Triggered:Connect(function(j: Player) encherGalao(t, j) end)
+		local visor = Pecas.soldar({ { cf = CFrame.identity, s = TanqueModelo.VISOR_TAM, c = Color3.fromHex("#1c1d1f"), solido = false } }, em(TanqueModelo.VISOR), raiz, modelo)[1]
+		table.insert(t.visores, Combustivel.tela(visor))
+	end
+	table.insert(tanques, t)
+	modelo:GetAttributeChangedSignal("TanqueCarga"):Connect(function() mostrar(t) end)
+	modelo.Destroying:Connect(function()
+		t.estado = "quebrado"
+		local i = table.find(tanques, t)
+		if i then table.remove(tanques, i) end
+	end)
+	mostrar(t)
+end
+
+function Tanque.init()
+	Impacto.aoTiro(function(p: BasePart, dano: number)
+		for _, t in table.clone(tanques) do
+			if p:IsDescendantOf(t.modelo) then ferir(t, dano) end
+		end
+	end)
+	Impacto.aoExplodir(function(pos: Vector3, raio: number, dano: number)
+		for _, t in tanques do
+			local perto = t.raiz.CFrame * Combustivel.encosto(t.raiz, pos)
+			local f = 1 - (perto - pos).Magnitude / raio
+			if f > 0 then task.delay(0.3 + math.random() * 0.5, ferir, t, dano * f) end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(j: Player)
+		for _, t in tanques do
+			if t.quem == j then soltar(t) end
+		end
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		acc += dt
+		if acc < 0.25 then return end
+		local passou = acc
+		acc = 0
+		for _, t in tanques do abastecer(t, passou) end
+	end)
+end
+
+return Tanque
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -21960,7 +22527,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -22035,9 +22602,9 @@ local function lugar(nome: string): Vector3?
 			local pos, giro = FabricaModelo.quadro(if naFabrica then "fabrica" else "ferrovelho")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * (naFabrica or Vector3.new(0, 4, -5))
 		end
-		local naAvenida = ({ praca = Vector3.new(0, 4, 5), igreja = Vector3.new(0, 5, 39), sino = Vector3.new(-19.6, 28, 40), posto = Vector3.new(0, 4, 4) } :: { [string]: Vector3 })[nome]
+		local naAvenida = ({ tanque = Vector3.new(-31, 4, 26), praca = Vector3.new(0, 4, 5), igreja = Vector3.new(0, 5, 39), sino = Vector3.new(-19.6, 28, 40), posto = Vector3.new(0, 4, 4) } :: { [string]: Vector3 })[nome]
 		if naAvenida then
-			local pos, giro = AvenidaModelo.quadro(if nome == "posto" then "posto" else "praca")
+			local pos, giro = AvenidaModelo.quadro(if nome == "posto" or nome == "tanque" then "posto" else "praca")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * naAvenida
 		end
 		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end
@@ -22258,7 +22825,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -22384,7 +22951,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -22395,6 +22962,7 @@ return Vasculhar
 -- Espaço desce.
 -- O CAMINHÃO da metalúrgica (Shared/CaminhaoModelo) também é daqui: mesma etiqueta "Viatura", com o atributo "Tipo" =
 -- "caminhao" para quem precisa saber (Pilotagem, Combustivel, sons, metralhadora). O baú dele é do sistema Bau.
+-- O CAMINHÃO-TANQUE do posto (Shared/TanqueModelo) é outro igual; a carga e a explosão são do sistema Tanque.
 -- Mesma física arcade da moto: caixa invisível (Raiz) sem atrito, AlignOrientation mantém em pé e LinearVelocity
 -- (plano XZ) empurra; quem dirige vira dono da física e o controle é o mesmo do cliente (Pilotagem), com outros
 -- números. Quem está dentro não bate nos zumbis: o atropelo é calculado aqui, com mais força que o da moto.
@@ -22409,11 +22977,14 @@ local Types = require(Shared.Types)
 local Config = require(Shared.Config)
 local ViaturaModelo = require(Shared.ViaturaModelo)
 local CaminhaoModelo = require(Shared.CaminhaoModelo)
+local TanqueModelo = require(Shared.TanqueModelo)
+local AvenidaModelo = require(Shared.AvenidaModelo)
 local FabricaModelo = require(Shared.FabricaModelo)
 local QuartelModelo = require(Shared.QuartelModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Pecas = require(ServerScriptService.Server.Util.Pecas)
 local Bau = require(script.Parent.Bau)
+local Tanque = require(script.Parent.Tanque)
 local Rede = require(script.Parent.Rede)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
@@ -22425,6 +22996,7 @@ local GIRO = CFrame.Angles(0, math.pi, 0)
 type Tipo = {
 	id: string, nome: string, rotulo: string, sentar: string, medidas: any,
 	tanque: number, comeca: { number }, atropelo: number, farois: { Vector3 },
+	montar: (() -> CaminhaoModelo.Modelo)?, -- só os caminhões
 }
 local TIPOS: { [string]: Tipo } = {
 	viatura = {
@@ -22434,6 +23006,12 @@ local TIPOS: { [string]: Tipo } = {
 	caminhao = {
 		id = "caminhao", nome = "Caminhao", rotulo = "Caminhão", sentar = "Ir de carona", medidas = CaminhaoModelo,
 		tanque = Config.CAMINHAO_TANQUE, comeca = Config.CAMINHAO_COMECA, atropelo = Config.CAMINHAO_ATROPELO, farois = CaminhaoModelo.FAROIS,
+		montar = CaminhaoModelo.montar,
+	},
+	tanque = {
+		id = "tanque", nome = "CaminhaoTanque", rotulo = "Caminhão-tanque", sentar = "Ir de carona", medidas = TanqueModelo,
+		tanque = Config.CAMINHAO_TANQUE, comeca = Config.CAMINHAO_COMECA, atropelo = Config.CAMINHAO_ATROPELO, farois = CaminhaoModelo.FAROIS,
+		montar = TanqueModelo.montar,
 	},
 }
 type Viatura = { tipo: Tipo, modelo: Model, raiz: BasePart, volante: VehicleSeat, lugares: { Seat }, casa: CFrame, farois: { SpotLight } }
@@ -22475,9 +23053,9 @@ local function ocupantes(v: Viatura): number
 end
 
 -- cf: no chão, olhando para onde a viatura aponta (-Z = frente)
-local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
+local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 	local T = tipo.medidas
-	local caminhao = if tipo.id == "caminhao" then CaminhaoModelo.montar() else nil
+	local caminhao = if tipo.montar then tipo.montar() else nil
 	local modelo = Instance.new("Model")
 	modelo.Name = tipo.nome
 	local web = cf * GIRO -- sistema do modelo (frente = +Z)
@@ -22674,7 +23252,7 @@ local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
 		elseif not volante.Occupant then
 			volante:Sit(hum)
 		else
-			Rede.para(j, "AvisoInventario", if caminhao then "CABINE CHEIA: VÁ NO BAÚ" else "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
+			Rede.para(j, "AvisoInventario", if tipo.id == "caminhao" then "CABINE CHEIA: VÁ NO BAÚ" elseif caminhao then "CABINE CHEIA" else "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
 		end
 	end)
 	emPe.Triggered:Connect(function(j: Player)
@@ -22744,11 +23322,15 @@ local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
 		end
 	end)
 
-	modelo:SetAttribute("Tipo", tipo.id)
+	modelo:SetAttribute("Tipo", if caminhao then "caminhao" else tipo.id)
 	modelo:SetAttribute("RaioRoda", T.RAIO_RODA)
 	modelo:SetAttribute("Tanque", tipo.tanque) -- gasolina: Systems/Combustivel
 	modelo:SetAttribute("Combustivel", math.random(tipo.comeca[1], tipo.comeca[2]))
-	if caminhao then Bau.montar(modelo, raiz, web, caminhao, carga) end
+	if tipo.id == "tanque" then
+		Tanque.montar(modelo, raiz, web, carga)
+	elseif caminhao then
+		Bau.montar(modelo, raiz, web, caminhao, carga)
+	end
 	CollectionService:AddTag(modelo, "Viatura")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
@@ -22803,6 +23385,8 @@ function Viaturas.start()
 	if Config.MAPA_ESTILO == "escola" then -- o caminhão, no pátio da metalúrgica de frente para o portão
 		local pos, giro = FabricaModelo.quadro("fabrica")
 		table.insert(viaturas, construir(CFrame.new(pos) * CFrame.Angles(0, giro, 0) * CFrame.new(FabricaModelo.CAMINHAO), TIPOS.caminhao))
+		pos, giro = AvenidaModelo.quadro("posto")
+		table.insert(viaturas, construir(CFrame.new(pos) * CFrame.Angles(0, giro, 0) * CFrame.new(AvenidaModelo.TANQUE), TIPOS.tanque))
 	end
 	while true do
 		task.wait(2)
@@ -22810,8 +23394,11 @@ function Viaturas.start()
 		for i, v in viaturas do
 			for _, f in v.farois do f.Enabled = acesa end
 			-- caiu do mapa (ou sumiu) e está vazia: volta para onde nasceu
+			local volta = v.modelo:GetAttribute("VoltaEm") :: number? -- explodiu (sistema Tanque): só nessa hora
+			if volta and os.clock() < volta then continue end
 			if (not v.modelo.Parent or v.raiz.Position.Y < -30) and ocupantes(v) == 0 then
-				local carga = Bau.carga(v.modelo) -- a carga volta com ele
+				local carga: any = nil -- a carga volta com ele (menos a que explodiu)
+				if v.tipo.id == "tanque" then carga = if volta then nil else Tanque.carga(v.modelo) else carga = Bau.carga(v.modelo) end
 				v.modelo:Destroy()
 				viaturas[i] = construir(v.casa, v.tipo, carga)
 			end
@@ -22823,7 +23410,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -23094,7 +23681,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -23858,11 +24445,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="108">
+      <Item class="Folder" referent="111">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -23886,7 +24473,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -23927,7 +24514,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -23966,12 +24553,14 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
 -- Tiro ou explosão acertando o cenário: a arma avisa, e quem tem coisa que quebra (as bombas do posto) se inscreve.
 -- Fica em Util, como o Barulho, para as armas não dependerem do sistema de cada objeto.
+local CollectionService = game:GetService("CollectionService")
+
 local Impacto = {}
 
 local tiros: { (BasePart, number) -> () } = {}
@@ -23979,6 +24568,23 @@ local explosoes: { (Vector3, number, number) -> () } = {}
 
 function Impacto.aoTiro(f: (BasePart, number) -> ()) table.insert(tiros, f) end
 function Impacto.aoExplodir(f: (Vector3, number, number) -> ()) table.insert(explosoes, f) end
+
+-- raio de tiro: atravessa os veículos (params ignora a pasta deles), menos as peças "AlvoMovel" (o caminhão-tanque)
+function Impacto.raio(origem: Vector3, vetor: Vector3, params: RaycastParams): RaycastResult?
+	local res = workspace:Raycast(origem, vetor, params)
+	local alvos = CollectionService:GetTagged("AlvoMovel")
+	if #alvos == 0 then return res end
+	local so = RaycastParams.new()
+	so.FilterType = Enum.RaycastFilterType.Include
+	so.FilterDescendantsInstances = alvos
+	local movel = workspace:Raycast(origem, vetor, so)
+	return if movel and (not res or movel.Distance < res.Distance) then movel else res
+end
+
+-- segura a bala e conta dano: peça parada do mapa ou alvo móvel
+function Impacto.conta(parte: BasePart): boolean
+	return parte.Anchored or CollectionService:HasTag(parte, "AlvoMovel")
+end
 
 -- bala acertou `parte` (peça parada do mapa) tirando `dano`
 function Impacto.tiro(parte: BasePart, dano: number)
@@ -23994,7 +24600,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -24036,7 +24642,7 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -24132,15 +24738,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="115">
+  <Item class="StarterPlayer" referent="118">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="116">
+    <Item class="StarterPlayerScripts" referent="119">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="117">
+      <Item class="LocalScript" referent="120">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -24166,11 +24772,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="118">
+        <Item class="Folder" referent="121">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -25254,7 +25860,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -25450,7 +26056,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="124">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -25660,7 +26266,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="125">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -25816,7 +26422,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="123">
+          <Item class="ModuleScript" referent="126">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -26086,7 +26692,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="124">
+          <Item class="ModuleScript" referent="127">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -26389,7 +26995,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="125">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -26801,7 +27407,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="126">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -26909,7 +27515,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -26962,7 +27568,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="131">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -28917,7 +29523,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="129">
+          <Item class="ModuleScript" referent="132">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -28983,7 +29589,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="130">
+          <Item class="ModuleScript" referent="133">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -29194,7 +29800,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="131">
+          <Item class="ModuleScript" referent="134">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -29371,7 +29977,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="132">
+          <Item class="ModuleScript" referent="135">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -29547,7 +30153,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="133">
+          <Item class="ModuleScript" referent="136">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -29677,7 +30283,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="134">
+          <Item class="ModuleScript" referent="137">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -29855,7 +30461,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="135">
+          <Item class="ModuleScript" referent="138">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -30161,7 +30767,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="136">
+          <Item class="ModuleScript" referent="139">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -30804,7 +31410,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="137">
+          <Item class="ModuleScript" referent="140">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -30981,7 +31587,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="138">
+          <Item class="ModuleScript" referent="141">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -31158,7 +31764,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="139">
+          <Item class="ModuleScript" referent="142">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -31406,7 +32012,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="140">
+          <Item class="ModuleScript" referent="143">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -31750,7 +32356,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="141">
+          <Item class="ModuleScript" referent="144">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -31899,7 +32505,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "ANDAR DE CIMA", cmd = "ir", arg = "salas" },
 		{ nome = "TORRE DE VIGIA", cmd = "ir", arg = "torreVigia" },
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" },
-		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" },
+		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" }, { nome = "CAMINHÃO-TANQUE", cmd = "ir", arg = "tanque" },
 		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "FEIRA", cmd = "ir", arg = "feira" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },
@@ -32017,7 +32623,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="142">
+          <Item class="ModuleScript" referent="145">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -32284,7 +32890,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="143">
+          <Item class="ModuleScript" referent="146">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -32480,6 +33086,8 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		-- tanque seco: a viatura não acelera; a moto vai empurrada no pé (freio e embalo continuam)
 		local tem = moto:GetAttribute("Combustivel") :: number? or 1
 		mostrarTanque(tem, moto:GetAttribute("Tanque") :: number? or 1)
+		local carga = moto:GetAttribute("TanqueCarga") :: number? -- caminhão-tanque
+		if carga then tanqueTxt.Text ..= string.format("  CARGA %d L", math.ceil(carga)) end
 		if tem <= 0 and acel * v >= 0 and (P.pesada or math.abs(v) >= Config.MOTO_SEM_GASOLINA) then acel = 0 end
 		-- baú aberto (Systems/Bau): está preso no lugar; acelerou, ele fecha e depois anda
 		if moto:GetAttribute("BauAberto") then
@@ -32640,7 +33248,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="144">
+          <Item class="ModuleScript" referent="147">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -32684,7 +33292,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="145">
+          <Item class="ModuleScript" referent="148">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -32766,7 +33374,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="146">
+          <Item class="ModuleScript" referent="149">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -32872,7 +33480,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="147">
+          <Item class="ModuleScript" referent="150">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -33277,7 +33885,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="148">
+          <Item class="ModuleScript" referent="151">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -33691,7 +34299,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="149">
+          <Item class="ModuleScript" referent="152">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -33700,9 +34308,9 @@ return TemaUI
 --   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
 --     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
 --     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
---   * Qual textura: pelo material e pela cor da peça (asfalto, concreto, reboco, tijolo, telha, madeira, ferrugem,
---     vidro, lataria pela cor do carro, pneu, lona). A textura fica mais transparente quanto mais a cor da peça foge da
---     cor média dela — a parede rosa continua rosa, só ganha o desenho por cima.
+--   * Qual textura: Shared/TexturasRegra, pelo material, cor e tamanho. As neutras ("_tinta") são tingidas com a cor da
+--     peça; as coloridas ficam mais transparentes quanto mais a cor da peça foge da delas. Nenhuma cor do mapa muda.
+--   * Peça pequena só ganha textura de perto (TexturasRegra.alcance): sobra cota para parede e chão.
 --   * Adesivos sorteados pela posição (sempre os mesmos lugares): pichações inventadas em paredes grandes, trinca em
 --     alguns vidros, ferrugem subindo da borda de baixo da lataria. A lona das barracas desliza (balança).
 --   * Pixel nítido: ResampleMode = Pixelated (se a versão do Roblox tiver; senão fica no modo normal).
@@ -33720,10 +34328,14 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Texturas = require(Shared:WaitForChild("Texturas") :: ModuleScript) :: any
 local TexturasPixels = require(Shared:WaitForChild("TexturasPixels") :: ModuleScript) :: any
 local TexturasCartoon = require(Shared:WaitForChild("TexturasCartoon") :: ModuleScript) :: any
+local TexturasRegra = require(Shared:WaitForChild("TexturasRegra") :: ModuleScript) :: any
 local TexturasIds = require(Shared:WaitForChild("TexturasIds") :: ModuleScript) :: any
 local LanternaModelo = require(Shared:WaitForChild("LanternaModelo") :: ModuleScript) :: any
 local CARTOON = Config.TEXTURA_ESTILO == "cartoon"
 local AssetService = game:GetService("AssetService")
+local UserInputService = game:GetService("UserInputService")
+-- celular: menos peças com textura ao mesmo tempo
+local MAXIMO = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then Config.TEXTURA_MAX_CELULAR else Config.TEXTURA_MAX
 
 local TexturasMundo = {}
 
@@ -33744,15 +34356,25 @@ local paletas: { [string]: { number } } = {} -- cores já no formato do buffer (
 local montadas: { [string]: Imagem | false } = {}
 local editavelFalhou = false
 
+-- as neutras só existem no módulo cartoon e valem nos dois estilos
+local function ehCartoon(nome: string): boolean
+	return TexturasCartoon.TEXTURAS[nome] ~= nil and (CARTOON or TexturasRegra.NEUTRAS[nome] ~= nil)
+end
 -- de onde vêm os pixels: estilo cartoon (se tiver essa textura) ou Poeira Pintada
 local function fonte(nome: string): (any, string, string)
-	if CARTOON and TexturasCartoon.TEXTURAS[nome] then return TexturasCartoon.TEXTURAS[nome], TexturasCartoon.PALETA, "cartoon" end
+	if ehCartoon(nome) then return TexturasCartoon.TEXTURAS[nome], TexturasCartoon.PALETA, "cartoon" end
 	return TexturasPixels.TEXTURAS[nome], TexturasPixels.PALETA, "poeira"
 end
 -- cor média da textura em uso (para a transparência pela cor da peça)
 local function corDe(nome: string): Color3
-	local d = if CARTOON then TexturasCartoon.TEXTURAS[nome] else nil
-	return hex(if d then d.cor else Texturas[nome].cor)
+	return hex(if ehCartoon(nome) then TexturasCartoon.TEXTURAS[nome].cor else Texturas[nome].cor)
+end
+type Info = { largura: number, altura: number, studs: number, quadros: number }
+local function infoDe(nome: string): Info?
+	local studs = TexturasRegra.NEUTRAS[nome]
+	if not studs then return Texturas[nome] end
+	local d = TexturasCartoon.TEXTURAS[nome]
+	return if d then { largura = d.largura, altura = d.altura, studs = studs, quadros = 1 } else nil
 end
 
 local function lerPaleta(s: string, chave: string): { number }
@@ -33804,7 +34426,7 @@ end
 
 local function idDe(nome: string): Imagem?
 	local t = Texturas[nome]
-	if CARTOON and TexturasCartoon.TEXTURAS[nome] then -- estilo cartoon: id subido dela (TexturasIds) ou monta na hora
+	if ehCartoon(nome) then -- estilo cartoon: id subido dela (TexturasIds) ou monta na hora
 		local idc = TexturasIds[nome]
 		if idc and idc ~= "" then return "rbxassetid://" .. idc end
 		return montar(nome)
@@ -33833,35 +34455,11 @@ local function algumId(): boolean
 end
 
 -- ===================== qual textura =====================
-local LATARIAS: { { cor: Color3, nome: string } } = {
-	{ cor = hex("#8a2a24"), nome = "lataria_vinho" }, { cor = hex("#5a2f4a"), nome = "lataria_vinho" },
-	{ cor = hex("#2f5a8a"), nome = "lataria_azul" },
-	{ cor = hex("#c9c2b5"), nome = "lataria_branca" }, { cor = hex("#e2ded4"), nome = "lataria_branca" }, { cor = hex("#a8a49a"), nome = "lataria_branca" },
-	{ cor = hex("#4f6a3a"), nome = "lataria_verde" },
-	{ cor = hex("#1e2024"), nome = "lataria_preta" }, { cor = hex("#3a3d41"), nome = "lataria_preta" }, { cor = hex("#6a6e72"), nome = "lataria_preta" },
-	{ cor = hex("#b8862a"), nome = "lataria_amarela" }, { cor = hex("#c9a23a"), nome = "lataria_amarela" },
-	{ cor = hex("#b3392c"), nome = "lataria_vinho" }, -- ambulância (kombi vermelha)
-}
 local EQUIPAMENTO: { [string]: string } = {
 	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco",
 }
 
-local function dist(a: Color3, b: Color3): number
-	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
-end
-
-local function maisPerto(c: Color3, lista: { { cor: Color3, nome: string } }): (string, number)
-	local melhor, d = lista[1].nome, math.huge
-	for _, l in lista do
-		local dl = dist(c, l.cor)
-		if dl < d then melhor, d = l.nome, dl end
-	end
-	return melhor, d
-end
-
-local function quente(c: Color3): boolean -- bege/rosado claro de parede pintada
-	return c.R > c.B + 0.05 and (c.R + c.G + c.B) / 3 > 0.5
-end
+local dist = TexturasRegra.dist
 
 -- a pasta de equipamento vestido em que a peça está (ou nil); e se está dentro de um personagem/zumbi
 local function contexto(p: BasePart): (string?, boolean)
@@ -33875,39 +34473,29 @@ local function contexto(p: BasePart): (string?, boolean)
 	return nil, false
 end
 
-local function qualTextura(p: BasePart): string?
-	if p.Transparency > 0.5 or p.Name == "Traco" or p.Name == "Caco" then return nil end
-	if not (p:IsA("Part") or p:IsA("WedgePart")) then return nil end
-	if p:IsA("Part") and p.Shape ~= Enum.PartType.Block then return nil end
-	local s = p.Size
-	local maior = math.max(s.X, s.Y, s.Z)
-	local eq, personagem = contexto(p)
-	if eq then return if maior >= 0.4 and p.Material ~= M.Metal then eq else nil end
-	if personagem then return nil end -- corpo, roupa e rosto: nunca
-	if maior < 0.8 then return nil end -- detalhe pequeno (letra, olho, parafuso): fica liso
-	local mat, c = p.Material, p.Color
-	if mat == M.Asphalt then return "asfalto" end
-	if mat == M.Concrete or mat == M.Plaster then
-		if dist(c, hex("#9a948a")) < 0.06 or dist(c, hex("#7d776e")) < 0.06 then return "calcada" end
-		return if quente(c) or mat == M.Plaster then "reboco" else "concreto_rachado"
+-- a regra de cada peça, guardada: material e cor não mudam (nil = fica lisa)
+type Regra = { nome: string, tingir: boolean, maior: number, meia: number } -- maior lado; metade da diagonal
+local regras: { [BasePart]: Regra } = setmetatable({}, { __mode = "k" }) :: any
+local LISA: Regra = { nome = "", tingir = false, maior = 0, meia = 0 }
+local function regraDe(p: BasePart): Regra?
+	local ja = regras[p]
+	if ja then return if ja ~= LISA then ja else nil end
+	local r: Regra? = nil
+	local forma = if p:IsA("Part") then p.Shape else nil
+	if (forma == Enum.PartType.Block or forma == Enum.PartType.Cylinder or p:IsA("WedgePart")) and p.Name ~= "Traco" and p.Name ~= "Caco" then
+		local s = p.Size
+		local maior = math.max(s.X, s.Y, s.Z)
+		local eq, personagem = contexto(p)
+		local nome: string?, tingir = nil, false
+		if eq then
+			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
+		elseif not personagem then -- corpo, roupa e rosto: nunca
+			nome, tingir = TexturasRegra.qual(s, p.Color, p.Material, forma == Enum.PartType.Cylinder)
+		end
+		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2 } end
 	end
-	if mat == M.Brick then return "tijolo" end
-	if mat == M.Slate then return if c.R > c.B + 0.12 then "telha_barro" else "telha_amianto" end
-	if mat == M.Wood or mat == M.WoodPlanks or mat == M.Cardboard then return "compensado" end
-	if mat == M.CorrodedMetal then return "ferrugem_pura" end
-	if mat == M.DiamondPlate then return "chapa_zinco" end
-	if mat == M.Glass then return "vidro_sujo" end
-	if mat == M.Rubber or (mat == M.Fabric and dist(c, hex("#232325")) < 0.06) then return "pneu" end
-	if mat == M.Fabric and dist(c, hex("#3d6e8f")) < 0.08 then return "lona_animada" end
-	if mat == M.Metal then
-		local nome, d = maisPerto(c, LATARIAS)
-		if d < 0.12 then return nome end
-		-- chapa de metal cinza grande e fina (porta de enrolar, tapume): zinco
-		local fino = math.min(s.X, s.Y, s.Z) < 0.6
-		local cinza = math.abs(c.R - c.G) < 0.05 and math.abs(c.G - c.B) < 0.06
-		if fino and cinza and maior > 3 then return "chapa_zinco" end
-	end
-	return nil
+	regras[p] = r or LISA
+	return r
 end
 
 -- sorteio fixo pela posição (o mesmo vidro trincado, a mesma pichação, para todo mundo e sempre)
@@ -33923,6 +34511,8 @@ local FACES: { { n: Enum.NormalId, u: string, v: string } } = {
 	{ n = Enum.NormalId.Back, u = "X", v = "Y" }, { n = Enum.NormalId.Left, u = "Z", v = "Y" },
 	{ n = Enum.NormalId.Right, u = "Z", v = "Y" },
 }
+
+local BAIXO = { n = Enum.NormalId.Bottom, u = "X", v = "Z" }
 
 local temResample: boolean? = nil -- a propriedade existe nesta versão? (testa uma vez só)
 local function pixelado(d: Decal)
@@ -33980,22 +34570,35 @@ local function adesivo(p: BasePart, face: Enum.NormalId, img: Imagem, larg: numb
 end
 
 local function aplicar(p: BasePart)
-	local nome = qualTextura(p)
-	if not nome then return end
-	local info = Texturas[nome]
+	local regra = regraDe(p)
+	if not regra then return end
+	local nome = regra.nome
+	local info = infoDe(nome)
 	local img = idDe(nome)
 	if not info or not img then return end
 	local reg: Aplicada = { texturas = {}, extras = {} }
 	-- quanto mais a cor da peça foge da cor da textura, mais transparente (a cor da peça aparece por baixo)
-	local transp = math.clamp((dist(p.Color, corDe(nome)) - 0.08) * 1.6, 0, 0.6)
+	local transp = if regra.tingir then 0 else math.clamp((dist(p.Color, corDe(nome)) - 0.08) * 1.6, 0, 0.6)
+	if p.Transparency > 0 then transp = math.max(transp, math.min(0.8, p.Transparency + 0.2)) end -- vidro: dá para ver através
+	-- neutra: a imagem multiplica pela cor da peça (dividida pela média dela, para o tom final ser o mesmo)
+	local tinta: Color3? = nil
+	if regra.tingir then
+		local c, m = p.Color, corDe(nome)
+		tinta = Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
+	end
 	local tileU = if info.studs > 0 then info.studs else 8
 	local tileV = tileU * info.altura / info.largura
 	if info.quadros > 1 then tileU *= info.quadros end -- folha com N quadros lado a lado: desliza (ver passo)
 	local s = p.Size
-	for _, f in FACES do
+	-- a face de baixo só quando aparece: teto alto, cilindro (o lado redondo usa as quatro) ou peça virada
+	local cf = p.CFrame
+	local baixo = (p:IsA("Part") and p.Shape == Enum.PartType.Cylinder) or cf.UpVector.Y < 0.9 or (math.min(s.X, s.Z) > 4 and cf.Position.Y - s.Y / 2 > 5)
+	for k = 1, if baixo then #FACES + 1 else #FACES do
+		local f = FACES[k] or BAIXO
 		local fu, fv = eixo(s, f.u), eixo(s, f.v)
 		if fu >= 0.4 and fv >= 0.4 then
 			local t = textura(p, f.n, img, tileU, tileV, transp)
+			if tinta then t.Color3 = tinta end
 			table.insert(reg.texturas, t)
 			if info.quadros > 1 then table.insert(lonas, t) end
 		end
@@ -34018,7 +34621,8 @@ local function aplicar(p: BasePart)
 		table.insert(reg.extras, adesivo(p, face, tri, lado, lado, 0, 0))
 	end
 	-- pichação em ~7% das paredes grandes (reboco, concreto, tijolo)
-	if (nome == "reboco" or nome == "concreto_rachado" or nome == "tijolo") and s.Y >= 5 and math.max(s.X, s.Z) >= 9
+	local parede = string.gsub(nome, "_tinta$", "")
+	if (parede == "reboco" or parede == "concreto" or parede == "tijolo") and s.Y >= 5 and math.max(s.X, s.Z) >= 9
 		and math.min(s.X, s.Z) < 3 and sorte(p, 7) < 0.07 then
 		local tags = { "pichacao_zumbis", "pichacao_socorro", "pichacao_fuga" }
 		local tag = tags[math.floor(sorte(p, 11) * #tags) + 1]
@@ -34035,7 +34639,7 @@ local function aplicar(p: BasePart)
 	-- reboco quebrado (só no estilo cartoon): em ~60% das peças de reboco grandes (parede ou prédio maciço), 1 a 4
 	-- pedaços caídos (5 a 12 studs) mostrando o tijolo, em faces e lugares sorteados pela posição (sempre iguais para todo mundo)
 	local qinfo = TexturasCartoon.TEXTURAS.reboco_quebrado
-	if CARTOON and qinfo and nome == "reboco" and s.Y >= 4 and math.max(s.X, s.Z) >= 6 and sorte(p, 19) < 0.6 then
+	if CARTOON and qinfo and parede == "reboco" and s.Y >= 4 and math.max(s.X, s.Z) >= 6 and sorte(p, 19) < 0.6 then
 		local qimg = idDe("reboco_quebrado")
 		if qimg then
 			local LADOS = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
@@ -34071,6 +34675,66 @@ local function tirar(p: BasePart)
 end
 
 -- ===================== o que está perto =====================
+-- O mapa fica numa grade de quadrados de CELA studs, só com as peças que levam textura. A consulta espacial do Roblox não
+-- serve: pula as miudezas sem CanQuery (metade dos móveis) e traz as que ficam lisas.
+local CELA = 32
+local MEIA_MAX = 40 -- peça maior que isto entra em todo quadrado que ela cobre
+local grade: { [number]: { [BasePart]: true } } = {}
+local celasDe: { [BasePart]: { number } } = {}
+local fila: { BasePart } = {} -- chegaram (streaming) e ainda não foram para a grade
+
+local function chave(x: number, z: number): number
+	return (x + 4096) * 8192 + z + 4096
+end
+
+local function guardar(p: BasePart)
+	local r = regraDe(p)
+	if not r or celasDe[p] then return end
+	local q, m = p.Position, if r.meia > MEIA_MAX then r.meia else 0
+	local celas = {}
+	for x = math.floor((q.X - m) / CELA), math.floor((q.X + m) / CELA) do
+		for z = math.floor((q.Z - m) / CELA), math.floor((q.Z + m) / CELA) do
+			local k = chave(x, z)
+			local c = grade[k]
+			if not c then
+				c = {}
+				grade[k] = c
+			end
+			c[p] = true
+			table.insert(celas, k)
+		end
+	end
+	celasDe[p] = celas
+end
+
+local function esquecer(d: Instance)
+	local celas = celasDe[d :: any]
+	if not celas then return end
+	for _, k in celas do
+		local c = grade[k]
+		if c then
+			c[d :: any] = nil
+			if next(c) == nil then grade[k] = nil end
+		end
+	end
+	celasDe[d :: any] = nil
+end
+
+local function vigiar(f: Instance)
+	f.DescendantAdded:Connect(function(d) if d:IsA("BasePart") then table.insert(fila, d) end end)
+	f.DescendantRemoving:Connect(esquecer)
+	for _, d in f:GetDescendants() do
+		if d:IsA("BasePart") then table.insert(fila, d) end
+	end
+end
+
+local function passoFila() -- aos poucos: o mapa tem dezenas de milhares de peças
+	for _ = 1, math.min(#fila, 600) do
+		local p = table.remove(fila) :: BasePart
+		if p:IsDescendantOf(workspace) then guardar(p) end
+	end
+end
+
 local function candidatas(foco: Vector3): { BasePart }
 	local lista: { { p: BasePart, d: number } } = {}
 	local vistos: { [BasePart]: boolean } = {}
@@ -34078,22 +34742,24 @@ local function candidatas(foco: Vector3): { BasePart }
 	local function por(p: BasePart)
 		if vistos[p] then return end
 		vistos[p] = true
-		local d = (p.Position - foco).Magnitude - p.Size.Magnitude / 2
-		if d <= raio then table.insert(lista, { p = p, d = d }) end
+		local r = regraDe(p)
+		if not r or p.Transparency > 0.5 then return end
+		-- distância até a caixa da peça (piso e parede compridos contam do pedaço mais perto)
+		local l, m = p.CFrame:PointToObjectSpace(foco), p.Size / 2
+		local d = Vector3.new(math.max(0, math.abs(l.X) - m.X), math.max(0, math.abs(l.Y) - m.Y), math.max(0, math.abs(l.Z) - m.Z)).Magnitude
+		if d <= TexturasRegra.alcance(r.maior, raio) then table.insert(lista, { p = p, d = d }) end
 	end
-	-- mapa (prédios, cidade, estrada, elevado, favela, carros): consulta espacial
-	local op = OverlapParams.new()
-	op.FilterType = Enum.RaycastFilterType.Include
-	local incluir: { Instance } = {}
-	for _, nome in { "Predios", "Mapa" } do
-		local f = workspace:FindFirstChild(nome)
-		if f then table.insert(incluir, f) end
+	local n = math.ceil((raio + MEIA_MAX) / CELA)
+	local cx, cz = math.floor(foco.X / CELA), math.floor(foco.Z / CELA)
+	for x = cx - n, cx + n do
+		for z = cz - n, cz + n do
+			local c = grade[chave(x, z)]
+			if c then
+				for p in c do por(p) end
+			end
+		end
 	end
-	op.FilterDescendantsInstances = incluir
-	if #incluir > 0 then
-		for _, p in workspace:GetPartBoundsInRadius(foco, raio, op) do por(p) end
-	end
-	-- o que não entra na consulta (peças visuais sem CanQuery): veículos, portas abrindo, equipamento vestido e no chão
+	-- o que anda: veículos, carros empurrados, equipamento vestido
 	local function modelo(m: Instance)
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then por(d) end
@@ -34108,10 +34774,7 @@ local function candidatas(foco: Vector3): { BasePart }
 	local carros = workspace:FindFirstChild("Carros")
 	if carros then
 		for _, m in carros:GetChildren() do
-			if m:IsA("Model") then
-				local pv = m:GetPivot().Position
-				if (pv - foco).Magnitude < raio + 20 then modelo(m) end
-			end
+			if m:IsA("Model") and (m:GetPivot().Position - foco).Magnitude < raio + 20 then modelo(m) end
 		end
 	end
 	for _, pl in Players:GetPlayers() do
@@ -34125,7 +34788,7 @@ local function candidatas(foco: Vector3): { BasePart }
 	end
 	table.sort(lista, function(a, b) return a.d < b.d end)
 	local r: { BasePart } = {}
-	for i = 1, math.min(Config.TEXTURA_MAX, #lista) do r[i] = lista[i].p end
+	for i = 1, math.min(MAXIMO, #lista) do r[i] = lista[i].p end
 	return r
 end
 
@@ -34230,6 +34893,27 @@ local function armasPerto()
 		local corpo = t:FindFirstChild("Corpo")
 		if corpo and corpo:IsA("BasePart") and (corpo.Position - olho).Magnitude < ARMA_RAIO then texturizarArma(t) end
 	end
+	-- penduradas nos cabides, no chão e guardadas no corpo
+	local function guardada(m: Instance?, tipo: any, pos: Vector3)
+		if not m or typeof(tipo) ~= "string" or not ESCALA_ARMA[tipo] or (pos - olho).Magnitude > ARMA_RAIO / 2 then return end
+		if armasFeitas[m :: any] ~= #m:GetDescendants() then
+			texturizarArma(m, tipo)
+			armasFeitas[m :: any] = #m:GetDescendants() -- já com as texturas contadas
+		end
+	end
+	local suportes, noChao = workspace:FindFirstChild("Suportes"), workspace:FindFirstChild("ArmasNoChao")
+	for _, d in if suportes then suportes:GetDescendants() else {} :: { Instance } do
+		if d.Name == "Arma" and d:IsA("Folder") and d.Parent and d.Parent:IsA("BasePart") then guardada(d, d.Parent:GetAttribute("Arma"), d.Parent.Position) end
+	end
+	for _, d in if noChao then noChao:GetDescendants() else {} :: { Instance } do
+		if d:IsA("BasePart") and string.sub(d.Name, 1, 5) == "Arma_" then guardada(d, string.sub(d.Name, 6), d.Position) end
+	end
+	for _, pl in Players:GetPlayers() do
+		local porte = pl.Character and pl.Character:FindFirstChild("Porte")
+		if porte and pl.Character then
+			for _, d in porte:GetChildren() do guardada(d, d.Name, pl.Character:GetPivot().Position) end
+		end
+	end
 	-- lanterna presa no peito (Systems/LanternaPeito): mesmas texturas de arma (alumínio, borracha, paracord)
 	for _, pl in Players:GetPlayers() do
 		local c = pl.Character
@@ -34263,7 +34947,7 @@ local function atualizar()
 	for _, p in querem do
 		if not aplicadas[p] then
 			aplicar(p)
-			novas += 1
+			if aplicadas[p] then novas += 1 end
 			if novas >= Config.TEXTURA_NOVAS then break end -- aos poucos, sem engasgar andando
 		end
 	end
@@ -34291,6 +34975,13 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel" } do
+		task.spawn(function()
+			local f = workspace:WaitForChild(nome, 120)
+			if f then vigiar(f) end
+		end)
+	end
+	RunService.Heartbeat:Connect(passoFila)
 	task.spawn(function()
 		while true do
 			local ok, erro = pcall(atualizar :: any)
@@ -34306,7 +34997,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="150">
+          <Item class="ModuleScript" referent="153">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -34554,7 +35245,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="151">
+  <Item class="Workspace" referent="154">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

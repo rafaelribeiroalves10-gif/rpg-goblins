@@ -519,6 +519,179 @@ def ferrugem_borda():
     return img
 
 
+# ===================== neutras (o jogo tinge com a cor da peça) =====================
+# Desenho em cinza claro: a Texture multiplica pela cor da peça (Decal.Color3), então serve em qualquer cor.
+CZ = ["#8c8c8c", "#b4b4b4", "#dcdcdc", "#f0f0f0", "#ffffff"]  # contorno, sombra, base, luz, brilho
+
+
+def metal_tinta():
+    """Chapa pintada: reflexo diagonal largo, lascas na pintura e um risco."""
+    r = random.Random(701)
+    t = Tela(32, 32, CZ[2])
+    for y in range(32):
+        for x in range(32):
+            if (x - y) % 32 in (6, 7, 8, 9, 10, 11):
+                t.p(x, y, CZ[3])
+            elif (x - y) % 32 == 14:
+                t.p(x, y, CZ[4])
+    for cx, cy in ((24, 5), (5, 21), (19, 28)):
+        t.mancha(r, cx, cy, 2, CZ[0], sombra=CZ[4])
+    hline(t, 12, 18, 16, CZ[1]); hline(t, 13, 18, 17, CZ[4])
+    return t.img
+
+
+def ferrugem_tinta():
+    """Metal velho: manchas grandes com borda e escorridos."""
+    r = random.Random(702)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy in ((7, 6), (22, 13), (10, 23), (27, 28)):
+        t.mancha(r, cx, cy, 6, CZ[1], realce=CZ[4])
+        t.mancha(r, cx, cy + 1, 2, CZ[0])
+        vline(t, cx + 1, cy + 3, cy + 3 + r.randint(3, 7), CZ[1])
+    return t.img
+
+
+def reboco_tinta():
+    """Parede pintada: pinceladas largas claras e escuras."""
+    r = random.Random(703)
+    t = Tela(32, 32, CZ[2])
+    for k in range(9):
+        x, y, c = r.randint(0, 31), (k * 7 + r.randint(0, 2)) % 32, CZ[3] if k % 2 else "#cacaca"
+        hline(t, x, x + r.randint(6, 10), y, c)
+        hline(t, x + 1, x + r.randint(4, 7), y + 1, c)
+    return t.img
+
+
+def concreto_tinta():
+    """Placa de concreto 32x32: junta, quina clara, uma racha e furinhos."""
+    r = random.Random(704)
+    t = Tela(32, 32, CZ[2])
+    hline(t, 0, 32, 0, CZ[0]); vline(t, 0, 0, 32, CZ[0]); hline(t, 1, 32, 1, CZ[4]); vline(t, 1, 1, 32, CZ[3])
+    hline(t, 1, 32, 31, CZ[1]); vline(t, 31, 1, 32, CZ[1])
+    t.racha(r, 7, 10, 10, CZ[0], CZ[4])
+    for x, y in ((5, 26), (25, 6), (26, 22), (14, 27)):
+        t.p(x, y, CZ[1]); t.p(x, y + 1, CZ[4])
+    return t.img
+
+
+def tijolo_tinta():
+    t = Tela(32, 32, CZ[2])
+    for y in range(32):
+        f, dy = y // 8, y % 8
+        for x in range(32):
+            dx = (x + (f % 2) * 8) % 16
+            t.p(x, y, CZ[0] if dy == 0 or dx == 0 else CZ[4] if dy == 1 else CZ[1] if dy == 7 or dx == 15 else CZ[2] if ((x + (f % 2) * 8) // 16 + f) % 3 else CZ[3])
+    return t.img
+
+
+def tabua_tinta():
+    return tabuas(32, 32, 4, CZ, 706)
+
+
+def telha_tinta():
+    return telha(CZ, 707)
+
+
+def papelao_tinta():
+    """Papelão: ondas verticais finas, vinco e fita."""
+    t = Tela(32, 32, CZ[2])
+    for x in range(0, 32, 4):
+        vline(t, x, 0, 32, "#d0d0d0"); vline(t, x + 1, 0, 32, "#e6e6e6")
+    hline(t, 0, 32, 0, CZ[1]); hline(t, 0, 32, 1, CZ[4])
+    for y in (15, 16):
+        hline(t, 0, 32, y, CZ[3])
+    hline(t, 0, 32, 17, CZ[1])
+    return t.img
+
+
+def tecido_tinta():
+    """Pano: trama macia em xadrez e duas dobras."""
+    t = Tela(16, 16, CZ[2])
+    for y in range(16):
+        for x in range(16):
+            k = (x // 2 + y // 2) % 2
+            t.p(x, y, "#e4e4e4" if k else "#d4d4d4")
+            if (x + y) % 16 == 3:
+                t.p(x, y, CZ[1])
+            elif (x + y) % 16 == 4:
+                t.p(x, y, CZ[4])
+    return t.img
+
+
+def plastico_tinta():
+    """Plástico: liso, um brilho curto no alto e a sombra da emenda."""
+    t = Tela(32, 32, CZ[2])
+    hline(t, 0, 32, 0, CZ[4]); hline(t, 0, 32, 1, CZ[3]); hline(t, 0, 32, 31, CZ[1])
+    for k in range(5):
+        hline(t, 22 - k, 27 - k, 5 + k, CZ[3])
+    hline(t, 5, 12, 22, "#cecece"); hline(t, 7, 11, 23, "#cecece")
+    return t.img
+
+
+def piso_tinta():
+    """Piso e azulejo: quatro ladrilhos com rejunte, quina clara e um veio em dois deles."""
+    r = random.Random(711)
+    t = Tela(32, 32, CZ[2])
+    for a in (0, 16):
+        for b in (0, 16):
+            hline(t, a, a + 16, b, CZ[0]); vline(t, a, b, b + 16, CZ[0])
+            hline(t, a + 1, a + 15, b + 1, CZ[4]); vline(t, a + 1, b + 1, b + 15, CZ[3])
+            hline(t, a + 1, a + 16, b + 15, CZ[1])
+            if a == b:
+                t.racha(r, a + 4, b + 5, 7, "#c6c6c6", CZ[3])
+            else:
+                hline(t, a + 9, a + 13, b + 4, CZ[4]); hline(t, a + 8, a + 12, b + 5, CZ[3])
+    return t.img
+
+
+def grama_tinta():
+    """Capim: tufinhos em V, claros em cima e escuros no pé."""
+    r = random.Random(712)
+    t = Tela(32, 32, CZ[2])
+    for k in range(14):
+        x, y = (k * 9 + r.randint(0, 3)) % 32, (k * 5 + r.randint(0, 2)) % 32
+        for dx, h in ((-2, 2), (0, 4), (2, 3)):
+            vline(t, x + dx, y - h, y, CZ[4] if dx == 0 else CZ[3])
+            t.p(x + dx, y, CZ[0])
+        hline(t, x - 2, x + 3, y + 1, CZ[1])
+    return t.img
+
+
+def terra_tinta():
+    """Chão de terra e areia: manchas macias e pedrinhas com luz em cima."""
+    r = random.Random(713)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy in ((6, 8), (22, 4), (15, 20), (28, 26)):
+        t.mancha(r, cx, cy, 6, "#cccccc")
+    for x, y in ((4, 18), (12, 4), (19, 12), (27, 17), (9, 28), (22, 29)):
+        hline(t, x, x + 3, y, CZ[4]); hline(t, x, x + 3, y + 1, CZ[3]); hline(t, x, x + 3, y + 2, CZ[0])
+    return t.img
+
+
+def xadrez_tinta():
+    """Chapa antiderrapante: tracinhos em relevo alternados."""
+    t = Tela(16, 16, "#cccccc")
+    for a in (0, 8):
+        for b in (0, 8):
+            for k in range(5):
+                x, y = (a + 1 + k, b + 1 + k) if a == b else (a + 6 - k, b + 1 + k)
+                t.p(x, y, CZ[4]); t.p(x, y + 1, CZ[0])
+    return t.img
+
+
+NEUTRAS = {f.__name__: f for f in (
+    metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
+    tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta)}
+
+
+def cinzas(img):
+    """Poucos tons de cinza (a paleta do módulo tem 256 cores no máximo)."""
+    img = img.convert("RGBA")
+    out = Image.new("RGBA", img.size)
+    out.putdata([(v, v, v, 255) for v in (min(255, round(p[0] / 6) * 6 + 3) for p in img.get_flattened_data())])
+    return out
+
+
 TODAS = {
     # prédios e rua
     "concreto_rachado": concreto_rachado, "reboco": reboco, "tijolo": tijolo, "telha_barro": telha_barro,
@@ -535,6 +708,7 @@ TODAS = {
     "grip_pontilhado": grip_pontilhado, "cano_fuligem": cano_fuligem, "oliva_granada": oliva_granada,
     "fita_prata": fita_prata, "fita_isolante": fita_isolante, "fita_oliva": fita_oliva, "couro_cabo": couro_cabo,
     "borracha_soleira": borracha_soleira,
+    **NEUTRAS,
 }
 
 
@@ -607,6 +781,8 @@ if __name__ == "__main__":
     for n in list(imgs):
         if n not in ("trinca", "reboco_quebrado", "ferrugem_borda"):
             imgs[n] = suavizar(imgs[n], 0.3)
+        if n in NEUTRAS:
+            imgs[n] = cinzas(imgs[n])
     for n, img in imgs.items():
         img.save(os.path.join(SAIDA, n + ".png"))
     folha(imgs, os.path.join(SAIDA, "folha.png"))

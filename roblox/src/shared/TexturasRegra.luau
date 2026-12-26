@@ -1,0 +1,89 @@
+--!strict
+-- Qual textura cada peça do mapa e dos veículos leva, pelo material, cor, tamanho e formato. Quem aplica é o cliente
+-- (Controllers/TexturasMundo); armas têm regra própria lá.
+--   * Cor conhecida (tijolo laranja, telha de barro, lataria dos carros...): a textura colorida de sempre.
+--   * Qualquer outra cor: a versão NEUTRA ("_tinta", cinza claro), que o cliente tinge com a cor da peça.
+local Regra = {}
+
+local M, hex = Enum.Material, Color3.fromHex
+
+-- neutras: studs que um ladrilho cobre
+Regra.NEUTRAS = {
+	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 6, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
+	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
+} :: { [string]: number }
+
+local LATARIAS: { { cor: Color3, nome: string } } = {
+	{ cor = hex("#8a2a24"), nome = "lataria_vinho" }, { cor = hex("#2f5a8a"), nome = "lataria_azul" }, { cor = hex("#4f6a3a"), nome = "lataria_verde" },
+	{ cor = hex("#c9c2b5"), nome = "lataria_branca" }, { cor = hex("#1e2024"), nome = "lataria_preta" },
+	{ cor = hex("#b8862a"), nome = "lataria_amarela" }, { cor = hex("#c9a23a"), nome = "lataria_amarela" },
+}
+local BARRO, REBOCO, TIJOLO, COMPENSADO, FERRUGEM = hex("#8f4a2e"), hex("#c7b097"), hex("#a5553a"), hex("#6f543f"), hex("#79462d")
+local CALCADAS, PNEU, LONA = { hex("#9a948a"), hex("#7d776e") }, hex("#232325"), hex("#3d6e8f")
+
+function Regra.dist(a: Color3, b: Color3): number
+	return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
+end
+local dist = Regra.dist
+
+-- nome da textura (nil = fica lisa) e se é para tingir com a cor da peça
+function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (string?, boolean)
+	local maior = math.max(s.X, s.Y, s.Z)
+	if maior < 0.8 or mat == M.Neon or mat == M.ForceField then return nil, false end -- letra, parafuso, luz
+	local claro = (c.R + c.G + c.B) / 3
+	if mat == M.Asphalt then return "asfalto", false end
+	if mat == M.Concrete or mat == M.Plaster then
+		if dist(c, CALCADAS[1]) < 0.06 or dist(c, CALCADAS[2]) < 0.06 then return "calcada", false end
+		if mat == M.Plaster or (c.R > c.B + 0.05 and claro > 0.6) then
+			if dist(c, REBOCO) < 0.12 then return "reboco", false end
+			return "reboco_tinta", true
+		end
+		return "concreto_tinta", true
+	end
+	if mat == M.Brick then
+		if dist(c, TIJOLO) < 0.2 then return "tijolo", false end
+		return "tijolo_tinta", true
+	end
+	if mat == M.Slate then
+		if dist(c, BARRO) < 0.2 then return "telha_barro", false end
+		return "telha_tinta", true
+	end
+	if mat == M.WoodPlanks and dist(c, COMPENSADO) < 0.15 then return "compensado", false end
+	if mat == M.Wood or mat == M.WoodPlanks then return "tabua_tinta", true end
+	if mat == M.Cardboard then return "papelao_tinta", true end
+	if mat == M.CorrodedMetal then
+		if dist(c, FERRUGEM) < 0.25 then return "ferrugem_pura", false end
+		return "ferrugem_tinta", true
+	end
+	if mat == M.DiamondPlate then return "xadrez_tinta", true end
+	if mat == M.Glass then return "vidro_sujo", false end
+	if mat == M.Rubber then return "pneu", false end
+	if mat == M.Fabric then
+		if dist(c, PNEU) < 0.06 then return "pneu", false end
+		if dist(c, LONA) < 0.08 then return "lona_animada", false end
+		return "tecido_tinta", true
+	end
+	if mat == M.Grass or mat == M.LeafyGrass then return "grama_tinta", true end
+	if mat == M.Ground or mat == M.Sand or mat == M.Mud then return "terra_tinta", true end
+	if mat == M.Marble or mat == M.Granite or mat == M.Pebble or mat == M.Cobblestone then return "piso_tinta", true end
+	if mat == M.Metal then
+		for _, l in LATARIAS do
+			if dist(c, l.cor) < 0.05 then return l.nome, false end
+		end
+		-- chapa de metal cinza grande e fina (porta de enrolar, tapume): zinco
+		local cinza = math.abs(c.R - c.G) < 0.05 and math.abs(c.G - c.B) < 0.06
+		if not cil and cinza and claro > 0.38 and claro < 0.62 and math.min(s.X, s.Y, s.Z) < 0.6 and maior > 3 then return "chapa_zinco", false end
+		return "metal_tinta", true
+	end
+	-- plástico liso: pneu quando é roda preta, chão quando é enorme
+	if cil and claro < 0.2 and s.X < 3 and s.Y > 1.4 then return "pneu", false end
+	if maior > 60 and math.min(s.X, s.Z) > 30 then return "terra_tinta", true end
+	return "plastico_tinta", true
+end
+
+-- até que distância (studs) vale a pena texturizar uma peça deste tamanho
+function Regra.alcance(maior: number, raio: number): number
+	return if maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
+end
+
+return Regra
