@@ -2892,7 +2892,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.75.1-beta",
+	VERSAO = "0.76.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -14615,7 +14615,7 @@ return Texturas
 -- volume em 3 tons, brilho na quina), com os mesmos nomes de Shared/Texturas.luau. Com Config.TEXTURA_ESTILO =
 -- "cartoon" o TexturasMundo usa estas; as que não estão aqui continuam as "Poeira Pintada".
 local TexturasCartoon = {}
-TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affe08a40ffb4582aff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ff8a8d91ff787a7eff2b2b2eff61656aff404246ff56595dff353638ffa6a9adff5c5e62ff7d8084ff3a3b3dff676a6eff909397ff414041ff9b9da0ffceccc7ff689d5bffb2423bffc5883cff141416ff34363aff242426ff56595cffe1e1e1ffedededfff9f9f9ffabababffc3c3c3ffdbdbdbfff3f3f3ffa5a5a5ffcfcfcfffe7e7e7ffbdbdbdff9f9f9fffd5d5d5ffb7b7b7ffc9c9c9ff7b7b7bff8d8d8dff"
+TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affe08a40ffb4582aff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ff8a8d91ff787a7eff2b2b2eff61656aff404246ff56595dff353638ffa6a9adff5c5e62ff7d8084ff3a3b3dff676a6eff909397ff414041ff9b9da0ffceccc7ff689d5bffb2423bffc5883cff141416ff34363aff242426ff56595cffe1e1e1ffedededfff9f9f9ffabababffc3c3c3ffdbdbdbfff3f3f3ffa5a5a5ffcfcfcfffe7e7e7ffbdbdbdff9f9f9fffd5d5d5ffb7b7b7ffc9c9c9ff7b7b7bff8d8d8dffb1b1b1ff"
 TexturasCartoon.TEXTURAS = {
 	concreto_rachado = { largura = 32, altura = 32, cor = "#a4947b", px = "00000000000000000000000000000000000000000000000000000000000000000001020202020202020202020202020202020202020202020202020202020202000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030301030303030303030303030303030303030303030303030300010303030303030404030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030302030202030303030303030303030303030303030303030300010303030303030002000002020203030303030303030303030303030303030001030303030303030003030000000203030303030303030303030303030303000103030303030303030303030303000202030302020303030303030303030300010303030303030303030303030303000002020000030303030303030303030001030303030303030303030303030303030000030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030103030001030303030303030303030303030303030303030303030303030303040403000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303010303030001030303030303030303030303030303030303030303030303030304040303000103010303030303030303030303030303030303030303030303030303030300010304040303030303030303030303030303030303030303030303030303030404040404040404040404040404040404040404040404040404040404040404" },
 	reboco = { largura = 32, altura = 32, cor = "#cdb597", px = "05050505050505060606060606060505050505050505050505050505050505050505050505050707070707070707070505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080808080805050505050505050505050505050505050505050508080808080808080805050505050505050505050505050505050606050505050505050505050505050505050505050505050505060606060606070707050505050505050505050505050505050505050505050707070707070707050505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050606060606060606060605050505050505050505050505050505050505050507070707070707070707070705050505050505050505050505050505050505050505070707070707070705050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808050505050505050505050505050505050505050505050505050508080808050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505060606060605050505050505050505050505050505050505050505050505050707070707070705050505050505050505050505050505050505050505050505050507070705050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505" },
@@ -14686,6 +14686,11 @@ TexturasCartoon.TEXTURAS = {
 	lataria_tinta = { largura = 32, altura = 32, cor = "#e4e4e4", px = "c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbcbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6c6cbc6d2d2d2c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6c6cbd2d2d2c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6d2d2d2cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6d2c6d2c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6d2d2d2d2c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6d2d2d2c6c6c6c6c6c6c6c6c7c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6d2d2c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c6c7c7c7c7c7c7c6c6c8c6c6c6c6c6c6c6cbc6c6c6c6c6c6c6c6c6c6" },
 	farol_lente = { largura = 16, altura = 16, cor = "#b7b7b7", px = "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d3d3d3d3d3d3d3d3d3d3d3d3d3d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2c7c7c7d2d2d0d2d2d2d0d2d3d5d5d3d2c7c7d2d2d2d0d2d2d2d0d2d3d5d5d3d2c7d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2c7c7d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d2d2d0d2d2d2d0d2d2d2d0d2d3d5d5d3d3d3d3d3d3d3d3d3d3d3d3d3d3d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5" },
 	motor_moto = { largura = 16, altura = 16, cor = "#d3d3d3", px = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcfcccccccccccccccccccccccccccccdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcccdcbcbcbcbcbcbcbcccdcbcbcdcfcbcdd6cbcbcbcbcbcbcbcdd6cbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbd3d3d3cbcbcbcbcbcdcfcbcccdcbcbcbd3d3d3d3cccdcbcbcdcfcbcdd6cbcbcbcbd3d3d3cdd6cbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcdcfcbcbcbcbcbcbcbcbcbcbcbcbcbcb" },
+	madeira_movel_tinta = { largura = 32, altura = 32, cor = "#d9d9d9", px = "cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd4d4d4d4d4d4d4d4d4d4d4cbcbd4d4d4cbcbcbcbcbcbcbcbcbcbcbd4d4d4d4d4cfcfcfcfcfcfcfcfcfcfcfd4d4cfcfcfd4d4d4d4d4d4d4d4d4d4d4cfcfcfcfcfcbcbcbcbcbcbcbcbcbcbcbcfcfcbcbcbcfcfcfcfcfcfcfcfcfcfcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcececececececececececececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcececececbcbcbcbcbcbcbcbcbcbcbcbcececececbcbcbcbcbcbcbcbcececececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd3d3cbcececececececececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcacad7cacbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd3d3cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcacacacacacacacacacacbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcacacfcfcfcfcfcfcfcfcfcfcacacacacbcbcbcbcbcbcbcbcbcbcbcbcacacacacfcfcbcbcbcbcbcbcbcbcbcbcfcfcfcfcacacacacacacacacacacacacfcfcfcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc8c8c8c8c8cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd3d3d3d3cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcececececececececececececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcececececbcbcbcbcbcbcbcbcbcbcbcbcececececbcbcbcecececececececececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcecececbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd2d2d2d2d2d2d2d2d2d2d2d2cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd2d2d2cbcbcbcbcbcbcbcbcbcbcbcbd2d2d2d2cbcbcbcbcbcbcbcbcbcbcbcbd2cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbd2d2d2d2d2d2d2d2d2d2d2d2cbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcb" },
+	metal_movel_tinta = { largura = 32, altura = 32, cor = "#e1e1e1", px = "c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c8c8c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6cacac8c8c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6cacac8c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6cac6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6d7c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6d7c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c8c8c8c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6d7d7d7c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6d7d7c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6c6c6c6c6c6cfcfcfcfcfc6c6c7c6c6c6c6c6c6c6c6c6c6c6c6c6d2d2c6c6c6c6" },
+	colchao_tinta = { largura = 16, altura = 16, cor = "#e4e4e4", px = "c9cccfcfcfcfcfcfcfcfcfcfcfcfcfcccccacfcfcfcfcfcfcfcfcfcfcfcfcfcacfcccacfcfcfcfcfcfcfcfcfcfcfcacccfcfcccacfcfcfcfcfcfcfcfcfcacccfcfcfcfcccacfcfcfcfcfcfcfcacccfcfcfcfcfcfcccacfcfcfcfcfcacccfcfcfcfcfcfcfcfcccacfcfcfcacccfcfcfcfcfcfcfcfcfcfcccacfcacccfcfcfcfcfcfcfcfcfcfcfcfccc9cccfcfcfcfcfcfcfcfcfcfcfcfcfcacccacfcfcfcfcfcfcfcfcfcfcfcfcacccfcccacfcfcfcfcfcfcfcfcfcfcacccfcfcfcccacfcfcfcfcfcfcfcfcacccfcfcfcfcfcccacfcfcfcfcfcfcacccfcfcfcfcfcfcfcccacfcfcfcfcacccfcfcfcfcfcfcfcfcfcccacfcfcacccfcfcfcfcfcfcfcfcfcfcfccca" },
+	lencol_tinta = { largura = 32, altura = 32, cor = "#e5e5e5", px = "cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8c8c8c8c8c8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8cececececececececec8c8cfc8c8cfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8cececbcbcbcbcbcbcbcbcbcecec8cecec8c8cfcfcfcfcfcfcfcfcfc8c8cecececbcbcfcfcfcfcfcfcfcfcfcbcbcecbcbcecec8c8c8c8c8c8c8c8c8cececbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcbcfcfcbcbcecececececececececbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcbcbcbcbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8c8c8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8cecececececec8c8c8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8cecececbcbcbcbcbcbcecececec8c8c8cfcfcfcfcfcfcfcfcfc8c8c8c8cecececbcbcbcfcfcfcfcfcfcbcbcbcbcececec8c8c8cfcfcfcfcfc8cececececbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcececec8c8c8c8c8cecbcbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcecececececbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8c8c8c8c8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcecececececececec8c8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8c8cbcbcbcbcbcbcbcbcececec8c8cfcfcfcfcfcfcfcfcfcfcfcfcfcfc8c8cecececfcfcfcfcfcfcfcfcbcbcbcecec8c8c8cfcfcfcfcfcfcfcfc8c8c8cececbcbcbcfcfcfcfcfcfcfcfcfcfcfcbcbcececec8c8c8c8c8c8c8c8cecececbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcececececececececbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcbcbcbcbcbcbcbcbcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcfcf" },
+	papel_tinta = { largura = 16, altura = 16, cor = "#e3e3e3", px = "c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7c9c9c9c7c9c9c9c7c7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7cac7cacacacacacac7cacacac7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7cacac7cacacacacacac7cac7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7cacacac7cacacacacacac7cac7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7cacacacac7cacacac7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbc7c7c7c7c7c7c7c7c7c7c7c7c7c7c7cbcecececececececececececececececb" },
 } :: { [string]: { largura: number, altura: number, cor: string, px: string } }
 return TexturasCartoon
 ]]></string>
@@ -14784,6 +14789,7 @@ Regra.NEUTRAS = {
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
 	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
 	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2, lataria_tinta = 5,
+	madeira_movel_tinta = 3, metal_movel_tinta = 3, colchao_tinta = 1.6, lencol_tinta = 3, papel_tinta = 1,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -14906,6 +14912,51 @@ function Regra.veiculo(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, 
 	return { nome = nome :: string, tingir = tingir }
 end
 
+-- ===================== móveis e objetos =====================
+-- tipo: "movel" (cama, armário, mesa, porta, bomba do posto) ou "objeto" (item no chão, na prateleira ou dentro do móvel:
+-- desenho bem miúdo). nil = fica lisa
+function Regra.movel(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, tipo: string): Veiculo?
+	if mat == M.Neon or mat == M.ForceField then return nil end
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	local meio = s.X + s.Y + s.Z - maior - menor
+	local claro = (c.R + c.G + c.B) / 3
+	local liso = mat == M.SmoothPlastic or mat == M.Plastic
+	if tipo == "objeto" then
+		if meio < 0.2 or claro < 0.12 or mat == M.Glass then return nil end
+		local function o(nome: string, studs: number): Veiculo return { nome = nome, tingir = true, studs = studs } end
+		if mat == M.Wood or mat == M.WoodPlanks then return o("madeira_movel_tinta", 1) end
+		if mat == M.Fabric then return o("tecido_tinta", 0.7) end
+		if mat == M.Cardboard then return o("papelao_tinta", 1) end
+		if mat == M.CorrodedMetal then return o("ferrugem_tinta", 1.5) end
+		if mat == M.Metal or mat == M.DiamondPlate then return o("metal_movel_tinta", 1) end
+		return if meio > 0.3 then o("plastico_tinta", 1) else nil
+	end
+	if maior < 0.45 or meio < 0.3 then return nil end -- puxador, parafuso, tubo fino
+	local nome, tingir = Regra.qual(s, c, mat, cil)
+	if maior > 9 and meio > 3 then return if nome then { nome = nome :: string, tingir = tingir } else nil end -- parede, lona, piso
+	if mat == M.Wood then return { nome = "madeira_movel_tinta", tingir = true } end
+	if mat == M.WoodPlanks then return { nome = "tabua_tinta", tingir = true, studs = 3 } end
+	if mat == M.Fabric then
+		local neutro = math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.2
+		if claro > 0.45 and neutro and maior > 3.5 and meio > 2.2 and menor >= 0.4 and menor < 1.1 then return { nome = "colchao_tinta", tingir = true } end
+		if nome == "camuflado_tinta" or nome == "lona_animada" or nome == "saco_tinta" or nome == "gabiao_tinta" or nome == "pneu" then
+			return { nome = nome :: string, tingir = tingir }
+		end
+		if claro > 0.62 or (meio > 1.8 and menor < 0.5) then return { nome = "lencol_tinta", tingir = true } end -- lençol, manta, travesseiro
+		return { nome = "tecido_tinta", tingir = true, studs = 1.6 }
+	end
+	if mat == M.Metal then return { nome = "metal_movel_tinta", tingir = true } end
+	if mat == M.Cardboard then return { nome = "papelao_tinta", tingir = true, studs = 2 } end
+	if mat == M.CorrodedMetal then return { nome = "ferrugem_tinta", tingir = true, studs = 3 } end
+	if liso and nome ~= "pneu" then
+		if menor < 0.08 then -- papel, cartaz pequeno, etiqueta; o resto fino (sangue, tela, traço) fica liso
+			return if claro > 0.7 and maior < 1.5 and meio > 0.4 then { nome = "papel_tinta", tingir = true, inteiro = true } else nil
+		end
+		return if claro > 0.14 then { nome = "plastico_tinta", tingir = true, studs = 2 } else nil
+	end
+	return if nome then { nome = nome :: string, tingir = tingir } else nil
+end
+
 -- zumbis e jogadores (Controllers/TexturasZumbi e TexturasPessoa): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
 Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2,
 	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 1.5 } :: { [string]: number }
@@ -14959,7 +15010,7 @@ end
 
 -- até que distância (studs) vale a pena texturizar uma peça deste tamanho
 function Regra.alcance(maior: number, raio: number): number
-	return if maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
+	return if maior < 0.8 then math.min(raio, 14) elseif maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
 end
 
 return Regra
@@ -40016,8 +40067,19 @@ local function veiculoDe(p: BasePart): string?
 	return nil
 end
 
+-- "objeto" (item no chão, na prateleira, dentro do móvel) ou "movel": as peças do kit de móveis e das folhas que abrem têm
+-- nome; do resto do mapa, a madeira e o pano de tamanho de móvel (carteira, sofá, balcão)
+local function objetoDe(p: BasePart, maior: number): string?
+	local n, pai = p.Name, p.Parent
+	if n == "Movel" or n == "Folha" then return "movel" end
+	if n == "Bloco" and pai then
+		return if string.sub(pai.Name, 1, 5) == "Item_" or pai.Name == "Itens" then "objeto" else "movel"
+	end
+	return if maior < 8 and (p.Material == M.Wood or p.Material == M.Fabric) then "movel" else nil
+end
+
 -- a regra de cada peça, guardada: material e cor não mudam (nil = fica lisa)
-type Regra = { nome: string, tingir: boolean, maior: number, meia: number, studs: number?, inteiro: boolean?, veiculo: string? } -- maior lado; metade da diagonal
+type Regra = { nome: string, tingir: boolean, maior: number, meia: number, studs: number?, inteiro: boolean?, veiculo: string?, objeto: string? } -- maior lado; metade da diagonal
 local regras: { [BasePart]: Regra } = setmetatable({}, { __mode = "k" }) :: any
 local LISA: Regra = { nome = "", tingir = false, maior = 0, meia = 0 }
 local function regraDe(p: BasePart): Regra?
@@ -40032,14 +40094,16 @@ local function regraDe(p: BasePart): Regra?
 		local nome: string?, tingir = nil, false
 		local veiculo = if eq or personagem then nil else veiculoDe(p)
 		local v = if veiculo then TexturasRegra.veiculo(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, veiculo) else nil
+		local objeto = if eq or personagem or veiculo then nil else objetoDe(p, maior)
+		if objeto then v = TexturasRegra.movel(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, objeto) end
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
-		elseif veiculo then
+		elseif veiculo or objeto then
 			if v then nome, tingir = v.nome, v.tingir end
 		elseif not personagem then -- corpo, roupa e rosto: não é aqui
 			nome, tingir = TexturasRegra.qual(s, p.Color, p.Material, forma == Enum.PartType.Cylinder)
 		end
-		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2, studs = v and v.studs, inteiro = v and v.inteiro, veiculo = veiculo } end
+		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2, studs = v and v.studs, inteiro = v and v.inteiro, veiculo = veiculo, objeto = objeto } end
 	end
 	regras[p] = r or LISA
 	return r
@@ -40141,7 +40205,7 @@ local function aplicar(p: BasePart)
 	local cf = p.CFrame
 	local baixo = (p:IsA("Part") and p.Shape == Enum.PartType.Cylinder) or cf.UpVector.Y < 0.9 or (math.min(s.X, s.Z) > 4 and cf.Position.Y - s.Y / 2 > 5)
 		or (regra.veiculo ~= nil and regra.veiculo ~= "carro" and nome == "pneu") -- roda que gira mostra todos os lados
-	local menorFace = if regra.veiculo == "moto" then 0.24 elseif regra.veiculo then 0.3 else 0.4
+	local menorFace = if regra.objeto == "objeto" then 0.18 elseif regra.veiculo == "moto" then 0.24 elseif regra.veiculo or regra.objeto then 0.3 else 0.4
 	for k = 1, if baixo then #FACES + 1 else #FACES do
 		local f = FACES[k] or BAIXO
 		local fu, fv = eixo(s, f.u), eixo(s, f.v)
@@ -40530,7 +40594,7 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
-	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens" } do
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes" } do
 		task.spawn(function()
 			local f = workspace:WaitForChild(nome, 120)
 			if f then vigiar(f) end

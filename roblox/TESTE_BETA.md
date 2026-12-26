@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.75.1 (roteiro de teste)
+# Fim do Mundo — Beta 0.76.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.75.1-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.76.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -715,3 +715,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Carros abandonados: farol, grade e calota certos; ferrugem só embaixo; nenhuma porta com cara de zinco.
 - [ ] Abrir porta, capô e porta-malas: a peça que abre tem a mesma pintura do carro.
 - [ ] 4x4, caminhão e caminhão-tanque de perto; FPS numa rua cheia de carros, no celular.
+
+## Novo na 0.76 (texturas nos móveis e objetos)
+
+- [ ] Quartel: beliche, armário, baú e caixotes de perto. Hospital: cama, criado-mudo, armário de remédio.
+- [ ] Abrir gaveta, armário e porta: o desenho anda junto com a peça.
+- [ ] Itens no chão, na prateleira e dentro do móvel com desenho; pegou o item, some tudo junto.
+- [ ] Andar pelo hospital no celular: FPS e se as paredes perto continuam com textura.

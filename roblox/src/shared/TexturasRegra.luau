@@ -14,6 +14,7 @@ Regra.NEUTRAS = {
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
 	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
 	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2, lataria_tinta = 5,
+	madeira_movel_tinta = 3, metal_movel_tinta = 3, colchao_tinta = 1.6, lencol_tinta = 3, papel_tinta = 1,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -136,6 +137,51 @@ function Regra.veiculo(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, 
 	return { nome = nome :: string, tingir = tingir }
 end
 
+-- ===================== móveis e objetos =====================
+-- tipo: "movel" (cama, armário, mesa, porta, bomba do posto) ou "objeto" (item no chão, na prateleira ou dentro do móvel:
+-- desenho bem miúdo). nil = fica lisa
+function Regra.movel(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, tipo: string): Veiculo?
+	if mat == M.Neon or mat == M.ForceField then return nil end
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	local meio = s.X + s.Y + s.Z - maior - menor
+	local claro = (c.R + c.G + c.B) / 3
+	local liso = mat == M.SmoothPlastic or mat == M.Plastic
+	if tipo == "objeto" then
+		if meio < 0.2 or claro < 0.12 or mat == M.Glass then return nil end
+		local function o(nome: string, studs: number): Veiculo return { nome = nome, tingir = true, studs = studs } end
+		if mat == M.Wood or mat == M.WoodPlanks then return o("madeira_movel_tinta", 1) end
+		if mat == M.Fabric then return o("tecido_tinta", 0.7) end
+		if mat == M.Cardboard then return o("papelao_tinta", 1) end
+		if mat == M.CorrodedMetal then return o("ferrugem_tinta", 1.5) end
+		if mat == M.Metal or mat == M.DiamondPlate then return o("metal_movel_tinta", 1) end
+		return if meio > 0.3 then o("plastico_tinta", 1) else nil
+	end
+	if maior < 0.45 or meio < 0.3 then return nil end -- puxador, parafuso, tubo fino
+	local nome, tingir = Regra.qual(s, c, mat, cil)
+	if maior > 9 and meio > 3 then return if nome then { nome = nome :: string, tingir = tingir } else nil end -- parede, lona, piso
+	if mat == M.Wood then return { nome = "madeira_movel_tinta", tingir = true } end
+	if mat == M.WoodPlanks then return { nome = "tabua_tinta", tingir = true, studs = 3 } end
+	if mat == M.Fabric then
+		local neutro = math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.2
+		if claro > 0.45 and neutro and maior > 3.5 and meio > 2.2 and menor >= 0.4 and menor < 1.1 then return { nome = "colchao_tinta", tingir = true } end
+		if nome == "camuflado_tinta" or nome == "lona_animada" or nome == "saco_tinta" or nome == "gabiao_tinta" or nome == "pneu" then
+			return { nome = nome :: string, tingir = tingir }
+		end
+		if claro > 0.62 or (meio > 1.8 and menor < 0.5) then return { nome = "lencol_tinta", tingir = true } end -- lençol, manta, travesseiro
+		return { nome = "tecido_tinta", tingir = true, studs = 1.6 }
+	end
+	if mat == M.Metal then return { nome = "metal_movel_tinta", tingir = true } end
+	if mat == M.Cardboard then return { nome = "papelao_tinta", tingir = true, studs = 2 } end
+	if mat == M.CorrodedMetal then return { nome = "ferrugem_tinta", tingir = true, studs = 3 } end
+	if liso and nome ~= "pneu" then
+		if menor < 0.08 then -- papel, cartaz pequeno, etiqueta; o resto fino (sangue, tela, traço) fica liso
+			return if claro > 0.7 and maior < 1.5 and meio > 0.4 then { nome = "papel_tinta", tingir = true, inteiro = true } else nil
+		end
+		return if claro > 0.14 then { nome = "plastico_tinta", tingir = true, studs = 2 } else nil
+	end
+	return if nome then { nome = nome :: string, tingir = tingir } else nil
+end
+
 -- zumbis e jogadores (Controllers/TexturasZumbi e TexturasPessoa): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
 Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2,
 	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 1.5 } :: { [string]: number }
@@ -189,7 +235,7 @@ end
 
 -- até que distância (studs) vale a pena texturizar uma peça deste tamanho
 function Regra.alcance(maior: number, raio: number): number
-	return if maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
+	return if maior < 0.8 then math.min(raio, 14) elseif maior < 1.6 then math.min(raio, 28) elseif maior < 3 then math.min(raio, 45) elseif maior < 6 then math.min(raio, 75) else raio
 end
 
 return Regra

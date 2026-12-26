@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.75.1)
+## Versão beta (0.76.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -361,6 +361,14 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - 0.75.1: caminhões e 4x4 sem ferrugem na grade e no retrovisor; a moldura do baú não usa mais a telha de zinco.
 - `Shared/TexturasRegra.veiculo` escolhe; `Controllers/TexturasMundo` aplica. As peças de carro do mapa saem do
   `CarroModelo.colocar` com `carro = true` e viram partes com o nome "Carro".
+
+## Texturas nos móveis e objetos (0.76.0)
+
+- **Móveis**: madeira com veio, chapa pintada, colchão costurado, lençol com dobras, papel com escrita; vale também para portas,
+  gavetas, bombas do posto e a madeira e o pano de tamanho de móvel do resto do mapa.
+- **Objetos**: itens no chão, nas prateleiras e dentro dos móveis, com desenho miúdo.
+- `Shared/TexturasRegra.movel` escolhe; `TexturasMundo.objetoDe` diz o que é móvel e o que é objeto. Peça menor que 0,8 stud só
+  ganha textura a até 14 studs; o limite de peças ao mesmo tempo não mudou.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

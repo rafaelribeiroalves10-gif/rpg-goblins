@@ -956,12 +956,75 @@ def farol_lente():
     return t.img
 
 
+def madeira_movel_tinta():
+    """Madeira de móvel: veio comprido e ondulado, um nó e uma lasca. Sem emenda de tábua."""
+    t = Tela(32, 32, CZ[2])
+    for y0, cor, fase in ((3, "#c0c0c0", 0), (4, "#e8e8e8", 0), (10, "#cacaca", 2), (17, "#b4b4b4", 4), (18, "#ececec", 4), (25, "#c6c6c6", 1), (29, "#d0d0d0", 3)):
+        for x in range(32):
+            t.p(x, (y0 + round(1.3 * math.sin(2 * math.pi * x / 32 + fase))) % 32, cor)
+    for x, y, cor in ((21, 11, "#a8a8a8"), (22, 11, "#a8a8a8"), (23, 12, "#b4b4b4"), (20, 12, "#b4b4b4"), (21, 13, "#a8a8a8"), (22, 13, "#a8a8a8"), (21, 12, CZ[1]), (22, 12, "#9c9c9c")):
+        t.p(x, y, cor)
+    hline(t, 5, 10, 22, CZ[4]); hline(t, 6, 10, 23, "#a8a8a8")
+    return t.img
+
+
+def metal_movel_tinta():
+    """Chapa pintada de armário e cama: brilho em pé, riscos e descascado pequeno."""
+    t = Tela(32, 32, CZ[2])
+    for x in range(5, 10):
+        vline(t, x, 0, 32, "#eaeaea")
+    vline(t, 12, 0, 32, "#f0f0f0"); vline(t, 26, 0, 32, "#cecece"); vline(t, 27, 0, 32, "#cecece")
+    for k in range(5):
+        t.p(17 + k, 9 + k // 2, CZ[4]); t.p(17 + k, 10 + k // 2, "#b4b4b4")
+    for x, y in ((20, 24), (21, 24), (22, 24), (21, 25), (22, 25), (3, 15), (3, 16)):
+        t.p(x, y, "#9c9c9c")
+    hline(t, 20, 23, 23, CZ[4])
+    return t.img
+
+
+def colchao_tinta():
+    """Colchão: matelassê em losangos, com o botão no cruzamento."""
+    t = Tela(16, 16, "#e4e4e4")
+    for y in range(16):
+        for x in range(16):
+            a, b = (x + y) % 16, (x - y) % 16
+            if a == 0 or b == 0:
+                t.p(x, y, "#b4b4b4")
+            elif a == 1 or b == 15:
+                t.p(x, y, "#f6f6f6")
+    for x, y in ((0, 0), (8, 8)):
+        t.p(x, y, "#8c8c8c")
+    return t.img
+
+
+def lencol_tinta():
+    """Lençol e manta: dobras macias atravessadas."""
+    t = Tela(32, 32, "#e4e4e4")
+    for x in range(32):
+        for y0, amp, fase in ((6, 2.4, 0), (17, 1.8, 2), (26, 2.2, 4)):
+            y = y0 + round(amp * math.sin(2 * math.pi * x / 32 + fase))
+            t.p(x, y % 32, "#c0c0c0"); t.p(x, (y + 1) % 32, "#d0d0d0"); t.p(x, (y - 1) % 32, CZ[4])
+    return t.img
+
+
+def papel_tinta():
+    """Papel ou etiqueta (estica na peça): linhas de escrita."""
+    t = Tela(16, 16, "#f0f0f0")
+    hline(t, 0, 16, 15, "#c0c0c0"); vline(t, 15, 0, 16, "#d0d0d0")
+    for y, n in ((3, 7), (6, 12), (8, 11), (10, 12), (12, 8)):
+        for x in range(2, 2 + n):
+            if (x * 5 + y) % 7:
+                t.p(x, y, "#8c8c8c" if y == 3 else "#b4b4b4")
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
     tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
     camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta,
     pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta,
-    pele_tinta, malha_tinta, jeans_tinta, couro_tinta, lataria_tinta, farol_lente, motor_moto)}
+    pele_tinta, malha_tinta, jeans_tinta, couro_tinta, lataria_tinta, farol_lente, motor_moto,
+    madeira_movel_tinta, metal_movel_tinta, colchao_tinta, lencol_tinta, papel_tinta)}
 
 
 def cinzas(img):

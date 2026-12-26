@@ -185,8 +185,19 @@ local function veiculoDe(p: BasePart): string?
 	return nil
 end
 
+-- "objeto" (item no chão, na prateleira, dentro do móvel) ou "movel": as peças do kit de móveis e das folhas que abrem têm
+-- nome; do resto do mapa, a madeira e o pano de tamanho de móvel (carteira, sofá, balcão)
+local function objetoDe(p: BasePart, maior: number): string?
+	local n, pai = p.Name, p.Parent
+	if n == "Movel" or n == "Folha" then return "movel" end
+	if n == "Bloco" and pai then
+		return if string.sub(pai.Name, 1, 5) == "Item_" or pai.Name == "Itens" then "objeto" else "movel"
+	end
+	return if maior < 8 and (p.Material == M.Wood or p.Material == M.Fabric) then "movel" else nil
+end
+
 -- a regra de cada peça, guardada: material e cor não mudam (nil = fica lisa)
-type Regra = { nome: string, tingir: boolean, maior: number, meia: number, studs: number?, inteiro: boolean?, veiculo: string? } -- maior lado; metade da diagonal
+type Regra = { nome: string, tingir: boolean, maior: number, meia: number, studs: number?, inteiro: boolean?, veiculo: string?, objeto: string? } -- maior lado; metade da diagonal
 local regras: { [BasePart]: Regra } = setmetatable({}, { __mode = "k" }) :: any
 local LISA: Regra = { nome = "", tingir = false, maior = 0, meia = 0 }
 local function regraDe(p: BasePart): Regra?
@@ -201,14 +212,16 @@ local function regraDe(p: BasePart): Regra?
 		local nome: string?, tingir = nil, false
 		local veiculo = if eq or personagem then nil else veiculoDe(p)
 		local v = if veiculo then TexturasRegra.veiculo(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, veiculo) else nil
+		local objeto = if eq or personagem or veiculo then nil else objetoDe(p, maior)
+		if objeto then v = TexturasRegra.movel(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, objeto) end
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
-		elseif veiculo then
+		elseif veiculo or objeto then
 			if v then nome, tingir = v.nome, v.tingir end
 		elseif not personagem then -- corpo, roupa e rosto: não é aqui
 			nome, tingir = TexturasRegra.qual(s, p.Color, p.Material, forma == Enum.PartType.Cylinder)
 		end
-		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2, studs = v and v.studs, inteiro = v and v.inteiro, veiculo = veiculo } end
+		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2, studs = v and v.studs, inteiro = v and v.inteiro, veiculo = veiculo, objeto = objeto } end
 	end
 	regras[p] = r or LISA
 	return r
@@ -310,7 +323,7 @@ local function aplicar(p: BasePart)
 	local cf = p.CFrame
 	local baixo = (p:IsA("Part") and p.Shape == Enum.PartType.Cylinder) or cf.UpVector.Y < 0.9 or (math.min(s.X, s.Z) > 4 and cf.Position.Y - s.Y / 2 > 5)
 		or (regra.veiculo ~= nil and regra.veiculo ~= "carro" and nome == "pneu") -- roda que gira mostra todos os lados
-	local menorFace = if regra.veiculo == "moto" then 0.24 elseif regra.veiculo then 0.3 else 0.4
+	local menorFace = if regra.objeto == "objeto" then 0.18 elseif regra.veiculo == "moto" then 0.24 elseif regra.veiculo or regra.objeto then 0.3 else 0.4
 	for k = 1, if baixo then #FACES + 1 else #FACES do
 		local f = FACES[k] or BAIXO
 		local fu, fv = eixo(s, f.u), eixo(s, f.v)
@@ -699,7 +712,7 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
-	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens" } do
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes" } do
 		task.spawn(function()
 			local f = workspace:WaitForChild(nome, 120)
 			if f then vigiar(f) end
