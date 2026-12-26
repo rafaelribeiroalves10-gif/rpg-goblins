@@ -5,7 +5,7 @@
 local Types = require(script.Parent.Types)
 local Letras = require(script.Parent.Letras)
 
-export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean? } -- cil: cilindro deitado no X da peça
+export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean?, fixa: boolean? } -- cil: cilindro deitado no X da peça; fixa: nunca some de longe
 export type Lista = { Peca }
 -- o que abre e fecha (porta, gaveta, tampa): cada folha gira ou corre em volta do `pivo`; as peças vêm na posição fechada.
 -- abre: do fechado para o aberto; contra: o mesmo para o outro lado (porta: abre para longe de quem mexeu)

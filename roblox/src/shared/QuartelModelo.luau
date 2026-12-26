@@ -89,6 +89,7 @@ function QuartelModelo.montar(): Modelo
 	local function V(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
+	local function fixar(n: number) for i = #mod.visual - n + 1, #mod.visual do mod.visual[i].fixa = true end end -- os últimos n enfeites nunca somem de longe
 	local function arma(grupo: string, x: number, y: number, z: number) table.insert(mod.armas, { pos = Vector3.new(x, y, z), grupo = grupo }) end
 	local function em(lista: { Vector3 }, x: number, y: number, z: number) table.insert(lista, Vector3.new(x, y, z)) end
 	local function ninho(x: number, z: number, y: number, grande: boolean) table.insert(mod.ninhos, { pos = Vector3.new(x, y, z), grande = grande }) end
@@ -240,7 +241,7 @@ function QuartelModelo.montar(): Modelo
 		arma("leve", 16.6, 3.55, 7.2); em(mod.municao, 19.5, 0.5, 10.5)
 		Portas.porta(AB, onde(15.05, 0.5, 13.5, 0), 4.9, 7.55, "ferro", OLIVA)
 		-- cancela quebrada, barreiras em zigue-zague e ninho de metralhadora
-		S(10, 0, 16, 1.4, 3.4, 1.4, AMARELO, M.Metal); for k = 0, 4 do V(-8 + k * 3.4, 3 - k * 0.12, 16.5, 3.4, 0.45, 0.4, if k % 2 == 0 then VERMELHO else BRANCO, M.Metal) end
+		S(10, 0, 16, 1.4, 3.4, 1.4, AMARELO, M.Metal); for k = 0, 4 do V(-8 + k * 3.4, 3 - k * 0.12, 16.5, 3.4, 0.45, 0.4, if k % 2 == 0 then VERMELHO else BRANCO, M.Metal) end; fixar(5)
 		for _, b in { { -9, 24 }, { 2, 32 }, { -9, -8 } } do
 			S(b[1], 0, b[2], 7, 1.2, 2, CONCRETO, M.Concrete); S(b[1], 1.2, b[2] + 0.5, 7, 2, 1, CONCRETO, M.Concrete)
 			for k = 0, 2 do V(b[1] + 0.5 + k * 2.2, 1.7, b[2] + 0.42, 1.2, 0.9, 1.16, if k % 2 == 0 then AMARELO else VERMELHO) end
@@ -534,7 +535,7 @@ function QuartelModelo.montar(): Modelo
 		S(x0 - 1, 2 * A + 0.8, z0 - 0.2, 0.8, 2.6, z1 - z0 + 0.4, OLIVA, M.Plaster); S(x1 + 0.2, 2 * A + 0.8, z0 - 0.2, 0.8, 2.6, 12.2, OLIVA, M.Plaster); S(x1 + 0.2, 2 * A + 0.8, 144, 0.8, 2.6, 14.2, OLIVA, M.Plaster)
 		table.insert(mod.escadas, { o = Vector3.new(x1 + 1, 0, 141), s = Vector3.new(2, 26, 2), c = FERRO, mat = M.Metal })
 		S(-26, 2 * A + 0.8, 146, 7, 6, 7, hex("#4f7f9c"), M.SmoothPlastic); V(-26.3, 2 * A + 6.8, 145.7, 7.6, 0.6, 7.6, hex("#3d6680"), M.SmoothPlastic)
-		for k = 0, 5 do local q = 2.4 - k * 0.35; V(20 - q / 2, 2 * A + 0.8 + k * 5, 150 - q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20 + q / 2, 2 * A + 0.8 + k * 5, 150 - q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20, 2 * A + 0.8 + k * 5, 150 + q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20 - q / 2, 2 * A + 5.4 + k * 5, 150 - q / 2, q + 0.25, 0.25, q + 0.25, VERMELHO, M.Metal) end
+		for k = 0, 5 do local q = 2.4 - k * 0.35; V(20 - q / 2, 2 * A + 0.8 + k * 5, 150 - q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20 + q / 2, 2 * A + 0.8 + k * 5, 150 - q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20, 2 * A + 0.8 + k * 5, 150 + q / 2, 0.25, 5, 0.25, FERRO, M.Metal); V(20 - q / 2, 2 * A + 5.4 + k * 5, 150 - q / 2, q + 0.25, 0.25, q + 0.25, VERMELHO, M.Metal) end; fixar(24)
 		V(9, 2 * A + 0.8, 150, 0.5, 3, 0.5, FERRO, M.Metal); V(6.6, 2 * A + 3, 149.4, 5.4, 4, 0.4, BRANCO, M.Metal); V(8.9, 2 * A + 4.7, 147.6, 0.3, 0.3, 2, FERRO, M.Metal) -- parabólica
 		caixote(-4, 2 * A + 0.8, 131, 3, 1.7, 2)
 		arma("longa", 2, 2 * A + 0.85, 132); em(mod.municao, -10, 2 * A + 0.85, 133)

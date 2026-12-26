@@ -63,7 +63,7 @@ function Quartel.mobiliar(m: Instance, lista: Moveis.Lista, quadro: CFrame)
 	for i, b in lista do
 		if i % 400 == 0 then task.wait() end
 		local p = Instance.new("Part")
-		p.Name = "Movel"
+		p.Name = if b.fixa then "Fixa" else "Movel"
 		p.Anchored = true
 		if b.cil then p.Shape = Enum.PartType.Cylinder end
 		p.Size = Vector3.new(math.max(b.s.X, 0.05), math.max(b.s.Y, 0.05), math.max(b.s.Z, 0.05))

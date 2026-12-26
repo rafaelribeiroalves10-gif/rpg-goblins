@@ -65,7 +65,7 @@ local function pintar(p: BasePart, sim: boolean)
 end
 
 local function guardar(p: BasePart)
-	if baldeDe[p] or p.Transparency >= 1 then return end
+	if baldeDe[p] or p.Transparency >= 1 or (p.Name :: string) == "Fixa" then return end
 	if not p.Anchored and p.Name ~= "Folha" then return end -- o que anda fica de fora (folha de porta e gaveta entra)
 	local n = Miudeza.nivel(p.Size, p.Material, p.CanCollide, (p.Name :: string) == "Letra")
 	if not n then return end

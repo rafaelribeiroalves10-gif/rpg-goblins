@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.71.0)
+## Versão beta (0.71.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -320,7 +320,8 @@ EVACUAÇÃO, CLUBE DE TIRO, BARREIRA DO QUARTEL.
 ## Miudezas somem de longe (0.71.0)
 Das ~95 mil peças do mapa, ~74 mil são enfeite pequeno. Cada cliente deixa de desenhar esses enfeites de longe: miúdos (até 0,6)
 além de 90 studs, pequenos (até 1,5) além de 160, médios (até 3) além de 260; no celular, 25% mais perto. Peça que colide, luz e
-peça comprida nunca somem; letreiro conta como médio. Na conta feita fora do jogo, em 6 vistas, sobram 35 a 46% das peças em
+peça comprida nunca somem; letreiro conta como médio. Enfeite com `fixa = true` no
+modelo (antena do quartel, cancelas) também nunca some. Na conta feita fora do jogo, em 6 vistas, sobram 35 a 46% das peças em
 512 studs. Só o desenho some: a peça continua na memória e no lugar.
 Regra em `Shared/Miudeza`, distâncias em `Config.MIUDEZA_*`, quem faz é `Controllers/MiudezasMundo`. No painel de teste, o botão
 MIUDEZAS liga e desliga na hora.

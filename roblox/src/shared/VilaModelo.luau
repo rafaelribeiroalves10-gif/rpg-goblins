@@ -70,12 +70,14 @@ local function gabiao(o: Obra, x: number, z: number, sx: number, sz: number, h: 
 end
 -- cancela: poste com contrapeso e a haste listrada, levantada `graus`; abre para +X do quadro
 local function cancela(I: Moveis.Lista, q: CFrame, comp: number, graus: number)
+	local antes = #I
 	local S, V = pincel(I, q)
 	S(0, 1.7, 0, 1, 3.4, 1, OLIVA, M.Metal); V(0, 3.5, 0, 1.2, 0.3, 1.2, OLIVA_ESC, M.Metal)
 	local _, H = pincel(I, q * CFrame.new(0, 3.1, 0.7) * CFrame.Angles(0, 0, math.rad(graus)))
 	H(-1.3, 0, 0, 1.6, 1, 0.7, FERRO, M.Metal)
 	local n = math.floor(comp / 1.6)
 	for k = 0, n - 1 do H(0.3 + k * comp / n, 0, 0, comp / n, 0.4, 0.26, if k % 2 == 0 then VERMELHO else BRANCO, M.Metal) end
+	for i = antes + 1, #I do I[i].fixa = true end -- vista de longe: não some
 end
 -- torre de holofotes; as lâmpadas olham para o giro do quadro
 local function holofote(I: Moveis.Lista, q: CFrame, h: number)
