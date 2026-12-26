@@ -10,12 +10,12 @@ type Caixa = Types.Caixa
 
 local DuplaModelo = {}
 
-DuplaModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- punho da coronha (mão direita)
+DuplaModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- punho da coronha (mão direita)
 DuplaModelo.CANO = Vector3.new(0, 1.9, 22.2) -- entre as duas bocas
 DuplaModelo.LADO_CANO = 0.75 -- cada cano fica a isto do meio (direito = -X)
 DuplaModelo.DOBRADICA = Vector3.new(0, -0.3, 2.2)
 DuplaModelo.CAO = Vector3.new(0, 2.2, -1.8)
-DuplaModelo.TELHA = Vector3.new(0, -0.6, 8) -- mão esquerda, por baixo da madeira da frente
+DuplaModelo.TELHA = Vector3.new(0.8, -3.7, 8) -- mão esquerda, por baixo da madeira da frente
 DuplaModelo.CARTUCHO = Vector3.new(0, 1.9, 2.6) -- meio dos cartuchos na câmara
 DuplaModelo.CURSO_CARTUCHO = 4 -- px que o cartucho anda para sair da câmara
 

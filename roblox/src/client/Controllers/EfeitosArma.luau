@@ -764,8 +764,8 @@ local CURSO_F = FuzilModelo.CURSO_FERROLHO * Config.FUZIL_ESCALA
 local POSE_F = PosesArma.fuzil
 local mF: Vector3 = POSE_F.maoDireita
 local CINTO_F = Vector3.new(-0.75, -1, -0.55) -- cinto, com o tronco virado de lado
-local NO_CARREGADOR = mF + Vector3.new(0, -0.45, -0.55)
-local NA_ALAVANCA = mF + Vector3.new(0.2, 0.35, -0.85)
+local NO_CARREGADOR = mF + Vector3.new(0, -0.16, -0.55)
+local NA_ALAVANCA = mF + Vector3.new(0.2, 0.64, -0.85)
 -- mão esquerda: puxa o carregador e solta, busca outro no cinto, encaixa e puxa a alavanca de manejo
 local CAMINHO_F: { { t: number, p: Vector3 } } = {
 	{ t = 0, p = POSE_F.maoEsquerda },
@@ -852,7 +852,7 @@ local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
 local function noCorpo(px: Vector3): Vector3 return (QUADRO_G * CFrame.new(px * ESC_G)).Position end -- pixel do modelo -> espaço do Corpo
 local FUNDO_CAIXA_G = noCorpo(GiratoriaModelo.FUNDO_CAIXA)
 -- na recarga a arma desce e deita de lado (a caixa e a tampa ficam para cima, à vista); a mão direita vai junto
-local ARMA_RECARGA = CFrame.new(0.95, -0.75, -0.15) * CFrame.Angles(0.1, 0, math.rad(-45)) -- o Corpo, no espaço da HumanoidRootPart
+local ARMA_RECARGA = CFrame.new(0.95, -0.7, -0.1) * CFrame.Angles(0.1, 0, math.rad(-45)) * CFrame.new(0, -0.22, 0) -- o Corpo, no espaço da HumanoidRootPart
 local MAO_NA_ARMA = (POSE_GI.tronco * POSE_GI.bracoDireito):Inverse() * CFrame.new(POSE_GI.maoDireita) -- braço direito -> Corpo (na pose de tiro)
 local NA_CAIXA = (ARMA_RECARGA * CFrame.new(FUNDO_CAIXA_G)).Position -- mão por baixo da caixa
 local NA_TAMPA = (ARMA_RECARGA * CFrame.new(noCorpo(Vector3.new(4.5, 2.5, -4.5)))).Position -- mão por cima da tampa da fita
@@ -1161,7 +1161,7 @@ do
 	local CANOS_C0 = QUADRO_D * CFrame.new(DuplaModelo.DOBRADICA * ESC_D) -- pivô dos canos
 	local ABERTO = 0.62 -- rad que os canos descem
 	-- na recarga a arma desce para o quadril, com a boca um pouco para cima e a culatra virada para quem olha
-	local ARMA_ABERTA = CFrame.new(0.7, -0.5, -0.55) * CFrame.Angles(0.25, 0, -0.35)
+	local ARMA_ABERTA = CFrame.new(0.7, -0.24, -0.36) * CFrame.Angles(0.25, 0, -0.35) * CFrame.new(0, -0.345, 0)
 	local MAO_NA_ARMA_D = (POSE_D.tronco * POSE_D.bracoDireito):Inverse() * CFrame.new(POSE_D.maoDireita)
 	-- ponto dos canos (pixels) no espaço da HumanoidRootPart, com a arma na posição de recarga e os canos abertos `a`
 	local function nosCanos(px: Vector3, a: number): Vector3
@@ -1305,7 +1305,7 @@ do
 	local FERR_C0 = QUADRO_S * CFrame.new(SniperModelo.FERROLHO * ESC_D)
 	local BOLA_S = (SniperModelo.BOLA - SniperModelo.FERROLHO) * ESC_D
 	local CENTRO_MAG_S = (QUADRO_S * CFrame.new(SniperModelo.CENTRO_CARREGADOR * ESC_D)).Position
-	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.86, -0.85) -- a ocular fica na altura do olho
+	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.515, -0.85) -- a ocular fica na altura do olho
 	local MAO_NA_ARMA_S = (POSE_S.tronco * POSE_S.bracoDireito):Inverse() * CFrame.new(POSE_S.maoDireita)
 	local NO_PENTE = POSE_S.maoDireita + CENTRO_MAG_S + Vector3.new(0, -0.3, 0)
 	local CINTO_S = Vector3.new(-0.7, -0.95, -0.95)
@@ -1431,8 +1431,8 @@ do
 	local BASE_FOG = (QUADRO_B * CFrame.new(BazucaModelo.BASE_FOGUETE * Config.BAZUCA_ESCALA)).Position -- no Corpo
 	local FORA_FOG = CFrame.new(0, 0, -BazucaModelo.CURSO_FOGUETE * Config.BAZUCA_ESCALA) -- foguete ainda na frente da boca
 	local MAO_NA_ARMA_B = (POSE_B.tronco * POSE_B.bracoDireito):Inverse() * CFrame.new(POSE_B.maoDireita)
-	local MIRA_B = CFrame.new(1.08, 0.95, -1) -- mirando: tubo mais alto e mais perto do rosto
-	local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) -- sai do ombro, boca para cima e perto
+	local MIRA_B = CFrame.new(1.02, 0.69, -0.86) -- mirando: tubo mais alto e mais perto do rosto
+	local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) * CFrame.new(0, -0.26, 0) -- sai do ombro, boca para cima e perto
 	local NA_BOCA = (ARMA_RECARGA_B * CFrame.new(BASE_FOG)).Position
 	local NA_FRENTE = (ARMA_RECARGA_B * FORA_FOG * CFrame.new(BASE_FOG)).Position
 	local CINTO_B = Vector3.new(-0.8, -0.9, -0.8)
@@ -1532,8 +1532,8 @@ do
 	local QUADRO_T = GIRO * CFrame.new(-GuiadaModelo.PEGA * Config.GUIADA_ESCALA)
 	local FUNDO_T = (QUADRO_T * CFrame.new(GuiadaModelo.FUNDO_TUBO * Config.GUIADA_ESCALA)).Position
 	local MAO_NA_ARMA_T = (POSE_T.tronco * POSE_T.bracoDireito):Inverse() * CFrame.new(POSE_T.maoDireita)
-	local MIRA_T = CFrame.new(1.12, 0.82, -0.95)
-	local ARMA_RECARGA_T = CFrame.new(0.75, -0.5, -0.6) * CFrame.Angles(0.15, 0.2, -0.15) -- desce para a cintura
+	local MIRA_T = CFrame.new(1.02, 0.5, -0.82)
+	local ARMA_RECARGA_T = CFrame.new(0.75, -0.18, -0.42) * CFrame.Angles(0.15, 0.2, -0.15) * CFrame.new(0, -0.32, 0) -- desce para a cintura
 	local FORA_T = CFrame.new(-0.55, 0.45, 0.35) -- tubo novo um pouco acima e à esquerda do berço
 	local NO_TUBO = (ARMA_RECARGA_T * CFrame.new(FUNDO_T)).Position
 	local NO_TUBO_FORA = (ARMA_RECARGA_T * FORA_T * CFrame.new(FUNDO_T)).Position

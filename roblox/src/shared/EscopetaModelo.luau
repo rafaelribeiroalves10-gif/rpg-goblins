@@ -7,7 +7,7 @@ type Caixa = Types.Caixa
 
 local EscopetaModelo = {}
 
-EscopetaModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- onde a mão segura (cabo)
+EscopetaModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- onde a mão segura (cabo)
 EscopetaModelo.CANO = Vector3.new(0, 2, 24.3) -- boca do cano
 EscopetaModelo.CURSO_BOMBA = 3 -- px que a bomba anda para trás
 

@@ -940,15 +940,26 @@ function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
 	t.Equipped:Connect(function()
 		t:SetAttribute("SacadoEm", os.clock())
-		-- os dedos em volta do cabo, da cor da mão de quem segura
-		local mao = t.Parent and Corpo.mao(t.Parent, "Right")
+		-- os dedos das duas mãos em volta da arma, da cor da mão de quem segura
+		local char = t.Parent
+		if not char then return end
+		local mao = Corpo.mao(char, "Right")
+		local esq = Corpo.mao(char, "Left")
 		local handle = t:FindFirstChild("Handle")
-		if not PegadaModelo.ARMAS[tipo] or not mao or not handle or not handle:IsA("BasePart") then return end
+		if not mao or not handle or not handle:IsA("BasePart") then return end
 		local antigos = t:FindFirstChild("Dedos")
 		if antigos then antigos:Destroy() end
 		local dedos = Instance.new("Folder")
 		dedos.Name = "Dedos"
 		for _, cx in PegadaModelo.dedos(tipo, mao.Color) do Caixas.criar(cx, handle.CFrame * GIRO, Vector3.one, handle, dedos) end
+		if esq then -- presos na mão esquerda: vão junto com ela na recarga
+			local d = DEFS[tipo]
+			local quadro = esq.CFrame * PegadaModelo.naMaoEsquerda(d.pose, d.grip or d.pose.grip)
+			local pasta = Instance.new("Folder")
+			pasta.Name = "Esquerda"
+			for _, cx in PegadaModelo.dedosEsquerda(tipo, esq.Color, PosesArma.MAO_ESQUERDA_MACHADO) do Caixas.criar(cx, quadro, Vector3.one, esq, pasta) end
+			pasta.Parent = dedos
+		end
 		dedos.Parent = t
 	end)
 	t.Unequipped:Connect(function()
@@ -1025,6 +1036,16 @@ function Armas.init()
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
 			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.grip or d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end
+			-- dirigindo, a mão esquerda está no guidão ou no volante: os dedos dela somem
+			local sentado = hum ~= nil and hum.Sit
+			local dedos = t:FindFirstChild("Dedos")
+			local pasta = dedos and dedos:FindFirstChild("Esquerda")
+			if pasta and (pasta:GetAttribute("Some") == true) ~= sentado then
+				pasta:SetAttribute("Some", sentado)
+				for _, p in pasta:GetChildren() do
+					if p:IsA("BasePart") then p.Transparency = if sentado then 1 else 0 end
+				end
+			end
 		end
 	end)
 end

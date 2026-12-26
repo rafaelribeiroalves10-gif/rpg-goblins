@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.68.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.68.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.68.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.68.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -644,3 +644,11 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] De arma na mão perto dele: ele rouba e atira com ela. Ferido, larga a arma com brilho roxo; dá para pegar de volta.
 - [ ] Arma boa jogada no chão perto dele: ele vai buscar.
 - [ ] Golpear de faca ou machado: às vezes pula para trás.
+
+## Novo na 0.68.1: pegada de todas as armas
+- [ ] Escopeta, cano duplo, sniper, fuzil e 5,56: a mão esquerda por baixo da madeira, com os dedos subindo do outro lado.
+- [ ] Giratória, bazuca e teleguiada: uma mão em cada cabo.
+- [ ] Faca, machado e granada: dedos fechados em volta, também durante o golpe e o arremesso.
+- [ ] Recarregar cada uma: as mãos chegam no carregador, na tampa e na boca do tubo, sem dedo solto no ar.
+- [ ] Sniper e lançadores com o botão direito: a mira continua na altura do olho.
+- [ ] Subir na moto com uma arma na mão e descer: os dedos da mão esquerda somem e voltam.

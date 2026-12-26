@@ -8,7 +8,7 @@ type Caixa = Types.Caixa
 
 local MachadoModelo = {}
 
-MachadoModelo.PEGA = Vector3.new(0, 0, 3) -- mão direita, perto do pé do cabo
+MachadoModelo.PEGA = Vector3.new(0, 0, 0.5) -- mão direita, perto do pé do cabo
 MachadoModelo.PONTA = Vector3.new(0, -8.6, 34) -- meio do fio (rastro do golpe)
 
 local hex = Color3.fromHex

@@ -18,7 +18,7 @@ type Caixa = Types.Caixa
 local GiratoriaModelo = {}
 
 GiratoriaModelo.ESCALA = 0.1 -- stud por pixel (uniforme): 4,4 studs de comprimento, igual de "pesada" ao personagem
-GiratoriaModelo.PEGA = Vector3.new(0, -5.5, -6.5) -- cabo de pistola (mão direita)
+GiratoriaModelo.PEGA = Vector3.new(0, -7.7, -6.5) -- cabo de pistola (mão direita)
 GiratoriaModelo.MAO_E = Vector3.new(0, -5, 4) -- empunhadura dianteira (mão esquerda)
 GiratoriaModelo.EIXO = Vector3.new(0, 0, 0) -- eixo dos canos (giram em volta de Z)
 GiratoriaModelo.CANO = Vector3.new(0, 0, 31) -- boca do feixe de canos (o tiro sai do cano que está em cima, ver RAIO_CANOS)

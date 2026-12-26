@@ -8,7 +8,7 @@ type Caixa = Types.Caixa
 
 local FuzilModelo = {}
 
-FuzilModelo.PEGA = Vector3.new(0, -1.6, -1.5) -- cabo (mão direita)
+FuzilModelo.PEGA = Vector3.new(0, -4.5, -1.5) -- cabo (mão direita)
 FuzilModelo.CANO = Vector3.new(0, 1.65, 25.2) -- boca do freio de boca
 FuzilModelo.CURSO_FERROLHO = 5
 FuzilModelo.CENTRO_CARREGADOR = Vector3.new(0, -3.8, 4.6)

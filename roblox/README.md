@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.68.0)
+## Versão beta (0.68.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -279,9 +279,15 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
   uma onda para a outra. Com 20% da vida larga as roubadas (brilho épico) e vai embora; morto, larga todas as que juntou.
 - **Desvia** de parte dos tiros e dos golpes de perto. Luta com boxe, capoeira, judô, caratê e a arma de mão.
 - O que machuca os jogadores ganha pontos e volta mais; a memória dura até o servidor fechar (é conta dentro do jogo, sem internet).
-- **Pegada** (`Shared/PegadaModelo`): nas 4 pistolas o cabo fica dentro da mão, o ferrolho passa rente por cima, e os dedos fecham em
-  volta, da cor da mão de quem segura.
 - Números em `Config.TERNO_*` e na tabela `FOGO` do `Systems/Terno`.
+
+## Pegada das armas (0.68.1)
+- `Shared/PegadaModelo` desenha os dedos das duas mãos, da cor da mão de quem segura. O bloco da mão fica por baixo e a arma passa
+  rente por cima (`PEGA` de cada modelo e as poses em `Shared/PosesArma` mudaram juntos: a altura do cano é a mesma de antes).
+- Direita: três dedos no cabo, indicador no gatilho, polegar do outro lado. Esquerda: por baixo da telha (escopetas, sniper e fuzis),
+  no cabo da frente (giratória, bazuca e teleguiada) ou no cabo do machado. Os dedos da esquerda ficam presos nela e vão junto na recarga.
+- Faca, machado e chave inglesa: o cabo inteiro sai da mão com quatro dedos fechados em volta. Granada: os dedos abraçam por um lado.
+- Dirigindo, os dedos da mão esquerda somem (ela está no guidão ou no volante).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

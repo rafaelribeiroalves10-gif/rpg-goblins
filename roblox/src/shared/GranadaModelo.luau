@@ -9,7 +9,7 @@ type Caixa = Types.Caixa
 
 local GranadaModelo = {}
 
-GranadaModelo.PEGA = Vector3.new(0, 0, -2) -- ponta da mão (a granada fica no punho)
+GranadaModelo.PEGA = Vector3.new(0, 0, -2.2) -- ponta da mão (a granada fica no punho)
 GranadaModelo.CENTRO = Vector3.new(0, 1.5, 0) -- centro do volume (para a granada solta no mundo)
 GranadaModelo.SOLTURA = Vector3.new(0.6, 1.3, -1.3) -- onde ela sai da mão no arremesso (espaço da HumanoidRootPart)
 

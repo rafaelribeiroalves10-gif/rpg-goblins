@@ -10,7 +10,7 @@ type Caixa = Types.Caixa
 
 local SniperModelo = {}
 
-SniperModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- punho (mão direita)
+SniperModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- punho (mão direita)
 SniperModelo.CANO = Vector3.new(0, 1.7, 32.1) -- boca do freio
 SniperModelo.FERROLHO = Vector3.new(0, 1.8, -1) -- eixo do ferrolho
 SniperModelo.BOLA = Vector3.new(-2.6, 1.2, -1.4) -- bola da alavanca, fechada (onde a mão direita pega)

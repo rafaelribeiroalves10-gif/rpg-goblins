@@ -1040,7 +1040,7 @@ type Caixa = Types.Caixa
 local BazucaModelo = {}
 
 BazucaModelo.ESCALA = 0.1
-BazucaModelo.PEGA = Vector3.new(0, -5, 2) -- cabo de trás (mão direita)
+BazucaModelo.PEGA = Vector3.new(0, -7.6, 2) -- cabo de trás (mão direita)
 BazucaModelo.MAO_E = Vector3.new(0, -4.6, 8.4) -- cabo da frente
 BazucaModelo.CANO = Vector3.new(0, 0, 17) -- boca da frente
 BazucaModelo.TRAS = Vector3.new(0, 0, -23) -- boca de trás (sopro)
@@ -1930,7 +1930,7 @@ local Types = require(script.Parent.Types)
 type Caixa = Types.Caixa
 local ChaveInglesaModelo = {}
 
-ChaveInglesaModelo.PEGA = Vector3.new(0, 0, 3)
+ChaveInglesaModelo.PEGA = Vector3.new(0, 0, 1)
 ChaveInglesaModelo.ESCALA = Vector3.new(0.08, 0.07, 0.07)
 
 local hex = Color3.fromHex
@@ -2887,7 +2887,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.68.0-beta",
+	VERSAO = "0.68.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3808,12 +3808,12 @@ type Caixa = Types.Caixa
 
 local DuplaModelo = {}
 
-DuplaModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- punho da coronha (mão direita)
+DuplaModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- punho da coronha (mão direita)
 DuplaModelo.CANO = Vector3.new(0, 1.9, 22.2) -- entre as duas bocas
 DuplaModelo.LADO_CANO = 0.75 -- cada cano fica a isto do meio (direito = -X)
 DuplaModelo.DOBRADICA = Vector3.new(0, -0.3, 2.2)
 DuplaModelo.CAO = Vector3.new(0, 2.2, -1.8)
-DuplaModelo.TELHA = Vector3.new(0, -0.6, 8) -- mão esquerda, por baixo da madeira da frente
+DuplaModelo.TELHA = Vector3.new(0.8, -3.7, 8) -- mão esquerda, por baixo da madeira da frente
 DuplaModelo.CARTUCHO = Vector3.new(0, 1.9, 2.6) -- meio dos cartuchos na câmara
 DuplaModelo.CURSO_CARTUCHO = 4 -- px que o cartucho anda para sair da câmara
 
@@ -4234,7 +4234,7 @@ type Caixa = Types.Caixa
 
 local EscopetaModelo = {}
 
-EscopetaModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- onde a mão segura (cabo)
+EscopetaModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- onde a mão segura (cabo)
 EscopetaModelo.CANO = Vector3.new(0, 2, 24.3) -- boca do cano
 EscopetaModelo.CURSO_BOMBA = 3 -- px que a bomba anda para trás
 
@@ -5464,7 +5464,7 @@ type Caixa = Types.Caixa
 
 local FacaModelo = {}
 
-FacaModelo.PEGA = Vector3.new(0, 0, -4) -- meio do cabo
+FacaModelo.PEGA = Vector3.new(0, 0, -7.7) -- meio do cabo
 FacaModelo.PONTA = Vector3.new(0, 0.15, 14.6) -- ponta da lâmina (rastro do golpe)
 
 local hex = Color3.fromHex
@@ -6172,7 +6172,7 @@ type Caixa = Types.Caixa
 
 local FuzilModelo = {}
 
-FuzilModelo.PEGA = Vector3.new(0, -1.6, -1.5) -- cabo (mão direita)
+FuzilModelo.PEGA = Vector3.new(0, -4.5, -1.5) -- cabo (mão direita)
 FuzilModelo.CANO = Vector3.new(0, 1.65, 25.2) -- boca do freio de boca
 FuzilModelo.CURSO_FERROLHO = 5
 FuzilModelo.CENTRO_CARREGADOR = Vector3.new(0, -3.8, 4.6)
@@ -6322,7 +6322,7 @@ type Caixa = Types.Caixa
 local GiratoriaModelo = {}
 
 GiratoriaModelo.ESCALA = 0.1 -- stud por pixel (uniforme): 4,4 studs de comprimento, igual de "pesada" ao personagem
-GiratoriaModelo.PEGA = Vector3.new(0, -5.5, -6.5) -- cabo de pistola (mão direita)
+GiratoriaModelo.PEGA = Vector3.new(0, -7.7, -6.5) -- cabo de pistola (mão direita)
 GiratoriaModelo.MAO_E = Vector3.new(0, -5, 4) -- empunhadura dianteira (mão esquerda)
 GiratoriaModelo.EIXO = Vector3.new(0, 0, 0) -- eixo dos canos (giram em volta de Z)
 GiratoriaModelo.CANO = Vector3.new(0, 0, 31) -- boca do feixe de canos (o tiro sai do cano que está em cima, ver RAIO_CANOS)
@@ -6445,7 +6445,7 @@ type Caixa = Types.Caixa
 
 local GranadaModelo = {}
 
-GranadaModelo.PEGA = Vector3.new(0, 0, -2) -- ponta da mão (a granada fica no punho)
+GranadaModelo.PEGA = Vector3.new(0, 0, -2.2) -- ponta da mão (a granada fica no punho)
 GranadaModelo.CENTRO = Vector3.new(0, 1.5, 0) -- centro do volume (para a granada solta no mundo)
 GranadaModelo.SOLTURA = Vector3.new(0.6, 1.3, -1.3) -- onde ela sai da mão no arremesso (espaço da HumanoidRootPart)
 
@@ -6543,7 +6543,7 @@ type Caixa = Types.Caixa
 local GuiadaModelo = {}
 
 GuiadaModelo.ESCALA = 0.1
-GuiadaModelo.PEGA = Vector3.new(0, -5, 2)
+GuiadaModelo.PEGA = Vector3.new(0, -8.2, 2)
 GuiadaModelo.CANO = Vector3.new(0, 0, 19.6)
 GuiadaModelo.TRAS = Vector3.new(0, 0, -17.6)
 GuiadaModelo.FUNDO_TUBO = Vector3.new(0, -2.8, 5) -- a mão esquerda segura o tubo novo por baixo, aqui
@@ -7186,7 +7186,7 @@ type Caixa = Types.Caixa
 
 local IA2Modelo = {}
 
-IA2Modelo.PEGA = Vector3.new(0, -1.6, -1.5)
+IA2Modelo.PEGA = Vector3.new(0, -4.5, -1.5)
 IA2Modelo.CANO = Vector3.new(0, 1.6, 24.7) -- boca do quebra-chama
 IA2Modelo.CURSO_FERROLHO = 5
 IA2Modelo.CENTRO_CARREGADOR = Vector3.new(0, -3.8, 4.8)
@@ -8083,7 +8083,7 @@ type Caixa = Types.Caixa
 
 local MachadoModelo = {}
 
-MachadoModelo.PEGA = Vector3.new(0, 0, 3) -- mão direita, perto do pé do cabo
+MachadoModelo.PEGA = Vector3.new(0, 0, 0.5) -- mão direita, perto do pé do cabo
 MachadoModelo.PONTA = Vector3.new(0, -8.6, 34) -- meio do fio (rastro do golpe)
 
 local hex = Color3.fromHex
@@ -9455,37 +9455,134 @@ return OndasRegra
         <Properties>
           <string name="Name">PegadaModelo</string>
           <string name="Source"><![CDATA[--!strict
--- A mão fechada em volta do cabo das armas curtas: o polegar, os três dedos na frente do cabo e o indicador no gatilho.
--- Em STUDS, com a origem no ponto da pegada (ponta do braço) e a frente em +Z, no mesmo quadro da arma. A cor é a da mão.
+-- Os dedos fechados em volta das armas. A mão do personagem é um bloco; aqui saem o polegar, os dedos em volta do cabo e o
+-- indicador no gatilho (mão direita), e a mão esquerda segurando a telha ou o cabo da frente.
+-- Em STUDS, com a origem no ponto da pegada (ponta do braço direito) e a frente em +Z, no mesmo quadro da arma.
 local Types = require(script.Parent.Types)
+local Corpo = require(script.Parent.Corpo)
 type Caixa = Types.Caixa
+type V3 = Vector3
 local PegadaModelo = {}
 
-PegadaModelo.ARMAS = { pistola = true, pistola40 = true, sucata = true, revolver = true } :: { [string]: boolean }
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local PRETO, BRANCO = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
 
--- `apoio`: com a outra mão fechada por cima (jogador); sem, é a pegada de uma mão só (o homem de terno)
-function PegadaModelo.dedos(tipo: string, pele: Color3): { Caixa }
+-- mão direita num cabo em pé. fino: meia largura do cabo; sobe: altura dos três dedos; gy, gz: onde o indicador entra no gatilho
+type Cabo = { fino: number, sobe: number, gy: number, gz: number }
+local CURTA: Cabo = { fino = 0.13, sobe = 0, gy = 0.11, gz = 0.22 }
+local CABOS: { [string]: Cabo } = {
+	pistola = CURTA, pistola40 = CURTA, sucata = CURTA, revolver = { fino = 0.08, sobe = 0, gy = 0.11, gz = 0.22 },
+	escopeta = { fino = 0.14, sobe = 0.17, gy = 0.29, gz = 0.4 }, dupla = { fino = 0.14, sobe = 0.17, gy = 0.29, gz = 0.32 },
+	sniper = { fino = 0.13, sobe = 0.17, gy = 0.29, gz = 0.3 },
+	fuzil = { fino = 0.115, sobe = 0.19, gy = 0.33, gz = 0.25 }, ia2 = { fino = 0.115, sobe = 0.15, gy = 0.27, gz = 0.25 },
+	giratoria = { fino = 0.095, sobe = 0.22, gy = 0.37, gz = 0.25 },
+	bazuca = { fino = 0.08, sobe = 0.2, gy = 0.34, gz = 0.24 }, teleguiada = { fino = 0.085, sobe = 0.2, gy = 0.34, gz = 0.24 },
+}
+-- cabo que continua o braço (faca, machado, chave inglesa): meia largura, meia altura e a largura de cada dedo
+local VARAS: { [string]: V3 } = {
+	faca = Vector3.new(0.078, 0.06, 0.1), machado = Vector3.new(0.085, 0.074, 0.125), chave = Vector3.new(0.062, 0.09, 0.12),
+}
+-- mão esquerda por baixo da telha: meia largura dela, altura do fundo e até onde os dedos vão para a frente
+local TELHAS: { [string]: V3 } = {
+	escopeta = Vector3.new(0.166, 0.427, 1.42), dupla = Vector3.new(0.211, 0.472, 1.42), sniper = Vector3.new(0.172, 0.42, 1.42),
+	fuzil = Vector3.new(0.16, 0.49, 1.42), ia2 = Vector3.new(0.172, 0.425, 1.42),
+}
+-- mão esquerda num cabo em pé na frente: meia largura, altura do dedo de cima e meio do cabo para a frente
+local FRENTES: { [string]: V3 } = {
+	giratoria = Vector3.new(0.082, 0.28, 1.05), bazuca = Vector3.new(0.082, 0.26, 0.64), teleguiada = Vector3.new(0.082, 0.26, 0.64),
+}
+
+type Por = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3) -> ()
+local function lista(): ({ Caixa }, Por)
 	local L: { Caixa } = {}
-	if not PegadaModelo.ARMAS[tipo] then return L end
-	local fino = if tipo == "revolver" then 0.08 else 0.13 -- meia largura do cabo
-	local sombra = pele:Lerp(Color3.new(0, 0, 0), 0.22)
-	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3)
+	return L, function(x, y, z, sx, sy, sz, c)
 		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c })
 	end
+end
+-- quatro dedos fechados num cabo que corre em +Z, a partir de z0, com o polegar por cima
+local function emVara(B: Por, v: V3, z0: number, pele: Color3, sombra: Color3)
+	local x, y, w = v.X + 0.09, v.Y + 0.09, v.Z
+	for i = 0, 3 do
+		local menos = if i == 3 then 0.02 else 0 -- o mindinho é mais fino
+		B(-x + menos, -y + menos, z0 + i * w, (x - menos) * 2, (y - menos) * 2, w - 0.015, pele)
+		B(-x + 0.025, -y + 0.025, z0 + (i + 1) * w - 0.015, (x - 0.025) * 2, (y - 0.025) * 2, 0.015, sombra)
+	end
+	B(-0.07, y - 0.01, z0 - 0.02, 0.14, 0.09, w * 2.7, pele)
+	B(-0.045, y + 0.075, z0 + w * 1.9, 0.09, 0.012, 0.09, pele:Lerp(BRANCO, 0.25)) -- unha
+end
+
+function PegadaModelo.dedos(tipo: string, pele: Color3): { Caixa }
+	local L, B = lista()
+	local sombra = pele:Lerp(PRETO, 0.22)
+	if VARAS[tipo] then
+		emVara(B, VARAS[tipo], 0, pele, sombra)
+		return L
+	end
+	if tipo == "granada" then -- os dedos abraçam por um lado e o polegar segura a colher do outro
+		for i = 0, 2 do
+			local y = -0.27 + i * 0.165
+			B(0.3, y, -0.1, 0.12, 0.145, 0.62, pele); B(0.02, y, 0.44, 0.3, 0.145, 0.1, pele)
+			B(0.31, y + 0.145, -0.1, 0.1, 0.02, 0.6, sombra)
+		end
+		B(-0.44, 0.02, -0.1, 0.12, 0.16, 0.46, pele)
+		B(-0.45, 0.05, 0.24, 0.012, 0.1, 0.09, pele:Lerp(BRANCO, 0.25))
+		return L
+	end
+	local a = CABOS[tipo]
+	if not a then return L end
+	local fino = a.fino
 	local l = fino + 0.13
 	for i = 0, 2 do -- médio, anelar e mindinho dando a volta (cada um um pouco mais curto)
-		local y, frente = -0.06 - i * 0.16, 0.27 - i * 0.025
+		local y, frente = a.sobe - 0.06 - i * 0.16, 0.27 - i * 0.025
 		B(-l, y, -0.12, l * 2 - 0.02, 0.145, frente + 0.12, pele)
 		B(-l + 0.02, y - 0.015, -0.12, l * 2 - 0.06, 0.015, frente + 0.08, sombra) -- vão entre os dedos
 		B(l - 0.02, y + 0.02, 0, 0.03, 0.1, frente - 0.12, sombra) -- a ponta do dedo encostando na palma
 	end
 	-- indicador: estica pelo lado direito e entra no guarda-mato
-	B(-fino - 0.12, 0.11, -0.1, 0.12, 0.13, 0.38, pele)
-	B(-fino - 0.12, 0.11, 0.22, fino + 0.14, 0.12, 0.1, pele)
+	B(-fino - 0.12, a.gy, -0.1, 0.12, 0.13, a.gz + 0.16, pele)
+	B(-fino - 0.12, a.gy, a.gz, fino + 0.14, 0.12, 0.1, pele)
 	-- polegar: deitado do lado esquerdo, embaixo do ferrolho
-	B(fino, 0.17, -0.2, 0.13, 0.15, 0.5, pele)
-	B(fino + 0.125, 0.2, 0.17, 0.012, 0.09, 0.1, pele:Lerp(Color3.new(1, 1, 1), 0.25)) -- unha
+	B(fino, a.gy + 0.06, -0.2, 0.13, 0.15, 0.5, pele)
+	B(fino + 0.125, a.gy + 0.09, 0.17, 0.012, 0.09, 0.1, pele:Lerp(BRANCO, 0.25)) -- unha
 	return L
+end
+
+-- dedos da mão esquerda, no mesmo quadro da arma; `longe`: a distância entre as mãos no machado
+function PegadaModelo.dedosEsquerda(tipo: string, pele: Color3, longe: number): { Caixa }
+	local L, B = lista()
+	local sombra = pele:Lerp(PRETO, 0.22)
+	local t, f = TELHAS[tipo], FRENTES[tipo]
+	if tipo == "machado" then
+		emVara(B, VARAS.machado, longe + 0.27, pele, sombra)
+	elseif t then
+		local w, y = t.X, t.Y
+		for i = 0, 3 do -- por baixo e subindo pelo lado direito da arma
+			local z, alto = t.Z - (i + 1) * 0.15, if i == 0 or i == 3 then 0.2 else 0.24
+			B(-w - 0.11, y - 0.12, z, w + 0.45, 0.115, 0.135, pele)
+			B(-w - 0.11, y - 0.005, z, 0.105, alto, 0.135, pele)
+			B(-w - 0.095, y - 0.1, z + 0.135, 0.09, alto + 0.07, 0.015, sombra)
+		end
+		B(w + 0.005, y - 0.1, t.Z - 0.52, 0.12, 0.3, 0.17, pele) -- polegar do lado esquerdo, apontando para a frente
+		B(w + 0.005, y + 0.07, t.Z - 0.4, 0.12, 0.13, 0.3, pele)
+		B(w + 0.12, y + 0.095, t.Z - 0.21, 0.012, 0.08, 0.09, pele:Lerp(BRANCO, 0.25))
+	elseif f then
+		local l = f.X + 0.12
+		for i = 0, 3 do
+			local y, menos = f.Y - i * 0.155, if i == 3 then 0.03 else 0
+			B(-l, y, f.Z - 0.2, l * 2, 0.14, 0.42 - menos, pele)
+			B(-l + 0.02, y - 0.015, f.Z - 0.2, l * 2 - 0.04, 0.015, 0.38 - menos, sombra)
+		end
+		B(l - 0.02, f.Y - 0.46, f.Z - 0.2, 0.24, 0.6, 0.2, pele) -- a palma, até a mão
+		B(-l + 0.03, f.Y + 0.145, f.Z - 0.22, 0.13, 0.13, 0.36, pele) -- polegar por cima
+	end
+	return L
+end
+
+-- da mão esquerda (a parte) para o quadro da arma, na pose de segurar: os dedos ficam presos nela e vão junto na recarga
+function PegadaModelo.naMaoEsquerda(pose: any, grip: CFrame): CFrame
+	local _, _, d = Corpo.dobrarBraco(pose.bracoDireito, 1)
+	local _, _, e = Corpo.dobrarBraco(pose.bracoEsquerdo, -1)
+	return e:Inverse() * d * CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0) * grip:Inverse() * GIRO
 end
 
 return PegadaModelo
@@ -10251,11 +10348,12 @@ function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, pu
 end
 
 PosesArma.GRIP_UMA_MAO = CFrame.identity
-PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.34, -1.95))
+-- armas compridas: as mãos ficam por baixo, com o cano rente em cima delas (Shared/PegadaModelo põe os dedos)
+PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, -0.005, -0.8), Vector3.new(-0.08, -0.005, -2.03))
 PosesArma.sniper = PosesArma.escopeta
 -- bazuca: tubo em cima do ombro direito, do lado da cabeça
-PosesArma.teleguiada = PosesArma.criar(math.rad(45), Vector3.new(1.18, 0.72, -0.9), Vector3.new(1.1, 0.74, -1.5))
-PosesArma.bazuca = PosesArma.criar(math.rad(45), Vector3.new(1.18, 0.78, -0.9), Vector3.new(1.1, 0.82, -1.5))
+PosesArma.teleguiada = PosesArma.criar(math.rad(52), Vector3.new(1.06, 0.4, -0.76), Vector3.new(0.98, 0.4, -1.36))
+PosesArma.bazuca = PosesArma.criar(math.rad(52), Vector3.new(1.06, 0.52, -0.76), Vector3.new(0.98, 0.52, -1.36))
 PosesArma.dupla = PosesArma.escopeta -- cano duplo: mão esquerda na telha
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))
 PosesArma.revolver = PosesArma.pistola -- mesma empunhadura de duas mãos
@@ -10265,7 +10363,7 @@ PosesArma.sucata = PosesArma.pistola -- pistola caseira: mesma empunhadura
 PosesArma.faca = PosesArma.criar(0.2, Vector3.new(0.27, -0.08, -1.09), Vector3.new(-0.4, 0.5, -1.2))
 -- machado: duas mãos no cabo; a ferramenta continua o braço direito e a mão esquerda fica MAO_ESQUERDA_MACHADO
 -- studs mais acima no cabo
-PosesArma.MAO_ESQUERDA_MACHADO = 0.4
+PosesArma.MAO_ESQUERDA_MACHADO = 0.68
 do
 	local giro = 0.45
 	local ombro = (CFrame.Angles(0, -giro, 0) * CFrame.new(1, 0.5, 0)).Position
@@ -10274,11 +10372,11 @@ do
 	PosesArma.machado = PosesArma.criar(giro, maoD, maoD + dir * PosesArma.MAO_ESQUERDA_MACHADO)
 end
 -- fuzil: postura de lado como a escopeta, mão esquerda um pouco mais alta (guarda-mão fica acima do cabo)
-PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.6, -1.9))
+PosesArma.fuzil = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.05, -0.8), Vector3.new(-0.1, 0.05, -2.03))
 PosesArma.ia2 = PosesArma.fuzil -- mesmo encaixe de mão
 -- metralhadora giratória: no quadril direito, corpo bem de lado (65°) para o motor passar na frente do tronco sem
 -- atravessar; mão direita no cabo de pistola e a esquerda na empunhadura dianteira (~1 stud à frente)
-PosesArma.giratoria = PosesArma.criar(math.rad(65), Vector3.new(1.1, -0.3, -0.3), Vector3.new(1.1, -0.25, -1.35))
+PosesArma.giratoria = PosesArma.criar(math.rad(65), Vector3.new(1.1, -0.52, -0.3), Vector3.new(1.0, -0.5, -1.35))
 -- granada: no punho direito na frente do peito, mão esquerda segurando a argola (a granada continua o braço)
 do
 	local giro = 0.15
@@ -13960,7 +14058,7 @@ type Caixa = Types.Caixa
 
 local SniperModelo = {}
 
-SniperModelo.PEGA = Vector3.new(0, -1.2, -3.75) -- punho (mão direita)
+SniperModelo.PEGA = Vector3.new(0, -3.5, -3.75) -- punho (mão direita)
 SniperModelo.CANO = Vector3.new(0, 1.7, 32.1) -- boca do freio
 SniperModelo.FERROLHO = Vector3.new(0, 1.8, -1) -- eixo do ferrolho
 SniperModelo.BOLA = Vector3.new(-2.6, 1.2, -1.4) -- bola da alavanca, fechada (onde a mão direita pega)
@@ -16568,15 +16666,26 @@ function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
 	t.Equipped:Connect(function()
 		t:SetAttribute("SacadoEm", os.clock())
-		-- os dedos em volta do cabo, da cor da mão de quem segura
-		local mao = t.Parent and Corpo.mao(t.Parent, "Right")
+		-- os dedos das duas mãos em volta da arma, da cor da mão de quem segura
+		local char = t.Parent
+		if not char then return end
+		local mao = Corpo.mao(char, "Right")
+		local esq = Corpo.mao(char, "Left")
 		local handle = t:FindFirstChild("Handle")
-		if not PegadaModelo.ARMAS[tipo] or not mao or not handle or not handle:IsA("BasePart") then return end
+		if not mao or not handle or not handle:IsA("BasePart") then return end
 		local antigos = t:FindFirstChild("Dedos")
 		if antigos then antigos:Destroy() end
 		local dedos = Instance.new("Folder")
 		dedos.Name = "Dedos"
 		for _, cx in PegadaModelo.dedos(tipo, mao.Color) do Caixas.criar(cx, handle.CFrame * GIRO, Vector3.one, handle, dedos) end
+		if esq then -- presos na mão esquerda: vão junto com ela na recarga
+			local d = DEFS[tipo]
+			local quadro = esq.CFrame * PegadaModelo.naMaoEsquerda(d.pose, d.grip or d.pose.grip)
+			local pasta = Instance.new("Folder")
+			pasta.Name = "Esquerda"
+			for _, cx in PegadaModelo.dedosEsquerda(tipo, esq.Color, PosesArma.MAO_ESQUERDA_MACHADO) do Caixas.criar(cx, quadro, Vector3.one, esq, pasta) end
+			pasta.Parent = dedos
+		end
 		dedos.Parent = t
 	end)
 	t.Unequipped:Connect(function()
@@ -16653,6 +16762,16 @@ function Armas.init()
 			local hum = t.Parent and t.Parent:FindFirstChildOfClass("Humanoid")
 			local grip = if hum and hum.Sit then PosesArma.GRIP_UMA_MAO else d.grip or d.pose.grip
 			if t.Grip ~= grip then t.Grip = grip end
+			-- dirigindo, a mão esquerda está no guidão ou no volante: os dedos dela somem
+			local sentado = hum ~= nil and hum.Sit
+			local dedos = t:FindFirstChild("Dedos")
+			local pasta = dedos and dedos:FindFirstChild("Esquerda")
+			if pasta and (pasta:GetAttribute("Some") == true) ~= sentado then
+				pasta:SetAttribute("Some", sentado)
+				for _, p in pasta:GetChildren() do
+					if p:IsA("BasePart") then p.Transparency = if sentado then 1 else 0 end
+				end
+			end
 		end
 	end)
 end
@@ -32504,8 +32623,8 @@ local CURSO_F = FuzilModelo.CURSO_FERROLHO * Config.FUZIL_ESCALA
 local POSE_F = PosesArma.fuzil
 local mF: Vector3 = POSE_F.maoDireita
 local CINTO_F = Vector3.new(-0.75, -1, -0.55) -- cinto, com o tronco virado de lado
-local NO_CARREGADOR = mF + Vector3.new(0, -0.45, -0.55)
-local NA_ALAVANCA = mF + Vector3.new(0.2, 0.35, -0.85)
+local NO_CARREGADOR = mF + Vector3.new(0, -0.16, -0.55)
+local NA_ALAVANCA = mF + Vector3.new(0.2, 0.64, -0.85)
 -- mão esquerda: puxa o carregador e solta, busca outro no cinto, encaixa e puxa a alavanca de manejo
 local CAMINHO_F: { { t: number, p: Vector3 } } = {
 	{ t = 0, p = POSE_F.maoEsquerda },
@@ -32592,7 +32711,7 @@ local QUADRO_G = GIRO * CFrame.new(-GiratoriaModelo.PEGA * ESC_G)
 local function noCorpo(px: Vector3): Vector3 return (QUADRO_G * CFrame.new(px * ESC_G)).Position end -- pixel do modelo -> espaço do Corpo
 local FUNDO_CAIXA_G = noCorpo(GiratoriaModelo.FUNDO_CAIXA)
 -- na recarga a arma desce e deita de lado (a caixa e a tampa ficam para cima, à vista); a mão direita vai junto
-local ARMA_RECARGA = CFrame.new(0.95, -0.75, -0.15) * CFrame.Angles(0.1, 0, math.rad(-45)) -- o Corpo, no espaço da HumanoidRootPart
+local ARMA_RECARGA = CFrame.new(0.95, -0.7, -0.1) * CFrame.Angles(0.1, 0, math.rad(-45)) * CFrame.new(0, -0.22, 0) -- o Corpo, no espaço da HumanoidRootPart
 local MAO_NA_ARMA = (POSE_GI.tronco * POSE_GI.bracoDireito):Inverse() * CFrame.new(POSE_GI.maoDireita) -- braço direito -> Corpo (na pose de tiro)
 local NA_CAIXA = (ARMA_RECARGA * CFrame.new(FUNDO_CAIXA_G)).Position -- mão por baixo da caixa
 local NA_TAMPA = (ARMA_RECARGA * CFrame.new(noCorpo(Vector3.new(4.5, 2.5, -4.5)))).Position -- mão por cima da tampa da fita
@@ -32901,7 +33020,7 @@ do
 	local CANOS_C0 = QUADRO_D * CFrame.new(DuplaModelo.DOBRADICA * ESC_D) -- pivô dos canos
 	local ABERTO = 0.62 -- rad que os canos descem
 	-- na recarga a arma desce para o quadril, com a boca um pouco para cima e a culatra virada para quem olha
-	local ARMA_ABERTA = CFrame.new(0.7, -0.5, -0.55) * CFrame.Angles(0.25, 0, -0.35)
+	local ARMA_ABERTA = CFrame.new(0.7, -0.24, -0.36) * CFrame.Angles(0.25, 0, -0.35) * CFrame.new(0, -0.345, 0)
 	local MAO_NA_ARMA_D = (POSE_D.tronco * POSE_D.bracoDireito):Inverse() * CFrame.new(POSE_D.maoDireita)
 	-- ponto dos canos (pixels) no espaço da HumanoidRootPart, com a arma na posição de recarga e os canos abertos `a`
 	local function nosCanos(px: Vector3, a: number): Vector3
@@ -33045,7 +33164,7 @@ do
 	local FERR_C0 = QUADRO_S * CFrame.new(SniperModelo.FERROLHO * ESC_D)
 	local BOLA_S = (SniperModelo.BOLA - SniperModelo.FERROLHO) * ESC_D
 	local CENTRO_MAG_S = (QUADRO_S * CFrame.new(SniperModelo.CENTRO_CARREGADOR * ESC_D)).Position
-	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.86, -0.85) -- a ocular fica na altura do olho
+	local ARMA_NO_ROSTO = CFrame.new(0.2, 0.515, -0.85) -- a ocular fica na altura do olho
 	local MAO_NA_ARMA_S = (POSE_S.tronco * POSE_S.bracoDireito):Inverse() * CFrame.new(POSE_S.maoDireita)
 	local NO_PENTE = POSE_S.maoDireita + CENTRO_MAG_S + Vector3.new(0, -0.3, 0)
 	local CINTO_S = Vector3.new(-0.7, -0.95, -0.95)
@@ -33171,8 +33290,8 @@ do
 	local BASE_FOG = (QUADRO_B * CFrame.new(BazucaModelo.BASE_FOGUETE * Config.BAZUCA_ESCALA)).Position -- no Corpo
 	local FORA_FOG = CFrame.new(0, 0, -BazucaModelo.CURSO_FOGUETE * Config.BAZUCA_ESCALA) -- foguete ainda na frente da boca
 	local MAO_NA_ARMA_B = (POSE_B.tronco * POSE_B.bracoDireito):Inverse() * CFrame.new(POSE_B.maoDireita)
-	local MIRA_B = CFrame.new(1.08, 0.95, -1) -- mirando: tubo mais alto e mais perto do rosto
-	local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) -- sai do ombro, boca para cima e perto
+	local MIRA_B = CFrame.new(1.02, 0.69, -0.86) -- mirando: tubo mais alto e mais perto do rosto
+	local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) * CFrame.new(0, -0.26, 0) -- sai do ombro, boca para cima e perto
 	local NA_BOCA = (ARMA_RECARGA_B * CFrame.new(BASE_FOG)).Position
 	local NA_FRENTE = (ARMA_RECARGA_B * FORA_FOG * CFrame.new(BASE_FOG)).Position
 	local CINTO_B = Vector3.new(-0.8, -0.9, -0.8)
@@ -33272,8 +33391,8 @@ do
 	local QUADRO_T = GIRO * CFrame.new(-GuiadaModelo.PEGA * Config.GUIADA_ESCALA)
 	local FUNDO_T = (QUADRO_T * CFrame.new(GuiadaModelo.FUNDO_TUBO * Config.GUIADA_ESCALA)).Position
 	local MAO_NA_ARMA_T = (POSE_T.tronco * POSE_T.bracoDireito):Inverse() * CFrame.new(POSE_T.maoDireita)
-	local MIRA_T = CFrame.new(1.12, 0.82, -0.95)
-	local ARMA_RECARGA_T = CFrame.new(0.75, -0.5, -0.6) * CFrame.Angles(0.15, 0.2, -0.15) -- desce para a cintura
+	local MIRA_T = CFrame.new(1.02, 0.5, -0.82)
+	local ARMA_RECARGA_T = CFrame.new(0.75, -0.18, -0.42) * CFrame.Angles(0.15, 0.2, -0.15) * CFrame.new(0, -0.32, 0) -- desce para a cintura
 	local FORA_T = CFrame.new(-0.55, 0.45, 0.35) -- tubo novo um pouco acima e à esquerda do berço
 	local NO_TUBO = (ARMA_RECARGA_T * CFrame.new(FUNDO_T)).Position
 	local NO_TUBO_FORA = (ARMA_RECARGA_T * FORA_T * CFrame.new(FUNDO_T)).Position
