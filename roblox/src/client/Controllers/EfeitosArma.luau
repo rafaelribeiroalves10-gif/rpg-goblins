@@ -82,6 +82,15 @@ local function som(nome: string, idProprio: string?, onde: BasePart)
 	if idProprio and idProprio ~= "" then Audio.tocarId(idProprio, onde.Position, 0.8) else Audio.tocar(nome, onde) end
 end
 
+-- esconde/mostra uma peça só neste cliente, junto com as texturas coladas nela (elas não somem com a peça)
+local function ocultar(p: BasePart, v: number)
+	if p.LocalTransparencyModifier == v then return end
+	p.LocalTransparencyModifier = v
+	for _, d in p:GetChildren() do
+		if d:IsA("Decal") then d.LocalTransparencyModifier = v end -- Texture também é Decal
+	end
+end
+
 local function estadoDe(t: Tool): Estado
 	local e = estados[t]
 	if not e then
@@ -551,7 +560,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 			magT = if tr < fimMao then naMao else naMao:Lerp(CFrame.identity, suave((tr - fimMao) / (encaixe - fimMao)))
 		end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.03 * r, 0.12 * r) * CFrame.Angles(0.35 * r + 0.25 * inclina, 0, 0.5 * inclina)
 	jF.Transform = CFrame.new(0, 0, cfg.curso * b)
@@ -711,7 +720,7 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 		e.rapido:Destroy()
 		e.rapido = nil
 	end
-	for _, p in pecasGrupo(t, "balas") do p.LocalTransparencyModifier = if esconderBalas then 1 else 0 end
+	for _, p in pecasGrupo(t, "balas") do ocultar(p, if esconderBalas then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.05 * r, 0.15 * r) * CFrame.Angles(0.55 * r + 0.2 * inclina + ponta, 0, -0.55 * inclina)
 	-- tambor: abre girando no guindaste (para a esquerda) e gira no próprio eixo
@@ -801,7 +810,7 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 			magT = if tr < 1.35 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 1.35) / 0.15)) -- novo, encaixando
 		end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.02 * r, 0.08 * r) * CFrame.Angles(0.12 * r + 0.1 * inclina, 0, 0.4 * inclina)
 	jF.Transform = CFrame.new(0, 0, CURSO_F * b)
@@ -958,8 +967,8 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 		-- giro de teste antes de voltar a atirar
 		if tr > 3.9 then e.giro = (e.giro + 14 * janela(tr, 3.9, 4.1, 4.2, 4.5) * dt) % (2 * math.pi) end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if semCaixa then 1 else 0 end
-	for _, p in e.pecasFita :: { BasePart } do p.LocalTransparencyModifier = if semFita then 1 else 0 end
+	for _, p in pecas do ocultar(p, if semCaixa then 1 else 0) end
+	for _, p in e.pecasFita :: { BasePart } do ocultar(p, if semFita then 1 else 0) end
 
 	-- motor girando faz a arma tremer de leve
 	local treme = e.embalo * 0.008
@@ -1249,8 +1258,8 @@ local function animarDupla(t: Tool, e: Estado, char: Model?, agora: number): (CF
 	jE.Transform = if tE == CFrame.identity then gira else tE
 	jcD.Transform = CFrame.Angles(if armadoD then -0.7 else 0, 0, 0)
 	jcE.Transform = CFrame.Angles(if armadoE then -0.7 else 0, 0, 0)
-	for _, p in pD do p.LocalTransparencyModifier = if temD then 0 else 1 end
-	for _, p in pE do p.LocalTransparencyModifier = if temE then 0 else 1 end
+	for _, p in pD do ocultar(p, if temD then 0 else 1) end
+	for _, p in pE do ocultar(p, if temE then 0 else 1) end
 	jC.Transform = desceT * CFrame.new(0, 0.1 * r - 0.05 * bate, 0.42 * r) * CFrame.Angles(0.55 * r - 0.06 * bate, 0, 0.1 * r * lado)
 	return bracoE, bracoD
 end
@@ -1276,7 +1285,7 @@ local function animarGranada(t: Tool, e: Estado, char: Model?, agora: number): (
 		for _, p in visual:GetChildren() do
 			if p:IsA("BasePart") then
 				local oculto = if p:GetAttribute("Grupo") == "argola" then semPino else esconder
-				p.LocalTransparencyModifier = if oculto then 1 else 0
+				ocultar(p, if oculto then 1 else 0)
 			end
 		end
 	end
@@ -1414,7 +1423,7 @@ local function visualSaque(t: Tool, e: Estado, agora: number)
 		local visual = t:FindFirstChild("Visual")
 		if visual then
 			for _, p in visual:GetChildren() do
-				if p:IsA("BasePart") then p.LocalTransparencyModifier = if antes then 1 else 0 end
+				if p:IsA("BasePart") then ocultar(p, if antes then 1 else 0) end
 			end
 		end
 		e.mostrou = not antes
@@ -1434,12 +1443,12 @@ local function mostrarGuardadas(char: Model, tipoNaMao: string?, pegou: boolean)
 				local esc = pegou and tipoNaMao == "granada" and g.Name == "1"
 				if escondidas[g] ~= esc then
 					escondidas[g] = esc
-					for _, p in g:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esc then 1 else 0 end end
+					for _, p in g:GetChildren() do if p:IsA("BasePart") then ocultar(p, if esc then 1 else 0) end end
 				end
 			end
 		elseif escondidas[sub] ~= esconder then
 			escondidas[sub] = esconder
-			for _, p in sub:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esconder then 1 else 0 end end
+			for _, p in sub:GetChildren() do if p:IsA("BasePart") then ocultar(p, if esconder then 1 else 0) end end
 		end
 	end
 end

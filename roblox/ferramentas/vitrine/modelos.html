@@ -44,11 +44,12 @@ const dist=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2]);co
 const NAO=['#f2f2e8','#050505','#0d0d0e','#0c0c0e','#c9a23a','#8a6a2a','#b08a3a','#5a1712','#e4e8ec','#dfe3e8'].map(H);
 function qualArma(b,cano,id){const s=b.s,c=H(b.c),m=b.m;if(m==='Neon'||Math.max(...s)<.15)return null;for(const x of NAO)if(dist(c,x)<.05)return null;
  if(id==='granada'&&(dist(c,H('#4d5a2c'))<.12||dist(c,H('#64733a'))<.12))return 'oliva_granada';
+ if(id==='giratoria'&&b.g==='canos'&&s[2]>1.5)return 'cano_fuligem';
  if(m==='CorrodedMetal')return 'ferrugem_arma';if(m==='Leather')return 'couro_cabo';if(m==='Rubber')return 'borracha_soleira';
  if(m==='Fabric'){if(dist(c,H('#8d8d88'))<.15)return 'fita_prata';if(dist(c,H('#4d5a2c'))<.15)return 'fita_oliva';if(dist(c,H('#1c1c1e'))<.1)return 'fita_isolante';return null}
  if(m==='Wood'||m==='WoodPlanks')return dist(c,H('#3a2418'))<.1?'tala_quadriculada':'madeira_coronha';
  const lum=(c[0]+c[1]+c[2])/3;
- if(m==='Metal'||m==='DiamondPlate'){if(dist(c,H('#8d9198'))<.15)return 'aco_escovado';if(dist(c,H('#566038'))<.12)return 'oliva_granada';
+ if(m==='Metal'||m==='DiamondPlate'){if(dist(c,H('#8d9198'))<.15)return 'aco_escovado';if(dist(c,H('#566038'))<.12||dist(c,H('#4d5a2c'))<.05||dist(c,H('#38421f'))<.05)return 'oliva_granada';
   if(lum<.36){const d=cano&&[0,1,2].every(i=>cano[i]>=b.o[i]-.08&&cano[i]<=b.o[i]+s[i]+.08);return d?'cano_fuligem':'aco_oxidado'}return null}
  if((m==='SmoothPlastic'||m==='Plastic')&&lum<.2)return (s[1]>s[2]*.9&&s[1]>s[0])?'grip_pontilhado':'polimero_gasto';return null}
 const LATARIAS=[["#8a2a24","lataria_vinho"],["#5a2f4a","lataria_vinho"],["#2f5a8a","lataria_azul"],["#c9c2b5","lataria_branca"],["#e2ded4","lataria_branca"],["#a8a49a","lataria_branca"],
@@ -63,7 +64,7 @@ const TCOR={};let tci=0;function corTex(n){if(!TCOR[n]){const h=(tci++*0.137)%1;
 // ===== cena =====
 let ATUAL=null,MODO='cor',ESCONDE={};
 function caixasDe(id){const d=D[id];const out=[];const cano=d.pontos.CANO||d.pontos.PONTA||(id==='granada'?d.pontos.CENTRO:null);
- for(const[g,L]of Object.entries(d.grupos)){if(ESCONDE[g])continue;for(const b of L){let cor=H(b.c);
+ for(const[g,L]of Object.entries(d.grupos)){if(ESCONDE[g])continue;for(const b of L){b.g=g;let cor=H(b.c);
   if(MODO==='tex'){const t=d.tipo==='arma'?qualArma(b,cano,id):d.tipo==='mundo'?qualMundo(b):null;cor=t?corTex(t):[.42,.42,.42];b.tex=t}
   out.push({...b,cor})}}return out}
 function limites(L){let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const b of L)for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],b.o[i]);mx[i]=Math.max(mx[i],b.o[i]+b.s[i])}return[mn,mx]}

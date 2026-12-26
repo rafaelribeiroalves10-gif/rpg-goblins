@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.42.0)
+## Versão beta (0.42.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -28,6 +28,12 @@ calibre 12. Um cano por tiro (direito e depois esquerdo), cada um com o seu cão
 cápsulas vazias pulam fora, dois cartuchos saem do cinto para as câmaras e ela fecha com um estalo (com uma bala boa
 ou só um cartucho na reserva, põe só o que falta). Guarda deitada na lombar (mochila ou colete). Há 2 pelo mapa.
 Modelo em `DuplaModelo`, números em `Config.DUPLA_*`, animação em `animarDupla` (`EfeitosArma`).
+
+## Texturas cartoon na giratória e na cano duplo (0.42.1)
+As duas usam as mesmas texturas das outras armas. Giratória: aço oxidado na carcaça, fuligem nos 6 canos, aço escovado
+nas aletas e braçadeiras, cabos pontilhados, caixa oliva, couro, fitas e ferrugem. Cano duplo: madeira na coronha e na
+telha, báscula de aço escovado, canos com fuligem, couro e soleira de borracha. O limite por arma subiu de 60 para 100
+peças (a giratória passava). Em todas as armas, a textura agora some junto com a peça escondida na recarga e no saque.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

@@ -1558,7 +1558,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.42.0-beta",
+	VERSAO = "0.42.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -2036,7 +2036,7 @@ function DuplaModelo.montar(): Types.Partes
 	-- coronha caída, com soleira, punho e tira de couro com cartuchos de reserva
 	B(C, -1, -2.6, -14, 2, 3.4, 8.5, madeira, MADEIRA)
 	B(C, -1, -3.8, -14, 2, 1.3, 5, madeira, MADEIRA)
-	B(C, -1.05, -3.9, -14.6, 2.1, 4.8, 0.6, hex("#1c1c1e"))
+	B(C, -1.05, -3.9, -14.6, 2.1, 4.8, 0.6, hex("#262320"), Enum.Material.Rubber)
 	B(C, -0.9, -2.4, -5.5, 1.8, 2.9, 2.8, madeira, MADEIRA)
 	B(C, -1.1, -2.7, -11.8, 2.2, 3.6, 2.8, hex("#5a3d26"), Enum.Material.Leather)
 	for i = 0, 1 do
@@ -3285,6 +3285,7 @@ local PLASTICO = Enum.Material.Plastic
 function GiratoriaModelo.montar(): Types.Partes
 	local P: Types.Partes = { corpo = {}, canos = {}, pontas = {}, caixa = {}, fita = {}, tampa = {} }
 	local aco, acoClaro, acoEsc, preto = hex("#2c2e32"), hex("#4a4d53"), hex("#17181a"), hex("#0c0c0e")
+	local claro, cabo = hex("#858990"), hex("#1a1b1e") -- metal escovado (aletas, braçadeiras) e polímero dos cabos
 	local oliva, olivaEsc, amarelo, latao = hex("#4d5a2c"), hex("#38421f"), hex("#c9a23a"), hex("#b08a3a")
 	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
@@ -3300,7 +3301,7 @@ function GiratoriaModelo.montar(): Types.Partes
 	B(C, 2.95, -2, -6, 0.1, 3, 3.5, acoEsc, METAL) -- entrada da fita (esquerda)
 	-- motor elétrico atrás, com aletas de refrigeração e tampa
 	B(C, -2.2, -2.2, -13.5, 4.4, 4.4, 5.5, acoEsc, METAL)
-	for _, z in { -13, -12, -11, -10, -9 } do B(C, -2.6, -2.6, z, 5.2, 5.2, 0.35, acoClaro, METAL) end
+	for _, z in { -13, -12, -11, -10, -9 } do B(C, -2.6, -2.6, z, 5.2, 5.2, 0.35, claro, METAL) end
 	B(C, -1.6, -1.6, -14.3, 3.2, 3.2, 0.8, aco, METAL)
 	B(C, -0.5, -0.5, -14.6, 1, 1, 0.3, amarelo, METAL) -- eixo do motor pintado
 	-- alça de transporte em cima
@@ -3308,15 +3309,15 @@ function GiratoriaModelo.montar(): Types.Partes
 	B(C, -0.7, 6, -5.5, 1.4, 1.1, 9.8, acoEsc, METAL)
 	B(C, -0.75, 6.1, -2.5, 1.5, 0.95, 4, hex("#1c1c1e"), Enum.Material.Fabric) -- fita isolante na pega
 	-- cabo de pistola (mão direita) com guarda-mato e gatilho
-	B(C, -0.9, -6.5, -7.5, 1.8, 3.6, 2.4, preto, PLASTICO)
-	B(C, -0.9, -8.2, -8.1, 1.8, 1.9, 2.4, preto, PLASTICO)
+	B(C, -0.9, -6.5, -7.5, 1.8, 3.6, 2.4, cabo, PLASTICO)
+	B(C, -0.9, -8.2, -8.1, 1.8, 1.9, 2.4, cabo, PLASTICO)
 	for _, y in { -5.8, -6.6, -7.4 } do B(C, -0.95, y, -5.2, 1.9, 0.25, 0.15, acoEsc, PLASTICO) end -- frisos
 	B(C, -0.3, -4.2, -5.1, 0.6, 0.4, 3, aco, METAL); B(C, -0.3, -4.2, -2.4, 0.6, 1.4, 0.4, aco, METAL)
 	B(C, -0.25, -3.9, -4.4, 0.5, 1.2, 0.4, acoEsc, METAL) -- gatilho
 	B(C, -3.1, -0.4, -7, 0.1, 0.9, 1.6, hex("#a1302a"), METAL) -- botão vermelho do motor
 	-- empunhadura dianteira (mão esquerda) presa num trilho embaixo
 	B(C, -1, -3.4, 0, 2, 0.6, 6, acoEsc, METAL)
-	B(C, -0.8, -7.2, 3.2, 1.6, 3.8, 1.6, preto, PLASTICO)
+	B(C, -0.8, -7.2, 3.2, 1.6, 3.8, 1.6, cabo, PLASTICO)
 	B(C, -0.9, -7.5, 3.1, 1.8, 0.4, 1.8, acoEsc, PLASTICO)
 	-- bateria embaixo do motor, presa com fita prateada, e o cabo até o motor
 	B(C, -2, -6.2, -14, 4, 3.4, 5, hex("#2a2e3a"), PLASTICO)
@@ -3343,8 +3344,8 @@ function GiratoriaModelo.montar(): Types.Partes
 		B(P.pontas, cx - 0.52, cy - 0.52, 29.9, 1.04, 1.04, 1.1, hex("#0d0d0e"), METAL) -- ponta escurecida pelo calor
 		B(K, cx - 0.3, cy - 0.3, 31, 0.6, 0.6, 0.05, preto) -- boca escura
 	end
-	bracadeira(17, 1.2, 2.9, acoClaro)
-	bracadeira(28.5, 1.4, 2.9, acoClaro)
+	bracadeira(17, 1.2, 2.9, claro)
+	bracadeira(28.5, 1.4, 2.9, claro)
 	B(K, -0.3, 2.6, 28.6, 0.6, 0.7, 1.2, acoEsc, METAL) -- massa de mira na braçadeira da boca
 
 	-- caixa de munição verde-oliva pendurada do lado esquerdo, com tampa, alça, trava e estêncil
@@ -19231,6 +19232,15 @@ local function som(nome: string, idProprio: string?, onde: BasePart)
 	if idProprio and idProprio ~= "" then Audio.tocarId(idProprio, onde.Position, 0.8) else Audio.tocar(nome, onde) end
 end
 
+-- esconde/mostra uma peça só neste cliente, junto com as texturas coladas nela (elas não somem com a peça)
+local function ocultar(p: BasePart, v: number)
+	if p.LocalTransparencyModifier == v then return end
+	p.LocalTransparencyModifier = v
+	for _, d in p:GetChildren() do
+		if d:IsA("Decal") then d.LocalTransparencyModifier = v end -- Texture também é Decal
+	end
+end
+
 local function estadoDe(t: Tool): Estado
 	local e = estados[t]
 	if not e then
@@ -19700,7 +19710,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 			magT = if tr < fimMao then naMao else naMao:Lerp(CFrame.identity, suave((tr - fimMao) / (encaixe - fimMao)))
 		end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.03 * r, 0.12 * r) * CFrame.Angles(0.35 * r + 0.25 * inclina, 0, 0.5 * inclina)
 	jF.Transform = CFrame.new(0, 0, cfg.curso * b)
@@ -19860,7 +19870,7 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 		e.rapido:Destroy()
 		e.rapido = nil
 	end
-	for _, p in pecasGrupo(t, "balas") do p.LocalTransparencyModifier = if esconderBalas then 1 else 0 end
+	for _, p in pecasGrupo(t, "balas") do ocultar(p, if esconderBalas then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.05 * r, 0.15 * r) * CFrame.Angles(0.55 * r + 0.2 * inclina + ponta, 0, -0.55 * inclina)
 	-- tambor: abre girando no guindaste (para a esquerda) e gira no próprio eixo
@@ -19950,7 +19960,7 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 			magT = if tr < 1.35 then naMao else naMao:Lerp(CFrame.identity, suave((tr - 1.35) / 0.15)) -- novo, encaixando
 		end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if esconder then 1 else 0 end
+	for _, p in pecas do ocultar(p, if esconder then 1 else 0) end
 
 	jC.Transform = CFrame.new(0, 0.02 * r, 0.08 * r) * CFrame.Angles(0.12 * r + 0.1 * inclina, 0, 0.4 * inclina)
 	jF.Transform = CFrame.new(0, 0, CURSO_F * b)
@@ -20107,8 +20117,8 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 		-- giro de teste antes de voltar a atirar
 		if tr > 3.9 then e.giro = (e.giro + 14 * janela(tr, 3.9, 4.1, 4.2, 4.5) * dt) % (2 * math.pi) end
 	end
-	for _, p in pecas do p.LocalTransparencyModifier = if semCaixa then 1 else 0 end
-	for _, p in e.pecasFita :: { BasePart } do p.LocalTransparencyModifier = if semFita then 1 else 0 end
+	for _, p in pecas do ocultar(p, if semCaixa then 1 else 0) end
+	for _, p in e.pecasFita :: { BasePart } do ocultar(p, if semFita then 1 else 0) end
 
 	-- motor girando faz a arma tremer de leve
 	local treme = e.embalo * 0.008
@@ -20398,8 +20408,8 @@ local function animarDupla(t: Tool, e: Estado, char: Model?, agora: number): (CF
 	jE.Transform = if tE == CFrame.identity then gira else tE
 	jcD.Transform = CFrame.Angles(if armadoD then -0.7 else 0, 0, 0)
 	jcE.Transform = CFrame.Angles(if armadoE then -0.7 else 0, 0, 0)
-	for _, p in pD do p.LocalTransparencyModifier = if temD then 0 else 1 end
-	for _, p in pE do p.LocalTransparencyModifier = if temE then 0 else 1 end
+	for _, p in pD do ocultar(p, if temD then 0 else 1) end
+	for _, p in pE do ocultar(p, if temE then 0 else 1) end
 	jC.Transform = desceT * CFrame.new(0, 0.1 * r - 0.05 * bate, 0.42 * r) * CFrame.Angles(0.55 * r - 0.06 * bate, 0, 0.1 * r * lado)
 	return bracoE, bracoD
 end
@@ -20425,7 +20435,7 @@ local function animarGranada(t: Tool, e: Estado, char: Model?, agora: number): (
 		for _, p in visual:GetChildren() do
 			if p:IsA("BasePart") then
 				local oculto = if p:GetAttribute("Grupo") == "argola" then semPino else esconder
-				p.LocalTransparencyModifier = if oculto then 1 else 0
+				ocultar(p, if oculto then 1 else 0)
 			end
 		end
 	end
@@ -20563,7 +20573,7 @@ local function visualSaque(t: Tool, e: Estado, agora: number)
 		local visual = t:FindFirstChild("Visual")
 		if visual then
 			for _, p in visual:GetChildren() do
-				if p:IsA("BasePart") then p.LocalTransparencyModifier = if antes then 1 else 0 end
+				if p:IsA("BasePart") then ocultar(p, if antes then 1 else 0) end
 			end
 		end
 		e.mostrou = not antes
@@ -20583,12 +20593,12 @@ local function mostrarGuardadas(char: Model, tipoNaMao: string?, pegou: boolean)
 				local esc = pegou and tipoNaMao == "granada" and g.Name == "1"
 				if escondidas[g] ~= esc then
 					escondidas[g] = esc
-					for _, p in g:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esc then 1 else 0 end end
+					for _, p in g:GetChildren() do if p:IsA("BasePart") then ocultar(p, if esc then 1 else 0) end end
 				end
 			end
 		elseif escondidas[sub] ~= esconder then
 			escondidas[sub] = esconder
-			for _, p in sub:GetChildren() do if p:IsA("BasePart") then p.LocalTransparencyModifier = if esconder then 1 else 0 end end
+			for _, p in sub:GetChildren() do if p:IsA("BasePart") then ocultar(p, if esconder then 1 else 0) end end
 		end
 	end
 end
@@ -25124,6 +25134,7 @@ local function textura(p: BasePart, face: Enum.NormalId, img: Imagem, tileU: num
 	t.StudsPerTileU = tileU
 	t.StudsPerTileV = tileV
 	t.Transparency = transp
+	t.LocalTransparencyModifier = p.LocalTransparencyModifier -- peça escondida agora (recarga, saque): a textura também
 	pixelado(t)
 	t.Parent = p
 	return t
@@ -25334,6 +25345,8 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 		if dist(c, x) < 0.05 then return nil end
 	end
 	if tipo == "granada" and (dist(c, hex("#4d5a2c")) < 0.12 or dist(c, hex("#64733a")) < 0.12) then return "oliva_granada" end
+	-- giratória: os 6 canos compridos levam a fuligem inteira
+	if tipo == "giratoria" and p:GetAttribute("Grupo") == "canos" and s.Z > 1.5 then return "cano_fuligem" end
 	if mat == M.CorrodedMetal then return "ferrugem_arma" end
 	if mat == M.Leather then return "couro_cabo" end
 	if mat == M.Rubber then return "borracha_soleira" end
@@ -25349,7 +25362,7 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 	local lum = (c.R + c.G + c.B) / 3
 	if mat == M.Metal or mat == M.DiamondPlate then
 		if dist(c, hex("#8d9198")) < 0.15 then return "aco_escovado" end
-		if dist(c, hex("#566038")) < 0.12 then return "oliva_granada" end
+		if dist(c, hex("#566038")) < 0.12 or dist(c, hex("#4d5a2c")) < 0.05 or dist(c, hex("#38421f")) < 0.05 then return "oliva_granada" end
 		if lum < 0.36 then
 			-- a peça onde fica a boca do cano ganha a fuligem
 			if cano then
@@ -25377,7 +25390,7 @@ local function texturizarArma(t: Instance, tipoForcado: string?, escalaForcada: 
 	local cano = if canoA and canoA:IsA("Attachment") then canoA.WorldPosition else nil
 	local n = 0
 	for _, d in t:GetDescendants() do
-		if not d:IsA("BasePart") or n >= 60 or d:FindFirstChildOfClass("Texture") then continue end
+		if not d:IsA("BasePart") or n >= 100 or d:FindFirstChildOfClass("Texture") then continue end
 		local nome = texturaDeArma(d, tipo, cano)
 		local info = nome and Texturas[nome]
 		local img = nome and idDe(nome)
@@ -25392,6 +25405,8 @@ local function texturizarArma(t: Instance, tipoForcado: string?, escalaForcada: 
 				local tu = if adesivoUnico then fu else tile
 				local tv = if adesivoUnico then fv else tile * info.altura / info.largura
 				textura(d, f.n, img, tu, tv, if adesivoUnico then 0 else transp)
+				-- canos que giram ou basculam mostram o lado de baixo
+				if f.n == Enum.NormalId.Top and d:GetAttribute("Grupo") == "canos" then textura(d, Enum.NormalId.Bottom, img, tu, tv, transp) end
 			end
 		end
 		n += 1

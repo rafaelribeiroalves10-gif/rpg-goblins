@@ -36,6 +36,7 @@ local PLASTICO = Enum.Material.Plastic
 function GiratoriaModelo.montar(): Types.Partes
 	local P: Types.Partes = { corpo = {}, canos = {}, pontas = {}, caixa = {}, fita = {}, tampa = {} }
 	local aco, acoClaro, acoEsc, preto = hex("#2c2e32"), hex("#4a4d53"), hex("#17181a"), hex("#0c0c0e")
+	local claro, cabo = hex("#858990"), hex("#1a1b1e") -- metal escovado (aletas, braçadeiras) e polímero dos cabos
 	local oliva, olivaEsc, amarelo, latao = hex("#4d5a2c"), hex("#38421f"), hex("#c9a23a"), hex("#b08a3a")
 	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(L, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
@@ -51,7 +52,7 @@ function GiratoriaModelo.montar(): Types.Partes
 	B(C, 2.95, -2, -6, 0.1, 3, 3.5, acoEsc, METAL) -- entrada da fita (esquerda)
 	-- motor elétrico atrás, com aletas de refrigeração e tampa
 	B(C, -2.2, -2.2, -13.5, 4.4, 4.4, 5.5, acoEsc, METAL)
-	for _, z in { -13, -12, -11, -10, -9 } do B(C, -2.6, -2.6, z, 5.2, 5.2, 0.35, acoClaro, METAL) end
+	for _, z in { -13, -12, -11, -10, -9 } do B(C, -2.6, -2.6, z, 5.2, 5.2, 0.35, claro, METAL) end
 	B(C, -1.6, -1.6, -14.3, 3.2, 3.2, 0.8, aco, METAL)
 	B(C, -0.5, -0.5, -14.6, 1, 1, 0.3, amarelo, METAL) -- eixo do motor pintado
 	-- alça de transporte em cima
@@ -59,15 +60,15 @@ function GiratoriaModelo.montar(): Types.Partes
 	B(C, -0.7, 6, -5.5, 1.4, 1.1, 9.8, acoEsc, METAL)
 	B(C, -0.75, 6.1, -2.5, 1.5, 0.95, 4, hex("#1c1c1e"), Enum.Material.Fabric) -- fita isolante na pega
 	-- cabo de pistola (mão direita) com guarda-mato e gatilho
-	B(C, -0.9, -6.5, -7.5, 1.8, 3.6, 2.4, preto, PLASTICO)
-	B(C, -0.9, -8.2, -8.1, 1.8, 1.9, 2.4, preto, PLASTICO)
+	B(C, -0.9, -6.5, -7.5, 1.8, 3.6, 2.4, cabo, PLASTICO)
+	B(C, -0.9, -8.2, -8.1, 1.8, 1.9, 2.4, cabo, PLASTICO)
 	for _, y in { -5.8, -6.6, -7.4 } do B(C, -0.95, y, -5.2, 1.9, 0.25, 0.15, acoEsc, PLASTICO) end -- frisos
 	B(C, -0.3, -4.2, -5.1, 0.6, 0.4, 3, aco, METAL); B(C, -0.3, -4.2, -2.4, 0.6, 1.4, 0.4, aco, METAL)
 	B(C, -0.25, -3.9, -4.4, 0.5, 1.2, 0.4, acoEsc, METAL) -- gatilho
 	B(C, -3.1, -0.4, -7, 0.1, 0.9, 1.6, hex("#a1302a"), METAL) -- botão vermelho do motor
 	-- empunhadura dianteira (mão esquerda) presa num trilho embaixo
 	B(C, -1, -3.4, 0, 2, 0.6, 6, acoEsc, METAL)
-	B(C, -0.8, -7.2, 3.2, 1.6, 3.8, 1.6, preto, PLASTICO)
+	B(C, -0.8, -7.2, 3.2, 1.6, 3.8, 1.6, cabo, PLASTICO)
 	B(C, -0.9, -7.5, 3.1, 1.8, 0.4, 1.8, acoEsc, PLASTICO)
 	-- bateria embaixo do motor, presa com fita prateada, e o cabo até o motor
 	B(C, -2, -6.2, -14, 4, 3.4, 5, hex("#2a2e3a"), PLASTICO)
@@ -94,8 +95,8 @@ function GiratoriaModelo.montar(): Types.Partes
 		B(P.pontas, cx - 0.52, cy - 0.52, 29.9, 1.04, 1.04, 1.1, hex("#0d0d0e"), METAL) -- ponta escurecida pelo calor
 		B(K, cx - 0.3, cy - 0.3, 31, 0.6, 0.6, 0.05, preto) -- boca escura
 	end
-	bracadeira(17, 1.2, 2.9, acoClaro)
-	bracadeira(28.5, 1.4, 2.9, acoClaro)
+	bracadeira(17, 1.2, 2.9, claro)
+	bracadeira(28.5, 1.4, 2.9, claro)
 	B(K, -0.3, 2.6, 28.6, 0.6, 0.7, 1.2, acoEsc, METAL) -- massa de mira na braçadeira da boca
 
 	-- caixa de munição verde-oliva pendurada do lado esquerdo, com tampa, alça, trava e estêncil

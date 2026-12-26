@@ -36,7 +36,7 @@ function DuplaModelo.montar(): Types.Partes
 	-- coronha caída, com soleira, punho e tira de couro com cartuchos de reserva
 	B(C, -1, -2.6, -14, 2, 3.4, 8.5, madeira, MADEIRA)
 	B(C, -1, -3.8, -14, 2, 1.3, 5, madeira, MADEIRA)
-	B(C, -1.05, -3.9, -14.6, 2.1, 4.8, 0.6, hex("#1c1c1e"))
+	B(C, -1.05, -3.9, -14.6, 2.1, 4.8, 0.6, hex("#262320"), Enum.Material.Rubber)
 	B(C, -0.9, -2.4, -5.5, 1.8, 2.9, 2.8, madeira, MADEIRA)
 	B(C, -1.1, -2.7, -11.8, 2.2, 3.6, 2.8, hex("#5a3d26"), Enum.Material.Leather)
 	for i = 0, 1 do

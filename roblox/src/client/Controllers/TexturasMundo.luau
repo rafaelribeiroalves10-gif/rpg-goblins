@@ -246,6 +246,7 @@ local function textura(p: BasePart, face: Enum.NormalId, img: Imagem, tileU: num
 	t.StudsPerTileU = tileU
 	t.StudsPerTileV = tileV
 	t.Transparency = transp
+	t.LocalTransparencyModifier = p.LocalTransparencyModifier -- peça escondida agora (recarga, saque): a textura também
 	pixelado(t)
 	t.Parent = p
 	return t
@@ -456,6 +457,8 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 		if dist(c, x) < 0.05 then return nil end
 	end
 	if tipo == "granada" and (dist(c, hex("#4d5a2c")) < 0.12 or dist(c, hex("#64733a")) < 0.12) then return "oliva_granada" end
+	-- giratória: os 6 canos compridos levam a fuligem inteira
+	if tipo == "giratoria" and p:GetAttribute("Grupo") == "canos" and s.Z > 1.5 then return "cano_fuligem" end
 	if mat == M.CorrodedMetal then return "ferrugem_arma" end
 	if mat == M.Leather then return "couro_cabo" end
 	if mat == M.Rubber then return "borracha_soleira" end
@@ -471,7 +474,7 @@ local function texturaDeArma(p: BasePart, tipo: string, cano: Vector3?): string?
 	local lum = (c.R + c.G + c.B) / 3
 	if mat == M.Metal or mat == M.DiamondPlate then
 		if dist(c, hex("#8d9198")) < 0.15 then return "aco_escovado" end
-		if dist(c, hex("#566038")) < 0.12 then return "oliva_granada" end
+		if dist(c, hex("#566038")) < 0.12 or dist(c, hex("#4d5a2c")) < 0.05 or dist(c, hex("#38421f")) < 0.05 then return "oliva_granada" end
 		if lum < 0.36 then
 			-- a peça onde fica a boca do cano ganha a fuligem
 			if cano then
@@ -499,7 +502,7 @@ local function texturizarArma(t: Instance, tipoForcado: string?, escalaForcada: 
 	local cano = if canoA and canoA:IsA("Attachment") then canoA.WorldPosition else nil
 	local n = 0
 	for _, d in t:GetDescendants() do
-		if not d:IsA("BasePart") or n >= 60 or d:FindFirstChildOfClass("Texture") then continue end
+		if not d:IsA("BasePart") or n >= 100 or d:FindFirstChildOfClass("Texture") then continue end
 		local nome = texturaDeArma(d, tipo, cano)
 		local info = nome and Texturas[nome]
 		local img = nome and idDe(nome)
@@ -514,6 +517,8 @@ local function texturizarArma(t: Instance, tipoForcado: string?, escalaForcada: 
 				local tu = if adesivoUnico then fu else tile
 				local tv = if adesivoUnico then fv else tile * info.altura / info.largura
 				textura(d, f.n, img, tu, tv, if adesivoUnico then 0 else transp)
+				-- canos que giram ou basculam mostram o lado de baixo
+				if f.n == Enum.NormalId.Top and d:GetAttribute("Grupo") == "canos" then textura(d, Enum.NormalId.Bottom, img, tu, tv, transp) end
 			end
 		end
 		n += 1
