@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.60.0)
+## Versão beta (0.61.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -210,6 +210,13 @@ vivo com a tampa amarela fechada; o vazio é gasto, enferrujado e com a tampa ab
 - **Onde:** no posto, 8 vazios (estante GALOES na frente da loja, ilhas das bombas, oficina); fábrica (2), ferro-velho (3) e
   quartel (3), com 40% de chance de já vir cheio. Voltam em 5 min no posto e 10 min nos outros. Também em móveis de peças.
 - **Uso (igual):** N na bomba ou no caminhão-tanque enche; USAR perto de um veículo põe 10 L e devolve o vazio.
+
+## Animação de encher o galão (0.61.0)
+N na bomba (ou nas válvulas do caminhão-tanque) agora é uma cena de 7 s: agacha e põe o galão no chão, pega o bico, encaixa,
+enche por 3 s (o visor vai contando), devolve o bico, fecha a tampa e levanta com o galão cheio. Todos os jogadores veem.
+- `Shared/AnimGalao` (tempos e poses), `Systems/EncherGalao` (servidor: lugar, cancelar, entregar), `Controllers/GalaoNaMao`
+  (galão, bico e mangueira) e `AnimCorpo` (o corpo). Tempo enchendo: `Config.GALAO_ENCHE`.
+- Andar, pegar arma, rolar, deitar ou a bomba pegar fogo cancela, sem gastar gasolina nem o galão.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

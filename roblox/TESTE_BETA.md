@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.60.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.61.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.60.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.61.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -572,3 +572,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Largar o cheio e o vazio no chão: dá para diferenciar (tampa amarela fechada x tampa aberta e ferrugem).
 - [ ] USAR o cheio perto da moto: +10 L e o vazio volta.
 - [ ] Fábrica, ferro-velho e quartel: tem galão no pátio, às vezes cheio.
+
+## Novo na 0.61.0: animação de encher o galão
+- [ ] Com galão vazio, N na bomba: agacha, põe o galão no chão, pega o bico, enche, devolve, fecha e levanta com ele cheio.
+- [ ] A mão fica em cima da alça e do bico; os pés não afundam nem flutuam; a mangueira liga a bomba ao bico.
+- [ ] Testar dos dois lados da ilha e nas válvulas do caminhão-tanque (dos dois lados).
+- [ ] Andar no meio cancela: o galão continua vazio e a bomba não gasta.
+- [ ] Com 2 jogadores: um vê a animação do outro.

@@ -20,6 +20,7 @@ local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local Pecas = require(ServerScriptService.Server.Util.Pecas)
 local Armas = require(script.Parent.Armas)
 local Combustivel = require(script.Parent.Combustivel)
+local EncherGalao = require(script.Parent.EncherGalao)
 local Inventario = require(script.Parent.Inventario)
 local Quartel = require(script.Parent.Quartel)
 
@@ -28,7 +29,7 @@ local Tanque = {}
 type Coisa = {
 	modelo: Model, raiz: BasePart, base: BasePart, prompts: { ProximityPrompt }, abastecer: { ProximityPrompt }, saidas: { Attachment },
 	visores: { TextLabel }, estado: string, vida: number, litros: number, -- estado: "bom", "fogo" ou "quebrado"
-	veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam?,
+	galao: Player?, veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam?,
 }
 local tanques: { Coisa } = {}
 local GIRO = CFrame.Angles(0, math.pi, 0)
@@ -44,7 +45,7 @@ end
 
 local function mostrar(t: Coisa)
 	local carga = Tanque.carga(t.modelo)
-	local texto = if t.estado ~= "bom" then "PERIGO\nFOGO" elseif t.veiculo then string.format("%05.1f L\nRESTA %d", t.litros, math.ceil(carga)) else `CARGA\n{math.ceil(carga)} L`
+	local texto = if t.estado ~= "bom" then "PERIGO\nFOGO" elseif t.veiculo or t.galao then string.format("%05.1f L\nRESTA %d", t.litros, math.ceil(carga)) else `CARGA\n{math.ceil(carga)} L`
 	for _, v in t.visores do
 		if v.Text ~= texto then v.Text = texto end
 	end
@@ -72,7 +73,7 @@ end
 
 local function ligar(t: Coisa, j: Player)
 	local char = j.Character
-	if t.estado ~= "bom" or not char then return end
+	if t.estado ~= "bom" or not char or t.galao then return end
 	if Tanque.carga(t.modelo) <= 0 then
 		Inventario.aviso(j, "CARGA VAZIA: ENCHA NAS BOMBAS DO POSTO")
 		return
@@ -143,10 +144,52 @@ local function encherGalao(t: Coisa, j: Player)
 		Inventario.aviso(j, "CARGA VAZIA: ENCHA NAS BOMBAS DO POSTO")
 		return
 	end
-	if not Inventario.remover(j, "galao", 1) then return end
-	tirar(t, Config.GALAO_LITROS)
-	Combustivel.entregar(j, "gasolina")
-	Inventario.aviso(j, "GALÃO CHEIO: USE PERTO DE UM VEÍCULO")
+	local char = j.Character
+	if not char or t.galao then return end
+	if t.veiculo then
+		Inventario.aviso(j, "MANGUEIRA OCUPADA: PARE DE ABASTECER ANTES")
+		return
+	end
+	-- na frente da caixa de válvulas do lado em que ele está, com o caminhão parado
+	local web = webDe(t.raiz)
+	local v = TanqueModelo.VALVULA
+	local l = if (web:Inverse() * char:GetPivot().Position).X >= 0 then 1 else -1
+	local caixa = web * CFrame.new(v.X * l, 0, v.Z) * CFrame.Angles(0, l * math.pi / 2, 0) -- no chão, +Z = para fora
+	local raizJ = caixa * CFrame.new(-0.55, 3, 1.95)
+	if not EncherGalao.livre(raizJ, char) then
+		Inventario.aviso(j, "SEM ESPAÇO NA FRENTE DAS VÁLVULAS")
+		return
+	end
+	local function abrir(pode: boolean)
+		for _, p in t.prompts do p.Enabled = pode end
+	end
+	t.galao = j
+	abrir(false)
+	t.litros = 0
+	local comecou = EncherGalao.comecar(j, {
+		raiz = raizJ, lado = 1,
+		galao = caixa * CFrame.new(0.2, 0, 0.75) * CFrame.Angles(0, math.pi / 2, 0),
+		berco = caixa * CFrame.new(0, v.Y, 0.75), giro = Vector3.zero,
+		saida = t.saidas[if l > 0 then 1 else 2].WorldPosition,
+		vale = function()
+			return t.estado == "bom" and t.modelo.Parent ~= nil and Tanque.carga(t.modelo) >= Config.GALAO_LITROS and (webDe(t.raiz).Position - web.Position).Magnitude < 0.6
+		end,
+		bico = function(fora: boolean) t.base:SetAttribute("Ligada", if fora then true else nil) end,
+		conta = function(n: number)
+			t.litros = n
+			mostrar(t)
+		end,
+		fim = function(deu: boolean)
+			t.galao = nil
+			if deu then tirar(t, Config.GALAO_LITROS) end
+			if t.estado == "bom" and t.modelo.Parent then abrir(true) end
+			mostrar(t)
+		end,
+	})
+	if not comecou then
+		t.galao = nil
+		abrir(true)
+	end
 end
 
 -- ===================== tiro, fogo e explosão =====================
@@ -272,7 +315,7 @@ function Tanque.montar(modelo: Model, raiz: BasePart, web: CFrame, carga: number
 		abast.Triggered:Connect(function(j: Player)
 			if t.veiculo then soltar(t) else ligar(t, j) end
 		end)
-		aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 1.5, 60).Triggered:Connect(function(j: Player) encherGalao(t, j) end)
+		aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 0.3, 60).Triggered:Connect(function(j: Player) encherGalao(t, j) end)
 		local visor = Pecas.soldar({ { cf = CFrame.identity, s = TanqueModelo.VISOR_TAM, c = Color3.fromHex("#1c1d1f"), solido = false } }, em(TanqueModelo.VISOR), raiz, modelo)[1]
 		table.insert(t.visores, Combustivel.tela(visor))
 	end

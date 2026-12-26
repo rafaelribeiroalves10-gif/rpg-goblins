@@ -3,7 +3,7 @@
 -- Motos e Viaturas; aqui o tanque desce conforme o veículo anda (e um pouco com o motor ligado parado). Seco, o
 -- cliente (Pilotagem) não acelera mais: a moto ainda anda empurrada, a viatura fica onde está.
 -- BOMBAS do posto (AvenidaModelo.BOMBAS): B liga a mangueira no veículo mais perto e o tanque enche aos poucos (B de
--- novo para); N enche um galão vazio. Cada bomba tem uma reserva, que volta em parte quando amanhece.
+-- novo para); N enche um galão vazio (com animação: sistema EncherGalao). Cada bomba tem uma reserva, que volta em parte quando amanhece.
 -- TIRO na bomba (Util/Impacto): com pouco dano ela pega fogo e explode uns segundos depois; com muito, na hora. Quanto mais
 -- gasolina, maior o estouro (Armas.explodir), e uma bomba leva as vizinhas junto. Sobra a bomba queimada pegando fogo, que
 -- machuca quem fica dentro; depois de BOMBA_CONSERTO segundos volta uma nova, pela metade.
@@ -27,6 +27,7 @@ local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local Armas = require(script.Parent.Armas)
 local Coletes = require(script.Parent.Coletes)
+local EncherGalao = require(script.Parent.EncherGalao)
 local Inventario = require(script.Parent.Inventario)
 local Quartel = require(script.Parent.Quartel)
 
@@ -35,8 +36,9 @@ local Combustivel = {}
 local PASSO = 0.25 -- s entre as contas
 type Bomba = {
 	n: number, cf: CFrame, pos: Vector3, base: BasePart, saida: Attachment, prompts: { ProximityPrompt }, prompt: ProximityPrompt,
-	corpo: Model?, repouso: { BasePart }, visores: { TextLabel }, -- o que se vê (some quando explode)
+	corpo: Model?, berco: Model?, repouso: { BasePart }, visores: { TextLabel }, -- o que se vê (some quando explode)
 	estado: string, vida: number, fogo: Model?, reserva: number, litros: number, -- estado: "boa", "fogo" ou "quebrada"
+	galao: Player?, -- quem está enchendo um galão aqui
 	veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam?,
 }
 local bombas: { Bomba } = {}
@@ -129,12 +131,17 @@ local function mostrar(b: Bomba)
 	end
 end
 
+-- bico e mangueira no berço da bomba, ou fora (some a peça mesmo: só transparente, a textura ficaria flutuando)
+local function noBerco(b: Bomba, sim: boolean)
+	for _, p in b.repouso do p.Parent = if sim then b.berco else nil end
+end
+
 local function soltar(b: Bomba)
 	b.veiculo, b.quem = nil, nil
 	if b.mangueira then b.mangueira:Destroy() end
 	if b.ponta then b.ponta:Destroy() end
 	b.mangueira, b.ponta = nil, nil
-	for _, p in b.repouso do p.Transparency = 0 end
+	noBerco(b, true)
 	b.prompt.ActionText = "Abastecer"
 	b.base:SetAttribute("Ligada", nil)
 	mostrar(b)
@@ -199,7 +206,7 @@ local function prender(raiz: BasePart, de: Vector3, saida: Attachment, pai: Inst
 end
 
 local function ligar(b: Bomba, j: Player)
-	if b.estado ~= "boa" then return end
+	if b.estado ~= "boa" or b.galao then return end
 	if b.reserva <= 0 then
 		Inventario.aviso(j, "ESTA BOMBA SECOU: TENTE OUTRA")
 		return
@@ -212,7 +219,7 @@ local function ligar(b: Bomba, j: Player)
 	end
 	local ponta, beam = prender(raiz, b.pos, b.saida, b.base)
 	b.veiculo, b.quem, b.ponta, b.mangueira, b.litros = m, j, ponta, beam, 0
-	for _, x in b.repouso do x.Transparency = 1 end -- saiu do berço
+	noBerco(b, false)
 	b.prompt.ActionText = "Parar"
 	b.base:SetAttribute("Ligada", true)
 	mostrar(b)
@@ -228,12 +235,53 @@ local function encherGalao(b: Bomba, j: Player)
 		Inventario.aviso(j, "ESTA BOMBA SECOU: TENTE OUTRA")
 		return
 	end
-	if not Inventario.remover(j, "galao", 1) then return end
-	b.reserva -= Config.GALAO_LITROS
-	b.litros = Config.GALAO_LITROS
-	mostrar(b)
-	Combustivel.entregar(j, "gasolina")
-	Inventario.aviso(j, "GALÃO CHEIO: USE PERTO DE UM VEÍCULO")
+	local char = j.Character
+	if not char or b.galao then return end
+	if b.veiculo then
+		Inventario.aviso(j, "BOMBA OCUPADA: PARE DE ABASTECER ANTES")
+		return
+	end
+	-- de que lado da ilha ele está; se tiver carro encostado ali, vai pelo outro
+	local lado = if (b.cf:Inverse() * char:GetPivot().Position).Z >= 0 then -1 else 1
+	local function raizDe(l: number): CFrame return b.cf * CFrame.new(2.75, 3, -1.4 * l) * CFrame.Angles(0, if l > 0 then math.pi else 0, 0) end
+	if not EncherGalao.livre(raizDe(lado), char) then
+		lado = -lado
+		if not EncherGalao.livre(raizDe(lado), char) then
+			Inventario.aviso(j, "SEM ESPAÇO: AFASTE O VEÍCULO DO BICO")
+			return
+		end
+	end
+	local function abrir(pode: boolean)
+		for _, p in b.prompts do p.Enabled = pode end
+	end
+	b.galao = j
+	abrir(false)
+	b.litros = 0
+	local comecou = EncherGalao.comecar(j, {
+		raiz = raizDe(lado), lado = lado,
+		galao = b.cf * CFrame.new(2.1, 0, 0) * CFrame.Angles(0, -lado * math.pi / 2, 0), -- gargalo do lado de lá: o braço chega esticado
+		berco = b.cf * CFrame.new(1.78, 3.3, -0.3), giro = Vector3.new(90, if lado > 0 then 180 else 0, 0),
+		saida = (b.cf * CFrame.new(BombaModelo.SAIDA)).Position,
+		vale = function() return b.estado == "boa" and b.reserva >= Config.GALAO_LITROS end,
+		bico = function(fora: boolean)
+			noBerco(b, not fora)
+			b.base:SetAttribute("Ligada", if fora then true else nil)
+		end,
+		conta = function(l: number)
+			b.litros = l
+			mostrar(b)
+		end,
+		fim = function(deu: boolean)
+			b.galao = nil
+			if deu then b.reserva -= Config.GALAO_LITROS end
+			if b.estado == "boa" then abrir(true) end
+			mostrar(b)
+		end,
+	})
+	if not comecou then
+		b.galao = nil
+		abrir(true)
+	end
 end
 
 -- põe no inventário; não coube, fica no chão na frente
@@ -308,6 +356,7 @@ local function vestir(b: Bomba)
 	local corpo = modelo("Bomba", BombaModelo.corpo(b.n), b.cf, b.base.Parent :: Instance)
 	b.corpo, b.repouso, b.visores = corpo, {}, {}
 	local solto = modelo("Mangueira", BombaModelo.mangueira(), b.cf, corpo)
+	b.berco = solto
 	for _, p in solto:GetChildren() do
 		if p:IsA("BasePart") then table.insert(b.repouso, p) end
 	end
@@ -459,7 +508,7 @@ local function montarBomba(n: number, quadro: CFrame, l: Vector3, pasta: Instanc
 		return p
 	end
 	local prompt = aviso("Abastecer", Enum.KeyCode.B, Enum.KeyCode.DPadRight, 0, -60)
-	local galao = aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 1.5, -120)
+	local galao = aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 0.3, -120)
 	local b: Bomba = {
 		n = n, cf = cf, pos = base.Position, base = base, saida = saida, prompts = { prompt, galao }, prompt = prompt, corpo = nil, repouso = {}, visores = {},
 		estado = "boa", vida = Config.BOMBA_VIDA, reserva = Config.BOMBA_RESERVA, litros = 0,

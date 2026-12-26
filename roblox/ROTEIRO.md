@@ -59,6 +59,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Caminhão-tanque do posto (0.58.0): anda, abastece os outros veículos, enche nas bombas e explode com tiro.
 - [x] Texturas em tudo que já foi feito (0.59.0): mapa, móveis, veículos, armas guardadas.
 - [x] Galões de gasolina (0.60.0): modelo novo, estante no posto e espalhados pela fábrica, ferro-velho e quartel.
+- [x] Animação de encher o galão na bomba e no caminhão-tanque (0.61.0).
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

@@ -144,7 +144,7 @@ end
 -- galões vazios do posto: na estante da frente da loja (2 prateleiras, com um buraco), nas ilhas das bombas e na oficina
 AvenidaModelo.GALOES = {
 	Vector3.new(-13.7, 0.72, 48.6), Vector3.new(-12, 0.72, 48.6), Vector3.new(-10.3, 0.72, 48.6), Vector3.new(-13.7, 3.32, 48.6), Vector3.new(-10.3, 3.32, 48.6),
-	Vector3.new(-24, 0.6, 14.7), Vector3.new(24, 0.6, 14.7), Vector3.new(12, 0.5, 64),
+	Vector3.new(-24, 0.6, 31.9), Vector3.new(24, 0.6, 31.9), Vector3.new(12, 0.5, 64),
 }
 AvenidaModelo.TANQUE = Vector3.new(-38.6, 0.12, 26) -- caminhão-tanque que anda (sistema Viaturas), de frente para a rua
 AvenidaModelo.BOMBAS = {} :: { Vector3 }

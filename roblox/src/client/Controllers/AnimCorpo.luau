@@ -21,6 +21,8 @@
 --   se tratando: bandagem (braço esquerdo na frente e a mão direita dá voltas com o rolo, que vai acabando),
 --                analgésico (frasco à boca e a cabeça joga para trás para engolir), kit (baixa a arma, abre o zíper,
 --                injeta na coxa com tranco de dor, enfaixa o antebraço, puxa o nó com os dentes e respira aliviado);
+--   enchendo um galão (Enchendo do servidor): põe no chão, pega o bico da bomba, enche, devolve, fecha e ergue (a conta é do
+--             Shared/AnimGalao; galão, bico e mangueira são do Controllers/GalaoNaMao);
 --   sangrando: gotas de sangue caem do corpo e mancham o chão (mais rápido quando é forte);
 --   pouca vida: anda mancando (o corpo cai para um lado a cada passo);
 --   infecção: antibiótico (cápsula à boca), soro (injeta no braço esquerdo), tosse (curva o corpo com a mão na
@@ -50,6 +52,8 @@ local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScrip
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
+local AnimGalao = require(Shared:WaitForChild("AnimGalao") :: ModuleScript) :: any
+local GalaoNaMao = require(script.Parent:WaitForChild("GalaoNaMao") :: ModuleScript) :: any
 
 local mexidos: { [Model]: boolean } = {}
 local locoAnt: { [Model]: boolean } = {} -- quem a locomoção mexeu no quadro passado
@@ -522,10 +526,41 @@ local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCa
 	return true
 end
 
+-- ===================== encher galão =====================
+local SONS_GALAO: { { any } } = { -- segundo, som, volume, tom
+	{ AnimGalao.POE - 0.1, "impacto_metal", 0.6, 0.8 }, { AnimGalao.PEGA, "impacto_metal", 0.4, 1.5 }, { AnimGalao.ENCAIXA - 0.05, "impacto_metal", 0.5, 1.2 },
+	{ AnimGalao.DEVOLVE, "impacto_metal", 0.5, 1.4 }, { AnimGalao.FECHA - 0.1, "abrir_garrafa", 1, 0.8 }, { AnimGalao.ERGUE + 0.1, "impacto_metal", 0.35, 0.7 },
+}
+local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, torso: Instance?, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+	local inicio = char:GetAttribute("Enchendo") :: number?
+	local gal, berco = char:GetAttribute("EncheGalao") :: CFrame?, char:GetAttribute("EncheBerco") :: CFrame?
+	local giro, saida = char:GetAttribute("EncheGiro") :: Vector3?, char:GetAttribute("EncheSaida") :: Vector3?
+	if not inicio or not gal or not berco or not giro or not saida then return false end
+	local lado = char:GetAttribute("EncheLado") :: number? or 1
+	local s = math.max(0, agoraServ - inicio)
+	local dentro = raiz.CFrame:Inverse()
+	local q = AnimGalao.quadro(s, { lado = lado, galao = dentro * gal, berco = (dentro * berco).Position, giro = giro })
+	jRaiz.Transform = PosesArma.transform(jRaiz, q.tronco)
+	jPesc.Transform = PosesArma.transform(jPesc, pescoco(q.olha, 0, alturaCabeca))
+	local maoD, maoE = q.trabalha, q.apoio
+	if lado < 0 then maoD, maoE = maoE, maoD end
+	jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+	jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
+	local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+	if qD then qD.Transform = CFrame.Angles(0, 0, RAD(if lado < 0 then q.coxaFrente else q.coxaTras)) end
+	if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(if lado < 0 then q.coxaTras else q.coxaFrente)) end
+	GalaoNaMao.mostrar(char, raiz.CFrame * q.galao, q.cheio, if q.bico then raiz.CFrame * q.bico else nil, q.enchendo, saida)
+	for i, m in SONS_GALAO do
+		if s >= m[1] and s < m[1] + 0.5 and umaVez(char, inicio, "g" .. i) then Audio.tocar(m[2], gal.Position, { vol = m[3], tom = m[4] }) end
+	end
+	return true
+end
+
 function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
 	local vistos: { [Model]: boolean } = {}
+	local enchendo: { [Model]: boolean } = {}
 	local loco: { [Model]: boolean } = {} -- só a locomoção mexeu (separado: o reset de quem parou de comer/beber continua)
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
@@ -847,6 +882,13 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		end
 		tirarCura(char)
 
+		-- ===== enchendo um galão =====
+		if not posado and raiz and raiz:IsA("BasePart") and encherGalao(char, agoraServ, raiz, torso, alturaCabeca, jRaiz, jPesc, jD, jE) then
+			vistos[char] = true
+			enchendo[char] = true
+			continue
+		end
+
 		-- ===== vasculhando um carro: debruçado para dentro pela porta, as duas mãos remexendo =====
 		local inicioV = char:GetAttribute("Vasculhando") :: number?
 		local sv = if inicioV then agoraServ - inicioV else 99
@@ -1071,6 +1113,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 		end
 	end
+	GalaoNaMao.limpar(enchendo)
 	mexidos = vistos
 	locoAnt = loco
 end
