@@ -98,6 +98,9 @@ local function chaoEm(pos: Vector3): Vector3
 	return if res then res.Position else Vector3.new(pos.X, 0, pos.Z)
 end
 
+-- armas no chão agora: o que são e como tirar dali (Systems/Terno também pega)
+local noChao: { [BasePart]: { tipo: string, acc: { [string]: string }, mun: number?, tirar: () -> () } } = {}
+
 type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
 local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?) -> number
 local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?, aoPegar: (() -> ())?) -> ()
@@ -181,6 +184,14 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 		base:Destroy()
 		if aoPegar then aoPegar() elseif volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
 	end)
+	if tipo ~= "granada" then
+		noChao[base] = { tipo = tipo, acc = acc or {}, mun = mun, tirar = function()
+			resto = 0
+			base:Destroy()
+			if aoPegar then aoPegar() elseif volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
+		end }
+		base.Destroying:Connect(function() noChao[base] = nil end)
+	end
 	base.Parent = pastaChao
 	if nivel then Brilho.por(base, nivel) end
 	if not volta and not aoPegar then Debris:AddItem(base, if nivel then Config.RARO_SOME else Config.ITEM_LARGADO_SOME) end
@@ -445,6 +456,24 @@ function Porte.entregar(j: Player, aceita: { [string]: boolean }): (Guardada?, s
 	reavaliar(j, char) -- solta a mão presa e devolve as outras para a barra
 	return g, nil
 end
+
+-- a arma no chão mais perto de `pos` que `serve` aceita
+function Porte.armaPerto(pos: Vector3, raio: number, serve: (string, Vector3) -> boolean): BasePart?
+	local melhor: BasePart?, d = nil, raio
+	for base, a in noChao do
+		local x = (base.Position - pos).Magnitude
+		if x < d and base.Parent and serve(a.tipo, base.Position) then melhor, d = base, x end
+	end
+	return melhor
+end
+function Porte.tomar(base: BasePart): Guardada?
+	local a = noChao[base]
+	if not a or not base.Parent then return nil end
+	a.tirar()
+	return { tipo = a.tipo, acc = a.acc, mun = a.mun }
+end
+-- larga no chão com brilho (a arma que ele roubou de alguém volta para quem achar)
+function Porte.largar(pos: Vector3, g: Guardada, nivel: string?) armaNoChao(pos, g.tipo, 1, false, g.acc, g.mun, false, nivel) end
 
 -- blocos parados da arma (com os acessórios) em `quadro`
 function Porte.desenhar(tipo: string, acc: { [string]: string }, quadro: CFrame, base: BasePart, pai: Instance)

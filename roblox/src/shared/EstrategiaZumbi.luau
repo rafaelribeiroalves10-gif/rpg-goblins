@@ -112,7 +112,11 @@ EstrategiaZumbi.ESTILOS = {
 		{ nome = "t_direto", t = 0.18, dur = 0.36, dano = 10, alcance = 5, joga = 6, cai = 0, avanca = 14 },
 		{ nome = "t_joelhada", t = 0.24, dur = 0.65, dano = 16, alcance = 4.5, joga = 14, cai = 0, avanca = 12 },
 	},
-	machado = { -- com a ferramenta na mão
+	roubar = { -- segura e arranca a arma da mão (Systems/Terno), depois afasta com o joelho
+		{ nome = "t_pega", t = 0.22, dur = 0.45, dano = 2, alcance = 5, joga = 0, cai = 0, avanca = 20 },
+		{ nome = "t_joelhada", t = 0.24, dur = 0.65, dano = 10, alcance = 5, joga = 30, cai = 0.6, avanca = 0 },
+	},
+	arma = { -- com a chave inglesa (ou o machado que achou) na mão
 		{ nome = "t_corte", t = 0.34, dur = 0.65, dano = 20, alcance = 6.5, joga = 10, cai = 0, avanca = 12 },
 		{ nome = "t_corte2", t = 0.34, dur = 0.9, dano = 26, alcance = 6.5, joga = 22, cai = 0, avanca = 12 },
 	},

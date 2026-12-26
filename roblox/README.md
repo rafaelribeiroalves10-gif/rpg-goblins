@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.67.0)
+## Versão beta (0.68.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -267,12 +267,21 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
   sobreviveram, a 100 se repete. O número da onda não é salvo: servidor novo começa da 1.
 - **Chefes** (`Shared/ChefesModelo`, poderes em `Systems/Chefes`): um diferente a cada 5 ondas, na segunda leva. Golpe de área
   sempre avisa com um círculo no chão que vai enchendo; sair dele ou rolar salva. Para mudar vida, dano ou poderes: `LISTA`.
-- **O homem de terno** (`Systems/Terno`, estratégia em `Shared/EstrategiaZumbi`): vem atrás de cada chefe e fica longe, mandando.
-  Ordens: atacar juntos, cercar, dois lados, distrair, todos em um só, recuar, proteger (a tela mostra qual). Usa revólver, granada,
-  machado, kit médico e abre o portão da escola. De perto troca de estilo: boxe, capoeira, judô, caratê. Desvia de parte dos tiros.
-  O que machuca os jogadores ganha pontos e volta mais; a memória dura até o servidor fechar. É pontuação dentro do jogo, sem internet.
-  Com 20% da vida ele vai embora e volta no próximo chefe; na onda 100 fica até o fim.
+- **O homem de terno:** ver "O Paciente Zero" abaixo.
 - Números em `Config.CHEFE_*` e `Config.TERNO_*`.
+
+## O Paciente Zero e a pegada das pistolas (0.68.0)
+- **O Paciente Zero** (o homem de terno, `Systems/Terno`; estratégia em `Shared/EstrategiaZumbi`): o primeiro infectado. Aparece
+  em toda onda, fica longe e manda na horda (a tela mostra a ordem). Só ataca da metade da onda em diante ou, em 35% das vezes, numa
+  hora sorteada; antes disso só se defende, ou parte para cima se perder 35% da vida.
+- **Armas:** começa com chave inglesa (`Shared/ChaveInglesaModelo`) e pistola. Busca arma melhor caída a até 45 studs e rouba a que
+  o jogador tem na mão (no máximo uma vez a cada 75 s; rolar evita). Não pega faca nem lançador de foguete. As armas ficam com ele de
+  uma onda para a outra. Com 20% da vida larga as roubadas (brilho épico) e vai embora; morto, larga todas as que juntou.
+- **Desvia** de parte dos tiros e dos golpes de perto. Luta com boxe, capoeira, judô, caratê e a arma de mão.
+- O que machuca os jogadores ganha pontos e volta mais; a memória dura até o servidor fechar (é conta dentro do jogo, sem internet).
+- **Pegada** (`Shared/PegadaModelo`): nas 4 pistolas o cabo fica dentro da mão, o ferrolho passa rente por cima, e os dedos fecham em
+  volta, da cor da mão de quem segura.
+- Números em `Config.TERNO_*` e na tabela `FOGO` do `Systems/Terno`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

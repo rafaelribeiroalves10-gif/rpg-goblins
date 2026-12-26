@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.67.0-beta",
+	VERSAO = "0.68.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -491,12 +491,14 @@ local Config = {
 	CHEFE_ENTRE = { 3, 5 }, -- segundos entre um poder e outro
 	CHEFE_ESCUDO = 0.15, -- quanto passa do tiro de frente no chefe de escudo
 	CHEFE_EXPLODE = 80, -- o homem-bomba, quando morre
-	-- o homem de terno (Systems/Terno; as estratégias: Shared/EstrategiaZumbi)
+	-- o Paciente Zero, o homem de terno (Systems/Terno; as estratégias: Shared/EstrategiaZumbi)
 	TERNO_ANDA = 9, TERNO_CORRE = 18, -- studs/s
-	TERNO_TIRO = 12, TERNO_ERRO = 0.03, -- dano de cada tiro do revólver e o desvio (radianos)
 	TERNO_GRANADA = 55, -- dano no centro
 	TERNO_FORCA = 0.8, -- multiplica os golpes de perto
 	TERNO_ESQUIVA = 0.55, -- chance de sair da frente quando leva tiro
+	TERNO_ESQUIVA_GOLPE = 0.5, -- chance de pular para trás quando alguém golpeia perto dele
+	TERNO_SURPRESA = 0.35, -- chance de atacar numa hora qualquer da onda (senão, só do meio para o fim)
+	TERNO_ATACA = { 26, 40 }, TERNO_ESPERA = { 18, 30 }, -- segundos atacando / de volta ao comando
 	TERNO_FOGE = 0.2, -- com essa parte da vida, vai embora (menos na onda 100)
 	HORDA_DISTANCIA_NASCER = { 35, 90 },
 	HORDA_VELOCIDADE = 1.15, -- multiplicador de velocidade dos zumbis da horda

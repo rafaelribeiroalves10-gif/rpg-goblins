@@ -7,7 +7,7 @@ type Caixa = Types.Caixa
 
 local PistolaModelo = {}
 
-PistolaModelo.PEGA = Vector3.new(0, -1.5, -0.5) -- onde a mão segura
+PistolaModelo.PEGA = Vector3.new(0, -4.4, 0.6) -- no alto do cabo, que fica dentro da mão: o ferrolho passa rente por cima (os dedos: PegadaModelo)
 PistolaModelo.CANO = Vector3.new(0, 5.6, 14.2) -- boca do cano
 PistolaModelo.JANELA = Vector3.new(-0.9, 7, 8) -- janela de ejeção (lado direito de quem segura)
 PistolaModelo.CURSO_FERROLHO = 5 -- px que o ferrolho recua

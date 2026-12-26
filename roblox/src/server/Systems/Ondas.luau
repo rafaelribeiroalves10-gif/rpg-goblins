@@ -185,7 +185,7 @@ local function passo(o: Onda, agora: number)
 			pode = OndasRegra.ateLeva(total, o.leva)
 		end
 	end
-	if o.chefe and o.leva >= 2 and o.faltaChefe == 0 then Terno.cuidar(o.n, o.lados[1]) end -- logo atrás do chefe
+	if o.nascidos >= math.min(4, total) then Terno.cuidar(o.n, o.lados[1]) end -- o Paciente Zero vem atrás dos primeiros, em toda onda
 	if agora < o.proxNascer or o.nascidos >= pode or vivos >= o.plano.juntos then return end
 	o.proxNascer = agora + Config.ONDA_INTERVALO
 	if o.faltaChefe > 0 and o.leva >= 2 then

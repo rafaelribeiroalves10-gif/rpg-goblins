@@ -474,9 +474,9 @@ local PISTOLAS: { [string]: CfgPistola } = {
 		{ t = 0.65, p = CINTO_P },
 		{ t = 1.05, p = mD + Vector3.new(0, -0.5, 0.05) }, -- embaixo do cabo
 		{ t = 1.2, p = mD + Vector3.new(0, -0.25, 0.05) }, -- empurra para dentro
-		{ t = 1.3, p = mD + Vector3.new(0, 0.55, -0.15) }, -- mão em cima do ferrolho
-		{ t = 1.45, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa para trás
-		{ t = 1.55, p = mD + Vector3.new(0, 0.55, 0.2) },
+		{ t = 1.3, p = mD + Vector3.new(0, 0.7, -0.15) }, -- mão em cima do ferrolho
+		{ t = 1.45, p = mD + Vector3.new(0, 0.7, 0.2) }, -- puxa para trás
+		{ t = 1.55, p = mD + Vector3.new(0, 0.7, 0.2) },
 		{ t = 1.8, p = PosesArma.pistola.maoEsquerda },
 	}, { 1.3, 1.45 }, 1.55, false),
 	-- 1911: depois de encaixar, o dedão aperta o RETÉM do ferrolho (lado esquerdo) e ele fecha sozinho
@@ -501,9 +501,9 @@ local PISTOLAS: { [string]: CfgPistola } = {
 		{ t = 1.3, p = mD + Vector3.new(0, -0.3, 0.05) }, -- emperra
 		{ t = 1.4, p = mD + Vector3.new(0, -0.38, 0.05) },
 		{ t = 1.5, p = mD + Vector3.new(0, -0.22, 0.05) }, -- bate e entra
-		{ t = 1.62, p = mD + Vector3.new(0, 0.55, -0.15) },
-		{ t = 1.78, p = mD + Vector3.new(0, 0.55, 0.2) }, -- puxa o ferrolho
-		{ t = 1.86, p = mD + Vector3.new(0, 0.55, 0.2) },
+		{ t = 1.62, p = mD + Vector3.new(0, 0.7, -0.15) },
+		{ t = 1.78, p = mD + Vector3.new(0, 0.7, 0.2) }, -- puxa o ferrolho
+		{ t = 1.86, p = mD + Vector3.new(0, 0.7, 0.2) },
 		{ t = 2.1, p = PosesArma.pistola.maoEsquerda },
 	}, { 1.62, 1.78 }, 1.86, false),
 }

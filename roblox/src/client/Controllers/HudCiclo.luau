@@ -90,7 +90,7 @@ function HudCiclo.start()
 	caixaChefe.Parent = gui
 	TemaUI.escalar(caixaChefe)
 	local barraChefe = TemaUI.barra(caixaChefe, 10, 2, 360, "CHEFE DA ONDA", COR.vermelho)
-	local barraTerno = TemaUI.barra(caixaChefe, 10, 38, 360, "HOMEM DE TERNO", COR.ferrugem)
+	local barraTerno = TemaUI.barra(caixaChefe, 10, 38, 360, "PACIENTE ZERO", COR.ferrugem)
 	-- o que ele mandou a horda fazer: dá para se preparar
 	local ordemTxt = texto(caixaChefe, { Position = UDim2.fromOffset(10, 70), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(235, 120, 100) })
 	barraChefe.caixa.Visible, barraTerno.caixa.Visible, ordemTxt.Visible = false, false, false

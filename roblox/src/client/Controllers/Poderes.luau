@@ -1,7 +1,7 @@
 --!strict
 -- Desenha os poderes dos chefes e do homem de terno (remote "Poder"; quem decide o dano é o servidor):
 --   area: círculo que enche até estourar · poca: mancha que fica no chão · voa: gosma, pedra ou bomba em arco
---   fumaca: sumiu/apareceu · cura: cruzes verdes · bala: tiro do revólver dele
+--   fumaca: sumiu/apareceu · cura: cruzes verdes · bala: tiro do Paciente Zero
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
@@ -118,7 +118,7 @@ function FAZ.cura(pos: Vector3)
 	end
 end
 
-function FAZ.bala(de: Vector3, ate: Vector3, carne: boolean)
+function FAZ.bala(de: Vector3, ate: Vector3, carne: boolean, som: string?)
 	local d = ate - de
 	if d.Magnitude < 0.5 then return end
 	local p = peca(Vector3.new(0.09, 0.09, d.Magnitude), CFrame.lookAt(de + d / 2, ate), Color3.fromRGB(255, 214, 120), 0.2)
@@ -126,7 +126,7 @@ function FAZ.bala(de: Vector3, ate: Vector3, carne: boolean)
 	local clarao = peca(Vector3.one * 0.8, CFrame.new(de) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), Color3.fromRGB(255, 190, 80), 0)
 	tween(clarao, 0.08, { Size = Vector3.one * 0.1 })
 	pedacos(ate, if carne then Color3.fromRGB(130, 22, 18) else Color3.fromRGB(150, 130, 100), 5, 1.4, 1, Enum.Material.SmoothPlastic)
-	Audio.tocar("tiro_revolver", de)
+	if som ~= "" then Audio.tocar(som or "tiro_pistola", de) end -- "" = os outros chumbos do mesmo tiro
 	Audio.tocar(if carne then "impacto_carne" else "impacto_terra", ate)
 end
 

@@ -37,6 +37,8 @@ local Armas = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local TAG = "Arma"
+local PegadaModelo = require(Shared.PegadaModelo)
+local Corpo = require(Shared.Corpo)
 local rng = Random.new()
 
 type Def = {
@@ -754,6 +756,10 @@ end
 type Combo = { ultimo: number, combo: number }
 local combos: { [Tool]: Combo } = {}
 
+-- avisa antes de cada golpe de perto dos jogadores (Systems/Terno desvia)
+local aoGolpe: { (Player, BasePart, number) -> () } = {}
+function Armas.aoGolpear(f: (Player, BasePart, number) -> ()) table.insert(aoGolpe, f) end
+
 local function golpear(j: Player)
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not d.melee or not d.golpes or not char or not hum then return end
@@ -768,6 +774,10 @@ local function golpear(j: Player)
 	local combo = c.combo
 	local g = golpes[combo]
 	Rede.todos("EfeitoGolpe", j, tool, combo, nil) -- todos começam a animação
+	local raizJ = char:FindFirstChild("HumanoidRootPart")
+	if raizJ and raizJ:IsA("BasePart") then
+		for _, f in aoGolpe do f(j, raizJ, d.alcance) end
+	end
 	task.delay(g.atraso, function() -- momento em que a lâmina passa na frente
 		local raiz = char:FindFirstChild("HumanoidRootPart")
 		if tool.Parent ~= char or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") then return end
@@ -928,7 +938,23 @@ end
 -- uma ferramenta nova da arma `tipo` (cópia do modelo), marcando a hora do saque a cada vez que vai para a mão
 function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
-	t.Equipped:Connect(function() t:SetAttribute("SacadoEm", os.clock()) end)
+	t.Equipped:Connect(function()
+		t:SetAttribute("SacadoEm", os.clock())
+		-- os dedos em volta do cabo, da cor da mão de quem segura
+		local mao = t.Parent and Corpo.mao(t.Parent, "Right")
+		local handle = t:FindFirstChild("Handle")
+		if not PegadaModelo.ARMAS[tipo] or not mao or not handle or not handle:IsA("BasePart") then return end
+		local antigos = t:FindFirstChild("Dedos")
+		if antigos then antigos:Destroy() end
+		local dedos = Instance.new("Folder")
+		dedos.Name = "Dedos"
+		for _, cx in PegadaModelo.dedos(tipo, mao.Color) do Caixas.criar(cx, handle.CFrame * GIRO, Vector3.one, handle, dedos) end
+		dedos.Parent = t
+	end)
+	t.Unequipped:Connect(function()
+		local d = t:FindFirstChild("Dedos")
+		if d then d:Destroy() end
+	end)
 	return t
 end
 

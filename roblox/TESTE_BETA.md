@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.67.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.68.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.67.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.68.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -632,9 +632,15 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Cada botão põe o chefe na frente: nome e vida no topo; círculos no chão avisam antes de estourar; rolar salva.
 - [ ] Chefes grandes (GIGANTE, COLOSSO, REI DA PRAGA) passam pelas ruas e pelo portão sem travar.
 - [ ] TROPA DE CHOQUE: tiro de frente quase não tira vida; pelas costas tira. HOMEM-BOMBA explode depois de morto.
-- [ ] HOMEM DE TERNO: anda ereto e calmo, ajeita a gravata, atira, luta de perto e desvia.
-- [ ] ONDA 5: ele vem atrás do chefe; a tela mostra "ELE MANDOU: ..." e a horda obedece.
+- [ ] ONDA 5: a tela mostra "ELE MANDOU: ..." e a horda obedece.
 - [ ] Escola com portão fechado e todos dentro: ele abre o portão.
-- [ ] Com pouca vida vai embora; no próximo chefe volta.
 - [ ] ONDA 100: limpa, aparece "VOCÊS VENCERAM" e a próxima é a 1.
 - [ ] FPS com chefe, ele e 40 zumbis, principalmente no celular.
+
+## Novo na 0.68.0: Paciente Zero e pegada das pistolas
+- [ ] Pistola, .40, caseira e revólver: o cabo dentro da mão e os dedos em volta, parado, andando, recarregando e na moto.
+- [ ] Painel P, CHEFES, PACIENTE ZERO: vem com a chave inglesa na mão, fica longe e só olha. ELE ATACA JÁ: parte para cima.
+- [ ] Onda 1 em diante: ele aparece em todas, e ataca em horas diferentes.
+- [ ] De arma na mão perto dele: ele rouba e atira com ela. Ferido, larga a arma com brilho roxo; dá para pegar de volta.
+- [ ] Arma boa jogada no chão perto dele: ele vai buscar.
+- [ ] Golpear de faca ou machado: às vezes pula para trás.

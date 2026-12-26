@@ -29,7 +29,7 @@ ZumbiModelo.TIPOS = {
 	corredor = { nome = "Corredor", pele = "#8a9a70", camisa = "#9a2a24", calca = "#2b2b2e", vida = 70, velocidade = 15, dano = 10, escala = 1 },
 	brutamontes = { nome = "Brutamontes", pele = "#5e7a55", camisa = nil, calca = "#4d5638", vida = 320, velocidade = 6, dano = 30, escala = 1.35 },
 	-- o homem de terno (Systems/Terno): vida da onda 5, sobe até a 100
-	terno = { nome = "Homem de Terno", pele = "#8f9c7c", camisa = "#22242b", calca = "#2e313a", vida = 650, velocidade = 9, dano = 10, escala = 1, exato = true },
+	terno = { nome = "Paciente Zero", pele = "#8f9c7c", camisa = "#22242b", calca = "#2e313a", vida = 650, velocidade = 9, dano = 10, escala = 1, exato = true },
 } :: { [string]: Tipo }
 for _, c in ChefesModelo.LISTA do
 	ZumbiModelo.TIPOS[ChefesModelo.id(c.onda)] = {

@@ -15,6 +15,7 @@ export type Dados = {
 	corre: number?, -- 0 andando .. 1 disparado
 	acao: string?, -- atributo "Acao" (Systems/Zumbis) e há quantos segundos
 	ta: number?,
+	longa: boolean?, -- segurando arma de duas mãos (Paciente Zero)
 }
 export type Pose = { [string]: CFrame }
 local A = CFrame.Angles

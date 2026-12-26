@@ -161,6 +161,26 @@ function ACOES.t_esquiva(d, t)
 	p.Neck = A(0, -0.3 * k, -0.35 * k * d.lado)
 	return p
 end
+-- golpe de perto: pula para trás com o peito para dentro
+function ACOES.t_recua(d, t)
+	local p: Pose = {}
+	local k = rampa(t, 0, 0.1) * (1 - rampa(t, 0.3, 0.5))
+	braco(p, "Right", 0.9 + 0.4 * k, 1.5 - 0.5 * k, 0, 0.1 + 0.5 * k)
+	braco(p, "Left", 0.9 + 0.4 * k, 1.5 - 0.5 * k, 0, 0.1 + 0.5 * k)
+	emPe(p, A(-0.45 * k, 0, 0), 0.5 * k, 0.3 + 0.2 * k, -0.35 * k, 0.4 + 0.3 * k, d.escala)
+	p.Neck = A(0.4 * k, 0, 0)
+	return p
+end
+-- agacha e pega uma arma do chão (a mão chega aos 0,45 s)
+function ACOES.t_apanha(d, t)
+	local p: Pose = {}
+	local k = rampa(t, 0, 0.4) * (1 - rampa(t, 0.55, 0.95))
+	braco(p, "Right", 0.05 + 0.85 * k, 0.15, 0, -0.1 * k)
+	braco(p, "Left", 0.05 + 0.6 * k, 0.15 + 0.9 * k, 0, 0.1)
+	emPe(p, A(-0.75 * k, 0, 0), 0.02 + 1.25 * k, 0.04 + 1.7 * k, -0.02 + 0.35 * k, 0.04 + 1.75 * k, d.escala)
+	p.Neck = A(0.2 * k, 0, 0)
+	return p
+end
 -- manda: aponta o braço inteiro, sem pressa
 function ACOES.t_ordem(d, t)
 	local p: Pose = {}
@@ -174,6 +194,13 @@ end
 local function revolver(d: Dados, sobe: number, coice: number): Pose
 	local p: Pose = {}
 	braco(p, "Right", 0.1 + 1.45 * sobe + 0.4 * coice, 0.15 * (1 - sobe) + 0.25 * coice, 0, -0.1 * sobe)
+	if d.longa then -- arma comprida: a outra mão segura na frente
+		braco(p, "Left", 0.05 + 1.35 * sobe + 0.2 * coice, 0.15 + 0.2 * sobe, 0, 0.06 - 0.62 * sobe)
+		emPe(p, A(-0.06 * sobe + 0.05 * coice, -0.35 * sobe, 0), -0.12 * sobe, 0.12, 0.2 * sobe, 0.25, d.escala)
+		p.Neck = A(0, 0.3 * sobe, 0)
+		braco(p, "Right", 0.1 + 1.4 * sobe + 0.1 * coice, 0.15 * (1 - sobe) + 0.1 * coice, 0, -0.3 * sobe)
+		return p
+	end
 	braco(p, "Left", 0.05, 0.15, 0, 0.06) -- a outra mão solta: atira com uma só
 	emPe(p, A(0, 0.35 * sobe, 0), -0.12 * sobe, 0.12, 0.15 * sobe, 0.2, d.escala)
 	p.Neck = A(0, -0.3 * sobe, 0)

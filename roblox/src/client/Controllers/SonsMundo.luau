@@ -352,7 +352,7 @@ local function adicionarZumbi(m: Instance)
 			Audio.tocar("zumbi_grito", c)
 		elseif typeof(a) == "string" and string.sub(a, 1, 2) == "t_" then -- o homem de terno não geme: só o som dos golpes
 			local g = string.sub(a, 3)
-			if g ~= "ordem" and g ~= "mira" and g ~= "tiro" and g ~= "recarrega" and g ~= "kit" and g ~= "portao" then Audio.tocar("golpe_ar", c) end
+			if g ~= "ordem" and g ~= "apanha" and g ~= "mira" and g ~= "tiro" and g ~= "recarrega" and g ~= "kit" and g ~= "portao" then Audio.tocar("golpe_ar", c) end
 		elseif a == "cambaleia" or a == "caido" then
 			Audio.tocar("zumbi_gemido", c)
 		end

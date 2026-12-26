@@ -197,7 +197,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
 	-- cada chefe sozinho, na frente do jogador
-	local chefes: { any } = { { nome = "HOMEM DE TERNO", cmd = "terno" } }
+	local chefes: { any } = { { nome = "PACIENTE ZERO", cmd = "terno" }, { nome = "ELE ATACA JÁ", cmd = "terno_ataca" } }
 	for _, c in ChefesModelo.LISTA do table.insert(chefes, { nome = `{c.onda}: {c.nome}`, cmd = "chefe", arg = c.onda }) end
 	secao(rolagem, 8, "CHEFES", chefes)
 	local diag = Instance.new("Frame")

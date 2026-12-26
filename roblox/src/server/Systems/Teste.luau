@@ -212,6 +212,8 @@ local function comando(j: Player, cmd: any, arg: any)
 		if not ZumbiModelo.TIPOS[id] then return end
 		local p = raiz.Position + raiz.CFrame.LookVector * 40
 		Zumbis.criar(id, Vector3.new(p.X, 0, p.Z), true)
+	elseif cmd == "terno_ataca" then
+		Terno.atacarJa()
 	elseif cmd == "terno" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 40
 		Terno.teste(Vector3.new(p.X, 0, p.Z), 5)

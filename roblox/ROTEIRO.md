@@ -66,6 +66,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Zumbis novos: visual variado, visão e audição, cerco, golpes por tipo, reação aos tiros (0.65.0).
 - [x] Ondas de zumbis à noite: levas, especiais, chefe, caixa de suprimentos, portão que arromba (0.66.0).
 - [x] Ondas de 1 a 100, 20 chefes diferentes (um a cada 5) e o homem de terno, que comanda a horda (0.67.0).
+- [x] Paciente Zero em toda onda: chave inglesa, pistola, rouba e pega armas, desvia de golpes; pegada nova das pistolas (0.68.0).
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
