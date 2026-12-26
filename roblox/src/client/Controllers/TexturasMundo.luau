@@ -54,7 +54,7 @@ local editavelFalhou = false
 
 -- as neutras só existem no módulo cartoon e valem nos dois estilos
 local function ehCartoon(nome: string): boolean
-	return TexturasCartoon.TEXTURAS[nome] ~= nil and (CARTOON or TexturasRegra.NEUTRAS[nome] ~= nil)
+	return TexturasCartoon.TEXTURAS[nome] ~= nil and (CARTOON or TexturasRegra.NEUTRAS[nome] ~= nil or TexturasRegra.VEICULO[nome] ~= nil)
 end
 -- de onde vêm os pixels: estilo cartoon (se tiver essa textura) ou Poeira Pintada
 local function fonte(nome: string): (any, string, string)
@@ -67,7 +67,7 @@ local function corDe(nome: string): Color3
 end
 type Info = { largura: number, altura: number, studs: number, quadros: number }
 local function infoDe(nome: string): Info?
-	local studs = TexturasRegra.NEUTRAS[nome]
+	local studs = TexturasRegra.NEUTRAS[nome] or TexturasRegra.VEICULO[nome]
 	if not studs then return Texturas[nome] end
 	local d = TexturasCartoon.TEXTURAS[nome]
 	return if d then { largura = d.largura, altura = d.altura, studs = studs, quadros = 1 } else nil
@@ -169,8 +169,24 @@ local function contexto(p: BasePart): (string?, boolean)
 	return nil, false
 end
 
+-- "moto", "viatura" ou "carro" (os abandonados, que vêm no meio do mapa com o nome "Carro", e as portas deles)
+local function veiculoDe(p: BasePart): string?
+	if p.Name == "Carro" then return "carro" end
+	local a: Instance? = p.Parent
+	while a and a ~= workspace do
+		if a:IsA("Model") then
+			if CollectionService:HasTag(a, "Moto") then return "moto" end
+			if CollectionService:HasTag(a, "Viatura") then return "viatura" end
+		elseif a.Name == "Carros" and a.Parent == workspace then
+			return "carro"
+		end
+		a = a.Parent
+	end
+	return nil
+end
+
 -- a regra de cada peça, guardada: material e cor não mudam (nil = fica lisa)
-type Regra = { nome: string, tingir: boolean, maior: number, meia: number } -- maior lado; metade da diagonal
+type Regra = { nome: string, tingir: boolean, maior: number, meia: number, studs: number?, inteiro: boolean?, veiculo: string? } -- maior lado; metade da diagonal
 local regras: { [BasePart]: Regra } = setmetatable({}, { __mode = "k" }) :: any
 local LISA: Regra = { nome = "", tingir = false, maior = 0, meia = 0 }
 local function regraDe(p: BasePart): Regra?
@@ -183,12 +199,16 @@ local function regraDe(p: BasePart): Regra?
 		local maior = math.max(s.X, s.Y, s.Z)
 		local eq, personagem = contexto(p)
 		local nome: string?, tingir = nil, false
+		local veiculo = if eq or personagem then nil else veiculoDe(p)
+		local v = if veiculo then TexturasRegra.veiculo(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, veiculo) else nil
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
+		elseif veiculo then
+			if v then nome, tingir = v.nome, v.tingir end
 		elseif not personagem then -- corpo, roupa e rosto: não é aqui
 			nome, tingir = TexturasRegra.qual(s, p.Color, p.Material, forma == Enum.PartType.Cylinder)
 		end
-		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2 } end
+		if nome then r = { nome = nome, tingir = tingir, maior = maior, meia = s.Magnitude / 2, studs = v and v.studs, inteiro = v and v.inteiro, veiculo = veiculo } end
 	end
 	regras[p] = r or LISA
 	return r
@@ -282,18 +302,20 @@ local function aplicar(p: BasePart)
 		local c, m = p.Color, corDe(nome)
 		tinta = Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
 	end
-	local tileU = if info.studs > 0 then info.studs else 8
+	local tileU = regra.studs or (if info.studs > 0 then info.studs else 8)
 	local tileV = tileU * info.altura / info.largura
 	if info.quadros > 1 then tileU *= info.quadros end -- folha com N quadros lado a lado: desliza (ver passo)
 	local s = p.Size
 	-- a face de baixo só quando aparece: teto alto, cilindro (o lado redondo usa as quatro) ou peça virada
 	local cf = p.CFrame
 	local baixo = (p:IsA("Part") and p.Shape == Enum.PartType.Cylinder) or cf.UpVector.Y < 0.9 or (math.min(s.X, s.Z) > 4 and cf.Position.Y - s.Y / 2 > 5)
+		or (regra.veiculo ~= nil and regra.veiculo ~= "carro" and nome == "pneu") -- roda que gira mostra todos os lados
+	local menorFace = if regra.veiculo == "moto" then 0.24 elseif regra.veiculo then 0.3 else 0.4
 	for k = 1, if baixo then #FACES + 1 else #FACES do
 		local f = FACES[k] or BAIXO
 		local fu, fv = eixo(s, f.u), eixo(s, f.v)
-		if fu >= 0.4 and fv >= 0.4 then
-			local t = textura(p, f.n, img, tileU, tileV, transp)
+		if fu >= menorFace and fv >= menorFace then
+			local t = textura(p, f.n, img, if regra.inteiro then fu else tileU, if regra.inteiro then fv else tileV, transp)
 			if tinta then t.Color3 = tinta end
 			table.insert(reg.texturas, t)
 			if info.quadros > 1 then table.insert(lonas, t) end
@@ -301,7 +323,8 @@ local function aplicar(p: BasePart)
 	end
 	-- ferrugem subindo da borda de baixo da lataria (só nas laterais, faixa da altura da peça)
 	local fer = idDe("ferrugem_borda")
-	if fer and string.sub(nome, 1, 7) == "lataria" and s.Y > 1 and s.Y < 3.5 then
+	if fer and string.sub(nome, 1, 7) == "lataria" and regra.veiculo ~= "moto" and s.Y > 1 and s.Y < 3.5
+		and (regra.veiculo ~= "carro" or (regra.maior > 8 and s.Y < 2.6)) then -- no carro, só na lataria de baixo (cabine não)
 		for _, f in FACES do
 			if f.n ~= Enum.NormalId.Top then
 				table.insert(reg.texturas, textura(p, f.n, fer, 8, s.Y, 0))

@@ -147,7 +147,7 @@ end
 local function escalarDesde(l: { Caixa }, n0: number, piv: Vector3, k: number)
 	for i = n0 + 1, #l do
 		local b = l[i]
-		l[i] = { o = piv + (b.o - piv) * k, s = b.s * k, c = b.c, mat = b.mat }
+		l[i] = { o = piv + (b.o - piv) * k, s = b.s * k, c = b.c, mat = b.mat, carro = b.carro }
 	end
 end
 CidadeModelo.escalarDesde = escalarDesde

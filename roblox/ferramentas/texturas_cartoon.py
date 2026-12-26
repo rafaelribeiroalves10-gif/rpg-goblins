@@ -462,6 +462,82 @@ def lataria(base, luz, brilho, sombra, contorno, semente):
     return t.img
 
 
+def grade_carro():
+    """Grade da frente (estica na peça): moldura clara e frisos deitados."""
+    t = Tela(32, 16, "#1c1c1e")
+    for y in (3, 6, 9, 12):
+        hline(t, 1, 31, y, "#6a6e74"); hline(t, 1, 31, y + 1, "#3a3d41")
+    for x in (0, 31):
+        vline(t, x, 0, 16, "#8a8d91")
+    hline(t, 0, 32, 0, "#a4a8ac"); hline(t, 0, 32, 15, "#5a5d61")
+    for y in range(5, 11):
+        for x in range(13, 19):
+            if (x - 15.5) ** 2 + (y - 7.5) ** 2 < 8:
+                t.p(x, y, "#a4a8ac")
+    return t.img
+
+
+def calota():
+    """Roda de carro (estica na peça): aro claro, cinco furos, parafusos e o miolo."""
+    t = Tela(32, 32, "#232325")
+    for y in range(32):
+        for x in range(32):
+            dx, dy = x - 15.5, y - 15.5
+            q, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if q > 15.5:
+                continue
+            c = "#8a8d91"
+            if q > 13.5:
+                c = "#c4c8cc" if dx + dy < 0 else "#6a6e72"
+            elif q > 12.3:
+                c = "#5a5d61"
+            elif 6.5 < q < 11.3 and math.cos(5 * a) > 0.1:
+                c = "#2a2a2c"
+            elif q < 3.6:
+                c = "#c4c8cc" if dx + dy < -1 else "#a4a8ac"
+            elif q < 4.6:
+                c = "#5a5d61"
+            t.p(x, y, c)
+    return t.img
+
+
+def painel_moto():
+    """Painel da moto (estica na peça): dois mostradores com ponteiro."""
+    t = Tela(32, 16, "#232325")
+    for cx, ang in ((8, -2.3), (23, -0.7)):
+        for y in range(16):
+            for x in range(32):
+                q = math.hypot(x - cx, y - 7.5)
+                if q < 6.8:
+                    t.p(x, y, "#a4a8ac" if q > 5.8 else "#ecebe4")
+        for k in range(5):
+            t.p(round(cx + math.cos(ang) * k), round(7.5 + math.sin(ang) * k), "#c4261c")
+    t.p(15, 3, "#5aa84a"); t.p(15, 12, "#e08a1e")
+    return t.img
+
+
+def banco_moto():
+    """Banco de courvin preto: gomos com costura clara."""
+    t = Tela(16, 16, "#232325")
+    for x in range(16):
+        t.p(x, 0, "#0c0c0e"); t.p(x, 1, "#3a3d41")
+        if x % 3 != 2:
+            t.p(x, 14, "#6a6e72")
+    hline(t, 3, 9, 4, "#3a3d41")
+    return t.img
+
+
+def motor_moto():
+    """Alumínio fundido do motor (neutra): placa com junta, parafusos e graxa."""
+    r = random.Random(745)
+    t = Tela(16, 16, "#dcdcdc")
+    t.mancha(r, 10, 11, 3, "#a8a8a8")
+    hline(t, 0, 16, 0, "#8c8c8c"); hline(t, 0, 16, 1, "#ffffff"); vline(t, 0, 0, 16, "#8c8c8c"); vline(t, 1, 1, 16, "#f0f0f0")
+    for x, y in ((3, 3), (12, 3), (3, 12), (12, 12)):
+        t.p(x, y, "#8c8c8c"); t.p(x + 1, y, "#8c8c8c"); t.p(x, y + 1, "#8c8c8c"); t.p(x + 1, y + 1, "#6a6a6a"); t.p(x, y, "#ffffff")
+    return t.img
+
+
 def lataria_vinho():
     return lataria("#8a2a24", "#a8443a", "#e08a7a", "#5a1814", "#2e0a08", 571)
 
@@ -514,7 +590,7 @@ def ferrugem_borda():
     px = img.load()
     for y in range(16):
         for x in range(32):
-            if px[x, y][:3] == hexc("#8a2a24"):
+            if y < 7 or px[x, y][:3] == hexc("#8a2a24"):  # em cima, só o pedaço da mancha que deu a volta
                 px[x, y] = (0, 0, 0, 0)
     return img
 
@@ -846,12 +922,46 @@ def couro_tinta():
     return t.img
 
 
+def lataria_tinta():
+    """Pintura de carro e moto em qualquer cor: reflexo diagonal largo, um fio de brilho e poeira leve."""
+    r = random.Random(741)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy, q in ((22, 26, 4), (4, 14, 3)):
+        t.mancha(r, cx, cy, q, "#cecece")
+    for y in range(32):
+        for x in range(32):
+            k = (x - y) % 32
+            if 6 <= k <= 11:
+                t.p(x, y, CZ[3])
+            elif k == 14:
+                t.p(x, y, CZ[4])
+            elif k == 22:
+                t.p(x, y, "#d0d0d0")
+    return t.img
+
+
+def farol_lente():
+    """Farol ou lanterna (estica na peça): aro escuro, lente em gomos e um brilho no canto."""
+    t = Tela(16, 16, CZ[2])
+    for y in range(16):
+        for x in range(16):
+            if x in (0, 15) or y in (0, 15):
+                t.p(x, y, "#606060")
+            elif x in (1, 14) or y in (1, 14):
+                t.p(x, y, CZ[1])
+            elif x % 4 == 0:
+                t.p(x, y, "#c0c0c0")
+    for x, y in ((3, 3), (4, 3), (5, 3), (3, 4), (4, 4), (3, 5), (11, 11), (12, 11)):
+        t.p(x, y, CZ[4])
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
     tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
     camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta,
     pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta,
-    pele_tinta, malha_tinta, jeans_tinta, couro_tinta)}
+    pele_tinta, malha_tinta, jeans_tinta, couro_tinta, lataria_tinta, farol_lente, motor_moto)}
 
 
 def cinzas(img):
@@ -878,6 +988,8 @@ TODAS = {
     "grip_pontilhado": grip_pontilhado, "cano_fuligem": cano_fuligem, "oliva_granada": oliva_granada,
     "fita_prata": fita_prata, "fita_isolante": fita_isolante, "fita_oliva": fita_oliva, "couro_cabo": couro_cabo,
     "borracha_soleira": borracha_soleira,
+    # veículos
+    "grade_carro": grade_carro, "calota": calota, "painel_moto": painel_moto, "banco_moto": banco_moto,
     **NEUTRAS,
 }
 

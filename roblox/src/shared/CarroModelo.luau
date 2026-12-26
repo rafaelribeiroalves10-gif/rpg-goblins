@@ -277,7 +277,7 @@ function CarroModelo.colocar(solido: { Caixa }, visual: { Caixa }, m: Modelo, cx
 			if sentido > 0 then nx, nz, sx, sz = cx - (o.Z + s.Z), cz + o.X, s.Z, s.X
 			else nx, nz, sx, sz = cx + o.Z, cz - (o.X + s.X), s.Z, s.X end
 		end
-		return { o = Vector3.new(nx, y0 + o.Y, nz), s = Vector3.new(sx, s.Y, sz), c = b.c, mat = b.mat }
+		return { o = Vector3.new(nx, y0 + o.Y, nz), s = Vector3.new(sx, s.Y, sz), c = b.c, mat = b.mat, carro = true }
 	end
 	for _, b in m.solido do table.insert(solido, T(b)) end
 	for _, b in m.visual do table.insert(visual, T(b)) end

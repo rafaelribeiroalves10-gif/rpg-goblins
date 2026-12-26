@@ -182,7 +182,7 @@ function ViadutoModelo.montar(): Modelo
 		local function esc(lista: { Caixa }, n0: number)
 			for i = n0 + 1, #lista do
 				local b = lista[i]
-				lista[i] = { o = piv + (b.o - piv) * 1.5, s = b.s * 1.5, c = b.c, mat = b.mat }
+				lista[i] = { o = piv + (b.o - piv) * 1.5, s = b.s * 1.5, c = b.c, mat = b.mat, carro = b.carro }
 			end
 		end
 		esc(mod.solido, n0s)

@@ -347,7 +347,7 @@ function EstradaModelo.montar(): Modelo
 	-- (faixas de 2,1 m como numa fila parada, carros iguais aos da cidade, ônibus de 11 m, trem, pedágio, viaduto)
 	local k = EstradaModelo.ESCALA
 	local function esc(l: { Caixa })
-		for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat } end
+		for i, b in l do l[i] = { o = b.o * k, s = b.s * k, c = b.c, mat = b.mat, carro = b.carro } end
 	end
 	esc(mod.solido); esc(mod.visual); esc(mod.escadas)
 	for i, c in cunhas do cunhas[i] = { o = c.o * k, s = c.s * k, c = c.c, mat = c.mat, sobe = c.sobe } end

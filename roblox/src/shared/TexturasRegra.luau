@@ -13,7 +13,7 @@ Regra.NEUTRAS = {
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
 	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
-	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2,
+	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2, lataria_tinta = 5,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -90,6 +90,49 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 	if cil and claro < 0.2 and s.X < 3 and s.Y > 1.4 then return "pneu", false end
 	if maior > 60 and math.min(s.X, s.Z) > 30 then return "terra_tinta", true end
 	return "plastico_tinta", true
+end
+
+-- ===================== veículos =====================
+-- desenhos que só veículo usa e quantos studs cobrem (os `inteiro` esticam na face: um farol, uma calota)
+Regra.VEICULO = { farol_lente = 1, grade_carro = 1, calota = 1, painel_moto = 1, banco_moto = 1.2, motor_moto = 1.2 } :: { [string]: number }
+local FAROL, LANTERNA, GRADE, ARO = hex("#e8e2c8"), hex("#a8281e"), hex("#1c1c1e"), hex("#8a8d91") -- cores do CarroModelo
+local BANCO_MOTO, PAINEL, PNEU_MOTO = hex("#151515"), hex("#d6dacb"), hex("#19191a") -- e do MotoModelo
+export type Veiculo = { nome: string, tingir: boolean, studs: number?, inteiro: boolean? }
+
+-- tipo: "moto" (peças miúdas), "carro" (abandonado) ou "viatura" (4x4, caminhão, tanque). nil = fica lisa
+function Regra.veiculo(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, tipo: string): Veiculo?
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	local meio = s.X + s.Y + s.Z - maior - menor
+	local claro = (c.R + c.G + c.B) / 3
+	if mat == M.Neon then return nil end
+	if tipo == "moto" then
+		if meio < 0.25 then return nil end
+		if dist(c, PNEU_MOTO) < 0.01 then return { nome = "pneu", tingir = false, studs = 1 } end
+		if mat == M.Fabric then return if dist(c, BANCO_MOTO) < 0.02 then { nome = "banco_moto", tingir = false } else nil end
+		if dist(c, PAINEL) < 0.01 then return { nome = "painel_moto", tingir = false, inteiro = true } end
+		if mat == M.CorrodedMetal then return { nome = "ferrugem_tinta", tingir = true, studs = 1.5 } end
+		if mat == M.Metal then
+			local cinza = math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.05
+			return if cinza and claro > 0.3 and claro < 0.75 and menor > 0.5 then { nome = "motor_moto", tingir = true } else { nome = "metal_tinta", tingir = true, studs = 1.5 }
+		end
+		if claro < 0.125 then return nil end -- plástico preto: o desenho nem aparece
+		return { nome = "lataria_tinta", tingir = true, studs = 1.6 }
+	end
+	if tipo == "carro" then
+		if mat == M.SmoothPlastic and menor < 0.2 and meio > 0.3 then
+			if dist(c, FAROL) < 0.01 or dist(c, LANTERNA) < 0.01 then return { nome = "farol_lente", tingir = true, inteiro = true } end
+			if dist(c, GRADE) < 0.01 and maior > 1.4 and maior < 2.6 and math.abs(s.Y - meio) < 0.01 then return { nome = "grade_carro", tingir = false, inteiro = true } end
+		end
+		if mat == M.Metal and dist(c, ARO) < 0.01 and menor < 0.2 then return { nome = "calota", tingir = false, inteiro = true } end
+	end
+	local nome, tingir = Regra.qual(s, c, mat, cil)
+	if tipo == "carro" and (nome == "metal_tinta" or nome == "chapa_zinco") and claro > 0.17 and maior > 1.5 then return { nome = "lataria_tinta", tingir = true } end
+	if tipo == "viatura" then
+		if not nome and maior >= 0.5 and meio >= 0.4 and mat ~= M.ForceField then return { nome = "metal_tinta", tingir = true, studs = 2 } end
+		if nome == "plastico_tinta" and claro > 0.17 then return { nome = "metal_tinta", tingir = true, studs = 3 } end -- chapa pintada do 4x4
+	end
+	if not nome then return nil end
+	return { nome = nome :: string, tingir = tingir }
 end
 
 -- zumbis e jogadores (Controllers/TexturasZumbi e TexturasPessoa): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
