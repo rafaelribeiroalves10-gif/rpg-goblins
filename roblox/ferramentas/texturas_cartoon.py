@@ -679,9 +679,64 @@ def xadrez_tinta():
     return t.img
 
 
+def camuflado_tinta():
+    """Lona do exército: manchas largas de três tons."""
+    r = random.Random(715)
+    t = Tela(32, 32, CZ[2])
+    for cor, n, tam in (("#b0b0b0", 5, 5), ("#f2f2f2", 4, 4), ("#8e8e8e", 4, 3)):
+        for k in range(n):
+            x, y = r.randint(0, 31), (k * 32 // n + r.randint(0, 5)) % 32
+            for a in range(3):  # três bolas emendadas: mancha comprida
+                cx, cy, q = x + a * tam, y + r.randint(-2, 2), tam - a % 2
+                for dy in range(-q // 2, q // 2 + 1):
+                    hline(t, cx - q, cx + q - abs(dy), cy + dy, cor)
+    return t.img
+
+
+def saco_tinta():
+    """Saco de areia: juta trançada, com a costura da boca."""
+    t = Tela(16, 16, CZ[2])
+    for y in range(16):
+        for x in range(16):
+            a = (x // 2 + y // 2) % 2
+            t.p(x, y, (CZ[3] if x % 2 == 0 else CZ[2]) if a else (CZ[1] if y % 2 else "#cacaca"))
+    hline(t, 0, 16, 13, CZ[1])
+    for x in range(0, 16, 4):
+        vline(t, x + 1, 12, 15, CZ[4]); t.p(x + 2, 14, CZ[0])
+    return t.img
+
+
+def gabiao_tinta():
+    """Gabião: pano grosso apertado por uma tela de arame, estufado entre os fios."""
+    t = Tela(16, 16, CZ[2])
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x % 8, y % 8
+            t.p(x, y, CZ[0] if dx == 0 or dy == 0 else CZ[4] if dx == 1 or dy == 1 else CZ[1] if dx == 7 or dy == 7 else CZ[3] if dx + dy < 7 else CZ[2])
+    return t.img
+
+
+def taco_tinta():
+    """Piso de taco: quadros de tabuinhas, um deitado e um em pé."""
+    r = random.Random(718)
+    t = Tela(32, 32, CZ[2])
+    for a in (0, 16):
+        for b in (0, 16):
+            pe = a != b
+            for k in range(4):
+                cor = (CZ[2], CZ[3], "#cacaca", CZ[2])[(k + a // 16 + r.randint(0, 1)) % 4]
+                for i in range(16):
+                    for j in range(4):
+                        c = CZ[1] if j == 3 or i == 15 else CZ[4] if j == 0 and i > 1 else cor
+                        x, y = (a + k * 4 + j, b + i) if pe else (a + i, b + k * 4 + j)
+                        t.p(x, y, c)
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
-    tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta)}
+    tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
+    camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta)}
 
 
 def cinzas(img):

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.71.1)
+## Versão beta (0.72.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -325,6 +325,11 @@ modelo (antena do quartel, cancelas) também nunca some. Na conta feita fora do 
 512 studs. Só o desenho some: a peça continua na memória e no lugar.
 Regra em `Shared/Miudeza`, distâncias em `Config.MIUDEZA_*`, quem faz é `Controllers/MiudezasMundo`. No painel de teste, o botão
 MIUDEZAS liga e desliga na hora.
+
+## Texturas da Rua do Quartel (0.72.0)
+Quatro texturas neutras novas, tingidas com a cor da peça (`ferramentas/texturas_cartoon.py`, regra em `TexturasRegra`):
+`camuflado_tinta` (lona verde-oliva grande: barracas, toldos), `saco_tinta` (juta dos sacos de areia), `gabiao_tinta` (muro de
+gabião) e `taco_tinta` (chão de casa e loja). Valem para o mapa todo; o resto da rua já entrava nas regras gerais.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

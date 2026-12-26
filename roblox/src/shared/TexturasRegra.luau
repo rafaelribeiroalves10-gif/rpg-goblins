@@ -11,6 +11,7 @@ local M, hex = Enum.Material, Color3.fromHex
 Regra.NEUTRAS = {
 	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 3, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
+	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -48,6 +49,7 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 		if dist(c, BARRO) < 0.2 then return "telha_barro", false end
 		return "telha_tinta", true
 	end
+	if mat == M.WoodPlanks and s.Y < 0.1 and math.min(s.X, s.Z) > 4.5 then return "taco_tinta", true end -- chão de casa e loja
 	if mat == M.WoodPlanks and dist(c, COMPENSADO) < 0.15 then return "compensado", false end
 	if mat == M.Wood or mat == M.WoodPlanks then return "tabua_tinta", true end
 	if mat == M.Cardboard then return "papelao_tinta", true end
@@ -61,6 +63,13 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 	if mat == M.Fabric then
 		if dist(c, PNEU) < 0.06 then return "pneu", false end
 		if dist(c, LONA) < 0.08 then return "lona_animada", false end
+		local menor = math.min(s.X, s.Y, s.Z)
+		local meio = s.X + s.Y + s.Z - maior - menor
+		if claro < 0.55 and c.G >= c.R - 0.02 and c.B < c.G * 0.78 then -- verde-oliva: pano grande do exército
+			if meio > 2.5 and menor < 0.6 then return "camuflado_tinta", true end
+		elseif claro > 0.35 and claro < 0.72 and c.R > c.G and c.R < c.G * 1.25 and c.B < c.G * 0.86 and menor > 0.5 then -- bege e grosso
+			return if menor > 2.4 then "gabiao_tinta" else "saco_tinta", true
+		end
 		return "tecido_tinta", true
 	end
 	if mat == M.Grass or mat == M.LeafyGrass then return "grama_tinta", true end
