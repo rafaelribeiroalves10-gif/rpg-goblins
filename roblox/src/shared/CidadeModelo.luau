@@ -150,6 +150,119 @@ local function escalarDesde(l: { Caixa }, n0: number, piv: Vector3, k: number)
 end
 CidadeModelo.escalarDesde = escalarDesde
 
+-- ============================== lotes (casa, loja, predinho, ruína, baldio, posto) ==============================
+-- usado aqui e nas ruas do mapa da escola (BairrosModelo)
+function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
+	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+	end
+	-- ===== lotes =====
+	for _, L in lotes do
+		local rl = sorteador(L.sem)
+		local N, Sul, E = L.frente == "N", L.frente == "S", L.frente == "E"
+		local W = if N or Sul then L.x1 - L.x0 else L.z1 - L.z0 -- largura da frente
+		local D = if N or Sul then L.z1 - L.z0 else L.x1 - L.x0 -- fundo
+		-- (u ao longo da frente, v para dentro a partir da calçada)
+		local function P(fn: Fn, u: number, v: number, y: number, du: number, dv: number, h: number, c: Color3, m: Enum.Material?)
+			if N then fn(L.x0 + u, y, L.z1 - v - dv, du, h, dv, c, m)
+			elseif Sul then fn(L.x1 - u - du, y, L.z0 + v, du, h, dv, c, m)
+			elseif E then fn(L.x1 - v - dv, y, L.z1 - u - du, dv, h, du, c, m)
+			else fn(L.x0 + v, y, L.z0 + u, dv, h, du, c, m) end
+		end
+		local function mundo(u: number, v: number, y: number): Vector3
+			if N then return Vector3.new(L.x0 + u, y, L.z1 - v)
+			elseif Sul then return Vector3.new(L.x1 - u, y, L.z0 + v)
+			elseif E then return Vector3.new(L.x1 - v, y, L.z1 - u)
+			else return Vector3.new(L.x0 + v, y, L.z0 + u) end
+		end
+		local parede = cor(rl, PAREDES)
+		local function janela(u: number, v: number, y: number, w: number, h: number)
+			local t = rl()
+			local c = if t < 0.45 then hex("#2a2826") elseif t < 0.7 then hex("#5b6b70") elseif t < 0.85 then hex("#7a5a3a") else hex("#1a1a1a")
+			P(B, u, v - 0.12, y, w, 0.12, h, c, if t < 0.7 and t >= 0.45 then M.Glass else M.SmoothPlastic)
+			P(B, u - 0.3, v - 0.2, y - 0.3, w + 0.6, 0.2, 0.3, parede:Lerp(PRETO, 0.25), M.Concrete) -- peitoril
+		end
+		if L.tipo == "casa" then
+			local h = 8 * L.andares
+			P(S, 1, 3, 0, W - 2, D - 4, h, parede, M.Plaster)
+			if rl() < 0.6 then -- telhado de telha em degraus
+				local tel = hex("#8a3a2a"):Lerp(hex("#6a4a3a"), rl())
+				for k = 0, 2 do P(B, 0.5, 2.5 + k * (D - 3) / 7, h + k, W - 1, D - 3 - k * 2 * (D - 3) / 7, 1, tel:Lerp(PRETO, k * 0.08), M.Slate) end
+			else
+				P(B, 1, 3, h, W - 2, D - 4, 0.8, parede:Lerp(PRETO, 0.2), M.Concrete)
+				if rl() < 0.5 then P(B, W * 0.6, D * 0.5, h + 0.8, 2.4, 2.4, 2.4, hex("#4a5866"), M.Plastic) end -- caixa d'água
+			end
+			P(B, W * 0.28, 2.88, 0, 2.4, 0.12, 6.4, MADEIRA:Lerp(PRETO, rl() * 0.4), M.Wood) -- porta
+			janela(W * 0.55, 3, 2.6, math.min(3, W * 0.3), 2.6)
+			for k = 1, L.andares - 1 do janela(W * 0.2, 3, 8 * k + 2.6, 2.4, 2.6); janela(W * 0.6, 3, 8 * k + 2.6, 2.4, 2.6) end
+			P(S, 0, 0, 0, W * 0.2, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick) -- muro do quintal com o portão aberto
+			P(S, W * 0.45, 0, 0, W * 0.55, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick)
+			P(B, rl(1, W - 3), 2.9, rl(0.5, 3), rl(1, 2.5), 0.05, rl(1, 3), parede:Lerp(PRETO, 0.35), M.SmoothPlastic) -- mancha
+		elseif L.tipo == "loja" then
+			local h = if L.andares == 1 then 9 else 17
+			P(S, 0, 0, 0, W, D, h, parede, M.Concrete)
+			P(B, 1, -0.12, 0, W - 2, 0.12, 6.5, hex("#1e2224"), M.SmoothPlastic) -- vitrine escura
+			if rl() < 0.5 then P(B, 1, -0.2, 3.6 + rl(0, 2), W - 2, 0.15, 3, hex("#7d8288"), M.CorrodedMetal) end -- porta de enrolar
+			local cl = cor(rl, VIVAS)
+			P(B, 0.5, -1.8, 6.9, W - 1, 1.8, 0.35, cl, M.Fabric) -- toldo
+			P(B, 1, -0.3, 7.4, W - 2, 0.25, 1.5, cl:Lerp(BRANCO, 0.4), M.SmoothPlastic) -- placa
+			P(B, 2, -0.38, 7.85, (W - 4) * rl(0.4, 0.8), 0.1, 0.6, cl:Lerp(PRETO, 0.4), M.SmoothPlastic)
+			if L.andares == 2 then janela(1.5, 0, 11, W * 0.35, 3); janela(W * 0.55, 0, 11, W * 0.35, 3) end
+			P(B, 0, 0, h, W, D, 0.6, parede:Lerp(PRETO, 0.2), M.Concrete)
+		elseif L.tipo == "predinho" then
+			local h = 9 * L.andares
+			P(S, 0, 1, 0, W, D - 1, h, parede, M.Concrete)
+			P(B, W * 0.4, 0.88, 0, 2.8, 0.12, 7, hex("#2a2826"), M.SmoothPlastic) -- entrada
+			for k = 1, L.andares - 1 do
+				P(B, 1, 0.88, 9 * k + 2.5, W - 2, 0.12, 4, hex("#2a2e30"), M.Glass)
+				P(B, 0.6, 0.7, 9 * k + 2.2, W - 1.2, 0.3, 0.3, parede:Lerp(PRETO, 0.2), M.Concrete)
+				if rl() < 0.5 then P(B, rl(1, W - 4), 0.75, 9 * k + 2.5, rl(1.5, 3), 0.1, 4, hex("#7a5a3a"), M.WoodPlanks) end
+			end
+			P(B, 0, 1, h, W, D - 1, 1, parede:Lerp(PRETO, 0.25), M.Concrete)
+			P(B, W * 0.3, D * 0.4, h + 1, 3, 3, 3, hex("#4a5866"), M.CorrodedMetal)
+		elseif L.tipo == "ruina" then
+			local hA, hB = rl(4, 11), rl(3, 9)
+			P(S, 0, 1, 0, W * 0.35, 0.8, hA, parede, M.Brick)
+			P(S, W * 0.65, 1, 0, W * 0.35, 0.8, hB, parede, M.Brick)
+			P(S, 0, 1.8, 0, 0.8, D * rl(0.5, 0.9), rl(3, 8), parede:Lerp(PRETO, 0.1), M.Brick)
+			P(S, 0, D - 0.8, 0, W, 0.8, rl(1, 3), parede:Lerp(PRETO, 0.1), M.Brick)
+			for _ = 1, 4 do P(B, rl(1, W - 3), rl(2, D - 3), 0, rl(1, 2.6), rl(1, 2.6), rl(0.4, 1.4), cor(rl, CINZAS), M.Concrete) end
+			P(S, rl(2, W - 5), rl(3, D - 5), 0, 3, 3, 1.2, cor(rl, CINZAS), M.Concrete)
+			P(B, W * 0.35, 1.2, hA - 0.5, 0.12, 2, 0.12, FERRUGEM, M.CorrodedMetal)
+			if rl() < 0.3 then table.insert(mod.loot, mundo(W * 0.5, D * 0.5, 0)) end
+		elseif L.tipo == "baldio" then
+			P(S, 0, 0.5, 0, W * 0.4, 0.2, 4, hex("#7d8288"), M.DiamondPlate)
+			P(S, W * 0.7, 0.5, 0, W * 0.3, 0.2, 4, hex("#7d8288"), M.DiamondPlate)
+			P(B, 0, 0, 0, W, D, 0.08, hex("#6a6048"), M.Ground)
+			for _ = 1, 3 do P(B, rl(1, W - 2), rl(3, D - 2), 0, 1.4, 1.4, 0.6, PRETO, M.SmoothPlastic) end -- pneus
+			P(S, rl(2, W - 6), rl(4, D - 8), 0, 4, 1.6, 7, FERRUGEM, M.CorrodedMetal) -- carcaça
+			if rl() < 0.5 then
+				local tv = mundo(W * 0.8, D * 0.7, 0)
+				S(tv.X - 0.5, 0, tv.Z - 0.5, 1, 8, 1, TRONCO, M.Wood); B(tv.X - 2.5, 5.5, tv.Z - 0.2, 5, 0.4, 0.4, TRONCO, M.Wood)
+			end
+			if rl() < 0.35 then table.insert(mod.loot, mundo(W * 0.3, D * 0.4, 0.08)) end
+		elseif L.tipo == "posto" then
+			P(B, 0, 0, 0, W, D, 0.1, hex("#4a4744"), M.Concrete)
+			for _, c in { { 3, 3 }, { W - 3.6, 3 }, { 3, D * 0.6 }, { W - 3.6, D * 0.6 } } do P(S, c[1], c[2], 0, 0.6, 0.6, 7, BRANCO, M.Metal) end
+			P(B, 1.5, 1.5, 7, W - 3, D * 0.6 + 1, 1, BRANCO, M.Metal)
+			P(B, 1.5, 1.4, 7.2, W - 3, 0.12, 0.6, hex("#b3392c"), M.SmoothPlastic)
+			for _, bu in { W * 0.3, W * 0.65 } do
+				P(S, bu - 1.5, D * 0.3, 0, 3, 1.4, 0.4, hex("#8d877d"), M.Concrete)
+				P(S, bu - 0.6, D * 0.3 + 0.2, 0.4, 1.2, 1, 3, hex("#b3392c"), M.Metal)
+				P(B, bu - 0.4, D * 0.3 + 0.08, 2.2, 0.8, 0.12, 0.8, PRETO, M.SmoothPlastic)
+			end
+			P(S, W * 0.25, D - 7, 0, W * 0.5, 6.5, 6, BRANCO, M.Concrete) -- lojinha
+			P(B, W * 0.3, D - 7.12, 0, W * 0.4, 0.12, 4.5, hex("#1e2224"), M.SmoothPlastic)
+			P(S, W - 2, 0.5, 0, 0.6, 0.6, 12, hex("#5d6064"), M.Metal); P(B, W - 3.6, 0.6, 9, 3.8, 0.4, 4, hex("#b3392c"), M.SmoothPlastic) -- totem de preço
+			P(B, W - 3.2, 0.5, 10.4, 3, 0.12, 0.6, BRANCO, M.SmoothPlastic); P(B, W - 3.2, 0.5, 11.4, 3, 0.12, 0.6, BRANCO, M.SmoothPlastic)
+			table.insert(mod.loot, mundo(W * 0.5, D - 9, 0.1))
+		end
+	end
+end
+
 -- ============================== montar (os blocos) ==============================
 function CidadeModelo.montar(pl: Planta): Modelo
 	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, carros = {} }
@@ -377,108 +490,7 @@ function CidadeModelo.montar(pl: Planta): Modelo
 		for _, b in { { mx + 6, mz + 3 }, { mx - 11, mz - 4.5 }, { mx + 6, q.z0 + 6 } } do S(b[1], 0, b[2], 5, 1.2, 1.4, MADEIRA, M.Wood) end
 	end
 
-	-- ===== lotes =====
-	for _, L in pl.lotes do
-		local rl = sorteador(L.sem)
-		local N, Sul, E = L.frente == "N", L.frente == "S", L.frente == "E"
-		local W = if N or Sul then L.x1 - L.x0 else L.z1 - L.z0 -- largura da frente
-		local D = if N or Sul then L.z1 - L.z0 else L.x1 - L.x0 -- fundo
-		-- (u ao longo da frente, v para dentro a partir da calçada)
-		local function P(fn: Fn, u: number, v: number, y: number, du: number, dv: number, h: number, c: Color3, m: Enum.Material?)
-			if N then fn(L.x0 + u, y, L.z1 - v - dv, du, h, dv, c, m)
-			elseif Sul then fn(L.x1 - u - du, y, L.z0 + v, du, h, dv, c, m)
-			elseif E then fn(L.x1 - v - dv, y, L.z1 - u - du, dv, h, du, c, m)
-			else fn(L.x0 + v, y, L.z0 + u, dv, h, du, c, m) end
-		end
-		local function mundo(u: number, v: number, y: number): Vector3
-			if N then return Vector3.new(L.x0 + u, y, L.z1 - v)
-			elseif Sul then return Vector3.new(L.x1 - u, y, L.z0 + v)
-			elseif E then return Vector3.new(L.x1 - v, y, L.z1 - u)
-			else return Vector3.new(L.x0 + v, y, L.z0 + u) end
-		end
-		local parede = cor(rl, PAREDES)
-		local function janela(u: number, v: number, y: number, w: number, h: number)
-			local t = rl()
-			local c = if t < 0.45 then hex("#2a2826") elseif t < 0.7 then hex("#5b6b70") elseif t < 0.85 then hex("#7a5a3a") else hex("#1a1a1a")
-			P(B, u, v - 0.12, y, w, 0.12, h, c, if t < 0.7 and t >= 0.45 then M.Glass else M.SmoothPlastic)
-			P(B, u - 0.3, v - 0.2, y - 0.3, w + 0.6, 0.2, 0.3, parede:Lerp(PRETO, 0.25), M.Concrete) -- peitoril
-		end
-		if L.tipo == "casa" then
-			local h = 8 * L.andares
-			P(S, 1, 3, 0, W - 2, D - 4, h, parede, M.Plaster)
-			if rl() < 0.6 then -- telhado de telha em degraus
-				local tel = hex("#8a3a2a"):Lerp(hex("#6a4a3a"), rl())
-				for k = 0, 2 do P(B, 0.5, 2.5 + k * (D - 3) / 7, h + k, W - 1, D - 3 - k * 2 * (D - 3) / 7, 1, tel:Lerp(PRETO, k * 0.08), M.Slate) end
-			else
-				P(B, 1, 3, h, W - 2, D - 4, 0.8, parede:Lerp(PRETO, 0.2), M.Concrete)
-				if rl() < 0.5 then P(B, W * 0.6, D * 0.5, h + 0.8, 2.4, 2.4, 2.4, hex("#4a5866"), M.Plastic) end -- caixa d'água
-			end
-			P(B, W * 0.28, 2.88, 0, 2.4, 0.12, 6.4, MADEIRA:Lerp(PRETO, rl() * 0.4), M.Wood) -- porta
-			janela(W * 0.55, 3, 2.6, math.min(3, W * 0.3), 2.6)
-			for k = 1, L.andares - 1 do janela(W * 0.2, 3, 8 * k + 2.6, 2.4, 2.6); janela(W * 0.6, 3, 8 * k + 2.6, 2.4, 2.6) end
-			P(S, 0, 0, 0, W * 0.2, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick) -- muro do quintal com o portão aberto
-			P(S, W * 0.45, 0, 0, W * 0.55, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick)
-			P(B, rl(1, W - 3), 2.9, rl(0.5, 3), rl(1, 2.5), 0.05, rl(1, 3), parede:Lerp(PRETO, 0.35), M.SmoothPlastic) -- mancha
-		elseif L.tipo == "loja" then
-			local h = if L.andares == 1 then 9 else 17
-			P(S, 0, 0, 0, W, D, h, parede, M.Concrete)
-			P(B, 1, -0.12, 0, W - 2, 0.12, 6.5, hex("#1e2224"), M.SmoothPlastic) -- vitrine escura
-			if rl() < 0.5 then P(B, 1, -0.2, 3.6 + rl(0, 2), W - 2, 0.15, 3, hex("#7d8288"), M.CorrodedMetal) end -- porta de enrolar
-			local cl = cor(rl, VIVAS)
-			P(B, 0.5, -1.8, 6.9, W - 1, 1.8, 0.35, cl, M.Fabric) -- toldo
-			P(B, 1, -0.3, 7.4, W - 2, 0.25, 1.5, cl:Lerp(BRANCO, 0.4), M.SmoothPlastic) -- placa
-			P(B, 2, -0.38, 7.85, (W - 4) * rl(0.4, 0.8), 0.1, 0.6, cl:Lerp(PRETO, 0.4), M.SmoothPlastic)
-			if L.andares == 2 then janela(1.5, 0, 11, W * 0.35, 3); janela(W * 0.55, 0, 11, W * 0.35, 3) end
-			P(B, 0, 0, h, W, D, 0.6, parede:Lerp(PRETO, 0.2), M.Concrete)
-		elseif L.tipo == "predinho" then
-			local h = 9 * L.andares
-			P(S, 0, 1, 0, W, D - 1, h, parede, M.Concrete)
-			P(B, W * 0.4, 0.88, 0, 2.8, 0.12, 7, hex("#2a2826"), M.SmoothPlastic) -- entrada
-			for k = 1, L.andares - 1 do
-				P(B, 1, 0.88, 9 * k + 2.5, W - 2, 0.12, 4, hex("#2a2e30"), M.Glass)
-				P(B, 0.6, 0.7, 9 * k + 2.2, W - 1.2, 0.3, 0.3, parede:Lerp(PRETO, 0.2), M.Concrete)
-				if rl() < 0.5 then P(B, rl(1, W - 4), 0.75, 9 * k + 2.5, rl(1.5, 3), 0.1, 4, hex("#7a5a3a"), M.WoodPlanks) end
-			end
-			P(B, 0, 1, h, W, D - 1, 1, parede:Lerp(PRETO, 0.25), M.Concrete)
-			P(B, W * 0.3, D * 0.4, h + 1, 3, 3, 3, hex("#4a5866"), M.CorrodedMetal)
-		elseif L.tipo == "ruina" then
-			local hA, hB = rl(4, 11), rl(3, 9)
-			P(S, 0, 1, 0, W * 0.35, 0.8, hA, parede, M.Brick)
-			P(S, W * 0.65, 1, 0, W * 0.35, 0.8, hB, parede, M.Brick)
-			P(S, 0, 1.8, 0, 0.8, D * rl(0.5, 0.9), rl(3, 8), parede:Lerp(PRETO, 0.1), M.Brick)
-			P(S, 0, D - 0.8, 0, W, 0.8, rl(1, 3), parede:Lerp(PRETO, 0.1), M.Brick)
-			for _ = 1, 4 do P(B, rl(1, W - 3), rl(2, D - 3), 0, rl(1, 2.6), rl(1, 2.6), rl(0.4, 1.4), cor(rl, CINZAS), M.Concrete) end
-			P(S, rl(2, W - 5), rl(3, D - 5), 0, 3, 3, 1.2, cor(rl, CINZAS), M.Concrete)
-			P(B, W * 0.35, 1.2, hA - 0.5, 0.12, 2, 0.12, FERRUGEM, M.CorrodedMetal)
-			if rl() < 0.3 then table.insert(mod.loot, mundo(W * 0.5, D * 0.5, 0)) end
-		elseif L.tipo == "baldio" then
-			P(S, 0, 0.5, 0, W * 0.4, 0.2, 4, hex("#7d8288"), M.DiamondPlate)
-			P(S, W * 0.7, 0.5, 0, W * 0.3, 0.2, 4, hex("#7d8288"), M.DiamondPlate)
-			P(B, 0, 0, 0, W, D, 0.08, hex("#6a6048"), M.Ground)
-			for _ = 1, 3 do P(B, rl(1, W - 2), rl(3, D - 2), 0, 1.4, 1.4, 0.6, PRETO, M.SmoothPlastic) end -- pneus
-			P(S, rl(2, W - 6), rl(4, D - 8), 0, 4, 1.6, 7, FERRUGEM, M.CorrodedMetal) -- carcaça
-			if rl() < 0.5 then
-				local tv = mundo(W * 0.8, D * 0.7, 0)
-				S(tv.X - 0.5, 0, tv.Z - 0.5, 1, 8, 1, TRONCO, M.Wood); B(tv.X - 2.5, 5.5, tv.Z - 0.2, 5, 0.4, 0.4, TRONCO, M.Wood)
-			end
-			if rl() < 0.35 then table.insert(mod.loot, mundo(W * 0.3, D * 0.4, 0.08)) end
-		elseif L.tipo == "posto" then
-			P(B, 0, 0, 0, W, D, 0.1, hex("#4a4744"), M.Concrete)
-			for _, c in { { 3, 3 }, { W - 3.6, 3 }, { 3, D * 0.6 }, { W - 3.6, D * 0.6 } } do P(S, c[1], c[2], 0, 0.6, 0.6, 7, BRANCO, M.Metal) end
-			P(B, 1.5, 1.5, 7, W - 3, D * 0.6 + 1, 1, BRANCO, M.Metal)
-			P(B, 1.5, 1.4, 7.2, W - 3, 0.12, 0.6, hex("#b3392c"), M.SmoothPlastic)
-			for _, bu in { W * 0.3, W * 0.65 } do
-				P(S, bu - 1.5, D * 0.3, 0, 3, 1.4, 0.4, hex("#8d877d"), M.Concrete)
-				P(S, bu - 0.6, D * 0.3 + 0.2, 0.4, 1.2, 1, 3, hex("#b3392c"), M.Metal)
-				P(B, bu - 0.4, D * 0.3 + 0.08, 2.2, 0.8, 0.12, 0.8, PRETO, M.SmoothPlastic)
-			end
-			P(S, W * 0.25, D - 7, 0, W * 0.5, 6.5, 6, BRANCO, M.Concrete) -- lojinha
-			P(B, W * 0.3, D - 7.12, 0, W * 0.4, 0.12, 4.5, hex("#1e2224"), M.SmoothPlastic)
-			P(S, W - 2, 0.5, 0, 0.6, 0.6, 12, hex("#5d6064"), M.Metal); P(B, W - 3.6, 0.6, 9, 3.8, 0.4, 4, hex("#b3392c"), M.SmoothPlastic) -- totem de preço
-			P(B, W - 3.2, 0.5, 10.4, 3, 0.12, 0.6, BRANCO, M.SmoothPlastic); P(B, W - 3.2, 0.5, 11.4, 3, 0.12, 0.6, BRANCO, M.SmoothPlastic)
-			table.insert(mod.loot, mundo(W * 0.5, D - 9, 0.1))
-		end
-	end
+	CidadeModelo.montarLotes(mod, pl.lotes)
 	return mod
 end
 

@@ -91,7 +91,7 @@ local function pisca(v: CarroModelo.Vaga, ponto: Vector3, cor: Color3): Part
 	p.Color = cor
 	local w = v.largura - 0.6
 	p.Size = if v.eixoX then Vector3.new(0.3, 0.45, w) else Vector3.new(w, 0.45, 0.3)
-	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45 * CarroModelo.ESCALA, 0)) -- na altura dos faróis
+	p.CFrame = CFrame.new(ponto + Vector3.new(0, 1.45 * CarroModelo.ESCALA, 0)) * CFrame.Angles(0, v.giro or 0, 0) -- na altura dos faróis
 	local luz = Instance.new("PointLight")
 	luz.Color = cor
 	luz.Range = 14
@@ -295,6 +295,7 @@ local function prepararCarro(v: CarroModelo.Vaga)
 				local id, qtd = sortear(lista)
 				if Itens.POR_ID[id] then
 					local lado = if v.eixoX then Vector3.new(0, 0, (k - 1.5) * 1.6) else Vector3.new((k - 1.5) * 1.6, 0, 0)
+					if v.giro then lado = CFrame.Angles(0, v.giro, 0) * lado end
 					Inventario.pilhaAqui(v.bau + lado, id, qtd)
 				end
 			end

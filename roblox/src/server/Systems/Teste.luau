@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
 local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
@@ -49,6 +50,14 @@ local function lugar(nome: string): Vector3?
 		if nome == "esgoto" then return RuasModelo.ponto(1, 8, RuasModelo.BUEIROS[1] - 12, -14) end
 		if nome == "esgotoAvenida" then return RuasModelo.ponto(1, 40, 132, -14) end
 		if nome == "esgotoNinho" then return RuasModelo.ponto(2, 8, 420, -14) end
+		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end
+		if nome == "morroTopo" or nome == "dentroShopping" then
+			for _, g in BairrosModelo.predios() do
+				local q = CFrame.new(g.pos) * CFrame.Angles(0, g.giro, 0)
+				if g.tipo == "favela" and nome == "morroTopo" then return q * Vector3.new(6, FavelaModelo.alturaEm(6, -12) + 4, -12) end
+				if g.tipo == "shopping" and nome == "dentroShopping" then return q * Vector3.new(0, 4, 20) end
+			end
+		end
 		if nome == "portao" then return Vector3.new(0, 4, 70) end
 		if nome == "salas" then return Vector3.new(0, 18, -42) end -- corredor do 1º andar
 		if nome == "torreVigia" then return Vector3.new(67, 17, 52) end

@@ -4,8 +4,7 @@
 -- x = para os lados) e girado inteiro no mapa: `giro` é o ângulo em volta de Y.
 --   Rua: 2 mãos de 10, faixa amarela, remendos, rachaduras, bueiros, calçada de 5, faixa de pedestre e a placa com o
 --   nome no começo, postes (uns caídos), hidrantes, lixo, árvores secas. O fim está quebrado, com uma ruína (ninho).
---   Só a rua do portão e a oposta (retas no mapa) têm carros abandonados: o sistema Carros só trabalha em X ou Z.
--- Os nomes dizem o que vai ter em cada uma (ROTEIRO.md); por enquanto só a rua está feita.
+-- O que tem dos lados é do BairrosModelo (prontas: MERCADO e MORRO; na do MORRO a rua continua na favela).
 local Types = require(script.Parent.Types)
 local CarroModelo = require(script.Parent.CarroModelo)
 local Letras = require(script.Parent.Letras)
@@ -21,6 +20,8 @@ local M = Enum.Material
 RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao de fora (medido no meio de cada lado)
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.FIM = 640 -- onde as ruas acabam
+RuasModelo.MORRO = 5 -- esta não acaba: emenda na rua de subida da favela
+RuasModelo.COM_BAIRRO = { [2] = true, [5] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
 -- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
 -- quanto para o lado do meio
 RuasModelo.BUEIROS = { 289, 413, 537 }
@@ -123,7 +124,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 		for _, l in { -1, 1 } do
 			local x = if l > 0 then W else -W - CAL
-			S(x, 0, F, CAL, 0.4, FIM - F - 30, CALCADA, M.Concrete)
+			S(x, 0, F, CAL, 0.4, FIM - F - (if i == RuasModelo.MORRO then 0 else 30), CALCADA, M.Concrete)
 			V(if l > 0 then W else -W - 0.5, 0, F, 0.5, 0.45, FIM - F - 30, MEIO_FIO, M.Concrete)
 			for z = F + 12, FIM - 40, 12 do V(x, 0.4, z, CAL, 0.02, 0.15, MEIO_FIO) end -- juntas da calçada
 		end
@@ -164,7 +165,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 			local l, z = if r(0, 1) < 0.5 then -1 else 1, r(F + 20, FIM - 50)
 			for _ = 1, 3 do local q = r(1.2, 2); V(l * (W + 3) - 1 + r(-1, 1), 0.4, z + r(-1.6, 1.6), q, q * 0.8, q, SACO, M.SmoothPlastic) end
 		end
-		for _ = 1, 10 do
+		for _ = 1, if RuasModelo.COM_BAIRRO[i] then 0 else 10 do
 			local l, z, h = if r(0, 1) < 0.5 then -1 else 1, r(F + 24, FIM - 50), r(8, 13)
 			local x = l * (W + CAL + r(3, 7))
 			S(x, 0, z, 1.2, h, 1.2, TRONCO, M.Wood)
@@ -183,39 +184,45 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 		-- barreira meio aberta uns metros à frente
 		if i ~= 1 then
-			for _, k in { -8.6, -5, 5.6 } do S(k, 0, F + 44 + r(-1.5, 1.5), 3.2, 3, 1.6, BRANCO, M.Concrete); V(k - 0.05, 1.4, F + 42, 3.3, 0.7, 0.1, hex("#c96a2a")) end
+			for _, k in { -8.6, -5, 5.6 } do S(k, 0, F + 27 + r(-1.5, 1.5), 3.2, 3, 1.6, BRANCO, M.Concrete); V(k - 0.05, 1.4, F + 25.4, 3.3, 0.7, 0.1, hex("#c96a2a")) end
 		end
 
 		-- ===== o fim: asfalto quebrado, blocos caídos e uma ruína para entrar (ninho) =====
-		for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(FIM - 44, FIM - 4), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
-		for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(FIM - 26, FIM - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
-		local rz = FIM + 6
-		for k = 0, 8 do
-			local x = -18 + k * 4
-			if k ~= 4 then S(x, 0, rz, 4, r(4, 12), 1.2, hex("#a89c8c"), M.Plaster) end -- frente, com a porta
-			S(x, 0, rz + 26, 4, r(6, 14), 1.2, hex("#a89c8c"), M.Plaster)
+		if i ~= RuasModelo.MORRO then
+			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(FIM - 44, FIM - 4), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
+			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(FIM - 26, FIM - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
+			local rz = FIM + 6
+			for k = 0, 8 do
+				local x = -18 + k * 4
+				if k ~= 4 then S(x, 0, rz, 4, r(4, 12), 1.2, hex("#a89c8c"), M.Plaster) end -- frente, com a porta
+				S(x, 0, rz + 26, 4, r(6, 14), 1.2, hex("#a89c8c"), M.Plaster)
+			end
+			for k = 0, 5 do S(-18, 0, rz + 1.2 + k * 4.1, 1.2, r(3, 13), 4.1, hex("#a89c8c"), M.Plaster); S(16.8, 0, rz + 1.2 + k * 4.1, 1.2, r(3, 13), 4.1, hex("#a89c8c"), M.Plaster) end
+			V(-18, 0, rz, 36, 0.12, 27, hex("#7f776b"), M.Concrete)
+			for _ = 1, 6 do local q = r(1.5, 3.4); S(r(-15, 12), 0, r(rz + 8, rz + 21), q, r(0.8, 2.4), q, CONCRETO, M.Concrete) end
+			table.insert(t.loot, Vector3.new(-9, 0.2, rz + 6)); table.insert(t.loot, Vector3.new(9, 0.2, rz + 5))
 		end
-		for k = 0, 5 do S(-18, 0, rz + 1.2 + k * 4.1, 1.2, r(3, 13), 4.1, hex("#a89c8c"), M.Plaster); S(16.8, 0, rz + 1.2 + k * 4.1, 1.2, r(3, 13), 4.1, hex("#a89c8c"), M.Plaster) end
-		V(-18, 0, rz, 36, 0.12, 27, hex("#7f776b"), M.Concrete)
-		for _ = 1, 6 do local q = r(1.5, 3.4); S(r(-15, 12), 0, r(rz + 8, rz + 21), q, r(0.8, 2.4), q, CONCRETO, M.Concrete) end
-		table.insert(t.loot, Vector3.new(-9, 0.2, rz + 6)); table.insert(t.loot, Vector3.new(9, 0.2, rz + 5))
 
-		-- carros: só onde a rua é reta no mapa
-		if i == 1 or i == 4 then
-			local w = if i == 1 then 1 else -1
-			local mundo: Trecho = { nome = rua.nome .. " (CARROS)", giro = 0, solido = {}, visual = {}, loot = {} }
+		-- carros abandonados (o sistema Carros usa o `giro` da vaga nas ruas em diagonal)
+		do
 			local tipos, estados = { "seda", "picape", "kombi", "policia" }, { "largado", "batido", "aberto", "queimado", "largado" }
+			local a = t.giro
+			local function gira(p: Vector3): Vector3
+				return Vector3.new(p.X * math.cos(a) + p.Z * math.sin(a), p.Y, -p.X * math.sin(a) + p.Z * math.cos(a))
+			end
 			local k = 0
 			for z = F + 60, FIM - 70, 62 do
 				k += 1
-				local tipo, estado = tipos[(k + i) % 4 + 1], estados[k % 5 + 1]
+				local tipo, estado = tipos[(k + i) % 4 + 1], estados[(k + i) % 5 + 1]
 				local lado = if k % 2 == 0 then 1 else -1
 				local cor = CarroModelo.CORES[(k * 3 + i) % #CarroModelo.CORES + 1]
-				local rc = function(a: number?, b: number?): number return r(a or 0, b or 1) end
-				local m = CarroModelo.montar(tipo, cor, estado, rc)
-				table.insert(vagas, CarroModelo.colocar(mundo.solido, mundo.visual, m, lado * 5, 0, w * (z + r(-8, 8)), false, lado, tipo, estado, cor))
+				local rc = function(x: number?, y: number?): number return r(x or 0, y or 1) end
+				local v = CarroModelo.colocar(t.solido, t.visual, CarroModelo.montar(tipo, cor, estado, rc), lado * 5, 0, z + r(-8, 8), false, lado, tipo, estado, cor)
+				table.insert(vagas, {
+					centro = gira(v.centro), bau = gira(v.bau), frente = gira(v.frente), tras = gira(v.tras), largura = v.largura,
+					eixoX = v.eixoX, sentido = v.sentido, tipo = tipo, estado = estado, cor = cor, giro = a,
+				})
 			end
-			table.insert(trechos, mundo)
 		end
 		table.insert(trechos, t)
 	end

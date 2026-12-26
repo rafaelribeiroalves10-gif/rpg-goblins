@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.47.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.48.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.47.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.48.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -442,3 +442,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 7. Com um bueiro aberto, chame zumbis: veja se eles descem ou sobem pela escada.
 8. Passe de moto e de viatura por cima de um bueiro fechado e de um aberto.
 9. Ande pelo mapa: o chão não pode ter fresta nem buraco fora dos bueiros. Granada e bazuca lá embaixo.
+
+## Novo na 0.48.0: Rua do Mercado e Rua do Morro
+1. Painel (P) → IR PARA → **SHOPPING**, **FEIRA**, **FAVELA (CAMPINHO NO TOPO)** e os botões das ruas 2 e 5.
+2. Nas duas ruas (elas são em diagonal): paredes, portas e calçada alinhadas, sem vão nem parede atravessada.
+3. Farmácia e shopping: entre, suba as escadas e pegue loot.
+4. Rua do Morro: suba a favela inteira a pé e **de moto**. As rampas têm que encaixar no chão, sem degrau.
+5. Carros nas ruas em diagonal: vasculhe, veja as portas abrirem no lugar certo, quebre o vidro e ouça o alarme.
+6. Zumbis: entram na farmácia e no shopping atrás de você? Nascem dentro de parede?
+7. Desempenho: olhe a fluidez no meio da Rua do Mercado e no topo da favela (o mapa tem perto de 21 mil blocos).

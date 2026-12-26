@@ -14,6 +14,7 @@
 -- `escadas` (escada de mão) e `loot` (onde nascem itens).
 local Types = require(script.Parent.Types)
 local RuinaModelo = require(script.Parent.RuinaModelo)
+local BairrosModelo = require(script.Parent.BairrosModelo)
 local EscolaModelo = require(script.Parent.EscolaModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
@@ -79,7 +80,7 @@ function PredioModelo.dentro(p: Vector3, margem: number?): boolean
 		local cx, cz = l.pos.X + (t.cx or 0), l.pos.Z + (t.cz or 0)
 		if math.abs(p.X - cx) < t.w / 2 + m and math.abs(p.Z - cz) < t.d / 2 + m then return true end
 	end
-	if Config.MAPA_ESTILO == "escola" then return EscolaModelo.dentro(p, m) end
+	if Config.MAPA_ESTILO == "escola" then return EscolaModelo.dentro(p, m) or BairrosModelo.dentro(p, m) end
 	return CidadeModelo.ocupado(PredioModelo.cidade(), p, m) -- casas, lojas e predinhos dos quarteirões
 end
 

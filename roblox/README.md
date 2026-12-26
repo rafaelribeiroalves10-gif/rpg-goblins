@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.47.0)
+## Versão beta (0.48.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -81,6 +81,13 @@ cada rua e 3 na avenida) com tampa de ferro que se abre e fecha com E, de cima o
 aberto. Lá embaixo: 12 pontos de loot (6 num acampamento) e um ninho de zumbi por rua, que só acorda com quem está no esgoto. No
 fim de cada rua o túnel desabou. Não passa embaixo da escola. O chão do mapa é recortado em cada bueiro (sistema `Mapa`).
 Código: `EsgotoModelo` (blocos), `Bueiros` (tampas), `Esgoto` (som e pingos). Só no mapa da escola.
+
+## Rua do Mercado e Rua do Morro (0.48.0)
+As duas primeiras ruas com construção dos lados. **Rua do Mercado:** farmácia, lojas com letreiro, predinhos, a FEIRA LIVRE com
+barracas e o shopping desabado, com estacionamento. **Rua do Morro:** casas, botecos e, no fim, a rua sobe direto pela favela.
+Casas e lojas dos lados são fechadas (como na cidade antiga); dá para entrar na farmácia, no shopping, na feira e nas casas abertas
+da favela. As 6 ruas agora têm carros abandonados, também nas diagonais (`Vaga.giro`). Código: `BairrosModelo` (o que vai em cada
+rua) usando os lotes de `CidadeModelo.montarLotes` e os prédios do `PredioModelo`, girados pelo sistema `Predios`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

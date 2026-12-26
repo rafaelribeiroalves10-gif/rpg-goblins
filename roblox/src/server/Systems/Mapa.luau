@@ -3,6 +3,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
@@ -84,7 +85,7 @@ end
 -- no mapa da escola nada do entulho cai nas ruas, na avenida nem na escola
 local ESCOLA = Config.MAPA_ESTILO == "escola"
 local function ocupado(p: Vector3, m: number): boolean
-	if ESCOLA then return RuasModelo.naRua(p, m) end
+	if ESCOLA then return RuasModelo.naRua(p, m) or BairrosModelo.dentro(p, m) end
 	return PredioModelo.dentro(p, m)
 end
 

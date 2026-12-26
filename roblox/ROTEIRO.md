@@ -46,8 +46,9 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] **Etapa 1 (0.46.0):** escola murada com portão, avenida em volta, as 6 ruas, ninho no fim de cada uma
 - [x] **Esgoto (0.47.0):** bueiros nas ruas e na avenida, galerias ligadas embaixo delas, loot e ninhos
 - [ ] Decidir: a escola ganha uma saída secreta para o esgoto? Zumbi da onda pode usar o esgoto?
-- [ ] **Etapa 2:** o que tem em cada rua (os nomes são só sugestão, pode trocar todos)
-- [ ] **Etapa 3:** casas e lojas entre as ruas, e os carros nas ruas em diagonal
+- [x] **Etapa 2, primeira parte (0.48.0):** Rua do Mercado (shopping, farmácia, feira, lojas) e Rua do Morro (casas e favela)
+- [ ] **Etapa 2, o que falta:** Av. da Escola (casas e lojinhas), Rua do Hospital, Rua da Fábrica, Rua do Quartel
+- [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
 
 - **Anéis de distância** (quanto mais longe do centro, melhor o loot e maior o risco):

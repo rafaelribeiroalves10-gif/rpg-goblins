@@ -16,7 +16,8 @@ export type Sorteio = (number?, number?) -> number
 export type Modelo = { solido: { Caixa }, visual: { Caixa }, comprimento: number, largura: number }
 -- onde ficou um carro no mapa (o servidor põe o "vasculhar" e o alarme aqui)
 export type Vaga = { centro: Vector3, bau: Vector3, frente: Vector3, tras: Vector3, largura: number, eixoX: boolean,
-	sentido: number, tipo: string, estado: string, cor: Color3 }
+	sentido: number, tipo: string, estado: string, cor: Color3,
+	giro: number? } -- rua em diagonal: ângulo em volta de Y, em cima do eixo (os pontos já vêm girados)
 -- peça que abre (porta, porta-malas, capô): gira em volta da dobradiça (eixo Y ou Z do carro) ou desliza (kombi).
 -- `caixas` ficam em volta da dobradiça (coordenadas a partir dela); `vao` é o buraco escuro que aparece quando
 -- abre, em coordenadas do carro. lado: -1 = lado esquerdo (z negativo), 1 = direito, 0 = no meio.
@@ -294,6 +295,8 @@ end
 -- CFrame do carro no mundo: origem no centro, no chão; X do carro = para onde a frente aponta, Z = lado direito
 function CarroModelo.quadro(v: Vaga): CFrame
 	local frente = if v.eixoX then Vector3.new(v.sentido, 0, 0) else Vector3.new(0, 0, v.sentido)
+	local a = v.giro
+	if a then frente = Vector3.new(frente.X * math.cos(a) + frente.Z * math.sin(a), 0, -frente.X * math.sin(a) + frente.Z * math.cos(a)) end
 	return CFrame.fromMatrix(v.centro, frente, Vector3.yAxis)
 end
 

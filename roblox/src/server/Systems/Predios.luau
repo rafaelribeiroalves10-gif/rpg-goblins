@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 local EscolaModelo = require(ReplicatedStorage.Shared.EscolaModelo)
+local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
@@ -124,27 +125,28 @@ local function cunhaSobeParaMaisZ(): number
 	return medido
 end
 
-local function montar(tipo: string, pos: Vector3)
+local function montar(tipo: string, pos: Vector3, giro: number?)
+	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro or 0, 0)
 	local mod = PredioModelo.montar(tipo)
 	-- carros abandonados (estrada, elevado): passam para o mapa (o sistema Carros põe o vasculhar)
 	local cs = mod.carros
 	if cs then
 		for _, v in cs do
 			table.insert(carros, {
-				centro = v.centro + pos, bau = v.bau + pos, frente = v.frente + pos, tras = v.tras + pos, largura = v.largura,
-				eixoX = v.eixoX, sentido = v.sentido, tipo = v.tipo, estado = v.estado, cor = v.cor,
+				centro = quadro * v.centro, bau = quadro * v.bau, frente = quadro * v.frente, tras = quadro * v.tras, largura = v.largura,
+				eixoX = v.eixoX, sentido = v.sentido, tipo = v.tipo, estado = v.estado, cor = v.cor, giro = giro,
 			})
 		end
 	end
 	local m = Instance.new("Model")
 	m.Name = PredioModelo.TIPOS[tipo].nome
-	for _, cx in mod.solido do parte(m, cx, pos, true) end
-	for _, cx in mod.visual do parte(m, cx, pos, false) end
+	for _, cx in mod.solido do parte(m, cx, Vector3.zero, true, quadro) end
+	for _, cx in mod.visual do parte(m, cx, Vector3.zero, false, quadro) end
 	for _, cx in mod.escadas do
 		local t = Instance.new("TrussPart")
 		t.Anchored = true
 		t.Size = cx.s
-		t.CFrame = CFrame.new(pos + cx.o + cx.s / 2)
+		t.CFrame = quadro * CFrame.new(cx.o + cx.s / 2)
 		t.Color = cx.c
 		t.Material = cx.mat or Enum.Material.Metal
 		t.Style = Enum.Style.AlternatingSupports
@@ -157,9 +159,9 @@ local function montar(tipo: string, pos: Vector3)
 		w.Anchored = true
 		local ladoX = cu.sobe == "+X" or cu.sobe == "-X"
 		w.Size = if ladoX then Vector3.new(cu.s.Z, cu.s.Y, cu.s.X) else cu.s
-		local giro = if cu.sobe == "+Z" then 0 elseif cu.sobe == "-Z" then math.pi elseif cu.sobe == "+X" then math.pi / 2 else -math.pi / 2
-		if cunhaSobeParaMaisZ() < 0 then giro += math.pi end
-		w.CFrame = CFrame.new(pos + cu.o + cu.s / 2) * CFrame.Angles(0, giro, 0)
+		local vira = if cu.sobe == "+Z" then 0 elseif cu.sobe == "-Z" then math.pi elseif cu.sobe == "+X" then math.pi / 2 else -math.pi / 2
+		if cunhaSobeParaMaisZ() < 0 then vira += math.pi end
+		w.CFrame = quadro * CFrame.new(cu.o + cu.s / 2) * CFrame.Angles(0, vira, 0)
 		w.Color = cu.c
 		w.Material = cu.mat or Enum.Material.Asphalt
 		w.TopSurface = Enum.SurfaceType.Smooth
@@ -169,8 +171,8 @@ local function montar(tipo: string, pos: Vector3)
 	-- itens: remédios na farmácia, qualquer coisa no telhado
 	local sorteio = if tipo == "farmacia" then sortearFarmacia else sortearQualquer
 	for _, l in mod.loot do
-		if RUINAS_GRANDES[tipo] then table.insert(ninhos, { pos = pos + l, grande = true }) end
-		Inventario.pilhaFixa(pos + l, sorteio, Config.LOOT_VOLTA)
+		if RUINAS_GRANDES[tipo] then table.insert(ninhos, { pos = quadro * l, grande = true }) end
+		Inventario.pilhaFixa(quadro * l, sorteio, Config.LOOT_VOLTA)
 	end
 end
 
@@ -218,6 +220,20 @@ local function montarEscola()
 		end
 	end
 	for _, v in vagas do table.insert(carros, v) end
+	-- as ruas prontas: lotes, feira e os prédios grandes
+	for _, t in BairrosModelo.montar() do
+		local mr = Instance.new("Model")
+		mr.Name = t.nome
+		local giro = CFrame.Angles(0, t.giro, 0)
+		for _, cx in t.solido do parte(mr, cx, Vector3.zero, true, giro) end
+		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
+		mr.Parent = pasta
+		for _, l in t.loot do
+			Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA)
+			table.insert(ninhos, { pos = giro * l, grande = false })
+		end
+	end
+	for _, g in BairrosModelo.predios() do montar(g.tipo, g.pos, g.giro) end
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")
