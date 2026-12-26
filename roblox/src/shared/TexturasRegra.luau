@@ -92,7 +92,7 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 end
 
 -- zumbis (Controllers/TexturasZumbi): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
-Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2 } :: { [string]: number }
+Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2 } :: { [string]: number }
 
 -- mesma cor, só que mais clara ou mais escura (a sombra da pele é a pele misturada com preto)?
 local function mesmoTom(a: Color3, b: Color3): boolean
@@ -100,11 +100,18 @@ local function mesmoTom(a: Color3, b: Color3): boolean
 	return ma / mb > 0.55 and ma / mb < 1.2 and math.abs(a.R / ma - b.R / mb) + math.abs(a.G / ma - b.G / mb) + math.abs(a.B / ma - b.B / mb) < 0.14
 end
 
--- peça de zumbi: pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
+local OSSO, CAPUZ = Color3.fromHex("#ded6bc"), Color3.fromHex("#17181a") -- as cores do ZumbiModelo e do ChefesModelo
+local function igual(a: Color3, b: Color3): boolean return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01 end
+
+-- peça de zumbi (`s` = tamanho sem a escala dele): pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
 function Regra.zumbi(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, camisa: Color3, naCabeca: boolean, terno: boolean): string?
 	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 	if s.X + s.Y + s.Z - maior - menor < 0.3 or mat == M.Neon or mat == M.Glass then return nil end -- olho, dente, risco
 	if mat == M.Metal then return "metal_tinta" end
+	if mat == M.Wood then return "tabua_tinta" end -- cabo de ferramenta
+	if mat == M.Concrete then return "concreto_tinta" end -- entulho do Colosso
+	if igual(c, OSSO) then return "plastico_tinta" end
+	if naCabeca and igual(c, CAPUZ) then return "tecido_tinta" end -- capuz e capacete preto dos chefes: não é cabelo
 	if mesmoTom(c, pele) then return "pele_zumbi_tinta" end
 	if c.R > 0.2 and c.R < 0.49 and c.R > 2.2 * math.max(c.G, c.B) then return "carne_tinta" end -- sangue e ferida
 	local claro = (c.R + c.G + c.B) / 3

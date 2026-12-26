@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.73.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.73.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.73.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.73.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -693,3 +693,9 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Arrancar um braço e a cabeça: nada de textura flutuando no corpo, e o pedaço no chão tem a dele.
 - [ ] Onda cheia à noite: olhar o FPS no PC e no celular.
 - [ ] Meu personagem e o dos amigos continuam iguais.
+
+## Novo na 0.73.1 (texturas nos chefes)
+
+- [ ] Chefe grande (Gigante, Colosso, Rei da Praga): desenho do tamanho dele, não miudinho.
+- [ ] Capuz do Carrasco e capacete da Tropa de Choque são lisos, sem risco de cabelo; o Colosso tem entulho de concreto.
+- [ ] Chefe no meio da horda continua com textura.

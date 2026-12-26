@@ -2892,7 +2892,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.73.0-beta",
+	VERSAO = "0.73.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3350,7 +3350,7 @@ local Config = {
 	TEXTURA_MAX_CELULAR = 800, -- no celular
 	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
 	ZUMBI_TEXTURA_RAIO = 45, -- studs da câmera: zumbi com textura (no celular, 70% disso)
-	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada)
+	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada; chefe, 170)
 	ZUMBI_TEXTURA_MAX_CELULAR = 5,
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
@@ -14849,7 +14849,7 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 end
 
 -- zumbis (Controllers/TexturasZumbi): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
-Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2 } :: { [string]: number }
+Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2, tabua_tinta = 2, concreto_tinta = 2 } :: { [string]: number }
 
 -- mesma cor, só que mais clara ou mais escura (a sombra da pele é a pele misturada com preto)?
 local function mesmoTom(a: Color3, b: Color3): boolean
@@ -14857,11 +14857,18 @@ local function mesmoTom(a: Color3, b: Color3): boolean
 	return ma / mb > 0.55 and ma / mb < 1.2 and math.abs(a.R / ma - b.R / mb) + math.abs(a.G / ma - b.G / mb) + math.abs(a.B / ma - b.B / mb) < 0.14
 end
 
--- peça de zumbi: pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
+local OSSO, CAPUZ = Color3.fromHex("#ded6bc"), Color3.fromHex("#17181a") -- as cores do ZumbiModelo e do ChefesModelo
+local function igual(a: Color3, b: Color3): boolean return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01 end
+
+-- peça de zumbi (`s` = tamanho sem a escala dele): pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
 function Regra.zumbi(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, camisa: Color3, naCabeca: boolean, terno: boolean): string?
 	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
 	if s.X + s.Y + s.Z - maior - menor < 0.3 or mat == M.Neon or mat == M.Glass then return nil end -- olho, dente, risco
 	if mat == M.Metal then return "metal_tinta" end
+	if mat == M.Wood then return "tabua_tinta" end -- cabo de ferramenta
+	if mat == M.Concrete then return "concreto_tinta" end -- entulho do Colosso
+	if igual(c, OSSO) then return "plastico_tinta" end
+	if naCabeca and igual(c, CAPUZ) then return "tecido_tinta" end -- capuz e capacete preto dos chefes: não é cabelo
 	if mesmoTom(c, pele) then return "pele_zumbi_tinta" end
 	if c.R > 0.2 and c.R < 0.49 and c.R > 2.2 * math.max(c.G, c.B) then return "carne_tinta" end -- sangue e ferida
 	local claro = (c.R + c.G + c.B) / 3
@@ -19900,6 +19907,7 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 	if CollectionService:HasTag(char, "Zumbi") and cabeca and cabeca:IsA("BasePart") and tronco then -- para a textura do pedaço (cliente)
 		pedaco:SetAttribute("Pele", cabeca.Color)
 		pedaco:SetAttribute("Camisa", tronco.Color)
+		pedaco:SetAttribute("Escala", char:GetScale())
 		if char:GetAttribute("Terno") or char:GetAttribute("Tipo") == "terno" then pedaco:SetAttribute("Terno", true) end
 	end
 	local pp = pastaPedacos()
@@ -40466,9 +40474,9 @@ local CELULAR = UserInputService.TouchEnabled and not UserInputService.KeyboardE
 local RAIO: number = Config.ZUMBI_TEXTURA_RAIO * (if CELULAR then 0.7 else 1)
 local MAXIMO: number = if CELULAR then Config.ZUMBI_TEXTURA_MAX_CELULAR else Config.ZUMBI_TEXTURA_MAX
 local PASSO, POR_PASSO = 0.3, 2 -- segundos entre conferidas; zumbis novos vestidos em cada uma
-local FACE_MIN, FACES_MAX, FINA = 0.3, 120, 0.15 -- studs; faces por zumbi; peça mais fina que isso só leva textura por fora
+local FACE_MIN, FACES_MAX, FACES_CHEFE, FINA = 0.3, 120, 170, 0.15 -- studs (no zumbi de tamanho normal); faces por zumbi e por chefe; peça mais fina que isso só leva textura por fora
 
-type Vestido = { texturas: { Instance }, sinais: { RBXScriptConnection } }
+type Vestido = { escala: number, maximo: number, texturas: { Instance }, sinais: { RBXScriptConnection } }
 local vestidos: { [Instance]: Vestido } = {}
 
 local LADOS: { { n: Enum.NormalId, v: Vector3 } } = {
@@ -40487,15 +40495,16 @@ end
 local function vestirPeca(reg: Vestido, p: BasePart, base: BasePart?, pele: Color3, camisa: Color3, terno: boolean)
 	if p.Transparency > 0.5 then return end
 	local membro = if base then base.Name else p.Name
-	local nome: string? = TexturasRegra.zumbi(p.Size, p.Color, p.Material, pele, camisa, membro == "Head", terno)
+	local tam = p.Size / reg.escala -- chefe é grande: o desenho cresce junto com ele
+	local nome: string? = TexturasRegra.zumbi(tam, p.Color, p.Material, pele, camisa, membro == "Head", terno)
 	local img = nome and TexturasMundo.imagem(nome)
 	if not nome or not img then return end
 	local fora = if base then p.CFrame:VectorToObjectSpace(p.Position - base.Position) else Vector3.zero
-	local cor, studs = TexturasMundo.tinta(nome, p.Color), TexturasRegra.ZUMBI[nome]
+	local cor, studs = TexturasMundo.tinta(nome, p.Color), TexturasRegra.ZUMBI[nome] * reg.escala
 	local minhas: { Instance } = {}
 	for _, l in LADOS do
-		if #reg.texturas >= FACES_MAX then break end
-		local larg, alt, grossa = medidas(p.Size, l.v)
+		if #reg.texturas >= reg.maximo then break end
+		local larg, alt, grossa = medidas(tam, l.v)
 		if larg < FACE_MIN or alt < FACE_MIN then continue end
 		if base and grossa < FINA and l.v:Dot(fora) < 0 then continue end -- virada para dentro do corpo
 		local t = TexturasMundo.textura(p, l.n, img, studs, studs, 0)
@@ -40521,16 +40530,18 @@ local function coberta(p: BasePart, roupas: { BasePart }?): boolean
 	return false
 end
 
-local function vestir(m: Instance, corpo: { BasePart }, roupas: { [BasePart]: { BasePart } }, pele: Color3, camisa: Color3, terno: boolean): Vestido
-	local reg: Vestido = { texturas = {}, sinais = {} }
+local function vestir(m: Instance, corpo: { BasePart }, roupas: { [BasePart]: { BasePart } }, pele: Color3, camisa: Color3, terno: boolean, escala: number, chefe: boolean): Vestido
+	local reg: Vestido = { escala = escala, maximo = if chefe then FACES_CHEFE else FACES_MAX, texturas = {}, sinais = {} }
 	for _, p in corpo do
 		if not coberta(p, roupas[p]) then vestirPeca(reg, p, nil, pele, camisa, terno) end
 	end
+	-- as maiores do corpo todo primeiro: se bater no limite, falta nas miúdas
+	local fila: { { p: BasePart, base: BasePart } } = {}
 	for base, lista in roupas do
-		-- as maiores primeiro: se bater no limite, falta nas miúdas
-		table.sort(lista, function(a, b) return a.Size.Magnitude > b.Size.Magnitude end)
-		for _, p in lista do vestirPeca(reg, p, base, pele, camisa, terno) end
+		for _, p in lista do table.insert(fila, { p = p, base = base }) end
 	end
+	table.sort(fila, function(a, b) return a.p.Size.Magnitude > b.p.Size.Magnitude end)
+	for _, f in fila do vestirPeca(reg, f.p, f.base, pele, camisa, terno) end
 	return reg
 end
 
@@ -40554,7 +40565,7 @@ local function vestirZumbi(m: Model)
 		end
 		table.insert(l, p)
 	end
-	vestidos[m] = vestir(m, corpo, roupas, cabeca.Color, torso.Color, m:GetAttribute("Terno") == true or m:GetAttribute("Tipo") == "terno")
+	vestidos[m] = vestir(m, corpo, roupas, cabeca.Color, torso.Color, m:GetAttribute("Terno") == true or m:GetAttribute("Tipo") == "terno", m:GetScale(), m:GetAttribute("Chefe") == true)
 end
 
 local function despir(m: Instance)
@@ -40575,17 +40586,17 @@ local function vestirPedaco(m: Instance)
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") then table.insert(if Corpo.nome6(p.Name) then corpo else soltas, p) end
 	end
-	vestir(m, corpo, { [base] = soltas }, pele, camisa, m:GetAttribute("Terno") == true)
+	vestir(m, corpo, { [base] = soltas }, pele, camisa, m:GetAttribute("Terno") == true, m:GetAttribute("Escala") :: number? or 1, false)
 end
 
 local function conferir()
 	local olho = workspace.CurrentCamera.CFrame.Position
-	local perto: { { m: Model, d: number } } = {}
+	local perto: { { m: Model, d: number } } = {} -- d: chefe e terno passam na frente dos outros
 	for _, m in CollectionService:GetTagged("Zumbi") do
 		local raiz = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
 		if not raiz or not raiz:IsA("BasePart") then continue end
 		local d = (raiz.Position - olho).Magnitude * (if vestidos[m] then 0.85 else 1)
-		if d < RAIO then table.insert(perto, { m = m :: Model, d = d }) end
+		if d < RAIO then table.insert(perto, { m = m :: Model, d = if m:GetAttribute("Chefe") or m:GetAttribute("Terno") then d * 0.3 else d }) end
 	end
 	table.sort(perto, function(a, b) return a.d < b.d end)
 	local fica: { [Instance]: boolean } = {}

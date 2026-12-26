@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.73.0-beta",
+	VERSAO = "0.73.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -461,7 +461,7 @@ local Config = {
 	TEXTURA_MAX_CELULAR = 800, -- no celular
 	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
 	ZUMBI_TEXTURA_RAIO = 45, -- studs da câmera: zumbi com textura (no celular, 70% disso)
-	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada)
+	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada; chefe, 170)
 	ZUMBI_TEXTURA_MAX_CELULAR = 5,
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos

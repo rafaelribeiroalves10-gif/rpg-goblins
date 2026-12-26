@@ -130,6 +130,7 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 	if CollectionService:HasTag(char, "Zumbi") and cabeca and cabeca:IsA("BasePart") and tronco then -- para a textura do pedaço (cliente)
 		pedaco:SetAttribute("Pele", cabeca.Color)
 		pedaco:SetAttribute("Camisa", tronco.Color)
+		pedaco:SetAttribute("Escala", char:GetScale())
 		if char:GetAttribute("Terno") or char:GetAttribute("Tipo") == "terno" then pedaco:SetAttribute("Terno", true) end
 	end
 	local pp = pastaPedacos()

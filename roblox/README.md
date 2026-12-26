@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.73.0)
+## Versão beta (0.73.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -338,6 +338,7 @@ um. Rosto (olho, dente, boca miúda) continua liso, e jogador não muda. O de te
 
 - `Shared/TexturasRegra.zumbi` diz qual peça leva qual textura; `Controllers/TexturasZumbi` aplica, só no cliente.
 - Só os mais perto da câmera: até `ZUMBI_TEXTURA_RAIO` (45) studs e `ZUMBI_TEXTURA_MAX` (10) zumbis; no celular, 31 e 5.
+- Chefe e zumbi de terno têm preferência na conta. No chefe o desenho cresce junto com o tamanho dele (0.73.1).
 - Membro arrancado perde a textura no corpo e leva a dele no pedaço que cai.
 - Precisa de "Allow Mesh / Image APIs" ligado, como as outras texturas.
 
