@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- mira pelo centro da tela em 3ª pessoa
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- molas do coice
 local Luneta = require(script.Parent:WaitForChild("Luneta") :: ModuleScript) :: any -- zoom e retículo da sniper
+local Travamento = require(script.Parent:WaitForChild("Travamento") :: ModuleScript) :: any -- visor da teleguiada
 local evMirar = Remotes:WaitForChild("Mirar") :: RemoteEvent
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
@@ -33,11 +34,13 @@ local function mirar(liga: boolean, t: Tool?)
 		evMirar:FireServer(liga)
 		return -- o zoom é da Luneta
 	end
-	local bazuca = t ~= nil and t:GetAttribute("Tipo") == "bazuca"
-	if bazuca then evMirar:FireServer(liga) end
+	local tipo = t and t:GetAttribute("Tipo") :: string?
+	local zoom: number? = if tipo then Config.MIRA_PROPRIA[tipo] else nil -- bazuca, teleguiada
+	if zoom then evMirar:FireServer(liga) end
+	if tipo == "teleguiada" or not liga then Travamento.mirar(liga, t) end
 	local camera = workspace.CurrentCamera
 	local mira = t and t:GetAttribute("Acc_mira")
-	local fov = if liga and bazuca then Config.BAZUCA_ZOOM elseif liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
+	local fov = if liga and zoom then zoom elseif liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
 	TweenService:Create(camera, TweenInfo.new(0.18), { FieldOfView = fov }):Play()
 end
 
@@ -219,7 +222,7 @@ local function atualizarHud()
 		return
 	end
 	local res = reserva(t)
-	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" or t:GetAttribute("Tipo") == "sniper" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" elseif t:GetAttribute("Tipo") == "bazuca" then "COLOCANDO O FOGUETE" elseif t:GetAttribute("Tipo") == "dupla" then "TROCANDO OS CARTUCHOS" elseif t:GetAttribute("Tipo") == "giratoria" then "TROCANDO A CAIXA DE MUNIÇÃO" else "RECARREGANDO")
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" or t:GetAttribute("Tipo") == "sniper" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" elseif t:GetAttribute("Tipo") == "bazuca" then "COLOCANDO O FOGUETE" elseif t:GetAttribute("Tipo") == "teleguiada" then "TROCANDO O TUBO" elseif t:GetAttribute("Tipo") == "dupla" then "TROCANDO OS CARTUCHOS" elseif t:GetAttribute("Tipo") == "giratoria" then "TROCANDO A CAIXA DE MUNIÇÃO" else "RECARREGANDO")
 		elseif mun == 0 and res == 0 then `SEM MUNIÇÃO {calibreDe(t)}`
 		elseif mun == 0 then `VAZIA - R  (+{res})`
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
@@ -279,7 +282,12 @@ local function tentarAtirar()
 	if t:GetAttribute("Recarregando") and t:GetAttribute("Tipo") ~= "escopeta" then return end
 	ultimo = agora
 	Locomocao.tiroLocal = agora
-	evAtirar:FireServer(CameraOmbro.mira())
+	if t:GetAttribute("Tipo") == "teleguiada" then
+		evAtirar:FireServer(CameraOmbro.mira(), Travamento.alvo())
+		Travamento.tiro()
+	else
+		evAtirar:FireServer(CameraOmbro.mira())
+	end
 	if t:GetAttribute("Tipo") == "giratoria" then
 		if agora - giroPedido > 0.3 then giroDesde = agora end
 		giroPedido = agora
@@ -299,7 +307,7 @@ local function equipar(t: Tool)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(function()
-		if t:GetAttribute("Recarregando") and mirando and (t:GetAttribute("Tipo") == "sniper" or t:GetAttribute("Tipo") == "bazuca") then mirar(false, t) end -- tira o olho da luneta
+		if t:GetAttribute("Recarregando") and mirando and (t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")]) then mirar(false, t) end -- tira o olho da luneta
 		atualizarHud()
 	end))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Presa"):Connect(atualizarHud))
@@ -315,12 +323,12 @@ local function equipar(t: Tool)
 	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("RecarregarArma", "R")
 	ContextActionService:BindAction("MirarArma", function(_, estado)
-		local sniper = t:GetAttribute("Tipo") == "sniper" or t:GetAttribute("Tipo") == "bazuca" -- mira sem acessório
+		local sniper = t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")] ~= nil -- mira sem acessório
 		if not t:GetAttribute("Acc_mira") and not sniper then return Enum.ContextActionResult.Pass end
 		if estado == Enum.UserInputState.Begin and sniper and t:GetAttribute("Recarregando") then return Enum.ContextActionResult.Sink end
 		if estado == Enum.UserInputState.Begin then mirar(true, t) elseif estado == Enum.UserInputState.End then mirar(false, t) end
 		return Enum.ContextActionResult.Sink
-	end, t:GetAttribute("Tipo") == "sniper" or t:GetAttribute("Tipo") == "bazuca", Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2) -- no celular a sniper ganha um botão
+	end, t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")] ~= nil, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2) -- no celular a sniper ganha um botão
 	ContextActionService:SetTitle("MirarArma", "MIRA")
 	ContextActionService:BindAction("LanternaArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin and t:GetAttribute("Acc_lateral") == "lanterna" then evLanterna:FireServer() end

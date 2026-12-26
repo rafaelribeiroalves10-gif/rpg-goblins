@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local GuiadaModelo = require(Shared.GuiadaModelo)
 local BazucaModelo = require(Shared.BazucaModelo)
 local SniperModelo = require(Shared.SniperModelo)
 local DuplaModelo = require(Shared.DuplaModelo)
@@ -49,6 +50,8 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	tras: Vector3?, -- lançadores: boca de trás do tubo (sopro)
+	guiado: boolean?, -- o foguete persegue o alvo travado
 	foguete: boolean?, -- bazuca: em vez de bala solta um foguete que voa e explode
 	espMira: number?, -- sniper: espalhamento olhando pela luneta (atributo Mirando)
 	giro: number?, -- metralhadora giratória: segundos segurando o gatilho até os canos embalarem
@@ -156,11 +159,24 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	teleguiada = {
+		nome = "Lançador teleguiado", dica = "Lançador teleguiado — segure o botão direito num zumbi até TRAVADO e atire; R troca o tubo",
+		chumbos = 0, espalhamento = Config.BAZUCA_ESPALHAMENTO, espMira = Config.BAZUCA_ESPALHAMENTO_MIRA, alcance = Config.GUIADA_ALCANCE, dano = 0,
+		cadencia = Config.GUIADA_CADENCIA, capacidade = 1, recarga = "carregador", tempoRecarga = Config.GUIADA_RECARGA,
+		pose = PosesArma.teleguiada, foguete = true, guiado = true, tras = GuiadaModelo.TRAS,
+		esc = Vector3.one * Config.GUIADA_ESCALA, pega = GuiadaModelo.PEGA, cano = GuiadaModelo.CANO,
+		partes = GuiadaModelo.montar,
+		moveis = {
+			{ lista = "tubo", pivo = "Tubo", junta = "JTubo" },
+			{ lista = "tampa", pivo = "Tubo", junta = "JTubo" },
+			{ lista = "led", pivo = "Led", junta = "JLed" },
+		},
+	},
 	bazuca = {
 		nome = "Bazuca", dica = "Bazuca — clique lança o foguete (cuidado com quem está atrás); botão direito mira; R põe outro",
 		chumbos = 0, espalhamento = Config.BAZUCA_ESPALHAMENTO, espMira = Config.BAZUCA_ESPALHAMENTO_MIRA, alcance = 500, dano = 0,
 		cadencia = Config.BAZUCA_CADENCIA, capacidade = 1, recarga = "carregador", tempoRecarga = Config.BAZUCA_RECARGA,
-		pose = PosesArma.bazuca, foguete = true,
+		pose = PosesArma.bazuca, foguete = true, tras = BazucaModelo.TRAS,
 		esc = Vector3.one * Config.BAZUCA_ESCALA, pega = BazucaModelo.PEGA, cano = BazucaModelo.CANO,
 		partes = BazucaModelo.montar,
 		moveis = {
@@ -258,7 +274,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla", "sniper", "bazuca" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla", "sniper", "bazuca", "teleguiada" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -269,6 +285,7 @@ local proxTiro: { [Tool]: number } = {} -- hora "teórica" do próximo tiro (cad
 -- metralhadora giratória: desde quando o gatilho está apertado (canos embalando) e o último pedido de tiro
 local giroDesde: { [Tool]: number } = {}
 local giroPedido: { [Tool]: number } = {}
+local miraDesde: { [Tool]: number } = {} -- sniper, bazuca e teleguiada: desde quando está mirando
 
 local function pivo(nome: string, pai: Instance): Part
 	local p = Instance.new("Part")
@@ -445,6 +462,93 @@ local function passoFoguetes()
 		end
 	end
 end
+-- ===================== míssil teleguiado =====================
+-- Pula do tubo, acende o motor e, com alvo travado, sobe e mergulha em cima dele (debaixo de teto ou perto, vai reto).
+-- O caminho depende do alvo, então o servidor manda posição e direção 10 vezes por segundo.
+type Missil = {
+	id: number, t0: number, pos: Vector3, dir: Vector3, vel: number, ignorar: { Instance }, prox: number,
+	alvo: Model?, fim: Vector3?, subindo: boolean,
+}
+local misseis: { Missil } = {}
+local function lancarMissil(origem: Vector3, dir: Vector3, ignorar: { Instance }, alvo: Model?)
+	proxFoguete += 1
+	local t0 = workspace:GetServerTimeNow()
+	table.insert(ignorar, pastaGranadas)
+	local raiz = alvo and alvo:FindFirstChild("HumanoidRootPart")
+	local fim = if raiz and raiz:IsA("BasePart") then raiz.Position else nil
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = ignorar
+	local teto = workspace:Raycast(origem, Vector3.new(0, 30, 0), rp) ~= nil
+	table.insert(misseis, {
+		id = proxFoguete, t0 = t0, pos = origem, dir = dir, vel = 40, ignorar = ignorar, prox = 0,
+		alvo = alvo, fim = fim, subindo = fim ~= nil and not teto and (fim - origem).Magnitude > 45,
+	})
+	Rede.todos("Foguete", proxFoguete, origem, dir, t0, "guiado")
+end
+-- vira `dir` na direção de `para`, no máximo `max` radianos
+local function virar(dir: Vector3, para: Vector3, max: number): Vector3
+	local ang = math.acos(math.clamp(dir:Dot(para), -1, 1))
+	if ang <= max then return para end
+	local eixo = dir:Cross(para)
+	if eixo.Magnitude < 1e-3 then eixo = dir:Cross(if math.abs(dir.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis) end
+	return CFrame.fromAxisAngle(eixo.Unit, max):VectorToWorldSpace(dir).Unit
+end
+local function passoMisseis(dt: number)
+	local agora = workspace:GetServerTimeNow()
+	dt = math.min(dt, 0.1)
+	for i = #misseis, 1, -1 do
+		local m = misseis[i]
+		local t = agora - m.t0
+		-- alvo vivo: atualiza onde ele está; morreu ou sumiu: vai até o último lugar
+		local alvo = m.alvo
+		if alvo then
+			local h, r = alvo:FindFirstChildOfClass("Humanoid"), alvo:FindFirstChild("HumanoidRootPart")
+			if alvo.Parent and h and h.Health > 0 and r and r:IsA("BasePart") then m.fim = r.Position else m.alvo = nil end
+		end
+		local estourar: Vector3? = nil
+		if t >= Config.GUIADA_MOTOR then
+			m.vel = math.min(Config.GUIADA_VEL, m.vel + 170 * dt)
+			local fim = m.fim
+			if fim then
+				local rel = fim - m.pos
+				local chao = Vector3.new(rel.X, 0, rel.Z).Magnitude
+				local altura = math.clamp(chao * 0.45, 12, 45)
+				if m.subindo and (chao < 28 or m.pos.Y - fim.Y > 50) then m.subindo = false end
+				local para = if m.subindo then rel + Vector3.new(0, altura, 0) else rel
+				if para.Magnitude > 0.1 then m.dir = virar(m.dir, para.Unit, Config.GUIADA_VIRA * (if m.subindo then 1 else 2) * dt) end
+				-- encostou, ou passou raspando e já está se afastando
+				if rel.Magnitude < 3.5 or (rel.Magnitude < 12 and rel:Dot(m.dir) < 0) then estourar = m.pos end
+			end
+		end
+		local novo = m.pos + m.dir * m.vel * dt
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = m.ignorar
+		local res = workspace:Raycast(m.pos, novo - m.pos, rp)
+		if res then estourar = res.Position + res.Normal * 0.8 end
+		m.pos = novo
+		if estourar or t > Config.GUIADA_VIDA then
+			table.remove(misseis, i)
+			Rede.todos("Foguete", m.id)
+			explodir(estourar or novo, Config.GUIADA_RAIO, Config.GUIADA_DANO, Config.GUIADA_EMPURRAO)
+		elseif agora >= m.prox then
+			m.prox = agora + 0.1
+			Rede.todos("Foguete", m.id, m.pos, m.dir, agora, m.vel)
+		end
+	end
+end
+-- confere o alvo que o cliente diz que travou: zumbi vivo, no alcance, mais ou menos na frente e com tempo de mira
+local function alvoValido(trava: any, tool: Tool, origem: Vector3, dir: Vector3): Model?
+	if typeof(trava) ~= "Instance" or not trava:IsA("Model") or not trava:IsDescendantOf(workspace) or not CollectionService:HasTag(trava, "Zumbi") then return nil end
+	if not tool:GetAttribute("Mirando") or os.clock() - (miraDesde[tool] or math.huge) < Config.GUIADA_TRAVA * 0.8 then return nil end
+	local h, r = trava:FindFirstChildOfClass("Humanoid"), trava:FindFirstChild("HumanoidRootPart")
+	if not h or h.Health <= 0 or not r or not r:IsA("BasePart") then return nil end
+	local rel = r.Position - origem
+	if rel.Magnitude > Config.GUIADA_ALCANCE + 20 or rel.Magnitude < Config.GUIADA_MIN * 0.7 or rel.Unit:Dot(dir) < 0.8 then return nil end
+	return trava
+end
+
 -- sopro: quem está perto da boca de trás (cone estreito, sem parede no meio) se queima
 local function sopro(tras: Vector3, dir: Vector3, char: Model)
 	local params = OverlapParams.new()
@@ -531,7 +635,6 @@ local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Mo
 end
 
 -- mirar pela luneta (sniper): todos veem a arma subir ao rosto, quem mira anda devagar e o tiro sai certeiro
-local miraDesde: { [Tool]: number } = {}
 local function mirar(j: Player, liga: any)
 	local tool, d = empunhada(j)
 	if not tool or not d or not d.espMira then return end
@@ -541,7 +644,7 @@ local function mirar(j: Player, liga: any)
 	miraDesde[tool] = os.clock()
 end
 
-local function atirar(j: Player, alvo: any)
+local function atirar(j: Player, alvo: any, trava: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
 	local tool, d, char, hum = empunhada(j)
 	if not tool or not d or not char or not hum then return end
@@ -628,8 +731,9 @@ local function atirar(j: Player, alvo: any)
 		if parede then origem = parede.Position + parede.Normal * 0.3 end
 		local desvio = CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)
 		local para = (base * desvio).LookVector
-		lancarFoguete(origem, para, ignorar)
-		sopro(origem - para * ((BazucaModelo.CANO.Z - BazucaModelo.TRAS.Z) * Config.BAZUCA_ESCALA), -para, char)
+		if d.guiado then lancarMissil(origem, para, ignorar, alvoValido(trava, tool, origem, para)) else lancarFoguete(origem, para, ignorar) end
+		local tras = d.tras or d.cano
+		sopro(origem - para * ((d.cano.Z - tras.Z) * d.esc.Z), -para, char)
 	end
 end
 
@@ -865,9 +969,10 @@ function Armas.init()
 		end
 	end)
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt: number)
 		local agora = os.clock()
 		passoFoguetes()
+		passoMisseis(dt)
 		for _, t in CollectionService:GetTagged(TAG) do
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]

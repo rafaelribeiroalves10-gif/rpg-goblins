@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.44.0-beta",
+	VERSAO = "0.45.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -129,9 +129,24 @@ local Config = {
 	BAZUCA_ESPALHAMENTO_MIRA = 0.003,
 	BAZUCA_SOPRO = 9, -- studs para trás
 	BAZUCA_SOPRO_DANO = 45,
-	BAZUCA_ZOOM = 45, -- campo de visão mirando
+	-- lançador teleguiado: mirando, trava num zumbi; o míssil sobe, persegue e cai em cima dele
+	GUIADA_ESCALA = 0.1,
+	GUIADA_CADENCIA = 1,
+	GUIADA_RECARGA = 4, -- troca o tubo inteiro
+	GUIADA_TRAVA = 1.4, -- s com o alvo no quadro até travar
+	GUIADA_MIN = 22, -- studs: mais perto que isto não trava (a explosão pegaria você)
+	GUIADA_ALCANCE = 450,
+	GUIADA_VEL = 105, -- studs/s com o motor aceso
+	GUIADA_MOTOR = 0.3, -- s entre pular do tubo e o motor acender
+	GUIADA_VIRA = 3, -- rad/s subindo (mergulhando: o dobro)
+	GUIADA_VIDA = 7,
+	GUIADA_RAIO = 24,
+	GUIADA_DANO = 420,
+	GUIADA_EMPURRAO = 120,
+	-- zoom (campo de visão) das armas com mira própria, sem acessório
+	MIRA_PROPRIA = { bazuca = 45, teleguiada = 30 },
 	-- armas pesadas: fração da velocidade de andar com ela na mão (e não corre)
-	ARMA_PESADA = { giratoria = 0.6, bazuca = 0.75 },
+	ARMA_PESADA = { giratoria = 0.6, bazuca = 0.75, teleguiada = 0.7 },
 	-- pistola (1 px do modelo = PISTOLA_ESCALA studs)
 	PISTOLA_ESCALA = 0.06,
 	PISTOLA_GROSSURA = 1.6, -- só na largura (a altura segue a escala)
@@ -325,8 +340,8 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", bazuca = "foguete", giratoria = "m762" },
-	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12", foguete = "foguete" },
+	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", bazuca = "foguete", teleguiada = "missil", giratoria = "m762" },
+	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12", foguete = "foguete", missil = "míssil" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
@@ -435,9 +450,9 @@ local Config = {
 	COICE_RECUA = 0.08, -- studs: a arma vem para trás
 	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
 	COICE_FREQ_TRONCO = 2.5,
-	COICE_CORPO = { escopeta = 1, dupla = 1.2, sniper = 1.1, bazuca = 0.9, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
+	COICE_CORPO = { escopeta = 1, dupla = 1.2, sniper = 1.1, bazuca = 0.9, teleguiada = 0.5, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
 	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
-	COICE_CAMERA = { escopeta = 1, dupla = 1.25, sniper = 1.1, bazuca = 0.9, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
+	COICE_CAMERA = { escopeta = 1, dupla = 1.25, sniper = 1.1, bazuca = 0.9, teleguiada = 0.5, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)

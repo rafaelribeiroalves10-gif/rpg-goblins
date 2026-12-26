@@ -39,9 +39,11 @@ LootRaro.PREMIOS = {
 	{ arma = "fuzil", acc = { mira = "luneta", cano = "silenciador" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ arma = "escopeta", acc = { lateral = "lanterna" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ id = "foguete", min = 1, max = 2, peso = 2, nivel = "epico" },
+	{ id = "missil", min = 1, max = 1, peso = 1.2, nivel = "epico" },
+	{ arma = "teleguiada", acc = {}, min = 1, max = 1, peso = 0.25, nivel = "epico" }, -- a mais rara
 	{ arma = "bazuca", acc = {}, min = 1, max = 1, peso = 0.4, nivel = "epico" },
 	{ arma = "sniper", acc = {}, min = 1, max = 1, peso = 0.5, nivel = "epico" },
-	{ arma = "giratoria", acc = {}, min = 1, max = 1, peso = 0.35, nivel = "epico" }, -- a mais rara do jogo
+	{ arma = "giratoria", acc = {}, min = 1, max = 1, peso = 0.35, nivel = "epico" },
 } :: { Premio }
 
 -- sorteia um prêmio do nível pedido entre os que `pode` aceita (sem filtro: qualquer um)

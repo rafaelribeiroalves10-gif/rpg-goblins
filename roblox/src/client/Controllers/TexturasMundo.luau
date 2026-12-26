@@ -442,7 +442,7 @@ end
 local ARMA_RAIO = 60
 local ESCALA_ARMA: { [string]: number } = {
 	pistola = Config.PISTOLA_ESCALA, pistola40 = Config.P40_ESCALA, sucata = Config.SUCATA_ESCALA, revolver = Config.REVOLVER_ESCALA,
-	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA, giratoria = Config.GIRATORIA_ESCALA, dupla = Config.ESCOPETA_ESCALA, sniper = Config.ESCOPETA_ESCALA, bazuca = Config.BAZUCA_ESCALA,
+	fuzil = Config.FUZIL_ESCALA, ia2 = Config.FUZIL_ESCALA, escopeta = Config.ESCOPETA_ESCALA, giratoria = Config.GIRATORIA_ESCALA, dupla = Config.ESCOPETA_ESCALA, sniper = Config.ESCOPETA_ESCALA, bazuca = Config.BAZUCA_ESCALA, teleguiada = Config.GUIADA_ESCALA,
 	faca = Config.FACA_ESCALA, machado = Config.MACHADO_ESCALA, granada = Config.GRANADA_ESCALA,
 }
 local NAO_TEXTURIZAR = { hex("#f2f2e8"), hex("#050505"), hex("#0d0d0e"), hex("#0c0c0e"), hex("#c9a23a"), hex("#8a6a2a"),

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.44.0)
+## Versão beta (0.45.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -53,6 +53,15 @@ até 45. Botão direito mira (zoom leve e tiro mais certeiro). Anda a 75% e não
 mochila. Rara: arma e foguetes nos esconderijos épicos; o foguete também aparece (raro) no chão e se faz na bancada com
 10 sucatas e 2 panos. O servidor anda o foguete e decide o dano (`passoFoguetes`, em `Armas`); os clientes desenham o
 mesmo caminho (`Foguetes`, `BazucaModelo.posicao`). Números em `Config.BAZUCA_*` e `ARMA_PESADA`.
+
+## Lançador teleguiado (0.45.0)
+Segure o botão direito: abre o visor, que procura o **zumbi** à vista mais perto do centro (22 a 450 studs; não trava em
+jogador) e trava em 1,4 s, com quadro e bipe. O míssil pula do tubo, acende o motor 0,3 s depois, sobe e mergulha no
+alvo; debaixo de teto ou perto, vai reto. Se o alvo morre, vai até o último lugar dele. Sem travar, segue em linha reta.
+420 no centro, raio de 24 studs, sopro atrás como na bazuca. Anda a 70% e não corre. A recarga (4 s) troca o tubo inteiro. É a
+arma mais rara: ela e o míssil saem nos esconderijos épicos; o míssil também se faz na bancada (foguete + lanterna + 8
+sucatas). O servidor confere o alvo, guia o míssil (`passoMisseis`) e manda a posição 10x por segundo; os clientes
+suavizam (`Foguetes`). Visor em `Travamento`, modelo em `GuiadaModelo`, números em `Config.GUIADA_*`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

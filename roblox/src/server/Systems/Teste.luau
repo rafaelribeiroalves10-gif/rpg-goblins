@@ -71,7 +71,7 @@ local function lugar(nome: string): Vector3?
 	return nil
 end
 
-local ARMAS: { string } = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada", "giratoria", "dupla", "sniper", "bazuca" }
+local ARMAS: { string } = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "machado", "granada", "giratoria", "dupla", "sniper", "bazuca", "teleguiada" }
 
 local function comando(j: Player, cmd: any, arg: any)
 	if typeof(cmd) ~= "string" or not podeTestar(j) then return end

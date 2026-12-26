@@ -64,6 +64,11 @@ Receitas.LISTA = {
 		bancada = true, tempo = 6,
 	},
 	{
+		id = "missil", nome = "Míssil improvisado", desc = "Um foguete com o cérebro de uma lanterna e muita fé.",
+		resultado = "missil", qtd = 1, ingredientes = { { id = "foguete", qtd = 1 }, { id = "lanterna", qtd = 1 }, { id = "sucata", qtd = 8 } },
+		bancada = true, tempo = 8,
+	},
+	{
 		id = "mochila", nome = "Mochila", desc = "Costura uma mochila: +8 espaços no inventário (vai para as costas).",
 		resultado = "mochila", qtd = 1, ingredientes = { { id = "pano", qtd = 8 }, { id = "sucata", qtd = 3 } },
 		bancada = true, tempo = 5,

@@ -52,6 +52,7 @@ local L = {
   { "faca", "FacaModelo", function(M) return M.montar() end, V3(Config.FACA_ESCALA*Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA), "arma" },
   { "machado", "MachadoModelo", function(M) return M.montar() end, V3(Config.MACHADO_ESCALA*Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA), "arma" },
   { "granada", "GranadaModelo", function(M) return M.montar() end, V3(Config.GRANADA_ESCALA, Config.GRANADA_ESCALA, Config.GRANADA_ESCALA), "arma" },
+  { "teleguiada", "GuiadaModelo", function(M) return M.montar() end, V3(0.1, 0.1, 0.1), "arma" },
   { "bazuca", "BazucaModelo", function(M) return M.montar() end, V3(0.1, 0.1, 0.1), "arma" },
   { "sniper", "SniperModelo", function(M) return M.montar() end, V3(0.15, 0.15, 0.1), "arma" },
   { "dupla", "DuplaModelo", function(M) return M.montar() end, V3(0.15, 0.15, 0.1), "arma" },

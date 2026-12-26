@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.44.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.45.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.44.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.45.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -409,3 +409,13 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 7. R: o tubo sai do ombro, o foguete vem do cinto, entra pela frente e trava girando. Teste também deitado (Z).
 8. Botão direito: zoom leve; soltar volta. Com 2 jogadores: o outro vê o foguete e a labareda.
 9. Craft: foguete caseiro na bancada.
+
+## Novo na 0.45.0: lançador teleguiado
+1. Painel (P) → ARMAS → **TELEGUIADA** (vêm 2 mísseis), com mochila. Chame alguns zumbis.
+2. Segure o botão direito com um zumbi longe na tela: PROCURANDO → TRAVANDO % → TRAVADO, com bipe acelerando.
+3. Atire travado: o míssil sobe e cai em cima dele, mesmo correndo. O desenho tem que estar **liso** e a explosão no alvo.
+4. Esconda o zumbi atrás de uma parede por mais de meio segundo: perde a trava. Zumbi colado: PERTO DEMAIS.
+5. Atire sem travar: vai reto. Trave debaixo de um teto: vai reto até o alvo, sem bater no teto.
+6. R: o tubo vazio cai, vem outro por cima do ombro, encaixa, as luzes piscam e bipa. Repita deitado (Z).
+7. Solte o botão direito: o zoom e a velocidade do mouse voltam.
+8. **Todas as armas novas** (giratória, cano duplo, sniper, bazuca) de novo: o código das animações mudou de lugar.

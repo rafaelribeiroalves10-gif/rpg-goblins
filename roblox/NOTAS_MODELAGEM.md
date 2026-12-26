@@ -119,3 +119,10 @@ em volta de `FERROLHO` e desliza `CURSO_FERROLHO`; a mão pega em `BOLA`), `carr
 `src/shared/BazucaModelo.luau`, `ESCALA = 0.1`. Listas: `corpo`, `foguete` (sai no tiro, entra `CURSO_FOGUETE` pela
 frente) e `cao`. `voando()` = foguete com aletas (no ar e no item do chão). Pontos: `CANO`, `TRAS` (sopro), `BASE_FOGUETE`.
 Já ligada no jogo (0.44.0).
+
+## Modelo novo: GuiadaModelo (lançador teleguiado)
+
+`src/shared/GuiadaModelo.luau`, `ESCALA = 0.1`. Listas: `corpo` (berço, visor, cabos), `tubo` (cai e é trocado), `tampa`
+(membrana, some no tiro) e `led` (a cor muda com o estado). `voando()` = míssil com asas. Já ligado no jogo (0.45.0).
+**EfeitosArma:** arma nova entra num bloco `do ... end` próprio (`local animarX: Animar`): o arquivo chegou ao limite do
+Luau de 200 locais.

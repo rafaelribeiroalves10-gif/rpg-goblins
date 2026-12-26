@@ -39,6 +39,9 @@ Sons.LISTA = {
 	tiro_escopeta = { ids = AS_ESCOPETA, vol = 1.4, alcance = 320, perto = 14, tom = 1, var = 0.05, cauda = "cauda_escopeta", max = 3 },
 	tiro_sucata = { ids = AS_TIRO, vol = 1.2, alcance = 260, perto = 12, tom = 0.8, var = 0.08, cauda = "cauda_sucata", max = 4 }, -- pistola caseira: mais grave e irregular
 	tiro_bazuca = { ids = AS_ESCOPETA, vol = 1.6, alcance = 450, perto = 18, tom = 0.55, var = 0.03, cauda = "cauda_escopeta", max = 2 }, -- estouro grave do lançamento
+	tiro_teleguiada = { ids = AS_ESCOPETA, vol = 1.1, alcance = 350, perto = 16, tom = 0.75, var = 0.03, max = 2 }, -- o míssil pula do tubo
+	motor_missil = { ids = AS_ESCOPETA, vol = 1.3, alcance = 400, perto = 18, tom = 0.42, max = 3 }, -- motor acendendo no ar
+	bipe_visor = { ids = { 9114480271 }, vol = 0.45, alcance = 0, tom = 2.2, max = 3 }, -- (o clique da lanterna, bem agudo)
 	voo_foguete = { ids = { 9112853287 }, vol = 1.2, alcance = 220, perto = 14, tom = 2 }, -- chiado (o loop da chuva, bem agudo)
 	tiro_sniper = { ids = AS_FUZIL, vol = 1.6, alcance = 500, perto = 18, tom = 0.7, var = 0.03, cauda = "cauda_fuzil", max = 3 }, -- fuzil mais grave e longe
 	tiro_dupla = { ids = AS_ESCOPETA, vol = 1.5, alcance = 340, perto = 14, tom = 0.86, var = 0.05, cauda = "cauda_escopeta", max = 3 }, -- cano duplo: mais grave

@@ -5,6 +5,7 @@ local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
+local GuiadaModelo = require(script.Parent.GuiadaModelo)
 local BazucaModelo = require(script.Parent.BazucaModelo)
 local RoupaModelo = require(script.Parent.RoupaModelo)
 local FogueiraModelo = require(script.Parent.FogueiraModelo)
@@ -422,6 +423,21 @@ table.insert(DEFS, {
 	caixas = function()
 		local L: { Caixa } = {}
 		for _, c in BazucaModelo.voando() do table.insert(L, { o = c.o - Vector3.new(0, -3.6, 19), s = c.s, c = c.c, mat = c.mat }) end
+		return L
+	end,
+} :: Item)
+
+-- míssil teleguiado: o tubo lacrado
+table.insert(DEFS, {
+	id = "missil", nome = "Míssil teleguiado", desc = "Tubo lacrado para o lançador teleguiado (R com ele na mão).", pilha = 2, usavel = false,
+	calibre = true, loot = { min = 1, max = 1, peso = 0.15 }, escala = 0.07,
+	icone = {
+		{ 2, 5, 12, 6, hex("#24262a") }, { 0, 4, 3, 8, hex("#262320") }, { 13, 4, 3, 8, hex("#262320") }, { 1, 4, 1, 8, hex("#c2572a") },
+		{ 14, 4, 1, 8, hex("#c2572a") }, { 5, 5, 2, 6, hex("#a8946a") }, { 9, 7, 3, 2, hex("#e8dfc8") },
+	},
+	caixas = function()
+		local L: { Caixa } = {}
+		for _, c in GuiadaModelo.montar().tubo do table.insert(L, { o = c.o + Vector3.new(0, 3.6, 0), s = c.s, c = c.c, mat = c.mat }) end
 		return L
 	end,
 } :: Item)
