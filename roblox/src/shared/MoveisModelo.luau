@@ -570,4 +570,91 @@ function Moveis.blindado(L: Lista, q: CFrame)
 	texto(L, q * CFrame.new(3, 5.4, -0.9) * CFrame.Angles(0, rad(90), rad(0)), "12", 0, 0, 0.12, 0.24, BRANCO)
 end
 
+-- ============================== helicóptero caído ==============================
+-- `q` = quadro da fuselagem, já tombado (nariz para +Z, porta aberta em -X, piso em y 1.2); `chao` = quadro reto no
+-- chão, para o que se soltou: cauda, pá quebrada, porta, estilhaços
+Moveis.HELI_PISO = 1.3
+function Moveis.helicoptero(L: Lista, q: CFrame, chao: CFrame, r: Sorteio)
+	local S, V = pincel(L, q)
+	local C, CE, CC, FULIGEM, VID = OLIVA, OLIVA_ESC, OLIVA_CL, hex("#26231f"), hex("#7fa3b0")
+	-- cabine: piso, quinas chanfradas embaixo e em cima, teto
+	S(0, 1.05, -0.5, 6.2, 0.3, 12, FERRO, M.DiamondPlate); V(0, 0.45, -0.5, 4.8, 0.9, 11.6, CE, M.Metal); S(0, 7.35, -1, 5.2, 0.3, 11, C, M.Metal)
+	for _, l in { -1, 1 } do
+		V(l * 2.95, 0.85, -0.5, 1.6, 0.24, 11.8, CE, M.Metal, 0, 0, l * 38); V(l * 3.05, 7, -1, 1.5, 0.24, 11, C, M.Metal, 0, 0, -l * 38)
+		for _, z in { -6.2, -2.6, 2.6, 4.4 } do S(l * 3.5, 4, z, 0.3, 5.6, 0.5, C, M.Metal) end -- montantes
+		V(l * 3.5, 6.55, 0, 0.36, 0.3, 11, CE, M.Metal); V(l * 3.62, 1.35, -0.5, 0.14, 0.3, 11.6, FERRO, M.Metal) -- trilhos da porta
+		S(l * 3.5, 4, -4.4, 0.24, 5.4, 3.3, C, M.Metal); V(l * 3.64, 4.8, -4.4, 0.06, 1.7, 1.9, VID, M.Glass); for k = 0, 6 do V(l * 3.64, 6.2, -5.8 + k * 0.46, 0.05, 0.1, 0.1, CC, M.Metal) end
+		-- porta do piloto (só a de +X ficou) e a janela dela
+		if l > 0 then S(3.5, 2.5, 3.5, 0.24, 2.6, 1.6, C, M.Metal); V(3.5, 5.1, 3.5, 0.08, 2.6, 1.5, VID, M.Glass) end
+	end
+	-- porta de correr fechada do lado +X, com duas janelas; a de -X está no chão
+	S(3.55, 4, 0, 0.24, 5.4, 5, CC, M.Metal); for _, z in { -1.2, 1.2 } do V(3.69, 4.9, z, 0.06, 1.8, 1.8, VID, M.Glass); V(3.72, 4.9, z, 0.05, 2, 0.12, CE, M.Metal) end; V(3.75, 3.5, -2, 0.16, 0.2, 0.7, CROMO, M.Metal)
+	S(0, 4.1, -6.4, 6.6, 5.8, 0.3, C, M.Metal); V(0, 4, -6.2, 5.6, 4.6, 0.12, hex("#7a7558"), M.Fabric) -- fundo forrado
+	for k = -2, 2 do for y = 0, 2 do V(k * 1.1, 2.6 + y * 1.4, -6.12, 0.14, 0.14, 0.06, FERRO) end end
+	-- cabine de comando: nariz arredondado em chapas, para-brisa trincado, painel, manches
+	S(0, 1.9, 6.4, 6, 1.6, 4, C, M.Metal); V(0, 1.9, 8.8, 5, 1.7, 1.2, C, M.Metal, 14, 0, 0); V(0, 2.75, 8.6, 5.2, 0.24, 2.2, CC, M.Metal, 20, 0, 0); V(0, 1.1, 8.7, 4.6, 0.3, 1.9, CE, M.Metal, -24, 0, 0)
+	for _, l in { -1, 1 } do V(l * 2.75, 2, 8, 0.3, 1.6, 2.4, C, M.Metal, 0, -l * 20, 0); V(l * 3.05, 2.7, 5.9, 0.24, 1.6, 3, C, M.Metal, 0, 0, l * 6); V(l * 1.6, 0.9, 8.4, 0.7, 0.6, 0.5, FERRO, M.Metal); cilindro(V, l * 1.6, 0.9, 8.75, 0.26, 0.1, "z", hex("#e8dfc0"), M.Glass) end
+	V(-1.45, 5, 6.2, 2.5, 0.08, 4.3, VID, M.Glass, 52, 0, 0) -- vidro do piloto; o outro estourou e só sobraram cacos na moldura
+	for k = 0, 4 do V(0.5 + k * 0.5, 3.6 + (k % 2) * 0.12, 7.35, 0.4, 0.1, 0.9 - (k % 3) * 0.24, VID, M.Glass, 52, 0, k * 9 - 18) end
+	for _, x in { -2.8, 0, 2.8 } do V(x, 5, 6.2, 0.24, 0.24, 4.6, CE, M.Metal, 52, 0, 0) end; V(0, 6.85, 4.75, 5.8, 0.3, 0.3, CE, M.Metal); V(0, 3.15, 7.6, 5.8, 0.26, 0.3, CE, M.Metal)
+	for k = 0, 5 do V(-1.5 + math.cos(k * 1.05) * 0.5, 4.9 + math.sin(k * 1.05) * 0.4, 6.4 - math.sin(k * 1.05) * 0.3, 0.9, 0.05, 0.05, BRANCO, nil, 52, k * 30, k * 60) end -- trinca
+	S(0, 3, 5.7, 5, 1.2, 0.8, PRETO, M.Metal, -14, 0, 0); for k = 0, 9 do cilindro(V, -1.9 + (k % 5) * 0.95, if k < 5 then 3.3 else 2.8, 5.24, 0.19, 0.08, "z", if k % 4 == 1 then AMARELO else BRANCO, M.Metal) end
+	for _, x in { -1.6, 1.6 } do -- bancos dos pilotos com cinto
+		S(x, 2, 3.2, 1.8, 0.4, 1.7, PRETO, M.Fabric); V(x, 1.5, 3.2, 1, 0.7, 1, FERRO, M.Metal); V(x, 3.6, 2.4, 1.8, 3, 0.36, PRETO, M.Fabric, -9, 0, 0); V(x, 5.3, 2.2, 1, 0.6, 0.3, PRETO, M.Fabric, -9, 0, 0)
+		for _, d in { -0.45, 0.45 } do V(x + d, 3.6, 2.64, 0.16, 2.8, 0.06, hex("#b8a57a"), M.Fabric, -9, 0, d * 8) end; V(x, 2.6, 4.5, 0.12, 1.5, 0.12, FERRO, M.Metal, 14, 0, 0); V(x, 3.4, 4.7, 0.3, 0.4, 0.24, PRETO, nil, 14, 0, 0)
+	end
+	V(-1.6, 2.23, 3.3, 1.2, 0.04, 1.2, SANGUE, nil, 0, 14, 0)
+	-- bancada da tropa no fundo, rede de carga, fios pendurados do teto, extintor
+	S(0.6, 2.4, -5.4, 4.8, 0.2, 1.4, hex("#a4552e"), M.Fabric); V(0.6, 3.8, -6, 4.8, 1.8, 0.1, hex("#a4552e"), M.Fabric, -5, 0, 0); for k = 0, 3 do V(-1.5 + k * 1.4, 1.7, -5, 0.1, 1.4, 0.1, CROMO, M.Metal) end
+	for k = 0, 5 do V(-2 + k * 0.7, 6.4 - (k % 3) * 0.3, r(-3, 1.5), 0.07, 1.6 + (k % 3) * 0.6, 0.07, ({ VERMELHO, PRETO, AMARELO })[k % 3 + 1], nil, r(-16, 16), 0, r(-16, 16)) end
+	V(0.4, 7.12, -1, 2.2, 0.1, 3, PRETO, M.Metal); V(1.6, 6.5, -0.4, 1.4, 0.08, 2, C, M.Metal, 0, 10, -48) -- chapa do forro solta
+	-- metralhadora de porta no suporte
+	V(-3.2, 2.2, 1.9, 0.18, 2.2, 0.18, FERRO, M.Metal); V(-3.6, 3.4, 1.9, 2.4, 0.34, 0.3, PRETO, M.Metal, 0, 14, -7); V(-5.3, 3.62, 2.32, 1.6, 0.14, 0.14, PRETO, M.Metal, 0, 14, -7); V(-3, 3.05, 2.2, 0.8, 0.7, 0.5, CE, M.Metal)
+	-- motores em cima: casa de máquinas, tomadas de ar, escapes, fuligem
+	S(0, 8.2, -2, 4.2, 1.5, 7, CE, M.Metal); V(0, 9, -1.4, 2.6, 0.5, 4.6, C, M.Metal); V(0, 8.3, 2, 3.8, 1.4, 0.3, C, M.Metal, -40, 0, 0); V(0, 8.2, -5.9, 3.8, 1.3, 0.3, C, M.Metal, 34, 0, 0)
+	for _, l in { -1, 1 } do cilindro(V, l * 1.75, 8.2, -1.8, 0.95, 5.6, "z", C, M.Metal); cilindro(V, l * 1.75, 8.2, 1.1, 0.75, 0.2, "z", PRETO); cilindro(V, l * 1.75, 8.2, 1.16, 0.26, 0.24, "z", CROMO, M.Metal); V(l * 2.3, 8.35, -5.1, 0.9, 0.9, 1.6, hex("#6e4a32"), M.CorrodedMetal, 0, -l * 24, 0); V(l * 3.15, 5.6, -5.4, 1.1, 0.08, 2.4, FULIGEM, nil, 0, 0, -l * 80) end
+	V(2.5, 9.1, -2.4, 1.6, 0.1, 2, C, M.Metal, 0, 8, 62); for k = 0, 3 do V(2.5, 8.7, -3.1 + k * 0.45, 0.4, 0.3, 0.2, if k % 2 == 0 then CROMO else hex("#6e4a32"), M.Metal, 0, k * 14, 0) end -- capota aberta
+	-- rotor: mastro, cubo, 3 pás (uma dobrada até o chão, uma torta, uma inteira) e o toco da quarta
+	cilindro(V, 0, 9.9, -1.4, 0.32, 1.8, "y", FERRO_CL, M.Metal); cilindro(V, 0, 10.7, -1.4, 0.85, 0.36, "y", FERRO, M.Metal); V(0, 10.9, -1.4, 0.5, 0.5, 0.5, CROMO, M.Metal); for k = 0, 3 do local a = k * math.pi / 2 + 0.6; V(math.sin(a) * 0.45, 9.8, -1.4 + math.cos(a) * 0.45, 0.1, 1.5, 0.1, CROMO, M.Metal) end
+	local function pa(giro: number, queda: number, comp: number, dobra: number, resto: number)
+		local b = q * CFrame.new(0, 10.75, -1.4) * CFrame.Angles(0, rad(giro), 0) * CFrame.Angles(rad(queda), 0, 0)
+		local _, P = pincel(L, b)
+		P(0, 0, 1.3, 0.4, 0.3, 1.8, FERRO_CL, M.Metal); P(0, 0, 2 + comp / 2, 1.25, 0.16, comp, PRETO, M.Metal); P(0.5, 0.02, 2 + comp / 2, 0.16, 0.17, comp, FERRO, M.Metal)
+		if resto > 0 then
+			local _, D = pincel(L, b * CFrame.new(0, 0, 2 + comp) * CFrame.Angles(rad(dobra), 0, 0))
+			D(0, 0, resto / 2, 1.25, 0.16, resto, PRETO, M.Metal); D(0, 0.01, resto - 0.7, 1.27, 0.17, 0.9, AMARELO, M.Metal)
+		end
+	end
+	pa(28, 3, 8, 4, 5); pa(118, 12, 5.5, 46, 5.6); pa(208, -2, 9, 14, 4); pa(298, 6, 1.6, 0, 0)
+	-- esquis: um amassado embaixo da barriga, o outro aberto para o lado
+	cilindro(V, 3.9, 0.35, 0, 0.2, 11, "z", FERRO, M.Metal); V(3.9, 0.7, 5.8, 0.36, 0.36, 1.4, FERRO, M.Metal, -36, 0, 0); for _, z in { -3, 3 } do V(3.2, 0.7, z, 1.8, 0.24, 0.24, FERRO, M.Metal, 0, 0, -24) end
+	-- raiz da cauda, rasgada: costelas, cabos e chapas tortas
+	S(0, 5.2, -7.9, 2.6, 2.6, 3, C, M.Metal); for _, l in { -1, 1 } do V(l * 1.7, 5, -7.2, 1.2, 2.8, 2, C, M.Metal, 0, l * 34, 0) end; V(0, 5.2, -9.42, 2.2, 2.2, 0.08, PRETO)
+	for k = 0, 7 do local a = k * math.pi / 4; V(math.cos(a) * 1.2, 5.2 + math.sin(a) * 1.2, -9.8, 0.5, 0.1, r(0.7, 1.5), CC, M.Metal, r(-28, 28), r(-24, 24), math.deg(a) + 90) end
+	for k = 0, 3 do V(-0.6 + k * 0.4, 4.6 - k * 0.2, -10, 0.09, 0.09, 1.8, ({ VERMELHO, AMARELO, PRETO, CROMO })[k + 1], nil, 24 + k * 13, k * 12 - 18, 0) end
+	-- número e estrela dos dois lados; furos de tiro
+	for _, l in { -1, 1 } do
+		texto(L, q * CFrame.new(l * 3.64, 3, -4.4) * CFrame.Angles(0, rad(l * 90), 0), "K16", 0, 0, 0, 0.22, BRANCO); for _ = 1, 5 do V(l * 3.65, r(2, 6), r(-5.8, -3), 0.05, 0.16, 0.16, PRETO, nil, 45, 0, 0) end
+	end
+
+	-- ===== no chão =====
+	-- cauda partida: cone em três gomos, deriva, estabilizador e rotor de cauda torto
+	local cs, cv = pincel(L, chao * CFrame.new(2.6, 1.05, -13) * CFrame.Angles(0, rad(-16), 0) * CFrame.Angles(rad(-2), 0, rad(-14)))
+	for k = 0, 2 do local w = 2.3 - k * 0.4; cs(0, k * 0.1, -k * 3.6, w, w, 3.7, C, M.Metal); cv(0, k * 0.1, 1.7 - k * 3.6, w + 0.1, w + 0.1, 0.2, CE, M.Metal) end
+	cv(0, 0, 1.9, 1.9, 1.9, 0.08, PRETO); for k = 0, 5 do local a = k * math.pi / 3; cv(math.cos(a), math.sin(a), 2.3, 0.5, 0.1, r(0.6, 1.3), CC, M.Metal, r(-30, 30), r(-24, 24), math.deg(a) + 90) end
+	cv(0, 0.25, -5.6, 1.62, 0.7, 0.9, AMARELO, M.Metal); cs(0, 2.6, -9.8, 0.4, 5.2, 2.2, C, M.Metal, -26, 0, 0); cv(0, 4.8, -10.8, 0.44, 0.5, 2, CC, M.Metal, -26, 0, 0); cv(0, 0.4, -7, 6, 0.2, 1.6, C, M.Metal)
+	cilindro(cv, 0.4, 3.6, -10.3, 0.35, 0.5, "x", FERRO_CL, M.Metal); cv(0.7, 3.6, -10.3, 0.12, 5, 0.5, PRETO, M.Metal, 24, 0, 0); cv(0.9, 4.2, -9.6, 0.12, 0.5, 2.6, PRETO, M.Metal, 24, 26, 0)
+	local gs, gv = pincel(L, chao)
+	-- pá fincada no asfalto, porta arrancada, rastro e fuligem
+	gs(-12.5, 3.2, 6, 1.25, 7.4, 0.18, PRETO, M.Metal, 14, 34, 10); gv(-12.2, 6.3, 6.8, 1.27, 0.9, 0.2, AMARELO, M.Metal, 14, 34, 10); gv(-12.6, 0.1, 5.4, 2.4, 0.5, 1.8, hex("#3c3936"), M.Asphalt, 0, 24, 8)
+	gs(-8.6, 0.5, -1.4, 5.4, 0.24, 5, CC, M.Metal, 0, 22, 9); for _, z in { -2.5, -0.2 } do gv(-8.6, 0.66, z, 1.7, 0.06, 1.7, VID, M.Glass, 0, 22, 9) end
+	cilindro(gv, 0, 0.23, 0, 9, 0.03, "y", hex("#2b2725")); cilindro(gv, 2, 0.25, -9, 5, 0.03, "y", FULIGEM); for _, x in { -3, 0.4, 3.2 } do gv(x, 0.26, -14, 0.9, 0.05, 12, hex("#1f1c1a"), nil, 0, x * 2, 0) end
+	for k = 0, 5 do gv(-3.4 + k * 1.4, 0.3, 9.6 + (k % 2) * 0.5, r(1, 1.8), r(0.4, 0.8), r(0.8, 1.5), hex("#4a4642"), M.Asphalt, r(-20, 20), r(0, 90), r(-20, 20)) end -- asfalto levantado pelo nariz
+	for _ = 1, 24 do gv(r(-14, 14), 0.28, r(-18, 13), r(0.3, 1.5), 0.08, r(0.3, 1.1), ({ C, FERRO, CC, FULIGEM })[math.floor(r(1, 4.99))], M.CorrodedMetal, r(-14, 14), r(0, 180), r(-14, 14)) end
+	for _ = 1, 10 do gv(r(-5, 5), 0.29, r(5, 12), r(0.2, 0.5), 0.04, r(0.2, 0.5), VID, M.Glass, 0, r(0, 90), 0) end
+	-- carga espalhada: caixotes, capacete de piloto, maca
+	Moveis.caixote(L, chao * CFrame.new(-10.6, 0.2, -7) * CFrame.Angles(0, rad(35), 0), 3, 1.6, 2, true, AMARELO); Moveis.caixote(L, chao * CFrame.new(-7.4, 1.2, -9.6) * CFrame.Angles(0, rad(-20), 0) * CFrame.Angles(0, 0, rad(90)), 2.6, 1.4, 1.8, false, VERMELHO); Moveis.maca(L, chao * CFrame.new(-13, 0.1, -1) * CFrame.Angles(0, rad(12), 0), 3)
+	cilindro(gv, -6.4, 0.55, 3.4, 0.55, 0.8, "y", BRANCO, M.Metal); gv(-6.4, 0.55, 3.9, 0.8, 0.4, 0.2, PRETO, M.Glass)
+end
+
 return Moveis

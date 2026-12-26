@@ -493,20 +493,13 @@ function QuartelModelo.montar(): Modelo
 		V(cx - 21, 0.1, cz - 21, 42, 0.1, 42, ASFALTO, M.Asphalt)
 		for _, d in { -20, 19 } do V(cx - 20, 0.2, cz + d, 40, 0.03, 1, AMARELO); V(cx + d, 0.2, cz - 20, 1, 0.03, 40, AMARELO) end
 		for _, d in { -7, 5 } do V(cx + d, 0.2, cz - 9, 2, 0.03, 18, BRANCO) end; V(cx - 5, 0.2, cz - 1, 10, 0.03, 2, BRANCO)
-		-- helicóptero caído de barriga: nariz para -X, cauda partida, pá no chão, fuligem
-		V(cx - 12, 0.21, cz - 7, 26, 0.03, 16, hex("#26221f"))
-		S(cx - 9, 0.3, cz - 3, 15, 1, 7, OLIVA_ESC, M.CorrodedMetal); S(cx - 2, 1.3, cz + 3.6, 8, 5.4, 0.4, OLIVA, M.CorrodedMetal) -- piso e a lateral de trás
-		S(cx + 5.6, 1.3, cz - 3, 0.6, 5.4, 7, OLIVA, M.CorrodedMetal); S(cx - 3, 6.7, cz - 3, 9.2, 0.6, 7, OLIVA, M.CorrodedMetal)
-		V(cx - 3, 1.3, cz - 3, 0.4, 5.4, 0.4, OLIVA, M.Metal); V(cx - 3, 1.3, cz + 3.6, 0.4, 5.4, 0.4, OLIVA, M.Metal)
-		S(cx - 9.6, 1.3, cz - 2.6, 3, 2.2, 6.2, OLIVA, M.CorrodedMetal); V(cx - 8, 3.5, cz - 2.4, 5, 3, 0.2, VIDRO, M.Glass); V(cx - 8.2, 3.5, cz - 2.2, 0.2, 2.2, 5.4, VIDRO, M.Glass); V(cx - 11, 1.2, cz - 1.6, 1.6, 1.6, 4.2, OLIVA_ESC, M.CorrodedMetal)
-		for _, z in { cz - 1.8, cz + 1 } do S(cx - 5.4, 1.3, z, 1.8, 1.3, 1.8, PRETO, M.Fabric); V(cx - 3.9, 2.6, z, 0.4, 2.4, 1.8, PRETO, M.Fabric) end
-		S(cx - 1, 7.3, cz - 1.6, 6, 1.8, 4.2, OLIVA_ESC, M.CorrodedMetal); V(cx + 1.4, 9.1, cz, 0.8, 1.4, 0.8, FERRO, M.Metal)
-		V(cx - 12, 10.2, cz - 0.2, 14, 0.25, 1.3, PRETO, M.Metal); V(cx + 1.2, 10.2, cz, 1.3, 0.25, 9, PRETO, M.Metal); V(cx + 4, 0.25, cz - 15, 1.3, 0.25, 11, PRETO, M.Metal)
-		S(cx + 6.2, 3.2, cz - 1, 5, 2.2, 2.4, OLIVA, M.CorrodedMetal); S(cx + 12.6, 0.2, cz + 1, 9, 1.8, 1.8, OLIVA, M.CorrodedMetal); S(cx + 20, 0.2, cz + 1.3, 1.8, 6, 0.6, OLIVA, M.CorrodedMetal); V(cx + 20.6, 3.4, cz + 0.9, 0.4, 4.4, 0.3, PRETO, M.Metal)
-		V(cx + 1, 3.2, cz + 4, 2.6, 1.8, 0.06, BRANCO:Lerp(OLIVA, 0.35))
-		for _ = 1, 12 do local q = r(0.6, 1.8); V(cx + r(-15, 14), 0.2, cz + r(-14, 14), q, r(0.15, 0.7), q * r(0.5, 1), if r(0, 1) < 0.5 then OLIVA else FERRO, M.CorrodedMetal) end
-		arma("longa", cx + 2.5, 1.35, cz + 1.6); em(mod.municao, cx + 0.5, 1.35, cz - 1.4); em(mod.curas, cx - 13, 0.25, cz + 6); em(mod.suprimentos, cx + 9, 0.25, cz - 9)
-		ninho(cx - 6, cz - 11, 0.25, false)
+		-- helicóptero caído: nariz para -X, tombado para o lado da porta aberta (que olha para o portão)
+		local reto = onde(cx - 2, 0, cz + 1, -90)
+		local tombado = reto * CFrame.new(0, 0.55, 0) * CFrame.Angles(math.rad(4), 0, math.rad(8))
+		Moveis.helicoptero(I, tombado, reto, r)
+		table.insert(mod.armas, { pos = tombado * Vector3.new(1.2, Moveis.HELI_PISO, -3.4), grupo = "longa" }); table.insert(mod.municao, tombado * Vector3.new(-0.6, Moveis.HELI_PISO, -1.4))
+		em(mod.curas, cx + 6, 0.25, cz - 15.5); em(mod.suprimentos, cx + 9, 0.25, cz - 9)
+		ninho(cx - 9, cz - 14, 0.25, false)
 		S(48, 0, 50.6, 0.4, 12, 0.4, FERRO, M.Metal); V(48.4, 10.4, 50.7, 4, 1.4, 0.2, hex("#c96a2a"), M.Fabric) -- biruta
 	end
 

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.50.0)
+## Versão beta (0.50.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -103,6 +103,8 @@ Código: `QuartelModelo` (blocos e pontos), `Quartel` (monta e sorteia), `Portao
   três motos de uso livre (`Motos`, lista `soltas`) e carros abandonados que dão para vasculhar (picape, polícia, kombi).
 - **Móveis novos** (`Shared/MoveisModelo`): peças em qualquer ângulo e cilindros de verdade. Beliches com escada, cama
   revirada, camas de hospital, armários, barracas com lona inclinada e cordas, cozinha, estantes, oficina, blindado.
+- **Helicóptero caído refeito (0.50.1):** tombado no heliponto, com cabine, painel, bancos, metralhadora de porta,
+  motores, pás dobradas, cauda partida e carga espalhada. Dá para entrar pela porta aberta; tem arma e munição dentro.
 - **Suportes que funcionam** (`Systems/Suportes`): estantes de fuzil, painel de pistolas e cavaletes de arma pesada.
   E pega; com o lugar vazio, E pendura a arma da mão. Ela guarda as balas e os acessórios. Só entram armas do jogo.
 - **Armários de remédio que funcionam:** cada lugar é de uma cura do jogo (bandagem, analgésico, antibiótico, kit,

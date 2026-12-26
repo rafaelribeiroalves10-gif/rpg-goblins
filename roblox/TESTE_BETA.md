@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.50.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.50.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.50.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.50.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -473,3 +473,8 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 8. Entre nas barracas do pátio e na da saúde: não pode enroscar na lona. Ande entre os beliches.
 9. Olhe se alguma arma pendurada ficou torta, afundada ou flutuando.
 10. Desempenho no pátio (o quartel tem perto de 9 mil blocos e o mapa, 30 mil).
+
+## Novo na 0.50.1: helicóptero caído
+1. No quartel, heliponto à direita do portão. Entre pela porta aberta, a do lado do portão: tem que subir andando, sem pular.
+2. Dentro: pegue a arma e a munição. A câmera e o corpo não podem enroscar no teto nem nos bancos.
+3. Curas e suprimentos ficam perto da cauda partida.
