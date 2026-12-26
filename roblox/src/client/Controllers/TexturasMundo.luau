@@ -323,7 +323,7 @@ local function aplicar(p: BasePart)
 	end
 	-- ferrugem subindo da borda de baixo da lataria (só nas laterais, faixa da altura da peça)
 	local fer = idDe("ferrugem_borda")
-	if fer and string.sub(nome, 1, 7) == "lataria" and regra.veiculo ~= "moto" and s.Y > 1 and s.Y < 3.5
+	if fer and string.sub(nome, 1, 7) == "lataria" and regra.veiculo ~= "moto" and regra.veiculo ~= "viatura" and s.Y > 1 and s.Y < 3.5
 		and (regra.veiculo ~= "carro" or (regra.maior > 8 and s.Y < 2.6)) then -- no carro, só na lataria de baixo (cabine não)
 		for _, f in FACES do
 			if f.n ~= Enum.NormalId.Top then

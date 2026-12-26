@@ -129,6 +129,7 @@ function Regra.veiculo(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, 
 	if tipo == "carro" and (nome == "metal_tinta" or nome == "chapa_zinco") and claro > 0.17 and maior > 1.5 then return { nome = "lataria_tinta", tingir = true } end
 	if tipo == "viatura" then
 		if not nome and maior >= 0.5 and meio >= 0.4 and mat ~= M.ForceField then return { nome = "metal_tinta", tingir = true, studs = 2 } end
+		if nome == "chapa_zinco" then return { nome = "metal_tinta", tingir = true, studs = 3 } end -- moldura não é telha
 		if nome == "plastico_tinta" and claro > 0.17 then return { nome = "metal_tinta", tingir = true, studs = 3 } end -- chapa pintada do 4x4
 	end
 	if not nome then return nil end

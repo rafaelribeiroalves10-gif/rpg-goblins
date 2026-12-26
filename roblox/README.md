@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.75.0)
+## Versão beta (0.75.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -358,6 +358,7 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - **Carro abandonado**: farol, lanterna, grade e calota com desenho próprio; pintura nova nas cores que usavam a chapa
   comum; ferrugem só na barra de baixo da lataria.
 - **4x4 do exército**: chapa pintada e gasta também nas peças pequenas. Caminhão e caminhão-tanque usam a mesma regra.
+- 0.75.1: caminhões e 4x4 sem ferrugem na grade e no retrovisor; a moldura do baú não usa mais a telha de zinco.
 - `Shared/TexturasRegra.veiculo` escolhe; `Controllers/TexturasMundo` aplica. As peças de carro do mapa saem do
   `CarroModelo.colocar` com `carro = true` e viram partes com o nome "Carro".
 
