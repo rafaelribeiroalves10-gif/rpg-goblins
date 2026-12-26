@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.66.0)
+## Versão beta (0.67.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -256,11 +256,23 @@ Cada noite é uma onda (`Systems/Ondas`) e o dia é a preparação. O topo da te
 - **Dificuldade** (`Shared/OndasRegra`): ondas 1 e 2 só andarilhos; 3 corredores; 5 operários; 6 brutamontes e zumbis de colete e
   capacete (bala no peito ou na cabeça vale metade). Sobem quantidade, velocidade e vida. Mais jogadores, mais zumbis (+50% cada).
 - **Três levas** por noite, cada uma de lados diferentes. Matou a leva, a próxima vem 8 s depois. Os 5 últimos brilham na tela.
-- **Especiais** nas ondas 5, 15, 25 e 35: corredores, neblina, brutamontes, todos de um lado. **Chefe** (gigante) a cada 10.
+- **Especiais** nas ondas 8, 13, 18, 23...: corredores, neblina, brutamontes, todos de um lado. **Chefe** a cada 5 (abaixo).
 - **Fim:** limpou a onda, o resto da noite passa 6 vezes mais rápido; não limpou, o amanhecer salva e eles fogem.
 - **Recompensa:** caixa de paraquedas no pátio da escola, melhor a cada onda e com um prêmio a mais se a onda foi limpa.
 - **Portão fechado:** os zumbis da onda vão até ele e batem (`PORTAO_BATIDAS`) até arrombar; dá para fechar de novo.
 Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
+
+## Ondas 1 a 100, 20 chefes e o homem de terno (0.67.0)
+- **100 ondas:** crescem depressa até a 10 e devagar até a 100. Limpou a 100, venceram, e a noite seguinte volta para a 1; se só
+  sobreviveram, a 100 se repete. O número da onda não é salvo: servidor novo começa da 1.
+- **Chefes** (`Shared/ChefesModelo`, poderes em `Systems/Chefes`): um diferente a cada 5 ondas, na segunda leva. Golpe de área
+  sempre avisa com um círculo no chão que vai enchendo; sair dele ou rolar salva. Para mudar vida, dano ou poderes: `LISTA`.
+- **O homem de terno** (`Systems/Terno`, estratégia em `Shared/EstrategiaZumbi`): vem atrás de cada chefe e fica longe, mandando.
+  Ordens: atacar juntos, cercar, dois lados, distrair, todos em um só, recuar, proteger (a tela mostra qual). Usa revólver, granada,
+  machado, kit médico e abre o portão da escola. De perto troca de estilo: boxe, capoeira, judô, caratê. Desvia de parte dos tiros.
+  O que machuca os jogadores ganha pontos e volta mais; a memória dura até o servidor fechar. É pontuação dentro do jogo, sem internet.
+  Com 20% da vida ele vai embora e volta no próximo chefe; na onda 100 fica até o fim.
+- Números em `Config.CHEFE_*` e `Config.TERNO_*`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

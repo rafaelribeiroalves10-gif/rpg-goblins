@@ -350,6 +350,9 @@ local function adicionarZumbi(m: Instance)
 		if not c then return end
 		if a == "bote" or a == "pancada" or a == "agarra" then
 			Audio.tocar("zumbi_grito", c)
+		elseif typeof(a) == "string" and string.sub(a, 1, 2) == "t_" then -- o homem de terno não geme: só o som dos golpes
+			local g = string.sub(a, 3)
+			if g ~= "ordem" and g ~= "mira" and g ~= "tiro" and g ~= "recarrega" and g ~= "kit" and g ~= "portao" then Audio.tocar("golpe_ar", c) end
 		elseif a == "cambaleia" or a == "caido" then
 			Audio.tocar("zumbi_gemido", c)
 		end
@@ -368,7 +371,7 @@ local function gemidos(agora: number)
 	for m, z in zumbis do
 		if agora < z.prox then continue end
 		z.prox = agora + intervalo[1] + math.random() * (intervalo[2] - intervalo[1])
-		if m:GetAttribute("Dormindo") then continue end
+		if m:GetAttribute("Dormindo") or m:GetAttribute("Terno") then continue end
 		local hum = m:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health <= 0 then continue end
 		local c = pertoZumbi(m)

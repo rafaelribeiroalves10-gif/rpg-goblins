@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.66.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.67.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.66.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.67.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -622,8 +622,19 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Onda 1: 12 andarilhos em 3 levas; o contador desce a cada morte; os 5 últimos brilham.
 - [ ] Matar todos: "ONDA 1 LIMPA!" e a noite corre. De manhã a caixa desce de paraquedas no pátio; abrir com E.
 - [ ] Ficar dentro da escola com o portão fechado: eles batem e arrombam; fechar de novo funciona.
-- [ ] Onda 5: só corredores. Onda 8: aparecem uns de colete e capacete.
+- [ ] Onda 8: só corredores, uns de colete e capacete.
 - [ ] Onda 10: o gigante chega na segunda leva, com barra de vida; morto, deixa 3 prêmios.
 - [ ] Sobrar zumbi ao amanhecer: fogem, e a caixa vem do mesmo jeito.
 - [ ] Dois ou mais jogadores: mais zumbis, divididos entre eles.
 - [ ] FPS no celular na onda 8 ou 10.
+
+## Novo na 0.67.0: 20 chefes e o homem de terno (painel P, seção CHEFES)
+- [ ] Cada botão põe o chefe na frente: nome e vida no topo; círculos no chão avisam antes de estourar; rolar salva.
+- [ ] Chefes grandes (GIGANTE, COLOSSO, REI DA PRAGA) passam pelas ruas e pelo portão sem travar.
+- [ ] TROPA DE CHOQUE: tiro de frente quase não tira vida; pelas costas tira. HOMEM-BOMBA explode depois de morto.
+- [ ] HOMEM DE TERNO: anda ereto e calmo, ajeita a gravata, atira, luta de perto e desvia.
+- [ ] ONDA 5: ele vem atrás do chefe; a tela mostra "ELE MANDOU: ..." e a horda obedece.
+- [ ] Escola com portão fechado e todos dentro: ele abre o portão.
+- [ ] Com pouca vida vai embora; no próximo chefe volta.
+- [ ] ONDA 100: limpa, aparece "VOCÊS VENCERAM" e a próxima é a 1.
+- [ ] FPS com chefe, ele e 40 zumbis, principalmente no celular.

@@ -195,6 +195,14 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	if tipo == "bala" and hum.Parent and hum.Parent:GetAttribute("Blindado") and (cabeca or not parte or Corpo.nome6(parte.Name) == "Torso" or parte.Name == "HumanoidRootPart") then
 		dano *= Config.ZUMBI_BLINDADO
 	end
+	-- chefe de escudo: o que vem pela frente quase não passa (dê a volta, ou espere ele atacar)
+	if origem and tipo ~= "corte" and hum.Parent and hum.Parent:GetAttribute("Escudo") and not hum.Parent:GetAttribute("Acao") then
+		local raiz = hum.Parent:FindFirstChild("HumanoidRootPart")
+		if raiz and raiz:IsA("BasePart") then
+			local rel = (origem - raiz.Position) * Vector3.new(1, 0, 1)
+			if rel.Magnitude > 0.1 and rel.Unit:Dot(raiz.CFrame.LookVector) > 0.35 then dano *= Config.CHEFE_ESCUDO end
+		end
+	end
 	local char = hum.Parent
 	local segurado = 0
 	if char and char:IsA("Model") then

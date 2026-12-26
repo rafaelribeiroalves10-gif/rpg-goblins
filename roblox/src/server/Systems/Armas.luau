@@ -577,7 +577,7 @@ local function sopro(tras: Vector3, dir: Vector3, char: Model)
 end
 
 -- granada solta no mundo: bola física invisível com os blocos do corpo soldados (a colher já voou)
-local function criarGranada(cf: CFrame, vel: Vector3)
+local function criarGranada(cf: CFrame, vel: Vector3, raio: number?, dano: number?)
 	local bola = Instance.new("Part")
 	bola.Name = "Granada"
 	bola.Shape = Enum.PartType.Ball
@@ -598,9 +598,15 @@ local function criarGranada(cf: CFrame, vel: Vector3)
 		if bola.Parent then
 			local pos = bola.Position
 			bola:Destroy()
-			explodir(pos)
+			explodir(pos, raio, dano)
 		end
 	end)
+end
+
+-- granada de quem não é jogador (Systems/Terno)
+function Armas.granadaDe(origem: Vector3, alvo: Vector3, raio: number, dano: number)
+	local vel = GranadaModelo.arremesso(origem, alvo, workspace.Gravity, Config.GRANADA_ALCANCE)
+	criarGranada(CFrame.lookAt(origem, origem + vel), vel, raio, dano)
 end
 
 -- ainda está tirando a arma do coldre/costas (animação de saque): não atira nem golpeia

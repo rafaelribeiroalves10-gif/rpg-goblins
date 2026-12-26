@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local PosesZumbi = require(Shared:WaitForChild("PosesZumbi") :: ModuleScript) :: any
+local PosesTerno = require(Shared:WaitForChild("PosesTerno") :: ModuleScript) :: any
 local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoAtropelo") :: RemoteEvent
 
 local AnimZumbi = {}
@@ -137,7 +138,8 @@ function AnimZumbi.start()
 
 			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala, corre = math.clamp((v - 9) / 9, 0, 1),
 				acao = m:GetAttribute("Acao") :: string?, ta = agoraServidor - ((m:GetAttribute("AcaoT") :: number?) or 0) }
-			local acao = if d.acao then PosesZumbi.acao(d) else nil -- golpe especial, tropeço, grito
+			local terno = m:GetAttribute("Terno") == true -- o homem de terno anda e luta diferente (Shared/PosesTerno)
+			local acao = if terno then PosesTerno.pose(d) elseif d.acao then PosesZumbi.acao(d) else nil -- golpe especial, tropeço, grito
 			local dE = agoraServidor - ((m:GetAttribute("Escalando") :: number?) or -99)
 			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)
 			local pose

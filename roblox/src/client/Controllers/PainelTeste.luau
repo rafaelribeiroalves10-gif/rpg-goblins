@@ -9,6 +9,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ScriptContext = game:GetService("ScriptContext")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local ChefesModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ChefesModelo") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local evTeste = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teste") :: RemoteEvent
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
@@ -188,13 +189,17 @@ local function criarPainel(gui: ScreenGui)
 	secao(rolagem, 7, "MUNDO", {
 		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
-		{ nome = "ONDA 1", cmd = "onda", arg = 1 }, { nome = "ONDA 5 (ESPECIAL)", cmd = "onda", arg = 5 }, { nome = "ONDA 8", cmd = "onda", arg = 8 }, { nome = "ONDA 10 (CHEFE)", cmd = "onda", arg = 10 },
+		{ nome = "ONDA 1", cmd = "onda", arg = 1 }, { nome = "ONDA 5 (CHEFE)", cmd = "onda", arg = 5 }, { nome = "ONDA 8 (ESPECIAL)", cmd = "onda", arg = 8 }, { nome = "ONDA 50", cmd = "onda", arg = 50 }, { nome = "ONDA 100", cmd = "onda", arg = 100 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
 		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "ENCHER NINHOS", cmd = "ninhos" }, { nome = "ALARME DE CARRO", cmd = "alarme" }, { nome = "PISTA DE OBSTÁCULOS", cmd = "obstaculos" },
 		{ nome = "ESCONDERIJO", cmd = "esconderijo" },
 		{ nome = "TEMPO: LIMPO", cmd = "tempo", arg = "limpo" }, { nome = "TEMPO: CHUVA", cmd = "tempo", arg = "chuva" },
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
 	})
+	-- cada chefe sozinho, na frente do jogador
+	local chefes: { any } = { { nome = "HOMEM DE TERNO", cmd = "terno" } }
+	for _, c in ChefesModelo.LISTA do table.insert(chefes, { nome = `{c.onda}: {c.nome}`, cmd = "chefe", arg = c.onda }) end
+	secao(rolagem, 8, "CHEFES", chefes)
 	local diag = Instance.new("Frame")
 	diag.BackgroundColor3 = COR.buraco
 	diag.BorderSizePixel = 0
@@ -202,7 +207,7 @@ local function criarPainel(gui: ScreenGui)
 	TemaUI.contorno(diag, 2)
 	diag.Size = UDim2.new(1, -8, 0, 0)
 	diag.AutomaticSize = Enum.AutomaticSize.Y
-	diag.LayoutOrder = 8
+	diag.LayoutOrder = 9
 	diag.Parent = rolagem
 	textoErros = texto(diag, "", 11)
 	textoErros.Font = TemaUI.FONTE_CODIGO

@@ -14,10 +14,13 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local LootRaro = require(Shared.LootRaro)
 local OndasRegra = require(Shared.OndasRegra)
+local ChefesModelo = require(Shared.ChefesModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Ciclo = require(script.Parent.Ciclo)
 local Inventario = require(script.Parent.Inventario)
 local Tempo = require(script.Parent.Tempo)
+local Chefes = require(script.Parent.Chefes)
+local Terno = require(script.Parent.Terno)
 local Zumbis = require(script.Parent.Zumbis)
 
 local Ondas = {}
@@ -27,7 +30,7 @@ type Onda = {
 	leva: number, nascidos: number, mortos: number,
 	vivos: { [Model]: boolean },
 	lados: { number }, -- de que direção vem a leva (radianos)
-	proxNascer: number, vazioEm: number?, chefeVeio: boolean, limpa: boolean,
+	proxNascer: number, vazioEm: number?, chefe: ChefesModelo.Chefe?, faltaChefe: number, limpa: boolean,
 }
 local rng = Random.new()
 local onda: Onda? = nil
@@ -107,31 +110,34 @@ local function novaLeva(o: Onda)
 	for i = 1, quantos do table.insert(o.lados, a + (i - 1) * math.pi * 2 / quantos + rng:NextNumber(-0.4, 0.4)) end
 	if o.plano.especial == "neblina" then Tempo.forcar("neblina") end
 	if o.leva > 1 then
-		avisar("leva", if o.plano.chefe and o.leva == 2 then "O CHEFE CHEGOU" elseif o.leva == #OndasRegra.LEVAS then "ÚLTIMA LEVA" else "MAIS ZUMBIS CHEGANDO")
+		avisar(if o.chefe and o.leva == 2 then "chefe" else "leva", if o.chefe and o.leva == 2 then o.chefe.nome elseif o.leva == #OndasRegra.LEVAS then "ÚLTIMA LEVA" else "MAIS ZUMBIS CHEGANDO")
 	end
 end
 
 local function comecar(n: number)
 	local plano = OndasRegra.plano(n, math.max(1, #Players:GetPlayers()))
+	local chefe = if plano.chefe then ChefesModelo.daOnda(n) else nil
 	local o: Onda = {
 		n = n, plano = plano, leva = 0, nascidos = 0, mortos = 0, vivos = {}, lados = {}, proxNascer = 0, vazioEm = nil,
-		chefeVeio = not plano.chefe, limpa = false,
+		chefe = chefe, faltaChefe = if chefe then chefe.quantos or 1 else 0, limpa = false,
 	}
 	onda = o
 	workspace:SetAttribute("Onda", n)
 	workspace:SetAttribute("OndaTotal", plano.total)
 	workspace:SetAttribute("OndaLimpa", nil)
 	publicar(o)
-	avisar("comeca", `ONDA {n}\n` .. (if plano.chefe then "O CHEFE VEM AÍ" elseif plano.especial then OndasRegra.NOME[plano.especial] else "ELES ESTÃO VINDO"))
+	avisar("comeca", `ONDA {n}\n` .. (if n == OndasRegra.ULTIMA then "A ÚLTIMA" elseif chefe then "CHEFE: " .. chefe.nome elseif plano.especial then OndasRegra.NOME[plano.especial] else "ELES ESTÃO VINDO"))
 	novaLeva(o)
 end
 
-local function nascer(o: Onda, tipo: string)
+local function nascer(o: Onda, tipo: string, perto: Vector3?)
 	local p = o.plano
-	local m = Zumbis.nascerDaOnda(tipo, o.lados[rng:NextInteger(1, #o.lados)], if p.especial == "lado" then 0.5 else 0.7, {
-		vida = p.vida * (if tipo == "gigante" then 1 + 0.35 * (#Players:GetPlayers() - 1) else 1), velocidade = p.velocidade,
-		blindado = tipo ~= "brutamontes" and tipo ~= "gigante" and rng:NextNumber() < p.blindado,
-	})
+	local chefe = o.chefe ~= nil and tipo == ChefesModelo.id(o.n)
+	local op: Zumbis.Opcoes = {
+		vida = if chefe then 1 + 0.45 * math.max(0, #Players:GetPlayers() - 1) else p.vida, velocidade = if chefe then 1 else p.velocidade,
+		dano = if chefe then 1 else p.dano, blindado = not chefe and tipo ~= "brutamontes" and rng:NextNumber() < p.blindado,
+	}
+	local m = if perto then Zumbis.criar(tipo, perto, true, op) else Zumbis.nascerDaOnda(tipo, o.lados[rng:NextInteger(1, #o.lados)], if p.especial == "lado" then 0.5 else 0.7, op)
 	if not m then return false end -- não achou lugar: tenta na próxima
 	o.nascidos += 1
 	o.vivos[m] = true
@@ -154,7 +160,7 @@ local function passo(o: Onda, agora: number)
 		else -- sumiu sem morrer (ficou longe demais): volta para a fila
 			o.vivos[m] = nil
 			o.nascidos -= 1
-			if m:GetAttribute("Chefe") then o.chefeVeio = false end
+			if m:GetAttribute("Chefe") then o.faltaChefe += 1 end
 		end
 	end
 	local total = o.plano.total
@@ -163,6 +169,7 @@ local function passo(o: Onda, agora: number)
 		workspace:SetAttribute("OndaLimpa", true)
 		avisar("limpa", `ONDA {o.n} LIMPA!\nDESCANSE ATÉ O SOL NASCER`)
 		Ciclo.acelerar(Config.ONDA_LIMPA_RAPIDO)
+		Terno.sair()
 		return
 	end
 	local pode = OndasRegra.ateLeva(total, o.leva)
@@ -178,10 +185,11 @@ local function passo(o: Onda, agora: number)
 			pode = OndasRegra.ateLeva(total, o.leva)
 		end
 	end
+	if o.chefe and o.leva >= 2 and o.faltaChefe == 0 then Terno.cuidar(o.n, o.lados[1]) end -- logo atrás do chefe
 	if agora < o.proxNascer or o.nascidos >= pode or vivos >= o.plano.juntos then return end
 	o.proxNascer = agora + Config.ONDA_INTERVALO
-	if not o.chefeVeio and o.leva >= 2 then
-		o.chefeVeio = nascer(o, "gigante")
+	if o.faltaChefe > 0 and o.leva >= 2 then
+		if nascer(o, ChefesModelo.id(o.n)) then o.faltaChefe -= 1 end
 	else
 		nascer(o, OndasRegra.sortear(o.plano.tipos, rng:NextNumber()))
 	end
@@ -191,12 +199,40 @@ local function terminar(o: Onda)
 	onda = nil
 	workspace:SetAttribute("OndaRestam", nil)
 	workspace:SetAttribute("OndaLimpa", nil)
-	avisar("sobreviveu", `AMANHECEU\nONDA {o.n} SOBREVIVIDA`)
+	if o.n >= OndasRegra.ULTIMA then
+		-- a 100 limpa: ganharam, e a próxima noite recomeça da 1; se só sobreviveram, a 100 vem de novo
+		avisar("sobreviveu", if o.limpa then "VOCÊS VENCERAM\nAS 100 ONDAS" else "AMANHECEU\nMAS A ONDA 100 VAI VOLTAR")
+		Ciclo.proximaOnda(if o.limpa then 1 else OndasRegra.ULTIMA)
+		Terno.novaPartida()
+	else
+		avisar("sobreviveu", `AMANHECEU\nONDA {o.n} SOBREVIVIDA`)
+	end
 	if #Players:GetPlayers() == 0 then return end
 	task.delay(4, function()
 		for _, j in Players:GetPlayers() do Inventario.aviso(j, "SUPRIMENTOS CAINDO NO PÁTIO DA ESCOLA") end
 		cairCaixa(lugarDaCaixa(), o.n, o.limpa)
 	end)
+end
+
+-- chefe chamando ajuda: entram na conta da onda
+local function reforcar(pos: Vector3): boolean
+	local o = onda
+	if not o or o.limpa then return false end
+	local vivos = 0
+	for m in o.vivos do
+		if m.Parent then vivos += 1 end
+	end
+	if vivos >= o.plano.juntos then return true end -- já tem gente demais
+	if nascer(o, OndasRegra.sortear(o.plano.tipos, rng:NextNumber()), pos) then
+		o.plano.total += 1
+		workspace:SetAttribute("OndaTotal", o.plano.total)
+		publicar(o)
+	end
+	return true
+end
+
+function Ondas.init()
+	Chefes.definirReforco(reforcar)
 end
 
 function Ondas.start()

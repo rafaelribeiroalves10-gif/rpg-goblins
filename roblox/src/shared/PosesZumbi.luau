@@ -120,6 +120,8 @@ local function rampa(t: number, a: number, b: number): number
 	return k * k * (3 - 2 * k)
 end
 
+PosesZumbi.ajuda = { braco = braco, perna = perna, emPe = emPe, rampa = rampa } -- Shared/PosesTerno usa as mesmas contas
+
 -- as ações do servidor; devolve nil se não conhece (ou já acabou): fica a pose normal
 local ACOES: { [string]: (Dados, number) -> Pose? } = {}
 
@@ -237,6 +239,54 @@ function ACOES.grito(d, t)
 	local dd = table.clone(d)
 	dd.g = sin(t * math.pi)
 	return PosesZumbi.acordando(dd)
+end
+
+-- ===== chefes (Systems/Chefes) =====
+-- pisão: ergue o joelho e os braços e desce tudo no chão aos 0,85 s
+function ACOES.pisao(d, t)
+	local p: Pose = {}
+	local arma = rampa(t, 0, 0.55) * (1 - rampa(t, 0.74, 0.85))
+	local bate = rampa(t, 0.74, 0.85) * (1 - rampa(t, 1.1, 1.5))
+	braco(p, "Right", 0.6 + arma * 2 - bate * 0.3, 0.6, 0, 0.35)
+	braco(p, "Left", 0.6 + arma * 2 - bate * 0.3, 0.6, 0, 0.35)
+	emPe(p, A(-0.1 + arma * 0.3 - bate * 0.5, 0, 0), 0.2 + arma * 1.3 + bate * 0.4, 0.35 + arma * 1.2 + bate * 0.5, 0.05 + bate * 0.4, 0.3 + bate * 0.6, d.escala)
+	p.Neck = A(0.1 + bate * 0.3, 0, 0)
+	return p
+end
+-- cuspe: puxa o ar para trás e joga a cabeça para a frente (0,5 s)
+function ACOES.cuspe(d, t)
+	local p: Pose = {}
+	local puxa = rampa(t, 0, 0.4) * (1 - rampa(t, 0.44, 0.54))
+	local vai = rampa(t, 0.44, 0.54) * (1 - rampa(t, 1.05, 1.5))
+	braco(p, "Right", 0.5 - puxa * 0.6 - vai * 0.4, 0.5, 0, 0.35 + puxa * 0.4)
+	braco(p, "Left", 0.5 - puxa * 0.6 - vai * 0.4, 0.5, 0, 0.35 + puxa * 0.4)
+	emPe(p, A(0.35 * puxa - 0.65 * vai, 0, 0), 0.35, 0.5, -0.15, 0.3, d.escala)
+	p.Neck = A(0.45 * puxa + 0.35 * vai, 0, 0)
+	return p
+end
+-- arremesso: ergue com os dois braços acima da cabeça e solta aos 0,7 s
+function ACOES.arremesso(d, t)
+	local p: Pose = {}
+	local ergue = rampa(t, 0, 0.45)
+	local solta = rampa(t, 0.6, 0.75)
+	local volta = rampa(t, 1.15, 1.6)
+	local s = 0.9 + (ergue * 2 - solta * 1.7) * (1 - volta)
+	braco(p, "Right", s, 0.5 + ergue * 0.5 * (1 - solta), 0, -0.05)
+	braco(p, "Left", s, 0.5 + ergue * 0.5 * (1 - solta), 0, -0.05)
+	emPe(p, A(-0.12 + (0.35 * ergue - 0.85 * solta) * (1 - volta), 0, 0), 0.35, 0.5, -0.25, 0.35, d.escala)
+	p.Neck = A(0.2, 0, 0)
+	return p
+end
+-- chama, cura ou ordena: braços abertos para o céu, tremendo
+function ACOES.invoca(d, t)
+	local p: Pose = {}
+	local k = rampa(t, 0, 0.35)
+	local treme = sin(t * 26) * 0.05 * k
+	braco(p, "Right", 0.9 + 1.4 * k + treme, 0.6 - 0.35 * k, 0.2, 0.75 * k)
+	braco(p, "Left", 0.9 + 1.4 * k - treme, 0.6 - 0.35 * k, 0.2, 0.75 * k)
+	emPe(p, A(0.28 * k + treme, 0, 0), 0.25, 0.4, -0.05, 0.3, d.escala)
+	p.Neck = A(0.5 * k, treme * 2, 0)
+	return p
 end
 
 function PosesZumbi.acao(d: Dados): Pose?

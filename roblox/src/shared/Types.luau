@@ -14,7 +14,7 @@ export type Aparencia = {
 }
 
 -- Caixa em "pixels" do modelo (origem o, tamanho s), igual à versão web
-export type Caixa = {
+export type Caixa = { mao: boolean?,
 	o: Vector3,
 	s: Vector3,
 	c: Color3,

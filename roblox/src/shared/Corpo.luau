@@ -109,6 +109,11 @@ function Corpo.vestir(char: Instance, nome: string, lista: { Types.Caixa }, mn: 
 	local meio = (mn.Y + mx.Y) / 2
 	for _, cx in lista do
 		local baixo, cima = (cx.o.Y - meio) * esc.Y, (cx.o.Y + cx.s.Y - meio) * esc.Y
+		if cx.mao then -- segurado na mão: não corta no cotovelo
+			local p = parte(char, segs[#segs].nome)
+			if p then criar(cx, p.CFrame * CFrame.new(0, -segs[#segs].y, 0) * dentro, esc, p, pai) end
+			continue
+		end
 		if nome == "Torso" then -- na cintura não corta: vai inteira para o lado onde está o meio dela
 			local p, q = Corpo.ancora(char, nome, (baixo + cima) / 2)
 			if p then criar(cx, p.CFrame * q * dentro, esc, p, pai) end

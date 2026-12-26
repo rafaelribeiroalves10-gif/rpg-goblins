@@ -19,7 +19,9 @@ local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
 local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
+local ChefesModelo = require(ReplicatedStorage.Shared.ChefesModelo)
 local Ciclo = require(script.Parent.Ciclo)
+local Terno = require(script.Parent.Terno)
 local Rede = require(script.Parent.Rede)
 local Inventario = require(script.Parent.Inventario)
 local Porte = require(script.Parent.Porte)
@@ -196,7 +198,7 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "hora" and typeof(arg) == "number" then
 		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
 	elseif cmd == "onda" and typeof(arg) == "number" then -- anoitece em ~10 s, já nessa onda
-		Ciclo.proximaOnda(math.clamp(math.floor(arg), 1, 99))
+		Ciclo.proximaOnda(math.clamp(math.floor(arg), 1, 100))
 		Lighting.ClockTime = 18.17
 	elseif cmd == "zumbis" and typeof(arg) == "number" then
 		local tipos = { "andarilho", "operario", "corredor", "brutamontes" }
@@ -205,6 +207,14 @@ local function comando(j: Player, cmd: any, arg: any)
 			local p = raiz.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(22, 34)
 			Zumbis.criar(tipos[rng:NextInteger(1, #tipos)], Vector3.new(p.X, 0, p.Z), false)
 		end
+	elseif cmd == "chefe" and typeof(arg) == "number" then -- um chefe das ondas na frente do jogador, a qualquer hora
+		local id = ChefesModelo.id(math.floor(arg))
+		if not ZumbiModelo.TIPOS[id] then return end
+		local p = raiz.Position + raiz.CFrame.LookVector * 40
+		Zumbis.criar(id, Vector3.new(p.X, 0, p.Z), true)
+	elseif cmd == "terno" then
+		local p = raiz.Position + raiz.CFrame.LookVector * 40
+		Terno.teste(Vector3.new(p.X, 0, p.Z), 5)
 	elseif cmd == "brutamontes" then
 		local p = raiz.Position + raiz.CFrame.LookVector * 25
 		Zumbis.criar("brutamontes", Vector3.new(p.X, 0, p.Z), false)

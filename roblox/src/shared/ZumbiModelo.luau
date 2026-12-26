@@ -2,6 +2,8 @@
 -- Zumbis em blocos (mesmo sistema de pixels do sobrevivente: cabeça 8x8x8, tronco 8x12x4, braços/pernas 4x12x4, frente = +Z).
 -- Rosto clássico do Roblox (olhos ovais + sorriso) desenhado em pixel art, com variações de zumbi.
 local Types = require(script.Parent.Types)
+local ChefesModelo = require(script.Parent.ChefesModelo)
+local TernoModelo = require(script.Parent.TernoModelo)
 
 type Caixa = Types.Caixa
 
@@ -14,6 +16,8 @@ export type Tipo = {
 	velocidade: number,
 	dano: number,
 	escala: number,
+	chefe: ChefesModelo.Chefe?, -- um dos chefes das ondas (Shared/ChefesModelo)
+	exato: boolean?, -- sempre do mesmo tamanho
 	unico: boolean?, -- zumbi de jogador que morreu infectado (o tipo some quando ele morre)
 }
 
@@ -24,9 +28,14 @@ ZumbiModelo.TIPOS = {
 	operario = { nome = "Operário", pele = "#6d8a5a", camisa = "#8b8f93", calca = "#3d5373", vida = 130, velocidade = 7, dano = 15, escala = 1 },
 	corredor = { nome = "Corredor", pele = "#8a9a70", camisa = "#9a2a24", calca = "#2b2b2e", vida = 70, velocidade = 15, dano = 10, escala = 1 },
 	brutamontes = { nome = "Brutamontes", pele = "#5e7a55", camisa = nil, calca = "#4d5638", vida = 320, velocidade = 6, dano = 30, escala = 1.35 },
-	-- chefe da onda 10, 20, 30... (Systems/Ondas)
-	gigante = { nome = "Gigante", pele = "#5e7a55", camisa = nil, calca = "#4d5638", vida = 2400, velocidade = 7, dano = 40, escala = 2.1 },
+	-- o homem de terno (Systems/Terno): vida da onda 5, sobe até a 100
+	terno = { nome = "Homem de Terno", pele = "#8f9c7c", camisa = "#22242b", calca = "#2e313a", vida = 650, velocidade = 9, dano = 10, escala = 1, exato = true },
 } :: { [string]: Tipo }
+for _, c in ChefesModelo.LISTA do
+	ZumbiModelo.TIPOS[ChefesModelo.id(c.onda)] = {
+		nome = c.nome, pele = c.pele, camisa = c.camisa, calca = c.calca, vida = c.vida, velocidade = c.velocidade, dano = c.dano, escala = c.escala, chefe = c, exato = true,
+	}
+end
 -- chance de aparecer (soma 1)
 ZumbiModelo.SORTEIO = {
 	{ tipo = "andarilho", chance = 0.45 },
@@ -63,9 +72,10 @@ local CAPACETES = { "#e3b41f", "#d9dccf", "#d0641e", "#3d6e9a" }
 local OSSO, CARNE = hex("#ded6bc"), hex("#5a1712")
 
 function ZumbiModelo.montar(id: string, semente: number?, blindado: boolean?): Visual
-	local gigante = id == "gigante"
-	if gigante then id = "brutamontes" end -- o mesmo corpo, com espigões e ferros
+	if id == "terno" then return TernoModelo.montar() end
 	local t = ZumbiModelo.TIPOS[id] or ZumbiModelo.TIPOS.andarilho
+	local chefe = t.chefe
+	if chefe then id, semente = chefe.base, chefe.onda * 7919 end -- o corpo comum (sempre o mesmo) com os enfeites dele por cima
 	-- sorteio próprio (Park-Miller): igual no servidor, no cliente e na vitrine
 	local s = (math.floor(semente or 1) % 2147483646) + 1
 	local function sorte(): number
@@ -77,7 +87,7 @@ function ZumbiModelo.montar(id: string, semente: number?, blindado: boolean?): V
 	local function chance(c: number): boolean return sorte() < c end
 	local function cor(tabela: { [string]: { string } }, padrao: string): Color3
 		local l = tabela[id]
-		return hex(if l and not t.unico then um(l) else padrao) -- zumbi de jogador fica com as cores dele
+		return hex(if l and not t.unico and not chefe then um(l) else padrao) -- zumbi de jogador fica com as cores dele
 	end
 
 	local P: Types.Partes = { cabeca = {}, tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
@@ -152,7 +162,9 @@ function ZumbiModelo.montar(id: string, semente: number?, blindado: boolean?): V
 			F(-1, 6.6, 3, 0.35, sangueEsc); F(-0.4, 7.3, 2.6, 0.35, sangueEsc)
 		end
 	end
-	if id == "corredor" and chance(0.6) then -- capuz do moletom em volta da cabeça
+	if chefe then
+		if cranio then B(H, lado(0.6, 3), 6.4, 1.6, 3, 2.05, 2.5, OSSO) end -- o que ele usa na cabeça vem do ChefesModelo
+	elseif id == "corredor" and chance(0.6) then -- capuz do moletom em volta da cabeça
 		B(H, -4.6, 0, -4.3, 0.3, 8.4, 7.3, camisa); B(H, 4.3, 0, -4.3, 0.3, 8.4, 7.3, camisa)
 		B(H, -4.6, 8, -4.6, 9.2, 0.4, 7.6, camisa); B(H, -4.6, 0, -4.6, 9.2, 8.4, 0.3, camisa)
 	elseif id == "operario" and not blindado and chance(0.75) then -- capacete de obra, às vezes rachado
@@ -299,16 +311,7 @@ function ZumbiModelo.montar(id: string, semente: number?, blindado: boolean?): V
 		B(H, -4.8, 5.6, -4.8, 9.6, 3.6, 9.4, lona); B(H, -4.8, 3, -4.8, 9.6, 2.8, 4.6, lona); B(H, -4.7, 5.2, 4.5, 9.4, 0.6, 0.5, escuro) -- capacete
 		B(H, -4.6, -0.2, -1, 0.3, 5.6, 0.7, escuro); B(H, 4.3, -0.2, -1, 0.3, 5.6, 0.7, escuro) -- jugular
 	end
-	if gigante then
-		local ferro = hex("#5d5a55")
-		for i, x in { -3.4, -1.4, 0.8, 2.6 } do B(T, x, 9 + i % 2, -4.2, 0.9, 2.6, 1.8, OSSO) end -- espinhos de osso nas costas
-		for _, l in { "E", "D" } do
-			local L = P["braco" .. l]
-			B(L, -2.6, 0.6, -2.6, 5.2, 1.6, 5.2, ferro, 0, Enum.Material.Metal); B(L, -0.6, 2.2, -0.6, 1.2, 1.8, 1.2, OSSO) -- ombreira com espigão
-			for _, y in { -4.4, -6 } do B(L, -2, y, -2, 4, 0.7, 4, ferro, 0.25, Enum.Material.Metal) end
-		end
-		F(-2, 4, 1, 2, hex("#e8482a"), 0.18); F(1, 4, 1, 2, hex("#e8482a"), 0.18) -- olhos em brasa
-	end
+	if chefe then ChefesModelo.enfeitar(P, chefe) end
 	return { partes = P, pele = pele, tronco = camisa, calca = calca }
 end
 

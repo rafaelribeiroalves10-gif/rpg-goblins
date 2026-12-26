@@ -24,6 +24,7 @@ local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local Corpo = require(Shared.Corpo)
 local MenteZumbi = require(Shared.MenteZumbi)
+local EstrategiaZumbi = require(Shared.EstrategiaZumbi)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
@@ -81,6 +82,11 @@ type Estado = {
 	caidoAte: number, -- derrubado (0 = de pé)
 	abalo: number, -- dano levado há pouco (cambaleia ou cai)
 	abaloEm: number,
+	num: number, -- número dele na horda (cada um tem um lugar nas ordens do homem de terno)
+	animadoAte: number, -- um chefe mandou correr
+	furia: boolean, -- chefe com pouca vida
+	recargas: { [string]: number }, -- quando cada poder do chefe volta
+	invocou: number?, curou: number?,
 	fugindo: number, -- desde quando foge do amanhecer (0 = não)
 }
 -- caminho do PathfindingService: os pontos, qual é o próximo, para onde ia e quando foi calculado
@@ -90,6 +96,30 @@ type Rota = { pontos: { PathWaypoint }, i: number, alvo: Vector3, criada: number
 type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
 	tamanho: number, esconderijo: BasePart? }
 local vivos: { [Model]: Estado } = {}
+local proxNum = 0
+
+-- ganchos: os poderes dos chefes (Systems/Chefes) e o homem de terno (Systems/Terno) se ligam aqui
+type Poder = (Model, any, BasePart, number, { BasePart }, any) -> boolean
+local poderes: { [string]: Poder } = {}
+local recargas: { [string]: number } = {}
+local mentes: { [string]: (Model, any, { BasePart }, number) -> () } = {}
+local aoChefe: { (Model, any, any) -> () } = {}
+local aoMorrer: { () -> () } = {}
+function Zumbis.definirPoderes(p: { [string]: Poder }, r: { [string]: number }) poderes, recargas = p, r end
+function Zumbis.definirMente(tipo: string, f: (Model, any, { BasePart }, number) -> ()) mentes[tipo] = f end
+function Zumbis.aoNascerChefe(f: (Model, any, any) -> ()) table.insert(aoChefe, f) end
+function Zumbis.aoMorrerDaHorda(f: () -> ()) table.insert(aoMorrer, f) end
+
+-- a ordem do homem de terno para a horda (Shared/EstrategiaZumbi diz para onde cada um vai)
+type Ordem = { nome: string, desde: number, ate: number, ponto: Vector3, alvo: BasePart? }
+local ordem: Ordem? = nil
+function Zumbis.ordenar(nome: string?, dura: number, ponto: Vector3, alvo: BasePart?)
+	local agora = os.clock()
+	ordem = if nome then { nome = nome, desde = agora, ate = agora + dura, ponto = ponto, alvo = alvo } else nil
+end
+function Zumbis.pontoDaOrdem(ponto: Vector3)
+	if ordem then ordem.ponto = ponto end
+end
 local base: Model? = nil
 local pasta: Folder
 local chaoAbaixo: (pos: Vector3) -> Vector3 -- (definido junto dos ninhos)
@@ -160,15 +190,16 @@ local function separarVisual(m: Model)
 end
 
 -- o que a onda muda no zumbi: multiplica vida e velocidade; de colete e capacete
-export type Opcoes = { vida: number, velocidade: number, blindado: boolean }
+export type Opcoes = { vida: number, velocidade: number, blindado: boolean, dano: number? }
 local function criar(id: string, pos: Vector3, horda: boolean?, op: Opcoes?): Model?
 	local b = base
 	if not b then return nil end
 	local t = table.clone(ZumbiModelo.TIPOS[id])
-	if not t.unico then t.escala *= rng:NextNumber(0.94, 1.07) end -- uns mais altos que os outros
+	if not t.unico and not t.exato then t.escala *= rng:NextNumber(0.94, 1.07) end -- uns mais altos que os outros
 	if op then
 		t.vida *= op.vida
 		t.velocidade *= op.velocidade
+		t.dano *= op.dano or 1
 	end
 	local m = b:Clone()
 	m.Name = "Zumbi"
@@ -192,8 +223,12 @@ local function criar(id: string, pos: Vector3, horda: boolean?, op: Opcoes?): Mo
 	hum.WalkSpeed = t.velocidade * 0.45
 	if horda then m:SetAttribute("Horda", true) end
 	if op and op.blindado then m:SetAttribute("Blindado", true) end
-	if id == "gigante" then m:SetAttribute("Chefe", true) end
-	hum.DisplayName = "Zumbi " .. t.nome
+	local chefe = t.chefe
+	if chefe then
+		m:SetAttribute("Chefe", true)
+		m:SetAttribute("NomeChefe", chefe.nome)
+	end
+	hum.DisplayName = if t.exato then t.nome else "Zumbi " .. t.nome
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.NameDisplayDistance = 40
 	hum.BreakJointsOnDeath = false
@@ -208,9 +243,14 @@ local function criar(id: string, pos: Vector3, horda: boolean?, op: Opcoes?): Mo
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
 		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0, rota = nil, calculando = false, proxRota = 0,
 		alvo = nil, vaga = 0, visto = nil, vistoEm = 0, procura = 0, proxGrito = 0, ocupadoAte = 0, acaoN = 0, proxGolpe = 0,
-		caidoAte = 0, abalo = 0, abaloEm = 0, fugindo = 0,
+		caidoAte = 0, abalo = 0, abaloEm = 0, fugindo = 0, num = proxNum, animadoAte = 0, furia = false, recargas = {},
 	}
+	proxNum += 1
 	vivos[m] = e
+	if chefe then
+		e.proxGolpe = os.clock() + 3
+		for _, f in aoChefe do f(m, e, chefe) end
+	end
 	local vida = hum.Health
 	hum.HealthChanged:Connect(function(nova)
 		if nova < vida then e.irritadoAte = os.clock() + 10 end -- levou tiro: fica bravo e enxerga mais longe
@@ -223,12 +263,16 @@ local function criar(id: string, pos: Vector3, horda: boolean?, op: Opcoes?): Mo
 		m:SetAttribute("Escalando", nil)
 		local nh = e.ninho
 		if nh then nh.mortos += 1 end
+		if e.horda and id ~= "terno" then
+			for _, f in aoMorrer do f() end
+		end
 		if e.chefe then -- o chefe do ninho carregava alguma coisa boa
 			Inventario.premioRaro(chaoAbaixo(raiz.Position), LootRaro.um(rng, Config.CHEFE_EPICO))
 		end
-		if id == "gigante" then -- chefe da onda: três prêmios, o primeiro sempre épico
-			for k = 1, 3 do
-				local a = k * math.pi * 2 / 3
+		if chefe then -- chefe da onda: três prêmios (quatro da 50 em diante), o primeiro sempre épico
+			local n = if chefe.quantos then 2 elseif chefe.onda >= 50 then 4 else 3
+			for k = 1, n do
+				local a = k * math.pi * 2 / n
 				Inventario.premioRaro(chaoAbaixo(raiz.Position + Vector3.new(math.cos(a) * 3, 0, math.sin(a) * 3)), LootRaro.um(rng, if k == 1 then 1 else 0.5))
 			end
 		end
@@ -550,7 +594,7 @@ local function levouTiro(hum: Humanoid, dano: number, tipo: string, parte: BaseP
 	local dir = if origem then (e.raiz.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
 	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.zero
 	local naPerna = tipo == "bala" and parte ~= nil and string.find(Corpo.nome6(parte.Name) or "", "Leg") ~= nil
-	local cai = tipo == "explosao" or (not grande and (e.abalo >= Config.ZUMBI_CAI or (naPerna and e.abalo >= 0.12 and rng:NextNumber() < Config.ZUMBI_CAI_PERNA)))
+	local cai = (tipo == "explosao" and not e.tipo.chefe) or (not grande and (e.abalo >= Config.ZUMBI_CAI or (naPerna and e.abalo >= 0.12 and rng:NextNumber() < Config.ZUMBI_CAI_PERNA)))
 	if cai then
 		e.abalo = 0
 		cair(m, e, dir * (if tipo == "explosao" then 26 else 14) + Vector3.new(0, 10, 0), Config.ZUMBI_CAIDO)
@@ -563,13 +607,13 @@ local function levouTiro(hum: Humanoid, dano: number, tipo: string, parte: BaseP
 end
 
 -- acerta o alvo se ainda dá (perto, sem porta no meio, sem estar rolando); devolve o personagem acertado
-local function acertar(m: Model, e: Estado, alvo: BasePart, alcance: number, mult: number): Model?
+local function acertar(m: Model, e: Estado, alvo: BasePart, alcance: number, mult: number, tipo: Coletes.TipoDano?): Model?
 	local char = alvo.Parent
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not char:IsA("Model") or not h or h.Health <= 0 or e.hum.Health <= 0 then return nil end
 	if (alvo.Position - e.raiz.Position).Magnitude > alcance or Portas.entre(e.raiz.Position, alvo.Position) then return nil end
 	if Rolamento.invencivel(char) then return nil end -- rolando: passa
-	Coletes.dano(h, e.tipo.dano * mult * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço, mais fraco
+	Coletes.dano(h, e.tipo.dano * mult * ((m:GetAttribute("FatorDano") :: number?) or 1), tipo or "mordida", nil, e.raiz.Position) -- sem braço, mais fraco
 	return char
 end
 -- empurra (e derruba, se `tempo` > 0) o jogador: a física do personagem é do cliente dele (Controllers/Derrubado)
@@ -602,7 +646,7 @@ local function bote(m: Model, e: Estado, alvo: BasePart)
 		while os.clock() - t0 < 0.6 do
 			RunService.Heartbeat:Wait()
 			if not vale(m, e, n) then return end
-			local char = acertar(m, e, alvo, 3.6, Config.BOTE_DANO)
+			local char = acertar(m, e, alvo, 3.6 * math.max(1, e.tipo.escala), Config.BOTE_DANO)
 			if char then
 				empurrarJogador(char, dir * 22 + Vector3.new(0, 8, 0), 0)
 				break
@@ -685,9 +729,37 @@ local function pancada(m: Model, e: Estado, alvo: BasePart)
 	virarPara(e, alvo.Position)
 	task.delay(0.55, function()
 		if not vale(m, e, n) then return end
-		local char = acertar(m, e, alvo, Config.ZUMBIS_ALCANCE_ATAQUE + 1.5, Config.PANCADA_DANO)
+		local char = acertar(m, e, alvo, Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala + 1.5, if e.tipo.chefe then 1.3 else Config.PANCADA_DANO)
 		if char then empurrarJogador(char, rumo(e, alvo) * 26 + Vector3.new(0, 10, 0), 0) end
 	end)
+end
+
+-- chefe: tenta os poderes dele em ordem sorteada (os do corpo aqui, os outros em Systems/Chefes)
+local function golpeDeChefe(m: Model, e: Estado, alvo: BasePart, dist: number, alvos: { BasePart }, agora: number, chefe: any): boolean
+	local lista = table.clone(chefe.poderes)
+	rng:Shuffle(lista)
+	for _, nome in lista do
+		if agora < (e.recargas[nome] or 0) then continue end
+		local fez = false
+		if nome == "pancada" then
+			fez = dist < Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala and not Portas.entre(e.raiz.Position, alvo.Position)
+			if fez then pancada(m, e, alvo) end
+		elseif nome == "bote" or nome == "investida" then
+			local f: { number } = if nome == "bote" then Config.BOTE_DIST else Config.INVESTIDA_DIST
+			fez = dist > f[1] and dist < f[2] and not e.rota and veDireto(e, alvo.Position)
+			if fez and nome == "bote" then bote(m, e, alvo) elseif fez then investida(m, e, alvo, alvos) end
+		else
+			local f = poderes[nome]
+			fez = f ~= nil and f(m, e, alvo, dist, alvos, chefe)
+		end
+		if fez then
+			e.recargas[nome] = agora + (recargas[nome] or 5) * rng:NextNumber(0.9, 1.3)
+			e.proxGolpe = agora + rng:NextNumber(Config.CHEFE_ENTRE[1], Config.CHEFE_ENTRE[2]) * (if e.furia then 0.65 else 1)
+			return true
+		end
+	end
+	e.proxGolpe = agora + 0.4
+	return false
 end
 
 -- tenta o golpe do tipo dele; devolve true se começou
@@ -696,8 +768,8 @@ local function golpeEspecial(m: Model, e: Estado, alvo: BasePart, dist: number, 
 	local char = alvo.Parent
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not char:IsA("Model") or not h then return false end
+	if e.tipo.chefe then return golpeDeChefe(m, e, alvo, dist, alvos, agora, e.tipo.chefe) end
 	local tipo = m:GetAttribute("Tipo")
-	if tipo == "gigante" then tipo = "brutamontes" end
 	if tipo == "corredor" or tipo == "brutamontes" then
 		local f: { number } = if tipo == "corredor" then Config.BOTE_DIST else Config.INVESTIDA_DIST
 		if dist < f[1] or dist > f[2] or e.rota or not veDireto(e, alvo.Position) then return false end
@@ -796,6 +868,7 @@ local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): Base
 	local pos, olhar = e.raiz.Position, e.raiz.CFrame.LookVector
 	local faro = (if irritado then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO)
 		* (1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0)) -- na neblina enxergam menos
+	if ordem and ordem.alvo and e.horda and not e.tipo.chefe and agora < ordem.ate and table.find(alvos, ordem.alvo) then return ordem.alvo end -- "todos em um só"
 	local melhor: BasePart?, nota = nil, math.huge
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
@@ -831,7 +904,9 @@ end
 local function perseguir(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart }, agora: number): boolean
 	local pos = e.raiz.Position
 	local dist = (alvo.Position - pos).Magnitude
-	e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
+	local o = if ordem and agora < ordem.ate and e.horda and not e.tipo.chefe then ordem else nil
+	e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda and not e.tipo.chefe then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
+		* (if agora < e.animadoAte or (o and o.nome == "investir") then 1.25 else 1) * (if e.furia then 1.35 else 1)
 	if golpeEspecial(m, e, alvo, dist, alvos, agora) then return true end
 	-- alvo dentro da escola com o portão fechado: não dá para entrar por outro lado, então vai para o portão e bate
 	if Config.MAPA_ESTILO == "escola" and not workspace:GetAttribute("PortaoAberto") and EscolaModelo.dentro(alvo.Position, 0)
@@ -839,6 +914,14 @@ local function perseguir(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart 
 		local portao = Vector3.new(math.clamp(pos.X, -7, 7), pos.Y, EscolaModelo.FRENTE - 1)
 		irAte(e, if (portao - pos).Magnitude < 14 then portao else portao + Vector3.new(0, 0, 9), agora, (portao - pos).Magnitude < 14)
 		return false
+	end
+	-- ordem do homem de terno: vai para o lugar dele no plano
+	if o then
+		local p = EstrategiaZumbi.destino(o.nome, pos, alvo.Position, o.ponto, e.num, agora - o.desde)
+		if p and (o.nome == "recuar" or o.nome == "proteger" or not workspace:Raycast(alvo.Position, p - alvo.Position, filtroVisao)) then
+			irAte(e, p, agora, false)
+			return false
+		end
 	end
 	local cercou = false
 	if dist > 4.5 and dist < Config.ZUMBI_CERCO_RAIO and (perseguindo[alvo] or 0) > 1 and veDireto(e, alvo.Position) then
@@ -951,6 +1034,8 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			e.casa = pos + CFrame.Angles(0, a, 0):VectorToWorldSpace(dir) * 60
 		end
 		irAte(e, e.casa, agora, false)
+	elseif mentes[m:GetAttribute("Tipo") :: string] then
+		mentes[m:GetAttribute("Tipo") :: string](m, e, alvos, agora)
 	else
 		if e.dormindo then
 			-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
@@ -1228,6 +1313,17 @@ function Zumbis.nascerDaOnda(id: string, ang: number, abre: number, op: Opcoes):
 	local p = pontoNascer(Config.HORDA_DISTANCIA_NASCER[1], Config.HORDA_DISTANCIA_NASCER[2], ang, abre)
 	return if p then criar(id, p, true, op) else nil
 end
+
+-- o que Systems/Chefes e Systems/Terno usam daqui de dentro
+Zumbis.interno = {
+	vivos = vivos, alvos = alvosVivos, agir = agir, vale = vale, parar = parar, virarPara = virarPara, rumo = rumo, acertar = acertar,
+	empurrar = empurrarJogador, irAte = irAte,
+	chao = function(p: Vector3): Vector3 return chaoAbaixo(p) end,
+	parede = function(de: Vector3, ate: Vector3): boolean
+		atualizarFiltroVisao(os.clock())
+		return workspace:Raycast(de, ate - de, filtroVisao) ~= nil
+	end,
+} :: any
 
 -- usado pela galeria/testes
 Zumbis.criar = criar

@@ -207,6 +207,7 @@ function Desmembramento.ferir(hum: Humanoid, dano: number, tipo: string, parte: 
 	end
 
 	-- zumbi
+	if not morreu and (char:GetAttribute("Chefe") or char:GetAttribute("Terno")) then return end -- esses não perdem pedaço vivos
 	if tipo == "explosao" then
 		if morreu then return end -- morreu: já se desmonta inteiro voando
 		local chance = math.clamp(dano / hum.MaxHealth * Config.DESMEMBRAR_EXPLOSAO, 0, 0.9)

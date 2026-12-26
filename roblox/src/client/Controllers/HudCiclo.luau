@@ -86,15 +86,18 @@ function HudCiclo.start()
 	caixaChefe.BackgroundTransparency = 1
 	caixaChefe.AnchorPoint = Vector2.new(0.5, 0)
 	caixaChefe.Position = UDim2.new(0.5, 0, 0, 92)
-	caixaChefe.Size = UDim2.fromOffset(380, 34)
-	caixaChefe.Visible = false
+	caixaChefe.Size = UDim2.fromOffset(380, 92)
 	caixaChefe.Parent = gui
 	TemaUI.escalar(caixaChefe)
 	local barraChefe = TemaUI.barra(caixaChefe, 10, 2, 360, "CHEFE DA ONDA", COR.vermelho)
+	local barraTerno = TemaUI.barra(caixaChefe, 10, 38, 360, "HOMEM DE TERNO", COR.ferrugem)
+	-- o que ele mandou a horda fazer: dá para se preparar
+	local ordemTxt = texto(caixaChefe, { Position = UDim2.fromOffset(10, 70), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(235, 120, 100) })
+	barraChefe.caixa.Visible, barraTerno.caixa.Visible, ordemTxt.Visible = false, false, false
 
 	-- os avisos grandes vêm do servidor (Systems/Ondas): "tipo|texto"
 	local CORES = { alerta = Color3.fromRGB(240, 150, 50), comeca = Color3.fromRGB(230, 70, 55), leva = Color3.fromRGB(230, 110, 55),
-		limpa = Color3.fromRGB(130, 215, 110), sobreviveu = Color3.fromRGB(245, 205, 90) } :: { [string]: Color3 }
+		chefe = Color3.fromRGB(235, 45, 40), terno = Color3.fromRGB(225, 220, 210), limpa = Color3.fromRGB(130, 215, 110), sobreviveu = Color3.fromRGB(245, 205, 90) } :: { [string]: Color3 }
 	workspace:GetAttributeChangedSignal("OndaAviso"):Connect(function()
 		local bruto = workspace:GetAttribute("OndaAviso")
 		if typeof(bruto) ~= "string" then return end
@@ -103,7 +106,7 @@ function HudCiclo.start()
 		local tipo = string.sub(bruto, 1, corte - 1)
 		mostrar(string.sub(bruto, corte + 1), CORES[tipo] or COR.papel)
 		if tipo == "alerta" or tipo == "comeca" then Audio.tocar("onda_alarme", nil) end
-		if tipo == "comeca" or tipo == "leva" then Audio.tocar("onda_urro", nil) end
+		if tipo == "comeca" or tipo == "leva" or tipo == "chefe" then Audio.tocar("onda_urro", nil) end
 	end)
 
 	-- os últimos da onda brilham através das paredes, para não ficar caçando
@@ -145,7 +148,7 @@ function HudCiclo.start()
 		tempoTxt.Text = (NOMES_TEMPO[t] or "") .. (if v > 8 then string.format("  ·  VENTO %d KM/H", math.floor(v * 3)) else "")
 		local onda = (workspace:GetAttribute("Onda") :: number?) or 0
 		local restam = workspace:GetAttribute("OndaRestam") :: number?
-		local chefe: Humanoid? = nil
+		local vidaChefe, maxChefe, nomeChefe, terno = 0, 0, "", nil :: Humanoid?
 		local ultimos: { Instance } = {}
 		info.TextColor3 = COR.ferrugem
 		if noite then
@@ -153,11 +156,9 @@ function HudCiclo.start()
 			info.Text = if limpa then `ONDA {onda} LIMPA - O SOL JÁ VEM` else `ONDA {onda} - RESTAM {restam or 0}`
 			local poucos = restam ~= nil and restam <= Config.ONDA_DESTACA
 			for _, z in CollectionService:GetTagged("Zumbi") do
-				if not z:GetAttribute("Horda") then continue end
+				if not poucos or limpa or not z:GetAttribute("Horda") then continue end
 				local hum = z:FindFirstChildOfClass("Humanoid")
-				if not hum or hum.Health <= 0 then continue end
-				if z:GetAttribute("Chefe") then chefe = hum end
-				if poucos and not limpa then table.insert(ultimos, z) end
+				if hum and hum.Health > 0 then table.insert(ultimos, z) end
 			end
 		else
 			-- preparação: quanto falta (em segundos de verdade) para a próxima onda, que vem às 18h30
@@ -166,8 +167,29 @@ function HudCiclo.start()
 			info.Text = string.format("ONDA %d EM %d:%02d", proxima, math.floor(falta / 60), falta % 60)
 			if falta <= Config.ONDA_ALERTA then info.TextColor3 = if falta % 2 == 0 then COR.vermelho else COR.papel end
 		end
-		caixaChefe.Visible = chefe ~= nil
-		if chefe then barraChefe.definir(chefe.Health / chefe.MaxHealth) end
+		for _, z in CollectionService:GetTagged("Zumbi") do
+			local ehChefe, ehTerno = z:GetAttribute("Chefe"), z:GetAttribute("Terno")
+			if not ehChefe and not ehTerno then continue end
+			local hum = z:FindFirstChildOfClass("Humanoid")
+			if not hum then continue end
+			if ehTerno then
+				if hum.Health > 0 then terno = hum end
+			elseif hum.Health > 0 then -- dois juntos (os gêmeos): soma
+				vidaChefe += hum.Health
+				maxChefe += hum.MaxHealth
+				nomeChefe = tostring(z:GetAttribute("NomeChefe"))
+			end
+		end
+		barraChefe.caixa.Visible = maxChefe > 0
+		if maxChefe > 0 then
+			barraChefe.texto.Text = nomeChefe
+			barraChefe.definir(vidaChefe / maxChefe)
+		end
+		local mandou = workspace:GetAttribute("TernoOrdem")
+		barraTerno.caixa.Visible = terno ~= nil
+		ordemTxt.Visible = terno ~= nil and mandou ~= nil
+		ordemTxt.Text = `ELE MANDOU: {mandou or ""}`
+		if terno then barraTerno.definir(terno.Health / terno.MaxHealth) end
 		destacar(ultimos)
 	end)
 end

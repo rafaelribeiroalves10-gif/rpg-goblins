@@ -15,13 +15,25 @@ local FERRO = Color3.fromHex("#3a3d41")
 local TEMPO, ABRE = 1.4, math.rad(96)
 
 -- portão fechado com a onda do lado de fora: cada batida soma; quem está dentro ouve e vê a folha tremer
-type Alvo = { quadro: CFrame, largura: number, fechado: () -> boolean, bater: () -> () }
+type Alvo = { quadro: CFrame, largura: number, fechado: () -> boolean, bater: () -> (), abrir: () -> () }
 local alvos: { Alvo } = {}
 function Portao.empurrar(pos: Vector3)
 	for _, a in alvos do
 		local p = a.quadro:PointToObjectSpace(pos)
 		if a.fechado() and math.abs(p.X) < a.largura / 2 + 2 and math.abs(p.Z) < 5 and math.abs(p.Y) < 12 then a.bater() end
 	end
+end
+
+-- quem sabe mexer na tranca (Systems/Terno) abre de uma vez; devolve true se abriu
+function Portao.arrombar(pos: Vector3): boolean
+	for _, a in alvos do
+		local p = a.quadro:PointToObjectSpace(pos)
+		if a.fechado() and math.abs(p.X) < a.largura / 2 + 3 and math.abs(p.Z) < 9 and math.abs(p.Y) < 12 then
+			a.abrir()
+			return true
+		end
+	end
+	return false
 end
 
 type Folha = { eixo: Part, fechado: CFrame, giro: number }
@@ -94,6 +106,7 @@ local function criar(nome: string, quadro: CFrame, largura: number, cor: Color3,
 	table.insert(alvos, {
 		quadro = quadro, largura = largura,
 		fechado = function() return not aberto and not mexendo end,
+		abrir = function() mudar(true) end,
 		bater = function()
 			local agora = os.clock()
 			if agora - ultima < 0.25 then return end -- mais zumbis batem mais rápido, até um limite
