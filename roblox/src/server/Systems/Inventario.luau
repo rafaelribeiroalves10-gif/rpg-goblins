@@ -345,7 +345,9 @@ end
 
 -- o esconderijo que o grupo do ninho guardava: caixote trancado (segurar E para arrombar). Abriu: os prêmios
 -- saem em volta, com brilho da cor do nível. Some sozinho depois de RARO_SOME s se ninguém abrir.
-function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
+-- `caixa`: em vez do esconderijo, os suprimentos da onda (Systems/Ondas)
+export type CaixaOnda = { nome: string, premios: number, epico: number, garantido: boolean }
+function Inventario.esconderijo(pos: Vector3, grande: boolean, caixa: CaixaOnda?): BasePart
 	local base = Instance.new("Part")
 	base.Name = "Esconderijo"
 	base.Anchored = true
@@ -375,8 +377,8 @@ function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
 	luz.Shadows = false
 	luz.Parent = base
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Arrombar"
-	prompt.ObjectText = "Esconderijo do ninho"
+	prompt.ActionText = if caixa then "Abrir" else "Arrombar"
+	prompt.ObjectText = if caixa then caixa.nome else "Esconderijo do ninho"
 	prompt.HoldDuration = Config.ESCONDERIJO_ABRIR
 	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
@@ -391,7 +393,7 @@ function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
 		blocos:ClearAllChildren()
 		for _, cx in LootRaro.aberto() do Caixas.criar(cx, quadro, Vector3.one, base, blocos).Anchored = true end
 		local faixa: { number } = if grande then Config.ESCONDERIJO_GRANDE else Config.ESCONDERIJO_PEQUENO
-		local premios = LootRaro.sortear(rng, rng:NextInteger(faixa[1], faixa[2]),
+		local premios = if caixa then LootRaro.sortear(rng, caixa.premios, caixa.epico, caixa.garantido) else LootRaro.sortear(rng, rng:NextInteger(faixa[1], faixa[2]),
 			if grande then Config.RARO_EPICO_GRANDE else Config.RARO_EPICO_PEQUENO, grande and rng:NextNumber() < Config.RARO_EPICO_GARANTIDO)
 		local nomes: { string } = {}
 		for k, s in premios do
@@ -402,12 +404,13 @@ function Inventario.esconderijo(pos: Vector3, grande: boolean): BasePart
 			local nome = if s.arma then string.upper(s.arma) elseif s.id and Itens.POR_ID[s.id] then string.upper(Itens.POR_ID[s.id].nome) else "?"
 			table.insert(nomes, (if s.nivel == "epico" then "★" else "") .. nome)
 		end
-		avisarPerto(pos, 40, "ESCONDERIJO: " .. table.concat(nomes, ", "))
+		avisarPerto(pos, 40, (if caixa then "SUPRIMENTOS: " else "ESCONDERIJO: ") .. table.concat(nomes, ", "))
 		luz.Enabled = false
 		Debris:AddItem(base, Config.RARO_SOME)
 	end)
 	base.Parent = pastaLoot
 	Debris:AddItem(base, Config.RARO_SOME)
+	if caixa then return base end
 	avisarPerto(pos, Config.NINHO_ATIVA, if grande then "NINHO LIMPO: TEM UM ESCONDERIJO NA RUÍNA" else "NINHO LIMPO: ACHOU UM ESCONDERIJO")
 	return base
 end

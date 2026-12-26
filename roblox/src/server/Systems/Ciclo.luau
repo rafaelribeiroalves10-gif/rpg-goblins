@@ -1,5 +1,5 @@
 --!strict
--- Dia e noite: avança o relógio do Lighting, escurece o céu à noite e conta as hordas.
+-- Dia e noite: avança o relógio do Lighting, escurece o céu à noite e conta as noites (cada uma é uma onda: Systems/Ondas).
 -- Outros sistemas leem Ciclo.estado(); os clientes leem os atributos "Noite" e "Horda" do workspace.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,17 @@ local AMANHECER, ANOITECER = 6.5, 18.5
 
 function Ciclo.estado(): Estado
 	return estado
+end
+
+-- onda limpa: o resto da noite passa `f` vezes mais rápido (volta ao normal quando amanhece)
+local rapido = 1
+function Ciclo.acelerar(f: number)
+	rapido = f
+end
+-- painel de teste: a próxima noite vai ser a onda `n`
+function Ciclo.proximaOnda(n: number)
+	estado.horda = n - 1
+	workspace:SetAttribute("Horda", estado.horda)
 end
 
 local function ehNoite(h: number): boolean
@@ -56,7 +67,7 @@ function Ciclo.start()
 		local h = Lighting.ClockTime
 		-- de dia anda 12h em DIA_SEGUNDOS; de noite 12h em NOITE_SEGUNDOS
 		local horasPorSeg = 12 / (if ehNoite(h) then Config.NOITE_SEGUNDOS else Config.DIA_SEGUNDOS)
-		h = (h + dt * horasPorSeg) % 24
+		h = (h + dt * horasPorSeg * (if ehNoite(h) then rapido else 1)) % 24
 		Lighting.ClockTime = h
 
 		local k = escuridao(h)
@@ -78,6 +89,7 @@ function Ciclo.start()
 		local n = ehNoite(h)
 		if n ~= estado.noite then
 			estado.noite = n
+			rapido = 1
 			if n then estado.horda += 1 end
 			workspace:SetAttribute("Horda", estado.horda)
 			workspace:SetAttribute("Noite", n)

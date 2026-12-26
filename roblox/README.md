@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.65.0)
+## Versão beta (0.66.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -250,6 +250,17 @@ barulho); perdeu de vista, vão até o último lugar e procuram em volta. A hord
 solta), operário dá pancada. Atributos `Acao` e `AcaoT` no zumbi; poses em `Shared/PosesZumbi`; empurrão em `Controllers/Derrubado`.
 **Tiros:** dano somado em meio segundo faz cambalear ou cair. **Amanheceu:** a horda foge e some.
 Números em `Config.ZUMBI_*`, `BOTE_*`, `INVESTIDA_*`, `AGARRA_*`, `PANCADA_*` e `FUGA_*`.
+
+## Ondas de zumbis (0.66.0)
+Cada noite é uma onda (`Systems/Ondas`) e o dia é a preparação. O topo da tela mostra "ONDA 3 EM 2:00" de dia e quantos restam à noite.
+- **Dificuldade** (`Shared/OndasRegra`): ondas 1 e 2 só andarilhos; 3 corredores; 5 operários; 6 brutamontes e zumbis de colete e
+  capacete (bala no peito ou na cabeça vale metade). Sobem quantidade, velocidade e vida. Mais jogadores, mais zumbis (+50% cada).
+- **Três levas** por noite, cada uma de lados diferentes. Matou a leva, a próxima vem 8 s depois. Os 5 últimos brilham na tela.
+- **Especiais** nas ondas 5, 15, 25 e 35: corredores, neblina, brutamontes, todos de um lado. **Chefe** (gigante) a cada 10.
+- **Fim:** limpou a onda, o resto da noite passa 6 vezes mais rápido; não limpou, o amanhecer salva e eles fogem.
+- **Recompensa:** caixa de paraquedas no pátio da escola, melhor a cada onda e com um prêmio a mais se a onda foi limpa.
+- **Portão fechado:** os zumbis da onda vão até ele e batem (`PORTAO_BATIDAS`) até arrombar; dá para fechar de novo.
+Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

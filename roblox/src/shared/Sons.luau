@@ -116,6 +116,9 @@ Sons.LISTA = {
 	zumbi_gemido = { ids = { 9114624345, 9114624343, 9114624494 }, vol = 0.55, alcance = 60, perto = 6, tom = 0.72, var = 0.1, max = 4 }, -- Goblin Growl 1..3
 	zumbi_grito = { ids = { 9114624343 }, vol = 1, alcance = 110, perto = 10, tom = 0.6, var = 0.06, max = 3 }, -- Goblin Growl 2 (grave)
 	zumbi_mordida = { ids = { 9119055413, 9125466463 }, vol = 0.7, alcance = 40, perto = 5, tom = 0.85, var = 0.1, max = 3 }, -- Shark Bite Smaller Teeth Snaps 5 / Creature Bite Crunch
+	-- ===== ondas (sons que já existem na lista, mais graves; troque os ids se achar uma sirene boa) =====
+	onda_alarme = { ids = { 9120018172 }, vol = 1, alcance = 0, tom = 0.7 },
+	onda_urro = { ids = { 9114624343 }, vol = 0.7, alcance = 0, tom = 0.42 },
 	-- ===== tempo e fogo =====
 	chuva = { ids = { 9112853287 }, vol = 0.8, alcance = 0 }, -- Rain Heavy 1 (loop, sem posição)
 	trovao = { ids = { 9120016037 }, vol = 1.2, alcance = 0 }, -- Thunder Cracks Big Rumbling Blasts Booming 1

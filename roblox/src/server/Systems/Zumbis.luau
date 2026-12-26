@@ -32,6 +32,7 @@ local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
+local Portao = require(script.Parent.Portao)
 local Portas = require(script.Parent.Portas)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
@@ -39,6 +40,7 @@ local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
+local EscolaModelo = require(Shared.EscolaModelo)
 
 local Zumbis = {}
 
@@ -92,18 +94,10 @@ local base: Model? = nil
 local pasta: Folder
 local chaoAbaixo: (pos: Vector3) -> Vector3 -- (definido junto dos ninhos)
 
--- à noite vêm mais corredores; brutamontes a partir da 2ª horda
-local SORTEIO_NOITE: { { tipo: string, chance: number } } = {
-	{ tipo = "andarilho", chance = 0.35 },
-	{ tipo = "operario", chance = 0.2 },
-	{ tipo = "corredor", chance = 0.3 },
-	{ tipo = "brutamontes", chance = 0.15 },
-}
-local function sortearTipo(noite: boolean, horda: number): string
-	local tabela: { { tipo: string, chance: number } } = if noite then SORTEIO_NOITE else ZumbiModelo.SORTEIO
+-- os que vagam de dia e os dos ninhos (os da onda, quem escolhe é o Systems/Ondas)
+local function sortearTipo(): string
 	local r, soma = rng:NextNumber(), 0
-	if noite and horda < 2 then r *= 0.85 end -- sem brutamontes na primeira noite
-	for _, par in tabela do
+	for _, par in ZumbiModelo.SORTEIO do
 		soma += par.chance
 		if r <= soma then return par.tipo end
 	end
@@ -165,17 +159,23 @@ local function separarVisual(m: Model)
 	perto.Parent, medio.Parent = visual, visual
 end
 
-local function criar(id: string, pos: Vector3, horda: boolean?): Model?
+-- o que a onda muda no zumbi: multiplica vida e velocidade; de colete e capacete
+export type Opcoes = { vida: number, velocidade: number, blindado: boolean }
+local function criar(id: string, pos: Vector3, horda: boolean?, op: Opcoes?): Model?
 	local b = base
 	if not b then return nil end
 	local t = table.clone(ZumbiModelo.TIPOS[id])
 	if not t.unico then t.escala *= rng:NextNumber(0.94, 1.07) end -- uns mais altos que os outros
+	if op then
+		t.vida *= op.vida
+		t.velocidade *= op.velocidade
+	end
 	local m = b:Clone()
 	m.Name = "Zumbi"
 	for _, s in m:GetDescendants() do
 		if s:IsA("BaseScript") or s:IsA("Animator") then s:Destroy() end
 	end
-	local vis = ZumbiModelo.montar(id, rng:NextInteger(1, 2 ^ 30))
+	local vis = ZumbiModelo.montar(id, rng:NextInteger(1, 2 ^ 30), op ~= nil and op.blindado)
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
 	separarVisual(m)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
@@ -191,6 +191,8 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	hum.Health = t.vida
 	hum.WalkSpeed = t.velocidade * 0.45
 	if horda then m:SetAttribute("Horda", true) end
+	if op and op.blindado then m:SetAttribute("Blindado", true) end
+	if id == "gigante" then m:SetAttribute("Chefe", true) end
 	hum.DisplayName = "Zumbi " .. t.nome
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.NameDisplayDistance = 40
@@ -223,6 +225,12 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 		if nh then nh.mortos += 1 end
 		if e.chefe then -- o chefe do ninho carregava alguma coisa boa
 			Inventario.premioRaro(chaoAbaixo(raiz.Position), LootRaro.um(rng, Config.CHEFE_EPICO))
+		end
+		if id == "gigante" then -- chefe da onda: três prêmios, o primeiro sempre épico
+			for k = 1, 3 do
+				local a = k * math.pi * 2 / 3
+				Inventario.premioRaro(chaoAbaixo(raiz.Position + Vector3.new(math.cos(a) * 3, 0, math.sin(a) * 3)), LootRaro.um(rng, if k == 1 then 1 else 0.5))
+			end
 		end
 		Inventario.soltarLoot(raiz.Position - Vector3.new(0, 2.5, 0)) -- às vezes deixa alguma coisa no chão
 		if id == "brutamontes" and rng:NextNumber() < Config.SORO_BRUTAMONTES then
@@ -260,13 +268,16 @@ local function virarZumbi(j: Player, cf: CFrame)
 end
 
 -- ponto no chão longe o bastante de todos os jogadores (mas não demais de algum)
-local function pontoNascer(mn: number, mx: number): Vector3?
+-- `ang` e `abre`: só dessa direção
+local function pontoNascer(mn: number, mx: number, direcao: number?, abre: number?): Vector3?
 	local alvos = alvosVivos()
-	for _ = 1, 12 do
+	for k = 1, 12 do
 		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
-		local ang, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx)
+		local folga = abre or 0
+		local ang, d = if direcao then direcao + rng:NextNumber(-folga, folga) else rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx) + k * 5 -- não achou: tenta mais longe
 		local p = Vector3.new(centro.X + math.cos(ang) * d, 0, centro.Z + math.sin(ang) * d)
 		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and not PredioModelo.dentro(p, 3)
+			and not (Config.MAPA_ESTILO == "escola" and EscolaModelo.dentro(p, 4))
 		for _, a in alvos do
 			if (a.Position - p).Magnitude < mn then ok = false end
 		end
@@ -686,6 +697,7 @@ local function golpeEspecial(m: Model, e: Estado, alvo: BasePart, dist: number, 
 	local h = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not char:IsA("Model") or not h then return false end
 	local tipo = m:GetAttribute("Tipo")
+	if tipo == "gigante" then tipo = "brutamontes" end
 	if tipo == "corredor" or tipo == "brutamontes" then
 		local f: { number } = if tipo == "corredor" then Config.BOTE_DIST else Config.INVESTIDA_DIST
 		if dist < f[1] or dist > f[2] or e.rota or not veDireto(e, alvo.Position) then return false end
@@ -821,6 +833,13 @@ local function perseguir(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart 
 	local dist = (alvo.Position - pos).Magnitude
 	e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
 	if golpeEspecial(m, e, alvo, dist, alvos, agora) then return true end
+	-- alvo dentro da escola com o portão fechado: não dá para entrar por outro lado, então vai para o portão e bate
+	if Config.MAPA_ESTILO == "escola" and not workspace:GetAttribute("PortaoAberto") and EscolaModelo.dentro(alvo.Position, 0)
+		and not EscolaModelo.dentro(pos, 0) and alvo.Position.Y > -4 and pos.Y > -4 then
+		local portao = Vector3.new(math.clamp(pos.X, -7, 7), pos.Y, EscolaModelo.FRENTE - 1)
+		irAte(e, if (portao - pos).Magnitude < 14 then portao else portao + Vector3.new(0, 0, 9), agora, (portao - pos).Magnitude < 14)
+		return false
+	end
 	local cercou = false
 	if dist > 4.5 and dist < Config.ZUMBI_CERCO_RAIO and (perseguindo[alvo] or 0) > 1 and veDireto(e, alvo.Position) then
 		if e.vaga == 0 then
@@ -1006,7 +1025,10 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	-- empacou em algum entulho: pula
 	if e.hum.MoveDirection.Magnitude > 0 and (pos - e.ultimaPos).Magnitude < 0.4 then
 		e.tParado += 0.2
-		if e.tParado > 0.5 then Portas.empurrar(pos) end -- porta fechada: bate até arrombar
+		if e.tParado > 0.5 then -- porta ou portão fechado: bate até arrombar
+			Portas.empurrar(pos)
+			Portao.empurrar(pos)
+		end
 		if e.tParado > 1.2 then
 			e.hum.Jump = true
 			e.tParado = 0
@@ -1097,7 +1119,7 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 		local n = rng:NextInteger(faixa[1], faixa[2])
 		if total + n > Config.NINHO_MAX then continue end
 		for k = 1, n do
-			local tipo = if nh.grande and k == 1 and rng:NextNumber() < 0.3 then "brutamontes" else sortearTipo(false, 0)
+			local tipo = if nh.grande and k == 1 and rng:NextNumber() < 0.3 then "brutamontes" else sortearTipo()
 			local off = if k == 1 then Vector3.zero else Vector3.new(rng:NextNumber(-2.2, 2.2), 0, rng:NextNumber(-2.2, 2.2))
 			local m = criar(tipo, nh.pos + off, false)
 			local e = m and vivos[m]
@@ -1161,7 +1183,7 @@ function Zumbis.start()
 		end
 		local n = 0 -- só os que vagam (os dos ninhos têm limite próprio)
 		for m, e in vivos do
-			if not e.ninho then n += 1 end
+			if not e.ninho and not e.horda then n += 1 end
 			if not m.Parent then
 				vivos[m] = nil
 				continue
@@ -1169,7 +1191,7 @@ function Zumbis.start()
 			-- muito longe de todo mundo: some (vai nascer de novo perto de alguém)
 			local longe = #alvos > 0
 			for _, a in alvos do
-				if (a.Position - e.raiz.Position).Magnitude < Config.ZUMBIS_SOME then longe = false end
+				if (a.Position - e.raiz.Position).Magnitude < (if e.horda then Config.ONDA_SOME else Config.ZUMBIS_SOME) then longe = false end
 			end
 			if e.fugindo > 0 then -- amanheceu: some quando ninguém está perto (ou depois de um tempo)
 				local perto = false
@@ -1191,20 +1213,20 @@ function Zumbis.start()
 			proxNinhos = agora + 1
 			cuidarNinhos(alvos, agora)
 		end
-		local maximo = Config.ZUMBIS_MAX
-		local intervalo = 1.5
-		local dist = Config.ZUMBIS_DISTANCIA_NASCER
-		if ciclo.noite then
-			maximo = math.min(Config.HORDA_BASE + (ciclo.horda - 1) * Config.HORDA_POR_NOITE, Config.HORDA_MAXIMO)
-			intervalo = 0.35
-			dist = Config.HORDA_DISTANCIA_NASCER
-		end
+		-- os que vagam: menos à noite, para sobrar lugar para a onda
+		local maximo = if ciclo.noite then Config.ZUMBIS_NOITE else Config.ZUMBIS_MAX
 		if n < maximo and agora > proxNascer and #alvos > 0 then
-			proxNascer = agora + intervalo
-			local p = pontoNascer(dist[1], dist[2])
-			if p then criar(sortearTipo(ciclo.noite, ciclo.horda), p, ciclo.noite) end
+			proxNascer = agora + 1.5
+			local p = pontoNascer(Config.ZUMBIS_DISTANCIA_NASCER[1], Config.ZUMBIS_DISTANCIA_NASCER[2])
+			if p then criar(sortearTipo(), p, false) end
 		end
 	end
+end
+
+-- um zumbi da onda, longe dos jogadores e vindo da direção `ang` (radianos, com `abre` de folga); nil = não achou lugar
+function Zumbis.nascerDaOnda(id: string, ang: number, abre: number, op: Opcoes): Model?
+	local p = pontoNascer(Config.HORDA_DISTANCIA_NASCER[1], Config.HORDA_DISTANCIA_NASCER[2], ang, abre)
+	return if p then criar(id, p, true, op) else nil
 end
 
 -- usado pela galeria/testes

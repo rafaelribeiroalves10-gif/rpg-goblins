@@ -19,6 +19,7 @@ local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
 local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
+local Ciclo = require(script.Parent.Ciclo)
 local Rede = require(script.Parent.Rede)
 local Inventario = require(script.Parent.Inventario)
 local Porte = require(script.Parent.Porte)
@@ -194,6 +195,9 @@ local function comando(j: Player, cmd: any, arg: any)
 		aviso(j, `TEMPO: {string.upper(arg)} (MUDA AOS POUCOS)`)
 	elseif cmd == "hora" and typeof(arg) == "number" then
 		Lighting.ClockTime = math.clamp(arg, 0, 23.9) -- o Ciclo continua daqui
+	elseif cmd == "onda" and typeof(arg) == "number" then -- anoitece em ~10 s, já nessa onda
+		Ciclo.proximaOnda(math.clamp(math.floor(arg), 1, 99))
+		Lighting.ClockTime = 18.17
 	elseif cmd == "zumbis" and typeof(arg) == "number" then
 		local tipos = { "andarilho", "operario", "corredor", "brutamontes" }
 		for _ = 1, math.clamp(arg, 1, 15) do

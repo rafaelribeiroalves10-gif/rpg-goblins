@@ -188,6 +188,7 @@ local function criarPainel(gui: ScreenGui)
 	secao(rolagem, 7, "MUNDO", {
 		{ nome = "MEIO-DIA (CALOR)", cmd = "hora", arg = 13.5 }, { nome = "MADRUGADA (FRIO)", cmd = "hora", arg = 2.5 }, { nome = "QUASE NOITE", cmd = "hora", arg = 18.2 },
 		{ nome = "NOITE (HORDA)", cmd = "hora", arg = 21 }, { nome = "AMANHECER", cmd = "hora", arg = 6.3 },
+		{ nome = "ONDA 1", cmd = "onda", arg = 1 }, { nome = "ONDA 5 (ESPECIAL)", cmd = "onda", arg = 5 }, { nome = "ONDA 8", cmd = "onda", arg = 8 }, { nome = "ONDA 10 (CHEFE)", cmd = "onda", arg = 10 },
 		{ nome = "5 ZUMBIS PERTO", cmd = "zumbis", arg = 5 }, { nome = "BRUTAMONTES", cmd = "brutamontes" },
 		{ nome = "MATAR ZUMBIS", cmd = "matarZumbis" }, { nome = "ENCHER NINHOS", cmd = "ninhos" }, { nome = "ALARME DE CARRO", cmd = "alarme" }, { nome = "PISTA DE OBSTÁCULOS", cmd = "obstaculos" },
 		{ nome = "ESCONDERIJO", cmd = "esconderijo" },

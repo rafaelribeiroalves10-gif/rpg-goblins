@@ -2,6 +2,7 @@
 -- Os portões de grade (o da escola e o do quartel): duas folhas abertas e fechadas por quem estiver perto (segurar E).
 -- As folhas são soldadas numa dobradiça ancorada que gira; quem decide é o servidor. Só existem no mapa da escola.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -13,6 +14,16 @@ local Portao = {}
 local FERRO = Color3.fromHex("#3a3d41")
 local TEMPO, ABRE = 1.4, math.rad(96)
 
+-- portão fechado com a onda do lado de fora: cada batida soma; quem está dentro ouve e vê a folha tremer
+type Alvo = { quadro: CFrame, largura: number, fechado: () -> boolean, bater: () -> () }
+local alvos: { Alvo } = {}
+function Portao.empurrar(pos: Vector3)
+	for _, a in alvos do
+		local p = a.quadro:PointToObjectSpace(pos)
+		if a.fechado() and math.abs(p.X) < a.largura / 2 + 2 and math.abs(p.Z) < 5 and math.abs(p.Y) < 12 then a.bater() end
+	end
+end
+
 type Folha = { eixo: Part, fechado: CFrame, giro: number }
 
 -- quadro: meio do vão, no chão, com +Z apontando para FORA; `atributo` fica no workspace dizendo se está aberto
@@ -20,6 +31,8 @@ local function criar(nome: string, quadro: CFrame, largura: number, cor: Color3,
 	local pasta = Instance.new("Model")
 	pasta.Name = nome
 	pasta.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	pasta:SetAttribute("Som", "metal")
+	CollectionService:AddTag(pasta, "Abrivel") -- o som das batidas (Controllers/PortasSom)
 	local folhas: { Folha } = {}
 	local avisos: { ProximityPrompt } = {}
 	local aberto, mexendo = false, false
@@ -66,6 +79,8 @@ local function criar(nome: string, quadro: CFrame, largura: number, cor: Color3,
 		mexendo = true
 		aberto = quer
 		workspace:SetAttribute(atributo, aberto)
+		pasta:SetAttribute("Aberto", aberto)
+		pasta:SetAttribute("Mexeu", os.clock())
 		for _, f in folhas do
 			local alvo = if aberto then f.fechado * CFrame.Angles(0, f.giro, 0) else f.fechado
 			TweenService:Create(f.eixo, TweenInfo.new(TEMPO, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = alvo }):Play()
@@ -75,6 +90,27 @@ local function criar(nome: string, quadro: CFrame, largura: number, cor: Color3,
 			for _, a in avisos do a.ActionText = if aberto then "Fechar o portão" else "Abrir o portão" end
 		end)
 	end
+	local batidas, ultima = 0, 0
+	table.insert(alvos, {
+		quadro = quadro, largura = largura,
+		fechado = function() return not aberto and not mexendo end,
+		bater = function()
+			local agora = os.clock()
+			if agora - ultima < 0.25 then return end -- mais zumbis batem mais rápido, até um limite
+			if agora - ultima > 12 then batidas = 0 end
+			ultima = agora
+			batidas += 1
+			pasta:SetAttribute("Batida", agora)
+			if batidas >= Config.PORTAO_BATIDAS then
+				batidas = 0
+				mudar(true) -- arrombado: dá para fechar de novo
+				return
+			end
+			for _, f in folhas do
+				TweenService:Create(f.eixo, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { CFrame = f.fechado * CFrame.Angles(0, f.giro * 0.02, 0) }):Play()
+			end
+		end,
+	})
 	-- um aviso de cada lado, parado no pilar (não anda com a folha)
 	for _, z in { -3.2, 3.3 } do
 		local p = Instance.new("Part")

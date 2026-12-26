@@ -1,11 +1,14 @@
 --!strict
--- Relógio no topo da tela e os avisos grandes de "a horda está chegando" / "você sobreviveu".
+-- Relógio no topo da tela, a onda (quanto falta para ela, quantos zumbis restam, a vida do chefe) e os avisos grandes.
 -- Visual do TemaUI: o relógio é uma plaquinha de metal com rebites e um selo de sol/lua em blocos; o aviso grande
 -- entra "estourando" em letra de quadrinho, meio torto. Encolhe no celular (UIScale).
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local COR = TemaUI.COR
 
@@ -78,14 +81,50 @@ function HudCiclo.start()
 		end)
 	end
 
-	workspace:GetAttributeChangedSignal("Noite"):Connect(function()
-		local h = (workspace:GetAttribute("Horda") :: number?) or 0
-		if workspace:GetAttribute("Noite") then
-			mostrar(`NOITE {h}\nA HORDA ESTÁ CHEGANDO`, Color3.fromRGB(230, 70, 55))
-		elseif h > 0 then
-			mostrar(`AMANHECEU\nVOCÊ SOBREVIVEU À NOITE {h}`, Color3.fromRGB(245, 205, 90))
-		end
+	-- barra de vida do chefe da onda, embaixo do relógio
+	local caixaChefe = Instance.new("Frame")
+	caixaChefe.BackgroundTransparency = 1
+	caixaChefe.AnchorPoint = Vector2.new(0.5, 0)
+	caixaChefe.Position = UDim2.new(0.5, 0, 0, 92)
+	caixaChefe.Size = UDim2.fromOffset(380, 34)
+	caixaChefe.Visible = false
+	caixaChefe.Parent = gui
+	TemaUI.escalar(caixaChefe)
+	local barraChefe = TemaUI.barra(caixaChefe, 10, 2, 360, "CHEFE DA ONDA", COR.vermelho)
+
+	-- os avisos grandes vêm do servidor (Systems/Ondas): "tipo|texto"
+	local CORES = { alerta = Color3.fromRGB(240, 150, 50), comeca = Color3.fromRGB(230, 70, 55), leva = Color3.fromRGB(230, 110, 55),
+		limpa = Color3.fromRGB(130, 215, 110), sobreviveu = Color3.fromRGB(245, 205, 90) } :: { [string]: Color3 }
+	workspace:GetAttributeChangedSignal("OndaAviso"):Connect(function()
+		local bruto = workspace:GetAttribute("OndaAviso")
+		if typeof(bruto) ~= "string" then return end
+		local corte = string.find(bruto, "|", 1, true)
+		if not corte then return end
+		local tipo = string.sub(bruto, 1, corte - 1)
+		mostrar(string.sub(bruto, corte + 1), CORES[tipo] or COR.papel)
+		if tipo == "alerta" or tipo == "comeca" then Audio.tocar("onda_alarme", nil) end
+		if tipo == "comeca" or tipo == "leva" then Audio.tocar("onda_urro", nil) end
 	end)
+
+	-- os últimos da onda brilham através das paredes, para não ficar caçando
+	local brilhos: { [Instance]: Highlight } = {}
+	local function destacar(quais: { Instance })
+		for z, h in brilhos do
+			if not table.find(quais, z) then
+				h:Destroy()
+				brilhos[z] = nil
+			end
+		end
+		for _, z in quais do
+			if brilhos[z] then continue end
+			local h = Instance.new("Highlight")
+			h.FillTransparency = 0.75
+			h.FillColor, h.OutlineColor = Color3.fromRGB(230, 70, 55), Color3.fromRGB(255, 190, 90)
+			h.Adornee = z
+			h.Parent = gui
+			brilhos[z] = h
+		end
+	end
 
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt: number)
@@ -104,20 +143,32 @@ function HudCiclo.start()
 		local t = workspace:GetAttribute("Tempo") :: string? or "limpo"
 		local v = Vector2.new(workspace:GetAttribute("VentoX") :: number? or 0, workspace:GetAttribute("VentoZ") :: number? or 0).Magnitude
 		tempoTxt.Text = (NOMES_TEMPO[t] or "") .. (if v > 8 then string.format("  ·  VENTO %d KM/H", math.floor(v * 3)) else "")
+		local onda = (workspace:GetAttribute("Onda") :: number?) or 0
+		local restam = workspace:GetAttribute("OndaRestam") :: number?
+		local chefe: Humanoid? = nil
+		local ultimos: { Instance } = {}
+		info.TextColor3 = COR.ferrugem
 		if noite then
-			local n = 0
+			local limpa = workspace:GetAttribute("OndaLimpa") == true
+			info.Text = if limpa then `ONDA {onda} LIMPA - O SOL JÁ VEM` else `ONDA {onda} - RESTAM {restam or 0}`
+			local poucos = restam ~= nil and restam <= Config.ONDA_DESTACA
 			for _, z in CollectionService:GetTagged("Zumbi") do
-				if z:GetAttribute("Horda") then
-					local hum = z:FindFirstChildOfClass("Humanoid")
-					if hum and hum.Health > 0 then n += 1 end
-				end
+				if not z:GetAttribute("Horda") then continue end
+				local hum = z:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health <= 0 then continue end
+				if z:GetAttribute("Chefe") then chefe = hum end
+				if poucos and not limpa then table.insert(ultimos, z) end
 			end
-			info.Text = `NOITE {(workspace:GetAttribute("Horda") :: number?) or 0} - HORDA: {n} ZUMBIS`
 		else
-			-- quanto falta para escurecer (18h30)
-			local falta = (18.5 - h) % 24
-			info.Text = if falta < 3 then string.format("ANOITECE EM %dh%02d", math.floor(falta), math.floor((falta % 1) * 60)) else ""
+			-- preparação: quanto falta (em segundos de verdade) para a próxima onda, que vem às 18h30
+			local falta = math.max(0, math.ceil((18.5 - h) / 12 * Config.DIA_SEGUNDOS))
+			local proxima = ((workspace:GetAttribute("Horda") :: number?) or 0) + 1
+			info.Text = string.format("ONDA %d EM %d:%02d", proxima, math.floor(falta / 60), falta % 60)
+			if falta <= Config.ONDA_ALERTA then info.TextColor3 = if falta % 2 == 0 then COR.vermelho else COR.papel end
 		end
+		caixaChefe.Visible = chefe ~= nil
+		if chefe then barraChefe.definir(chefe.Health / chefe.MaxHealth) end
+		destacar(ultimos)
 	end)
 end
 

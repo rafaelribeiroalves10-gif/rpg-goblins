@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.65.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.66.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.65.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.66.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -616,3 +616,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Escopeta de perto derruba; pistola faz cambalear; brutamontes só cai com explosão.
 - [ ] Amanheceu: a horda corre para longe e some.
 - [ ] FPS no celular com a horda cheia.
+
+## Novo na 0.66.0: ondas (painel P, MUNDO, botões ONDA 1, 5, 8 e 10: anoitece em ~10 s)
+- [ ] De dia: "ONDA 1 EM m:ss"; faltando 30 s pisca, toca o alarme e avisa.
+- [ ] Onda 1: 12 andarilhos em 3 levas; o contador desce a cada morte; os 5 últimos brilham.
+- [ ] Matar todos: "ONDA 1 LIMPA!" e a noite corre. De manhã a caixa desce de paraquedas no pátio; abrir com E.
+- [ ] Ficar dentro da escola com o portão fechado: eles batem e arrombam; fechar de novo funciona.
+- [ ] Onda 5: só corredores. Onda 8: aparecem uns de colete e capacete.
+- [ ] Onda 10: o gigante chega na segunda leva, com barra de vida; morto, deixa 3 prêmios.
+- [ ] Sobrar zumbi ao amanhecer: fogem, e a caixa vem do mesmo jeito.
+- [ ] Dois ou mais jogadores: mais zumbis, divididos entre eles.
+- [ ] FPS no celular na onda 8 ou 10.

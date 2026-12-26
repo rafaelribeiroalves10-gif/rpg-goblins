@@ -191,6 +191,10 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	end
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
+	-- zumbi de colete e capacete (ondas): a bala no peito ou na cabeça machuca menos; braço e perna, normal
+	if tipo == "bala" and hum.Parent and hum.Parent:GetAttribute("Blindado") and (cabeca or not parte or Corpo.nome6(parte.Name) == "Torso" or parte.Name == "HumanoidRootPart") then
+		dano *= Config.ZUMBI_BLINDADO
+	end
 	local char = hum.Parent
 	local segurado = 0
 	if char and char:IsA("Model") then

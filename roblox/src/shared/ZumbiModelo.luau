@@ -24,6 +24,8 @@ ZumbiModelo.TIPOS = {
 	operario = { nome = "Operário", pele = "#6d8a5a", camisa = "#8b8f93", calca = "#3d5373", vida = 130, velocidade = 7, dano = 15, escala = 1 },
 	corredor = { nome = "Corredor", pele = "#8a9a70", camisa = "#9a2a24", calca = "#2b2b2e", vida = 70, velocidade = 15, dano = 10, escala = 1 },
 	brutamontes = { nome = "Brutamontes", pele = "#5e7a55", camisa = nil, calca = "#4d5638", vida = 320, velocidade = 6, dano = 30, escala = 1.35 },
+	-- chefe da onda 10, 20, 30... (Systems/Ondas)
+	gigante = { nome = "Gigante", pele = "#5e7a55", camisa = nil, calca = "#4d5638", vida = 2400, velocidade = 7, dano = 40, escala = 2.1 },
 } :: { [string]: Tipo }
 -- chance de aparecer (soma 1)
 ZumbiModelo.SORTEIO = {
@@ -60,7 +62,9 @@ local CABELOS = { "#2a1f18", "#4a3422", "#6e6a62", "#8a6a3a", "#1c1a1c" }
 local CAPACETES = { "#e3b41f", "#d9dccf", "#d0641e", "#3d6e9a" }
 local OSSO, CARNE = hex("#ded6bc"), hex("#5a1712")
 
-function ZumbiModelo.montar(id: string, semente: number?): Visual
+function ZumbiModelo.montar(id: string, semente: number?, blindado: boolean?): Visual
+	local gigante = id == "gigante"
+	if gigante then id = "brutamontes" end -- o mesmo corpo, com espigões e ferros
 	local t = ZumbiModelo.TIPOS[id] or ZumbiModelo.TIPOS.andarilho
 	-- sorteio próprio (Park-Miller): igual no servidor, no cliente e na vitrine
 	local s = (math.floor(semente or 1) % 2147483646) + 1
@@ -151,7 +155,7 @@ function ZumbiModelo.montar(id: string, semente: number?): Visual
 	if id == "corredor" and chance(0.6) then -- capuz do moletom em volta da cabeça
 		B(H, -4.6, 0, -4.3, 0.3, 8.4, 7.3, camisa); B(H, 4.3, 0, -4.3, 0.3, 8.4, 7.3, camisa)
 		B(H, -4.6, 8, -4.6, 9.2, 0.4, 7.6, camisa); B(H, -4.6, 0, -4.6, 9.2, 8.4, 0.3, camisa)
-	elseif id == "operario" and chance(0.75) then -- capacete de obra, às vezes rachado
+	elseif id == "operario" and not blindado and chance(0.75) then -- capacete de obra, às vezes rachado
 		local c = hex(um(CAPACETES))
 		B(H, -4.4, 7.2, -4.4, 8.8, 1.9, 8.8, c); B(H, -4.4, 7.2, 4.4, 8.8, 0.5, 1.4, c)
 		B(H, -0.7, 9.1, -4, 1.4, 0.4, 8, c:Lerp(PRETO, 0.12)) -- friso
@@ -287,6 +291,24 @@ function ZumbiModelo.montar(id: string, semente: number?): Visual
 		end
 	end
 
+	if blindado then -- colete tático e capacete por cima de tudo
+		local lona, escuro = hex(um({ "#3a4230", "#2c3138", "#4a4232" })), hex("#1f2224")
+		B(T, -4.3, 2, 2.05, 8.6, 9, 0.55, lona); B(T, -4.3, 2, -2.6, 8.6, 9, 0.5, lona); B(T, -4.4, 2.5, -2.1, 0.3, 5, 4.2, lona); B(T, 4.1, 2.5, -2.1, 0.3, 5, 4.2, lona)
+		for _, x in { -3.4, -0.9, 1.6 } do B(T, x, 2.6, 2.6, 1.9, 2.4, 0.5, escuro) end -- porta-carregadores
+		B(T, -2.6, 8.2, 2.6, 5.2, 1.2, 0.1, escuro); B(T, 1, 5.6, 2.6, 1.6, 1.4, 0.08, sangueEsc)
+		B(H, -4.8, 5.6, -4.8, 9.6, 3.6, 9.4, lona); B(H, -4.8, 3, -4.8, 9.6, 2.8, 4.6, lona); B(H, -4.7, 5.2, 4.5, 9.4, 0.6, 0.5, escuro) -- capacete
+		B(H, -4.6, -0.2, -1, 0.3, 5.6, 0.7, escuro); B(H, 4.3, -0.2, -1, 0.3, 5.6, 0.7, escuro) -- jugular
+	end
+	if gigante then
+		local ferro = hex("#5d5a55")
+		for i, x in { -3.4, -1.4, 0.8, 2.6 } do B(T, x, 9 + i % 2, -4.2, 0.9, 2.6, 1.8, OSSO) end -- espinhos de osso nas costas
+		for _, l in { "E", "D" } do
+			local L = P["braco" .. l]
+			B(L, -2.6, 0.6, -2.6, 5.2, 1.6, 5.2, ferro, 0, Enum.Material.Metal); B(L, -0.6, 2.2, -0.6, 1.2, 1.8, 1.2, OSSO) -- ombreira com espigão
+			for _, y in { -4.4, -6 } do B(L, -2, y, -2, 4, 0.7, 4, ferro, 0.25, Enum.Material.Metal) end
+		end
+		F(-2, 4, 1, 2, hex("#e8482a"), 0.18); F(1, 4, 1, 2, hex("#e8482a"), 0.18) -- olhos em brasa
+	end
 	return { partes = P, pele = pele, tronco = camisa, calca = calca }
 end
 

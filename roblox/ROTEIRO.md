@@ -64,6 +64,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Zumbis em R15, com poses novas (0.63.0).
 - [x] Zumbis de longe com menos peças (0.64.0).
 - [x] Zumbis novos: visual variado, visão e audição, cerco, golpes por tipo, reação aos tiros (0.65.0).
+- [x] Ondas de zumbis à noite: levas, especiais, chefe, caixa de suprimentos, portão que arromba (0.66.0).
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
@@ -156,24 +157,24 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] Marcador no mapa/bússola dos pontos ainda com loot
 
 ### Fase 3 — Sistema de ondas (noite = onda, dia = preparação)
-- [ ] Transformar as hordas noturnas do `Ciclo` no sistema de ondas (número da onda = número da noite)
-- [ ] Contador de preparação durante o dia ("ONDA 3 EM 2:00")
-- [ ] Spawn a distância média dos jogadores, vindo de vários lados
-- [ ] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
-- [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa
+- [x] Transformar as hordas noturnas do `Ciclo` no sistema de ondas (número da onda = número da noite)
+- [x] Contador de preparação durante o dia ("ONDA 3 EM 2:00")
+- [x] Spawn a distância média dos jogadores, vindo de vários lados
+- [x] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
+- [x] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa
 - [x] Ao amanhecer, os zumbis da onda que sobraram **saem correndo para longe e desaparecem** (✅ decidido)
-- [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
-- [ ] Ajuste pela quantidade de jogadores no servidor (mais gente = mais zumbis por onda)
+- [x] Ondas especiais e onda de chefe (a cada 5 / 10)
+- [x] Ajuste pela quantidade de jogadores no servidor (mais gente = mais zumbis por onda)
 - [x] Zumbis da onda escolhem alvos espalhados entre os jogadores (não vão todos no mesmo)
 - [ ] Quem entra com a partida rolando nasce na zona segura e pega a onda atual
 
 ### Fase 4 — Progressão e recompensa
-- [ ] Caixa de suprimentos após cada onda
+- [x] Caixa de suprimentos após cada onda
 - [ ] Placar da partida (onda alcançada, abates, tempo)
 - [ ] O que salva entre partidas (conforme decisão)
 
 ### Fase 5 — Interface e sensação
-- [ ] HUD da onda (número, zumbis restantes, contador)
+- [x] HUD da onda (número, zumbis restantes, contador)
 - [ ] Sons de alarme antes da onda, música de tensão durante
 - [ ] Tela de fim de partida
 - [ ] Tutorial curto na primeira vez (sair, lootear, voltar)

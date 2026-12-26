@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.65.0-beta",
+	VERSAO = "0.66.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -395,6 +395,7 @@ local Config = {
 	ALVO_VOLTA = 6, -- segundos para o boneco de treino voltar
 
 	-- zumbis
+	ZUMBIS_NOITE = 8, -- os que vagam, durante a onda
 	ZUMBIS_MAX = 18, -- quantos ao mesmo tempo no mapa
 	ZUMBIS_DISTANCIA_NASCER = { 60, 200 }, -- studs de algum jogador
 	ZUMBIS_FARO = 80, -- distância em que vê o jogador (na frente dele e sem parede no meio)
@@ -476,9 +477,16 @@ local Config = {
 	HORA_INICIAL = 16, -- o jogo começa às 16h (primeira noite em ~1 min e meio)
 	DIA_SEGUNDOS = 360, -- quanto dura o dia (6h30 às 18h30) em segundos reais
 	NOITE_SEGUNDOS = 240, -- quanto dura a noite
-	HORDA_BASE = 26, -- zumbis ao mesmo tempo na 1ª noite
-	HORDA_POR_NOITE = 8, -- a mais a cada noite
-	HORDA_MAXIMO = 60,
+	-- as ondas (quantidade e tipos por onda: Shared/OndasRegra)
+	ONDA_INTERVALO = 0.35, -- segundos entre um zumbi da onda e outro
+	ONDA_RESPIRO = 8, -- mataram a leva inteira: a próxima vem depois disso
+	ONDA_LIMPA_RAPIDO = 6, -- onda limpa: o resto da noite passa tantas vezes mais rápido
+	ONDA_ALERTA = 30, -- segundos antes de anoitecer: alarme
+	ONDA_SOME = 230, -- zumbi da onda mais longe que isso de todos volta para a fila e nasce perto
+	ONDA_DESTACA = 5, -- faltando tantos, eles brilham através das paredes
+	ONDA_CAIXA_QUEDA = 9, -- segundos da caixa de suprimentos descendo
+	PORTAO_BATIDAS = 45, -- batidas para arrombar um portão fechado (até 4 por segundo, com vários zumbis)
+	ZUMBI_BLINDADO = 0.5, -- bala no colete ou no capacete de zumbi
 	HORDA_DISTANCIA_NASCER = { 35, 90 },
 	HORDA_VELOCIDADE = 1.15, -- multiplicador de velocidade dos zumbis da horda
 
