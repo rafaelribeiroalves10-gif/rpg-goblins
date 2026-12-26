@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.59.0)
+## Versão beta (0.59.1)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -201,6 +201,7 @@ cilindro era pulado; e várias cores e materiais não tinham textura.
   (metal, ferrugem, parede, concreto, tijolo, tábua, telha, papelão, pano, plástico, piso, capim, terra, antiderrapante).
 - **Busca:** grade de 32 studs com só o que leva textura; peça pequena só de perto (`TexturasRegra.alcance`).
 - **Teto** alto e cilindro ganham a face de baixo; vidro continua transparente. Armas no cabide, no chão e nas costas também.
+- **0.59.1:** tijolo menor (1,5 x 0,75 stud; era 4 x 2), na fábrica e em toda parede de tijolo.
 - **Limite:** `TEXTURA_MAX` 1.400 peças; no celular `TEXTURA_MAX_CELULAR` 800 (baixe se travar).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)

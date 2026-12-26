@@ -2547,7 +2547,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.59.0-beta",
+	VERSAO = "0.59.1-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -12649,7 +12649,7 @@ export type Textura = { arquivo: string, largura: number, altura: number, studs:
 local Texturas: { [string]: Textura } = {
 	concreto_rachado = { arquivo = "concreto_rachado.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#b79f7b", uso = "prédios: paredes de concreto, lajes, viadutos, pilares", id = "" },
 	reboco = { arquivo = "reboco.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#c7b097", uso = "casas e predinhos: paredes rebocadas (tijolo aparecendo onde descascou)", id = "" },
-	tijolo = { arquivo = "tijolo.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#9a5e48", uso = "favela e muros: tijolo à vista", id = "" },
+	tijolo = { arquivo = "tijolo.png", largura = 32, altura = 32, studs = 3, quadros = 1, cor = "#9a5e48", uso = "favela e muros: tijolo à vista", id = "" },
 	telha_barro = { arquivo = "telha_barro.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#8f4a2e", uso = "telhados de telha das casas", id = "" },
 	telha_amianto = { arquivo = "telha_amianto.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#949187", uso = "telhados de fibrocimento (favela, galpões)", id = "" },
 	asfalto = { arquivo = "asfalto.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#3c3936", uso = "ruas, estrada, tabuleiro do elevado (em peças de até 64 studs)", id = "" },
@@ -12850,7 +12850,7 @@ local M, hex = Enum.Material, Color3.fromHex
 
 -- neutras: studs que um ladrilho cobre
 Regra.NEUTRAS = {
-	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 6, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
+	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 3, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 } :: { [string]: number }
 

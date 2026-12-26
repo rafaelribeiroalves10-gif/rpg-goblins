@@ -9,7 +9,7 @@ export type Textura = { arquivo: string, largura: number, altura: number, studs:
 local Texturas: { [string]: Textura } = {
 	concreto_rachado = { arquivo = "concreto_rachado.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#b79f7b", uso = "prédios: paredes de concreto, lajes, viadutos, pilares", id = "" },
 	reboco = { arquivo = "reboco.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#c7b097", uso = "casas e predinhos: paredes rebocadas (tijolo aparecendo onde descascou)", id = "" },
-	tijolo = { arquivo = "tijolo.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#9a5e48", uso = "favela e muros: tijolo à vista", id = "" },
+	tijolo = { arquivo = "tijolo.png", largura = 32, altura = 32, studs = 3, quadros = 1, cor = "#9a5e48", uso = "favela e muros: tijolo à vista", id = "" },
 	telha_barro = { arquivo = "telha_barro.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#8f4a2e", uso = "telhados de telha das casas", id = "" },
 	telha_amianto = { arquivo = "telha_amianto.png", largura = 32, altura = 16, studs = 8, quadros = 1, cor = "#949187", uso = "telhados de fibrocimento (favela, galpões)", id = "" },
 	asfalto = { arquivo = "asfalto.png", largura = 32, altura = 32, studs = 8, quadros = 1, cor = "#3c3936", uso = "ruas, estrada, tabuleiro do elevado (em peças de até 64 studs)", id = "" },

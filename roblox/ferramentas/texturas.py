@@ -785,7 +785,7 @@ ANIMADAS = {"lona_animada": (lona_animada, 4)}  # folha com N quadros lado a lad
 USO = {
     "concreto_rachado": ("prédios: paredes de concreto, lajes, viadutos, pilares", 8),
     "reboco": ("casas e predinhos: paredes rebocadas (tijolo aparecendo onde descascou)", 8),
-    "tijolo": ("favela e muros: tijolo à vista", 8),
+    "tijolo": ("favela e muros: tijolo à vista", 3),
     "telha_barro": ("telhados de telha das casas", 8),
     "telha_amianto": ("telhados de fibrocimento (favela, galpões)", 8),
     "asfalto": ("ruas, estrada, tabuleiro do elevado (em peças de até 64 studs)", 8),

@@ -9,7 +9,7 @@ local M, hex = Enum.Material, Color3.fromHex
 
 -- neutras: studs que um ladrilho cobre
 Regra.NEUTRAS = {
-	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 6, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
+	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 3, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 } :: { [string]: number }
 

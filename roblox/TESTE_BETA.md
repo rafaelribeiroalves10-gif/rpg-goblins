@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.59.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.59.1 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.59.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.59.1-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -564,3 +564,4 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Vidro das lojas e dos carros continua dando para ver através.
 - [ ] Armas nos cabides, no chão e nas costas com textura.
 - [ ] No celular: andar pela cidade sem travar (se travar, baixar TEXTURA_MAX_CELULAR em Config).
+- [ ] 0.59.1: tijolo da fábrica pequeno, na proporção do boneco.
