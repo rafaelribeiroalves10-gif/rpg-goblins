@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.57.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.58.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.57.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.58.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -549,3 +549,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 6. Com 2 jogadores: um dirige e o outro vai na carona e depois dentro do baú fechado. Quem está dentro fica firme?
 7. Os dois mexendo na carga ao mesmo tempo: some ou duplica alguma coisa?
 8. Atropele zumbis, abasteça no posto (tecla B) e confira se passa embaixo da cobertura.
+
+## Novo na 0.58.0: caminhão-tanque do posto
+- [ ] Painel de teste > CAMINHÃO-TANQUE: ele está do lado da cobertura do posto; E dirige, F vai de carona.
+- [ ] Moto do lado dele, B na caixa de válvulas: a mangueira liga e a moto enche; o visor mostra os litros.
+- [ ] N com galão vazio enche o galão. Encostar numa bomba do posto e apertar B enche a carga (CARGA no painel do motorista).
+- [ ] Uns 6 tiros de pistola no tanque: pega fogo e explode 8 s depois. Dá para pular e deixar ele descer em cima dos zumbis.
+- [ ] Bazuca no tanque: explode quase na hora. A carcaça fica queimando e outro caminhão nasce no posto 10 min depois.

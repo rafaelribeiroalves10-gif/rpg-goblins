@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.57.0-beta",
+	VERSAO = "0.58.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -98,6 +98,12 @@ local Config = {
 	CAMINHAO_ATROPELO = 1.8, CAMINHAO_CAMERA = 28, -- distância mínima da câmera, para ver por cima do baú
 	CAMINHAO_TANQUE = 90, CAMINHAO_CONSUMO = 0.0034, CAMINHAO_CONSUMO_PARADA = 0.014, -- cheio: uns 9 min
 	CAMINHAO_COMECA = { 30, 45 },
+	-- caminhão-tanque do posto: dirige igual ao caminhão; a carga é à parte do tanque do motor
+	TANQUE_CABE = 400, TANQUE_COMECA = 200, TANQUE_VAZAO = 6, TANQUE_ALCANCE = 12, -- litros, litros, litros/s, studs
+	TANQUE_ENCHE = 3, -- a bomba do posto enche a carga tantas vezes mais rápido que um tanque comum
+	TANQUE_VIDA = 320, TANQUE_FOGO = 130, TANQUE_PAVIO = 8, -- pega fogo com TANQUE_FOGO de dano, explode PAVIO s depois
+	TANQUE_RAIO = { 16, 42 }, TANQUE_DANO = { 200, 700 }, TANQUE_EMPURRAO = 110, -- vazio .. com a carga cheia
+	TANQUE_QUEIMA = 60, TANQUE_VOLTA = 600, TANQUE_BARULHO = 380, -- segundos de fogo; segundos até nascer outro
 	BAU_ESPACOS = 40, BAU_TEMPO = 1.4, -- segundos abrindo as portas e descendo a rampa
 	BAU_CARGA = { -- o que já vem dentro
 		{ id = "sucata", qtd = 24 }, { id = "pano", qtd = 8 }, { id = "lenha", qtd = 8 }, { id = "reparo", qtd = 2 }, { id = "gasolina", qtd = 2 },

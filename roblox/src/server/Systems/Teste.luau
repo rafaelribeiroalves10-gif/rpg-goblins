@@ -70,9 +70,9 @@ local function lugar(nome: string): Vector3?
 			local pos, giro = FabricaModelo.quadro(if naFabrica then "fabrica" else "ferrovelho")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * (naFabrica or Vector3.new(0, 4, -5))
 		end
-		local naAvenida = ({ praca = Vector3.new(0, 4, 5), igreja = Vector3.new(0, 5, 39), sino = Vector3.new(-19.6, 28, 40), posto = Vector3.new(0, 4, 4) } :: { [string]: Vector3 })[nome]
+		local naAvenida = ({ tanque = Vector3.new(-31, 4, 26), praca = Vector3.new(0, 4, 5), igreja = Vector3.new(0, 5, 39), sino = Vector3.new(-19.6, 28, 40), posto = Vector3.new(0, 4, 4) } :: { [string]: Vector3 })[nome]
 		if naAvenida then
-			local pos, giro = AvenidaModelo.quadro(if nome == "posto" then "posto" else "praca")
+			local pos, giro = AvenidaModelo.quadro(if nome == "posto" or nome == "tanque" then "posto" else "praca")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * naAvenida
 		end
 		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end

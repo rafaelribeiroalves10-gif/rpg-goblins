@@ -191,6 +191,8 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		-- tanque seco: a viatura não acelera; a moto vai empurrada no pé (freio e embalo continuam)
 		local tem = moto:GetAttribute("Combustivel") :: number? or 1
 		mostrarTanque(tem, moto:GetAttribute("Tanque") :: number? or 1)
+		local carga = moto:GetAttribute("TanqueCarga") :: number? -- caminhão-tanque
+		if carga then tanqueTxt.Text ..= string.format("  CARGA %d L", math.ceil(carga)) end
 		if tem <= 0 and acel * v >= 0 and (P.pesada or math.abs(v) >= Config.MOTO_SEM_GASOLINA) then acel = 0 end
 		-- baú aberto (Systems/Bau): está preso no lugar; acelerou, ele fecha e depois anda
 		if moto:GetAttribute("BauAberto") then

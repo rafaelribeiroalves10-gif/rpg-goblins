@@ -298,20 +298,21 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 	params.FilterDescendantsInstances = ignorar
 	local S, A = Config.METRALHADORA_ESPALHAMENTO, Config.METRALHADORA_ALCANCE
 	local dd = (CFrame.lookAt(origem, origem + frente) * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
-	local res = workspace:Raycast(origem, dd * A, params)
+	local res = Impacto.raio(origem, dd * A, params)
 	local ponto = if res then res.Position else origem + dd * A
 	local carne: boolean | string = false
 	if res then
-		local m = res.Instance:FindFirstAncestorOfClass("Model")
+		local parte = res.Instance :: BasePart
+		local m = parte:FindFirstAncestorOfClass("Model")
 		local outro = m and m:FindFirstChildOfClass("Humanoid")
 		if outro and outro.Health > 0 then
 			local dano = Config.METRALHADORA_DANO * (1 - 0.5 * math.clamp(res.Distance / A, 0, 1))
-			local segurado = Coletes.dano(outro, dano, "bala", res.Instance, origem)
+			local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
 			carne = if segurado >= dano * 0.5 then "colete" else true
-		elseif not res.Instance.Anchored then
-			res.Instance:ApplyImpulse(dd * 10 * res.Instance.AssemblyMass)
+		elseif not Impacto.conta(parte) then
+			parte:ApplyImpulse(dd * 10 * parte.AssemblyMass)
 		else
-			Impacto.tiro(res.Instance, Config.METRALHADORA_DANO)
+			Impacto.tiro(parte, Config.METRALHADORA_DANO)
 		end
 	end
 	Barulho.fazer(origem, Config.METRALHADORA_BARULHO)

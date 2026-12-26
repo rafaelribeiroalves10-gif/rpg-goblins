@@ -6,6 +6,7 @@
 -- Espaço desce.
 -- O CAMINHÃO da metalúrgica (Shared/CaminhaoModelo) também é daqui: mesma etiqueta "Viatura", com o atributo "Tipo" =
 -- "caminhao" para quem precisa saber (Pilotagem, Combustivel, sons, metralhadora). O baú dele é do sistema Bau.
+-- O CAMINHÃO-TANQUE do posto (Shared/TanqueModelo) é outro igual; a carga e a explosão são do sistema Tanque.
 -- Mesma física arcade da moto: caixa invisível (Raiz) sem atrito, AlignOrientation mantém em pé e LinearVelocity
 -- (plano XZ) empurra; quem dirige vira dono da física e o controle é o mesmo do cliente (Pilotagem), com outros
 -- números. Quem está dentro não bate nos zumbis: o atropelo é calculado aqui, com mais força que o da moto.
@@ -20,11 +21,14 @@ local Types = require(Shared.Types)
 local Config = require(Shared.Config)
 local ViaturaModelo = require(Shared.ViaturaModelo)
 local CaminhaoModelo = require(Shared.CaminhaoModelo)
+local TanqueModelo = require(Shared.TanqueModelo)
+local AvenidaModelo = require(Shared.AvenidaModelo)
 local FabricaModelo = require(Shared.FabricaModelo)
 local QuartelModelo = require(Shared.QuartelModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Pecas = require(ServerScriptService.Server.Util.Pecas)
 local Bau = require(script.Parent.Bau)
+local Tanque = require(script.Parent.Tanque)
 local Rede = require(script.Parent.Rede)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
@@ -36,6 +40,7 @@ local GIRO = CFrame.Angles(0, math.pi, 0)
 type Tipo = {
 	id: string, nome: string, rotulo: string, sentar: string, medidas: any,
 	tanque: number, comeca: { number }, atropelo: number, farois: { Vector3 },
+	montar: (() -> CaminhaoModelo.Modelo)?, -- só os caminhões
 }
 local TIPOS: { [string]: Tipo } = {
 	viatura = {
@@ -45,6 +50,12 @@ local TIPOS: { [string]: Tipo } = {
 	caminhao = {
 		id = "caminhao", nome = "Caminhao", rotulo = "Caminhão", sentar = "Ir de carona", medidas = CaminhaoModelo,
 		tanque = Config.CAMINHAO_TANQUE, comeca = Config.CAMINHAO_COMECA, atropelo = Config.CAMINHAO_ATROPELO, farois = CaminhaoModelo.FAROIS,
+		montar = CaminhaoModelo.montar,
+	},
+	tanque = {
+		id = "tanque", nome = "CaminhaoTanque", rotulo = "Caminhão-tanque", sentar = "Ir de carona", medidas = TanqueModelo,
+		tanque = Config.CAMINHAO_TANQUE, comeca = Config.CAMINHAO_COMECA, atropelo = Config.CAMINHAO_ATROPELO, farois = CaminhaoModelo.FAROIS,
+		montar = TanqueModelo.montar,
 	},
 }
 type Viatura = { tipo: Tipo, modelo: Model, raiz: BasePart, volante: VehicleSeat, lugares: { Seat }, casa: CFrame, farois: { SpotLight } }
@@ -86,9 +97,9 @@ local function ocupantes(v: Viatura): number
 end
 
 -- cf: no chão, olhando para onde a viatura aponta (-Z = frente)
-local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
+local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 	local T = tipo.medidas
-	local caminhao = if tipo.id == "caminhao" then CaminhaoModelo.montar() else nil
+	local caminhao = if tipo.montar then tipo.montar() else nil
 	local modelo = Instance.new("Model")
 	modelo.Name = tipo.nome
 	local web = cf * GIRO -- sistema do modelo (frente = +Z)
@@ -285,7 +296,7 @@ local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
 		elseif not volante.Occupant then
 			volante:Sit(hum)
 		else
-			Rede.para(j, "AvisoInventario", if caminhao then "CABINE CHEIA: VÁ NO BAÚ" else "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
+			Rede.para(j, "AvisoInventario", if tipo.id == "caminhao" then "CABINE CHEIA: VÁ NO BAÚ" elseif caminhao then "CABINE CHEIA" else "BANCOS CHEIOS: SUBA EM PÉ NA CARROCERIA (G)")
 		end
 	end)
 	emPe.Triggered:Connect(function(j: Player)
@@ -355,11 +366,15 @@ local function construir(cf: CFrame, tipo: Tipo, carga: Bau.Carga?): Viatura
 		end
 	end)
 
-	modelo:SetAttribute("Tipo", tipo.id)
+	modelo:SetAttribute("Tipo", if caminhao then "caminhao" else tipo.id)
 	modelo:SetAttribute("RaioRoda", T.RAIO_RODA)
 	modelo:SetAttribute("Tanque", tipo.tanque) -- gasolina: Systems/Combustivel
 	modelo:SetAttribute("Combustivel", math.random(tipo.comeca[1], tipo.comeca[2]))
-	if caminhao then Bau.montar(modelo, raiz, web, caminhao, carga) end
+	if tipo.id == "tanque" then
+		Tanque.montar(modelo, raiz, web, carga)
+	elseif caminhao then
+		Bau.montar(modelo, raiz, web, caminhao, carga)
+	end
 	CollectionService:AddTag(modelo, "Viatura")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
@@ -414,6 +429,8 @@ function Viaturas.start()
 	if Config.MAPA_ESTILO == "escola" then -- o caminhão, no pátio da metalúrgica de frente para o portão
 		local pos, giro = FabricaModelo.quadro("fabrica")
 		table.insert(viaturas, construir(CFrame.new(pos) * CFrame.Angles(0, giro, 0) * CFrame.new(FabricaModelo.CAMINHAO), TIPOS.caminhao))
+		pos, giro = AvenidaModelo.quadro("posto")
+		table.insert(viaturas, construir(CFrame.new(pos) * CFrame.Angles(0, giro, 0) * CFrame.new(AvenidaModelo.TANQUE), TIPOS.tanque))
 	end
 	while true do
 		task.wait(2)
@@ -421,8 +438,11 @@ function Viaturas.start()
 		for i, v in viaturas do
 			for _, f in v.farois do f.Enabled = acesa end
 			-- caiu do mapa (ou sumiu) e está vazia: volta para onde nasceu
+			local volta = v.modelo:GetAttribute("VoltaEm") :: number? -- explodiu (sistema Tanque): só nessa hora
+			if volta and os.clock() < volta then continue end
 			if (not v.modelo.Parent or v.raiz.Position.Y < -30) and ocupantes(v) == 0 then
-				local carga = Bau.carga(v.modelo) -- a carga volta com ele
+				local carga: any = nil -- a carga volta com ele (menos a que explodiu)
+				if v.tipo.id == "tanque" then carga = if volta then nil else Tanque.carga(v.modelo) else carga = Bau.carga(v.modelo) end
 				v.modelo:Destroy()
 				viaturas[i] = construir(v.casa, v.tipo, carga)
 			end

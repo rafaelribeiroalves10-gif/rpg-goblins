@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.57.0)
+## Versão beta (0.58.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -182,6 +182,14 @@ A rua que sai do portão: casas, sobrados e lojinhas (papelaria, uniformes, pada
 - **Carga:** F no baú aberto abre a tela com 40 espaços, divididos com todo mundo do servidor. Vai junto com o caminhão, e a pilha
   de caixas cresce conforme enche. Não fica salva quando o servidor fecha.
 - Código: `CaminhaoModelo`, `Viaturas` (os dois veículos), `Bau` (servidor e cliente), `Util/Pecas`; números `CAMINHAO_*` e `BAU_*`.
+
+## Caminhão-tanque do posto (0.58.0)
+O caminhão-tanque parado no posto agora anda (`Shared/TanqueModelo`, `Systems/Tanque`): E dirige, F vai de carona, igual ao
+caminhão da fábrica. Leva até 400 L de carga (começa com 200), à parte do tanque do motor.
+- **B** na caixa de válvulas (dos dois lados) liga a mangueira no veículo mais perto, em qualquer lugar do mapa; sem
+  veículo perto, abastece o próprio caminhão. **N** enche um galão. As bombas do posto enchem a carga.
+- **Tiro ou explosão:** pega fogo e explode 8 s depois; com muito dano, na hora. Carga cheia: raio 42, dano 700. Sobra a
+  carcaça queimando 1 min; 10 min depois nasce outro no posto. Números em `Config.TANQUE_*`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

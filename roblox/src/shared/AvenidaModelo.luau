@@ -141,6 +141,7 @@ end
 
 -- ===================== o posto de gasolina =====================
 -- as bombas (centro de cada uma, no chão da ilha): o sistema Combustivel põe nelas o modelo (BombaModelo), o visor, a mangueira e os avisos
+AvenidaModelo.TANQUE = Vector3.new(-38.6, 0.12, 26) -- caminhão-tanque que anda (sistema Viaturas), de frente para a rua
 AvenidaModelo.BOMBAS = {} :: { Vector3 }
 local ILHAS = { -24, -8, 8, 24 }
 for _, x in ILHAS do for _, z in { 17.5, 28.5 } do table.insert(AvenidaModelo.BOMBAS, Vector3.new(x, 0.6, z)) end end
@@ -150,36 +151,6 @@ local function escova(I: Moveis.Lista, q: CFrame, alt: number, raio: number, cor
 	local B, P = pincel(I, q)
 	cilindro(B, 0, 0, 0, 0.35, alt + 0.6, "y", CROMO, M.Metal)
 	for f = 0, 2 do for k = 0, 3 do P(0, -alt / 3 + f * alt / 3, 0, raio * 2 * (1 - (k % 2) * 0.12), alt / 3 - 0.05, 0.3, (if f == 1 then cor else AZUL):Lerp(PRETO, (k % 2) * 0.18), M.Fabric, 0, k * 45 + f * 14, 0) end end
-end
-
--- caminhão-tanque que não chegou a descarregar (frente = -Z); 24 de comprimento
-local function caminhaoTanque(I: Moveis.Lista, q: CFrame)
-	local B, P = pincel(I, q)
-	-- chassi, tanque com cintas, passarela e três bocas em cima
-	for _, x in { -1, 1 } do B(x, 2.1, 0.8, 0.5, 0.8, 22, FERRO, M.Metal) end; cilindro(B, 0, 5.3, 3.4, 2.8, 15.4, "z", CROMO, M.Metal); for _, z in { -4.5, 11.3 } do cilindro(P, 0, 5.3, z, 2.45, 0.5, "z", FERRO_CL, M.Metal) end; for k = 0, 4 do cilindro(P, 0, 5.3, -3.6 + k * 3.5, 2.9, 0.26, "z", FERRO_CL, M.Metal) end
-	for _, x in { -0.9, 0.9 } do P(x, 8.2, 3.4, 0.7, 0.1, 14.4, FERRO, M.DiamondPlate) end; for k = 0, 2 do cilindro(P, 0, 8.2, -1.2 + k * 4.6, 0.75, 0.5, "y", FERRO, M.Metal); cilindro(P, 0, 8.5, -1.2 + k * 4.6, 0.6, 0.2, "y", VERMELHO, M.Metal); P(0.7, 8.5, -1.2 + k * 4.6, 0.3, 0.3, 0.3, CROMO, M.Metal) end
-	for _, x in { -1.4, 1.4 } do P(x, 8.9, 3.4, 0.1, 0.1, 14, AMARELO, M.Metal); for k = 0, 4 do P(x, 8.6, -3.4 + k * 3.4, 0.1, 0.7, 0.1, AMARELO, M.Metal) end end
-	for _, g in { 0, 180 } do
-		local Q = q * CFrame.new(0, 0, 3.4) * CFrame.Angles(0, math.rad(g + 90), 0); local _, V = pincel(I, Q) -- lado: +Z do pincel = para fora
-		V(0, 5.3, 2.86, 14.6, 1.5, 0.12, VERMELHO, M.Metal); V(0, 4.4, 2.8, 14.6, 0.16, 0.12, AMARELO, M.Metal); Moveis.texto(I, Q, "PERIGO", 0, 5.3, 2.94, 0.2, BRANCO)
-		for k = 0, 5 do V(-6.5 + k * 2.6, 2.1, 1.35, 0.5, 0.2, 0.08, if k % 2 == 0 then VERMELHO else BRANCO) end; V(-1.4, 1.5, 1.7, 5, 1.1, 0.9, FERRO_CL, M.Metal); for k = 0, 2 do cilindro(V, -2.8 + k * 1.4, 1.5, 2.2, 0.3, 0.3, "z", if k == 1 then AMARELO else CROMO, M.Metal) end
-	end
-	-- cabine: capô curto, para-brisa em dois vidros, grade, faróis, quebra-sol
-	B(0, 2.7, -9, 5.9, 1.7, 5.2, VERMELHO, M.Metal); B(0, 5.5, -8.4, 5.6, 4, 4, VERMELHO, M.Metal); P(0, 7.65, -8.4, 5.2, 0.4, 3.6, VERMELHO:Lerp(PRETO, 0.15), M.Metal); P(0, 3.6, -9, 5.96, 0.2, 5.24, BRANCO, M.Metal)
-	for _, x in { -1.28, 1.28 } do P(x, 6, -10.44, 2.3, 2, 0.12, VIDRO, M.Glass); P(x * 0.9, 5.2, -10.54, 1.5, 0.08, 0.08, PRETO, nil, 0, 0, 16) end; P(0, 7.3, -10.8, 5.4, 0.12, 0.9, PRETO, M.Metal, 14, 0, 0); for k = 0, 4 do P(-2 + k, 7.95, -9.8, 0.4, 0.24, 0.3, AMARELO, M.Glass) end
-	P(0, 2.8, -11.64, 3.2, 1.3, 0.1, PRETO, M.Metal); for k = 0, 3 do P(0, 2.35 + k * 0.3, -11.72, 3, 0.1, 0.08, CROMO, M.Metal) end; B(0, 1.5, -11.7, 6.1, 0.9, 0.6, CROMO, M.Metal); P(0, 1.5, -12.04, 1.6, 0.5, 0.06, BRANCO)
-	for _, x in { -2.3, 2.3 } do cilindro(P, x, 2.8, -11.66, 0.42, 0.2, "z", CROMO, M.Metal); cilindro(P, x, 2.8, -11.74, 0.32, 0.16, "z", hex("#e8dfc0"), M.Glass); P(x * 1.18, 2.8, -11.6, 0.4, 0.5, 0.2, AMARELO, M.Glass) end
-	for _, l in { -1, 1 } do
-		P(l * 2.84, 6, -8.8, 0.08, 1.8, 2.4, VIDRO, M.Glass); P(l * 2.84, 4.4, -8.6, 0.08, 1.2, 3, VERMELHO:Lerp(PRETO, 0.12), M.Metal); P(l * 2.9, 4.6, -7.6, 0.1, 0.14, 0.5, CROMO, M.Metal); P(l * 3.2, 6.6, -10.3, 0.7, 0.1, 0.1, PRETO); P(l * 3.5, 6, -10.3, 0.2, 1.6, 0.7, PRETO, M.Metal)
-		B(l * 2.9, 1.5, -6.6, 0.8, 0.3, 1.6, FERRO, M.DiamondPlate); cilindro(P, l * 2.4, 6.4, -5.9, 0.24, 5.4, "y", CROMO, M.Metal); P(l * 2.4, 9.2, -5.7, 0.4, 0.4, 0.6, CROMO, M.Metal, 30, 0, 0)
-		for _, z in { -9, 6.2, 9.6 } do -- rodas: pneu, aro, cubo e para-lama
-			cilindro(P, l * 2.35, 1.4, z, 1.4, 1.1, "x", hex("#26272a")); cilindro(P, l * 2.88, 1.4, z, 0.8, 0.1, "x", FERRO_CL, M.Metal); cilindro(P, l * 2.95, 1.4, z, 0.3, 0.2, "x", VERMELHO, M.Metal); P(l * 2.35, 2.95, z, 1.2, 0.14, 2.4, PRETO, M.Metal); for _, s in { -1, 1 } do P(l * 2.35, 2.6, z + s * 1.45, 1.2, 0.14, 0.9, PRETO, M.Metal, s * 45, 0, 0) end
-		end
-	end
-	-- traseira: para-choque, lanternas, escada, losango e a mangueira de descarga caída no chão
-	P(0, 1.7, 11.9, 5.8, 0.6, 0.3, AMARELO, M.Metal); for k = 0, 5 do P(-2.4 + k * 0.96, 1.7, 12.07, 0.4, 0.62, 0.04, PRETO, nil, 0, 0, 30) end; for _, x in { -2.5, 2.5 } do P(x, 2.4, 11.9, 0.7, 0.5, 0.2, VERMELHO, M.Glass) end
-	P(0, 5.6, 11.62, 1.7, 1.7, 0.1, AMARELO, nil, 0, 0, 45); P(0, 5.8, 11.7, 0.26, 0.9, 0.06, PRETO); P(0, 5, 11.7, 0.26, 0.24, 0.06, PRETO); for _, x in { 1.7, 2.5 } do P(x, 5, 11.75, 0.12, 6.6, 0.12, FERRO, M.Metal) end; for k = 0, 6 do P(2.1, 2.2 + k * 0.95, 11.75, 0.8, 0.1, 0.1, FERRO, M.Metal) end
-	for k = 0, 7 do P(3.4 + k * 0.75, 0.2, 4.6 + math.sin(k * 0.8) * 0.9, 0.95, 0.34, 0.34, hex("#26272a"), nil, 0, -math.deg(math.atan(math.cos(k * 0.8) * 0.96)), 0) end; cilindro(P, 9.2, 0.22, 4.4, 0.3, 0.4, "x", CROMO, M.Metal)
 end
 
 local function patio(o: Obra)
@@ -201,7 +172,6 @@ local function patio(o: Obra)
 	end
 	em(o.mod.luzes, -16, 11, 23); em(o.mod.luzes, 16, 11, 23)
 	o.carro("hatch", "aberto", hex("#4f6a3a"), 16, 0.12, 27, false, 1, true); o.carro("taxi", "batido", BRANCO, 41, 0.12, 14, false, -1, true)
-	caminhaoTanque(I, CFrame.new(-43, 0.12, 27) * CFrame.Angles(0, math.rad(4), 0))
 	-- totem de preço
 	for _, x in { -49, -45.8 } do S(x, 0, 3.1, 0.8, 20, 0.8, FERRO_CL, M.Metal) end; S(-49.8, 0, 2.2, 5.8, 1, 2.6, CONCRETO, M.Concrete); V(-49.6, 1, 2.4, 5.4, 0.3, 2.2, GRAMA, M.Grass); V(-50.1, 20, 2.6, 6.4, 0.5, 1.8, AMARELO, M.Metal); V(-50.1, 10.7, 2.6, 6.4, 0.3, 1.8, AMARELO, M.Metal); V(-49.9, 11, 2.8, 6, 9, 1.4, VERMELHO, M.Metal); for k, t in { "GASOL", "ALCOOL", "DIESEL" } do V(-49.4, 11.4 + (3 - k) * 2, 2.7, 5, 1.6, 0.12, PRETO, M.Metal); Letras.escrever(o.mod.visual, t, -46.9, 12.2 + (3 - k) * 2, 2.66, 0.16, 0.05, -1, AMARELO) end; Letras.escrever(o.mod.visual, "POSTO", -46.9, 18.6, 2.76, 0.2, 0.05, -1, BRANCO)
 	-- calibrador, gelo, extintor, tampas dos tanques

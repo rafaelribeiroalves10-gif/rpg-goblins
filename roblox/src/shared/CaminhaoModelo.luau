@@ -1,6 +1,7 @@
 --!strict
 -- Caminhão de baú da metalúrgica, cara-chata, que anda (sistema Viaturas) e tem o baú de verdade (sistema Bau): duas
--- portas atrás, rampa que sai debaixo do piso, espaço para entrar a pé e a pilha de carga lá no fundo.
+-- portas atrás, rampa que sai debaixo do piso, espaço para entrar a pé e a pilha de carga lá no fundo. O caminhão-tanque
+-- do posto (TanqueModelo) usa a mesma cabine, chassi e rodas, em outra cor: base().
 -- Mesma convenção da viatura: 1 unidade = 1 stud, origem no chão, frente = +Z, motorista do lado esquerdo (+X), e os
 -- mesmos nomes (RODAS, bancos, PISO...). As peças são do pincel do MoveisModelo (podem ser cilindro e ficar inclinadas).
 local Moveis = require(script.Parent.MoveisModelo)
@@ -41,7 +42,7 @@ local C0 = CFrame.identity
 local T0, T1, FUNDO = -12.4, 4.5, 3.6 -- baú: traseira, frente e metade da largura
 local TETO = 10.2
 
-local function roda(l: number): Lista
+local function roda(l: number, AZUL_ESC: Color3): Lista
 	local L: Lista = {}
 	local _, V = pincel(L, C0)
 	cilindro(V, 0, 0, 0, 1.5, 1.2, "x", BORRACHA, M.Rubber); cilindro(V, l * 0.56, 0, 0, 0.92, 0.16, "x", FERRO_CL, M.Metal); cilindro(V, l * 0.68, 0, 0, 0.42, 0.24, "x", AZUL_ESC, M.Metal)
@@ -50,11 +51,11 @@ local function roda(l: number): Lista
 	return L
 end
 
-local function cabine(L: Lista)
+local function cabine(L: Lista, AZUL: Color3, AZUL_ESC: Color3, nome: string)
 	local S, V = pincel(L, C0)
 	S(0, 3.2, 8.3, 7, 0.4, 5.8, FERRO, M.DiamondPlate) -- assoalho
 	-- frente: painel baixo, grade, letreiro, faróis, para-choque
-	S(0, 4.7, 11.1, 6.9, 2.8, 0.3, AZUL, M.Metal); V(0, 4.1, 11.3, 4.4, 1.5, 0.1, PRETO, M.Metal); for k = 0, 4 do V(0, 3.55 + k * 0.28, 11.37, 4.2, 0.11, 0.08, CROMO, M.Metal) end; V(0, 5.35, 11.3, 5.6, 0.7, 0.08, BRANCO, M.Metal); Moveis.texto(L, C0, "PEDRAVALE", 0, 5.36, 11.36, 0.11, AZUL_ESC)
+	S(0, 4.7, 11.1, 6.9, 2.8, 0.3, AZUL, M.Metal); V(0, 4.1, 11.3, 4.4, 1.5, 0.1, PRETO, M.Metal); for k = 0, 4 do V(0, 3.55 + k * 0.28, 11.37, 4.2, 0.11, 0.08, CROMO, M.Metal) end; V(0, 5.35, 11.3, 5.6, 0.7, 0.08, BRANCO, M.Metal); Moveis.texto(L, C0, nome, 0, 5.36, 11.36, 0.11, AZUL_ESC)
 	S(0, 2.3, 11.2, 7.1, 1.2, 0.6, FERRO, M.Metal); V(0, 1.72, 11.25, 6.4, 0.3, 0.4, PRETO); V(0, 2.3, 11.53, 1.8, 0.55, 0.05, SUJO)
 	for _, l in { -1, 1 } do
 		V(l * 2.6, 2.55, 11.53, 1.2, 0.72, 0.08, PRETO, M.Metal); V(l * 2.75, 2.55, 11.58, 0.62, 0.52, 0.08, FAROL, M.Neon); V(l * 2.18, 2.55, 11.58, 0.3, 0.52, 0.08, AMARELO, M.Glass); V(l * 1.25, 1.95, 11.54, 0.34, 0.3, 0.2, VERMELHO, M.Metal)
@@ -154,18 +155,26 @@ local function carga(): { Lista }
 	return r
 end
 
-function CaminhaoModelo.montar(): Modelo
+-- cabine, chassi, rodas e bancos; `cor`, a mesma mais escura e o letreiro da frente
+function CaminhaoModelo.base(cor: Color3, escura: Color3, nome: string): Modelo
 	local L: Lista = {}
-	chassi(L); cabine(L); bau(L)
+	chassi(L); cabine(L, cor, escura, nome)
 	local rodas: { [string]: Lista } = {}
-	for nome, p in CaminhaoModelo.RODAS do rodas[nome] = roda(math.sign(p.X)) end
+	for n, p in CaminhaoModelo.RODAS do rodas[n] = roda(math.sign(p.X), escura) end
 	return {
-		corpo = L, rodas = rodas, folhas = { porta(1), porta(-1), rampa() }, carga = carga(),
+		corpo = L, rodas = rodas, folhas = {}, carga = {},
 		bancos = {
 			{ pos = Vector3.new(1.7, 5, 7.3), olha = Vector3.zAxis, motorista = true },
 			{ pos = Vector3.new(-1.7, 5, 7.3), olha = Vector3.zAxis, motorista = false },
 		},
 	}
+end
+
+function CaminhaoModelo.montar(): Modelo
+	local m = CaminhaoModelo.base(AZUL, AZUL_ESC, "PEDRAVALE")
+	bau(m.corpo)
+	m.folhas, m.carga = { porta(1), porta(-1), rampa() }, carga()
+	return m
 end
 
 return CaminhaoModelo

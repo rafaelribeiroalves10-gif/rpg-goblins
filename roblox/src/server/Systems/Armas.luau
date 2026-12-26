@@ -457,7 +457,7 @@ local function passoFoguetes()
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = f.ignorar
-		local res = workspace:Raycast(f.pos, novo - f.pos, rp)
+		local res = Impacto.raio(f.pos, novo - f.pos, rp)
 		f.pos = novo
 		if res or t > Config.BAZUCA_VIDA then
 			table.remove(foguetes, i) -- antes de explodir: um erro no dano não repete a explosão
@@ -529,7 +529,7 @@ local function passoMisseis(dt: number)
 		local rp = RaycastParams.new()
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = m.ignorar
-		local res = workspace:Raycast(m.pos, novo - m.pos, rp)
+		local res = Impacto.raio(m.pos, novo - m.pos, rp)
 		if res then estourar = res.Position + res.Normal * 0.8 end
 		m.pos = novo
 		if estourar or t > Config.GUIADA_VIDA then
@@ -706,21 +706,22 @@ local function atirar(j: Player, alvo: any, trava: any)
 	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
 	for _ = 1, d.chumbos do
 		local dd = (base * CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)).LookVector
-		local res = workspace:Raycast(origem, dd * A, params)
+		local res = Impacto.raio(origem, dd * A, params)
 		local ponto = if res then res.Position else origem + dd * A
 		local acertouCarne: boolean | string = false
 		if res then
-			local m = res.Instance:FindFirstAncestorOfClass("Model")
+			local parte = res.Instance :: BasePart
+			local m = parte:FindFirstAncestorOfClass("Model")
 			local outro = m and m:FindFirstChildOfClass("Humanoid")
 			if outro and outro ~= hum and outro.Health > 0 then
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
 				local dano = d.dano * queda * ef.dano
-				local segurado = Coletes.dano(outro, dano, "bala", res.Instance, origem)
+				local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
-			elseif not res.Instance.Anchored then
-				res.Instance:ApplyImpulse(dd * 8 * res.Instance.AssemblyMass)
+			elseif not Impacto.conta(parte) then
+				parte:ApplyImpulse(dd * 8 * parte.AssemblyMass)
 			else
-				Impacto.tiro(res.Instance, d.dano)
+				Impacto.tiro(parte, d.dano)
 			end
 		end
 		table.insert(pontos, ponto)
