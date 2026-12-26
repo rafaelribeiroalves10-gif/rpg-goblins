@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.59.1-beta",
+	VERSAO = "0.60.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -31,6 +31,7 @@ local Config = {
 	BOMBA_RESERVA = 150, -- litros em cada bomba
 	BOMBA_VOLTA_DIA = 75, -- litros que voltam em cada bomba quando amanhece
 	GALAO_LITROS = 10,
+	GALAO_VOLTA = 300, GALAO_CHEIO = 0.4, -- segundos até nascer outro no posto (o dobro nos outros lugares); chance de já vir cheio
 	-- bomba levando tiro: com BOMBA_FOGO de dano pega fogo e explode em BOMBA_PAVIO s; com BOMBA_VIDA explode na hora
 	BOMBA_VIDA = 120, BOMBA_FOGO = 50, BOMBA_PAVIO = 5,
 	BOMBA_RAIO = { 12, 26 }, BOMBA_DANO = { 140, 360 }, -- quase vazia .. com a reserva cheia

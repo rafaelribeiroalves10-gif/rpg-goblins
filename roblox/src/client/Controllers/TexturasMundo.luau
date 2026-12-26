@@ -671,7 +671,7 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
-	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel" } do
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens" } do
 		task.spawn(function()
 			local f = workspace:WaitForChild(nome, 120)
 			if f then vigiar(f) end

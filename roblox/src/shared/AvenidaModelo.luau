@@ -141,6 +141,11 @@ end
 
 -- ===================== o posto de gasolina =====================
 -- as bombas (centro de cada uma, no chão da ilha): o sistema Combustivel põe nelas o modelo (BombaModelo), o visor, a mangueira e os avisos
+-- galões vazios do posto: na estante da frente da loja (2 prateleiras, com um buraco), nas ilhas das bombas e na oficina
+AvenidaModelo.GALOES = {
+	Vector3.new(-13.7, 0.72, 48.6), Vector3.new(-12, 0.72, 48.6), Vector3.new(-10.3, 0.72, 48.6), Vector3.new(-13.7, 3.32, 48.6), Vector3.new(-10.3, 3.32, 48.6),
+	Vector3.new(-24, 0.6, 14.7), Vector3.new(24, 0.6, 14.7), Vector3.new(12, 0.5, 64),
+}
 AvenidaModelo.TANQUE = Vector3.new(-38.6, 0.12, 26) -- caminhão-tanque que anda (sistema Viaturas), de frente para a rua
 AvenidaModelo.BOMBAS = {} :: { Vector3 }
 local ILHAS = { -24, -8, 8, 24 }
@@ -177,6 +182,9 @@ local function patio(o: Obra)
 	-- calibrador, gelo, extintor, tampas dos tanques
 	do -- calibrador de pneu com a mangueira enrolada; máquina de gelo de duas portas
 		local B, P = pincel(I, onde(38.5, 0.12, 30.5, 200)); B(0, 0.2, 0, 1.8, 0.4, 1.8, CONCRETO, M.Concrete); B(0, 2.2, 0, 1.1, 3.6, 1, VERMELHO, M.Metal); P(0, 4.15, 0, 1.3, 0.3, 1.2, VERMELHO:Lerp(PRETO, 0.3), M.Metal); cilindro(P, 0, 3.2, 0.52, 0.42, 0.12, "z", CROMO, M.Metal); cilindro(P, 0, 3.2, 0.58, 0.34, 0.1, "z", BRANCO); P(0.06, 3.28, 0.65, 0.05, 0.3, 0.03, VERMELHO, nil, 0, 0, -35); Moveis.texto(I, onde(38.5, 0.12, 30.5, 200), "AR", 0, 2.3, 0.52, 0.12, BRANCO); for k = 0, 2 do cilindro(P, 0.62 + k * 0.14, 1.9, 0, 0.7 - k * 0.08, 0.13, "x", hex("#26272a")) end; cilindro(P, 1.04, 1.9, 0, 0.2, 0.1, "x", CROMO, M.Metal)
+		-- estante dos galões
+		local E, T = pincel(I, onde(-12, 0.12, 48.6, 180)); for _, x in { -2.75, 2.75 } do for _, z in { -0.85, 0.85 } do E(x, 2.8, z, 0.2, 5.6, 0.2, FERRO, M.Metal) end; for k = 0, 2 do T(x, 1.4 + k * 1.3, 0, 0.1, 0.1, 1.6, FERRO, M.Metal) end end
+		for _, y in { 0.5, 3.1 } do E(0, y, 0, 5.6, 0.2, 1.9, FERRO_CL, M.Metal); T(0, y, 0.98, 5.6, 0.28, 0.08, AMARELO, M.Metal) end; T(0, 3, -0.88, 5.4, 5, 0.06, VERMELHO:Lerp(PRETO, 0.2), M.Metal); E(0, 5.7, 0, 5.9, 0.16, 2.1, VERMELHO, M.Metal); T(0, 6.25, 0.9, 5.6, 1, 0.14, VERMELHO, M.Metal); Moveis.texto(I, onde(-12, 0.12, 48.6, 180), "GALOES", 0, 6.25, 1, 0.13, BRANCO)
 		local C, Q = pincel(I, onde(-17.1, 0.12, 50.8, 180)); C(0, 2.6, 0, 3.4, 5, 1.8, BRANCO, M.Metal); for _, x in { -0.82, 0.82 } do Q(x, 2.2, 0.93, 1.5, 3.2, 0.08, CROMO, M.Metal); Q(x * 0.35, 2.3, 1, 0.12, 1.1, 0.14, PRETO) end; Q(0, 4.5, 0.93, 3.2, 1, 0.08, AZUL, M.Metal); Moveis.texto(I, onde(-17.1, 0.12, 50.8, 180), "GELO", 0, 4.5, 1, 0.13, BRANCO); Q(0, 0.3, 0.92, 3.2, 0.3, 0.06, PRETO); Q(1.2, 1, 0.98, 0.7, 0.6, 0.03, hex("#7a4526"), M.CorrodedMetal)
 	end
 	for k = 0, 3 do local _, P = pincel(I, CFrame.new(-9 + k * 6, 0.13, 43)); cilindro(P, 0, 0.03, 0, 1.1, 0.06, "y", FERRO, M.Metal); cilindro(P, 0, 0.07, 0, 0.35, 0.06, "y", if k % 2 == 0 then AMARELO else VERMELHO, M.Metal) end

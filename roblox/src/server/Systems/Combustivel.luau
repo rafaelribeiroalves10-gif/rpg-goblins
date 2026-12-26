@@ -20,6 +20,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local AvenidaModelo = require(ReplicatedStorage.Shared.AvenidaModelo)
 local BombaModelo = require(ReplicatedStorage.Shared.BombaModelo)
 local MoveisModelo = require(ReplicatedStorage.Shared.MoveisModelo)
+local GalaoModelo = require(ReplicatedStorage.Shared.GalaoModelo)
+local FabricaModelo = require(ReplicatedStorage.Shared.FabricaModelo)
+local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local Armas = require(script.Parent.Armas)
@@ -517,10 +520,19 @@ local function montarPosto()
 	local pos, giro = AvenidaModelo.quadro("posto")
 	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
 	for n, l in AvenidaModelo.BOMBAS do montarBomba(n, quadro, l, pasta) end
-	-- dois galões vazios sempre voltam no posto
-	for _, p in { Vector3.new(-5.4, 0.2, 20), Vector3.new(12, 0.55, 64) } do
-		Inventario.pilhaFixa(quadro * p, function() return "galao", 1 end, 300)
+	-- galões: no posto sempre vazios; na fábrica, no ferro-velho e no quartel, às vezes cheio. Pegou, volta outro
+	for _, p in AvenidaModelo.GALOES do
+		Inventario.pilhaFixa(quadro * p, function() return "galao", 1 end, Config.GALAO_VOLTA)
 	end
+	local function espalhar(lista: { Vector3 }, onde: Vector3, vira: number)
+		local q = CFrame.new(onde) * CFrame.Angles(0, vira, 0)
+		for _, p in lista do
+			Inventario.pilhaFixa(q * p, function() return if rng:NextNumber() < Config.GALAO_CHEIO then "gasolina" else "galao", 1 end, Config.GALAO_VOLTA * 2)
+		end
+	end
+	espalhar(GalaoModelo.FABRICA, FabricaModelo.quadro("fabrica"))
+	espalhar(GalaoModelo.FERRO_VELHO, FabricaModelo.quadro("ferrovelho"))
+	espalhar(GalaoModelo.QUARTEL, QuartelModelo.quadro())
 	workspace:GetAttributeChangedSignal("Noite"):Connect(function()
 		if workspace:GetAttribute("Noite") then return end
 		for _, b in bombas do
