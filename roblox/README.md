@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.63.0)
+## Versão beta (0.64.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -233,6 +233,12 @@ grito, escalando, rastejando) e o `AnimZumbi` aplica nas juntas, com troca suave
 - Andando, uma perna dobra o joelho e a outra arrasta; o corpo desce o necessário para o pé ficar no chão.
 - Morto, solta cabeça, braços e pernas inteiros (cotovelo e joelho não soltam). O desmembramento continua por membro.
 - Longe da câmera anima menos vezes (90 studs: 1 quadro em 2; 180: 1 em 5), porque cada zumbi tem mais peças.
+
+## Zumbis de longe com menos peças (0.64.0)
+Só no cliente, para aliviar o FPS: a partir de 80 studs somem as miudezas (rosto, manchas, rasgos) e a partir de 150 também dobras,
+calça e sapato. Corpo, chapéu, capuz, camisa e mangas ficam. Com mira ou luneta vale a distância que se vê.
+- `Zumbis.separarVisual` põe os blocos em `Visual/Perto` e `Visual/Medio`; o `AnimZumbi` tira e devolve as pastas.
+- Ajustes: `Config.ZUMBI_LONGE_1`, `ZUMBI_LONGE_2`, `ZUMBI_FACE_PERTO`, `ZUMBI_FACE_MEDIO`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

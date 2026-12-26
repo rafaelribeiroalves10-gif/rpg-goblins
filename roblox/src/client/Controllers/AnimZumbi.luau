@@ -12,13 +12,39 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local PosesZumbi = require(Shared:WaitForChild("PosesZumbi") :: ModuleScript) :: any
 local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("EfeitoAtropelo") :: RemoteEvent
 
 local AnimZumbi = {}
 
-type Estado = { n: number, resto: number, fase: number, semente: number, lado: number, tFogo: number }
+type Estado = { nivel: number, soltos: { Instance }?, n: number, resto: number, fase: number, semente: number, lado: number, tFogo: number }
 local estados: { [Instance]: Estado } = {}
+
+-- menos peças de longe: nível 1 = tudo; 2 = sem Visual/Perto; 3 = sem Visual/Perto e Visual/Medio. A pasta sai do mundo só
+-- neste cliente (as soldas continuam nas peças: ao voltar, elas se encaixam sozinhas). O servidor não muda nada.
+local function nivelDe(antes: number, d: number): number
+	local a, b = Config.ZUMBI_LONGE_1, Config.ZUMBI_LONGE_2
+	-- folga de 10%: na divisa não fica piscando
+	if d > b * (if antes >= 3 then 0.9 else 1) then return 3 end
+	return if d > a * (if antes >= 2 then 0.9 else 1) then 2 else 1
+end
+local function porNivel(m: Instance, e: Estado, nivel: number)
+	if e.nivel == nivel then return end
+	local visual = m:FindFirstChild("Visual")
+	local soltos = e.soltos
+	if not soltos then
+		local perto, medio = visual and visual:FindFirstChild("Perto"), visual and visual:FindFirstChild("Medio")
+		if not perto or not medio then return end
+		soltos = { perto, medio }
+		e.soltos = soltos
+	end
+	e.nivel = nivel
+	for i, pasta in soltos :: { Instance } do
+		local quer: Instance? = if nivel <= i then visual else nil
+		if pasta.Parent ~= quer then pcall(function() (pasta :: any).Parent = quer end) end
+	end
+end
 
 -- longe da câmera anima menos vezes (até PERTO: todo quadro; até MEIO: 1 em 2; além: 1 em 5): são 13 juntas por zumbi
 local PERTO, MEIO = 90, 180
@@ -90,29 +116,36 @@ end
 function AnimZumbi.start()
 	evAtropelo.OnClientEvent:Connect(respingo)
 	CollectionService:GetInstanceRemovedSignal("Zumbi"):Connect(function(m)
+		local e = estados[m]
+		if e then porNivel(m, e, 1) end -- devolve as peças: some tudo junto com ele
 		estados[m] = nil
 	end)
 	RunService.PreSimulation:Connect(function(dt: number)
 		local agoraServidor = workspace:GetServerTimeNow()
 		local t = os.clock()
-		local olho = workspace.CurrentCamera.CFrame.Position
+		local camera = workspace.CurrentCamera
+		local olho = camera.CFrame.Position
+		-- com mira ou luneta o zumbi parece mais perto: conta a distância que se vê
+		local zoom = math.min(1, math.tan(math.rad(camera.FieldOfView) / 2) / math.tan(math.rad(35)))
 		for _, m in CollectionService:GetTagged("Zumbi") do
 			if not m:IsA("Model") then continue end
 			local hum = m:FindFirstChildOfClass("Humanoid")
 			local raiz = m:FindFirstChild("HumanoidRootPart")
 			local torso: BasePart? = Corpo.tronco(m)
+			if hum and hum.Health <= 0 and estados[m] then porNivel(m, estados[m], 1) end -- morreu: cai inteiro
 			if not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") or not torso then continue end
 			local e = estados[m]
 			local novo = e == nil
 			if not e then
-				e = { n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
+				e = { nivel = 1, soltos = nil, n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
 				estados[m] = e
 			end
-			local longe = (raiz.Position - olho).Magnitude
+			local longe = (raiz.Position - olho).Magnitude * zoom
 			local cada = if longe < PERTO then 1 elseif longe < MEIO then 2 else 5
 			e.n += 1
 			e.resto += dt
 			if not novo and e.n % cada ~= 0 then continue end
+			porNivel(m, e, nivelDe(e.nivel, longe))
 			local passou = e.resto
 			e.resto = 0
 			local escala = raiz.Size.Y / 2

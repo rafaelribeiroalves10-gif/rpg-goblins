@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.63.0-beta",
+	VERSAO = "0.64.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -402,6 +402,10 @@ local Config = {
 	ZUMBIS_ALCANCE_ATAQUE = 4,
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
 	ZUMBIS_SOME = 450, -- longe de todo mundo: volta a nascer perto
+	ZUMBI_LONGE_1 = 80, -- studs da câmera: some o miúdo (rosto, manchas, rasgos)
+	ZUMBI_LONGE_2 = 150, -- studs: some também dobra, calça e sapato
+	ZUMBI_FACE_PERTO = 0.35, -- studs² da maior face: menor que isso é miudeza
+	ZUMBI_FACE_MEDIO = 1, -- menor que isso só aparece até ZUMBI_LONGE_2
 	-- ninhos nas ruínas (pontos de loot do hotel, torre, shopping e das ruínas/baldios da cidade)
 	ZUMBI_ESCALAR_MIN = 1.2, -- obstáculo mais baixo que isso o zumbi só passa por cima andando
 	ZUMBI_ESCALAR_MAX = 6.5, -- até essa altura ele escala (capô, teto de carro, caçamba, teto da kombi, muro baixo)

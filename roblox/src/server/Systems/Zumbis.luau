@@ -121,6 +121,30 @@ local function desmontar(m: Model)
 	Debris:AddItem(m, 8)
 end
 
+-- separa os blocos do visual pelo tamanho, para o cliente tirar os que não dá para ver de longe (Controllers/AnimZumbi):
+--   Visual/Perto: miudezas (rosto, manchas, rasgos); Visual/Medio: dobras, calça, sapato; o resto (chapéu, capuz, camisa,
+--   mangas) fica sempre, porque muda a cor e a forma do zumbi
+local function separarVisual(m: Model)
+	local visual = m:FindFirstChild("Visual")
+	if not visual then return end
+	local perto, medio = Instance.new("Folder"), Instance.new("Folder")
+	perto.Name, medio.Name = "Perto", "Medio"
+	for _, p in visual:GetChildren() do
+		if not p:IsA("Part") then continue end
+		local s = p.Size
+		local face = math.max(s.X * s.Y, s.X * s.Z, s.Y * s.Z) -- studs² da maior face
+		local solda = p:FindFirstChildOfClass("Weld")
+		local membro = solda and solda.Part0 and Corpo.nome6(solda.Part0.Name) or ""
+		if face < Config.ZUMBI_FACE_PERTO then
+			p.CastShadow = false
+			p.Parent = perto
+		elseif face < Config.ZUMBI_FACE_MEDIO or p.Shape == Enum.PartType.Cylinder or string.find(membro, "Leg") then
+			p.Parent = medio
+		end
+	end
+	perto.Parent, medio.Parent = visual, visual
+end
+
 local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local b = base
 	if not b then return nil end
@@ -132,6 +156,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	end
 	local vis = ZumbiModelo.montar(id)
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
+	separarVisual(m)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then p.CollisionGroup = "Zumbis" end -- a moto passa por dentro; o atropelo é calculado
