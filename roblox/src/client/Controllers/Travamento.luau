@@ -86,7 +86,7 @@ local function criar()
 		traco(moldura, a, UDim.new(0.07, 0), UDim.new(0, 3)); traco(moldura, a, UDim.new(0, 3), UDim.new(0.1, 0))
 		traco(quadroAlvo, a, UDim.new(0.3, 0), UDim.new(0, 3), cantos); traco(quadroAlvo, a, UDim.new(0, 3), UDim.new(0.3, 0), cantos)
 	end
-	estado = texto(UDim2.fromScale(0.5, 0.82), 24)
+	estado = texto(UDim2.fromScale(0.5, 0.9), 24)
 	estado.Parent = gui
 	distancia = texto(UDim2.new(0.5, 0, 1, 14), 16)
 	distancia.Parent = quadroAlvo
