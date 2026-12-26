@@ -143,6 +143,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "ANDAR DE CIMA", cmd = "ir", arg = "salas" },
 		{ nome = "TORRE DE VIGIA", cmd = "ir", arg = "torreVigia" },
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" },
+		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" },
 		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "FEIRA", cmd = "ir", arg = "feira" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },

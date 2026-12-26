@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.53.0)
+## Versão beta (0.54.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -145,6 +145,14 @@ Quarta rua com construção dos lados: galpões de depósito, oficinas, casas de
 - **Loot:** é o lugar da sucata e do reparo (tipos `ferramentas` e `pecas` no `Vasculhar`; no chão, a lista `PECAS` do sistema `Fabrica`).
 - As máquinas são só cenário por enquanto. Portas, gavetas, armários e caixas abrem.
 - Código: `FabricaModelo` (desenho e pontos), `Fabrica` (monta, usando `Hospital.erguer`), lote `galpao` no `CidadeModelo`, lotes no `BairrosModelo`.
+
+## Av. da Escola (0.54.0)
+A rua que sai do portão: casas, sobrados e lojinhas (papelaria, uniformes, padaria, lan house...), todos com o térreo aberto, e:
+- **Praça** (84 x 68): coreto, ipê amarelo, parquinho, banca de jornal, carrinho de pipoca e a **igreja** (bancos, vitrais, altar,
+  sacristia com cofre). A **torre do sino** tem escada de mão por dentro e uma arma lá em cima; dá para vigiar a avenida.
+- **Posto de gasolina** (60 x 48): quatro bombas, conveniência com geladeiras, banheiro e troca de óleo. A gasolina é só cenário.
+- **Loot:** comida, água e pano (lista `ACHADOS` do sistema `Avenida`); na igreja, curas.
+- Código: `AvenidaModelo` (desenho, com os pincéis de `FabricaModelo.obra`), `Avenida` (monta, usando `Hospital.erguerLugares`).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

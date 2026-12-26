@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
+local FabricaModelo = require(ReplicatedStorage.Shared.FabricaModelo)
 local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local Inventario = require(script.Parent.Inventario)
 local Portas = require(script.Parent.Portas)
@@ -57,6 +58,20 @@ function Hospital.erguer(pasta: Instance, nome: string, h: HospitalModelo.Modelo
 	end
 	local ninhos: Ninhos = {}
 	for _, n in h.ninhos do table.insert(ninhos, { pos = quadro * n.pos, grande = n.grande }) end
+	return ninhos, vagas
+end
+
+-- ergue todos os LUGARES de um modelo (FabricaModelo, AvenidaModelo)
+type Lugares = { LUGARES: { [string]: FabricaModelo.Lugar }, quadro: (string) -> (Vector3, number), montar: (string) -> HospitalModelo.Modelo }
+function Hospital.erguerLugares(pasta: Instance, modelo: Lugares, achados: Sorteio, parte: Quartel.Peca, escadaDeMao: Quartel.Escada): (Ninhos, { CarroModelo.Vaga })
+	local ninhos: Ninhos = {}
+	local vagas: { CarroModelo.Vaga } = {}
+	for qual, g in modelo.LUGARES do
+		local pos, giro = modelo.quadro(qual)
+		local n, v = Hospital.erguer(pasta, g.nome, modelo.montar(qual), pos, giro, achados, parte, escadaDeMao)
+		table.move(n, 1, #n, #ninhos + 1, ninhos)
+		table.move(v, 1, #v, #vagas + 1, vagas)
+	end
 	return ninhos, vagas
 end
 

@@ -41,7 +41,7 @@ function FabricaModelo.quadro(qual: string): (Vector3, number)
 end
 
 type Pino = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?) -> ()
-type Obra = {
+export type Obra = {
 	mod: Modelo, S: Pino, V: Pino, r: (number, number) -> number, onde: (number, number, number, number) -> CFrame,
 	parede: (emX: boolean, a0: number, a1: number, fixo: number, y0: number, h: number, vaos: { { number } }, c: Color3, esp: number, mat: Enum.Material?) -> (),
 	janela: (emX: boolean, a0: number, a1: number, fixo: number, y0: number, y1: number, esp: number) -> (),
@@ -49,7 +49,8 @@ type Obra = {
 	carro: (tipo: string, estado: string, cor: Color3, x: number, y: number, z: number, eixoX: boolean, sentido: number, vaga: boolean) -> (),
 }
 
-local function obra(semente: number): Obra
+-- folha em branco com os pincéis (o AvenidaModelo também usa)
+function FabricaModelo.obra(semente: number): Obra
 	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, inclinado = {}, abrir = {}, curas = {}, suprimentos = {}, armas = {}, luzes = {}, remedios = {}, vagas = {}, ninhos = {} }
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		if sx < 0.05 or sy < 0.05 or sz < 0.05 then return end
@@ -437,7 +438,7 @@ local function ferroVelho(o: Obra)
 end
 
 function FabricaModelo.montar(qual: string): Modelo
-	local o = obra(if qual == "fabrica" then 4177 else 9041)
+	local o = FabricaModelo.obra(if qual == "fabrica" then 4177 else 9041)
 	if qual == "fabrica" then patio(o); galpao(o); emCima(o); administracao(o) else ferroVelho(o) end
 	Portas.limparVaos(o.mod.visual, o.mod.abrir) -- rodapé não passa na frente de porta
 	return o.mod

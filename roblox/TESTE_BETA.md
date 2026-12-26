@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.53.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.54.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.53.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.54.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -511,3 +511,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 7. **FERRO-VELHO:** passe pelos corredores entre os carros, abra o contêiner e o cofre.
 8. Entre em uns dois galpões e numa oficina da rua.
 9. FPS no galpão e na rua, principalmente no celular: esta rua somou perto de 13 mil peças.
+
+## Novo na 0.54.0: Av. da Escola
+1. Saia pelo portão da escola e ande a avenida inteira: entre em umas três casas e três lojinhas.
+2. **P > IR PARA > PRAÇA:** suba no coreto, abra a banca de jornal, ande pelo parquinho.
+3. **IGREJA:** abra a porta dupla, vá até o altar e entre na sacristia. O cofre abre?
+4. Torre do sino: entre pela porta do lado esquerdo da igreja e suba a escada de mão. Dá para sair dela lá em cima e pegar a arma? E descer?
+5. **POSTO:** passe entre as bombas, abra a conveniência, as geladeiras, a registradora, o banheiro e a porta da troca de óleo.
+6. À noite: as hordas chegam ao portão normalmente, sem travar nas construções novas?
+7. FPS: esta rua somou perto de 7 mil peças; o mapa está com uns 83 mil.
