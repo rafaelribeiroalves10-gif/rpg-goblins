@@ -20,7 +20,7 @@ local M = Enum.Material
 RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao de fora (medido no meio de cada lado)
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.FIM = 640 -- onde as ruas acabam
-RuasModelo.MORRO = 5 -- esta não acaba: emenda na rua de subida da favela
+RuasModelo.CONTINUA = { [5] = true, [6] = true } :: { [number]: boolean } -- não acabam em ruína: favela e quartel (QuartelModelo)
 RuasModelo.COM_BAIRRO = { [2] = true, [5] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
 -- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
 -- quanto para o lado do meio
@@ -124,7 +124,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 		for _, l in { -1, 1 } do
 			local x = if l > 0 then W else -W - CAL
-			S(x, 0, F, CAL, 0.4, FIM - F - (if i == RuasModelo.MORRO then 0 else 30), CALCADA, M.Concrete)
+			S(x, 0, F, CAL, 0.4, FIM - F - (if RuasModelo.CONTINUA[i] then 0 else 30), CALCADA, M.Concrete)
 			V(if l > 0 then W else -W - 0.5, 0, F, 0.5, 0.45, FIM - F - 30, MEIO_FIO, M.Concrete)
 			for z = F + 12, FIM - 40, 12 do V(x, 0.4, z, CAL, 0.02, 0.15, MEIO_FIO) end -- juntas da calçada
 		end
@@ -188,7 +188,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 
 		-- ===== o fim: asfalto quebrado, blocos caídos e uma ruína para entrar (ninho) =====
-		if i ~= RuasModelo.MORRO then
+		if not RuasModelo.CONTINUA[i] then
 			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(FIM - 44, FIM - 4), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
 			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(FIM - 26, FIM - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
 			local rz = FIM + 6

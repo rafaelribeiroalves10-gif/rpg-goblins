@@ -9,6 +9,7 @@
 local Types = require(script.Parent.Types)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
+local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Letras = require(script.Parent.Letras)
 
@@ -115,6 +116,7 @@ local function planejar(): { LadoPronto }
 		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
 		table.insert(areas, { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 })
 	end
+	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
 	lados = L
 	return L
 end

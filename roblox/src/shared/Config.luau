@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.48.0-beta",
+	VERSAO = "0.49.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -338,6 +338,9 @@ local Config = {
 	-- armas pelo mapa (só a faca é item inicial)
 	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, sucata = 3, revolver = 2, fuzil = 2, ia2 = 2, escopeta = 2, dupla = 2, sniper = 1, machado = 2, granada = 4 },
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
+	QUARTEL_ARMA_VOLTA = 420, -- quartel: segundos até nascer outra arma no mesmo lugar
+	QUARTEL_PESADA_VOLTA = 900, -- a da jaula do arsenal (sniper, bazuca, giratória ou teleguiada)
+	QUARTEL_LOOT_VOLTA = 240, -- munição, curas e suprimentos
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
 	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", bazuca = "foguete", teleguiada = "missil", giratoria = "m762" },

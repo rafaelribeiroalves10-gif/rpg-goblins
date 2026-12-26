@@ -100,7 +100,7 @@ end
 
 type Acc = { [string]: string } -- encaixe -> acessório (os que vão junto com a arma)
 local pegarArma: (j: Player, tipo: string, qtd: number, acc: Acc?, mun: number?) -> number
-local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?) -> ()
+local armaNoChao: (pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?, aoPegar: (() -> ())?) -> ()
 
 -- acessórios instalados numa ferramenta
 local function accDe(t: Tool): Acc
@@ -140,7 +140,7 @@ end
 
 -- arma deitada de lado no chão, com o aviso "segure E"
 -- exato: no ponto dado (dentro de ruína, em cima de outro andar); nivel: loot raro (luz e feixe da cor do nível)
-armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?)
+armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, acc: Acc?, mun: number?, exato: boolean?, nivel: string?, aoPegar: (() -> ())?)
 	local d = Armas.DEFS[tipo]
 	if not d then return end
 	local chao = if exato then pos else chaoEm(pos)
@@ -179,16 +179,22 @@ armaNoChao = function(pos: Vector3, tipo: string, qtd: number, volta: boolean, a
 			return
 		end
 		base:Destroy()
-		if volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
+		if aoPegar then aoPegar() elseif volta then task.delay(Config.ARMA_VOLTA, armaAleatoria, tipo, false) end
 	end)
 	base.Parent = pastaChao
 	if nivel then Brilho.por(base, nivel) end
-	if not volta then Debris:AddItem(base, if nivel then Config.RARO_SOME else Config.ITEM_LARGADO_SOME) end
+	if not volta and not aoPegar then Debris:AddItem(base, if nivel then Config.RARO_SOME else Config.ITEM_LARGADO_SOME) end
 end
 
 -- arma rara (esconderijo do ninho): já com acessórios, no ponto exato, com brilho
 function Porte.armaRara(pos: Vector3, tipo: string, acc: Acc?, nivel: string)
 	armaNoChao(pos, tipo, 1, false, acc, nil, true, nivel)
+end
+
+-- arma que mora num lugar (quartel): no ponto exato; quando pegam, sorteia outra ali depois de `espera` segundos
+function Porte.armaFixa(pos: Vector3, sortear: () -> (string, number), espera: number)
+	local tipo, qtd = sortear()
+	armaNoChao(pos, tipo, qtd, false, nil, nil, true, nil, function() task.delay(espera, Porte.armaFixa, pos, sortear, espera) end)
 end
 
 -- ===================== blocos das armas guardadas =====================

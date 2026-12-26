@@ -29,6 +29,7 @@ local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
 local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
+local QuartelModelo = require(Shared.QuartelModelo)
 
 local Zumbis = {}
 
@@ -366,7 +367,8 @@ local function veDireto(e: Estado, alvo: Vector3): boolean
 	local o = e.raiz.Position + Vector3.new(0, 1, 0)
 	if math.abs(alvo.Y - e.raiz.Position.Y) > 4 * e.tipo.escala then return false end
 	local res = workspace:Raycast(o, alvo - o, filtroVisao)
-	return res == nil
+	if res then return false end
+	return Config.MAPA_ESTILO ~= "escola" or not QuartelModelo.gradeNoMeio(o, alvo) -- enxerga pela grade, mas tem que dar a volta
 end
 
 local function pedirRota(e: Estado, destino: Vector3, agora: number)

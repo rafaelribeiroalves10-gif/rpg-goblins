@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.48.0)
+## Versão beta (0.49.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -88,6 +88,15 @@ barracas e o shopping desabado, com estacionamento. **Rua do Morro:** casas, bot
 Casas e lojas dos lados são fechadas (como na cidade antiga); dá para entrar na farmácia, no shopping, na feira e nas casas abertas
 da favela. As 6 ruas agora têm carros abandonados, também nas diagonais (`Vaga.giro`). Código: `BairrosModelo` (o que vai em cada
 rua) usando os lotes de `CidadeModelo.montarLotes` e os prédios do `PredioModelo`, girados pelo sistema `Predios`.
+
+## Quartel (0.49.0)
+No fim da Rua do Quartel: base de 200 x 170 cercada de grade com arame farpado, portão que abre com E, um rombo na grade do
+lado esquerdo e 4 torres de vigia. Dentro: guarita, enfermaria e barraca da saúde, alojamento, rancho com depósito, estande de
+tiro, heliponto com helicóptero caído, garagem com caminhões, arsenal de concreto, comando de 2 andares com terraço, pátio com
+blindado. Loot por tipo: 18 armas, 18 de munição, 10 de curas, 19 de suprimentos e 5 de acessórios; nascem de novo no mesmo lugar
+(`QUARTEL_*_VOLTA` no Config). Na jaula do arsenal sai arma pesada (sniper, bazuca, giratória ou teleguiada). 9 ninhos de zumbi.
+Tiro e visão passam pela grade, o corpo não: o zumbi dá a volta (`QuartelModelo.gradeNoMeio`). Uma viatura dirigível lá dentro.
+Código: `QuartelModelo` (blocos e pontos), `Quartel` (monta e sorteia), `Portao` (agora serve à escola e ao quartel).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

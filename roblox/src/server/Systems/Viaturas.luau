@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local ViaturaModelo = require(Shared.ViaturaModelo)
+local QuartelModelo = require(Shared.QuartelModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Zumbis = require(script.Parent.Zumbis)
@@ -326,7 +327,12 @@ function Viaturas.init()
 end
 
 function Viaturas.start()
-	for _, lugar in Config.VIATURAS_NO_MAPA do
+	local lugares = table.clone(Config.VIATURAS_NO_MAPA)
+	if Config.MAPA_ESTILO == "escola" then -- a do quartel, de frente para o portão
+		local pos, giro = QuartelModelo.quadro()
+		table.insert(lugares, { pos = CFrame.new(pos) * CFrame.Angles(0, giro, 0) * QuartelModelo.VIATURA, giro = giro + math.pi })
+	end
+	for _, lugar in lugares do
 		local cf = CFrame.new(lugar.pos) * CFrame.Angles(0, lugar.giro, 0)
 		table.insert(viaturas, construir(cf))
 	end

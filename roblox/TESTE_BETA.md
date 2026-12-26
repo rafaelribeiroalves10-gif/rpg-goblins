@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.48.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.49.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.48.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.49.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -451,3 +451,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. Carros nas ruas em diagonal: vasculhe, veja as portas abrirem no lugar certo, quebre o vidro e ouça o alarme.
 6. Zumbis: entram na farmácia e no shopping atrás de você? Nascem dentro de parede?
 7. Desempenho: olhe a fluidez no meio da Rua do Mercado e no topo da favela (o mapa tem perto de 21 mil blocos).
+
+## Novo na 0.49.0: quartel
+1. Painel (P) → IR PARA → **QUARTEL (PORTÃO)**. Abra e feche o portão com E, dos dois lados. Confira também o portão da escola (o código mudou).
+2. Entre pelo **rombo da grade**, no lado esquerdo, com o portão fechado.
+3. **ARSENAL**: pegue armas das mesas, passe pela grade arrombada e veja a arma pesada na jaula. Volte depois de 7 min (15 na pesada): tem outra.
+4. **ENFERMARIA**: curas nas mesas e no chão. Rancho e depósito: suprimentos.
+5. **COMANDO**: suba a escada até o 1º andar; pela lateral, a escada de mão leva ao terraço. Suba numa torre de vigia.
+6. Zumbis: fique atrás da grade com eles do outro lado. Eles têm que dar a volta pelo portão aberto ou pelo rombo, sem ficar empacados. Atire pela grade.
+7. Pegue a viatura e saia pelo portão. Veja se as barreiras em zigue-zague deixam passar.
+8. Desempenho no meio do pátio (o mapa tem perto de 25 mil blocos).
