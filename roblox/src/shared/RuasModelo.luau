@@ -4,7 +4,7 @@
 -- x = para os lados) e girado inteiro no mapa: `giro` é o ângulo em volta de Y.
 --   Rua: 2 mãos de 10, faixa amarela, remendos, rachaduras, bueiros, calçada de 5, faixa de pedestre e a placa com o
 --   nome no começo, postes (uns caídos), hidrantes, lixo, árvores secas. O fim está quebrado, com uma ruína (ninho).
--- O que tem dos lados é do BairrosModelo (prontas: MERCADO, HOSPITAL e MORRO; na do MORRO a rua continua na favela).
+-- O que tem dos lados é do BairrosModelo (prontas: MERCADO, HOSPITAL, FABRICA e MORRO; na do MORRO a rua continua na favela).
 local Types = require(script.Parent.Types)
 local CarroModelo = require(script.Parent.CarroModelo)
 local Letras = require(script.Parent.Letras)
@@ -21,7 +21,7 @@ RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao d
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.FIM = 640 -- onde as ruas acabam
 RuasModelo.CONTINUA = { [5] = true, [6] = true } :: { [number]: boolean } -- não acabam em ruína: favela e quartel (QuartelModelo)
-RuasModelo.COM_BAIRRO = { [2] = true, [3] = true, [5] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
+RuasModelo.COM_BAIRRO = { [2] = true, [3] = true, [4] = true, [5] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
 -- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
 -- quanto para o lado do meio
 RuasModelo.BUEIROS = { 289, 413, 537 }

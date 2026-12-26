@@ -275,6 +275,20 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			end
 			P(B, 0, 1, h, W, D - 1, 1, parede:Lerp(PRETO, 0.25), M.Concrete)
 			P(B, W * 0.3, D * 0.4, h + 1, 3, 3, 3, hex("#4a5866"), M.CorrodedMetal)
+		elseif L.tipo == "galpao" then -- depósito: porta de aço larga, portinha do lado, estantes e caixas; telhado arqueado
+			local h, fundo = 14, math.min(20, D - 1)
+			local pa = W / 2 - 6.4
+			oco(0, 0, W, D, h, 10.6, fundo, { { pa, pa + 10, 0, 9 }, { pa + 12.4, pa + 16.2, 0, 6.8 } }, parede, M.Brick)
+			Portas.enrolar(AB, onde(pa + 0.05, 0.3, 0, 0), 9.9, 8.95, hex("#7d8288"), { aberta = rl() < 0.4 }); Portas.porta(AB, onde(pa + 12.45, 0.3, 0, 0), 3.7, 6.75, "ferro", hex("#4f7a68"))
+			P(B, 0, -0.1, 10.4, W, 0.1, 0.5, parede:Lerp(PRETO, 0.35), M.Concrete); for _, u in { 0, W - 0.9 } do P(B, u, -0.25, 0, 0.9, 0.25, h, parede:Lerp(PRETO, 0.25), M.Brick) end
+			for k = 0, 3 do P(B, k * W * 0.1, 0.2, h + k * 0.9, W * (1 - k * 0.2), D - 0.2, 0.9, hex("#8a8f92"):Lerp(FERRUGEM, 0.15 + (k % 2) * 0.2), M.CorrodedMetal) end
+			P(B, pa - 0.4, -1.6, 9.5, 10.8, 1.6, 0.3, hex("#7d8288"), M.CorrodedMetal); P(B, W * 0.3, 7, 0.08, 4, 3, 0.03, hex("#3e3a35"))
+			do -- dentro
+				for k = 0, 1 do Moveis.estante(I, onde(1.9, 6 + k * 7.4, 0.08, 90), if k == 0 then "caixas" else "latas", rm) end; Moveis.estante(I, onde(W / 2 - 3, fundo - 1.8, 0.08, 0), "caixas", rm)
+				Moveis.gaveteiro(I, onde(W - 1.7, 9.4, 0.08, -90), AB, "Armário de ferramentas", "ferramentas", 2.8, 3.2, 1.8, 5, cor(ri, VIVAS):Lerp(PRETO, 0.15), M.Metal)
+				Moveis.caixote(I, onde(W - 2.4, 13.4, 0.08, -90), 3.4, 1.9, 2.4, false, hex("#d8a62a"), AB, "pecas"); Moveis.papelao(I, onde(W / 2 + 4.6, fundo - 2, 0.08, ri(-12, 12)), AB, 2.6, 1.8, 2, "pecas"); Moveis.papelao(I, onde(W / 2 + 1, 9.6, 0.08, ri(-20, 20)), AB, 2.4, 1.6, 1.9, "papelao")
+				Moveis.tambor(I, onde(W - 1.8, 5.4, 0.08, 0), hex("#3d6e8f")); Moveis.luminaria(I, onde(W / 2, 9, 10.6, 0), ri() < 0.5)
+			end
 		elseif L.tipo == "ruina" then
 			local hA, hB = rl(4, 11), rl(3, 9)
 			P(S, 0, 1, 0, W * 0.35, 0.8, hA, parede, M.Brick)

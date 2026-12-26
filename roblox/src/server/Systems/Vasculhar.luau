@@ -41,6 +41,9 @@ local CONTEUDO: { [string]: Conteudo } = {
 	cozinha = { vazio = 0.25, ate = 2, lista = { o("comida", 3, 1, 2), o("agua", 3, 1, 2), o("maca", 2), o("bolacha", 1.5), o("barra", 1) } },
 	registradora = { vazio = 0.6, ate = 1, lista = { o("sucata", 4, 1, 3), o("m38", 1, 3, 6), o("remedio", 0.6) } },
 	cofre = { vazio = 0.05, ate = 3, volta = 900, lista = { o("kit", 2), o("soro", 2), o("m9", 1.5, 12, 24), o("m762", 1.2, 10, 20), o("granada", 0.5), o("antibiotico", 1.5, 1, 2) } },
+	-- fábrica, ferro-velho e galpões
+	ferramentas = { vazio = 0.15, ate = 3, lista = { o("sucata", 4, 2, 4), o("reparo", 1.6), o("pano", 1.5, 1, 3), o("lanterna", 0.4), o("m12", 0.5, 2, 5) } },
+	pecas = { vazio = 0.15, ate = 2, lista = { o("sucata", 5, 3, 6), o("reparo", 1.5), o("pano", 1, 1, 3), o("lenha", 1.2, 1, 3), o("agua", 0.7) } },
 	papelao = { vazio = 0.3, ate = 2 }, -- qualquer coisa do jogo
 }
 

@@ -17,7 +17,7 @@ export type Abre = {
 	tipo: string?, itens: { CFrame }?, tam: number?, -- móvel de vasculhar: o que tem dentro, onde aparece e de que tamanho
 }
 export type Abres = { Abre }
-type Bloco = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?, rx: number?, ry: number?, rz: number?, cil: boolean?) -> ()
+export type Bloco = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?, rx: number?, ry: number?, rz: number?, cil: boolean?) -> ()
 type Sorteio = (number, number) -> number
 
 local Moveis = {}

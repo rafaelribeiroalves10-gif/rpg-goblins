@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.52.0)
+## Versão beta (0.53.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -135,6 +135,16 @@ Código: `HospitalModelo` (blocos e pontos), `Hospital` (monta, usando os sortei
 - Arquivos: `Shared/PortasModelo` (desenho), `Shared/MoveisModelo` (móveis), `Systems/Portas` (abre e fecha),
   `Systems/Vasculhar` (o que tem dentro e a chance de cada coisa), `Controllers/PortasSom`.
 - Sons: usam batidas que já estavam no jogo, com outro tom. Para trocar por rangidos: `porta_*` em `Shared/Sons`.
+
+## Rua da Fábrica (0.53.0)
+Quarta rua com construção dos lados: galpões de depósito, oficinas, casas de operário e dois lugares grandes.
+- **Metalúrgica Pedravale** (150 x 112): muro com portão e guarita, pátio com dois caminhões (dá para entrar no baú), galpão com
+  telhado em dentes de serra, ponte rolante, forno aceso, prensa, esteiras, tornos e solda. A escada leva à sala de cima, e dela sai
+  a passarela até o telhado da administração. Embaixo: escritório, vestiário, refeitório e almoxarifado. A chaminé tem 72 de altura e serve de referência.
+- **Ferro-velho**, em frente (90 x 72): contêiner-escritório com cofre, oficina, pilhas de carros, guindaste com ímã e prensa.
+- **Loot:** é o lugar da sucata e do reparo (tipos `ferramentas` e `pecas` no `Vasculhar`; no chão, a lista `PECAS` do sistema `Fabrica`).
+- As máquinas são só cenário por enquanto. Portas, gavetas, armários e caixas abrem.
+- Código: `FabricaModelo` (desenho e pontos), `Fabrica` (monta, usando `Hospital.erguer`), lote `galpao` no `CidadeModelo`, lotes no `BairrosModelo`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

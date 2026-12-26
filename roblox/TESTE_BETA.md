@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.52.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.53.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.52.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.53.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -500,3 +500,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 9. Escola, quartel (porta blindada, grade, garagem) e shopping (porta de aço das lojas): abra e feche tudo.
 10. Com dois jogadores: os dois veem a mesma porta aberta, e o mesmo item só um leva.
 11. FPS no celular: o mapa foi de 41 mil para perto de 62 mil peças. Se pesar, me fale onde.
+
+## Novo na 0.53.0: Rua da Fábrica
+1. **P > IR PARA > FÁBRICA (PORTÃO):** entre pelo portão de caminhão e pelo de pedestre.
+2. Suba a rampa de um caminhão e entre no baú. O personagem não pode travar na rampa.
+3. Abra os dois portões de enrolar do galpão e confira se dá para passar por baixo.
+4. Suba a escada, passe pela sala de cima, pela passarela e saia no telhado da administração.
+5. Escritório, vestiário, refeitório e almoxarifado: abra as portas e vasculhe. Nos armários de ferramentas tem que vir sucata e reparo.
+6. Chame zumbis dentro do galpão: eles contornam as máquinas? Sobem a escada atrás de você?
+7. **FERRO-VELHO:** passe pelos corredores entre os carros, abra o contêiner e o cofre.
+8. Entre em uns dois galpões e numa oficina da rua.
+9. FPS no galpão e na rua, principalmente no celular: esta rua somou perto de 13 mil peças.
