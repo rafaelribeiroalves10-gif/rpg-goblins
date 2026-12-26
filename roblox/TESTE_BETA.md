@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.61.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.62.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.61.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.62.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -579,3 +579,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Testar dos dois lados da ilha e nas válvulas do caminhão-tanque (dos dois lados).
 - [ ] Andar no meio cancela: o galão continua vazio e a bomba não gasta.
 - [ ] Com 2 jogadores: um vê a animação do outro.
+
+## Novo na 0.62.0: jogadores em R15
+- [ ] O boneco parado está igual ao de antes (tamanho, roupa, cabeça) e os pés encostam no chão.
+- [ ] Andar, correr, pular, cair e subir escada: joelho e cotovelo dobram, sem peça solta nem buraco na dobra.
+- [ ] Cada arma na mão: a mão fica no cabo e a outra no apoio; atirar, recarregar, sacar e guardar.
+- [ ] Deitar (Z), rastejar e atirar deitado; rolar (C): os joelhos encolhem.
+- [ ] Beber, comer, curar, vasculhar, bancada, encher galão: a mão chega no lugar e os pés não saem do chão.
+- [ ] Moto, viatura, tanque e metralhadora: sentado na altura certa (nem afundado nem flutuando).
+- [ ] Colete, capacete, cinto, mochila, roupas, lanterna do peito e armas guardadas no lugar.
+- [ ] Morrer com granada: o membro sai inteiro. Com 2 jogadores: um vê o outro direito.

@@ -27,7 +27,7 @@ local NO_GALAO = -80 -- graus: ponta para baixo, dentro do gargalo
 export type Lugar = { lado: number, galao: CFrame, berco: Vector3, giro: Vector3 } -- giro.X, giro.Y: graus do bico no berço (sobe a ponta, roda)
 export type Quadro = {
 	tronco: CFrame, olha: number, trabalha: Vector3, apoio: Vector3, -- mãos no espaço do TRONCO
-	coxaFrente: number, coxaTras: number, -- graus, já desfazendo a inclinação do tronco (a da frente é a do lado do apoio)
+	passo: number, -- quanto o pé da mão que trabalha vai para trás (e o outro para a frente)
 	galao: CFrame, cheio: boolean, bico: CFrame?, enchendo: number, -- enchendo: 0..1, só enquanto a gasolina corre
 }
 
@@ -89,20 +89,19 @@ function AnimGalao.quadro(s: number, l: Lugar): Quadro
 		mao = mix(tampa, alca, entre(s, A.FECHA + 0.05, A.ERGUE))
 	end
 
-	-- tronco: agacha e inclina; e, como o braço do R6 não dobra, avança ou recua até a mão cair bem em cima do alvo
+	-- tronco: agacha e inclina; se o alvo está longe do braço esticado, avança até alcançar (perto, o cotovelo dobra)
 	local reto = CFrame.new(0, -c + treme, 0) * CFrame.Angles(-RAD(38 * c), 0, 0)
 	local d = mao - reto * Vector3.new(l.lado, 0.5, 0)
-	local anda = math.clamp(d.Z + math.sqrt(math.max(0, BRACO * BRACO - d.X * d.X - d.Y * d.Y)), -0.6, 0.6) * entre(s, 0, 0.35) * (1 - entre(s, A.TEMPO - 0.35, A.TEMPO))
+	local anda = math.clamp(d.Z + math.sqrt(math.max(0, BRACO * BRACO - d.X * d.X - d.Y * d.Y)), -0.6, 0) * entre(s, 0, 0.35) * (1 - entre(s, A.TEMPO - 0.35, A.TEMPO))
 	local tronco = CFrame.new(0, 0, anda) * reto
 
-	-- a outra mão apoia na coxa; pernas: uma na frente e outra atrás, na conta para os pés ficarem no chão
+	-- a outra mão apoia na coxa; os pés ficam no chão, um na frente e outro atrás
 	local v = suave(c * 1.6)
 	local apoio = mix(Vector3.new(-1.5 * l.lado, -1, 0), Vector3.new(-0.85 * l.lado, -0.95, -0.72), v)
-	local abre = math.deg(math.acos(math.clamp((3 + (tronco * Vector3.new(0, -1, 0)).Y) / 2, 0, 1)))
 	return {
 		tronco = tronco, olha = 8 + 22 * u - (if bico and enche == 0 then 14 else 0),
 		trabalha = tronco:Inverse() * mao, apoio = apoio,
-		coxaFrente = 38 * c + abre, coxaTras = 38 * c - abre,
+		passo = 0.55 * v,
 		galao = galao, cheio = s >= A.FECHA, bico = bico, enchendo = enche,
 	}
 end

@@ -52,6 +52,7 @@ local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScrip
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimGalao = require(Shared:WaitForChild("AnimGalao") :: ModuleScript) :: any
 local GalaoNaMao = require(script.Parent:WaitForChild("GalaoNaMao") :: ModuleScript) :: any
 
@@ -63,11 +64,6 @@ local ultimaGota: { [Model]: number } = {}
 local tosseVista: { [Model]: number } = {}
 local ultimoSuor: { [Model]: number } = {}
 
-local function motor(pai: Instance?, nome: string): Motor6D?
-	local m = pai and pai:FindFirstChild(nome)
-	return if m and m:IsA("Motor6D") then m else nil
-end
-
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
@@ -77,7 +73,7 @@ end
 -- reescreveu a junta desde o nosso último quadro (o Animator não anima toda junta), usa a base guardada: não acumula.
 local baseJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
 local escritoJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
-local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
+local function sobre(j: any, mexe: (CFrame) -> CFrame)
 	local atual = j.Transform
 	local base = if escritoJ[j] == atual then baseJ[j] or atual else atual
 	local novo = mexe(base)
@@ -86,7 +82,7 @@ local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
 	j.Transform = novo
 end
 -- rotação no espaço do Part0 (em volta da junta) escrita no espaço da junta (C0)
-local function noC0(j: Motor6D, r: CFrame): CFrame
+local function noC0(j: any, r: CFrame): CFrame
 	local c = j.C0.Rotation
 	return c:Inverse() * r * c
 end
@@ -107,8 +103,8 @@ local function umaVez(char: Model, inicio: number, chave: string): boolean
 end
 -- ponta da mão (direita/esquerda) e boca no mundo, para pôr som e partícula no lugar certo
 local function maoNoMundo(char: Model, lado: string): Vector3?
-	local b = char:FindFirstChild(lado .. " Arm")
-	return if b and b:IsA("BasePart") then (b.CFrame * CFrame.new(0, -1.05, 0)).Position else nil
+	local b, q = Corpo.mao(char, lado)
+	return if b then (b.CFrame * q * CFrame.new(0, -1.05, 0)).Position else nil
 end
 local function bocaNoMundo(char: Model): Vector3?
 	local c = char:FindFirstChild("Head")
@@ -214,8 +210,8 @@ end
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
 	if c and c.Parent then return c end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local p = Instance.new("Part")
 	p.Name = "Copo"
 	p.CanCollide = false
@@ -243,7 +239,7 @@ local function copo(char: Model, de: string): BasePart?
 	local w = Instance.new("Weld")
 	w.Part0 = braco
 	w.Part1 = p
-	w.C0 = CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
+	w.C0 = qMao * CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
 	w.Parent = p
 	p.Parent = char
 	copos[char] = p
@@ -268,8 +264,8 @@ local comidas: { [Model]: { parte: BasePart, mordidas: number } } = {}
 local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas: number }?
 	local c = comidas[char]
 	if c and c.parte.Parent then return c end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local def = COMIDAS[id] or COMIDAS.comida
 	local p = Instance.new("Part")
 	p.Name = "Comida"
@@ -280,7 +276,7 @@ local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas
 	local w = Instance.new("Weld")
 	w.Part0 = braco
 	w.Part1 = p
-	w.C0 = CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	w.C0 = qMao * CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
 	w.Parent = p
 	p.Parent = char
 	local novo: { parte: BasePart, mordidas: number } = { parte = p :: BasePart, mordidas = 0 }
@@ -341,36 +337,36 @@ local function curaNaMao(char: Model, id: string): BasePart?
 	if c and c.id == id and c.parte.Parent then return c.parte end
 	if c then c.parte:Destroy() end
 	curas[char] = nil
-	local braco = char:FindFirstChild(if id == "kit" then "Left Arm" else "Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, if id == "kit" then "Left" else "Right")
+	if not braco then return nil end
 	local p: Part
 	if id == "kit" then
 		-- bolsa verde aberta, deitada na palma (em pé com o braço esticado para a frente), com a cruz branca
 		p = peca(Vector3.new(1.1, 0.45, 0.8), rgb(46, 107, 69), Enum.Material.Fabric)
-		grudar(braco, p, CFrame.new(0, -1.15, -0.28) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(braco, p, qMao * CFrame.new(0, -1.15, -0.28) * CFrame.Angles(math.rad(-90), 0, 0))
 		grudar(p, peca(Vector3.new(0.12, 0.04, 0.5), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(0.5, 0.04, 0.12), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(1.1, 0.5, 0.06), rgb(36, 87, 58), Enum.Material.Fabric), CFrame.new(0, 0.42, 0.4) * CFrame.Angles(math.rad(-25), 0, 0)) -- tampa aberta
 		grudar(p, peca(Vector3.new(0.3, 0.12, 0.3), rgb(233, 228, 214), Enum.Material.Fabric), CFrame.new(-0.25, 0.25, -0.15)) -- rolo de gaze
 	elseif id == "antibiotico" then
 		p = peca(Vector3.new(0.3, 0.04, 0.22), rgb(201, 205, 210), Enum.Material.Foil) -- cartela
-		grudar(braco, p, CFrame.new(0, -1.06, -0.12))
+		grudar(braco, p, qMao * CFrame.new(0, -1.06, -0.12))
 		grudar(p, peca(Vector3.new(0.1, 0.05, 0.06), rgb(176, 42, 32), Enum.Material.SmoothPlastic), CFrame.new(-0.07, 0.04, 0))
 	elseif id == "soro" then
 		-- seringa apontando para a frente da mão (agulha para a frente)
 		p = peca(Vector3.new(0.12, 0.12, 0.5), rgb(216, 230, 232), Enum.Material.Glass)
 		p.Transparency = 0.55 -- tubo transparente: dá para ver o soro saindo
-		grudar(braco, p, CFrame.new(0, -1.05, -0.2))
+		grudar(braco, p, qMao * CFrame.new(0, -1.05, -0.2))
 		grudar(p, peca(Vector3.new(0.09, 0.09, 0.36), rgb(94, 194, 106), Enum.Material.Neon), CFrame.new(0, 0, -0.02))
 		grudar(p, peca(Vector3.new(0.12, 0.12, 0.14), rgb(232, 138, 42), Enum.Material.Plastic), CFrame.new(0, 0, 0.3))
 		grudar(p, peca(Vector3.new(0.03, 0.03, 0.2), rgb(154, 160, 166), Enum.Material.Metal), CFrame.new(0, 0, -0.35))
 	elseif id == "remedio" then
 		p = peca(Vector3.new(0.2, 0.32, 0.2), rgb(217, 120, 42), Enum.Material.Glass)
-		grudar(braco, p, CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(braco, p, qMao * CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
 		grudar(p, peca(Vector3.new(0.22, 0.08, 0.22), rgb(233, 228, 214), Enum.Material.Plastic), CFrame.new(0, 0.2, 0))
 	else
 		p = peca(Vector3.new(0.3, 0.3, 0.36), rgb(233, 228, 214), Enum.Material.Fabric) -- rolo de bandagem
-		grudar(braco, p, CFrame.new(0, -1.08, -0.1))
+		grudar(braco, p, qMao * CFrame.new(0, -1.08, -0.1))
 	end
 	p.Name = "Cura"
 	curas[char] = { id = id, parte = p }
@@ -388,9 +384,10 @@ local filtroGota = RaycastParams.new()
 filtroGota.FilterType = Enum.RaycastFilterType.Exclude
 local function gota(char: Model)
 	local nomes = { "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
-	local parte = char:FindFirstChild(nomes[math.random(1, #nomes)])
-	if not parte or not parte:IsA("BasePart") then return end
-	local origem = (parte.CFrame * CFrame.new((math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 0.8)).Position
+	local y = (math.random() - 0.5) * 1.4
+	local parte, q = Corpo.ancora(char, nomes[math.random(1, #nomes)], y)
+	if not parte then return end
+	local origem = (parte.CFrame * q * CFrame.new((math.random() - 0.5) * 0.8, y, (math.random() - 0.5) * 0.8)).Position
 	filtroGota.FilterDescendantsInstances = { char }
 	local res = workspace:Raycast(origem, Vector3.new(0, -8, 0), filtroGota)
 	local chao = if res then res.Position else origem - Vector3.new(0, 3, 0)
@@ -419,11 +416,11 @@ local martelos: { [Model]: BasePart } = {}
 local function marteloNaMao(char: Model): BasePart?
 	local m = martelos[char]
 	if m and m.Parent then return m end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local cabo = peca(Vector3.new(0.1, 0.8, 0.1), rgb(138, 90, 50), Enum.Material.Wood) -- continua o braço, saindo do punho
 	cabo.Name = "Martelo"
-	grudar(braco, cabo, CFrame.new(0, -1.45, -0.05))
+	grudar(braco, cabo, qMao * CFrame.new(0, -1.45, -0.05))
 	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
 	cabo.Parent = char
 	martelos[char] = cabo
@@ -449,7 +446,7 @@ end
 -- Sem bancada: as duas mãos na frente do peito puxando e amarrando (pano rasgando, fiapos).
 -- Armado (posado) só soa, sem mexer no corpo. Devolve true se animou.
 local RITMO = 0.5
-local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: any, jPesc: any, jD: any, jE: any): boolean
 	local id = char:GetAttribute("CraftReceita") :: string?
 	local fim = char:GetAttribute("CraftFim") :: number?
 	if not id or not fim then
@@ -481,7 +478,10 @@ local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCa
 			if bateu then maoD += Vector3.new(0, 0.04, 0) end -- tranco do martelo voltando
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(maoD, k)))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(maoE, k)))
-			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((16 + 4 * alto) * k))
+			local corpo = tronco((16 + 4 * alto) * k)
+			jRaiz.Transform = PosesArma.transform(jRaiz, corpo)
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.MoveDirection.Magnitude < 0.1 then Corpo.plantar(char, corpo, 0.2 * k) end
 			jPesc.Transform = PosesArma.transform(jPesc, pescoco((26 + (if ajeita then 6 else 0)) * k, (if ajeita then 8 else 0) * k, alturaCabeca))
 			marteloNaMao(char)
 		end
@@ -531,7 +531,7 @@ local SONS_GALAO: { { any } } = { -- segundo, som, volume, tom
 	{ AnimGalao.POE - 0.1, "impacto_metal", 0.6, 0.8 }, { AnimGalao.PEGA, "impacto_metal", 0.4, 1.5 }, { AnimGalao.ENCAIXA - 0.05, "impacto_metal", 0.5, 1.2 },
 	{ AnimGalao.DEVOLVE, "impacto_metal", 0.5, 1.4 }, { AnimGalao.FECHA - 0.1, "abrir_garrafa", 1, 0.8 }, { AnimGalao.ERGUE + 0.1, "impacto_metal", 0.35, 0.7 },
 }
-local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, torso: Instance?, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, alturaCabeca: number, jRaiz: any, jPesc: any, jD: any, jE: any): boolean
 	local inicio = char:GetAttribute("Enchendo") :: number?
 	local gal, berco = char:GetAttribute("EncheGalao") :: CFrame?, char:GetAttribute("EncheBerco") :: CFrame?
 	local giro, saida = char:GetAttribute("EncheGiro") :: Vector3?, char:GetAttribute("EncheSaida") :: Vector3?
@@ -546,9 +546,7 @@ local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, torso
 	if lado < 0 then maoD, maoE = maoE, maoD end
 	jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 	jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
-	local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-	if qD then qD.Transform = CFrame.Angles(0, 0, RAD(if lado < 0 then q.coxaFrente else q.coxaTras)) end
-	if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(if lado < 0 then q.coxaTras else q.coxaFrente)) end
+	Corpo.plantar(char, q.tronco, q.passo * lado) -- pés fincados: quem dobra é o joelho
 	GalaoNaMao.mostrar(char, raiz.CFrame * q.galao, q.cheio, if q.bico then raiz.CFrame * q.bico else nil, q.enchendo, saida)
 	for i, m in SONS_GALAO do
 		if s >= m[1] and s < m[1] + 0.5 and umaVez(char, inicio, "g" .. i) then Audio.tocar(m[2], gal.Position, { vol = m[3], tom = m[4] }) end
@@ -575,20 +573,18 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		-- ===== na metralhadora da viatura (sentado num assento invisível, mas em pé no anel) =====
 		local seat = hum.SeatPart
 		if seat and seat.Name == "Atirador" then
-			local raizA, torsoA = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
+			local raizA = char:FindFirstChild("HumanoidRootPart")
 			local pasta = seat.Parent
 			local arma = pasta and pasta:FindFirstChild("Arma")
 			local giro = pasta and pasta:FindFirstChild("Giro")
 			local jG = giro and giro:FindFirstChild("JGiro")
-			local jR, jN = motor(raizA, "RootJoint"), motor(torsoA, "Neck")
-			local jBD, jBE = motor(torsoA, "Right Shoulder"), motor(torsoA, "Left Shoulder")
-			local jPD, jPE = motor(torsoA, "Right Hip"), motor(torsoA, "Left Hip")
+			local jR, jN = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco")
+			local jBD, jBE = Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 			if raizA and raizA:IsA("BasePart") and arma and arma:IsA("BasePart") and jG and jG:IsA("Motor6D") and jR and jN and jBD and jBE then
 				local _, yaw, _ = jG.Transform:ToEulerAnglesYXZ()
 				local tronco = CFrame.Angles(0, yaw, 0)
 				jR.Transform = PosesArma.transform(jR, tronco)
-				if jPD then jPD.Transform = CFrame.identity end -- pernas retas: em pé
-				if jPE then jPE.Transform = CFrame.identity end
+				for _, l in { "Right", "Left" } do Corpo.coxa(char, l, 0) end -- pernas retas: em pé
 				local maoD = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_D)).Position)
 				local maoE = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_E)).Position)
 				local bD = PosesArma.braco((tronco * CFrame.new(1, 0.5, 0)).Position, maoD, PIVO_D)
@@ -602,9 +598,9 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		if hum.Sit then continue end
-		local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-		local jRaiz, jPesc = motor(raiz, "RootJoint"), motor(torso, "Neck")
-		local jD, jE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+		local raiz = char:FindFirstChild("HumanoidRootPart")
+		local jRaiz, jPesc = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco")
+		local jD, jE = Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 		if not jRaiz or not jPesc or not jD or not jE then continue end
 		local alturaCabeca = 1 + Config.CABECA_STUDS / 2
 		local posado = posados[char] == true
@@ -623,9 +619,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(4), 0, alturaCabeca))
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(v(7), v(8), v(9))))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(10), v(11), v(12))))
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-			if qD then qD.Transform = CFrame.Angles(0, 0, RAD(v(5))) end
-			if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(6))) end
+			for l, c in { Right = v(5), Left = v(6) } :: { [string]: number } do Corpo.coxa(char, l, c, math.clamp(c * 1.2, 0, 125)) end -- encolhe os joelhos
 			vistos[char] = true
 			continue
 		end
@@ -643,12 +637,10 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local passo = if rastejando then math.sin(fase) else 0
 			local rec = fatRecarga[char]
 			local kr = if rec and posado then suave(rec.f) else 0
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-			local estende = RAD(6) * fD -- as pernas acompanham o tronco até ficarem retas no chão
-			local abreD = (RAD(9) + RAD(22) * math.max(0, passo) + RAD(25) * kr) * fD
-			local abreE = (RAD(9) + RAD(22) * math.max(0, -passo)) * fD
-			if qD then qD.Transform = CFrame.Angles(0, 0, -estende) * CFrame.Angles(-abreD, 0, 0) end
-			if qE then qE.Transform = CFrame.Angles(0, 0, estende) * CFrame.Angles(-abreE, 0, 0) end
+			local estende = 6 * fD -- as pernas acompanham o tronco até ficarem retas no chão
+			local puxaD, puxaE = math.max(0, passo), math.max(0, -passo) -- a perna que puxa abre e dobra o joelho
+			Corpo.coxa(char, "Right", -estende, 28 * puxaD * fD, (9 + 22 * puxaD + 25 * kr) * fD)
+			Corpo.coxa(char, "Left", -estende, 28 * puxaE * fD, (9 + 22 * puxaE) * fD)
 			if not posado then
 				local serpente = if rastejando then math.sin(fase) * RAD(7) else 0
 				local respira = math.sin(agora * 2) * RAD(1)
@@ -657,8 +649,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local cab = PosesArma.cabecaDeitado(1.35, -serpente, 0, alturaCabeca)
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0):Lerp(cab, fD))
 				-- mãos no chão na frente do rosto (apoiado nos antebraços); rastejando, uma puxa de cada vez
-				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.55)
-				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.55)
+				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.1)
+				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.1)
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(alvoD, fD)))
 				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(alvoE, fD)))
 			end
@@ -874,8 +866,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(3), v(4), alturaCabeca))
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(9), v(10), v(11))))
-				local qE = motor(torso, "Left Hip")
-				if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(5))) end
+				Corpo.coxa(char, "Left", v(5), v(5)) -- levanta a coxa para a agulhada, joelho dobrado
 			end
 			vistos[char] = true
 			continue
@@ -883,7 +874,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		tirarCura(char)
 
 		-- ===== enchendo um galão =====
-		if not posado and raiz and raiz:IsA("BasePart") and encherGalao(char, agoraServ, raiz, torso, alturaCabeca, jRaiz, jPesc, jD, jE) then
+		if not posado and raiz and raiz:IsA("BasePart") and encherGalao(char, agoraServ, raiz, alturaCabeca, jRaiz, jPesc, jD, jE) then
 			vistos[char] = true
 			enchendo[char] = true
 			continue
@@ -897,6 +888,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local mexe = math.sin(sv * 8)
 			local mexe2 = math.sin(sv * 8 + 1.7)
 			jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.Angles(-0.6 * k, 0, 0))
+			if not movendo then Corpo.plantar(char, CFrame.Angles(-0.6 * k, 0, 0), 0.25 * k) end
 			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.3 * k, 0.25 * mexe * k, 0))
 			local maoD = DESCANSO_D:Lerp(Vector3.new(0.5 + mexe * 0.18, -0.55 + mexe2 * 0.12, -1.4), k)
 			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
@@ -983,14 +975,13 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		local mo = char:GetAttribute("Molhado") :: number? or 0
 		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then
 			ultimoSuor[char] = agora
-			local braco = char:FindFirstChild(if math.random() < 0.5 then "Left Arm" else "Right Arm")
-			if braco and braco:IsA("BasePart") then
+			local de = maoNoMundo(char, if math.random() < 0.5 then "Left" else "Right")
+			if de then
 				local g = Instance.new("Part")
 				g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
 				g.Size = Vector3.new(0.06, 0.1, 0.06)
 				g.Color = rgb(170, 195, 215)
 				g.Transparency = 0.3
-				local de = (braco.CFrame * CFrame.new(0, -1, 0)).Position
 				g.CFrame = CFrame.new(de)
 				g.Parent = workspace
 				TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
@@ -1033,6 +1024,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
 				local ombroE = (tronco * CFrame.new(-1, 0.5, 0)).Position
 				jRaiz.Transform = PosesArma.transform(jRaiz, tronco)
+				Corpo.plantar(char, tronco)
 				jD.Transform = PosesArma.transform(jD, tronco:Inverse() * PosesArma.braco(ombroD, Vector3.new(0.55, -1.9, -0.6), PIVO_D))
 				jE.Transform = PosesArma.transform(jE, tronco:Inverse() * PosesArma.braco(ombroE, Vector3.new(-0.55, -1.9, -0.6), PIVO_E))
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.35 + bob * 0.06, 0, 0))
@@ -1044,9 +1036,6 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			vistos[char] = true
 		end
 		local cansadoParado = char:GetAttribute("Cansado") and not posado and not movendo
-		if cansadoParado and locoAnt[char] then -- parou ofegando: as pernas voltam retas (a pose de cansado é só do tronco)
-			for _, q in { motor(torso, "Right Hip"), motor(torso, "Left Hip") } do if q then q.Transform = CFrame.identity end end
-		end
 
 		-- ===== andando / correndo / pouso (todos, armados ou não) =====
 		-- corpo: inclina para a frente em volta do quadril (pitch), deita para o lado em volta dos pés (rolo) e desce
@@ -1055,7 +1044,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if L and not cansadoParado and raiz and raiz:IsA("BasePart") then
 			-- acabou de sair de outro bloco (comer, beber, vasculhar...): volta ao normal antes de inclinar
 			if mexidos[char] and not vistos[char] and not posado then
-				for _, jt in { jRaiz, jPesc, jD, jE } do jt.Transform = CFrame.identity end
+				Corpo.soltar(char)
 			end
 			local ag = L.agacha
 			local pitch = L.pitch - ag * 0.5 -- no pouso o tronco também vai um pouco para a frente
@@ -1077,19 +1066,30 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				if ang > math.pi / 2 then ang -= math.pi elseif ang < -math.pi / 2 then ang += math.pi end
 				pernas = math.clamp(ang, -Config.PERNAS_LADO_MAX, Config.PERNAS_LADO_MAX) * math.clamp((vh - 2) / 6, 0, 1)
 			end
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			local qD, qE = Corpo.junta(char, "quadrilD"), Corpo.junta(char, "quadrilE")
+			local a = if ag > 0.01 then math.acos(math.clamp(1 - ag / 2, 0.2, 1)) else 0 -- pouso: coxa para a frente
 			-- o pitch foi em volta do X da raiz; no espaço do tronco (que pode estar girado na pose de tiro) é este
 			local desfaz = qT:Inverse() * CFrame.Angles(-pitch, 0, 0) * qT * CFrame.Angles(0, pernas, 0)
-			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * b end) end
-			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * b end) end
+			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * CFrame.Angles(a, 0, 0) * b end) end
+			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * CFrame.Angles(a, 0, 0) * b end) end
 			-- correndo sem arma: os braços do Animate balançam mais
 			if not posado and movendo and char:GetAttribute("Correndo") then
 				local amp = 1 + 0.3 * math.clamp((vh - Config.ANDAR_VEL) / (Config.CORRER_VEL - Config.ANDAR_VEL), 0, 1)
-				for _, jb in { jD, jE } do
+				for _, n in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow" } do
+					local jb = Corpo.real(char, n)
 					sobre(jb, function(b)
 						local eixo, a = b:ToAxisAngle()
 						return if a > 1e-4 then CFrame.new(b.Position) * CFrame.fromAxisAngle(eixo, a * amp) else b
 					end)
+				end
+			end
+			-- pouso: o corpo desceu `ag`; coxa para a frente e joelho dobrado deixam os pés no chão
+			if a > 0 then
+				for _, l in { "Right", "Left" } do
+					for n, g in { Knee = -2 * a, Ankle = a } :: { [string]: number } do
+						local jp = Corpo.real(char, l .. n)
+						if jp then sobre(jp, function(b) return CFrame.Angles(g, 0, 0) * b end) end
+					end
 				end
 			end
 			loco[char] = true
@@ -1106,10 +1106,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			tirarMartelo(char)
 			marcas[char] = nil
 			if not posados[char] and not loco[char] then
-				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do
-					if jt then jt.Transform = CFrame.identity end
-				end
+				Corpo.soltar(char)
 			end
 		end
 	end

@@ -1,9 +1,9 @@
 # Fim do Mundo — versão Roblox Studio
 
-Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
+Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.61.0)
+## Versão beta (0.62.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -217,6 +217,15 @@ enche por 3 s (o visor vai contando), devolve o bico, fecha a tampa e levanta co
 - `Shared/AnimGalao` (tempos e poses), `Systems/EncherGalao` (servidor: lugar, cancelar, entregar), `Controllers/GalaoNaMao`
   (galão, bico e mangueira) e `AnimCorpo` (o corpo). Tempo enchendo: `Config.GALAO_ENCHE`.
 - Andar, pegar arma, rolar, deitar ou a bomba pegar fogo cancela, sem gastar gasolina nem o galão.
+
+## Jogadores em R15 (0.62.0)
+Os sobreviventes agora são R15: cotovelo, punho, joelho e tornozelo dobram e as animações R15 do Roblox funcionam neles. O corpo
+tem as mesmas medidas quadradas de antes. Zumbis continuam em R6 (próxima etapa).
+- `VisualR6.criarRigR15` monta o boneco; `Shared/Corpo` traduz: as poses do jogo continuam em "peças inteiras" (tronco, braço,
+  perna) e ele resolve cotovelo, joelho e pé no chão.
+- Roupa, sujeira, botas e joelheiras são cortadas na dobra; um cilindro da mesma cor tapa o vão quando dobra.
+- Para soldar algo no corpo use `Corpo.ancora(char, "Torso" | "Right Arm" | ..., altura)`, não `FindFirstChild("Torso")`.
+- Tiro ou golpe na mão, antebraço, canela ou pé conta como o membro inteiro (desmembramento igual).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
@@ -1107,7 +1116,7 @@ src/shared   → ReplicatedStorage.Shared
 src/server   → ServerScriptService.Server (único Script)
   Systems/Rede.luau         cria os remotes e limita a frequência dos pedidos
   Systems/Mapa.luau         chão, entulho, ruínas, barris, luz empoeirada
-  Systems/Personagens.luau  R6 com cabeça em cubo, aplica o visual, salva no DataStore
+  Systems/Personagens.luau  R15 em blocos com cabeça em cubo, aplica o visual, salva no DataStore
   Systems/Motos.luau        cria a moto de cada jogador, banco, física, "Pilotar"
   Systems/Armas.luau        monta escopeta, pistola, revólver, fuzil, faca, machado, pistola .40 e granada (golpes, arremesso e explosão), entrega no nascimento, tiro e recarga no servidor
   Systems/Coletes.luau      caixa de suprimentos, vestir colete/capacete, dano passando por eles, furos, amassados e queda
@@ -1131,7 +1140,7 @@ src/server   → ServerScriptService.Server (único Script)
   Systems/Zumbis.luau       nascer, vagar, perseguir, atacar e desmontar os zumbis; hordas à noite
   Systems/Ciclo.luau        relógio dia/noite, luz da noite e contagem das hordas
   Util/Caixas.luau          transforma caixa em pixels em Part soldada
-  Util/VisualR6.luau        rig R6 com cabeça em cubo + cola as caixas (usado por jogador e zumbi)
+  Util/VisualR6.luau        rig R15 (jogador) e R6 (zumbi) com cabeça em cubo + cola as caixas
 src/client   → StarterPlayerScripts.Client (único LocalScript)
   Controllers/Menu.luau       menu de customização
   Controllers/Pilotagem.luau  física da moto e da viatura de quem está dirigindo + velocímetro

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -66,10 +67,10 @@ end
 
 -- atadura branca com mancha de sangue no braço esquerdo (uma por tratamento, até 3, subindo o braço)
 local function atadura(char: Model)
-	local braco = char:FindFirstChild("Left Arm")
-	if not braco or not braco:IsA("BasePart") then return end
 	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
 	if n > 3 then return end
+	local braco, q = Corpo.ancora(char, "Left Arm", -0.55 + (n - 1) * 0.45)
+	if not braco then return end
 	char:SetAttribute("Ataduras", n)
 	local y = -0.55 + (n - 1) * 0.45
 	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
@@ -82,11 +83,11 @@ local function atadura(char: Model)
 		p.CanQuery = false
 		p.CanTouch = false
 		p.Massless = true
-		p.CFrame = braco.CFrame * CFrame.new(pos)
+		p.CFrame = braco.CFrame * q * CFrame.new(pos)
 		local w = Instance.new("Weld")
 		w.Part0 = braco
 		w.Part1 = p
-		w.C0 = CFrame.new(pos)
+		w.C0 = q * CFrame.new(pos)
 		w.Parent = p
 		p.Parent = braco
 	end

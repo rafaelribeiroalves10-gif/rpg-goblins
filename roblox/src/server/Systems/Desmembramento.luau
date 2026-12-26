@@ -1,5 +1,5 @@
 --!strict
--- Desmembramento (R6): membros que saem voando com sangue.
+-- Desmembramento (zumbi R6; no jogador R15 o membro sai inteiro, com os três pedaços): membros que saem voando com sangue.
 --   * ZUMBI VIVO: cada membro tem uma "vida" própria (fração da vida máxima: DESMEMBRAR_CABECA/BRACO/PERNA). Bala ou
 --     golpe NAQUELE membro tira dessa vida (corte de faca/machado tira DESMEMBRAR_CORTE vezes mais); zerou, o membro
 --     sai. Granada arranca membros ao acaso conforme a força. Consequências (atributos lidos pelo Zumbis/AnimZumbi):
@@ -16,6 +16,7 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 
@@ -24,9 +25,6 @@ local Desmembramento = {}
 -- nome da parte R6 -> sufixo do atributo "Sem..."
 local MEMBROS: { [string]: string } = {
 	Head = "Cabeca", ["Left Arm"] = "BracoE", ["Right Arm"] = "BracoD", ["Left Leg"] = "PernaE", ["Right Leg"] = "PernaD",
-}
-local CORPO: { [string]: boolean } = {
-	Head = true, Torso = true, HumanoidRootPart = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
 }
 local LISTA = { "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 
@@ -56,7 +54,7 @@ local function pecasPresas(char: Model, membro: BasePart): { BasePart }
 		if j:IsA("JointInstance") or j:IsA("WeldConstraint") then
 			local a, b = (j :: any).Part0, (j :: any).Part1
 			local outra = if a == membro then b elseif b == membro then a else nil
-			if outra and outra:IsA("BasePart") and outra ~= membro and not CORPO[outra.Name] and not outra:FindFirstAncestorOfClass("Tool") then
+			if outra and outra:IsA("BasePart") and outra ~= membro and not Corpo.nome6(outra.Name) and outra.Name ~= "HumanoidRootPart" and not outra:FindFirstAncestorOfClass("Tool") then
 				table.insert(r, outra)
 			end
 		end
@@ -91,10 +89,15 @@ end
 
 -- arranca o membro `nome` (cópia voando para `dir`); devolve true se arrancou
 local function arrancar(char: Model, nome: string, dir: Vector3, forca: number): boolean
-	local membro = char:FindFirstChild(nome)
-	if not membro or not membro:IsA("BasePart") or Desmembramento.semMembro(char, nome) then return false end
+	local pedacos = Corpo.pedacos(char, nome)
+	local membro = pedacos[1]
+	if not membro or Desmembramento.semMembro(char, nome) then return false end
 	char:SetAttribute("Sem" .. MEMBROS[nome], true)
-	local presas = pecasPresas(char, membro)
+	local presas: { BasePart } = {}
+	for i, p in pedacos do
+		if i > 1 then table.insert(presas, p) end
+		table.move(pecasPresas(char, p), 1, 1000, #presas + 1, presas)
+	end
 	-- a cópia que cai (membro + o que está soldado nele)
 	local pedaco = Instance.new("Model")
 	pedaco.Name = "Pedaco"
@@ -112,7 +115,7 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 		local c = p:Clone()
 		limparJuntas(c)
 		c.Anchored = false
-		c.CanCollide = false
+		c.CanCollide = Corpo.nome6(c.Name) ~= nil -- antebraço e canela também batem no chão
 		c.CanQuery = false
 		c.CanTouch = false
 		c.Massless = true
@@ -179,15 +182,16 @@ function Desmembramento.ferir(hum: Humanoid, dano: number, tipo: string, parte: 
 	if not Config.DESMEMBRAR or dano <= 0 then return end
 	local char = hum.Parent
 	if not char or not char:IsA("Model") then return end
-	local torso = char:FindFirstChild("Torso")
-	if not torso or not torso:IsA("BasePart") then return end -- só R6
+	local torso = Corpo.tronco(char)
+	if not torso then return end
 	local zumbi = CollectionService:HasTag(char, "Zumbi")
 	local jogador = Players:GetPlayerFromCharacter(char) ~= nil
 	if not zumbi and not jogador then return end
 	local morreu = hum.Health <= 0
 	local alvoPos = if parte then parte.Position else torso.Position
 	local dir = if origem then alvoPos - origem else Vector3.zero
-	local nome = if parte and MEMBROS[parte.Name] then parte.Name else nil
+	local nome = if parte then Corpo.nome6(parte.Name) else nil -- acertou a mão ou o pé: conta o membro todo
+	if nome and not MEMBROS[nome] then nome = nil end
 	local forca = if tipo == "explosao" then 45 elseif tipo == "corte" then 22 else 16
 
 	if jogador then -- jogador: só no golpe que mata

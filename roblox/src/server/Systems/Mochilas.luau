@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local MochilaModelo = require(Shared.MochilaModelo)
@@ -16,7 +17,6 @@ local Inventario = require(script.Parent.Inventario)
 
 local Mochilas = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local rng = Random.new()
 local L = Aparencia.LIMITES.tronco
 local ESC_TRONCO = Vector3.new(2, 2, 1) / (L.max - L.min) -- pixels do tronco em studs
@@ -24,14 +24,12 @@ local pasta: Folder
 
 -- (re)monta os blocos da mochila nas costas; com colete ela vai mais para trás
 local function montarVisual(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	local tronco, quadro, esc = Corpo.quadro(char, "Torso", L.min, L.max)
+	if not tronco then return end
 	local antigo = char:FindFirstChild("Mochila")
 	if antigo then antigo:Destroy() end
 	local visual = Instance.new("Folder")
 	visual.Name = "Mochila"
-	local esc = tronco.Size / (L.max - L.min)
-	local quadro = tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc)
 	for _, cx in MochilaModelo.montar(char:FindFirstChild("Colete") ~= nil).mochila do
 		Caixas.criar(cx, quadro, esc, tronco, visual)
 	end

@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local PorteModelo = require(Shared.PorteModelo)
@@ -32,7 +33,6 @@ local Armas = require(script.Parent.Armas)
 
 local Porte = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local L = Aparencia.LIMITES.tronco
 local rng = Random.new()
 local assinaturas: { [Model]: string } = {}
@@ -203,9 +203,9 @@ local function contarGranadas(t: Tool?): number
 end
 
 local function montarGranadas(char: Model, t: Tool?)
-	local tronco = char:FindFirstChild("Torso")
+	local tronco, q = Corpo.ancora(char, "Torso", PorteModelo.vagaGranada(1).pos.Y)
 	local pasta = char:FindFirstChild("Porte")
-	if not tronco or not tronco:IsA("BasePart") or not pasta then return end
+	if not tronco or not pasta then return end
 	local antigo = pasta:FindFirstChild("Granadas")
 	if antigo then antigo:Destroy() end
 	local g = Instance.new("Folder")
@@ -215,7 +215,7 @@ local function montarGranadas(char: Model, t: Tool?)
 	for i = 1, contarGranadas(t) do
 		local sub = Instance.new("Folder")
 		sub.Name = tostring(i)
-		local quadro = tronco.CFrame * PorteModelo.quadro(PorteModelo.vagaGranada(i), esc)
+		local quadro = tronco.CFrame * q * PorteModelo.quadro(PorteModelo.vagaGranada(i), esc)
 		for _, cx in partes.corpo do Caixas.criar(cx, quadro, esc, tronco, sub) end
 		for _, cx in partes.colher do Caixas.criar(cx, quadro, esc, tronco, sub) end
 		sub.Parent = g
@@ -225,8 +225,7 @@ end
 
 -- monta coldres e armas presas (só refaz se mudou o que tem e onde está preso)
 local function montar(j: Player, char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	if not Corpo.tronco(char) then return end
 	local e = PorteModelo.equip(char)
 	local presas: { [string]: string } = {}
 	local granada: Tool? = nil
@@ -257,17 +256,17 @@ local function montar(j: Player, char: Model)
 	pasta.Name = "Porte"
 	local coldres = Instance.new("Folder")
 	coldres.Name = "Coldres"
-	local escT = tronco.Size / (L.max - L.min)
-	local quadroT = tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * escT)
-	for _, cx in PorteModelo.montar(presas, e.colete).porte do Caixas.criar(cx, quadroT, escT, tronco, coldres) end
+	Corpo.vestir(char, "Torso", PorteModelo.montar(presas, e.colete).porte, L.min, L.max, coldres, Caixas.criar)
 	coldres.Parent = pasta
 	for tipo, a in presas do
 		local d = Armas.DEFS[tipo]
 		local v = PorteModelo.vaga(tipo, a, e.colete)
 		if not d or not v or tipo == "granada" then continue end
+		local tronco, q = Corpo.ancora(char, "Torso", v.pos.Y) -- no quadril ou nas costas
+		if not tronco then continue end
 		local sub = Instance.new("Folder")
 		sub.Name = tipo
-		local quadro = tronco.CFrame * PorteModelo.quadro(v, d.esc)
+		local quadro = tronco.CFrame * q * PorteModelo.quadro(v, d.esc)
 		for _, lista in d.partes() do
 			for _, cx in lista do Caixas.criar(cx, quadro, d.esc, tronco, sub) end
 		end

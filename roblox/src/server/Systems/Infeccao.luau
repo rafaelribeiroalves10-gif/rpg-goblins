@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -56,12 +57,14 @@ end
 -- mordida: mancha vermelha com os dentes marcados, num braço ou no ombro
 local function marcaMordida(char: Model)
 	local nomes = { "Left Arm", "Right Arm", "Torso" }
-	local membro = char:FindFirstChild(nomes[rng:NextInteger(1, #nomes)])
-	if not membro or not membro:IsA("BasePart") then return end
-	local y = if membro.Name == "Torso" then 0.6 else rng:NextNumber(-0.4, 0.5)
-	local lado = if membro.Name == "Left Arm" then -1 else 1
-	local x = if membro.Name == "Torso" then 0.55 * lado else 0.505 * lado
-	local cf = if membro.Name == "Torso" then CFrame.new(x, y, -0.51) else CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.pi / 2 * lado, 0)
+	local nome = nomes[rng:NextInteger(1, #nomes)]
+	local y = if nome == "Torso" then 0.6 else rng:NextNumber(-0.4, 0.5)
+	local lado = if nome == "Left Arm" then -1 else 1
+	local x = if nome == "Torso" then 0.55 * lado else 0.505 * lado
+	local cf = if nome == "Torso" then CFrame.new(x, y, -0.51) else CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.pi / 2 * lado, 0)
+	local membro, q = Corpo.ancora(char, nome, y)
+	if not membro then return end
+	cf = q * cf
 	marca(membro, "Mordida", Vector3.new(0.45, 0.4, 0.03), cf, Color3.fromHex("#6a1410"))
 	for i = 0, 3 do -- dentes: dois arcos de pontinhos
 		local dx = -0.15 + i * 0.1
@@ -78,18 +81,19 @@ local function marcarVeias(char: Model, liga: boolean)
 	if not liga then return end
 	local cor = Color3.fromHex("#2f3a24")
 	for _, nome in { "Left Arm", "Right Arm" } do
-		local b = char:FindFirstChild(nome)
-		if b and b:IsA("BasePart") then
-			for i = 0, 2 do
-				local x = (i - 1) * 0.28
-				marca(b, "Veia", Vector3.new(0.06, 0.9 + i * 0.2, 0.03), CFrame.new(x, 0.3 - i * 0.15, -0.505) * CFrame.Angles(0, 0, (i - 1) * 0.25), cor)
+		for i = 0, 2 do -- em duas metades: uma no braço, outra no antebraço
+			local x, y, alto = (i - 1) * 0.28, 0.3 - i * 0.15, 0.9 + i * 0.2
+			local cf = CFrame.new(x, y, -0.505) * CFrame.Angles(0, 0, (i - 1) * 0.25)
+			for _, m in { { y + alto / 2, 0 }, { 0, y - alto / 2 } } do
+				local b, q = Corpo.ancora(char, nome, (m[1] + m[2]) / 2)
+				if b then marca(b, "Veia", Vector3.new(0.06, m[1] - m[2], 0.03), q * cf * CFrame.new(0, (m[1] + m[2]) / 2 - y, 0), cor) end
 			end
 		end
 	end
-	local t = char:FindFirstChild("Torso")
-	if t and t:IsA("BasePart") then
-		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(-0.3, 0.75, -0.505) * CFrame.Angles(0, 0, 0.3), cor)
-		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(0.32, 0.75, -0.505) * CFrame.Angles(0, 0, -0.25), cor)
+	local t, q = Corpo.ancora(char, "Torso")
+	if t then
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), q * CFrame.new(-0.3, 0.75, -0.505) * CFrame.Angles(0, 0, 0.3), cor)
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), q * CFrame.new(0.32, 0.75, -0.505) * CFrame.Angles(0, 0, -0.25), cor)
 	end
 end
 

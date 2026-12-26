@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local CintoModelo = require(Shared.CintoModelo)
 local Aparencia = require(Shared.Aparencia)
@@ -16,24 +17,16 @@ local Inventario = require(script.Parent.Inventario)
 
 local Cintos = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local L = Aparencia.LIMITES.tronco
 local ultima: { [Player]: number } = {}
 
-local function quadroTronco(tronco: BasePart): (CFrame, Vector3)
-	local esc = tronco.Size / (L.max - L.min)
-	return tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
-end
-
 local function montarVisual(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	if not Corpo.tronco(char) then return end
 	local antigo = char:FindFirstChild("Cinto")
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Cinto"
-	local quadro, esc = quadroTronco(tronco)
-	for _, cx in CintoModelo.montar(char:FindFirstChild("Colete") ~= nil).cinto do Caixas.criar(cx, quadro, esc, tronco, pasta) end
+	Corpo.vestir(char, "Torso", CintoModelo.montar(char:FindFirstChild("Colete") ~= nil).cinto, L.min, L.max, pasta, Caixas.criar)
 	pasta.Parent = char
 end
 

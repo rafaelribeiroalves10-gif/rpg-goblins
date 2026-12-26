@@ -30,6 +30,7 @@ local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) ::
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
@@ -317,13 +318,8 @@ end
 
 -- ===================== poses (aplicadas em todo personagem com arma na mão) =====================
 local posados: { [Model]: boolean } = {}
-local function motor(pai: Instance?, nome: string): Motor6D?
-	local m = pai and pai:FindFirstChild(nome)
-	return if m and m:IsA("Motor6D") then m else nil
-end
-local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
-	local torso = char:FindFirstChild("Torso")
-	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+local function juntasDe(char: Model): (any, any, any, any)
+	return Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco"), Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 end
 -- extraTronco (espaço da raiz) vem antes do tronco da pose; extraBracos (espaço do tronco) move os DOIS braços
 -- juntos (giro em volta da linha dos ombros: as mãos continuam na arma). A cabeça desfaz só o giro do tronco
@@ -415,13 +411,8 @@ local function extrasEmPe(t: Tool, e: Estado, char: Model, hum: Humanoid, pose: 
 	local pitchB = math.clamp(L.braco.x, -0.1, 0.45) + balP - Config.ARMA_CORRIDA_BAIXA * k
 	return exT, bracosJuntos(pitchB, math.clamp(L.recua.x, -0.05, 0.2))
 end
--- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
-local function soltar(char: Model)
-	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
-	for _, j in { raiz, pescoco, ombroD, ombroE } do
-		if j then j.Transform = CFrame.identity end
-	end
-end
+-- o que a animação do Roblox não mexe ficaria parado na pose: ao largar a arma, volta tudo ao normal
+local function soltar(char: Model) Corpo.soltar(char) end
 
 local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	local p = t:FindFirstChild(parte)

@@ -27,7 +27,7 @@ end
 
 -- o tronco e a cabeça deitados não podem bater no chão (senão a física empurra o boneco)
 local function colisao(char: Model, liga: boolean)
-	for _, nome in { "Torso", "Head" } do
+	for _, nome in { "UpperTorso", "LowerTorso", "Head" } do
 		local p = char:FindFirstChild(nome)
 		if p and p:IsA("BasePart") then p.CanCollide = liga end
 	end

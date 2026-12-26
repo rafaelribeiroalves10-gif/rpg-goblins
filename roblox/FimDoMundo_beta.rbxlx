@@ -183,7 +183,7 @@ local NO_GALAO = -80 -- graus: ponta para baixo, dentro do gargalo
 export type Lugar = { lado: number, galao: CFrame, berco: Vector3, giro: Vector3 } -- giro.X, giro.Y: graus do bico no berço (sobe a ponta, roda)
 export type Quadro = {
 	tronco: CFrame, olha: number, trabalha: Vector3, apoio: Vector3, -- mãos no espaço do TRONCO
-	coxaFrente: number, coxaTras: number, -- graus, já desfazendo a inclinação do tronco (a da frente é a do lado do apoio)
+	passo: number, -- quanto o pé da mão que trabalha vai para trás (e o outro para a frente)
 	galao: CFrame, cheio: boolean, bico: CFrame?, enchendo: number, -- enchendo: 0..1, só enquanto a gasolina corre
 }
 
@@ -245,20 +245,19 @@ function AnimGalao.quadro(s: number, l: Lugar): Quadro
 		mao = mix(tampa, alca, entre(s, A.FECHA + 0.05, A.ERGUE))
 	end
 
-	-- tronco: agacha e inclina; e, como o braço do R6 não dobra, avança ou recua até a mão cair bem em cima do alvo
+	-- tronco: agacha e inclina; se o alvo está longe do braço esticado, avança até alcançar (perto, o cotovelo dobra)
 	local reto = CFrame.new(0, -c + treme, 0) * CFrame.Angles(-RAD(38 * c), 0, 0)
 	local d = mao - reto * Vector3.new(l.lado, 0.5, 0)
-	local anda = math.clamp(d.Z + math.sqrt(math.max(0, BRACO * BRACO - d.X * d.X - d.Y * d.Y)), -0.6, 0.6) * entre(s, 0, 0.35) * (1 - entre(s, A.TEMPO - 0.35, A.TEMPO))
+	local anda = math.clamp(d.Z + math.sqrt(math.max(0, BRACO * BRACO - d.X * d.X - d.Y * d.Y)), -0.6, 0) * entre(s, 0, 0.35) * (1 - entre(s, A.TEMPO - 0.35, A.TEMPO))
 	local tronco = CFrame.new(0, 0, anda) * reto
 
-	-- a outra mão apoia na coxa; pernas: uma na frente e outra atrás, na conta para os pés ficarem no chão
+	-- a outra mão apoia na coxa; os pés ficam no chão, um na frente e outro atrás
 	local v = suave(c * 1.6)
 	local apoio = mix(Vector3.new(-1.5 * l.lado, -1, 0), Vector3.new(-0.85 * l.lado, -0.95, -0.72), v)
-	local abre = math.deg(math.acos(math.clamp((3 + (tronco * Vector3.new(0, -1, 0)).Y) / 2, 0, 1)))
 	return {
 		tronco = tronco, olha = 8 + 22 * u - (if bico and enche == 0 then 14 else 0),
 		trabalha = tronco:Inverse() * mao, apoio = apoio,
-		coxaFrente = 38 * c + abre, coxaTras = 38 * c - abre,
+		passo = 0.55 * v,
 		galao = galao, cheio = s >= A.FECHA, bico = bico, enchendo = enche,
 	}
 end
@@ -2671,7 +2670,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.61.0-beta",
+	VERSAO = "0.62.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3213,6 +3212,321 @@ return Config
       </Item>
       <Item class="ModuleScript" referent="17">
         <Properties>
+          <string name="Name">Corpo</string>
+          <string name="Source"><![CDATA[--!strict
+-- O corpo dos personagens. JOGADORES são R15 em blocos (cotovelo, punho, joelho e tornozelo dobram) com as MESMAS medidas
+-- do R6 quadrado de antes; zumbis ainda são R6. As poses do jogo (PosesArma, AnimCorpo) continuam pensadas em "peças
+-- inteiras": tronco 2x2x1, braço e perna 1x2x1, no nome e no espaço das partes do R6. Aqui isso vira R15:
+--   * Corpo.ancora(char, "Torso" | "Right Arm" | ..., y): em qual parte de verdade soldar e o quadro da peça inteira nela;
+--   * Corpo.vestir: cola caixas de roupa/equipamento, cortando no cotovelo e no joelho;
+--   * Corpo.junta(char, nome): junta com C0/C1/Transform no espaço das peças inteiras; escrever no ombro resolve o braço todo
+--     (a mão vai para a ponta pedida; mais perto que o braço esticado, o cotovelo dobra);
+--   * Corpo.pisar / Corpo.coxa: pernas (pé fincado num ponto, ou ângulos de coxa e joelho).
+local Types = require(script.Parent.Types)
+
+local Corpo = {}
+
+type V3 = Vector3
+export type Segmento = { nome: string, y: number, alto: number } -- y: centro na peça inteira
+local V = Vector3.new
+
+-- peça inteira (R6) -> pedaços do R15, de cima para baixo
+Corpo.SEGMENTOS = {
+	Head = { { nome = "Head", y = 0, alto = 1.5 } },
+	Torso = { { nome = "UpperTorso", y = 0.2, alto = 1.6 }, { nome = "LowerTorso", y = -0.8, alto = 0.4 } },
+} :: { [string]: { Segmento } }
+Corpo.TAMANHO = { Torso = V(2, 2, 1) } :: { [string]: V3 }
+local NOME6: { [string]: string } = { Head = "Head", Torso = "Torso", UpperTorso = "Torso", LowerTorso = "Torso" }
+for _, l in { "Left", "Right" } do
+	Corpo.SEGMENTOS[l .. " Arm"] = { { nome = l .. "UpperArm", y = 0.5, alto = 1 }, { nome = l .. "LowerArm", y = -0.35, alto = 0.7 }, { nome = l .. "Hand", y = -0.85, alto = 0.3 } }
+	Corpo.SEGMENTOS[l .. " Leg"] = { { nome = l .. "UpperLeg", y = 0.5, alto = 1 }, { nome = l .. "LowerLeg", y = -0.35, alto = 0.7 }, { nome = l .. "Foot", y = -0.85, alto = 0.3 } }
+	for _, m in { l .. " Arm", l .. " Leg" } do
+		Corpo.TAMANHO[m] = V(1, 2, 1)
+		NOME6[m] = m
+		for _, s in Corpo.SEGMENTOS[m] do NOME6[s.nome] = m end
+	end
+end
+
+-- juntas do R15: nome, parte de cima, parte de baixo (dona da junta), ponto numa e na outra
+Corpo.JUNTAS = {
+	{ "Root", "HumanoidRootPart", "LowerTorso", V(0, -1, 0), V(0, -0.2, 0) },
+	{ "Waist", "LowerTorso", "UpperTorso", V(0, 0.2, 0), V(0, -0.8, 0) },
+	{ "Neck", "UpperTorso", "Head", V(0, 0.8, 0), V(0, -0.75, 0) }, -- o ponto na cabeça muda com o tamanho dela
+} :: { { any } }
+for _, l in { "Left", "Right" } do
+	local x = if l == "Right" then 1 else -1
+	for _, j in {
+		{ l .. "Shoulder", "UpperTorso", l .. "UpperArm", V(x, 0.3, 0), V(-0.5 * x, 0, 0) },
+		{ l .. "Elbow", l .. "UpperArm", l .. "LowerArm", V(0, -0.5, 0), V(0, 0.35, 0) },
+		{ l .. "Wrist", l .. "LowerArm", l .. "Hand", V(0, -0.35, 0), V(0, 0.15, 0) },
+		{ l .. "Hip", "LowerTorso", l .. "UpperLeg", V(0.5 * x, -0.2, 0), V(0, 0.5, 0) },
+		{ l .. "Knee", l .. "UpperLeg", l .. "LowerLeg", V(0, -0.5, 0), V(0, 0.35, 0) },
+		{ l .. "Ankle", l .. "LowerLeg", l .. "Foot", V(0, -0.35, 0), V(0, 0.15, 0) },
+	} :: { { any } } do table.insert(Corpo.JUNTAS, j) end
+end
+
+-- ===================== partes =====================
+function Corpo.nome6(nome: string): string? return NOME6[nome] end -- "RightHand" -> "Right Arm"
+function Corpo.r15(char: Instance): boolean return char:FindFirstChild("UpperTorso") ~= nil end
+
+local function parte(char: Instance, nome: string): BasePart?
+	local p = char:FindFirstChild(nome)
+	return if p and p:IsA("BasePart") then p else nil
+end
+-- parte de verdade onde fica a altura `y` da peça inteira, e o quadro da peça inteira visto dela
+function Corpo.ancora(char: Instance, nome: string, y: number?): (BasePart?, CFrame)
+	local p6 = parte(char, nome)
+	local segs = Corpo.SEGMENTOS[nome]
+	if p6 or not segs then return p6, CFrame.identity end
+	local s = segs[1]
+	for _, t in segs do
+		if (y or 1) < t.y + t.alto / 2 + 1e-4 then s = t end
+	end
+	return parte(char, s.nome), CFrame.new(0, -s.y, 0)
+end
+function Corpo.tronco(char: Instance): BasePart? return (Corpo.ancora(char, "Torso")) end
+function Corpo.mao(char: Instance, lado: string): (BasePart?, CFrame) return Corpo.ancora(char, lado .. " Arm", -1) end
+-- todos os pedaços de uma peça inteira (no R6, ela mesma)
+function Corpo.pedacos(char: Instance, nome: string): { BasePart }
+	local p6 = parte(char, nome)
+	if p6 then return { p6 } end
+	local r: { BasePart } = {}
+	if not Corpo.SEGMENTOS[nome] then return r end
+	for _, s in Corpo.SEGMENTOS[nome] do
+		local p = parte(char, s.nome)
+		if p then table.insert(r, p) end
+	end
+	return r
+end
+
+-- cola `lista` (pixels, frente = +Z) na peça inteira `nome`; mn..mx: limites dela em pixels. Caixa que passa do cotovelo ou
+-- do joelho é cortada ali e, se dá a volta no membro, ganha um cilindro que tapa a dobra.
+local GIRO = CFrame.Angles(0, math.pi, 0)
+local function tamanho(p: BasePart, nome: string): V3 return if p.Name == nome then p.Size else Corpo.TAMANHO[nome] end
+-- quadro de pixels da peça inteira, para o que é rígido e vai todo na mesma parte (colete, mochila)
+function Corpo.quadro(char: Instance, nome: string, mn: V3, mx: V3): (BasePart?, CFrame, V3)
+	local p, q = Corpo.ancora(char, nome)
+	if not p then return nil, CFrame.identity, Vector3.one end
+	local esc = tamanho(p, nome) / (mx - mn)
+	return p, p.CFrame * q * GIRO * CFrame.new(-(mn + mx) / 2 * esc), esc
+end
+export type Criar = (cx: Types.Caixa, quadro: CFrame, esc: V3, ancora: BasePart, pai: Instance) -> Part
+function Corpo.vestir(char: Instance, nome: string, lista: { Types.Caixa }, mn: V3, mx: V3, pai: Instance, criar: Criar)
+	local p1, q1 = Corpo.ancora(char, nome)
+	if not p1 then return end
+	local esc = tamanho(p1, nome) / (mx - mn)
+	local dentro = GIRO * CFrame.new(-(mn + mx) / 2 * esc)
+	local segs = Corpo.SEGMENTOS[nome]
+	if not segs or p1.Name == nome then
+		for _, cx in lista do criar(cx, p1.CFrame * q1 * dentro, esc, p1, pai) end
+		return
+	end
+	local meio = (mn.Y + mx.Y) / 2
+	for _, cx in lista do
+		local baixo, cima = (cx.o.Y - meio) * esc.Y, (cx.o.Y + cx.s.Y - meio) * esc.Y
+		if nome == "Torso" then -- na cintura não corta: vai inteira para o lado onde está o meio dela
+			local p, q = Corpo.ancora(char, nome, (baixo + cima) / 2)
+			if p then criar(cx, p.CFrame * q * dentro, esc, p, pai) end
+			continue
+		end
+		for i, s in segs do
+			local p = parte(char, s.nome)
+			local topo, fundo = if i == 1 then math.huge else s.y + s.alto / 2, if i == #segs then -math.huge else s.y - s.alto / 2
+			local a, b = math.max(baixo, fundo), math.min(cima, topo)
+			if not p or b - a < 1e-3 then continue end
+			local quadro = p.CFrame * CFrame.new(0, -s.y, 0) * dentro
+			criar({ o = V(cx.o.X, a / esc.Y + meio, cx.o.Z), s = V(cx.s.X, (b - a) / esc.Y, cx.s.Z), c = cx.c, mat = cx.mat }, quadro, esc, p, pai)
+			if i == 2 and cima > topo + 0.05 and cx.s.Z * esc.Z > 0.95 and cx.s.X * esc.X > 0.9 then
+				local d = cx.s.Z * 0.98
+				local c = criar({ o = V(cx.o.X + 0.02, topo / esc.Y + meio - d * esc.Z / esc.Y / 2, cx.o.Z + cx.s.Z / 2 - d / 2), s = V(cx.s.X - 0.04, d * esc.Z / esc.Y, d), c = cx.c, mat = cx.mat }, quadro, esc, p, pai)
+				c.Shape = Enum.PartType.Cylinder
+			end
+		end
+	end
+end
+
+-- ===================== contas (sem Instance) =====================
+local BRACO, ANTE = 0.5, 1 -- do ombro ao cotovelo e do cotovelo à ponta da mão, na linha do meio do braço
+local COXA, CANELA, PE = 1, 0.7, 0.3
+Corpo.ALCANCE = math.sqrt(0.25 + 1.5 * 1.5)
+
+local function eixo(cf: CFrame, v: V3): V3 return cf * v - cf.Position end
+local function quadro(pos: V3, x: V3, y: V3): CFrame return CFrame.fromMatrix(pos, x, y, x:Cross(y)) end
+
+-- braço: `rel` = tronco -> braço inteiro (a ponta (0,-1,0) é onde a mão vai; o giro é o da mão). Devolve no espaço do tronco o
+-- meio do braço de cima, do antebraço e da mão. `deitado` (0..1): cotovelo para o lado, senão ele entra no chão.
+function Corpo.dobrarBraco(rel: CFrame, lado: number, deitado: number?): (CFrame, CFrame, CFrame)
+	local ombro = V(lado, 0.5, 0)
+	local ponta = rel * V(0, -1, 0)
+	local d = ponta - ombro
+	local D = d.Magnitude
+	if D < 0.8 then -- perto demais: encosta o que der
+		d = if D > 1e-3 then d.Unit * 0.8 else V(0, 0, -0.8)
+		D = 0.8
+	elseif D > Corpo.ALCANCE then
+		d = d.Unit * Corpo.ALCANCE
+		D = Corpo.ALCANCE
+	end
+	ponta = ombro + d
+	local u = d / D
+	-- X do braço = eixo da dobra: o meio do braço passa a 0,5 do ombro, e a mão fica no plano dele
+	local rx = eixo(rel, V(1, 0, 0))
+	local m = rx - u * rx:Dot(u)
+	m = if m.Magnitude > 0.05 then m.Unit else (V(0, 1, 0):Cross(u) * -1 + V(1e-3, 0, 0)).Unit
+	local sobra = math.clamp((Corpo.ALCANCE - D) / 0.5, 0, 1) -- quanto mais dobrado, mais o cotovelo abre para fora
+	local d1 = deitado or 0
+	local abre = -lado * (0.45 * sobra * (1 - d1) + 1.35 * d1)
+	m = m * math.cos(abre) + u:Cross(m) * math.sin(abre)
+	local c = 0.5 * lado / D
+	local x = u * c + m * math.sqrt(math.max(0, 1 - c * c))
+	local C = ombro + x * (0.5 * lado)
+	local t = ponta - C
+	local h = math.clamp(t.Magnitude, ANTE - BRACO + 0.01, BRACO + ANTE)
+	local baixo = t.Unit
+	local frente = x:Cross(baixo)
+	local ca = math.clamp((BRACO * BRACO + h * h - ANTE * ANTE) / (2 * BRACO * h), -1, 1)
+	local dir = baixo * ca - frente * math.sqrt(1 - ca * ca)
+	local E = C + dir * BRACO
+	local dir2 = (ponta - E).Unit
+	return quadro(C, x, dir * -1), quadro(E + dir2 * 0.35, x, dir2 * -1), CFrame.new(ponta) * (rel - rel.Position) * CFrame.new(0, 0.15, 0)
+end
+
+-- perna: quadril em `quadril`, sola em `sola` (mesmo espaço), joelho para `frente`, pé plano. Meio da coxa, da canela e do pé.
+function Corpo.dobrarPerna(quadril: V3, sola: V3, frente: V3): (CFrame, CFrame, CFrame)
+	local torno = sola + V(0, PE, 0)
+	local d = torno - quadril
+	local h = math.clamp(d.Magnitude, 0.45, COXA + CANELA)
+	local baixo = if d.Magnitude > 1e-3 then d.Unit else V(0, -1, 0)
+	local f = frente - baixo * frente:Dot(baixo)
+	f = if f.Magnitude > 0.05 then f.Unit else V(0, 1, 0)
+	local x = baixo:Cross(f)
+	local ca = math.clamp((COXA * COXA + h * h - CANELA * CANELA) / (2 * COXA * h), -1, 1)
+	local dir = baixo * ca + f * math.sqrt(1 - ca * ca)
+	local J = quadril + dir * COXA
+	local T = quadril + baixo * h
+	local dir2 = (T - J).Unit
+	local z = V(frente.X, 0, frente.Z).Unit * -1
+	return quadro(quadril + dir * 0.5, x, dir * -1), quadro(J + dir2 * 0.35, x, dir2 * -1), quadro(T - V(0, 0.15, 0), V(0, 1, 0):Cross(z), V(0, 1, 0))
+end
+
+-- ===================== juntas (cliente) =====================
+type Reais = { [string]: Motor6D }
+local reais: { [Instance]: Reais } = {} -- limpas quando o personagem é destruído
+local proxies: { [Instance]: { [string]: any } } = {}
+
+local function reaisDe(char: Instance): Reais?
+	local r = reais[char]
+	if r then return r end
+	local novo: Reais = {}
+	for _, j in Corpo.JUNTAS do
+		local p = char:FindFirstChild(j[3])
+		local m = p and p:FindFirstChild(j[1])
+		if not m or not m:IsA("Motor6D") then return nil end -- ainda chegando (streaming) ou não é R15
+		novo[j[1]] = m
+	end
+	reais[char] = novo
+	char.Destroying:Once(function()
+		reais[char] = nil
+		proxies[char] = nil
+	end)
+	return novo
+end
+local function por(m: Motor6D, cima: CFrame, baixo: CFrame) -- quadros da parte de cima e da de baixo, no mesmo espaço
+	m.Transform = m.C0:Inverse() * cima:Inverse() * baixo * m.C1
+end
+local MEIO_CIMA, MEIO_BAIXO = CFrame.new(0, 0.2, 0), CFrame.new(0, -0.8, 0) -- UpperTorso e LowerTorso na peça inteira
+
+local function porBraco(r: Reais, l: string, rel: CFrame, deitado: number)
+	local a, b, c = Corpo.dobrarBraco(rel, if l == "Right" then 1 else -1, deitado)
+	r.Waist.Transform = CFrame.identity -- a pose conta com o tronco inteiriço
+	por(r[l .. "Shoulder"], MEIO_CIMA, a)
+	por(r[l .. "Elbow"], a, b)
+	por(r[l .. "Wrist"], b, c)
+end
+
+-- nomes: raiz, pescoco, ombroD, ombroE, quadrilD, quadrilE. C0 * Transform * C1^-1 = peça inteira de cima -> de baixo.
+-- No ombro, Transform só se escreve (é o que resolve o braço); nas outras, é o Transform da junta de verdade.
+local REAL: { [string]: string } = { raiz = "Root", pescoco = "Neck", quadrilD = "RightHip", quadrilE = "LeftHip" }
+function Corpo.junta(char: Instance?, nome: string): any
+	if not char then return nil end
+	local ja = proxies[char]
+	if ja and ja[nome] then return ja[nome] end
+	local r = reaisDe(char)
+	if not r then return nil end
+	local fixo: { [string]: any } = {}
+	local ler: () -> CFrame, escrever: (CFrame) -> ()
+	if REAL[nome] then
+		local m = r[REAL[nome]]
+		fixo.C0 = if nome == "raiz" then m.C0 elseif nome == "pescoco" then MEIO_CIMA * m.C0 else MEIO_BAIXO * m.C0
+		fixo.C1 = if nome == "raiz" then CFrame.new(0, -0.8, 0) * m.C1 else m.C1
+		ler = function() return m.Transform end
+		escrever = function(t) m.Transform = t end
+	else
+		local l, x = if nome == "ombroD" then "Right" else "Left", if nome == "ombroD" then 1 else -1
+		local c0, c1 = CFrame.new(x, 0.5, 0), CFrame.new(-0.5 * x, 0.5, 0)
+		fixo.C0, fixo.C1 = c0, c1
+		local ultimo = CFrame.identity
+		ler = function() return ultimo end
+		escrever = function(t)
+			ultimo = t
+			-- o quanto o tronco está deitado (a raiz é sempre escrita antes dos braços)
+			local cima = (r.Root.C0 * r.Root.Transform * r.Root.C1:Inverse()).UpVector
+			porBraco(r, l, c0 * t * c1:Inverse(), math.clamp((-cima.Z - 0.85) / 0.12, 0, 1))
+		end
+	end
+	local p = setmetatable({}, {
+		__index = function(_, k) return if k == "Transform" then ler() else fixo[k] end,
+		__newindex = function(_, k, v) if k == "Transform" then escrever(v) end end,
+	})
+	local tab = proxies[char] or {}
+	tab[nome] = p
+	proxies[char] = tab
+	return p
+end
+
+-- ângulos em graus: coxa para a frente, joelho dobrado (canela para trás), perna aberta para fora
+function Corpo.coxa(char: Instance, l: string, frente: number, joelho: number?, abre: number?)
+	local r = reaisDe(char)
+	if not r then return end
+	local x = if l == "Right" then 1 else -1
+	r[l .. "Hip"].Transform = CFrame.Angles(math.rad(frente), 0, 0) * CFrame.Angles(0, 0, math.rad(abre or 0) * x)
+	r[l .. "Knee"].Transform = CFrame.Angles(-math.rad(joelho or 0), 0, 0)
+	r[l .. "Ankle"].Transform = CFrame.identity
+end
+
+-- pé fincado: `sola` no espaço da raiz (o chão é y = -3); `tronco`: raiz -> tronco inteiro
+function Corpo.pisar(char: Instance, l: string, tronco: CFrame, sola: V3)
+	local r = reaisDe(char)
+	if not r then return end
+	local x = if l == "Right" then 1 else -1
+	local a, b, c = Corpo.dobrarPerna(tronco * V(0.5 * x, -1, 0), sola, V(0, 0, -1))
+	por(r[l .. "Hip"], tronco * MEIO_BAIXO, a)
+	por(r[l .. "Knee"], a, b)
+	por(r[l .. "Ankle"], b, c)
+end
+-- os dois pés no chão, separados `passo` para a frente e para trás (positivo: o direito atrás)
+function Corpo.plantar(char: Instance, tronco: CFrame, passo: number?)
+	Corpo.pisar(char, "Right", tronco, V(0.5, -3, passo or 0))
+	Corpo.pisar(char, "Left", tronco, V(-0.5, -3, -(passo or 0)))
+end
+-- junta de verdade (para mexer em cima da animação do Roblox): "RightShoulder", "LeftElbow"...
+function Corpo.real(char: Instance, nome: string): Motor6D?
+	local r = reaisDe(char)
+	return r and r[nome]
+end
+-- larga tudo: volta para a animação do Roblox
+function Corpo.soltar(char: Instance)
+	local r = reaisDe(char)
+	if not r then return end
+	for _, m in r do m.Transform = CFrame.identity end
+end
+
+return Corpo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
           <string name="Name">DuplaModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Escopeta de cano duplo em blocos (sem marca), de quebrar no meio: canos lado a lado, telha e coronha de madeira,
@@ -3304,7 +3618,7 @@ return DuplaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">EscolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3640,7 +3954,7 @@ return EscolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">EscopetaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3704,7 +4018,7 @@ return EscopetaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">EsgotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -3914,7 +4228,7 @@ return EsgotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">EstradaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4281,7 +4595,7 @@ return EstradaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">FabricaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4735,7 +5049,7 @@ return FabricaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">FacaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -4836,7 +5150,7 @@ return FacaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">FavelaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5342,7 +5656,7 @@ return FavelaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">FogueiraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5446,7 +5760,7 @@ return FogueiraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">FuzilModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5527,7 +5841,7 @@ return FuzilModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">GalaoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5586,7 +5900,7 @@ return GalaoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">GiratoriaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5718,7 +6032,7 @@ return GiratoriaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5813,7 +6127,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">GuiadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5918,7 +6232,7 @@ return GuiadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">HospitalModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6456,7 +6770,7 @@ return HospitalModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">IA2Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6562,7 +6876,7 @@ return IA2Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -7052,7 +7366,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">LanternaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7138,7 +7452,7 @@ return LanternaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Letras</string>
           <string name="Source"><![CDATA[--!strict
@@ -7202,7 +7516,7 @@ return Letras
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">LootRaro</string>
           <string name="Source"><![CDATA[--!strict
@@ -7357,7 +7671,7 @@ return LootRaro
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7424,7 +7738,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7568,7 +7882,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7646,7 +7960,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7773,7 +8087,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">MoveisModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8601,7 +8915,7 @@ return Moveis
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8685,7 +8999,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8758,7 +9072,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8850,7 +9164,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">PortasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8990,7 +9304,7 @@ return PortasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9233,11 +9547,11 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
--- Poses de arma para o R6 (braços sem cotovelo), calculadas uma vez e aplicadas pelos clientes a cada quadro.
+-- Poses de arma com o braço "inteiro" (o cotovelo quem dobra é o Shared/Corpo), calculadas uma vez e aplicadas pelos clientes a cada quadro.
 -- Tudo no espaço da HumanoidRootPart (frente = -Z), que no R6 fica no centro do tronco.
 --   Escopeta: tronco virado 45° (postura de tiro de lado), mão direita no cabo e esquerda na bomba.
 --   Pistola: de frente, os dois braços esticados convergindo na arma (mão esquerda apoiando a direita).
@@ -9247,14 +9561,16 @@ local PIVO_DIREITO, PIVO_ESQUERDO = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 
 local MAO_LOCAL = Vector3.new(0, -1, 0) -- ponta do braço (onde fica o RightGrip)
 PosesArma.ALCANCE = (MAO_LOCAL - PIVO_DIREITO).Magnitude -- ~1,58 stud do ombro até a mão
 
--- CFrame do centro do braço para que a ponta caia em `mao` (ou o mais perto possível), com a "frente" do braço para cima
+-- CFrame do braço inteiro com a ponta em `mao` (longe demais: o mais perto possível), com a "frente" do braço para cima.
+-- Mais perto que o braço esticado, a ponta fica certa e o ombro sobra para trás: é o cotovelo que dobra (Shared/Corpo).
 function PosesArma.braco(ombro: Vector3, mao: Vector3, pivoLocal: Vector3): CFrame
 	local a = (MAO_LOCAL - pivoLocal).Unit
 	local b = Vector3.new(0, 0, -1)
 	local A = (mao - ombro).Unit
 	local B = (Vector3.yAxis - A * Vector3.yAxis:Dot(A)).Unit
 	local R = CFrame.fromMatrix(Vector3.zero, A, B, A:Cross(B)) * CFrame.fromMatrix(Vector3.zero, a, b, a:Cross(b)):Inverse()
-	return CFrame.new(ombro) * R * CFrame.new(-pivoLocal)
+	local sobra = math.max(0, PosesArma.ALCANCE - (mao - ombro).Magnitude)
+	return CFrame.new(ombro - A * sobra) * R * CFrame.new(-pivoLocal)
 end
 
 export type Pose = {
@@ -9347,7 +9663,8 @@ function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, pu
 	local eixo = armaD.Rotation:VectorToWorldSpace(MAO_LOCAL).Unit -- para onde o braço (e a arma) aponta
 	local extra = CFrame.Angles(puxa.X, puxa.Y, 0) * CFrame.fromAxisAngle(eixo, puxa.Z)
 	local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
-	local novoD = CFrame.new(ombroD) * extra * armaD.Rotation * CFrame.new(-PIVO_DIREITO)
+	local ombroAntes = (pose.tronco * CFrame.new(1, 0.5, 0)).Position
+	local novoD = CFrame.new(ombroD) * extra * CFrame.new(-ombroAntes) * armaD
 	local leva = novoD * armaD:Inverse() -- o que a arma fez (de em pé para deitado)
 	local alvo = leva * (pose.tronco * bE * CFrame.new(MAO_LOCAL)).Position
 	if bolso and peso and peso > 0 then alvo = alvo:Lerp(bolso, math.clamp(peso, 0, 1)) end
@@ -9397,7 +9714,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9973,7 +10290,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10608,7 +10925,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -10739,7 +11056,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -10750,7 +11067,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10842,7 +11159,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11164,7 +11481,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11402,7 +11719,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12485,7 +12802,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12578,7 +12895,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -12711,7 +13028,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">TanqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12809,7 +13126,7 @@ return TanqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -12871,7 +13188,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -12936,7 +13253,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -12951,7 +13268,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -13010,7 +13327,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">TexturasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -13105,7 +13422,7 @@ return Regra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -13147,7 +13464,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13387,7 +13704,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13625,7 +13942,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13783,11 +14100,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="68">
+  <Item class="ServerScriptService" referent="69">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="69">
+    <Item class="Script" referent="70">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -13824,11 +14141,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="70">
+      <Item class="Folder" referent="71">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -13923,7 +14240,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -14929,7 +15246,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -14958,7 +15275,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -15232,7 +15549,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -15329,7 +15646,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -15790,7 +16107,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -15884,7 +16201,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -15897,6 +16214,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local CintoModelo = require(Shared.CintoModelo)
 local Aparencia = require(Shared.Aparencia)
@@ -15905,24 +16223,16 @@ local Inventario = require(script.Parent.Inventario)
 
 local Cintos = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local L = Aparencia.LIMITES.tronco
 local ultima: { [Player]: number } = {}
 
-local function quadroTronco(tronco: BasePart): (CFrame, Vector3)
-	local esc = tronco.Size / (L.max - L.min)
-	return tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
-end
-
 local function montarVisual(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	if not Corpo.tronco(char) then return end
 	local antigo = char:FindFirstChild("Cinto")
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Cinto"
-	local quadro, esc = quadroTronco(tronco)
-	for _, cx in CintoModelo.montar(char:FindFirstChild("Colete") ~= nil).cinto do Caixas.criar(cx, quadro, esc, tronco, pasta) end
+	Corpo.vestir(char, "Torso", CintoModelo.montar(char:FindFirstChild("Colete") ~= nil).cinto, L.min, L.max, pasta, Caixas.criar)
 	pasta.Parent = char
 end
 
@@ -15979,7 +16289,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -15995,6 +16305,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local ColeteModelo = require(Shared.ColeteModelo)
@@ -16067,20 +16378,17 @@ local EQUIPS: { [string]: Equip } = {
 local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete = {} }
 
 -- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
-local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
-	local L = e.limites
-	local esc = parte.Size / (L.max - L.min)
-	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+local function quadroDe(e: Equip, char: Model): (BasePart?, CFrame, Vector3)
+	return Corpo.quadro(char, e.parte, e.limites.min, e.limites.max)
 end
 
 local function vestir(char: Model, e: Equip)
-	local parte = char:FindFirstChild(e.parte)
-	if not parte or not parte:IsA("BasePart") then return end
+	local parte, quadro, esc = quadroDe(e, char)
+	if not parte then return end
 	local antigo = char:FindFirstChild(e.nome)
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
 	pasta.Name = e.nome
-	local quadro, esc = quadroDe(e, parte)
 	for _, cx in e.caixas() do Caixas.criar(cx, quadro, esc, parte, pasta) end
 	pasta.Parent = char
 	char:SetAttribute(e.nome .. "Max", e.max)
@@ -16088,11 +16396,10 @@ local function vestir(char: Model, e: Equip)
 end
 
 local function marcar(char: Model, e: Equip, n: number)
-	local parte = char:FindFirstChild(e.parte)
+	local parte, quadro, esc = quadroDe(e, char)
 	local pasta = char:FindFirstChild(e.nome)
-	if not parte or not parte:IsA("BasePart") or not pasta then return end
+	if not parte or not pasta then return end
 	if #pasta:GetChildren() > 140 then return end -- já está todo furado
-	local quadro, esc = quadroDe(e, parte)
 	for _ = 1, n do e.marcar(quadro, esc, parte, pasta) end
 end
 
@@ -16103,12 +16410,12 @@ local function quebrar(char: Model, e: Equip)
 	if not pasta then return end
 	local m = Instance.new("Model")
 	m.Name = e.nome .. "Quebrado"
-	local parte = char:FindFirstChild(e.parte)
+	local parte, q = Corpo.ancora(char, e.parte)
 	local primeira: BasePart? = nil
-	if parte and parte:IsA("BasePart") then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
+	if parte then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
 		local base = Instance.new("Part")
-		base.Size = parte.Size + Vector3.new(0.3, 0.2, 0.6)
-		base.CFrame = parte.CFrame
+		base.Size = (if parte.Name == e.parte then parte.Size else Corpo.TAMANHO[e.parte]) + Vector3.new(0.3, 0.2, 0.6)
+		base.CFrame = parte.CFrame * q
 		base.Transparency = 1
 		base.CanQuery = false
 		base.Parent = m
@@ -16177,7 +16484,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 		if tipo == "bala" then
 			if cabeca then
 				segurado = segurar(char, EQUIPS.capacete, dano, tipo)
-			elseif not parte or parte.Name == "Torso" or parte.Name == "HumanoidRootPart" then
+			elseif not parte or Corpo.nome6(parte.Name) == "Torso" or parte.Name == "HumanoidRootPart" then
 				segurado = segurar(char, EQUIPS.colete, dano, tipo)
 			end -- braço ou perna: passa direto
 		else
@@ -16277,7 +16584,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -16908,7 +17215,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -17089,7 +17396,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -17141,11 +17448,11 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
--- Desmembramento (R6): membros que saem voando com sangue.
+-- Desmembramento (zumbi R6; no jogador R15 o membro sai inteiro, com os três pedaços): membros que saem voando com sangue.
 --   * ZUMBI VIVO: cada membro tem uma "vida" própria (fração da vida máxima: DESMEMBRAR_CABECA/BRACO/PERNA). Bala ou
 --     golpe NAQUELE membro tira dessa vida (corte de faca/machado tira DESMEMBRAR_CORTE vezes mais); zerou, o membro
 --     sai. Granada arranca membros ao acaso conforme a força. Consequências (atributos lidos pelo Zumbis/AnimZumbi):
@@ -17162,6 +17469,7 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 
@@ -17170,9 +17478,6 @@ local Desmembramento = {}
 -- nome da parte R6 -> sufixo do atributo "Sem..."
 local MEMBROS: { [string]: string } = {
 	Head = "Cabeca", ["Left Arm"] = "BracoE", ["Right Arm"] = "BracoD", ["Left Leg"] = "PernaE", ["Right Leg"] = "PernaD",
-}
-local CORPO: { [string]: boolean } = {
-	Head = true, Torso = true, HumanoidRootPart = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true,
 }
 local LISTA = { "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 
@@ -17202,7 +17507,7 @@ local function pecasPresas(char: Model, membro: BasePart): { BasePart }
 		if j:IsA("JointInstance") or j:IsA("WeldConstraint") then
 			local a, b = (j :: any).Part0, (j :: any).Part1
 			local outra = if a == membro then b elseif b == membro then a else nil
-			if outra and outra:IsA("BasePart") and outra ~= membro and not CORPO[outra.Name] and not outra:FindFirstAncestorOfClass("Tool") then
+			if outra and outra:IsA("BasePart") and outra ~= membro and not Corpo.nome6(outra.Name) and outra.Name ~= "HumanoidRootPart" and not outra:FindFirstAncestorOfClass("Tool") then
 				table.insert(r, outra)
 			end
 		end
@@ -17237,10 +17542,15 @@ end
 
 -- arranca o membro `nome` (cópia voando para `dir`); devolve true se arrancou
 local function arrancar(char: Model, nome: string, dir: Vector3, forca: number): boolean
-	local membro = char:FindFirstChild(nome)
-	if not membro or not membro:IsA("BasePart") or Desmembramento.semMembro(char, nome) then return false end
+	local pedacos = Corpo.pedacos(char, nome)
+	local membro = pedacos[1]
+	if not membro or Desmembramento.semMembro(char, nome) then return false end
 	char:SetAttribute("Sem" .. MEMBROS[nome], true)
-	local presas = pecasPresas(char, membro)
+	local presas: { BasePart } = {}
+	for i, p in pedacos do
+		if i > 1 then table.insert(presas, p) end
+		table.move(pecasPresas(char, p), 1, 1000, #presas + 1, presas)
+	end
 	-- a cópia que cai (membro + o que está soldado nele)
 	local pedaco = Instance.new("Model")
 	pedaco.Name = "Pedaco"
@@ -17258,7 +17568,7 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 		local c = p:Clone()
 		limparJuntas(c)
 		c.Anchored = false
-		c.CanCollide = false
+		c.CanCollide = Corpo.nome6(c.Name) ~= nil -- antebraço e canela também batem no chão
 		c.CanQuery = false
 		c.CanTouch = false
 		c.Massless = true
@@ -17325,15 +17635,16 @@ function Desmembramento.ferir(hum: Humanoid, dano: number, tipo: string, parte: 
 	if not Config.DESMEMBRAR or dano <= 0 then return end
 	local char = hum.Parent
 	if not char or not char:IsA("Model") then return end
-	local torso = char:FindFirstChild("Torso")
-	if not torso or not torso:IsA("BasePart") then return end -- só R6
+	local torso = Corpo.tronco(char)
+	if not torso then return end
 	local zumbi = CollectionService:HasTag(char, "Zumbi")
 	local jogador = Players:GetPlayerFromCharacter(char) ~= nil
 	if not zumbi and not jogador then return end
 	local morreu = hum.Health <= 0
 	local alvoPos = if parte then parte.Position else torso.Position
 	local dir = if origem then alvoPos - origem else Vector3.zero
-	local nome = if parte and MEMBROS[parte.Name] then parte.Name else nil
+	local nome = if parte then Corpo.nome6(parte.Name) else nil -- acertou a mão ou o pé: conta o membro todo
+	if nome and not MEMBROS[nome] then nome = nil end
 	local forca = if tipo == "explosao" then 45 elseif tipo == "corte" then 22 else 16
 
 	if jogador then -- jogador: só no golpe que mata
@@ -17375,7 +17686,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">EncherGalao</string>
             <string name="Source"><![CDATA[--!strict
@@ -17477,7 +17788,7 @@ return EncherGalao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -17506,7 +17817,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -17732,7 +18043,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -17821,7 +18132,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -17842,6 +18153,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -17882,12 +18194,14 @@ end
 -- mordida: mancha vermelha com os dentes marcados, num braço ou no ombro
 local function marcaMordida(char: Model)
 	local nomes = { "Left Arm", "Right Arm", "Torso" }
-	local membro = char:FindFirstChild(nomes[rng:NextInteger(1, #nomes)])
-	if not membro or not membro:IsA("BasePart") then return end
-	local y = if membro.Name == "Torso" then 0.6 else rng:NextNumber(-0.4, 0.5)
-	local lado = if membro.Name == "Left Arm" then -1 else 1
-	local x = if membro.Name == "Torso" then 0.55 * lado else 0.505 * lado
-	local cf = if membro.Name == "Torso" then CFrame.new(x, y, -0.51) else CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.pi / 2 * lado, 0)
+	local nome = nomes[rng:NextInteger(1, #nomes)]
+	local y = if nome == "Torso" then 0.6 else rng:NextNumber(-0.4, 0.5)
+	local lado = if nome == "Left Arm" then -1 else 1
+	local x = if nome == "Torso" then 0.55 * lado else 0.505 * lado
+	local cf = if nome == "Torso" then CFrame.new(x, y, -0.51) else CFrame.new(x, y, -0.1) * CFrame.Angles(0, math.pi / 2 * lado, 0)
+	local membro, q = Corpo.ancora(char, nome, y)
+	if not membro then return end
+	cf = q * cf
 	marca(membro, "Mordida", Vector3.new(0.45, 0.4, 0.03), cf, Color3.fromHex("#6a1410"))
 	for i = 0, 3 do -- dentes: dois arcos de pontinhos
 		local dx = -0.15 + i * 0.1
@@ -17904,18 +18218,19 @@ local function marcarVeias(char: Model, liga: boolean)
 	if not liga then return end
 	local cor = Color3.fromHex("#2f3a24")
 	for _, nome in { "Left Arm", "Right Arm" } do
-		local b = char:FindFirstChild(nome)
-		if b and b:IsA("BasePart") then
-			for i = 0, 2 do
-				local x = (i - 1) * 0.28
-				marca(b, "Veia", Vector3.new(0.06, 0.9 + i * 0.2, 0.03), CFrame.new(x, 0.3 - i * 0.15, -0.505) * CFrame.Angles(0, 0, (i - 1) * 0.25), cor)
+		for i = 0, 2 do -- em duas metades: uma no braço, outra no antebraço
+			local x, y, alto = (i - 1) * 0.28, 0.3 - i * 0.15, 0.9 + i * 0.2
+			local cf = CFrame.new(x, y, -0.505) * CFrame.Angles(0, 0, (i - 1) * 0.25)
+			for _, m in { { y + alto / 2, 0 }, { 0, y - alto / 2 } } do
+				local b, q = Corpo.ancora(char, nome, (m[1] + m[2]) / 2)
+				if b then marca(b, "Veia", Vector3.new(0.06, m[1] - m[2], 0.03), q * cf * CFrame.new(0, (m[1] + m[2]) / 2 - y, 0), cor) end
 			end
 		end
 	end
-	local t = char:FindFirstChild("Torso")
-	if t and t:IsA("BasePart") then
-		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(-0.3, 0.75, -0.505) * CFrame.Angles(0, 0, 0.3), cor)
-		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), CFrame.new(0.32, 0.75, -0.505) * CFrame.Angles(0, 0, -0.25), cor)
+	local t, q = Corpo.ancora(char, "Torso")
+	if t then
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), q * CFrame.new(-0.3, 0.75, -0.505) * CFrame.Angles(0, 0, 0.3), cor)
+		marca(t, "Veia", Vector3.new(0.06, 0.5, 0.03), q * CFrame.new(0.32, 0.75, -0.505) * CFrame.Angles(0, 0, -0.25), cor)
 	end
 end
 
@@ -18089,7 +18404,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -18625,7 +18940,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -18635,6 +18950,7 @@ return Inventario
 -- Os clientes dão a textura cartoon dela (TexturasMundo, pasta "LanternaPeito").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local LanternaModelo = require(ReplicatedStorage.Shared.LanternaModelo)
 local Caixas = require(script.Parent.Parent.Util.Caixas)
 local Inventario = require(script.Parent.Inventario)
@@ -18656,13 +18972,13 @@ local function tirar(char: Model)
 end
 
 local function montar(char: Model): Montada?
-	local torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
-	if not torso or not torso:IsA("BasePart") then return nil end
+	local torso, q = Corpo.ancora(char, "Torso")
+	if not torso then return nil end
 	local pasta = Instance.new("Folder")
 	pasta.Name = "LanternaPeito"
 	-- na alça do peito, lado esquerdo, a traseira encostada no peito e a frente (+Z do modelo) para a frente (-Z do torso)
 	local atras = LanternaModelo.CENTRO.Z * E + 0.02 -- do centro até a traseira (encosta no peito, a 0,5 do meio do torso)
-	local base = torso.CFrame * CFrame.new(-0.55, 0.45, -0.5 - atras) * CFrame.Angles(0, math.pi, 0)
+	local base = torso.CFrame * q * CFrame.new(-0.55, 0.45, -0.5 - atras) * CFrame.Angles(0, math.pi, 0)
 	local quadro = base * CFrame.new(-LanternaModelo.CENTRO * E)
 	local lente: { BasePart } = {}
 	for nome, lista in LanternaModelo.montar() do
@@ -18729,7 +19045,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -18937,7 +19253,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -19334,7 +19650,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -19346,6 +19662,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local MochilaModelo = require(Shared.MochilaModelo)
@@ -19355,7 +19672,6 @@ local Inventario = require(script.Parent.Inventario)
 
 local Mochilas = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local rng = Random.new()
 local L = Aparencia.LIMITES.tronco
 local ESC_TRONCO = Vector3.new(2, 2, 1) / (L.max - L.min) -- pixels do tronco em studs
@@ -19363,14 +19679,12 @@ local pasta: Folder
 
 -- (re)monta os blocos da mochila nas costas; com colete ela vai mais para trás
 local function montarVisual(char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	local tronco, quadro, esc = Corpo.quadro(char, "Torso", L.min, L.max)
+	if not tronco then return end
 	local antigo = char:FindFirstChild("Mochila")
 	if antigo then antigo:Destroy() end
 	local visual = Instance.new("Folder")
 	visual.Name = "Mochila"
-	local esc = tronco.Size / (L.max - L.min)
-	local quadro = tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc)
 	for _, cx in MochilaModelo.montar(char:FindFirstChild("Colete") ~= nil).mochila do
 		Caixas.criar(cx, quadro, esc, tronco, visual)
 	end
@@ -19450,7 +19764,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -19822,7 +20136,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -19912,11 +20226,11 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
--- Personagem R6 quadrado (cabeça em cubo) + visual de sobrevivente, salvo no DataStore.
+-- Personagem R15 quadrado (cabeça em cubo) + visual de sobrevivente, salvo no DataStore.
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 local DataStoreService = game:GetService("DataStoreService")
@@ -20000,11 +20314,11 @@ local function aplicar(char: Model, c: Aparencia)
 	VisualR6.aplicar(char, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.camisa, pernas = vis.calca }, vis.larguraBraco)
 end
 
--- ===================== modelo base R6 com cabeça em cubo =====================
+-- ===================== modelo base R15 em blocos com cabeça em cubo =====================
 local function criarStarterCharacter()
 	local velho = StarterPlayer:FindFirstChild("StarterCharacter")
 	if velho then velho:Destroy() end
-	local m = VisualR6.criarRig()
+	local m = VisualR6.criarRigR15()
 	m.Name = "StarterCharacter"
 	m.Parent = StarterPlayer
 end
@@ -20021,6 +20335,11 @@ local function aoEntrar(j: Player)
 	j.CharacterAdded:Connect(function(char)
 		aplicar(char, Personagens.obter(j))
 		local hum = char:WaitForChild("Humanoid") :: Humanoid
+		-- sentar: o boneco tem a altura do R6 (a solda do banco para R15 deixaria ele flutuando ou afundado)
+		hum.Seated:Connect(function(sentou: boolean, banco: BasePart?)
+			local w = if sentou and banco then banco:FindFirstChild("SeatWeld") else nil
+			if w and w:IsA("Weld") then w.C1 = CFrame.new(0, -1.5, 0) * w.C1.Rotation end
+		end)
 		hum.Died:Connect(function()
 			task.delay(Config.RESPAWN_SEGUNDOS, nascer, j)
 		end)
@@ -20065,7 +20384,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -20186,7 +20505,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -20464,7 +20783,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -20486,6 +20805,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local PorteModelo = require(Shared.PorteModelo)
@@ -20501,7 +20821,6 @@ local Armas = require(script.Parent.Armas)
 
 local Porte = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local L = Aparencia.LIMITES.tronco
 local rng = Random.new()
 local assinaturas: { [Model]: string } = {}
@@ -20672,9 +20991,9 @@ local function contarGranadas(t: Tool?): number
 end
 
 local function montarGranadas(char: Model, t: Tool?)
-	local tronco = char:FindFirstChild("Torso")
+	local tronco, q = Corpo.ancora(char, "Torso", PorteModelo.vagaGranada(1).pos.Y)
 	local pasta = char:FindFirstChild("Porte")
-	if not tronco or not tronco:IsA("BasePart") or not pasta then return end
+	if not tronco or not pasta then return end
 	local antigo = pasta:FindFirstChild("Granadas")
 	if antigo then antigo:Destroy() end
 	local g = Instance.new("Folder")
@@ -20684,7 +21003,7 @@ local function montarGranadas(char: Model, t: Tool?)
 	for i = 1, contarGranadas(t) do
 		local sub = Instance.new("Folder")
 		sub.Name = tostring(i)
-		local quadro = tronco.CFrame * PorteModelo.quadro(PorteModelo.vagaGranada(i), esc)
+		local quadro = tronco.CFrame * q * PorteModelo.quadro(PorteModelo.vagaGranada(i), esc)
 		for _, cx in partes.corpo do Caixas.criar(cx, quadro, esc, tronco, sub) end
 		for _, cx in partes.colher do Caixas.criar(cx, quadro, esc, tronco, sub) end
 		sub.Parent = g
@@ -20694,8 +21013,7 @@ end
 
 -- monta coldres e armas presas (só refaz se mudou o que tem e onde está preso)
 local function montar(j: Player, char: Model)
-	local tronco = char:FindFirstChild("Torso")
-	if not tronco or not tronco:IsA("BasePart") then return end
+	if not Corpo.tronco(char) then return end
 	local e = PorteModelo.equip(char)
 	local presas: { [string]: string } = {}
 	local granada: Tool? = nil
@@ -20726,17 +21044,17 @@ local function montar(j: Player, char: Model)
 	pasta.Name = "Porte"
 	local coldres = Instance.new("Folder")
 	coldres.Name = "Coldres"
-	local escT = tronco.Size / (L.max - L.min)
-	local quadroT = tronco.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * escT)
-	for _, cx in PorteModelo.montar(presas, e.colete).porte do Caixas.criar(cx, quadroT, escT, tronco, coldres) end
+	Corpo.vestir(char, "Torso", PorteModelo.montar(presas, e.colete).porte, L.min, L.max, coldres, Caixas.criar)
 	coldres.Parent = pasta
 	for tipo, a in presas do
 		local d = Armas.DEFS[tipo]
 		local v = PorteModelo.vaga(tipo, a, e.colete)
 		if not d or not v or tipo == "granada" then continue end
+		local tronco, q = Corpo.ancora(char, "Torso", v.pos.Y) -- no quadril ou nas costas
+		if not tronco then continue end
 		local sub = Instance.new("Folder")
 		sub.Name = tipo
-		local quadro = tronco.CFrame * PorteModelo.quadro(v, d.esc)
+		local quadro = tronco.CFrame * q * PorteModelo.quadro(v, d.esc)
 		for _, lista in d.partes() do
 			for _, cx in lista do Caixas.criar(cx, quadro, d.esc, tronco, sub) end
 		end
@@ -20982,7 +21300,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -21322,7 +21640,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -21481,7 +21799,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -21561,7 +21879,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -21618,7 +21936,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -21638,6 +21956,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local Aparencia = require(Shared.Aparencia)
 local RoupaModelo = require(Shared.RoupaModelo)
@@ -21650,7 +21969,6 @@ local Fogueiras = require(script.Parent.Fogueiras)
 
 local Roupas = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local LUGARES = RoupaModelo.LUGARES
 
 local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
@@ -21681,12 +21999,10 @@ local function desenhar(j: Player, char: Model, lugar: string)
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Roupa_" .. lugar
 	for nome, lista in partes do
-		local parte = char:FindFirstChild((Aparencia.PARTE_R6 :: { [string]: string })[nome] or "")
-		if not parte or not parte:IsA("BasePart") or #lista == 0 then continue end
+		local parte = (Aparencia.PARTE_R6 :: { [string]: string })[nome]
+		if not parte or #lista == 0 then continue end
 		local mn, mx = limites(nome, w)
-		local esc = parte.Size / (mx - mn)
-		local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
-		for _, cx in lista do Caixas.criar(cx, quadro, esc, parte, pasta) end
+		Corpo.vestir(char, parte, lista, mn, mx, pasta, Caixas.criar)
 	end
 	pasta.Parent = char
 end
@@ -21895,7 +22211,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -22163,7 +22479,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -22385,7 +22701,7 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Tanque</string>
             <string name="Source"><![CDATA[--!strict
@@ -22751,7 +23067,7 @@ return Tanque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -22907,7 +23223,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -23205,7 +23521,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -23331,7 +23647,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -23790,7 +24106,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -23810,6 +24126,7 @@ local RunService = game:GetService("RunService")
 local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
@@ -23861,10 +24178,10 @@ end
 
 -- atadura branca com mancha de sangue no braço esquerdo (uma por tratamento, até 3, subindo o braço)
 local function atadura(char: Model)
-	local braco = char:FindFirstChild("Left Arm")
-	if not braco or not braco:IsA("BasePart") then return end
 	local n = (char:GetAttribute("Ataduras") :: number? or 0) + 1
 	if n > 3 then return end
+	local braco, q = Corpo.ancora(char, "Left Arm", -0.55 + (n - 1) * 0.45)
+	if not braco then return end
 	char:SetAttribute("Ataduras", n)
 	local y = -0.55 + (n - 1) * 0.45
 	local function faixa(tam: Vector3, pos: Vector3, cor: Color3)
@@ -23877,11 +24194,11 @@ local function atadura(char: Model)
 		p.CanQuery = false
 		p.CanTouch = false
 		p.Massless = true
-		p.CFrame = braco.CFrame * CFrame.new(pos)
+		p.CFrame = braco.CFrame * q * CFrame.new(pos)
 		local w = Instance.new("Weld")
 		w.Part0 = braco
 		w.Part1 = p
-		w.C0 = CFrame.new(pos)
+		w.C0 = q * CFrame.new(pos)
 		w.Parent = p
 		p.Parent = braco
 	end
@@ -24061,7 +24378,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -24825,11 +25142,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="114">
+      <Item class="Folder" referent="115">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -24853,7 +25170,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -24894,7 +25211,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -24933,7 +25250,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
@@ -24980,7 +25297,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25022,11 +25339,11 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
--- Coisas comuns aos bonecos R6 quadrados (sobreviventes e zumbis):
+-- Coisas comuns aos bonecos quadrados (sobreviventes em R15, zumbis em R6):
 -- criar o rig com cabeça em cubo e colar as "caixas" em pixels em cada parte do corpo.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25036,11 +25353,11 @@ local Shared = ReplicatedStorage.Shared
 local Aparencia = require(Shared.Aparencia)
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
+local Corpo = require(Shared.Corpo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 
 local VisualR6 = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0) -- frente +Z (modelo) -> frente -Z (Roblox)
 
 export type Cores = { cabeca: Color3, bracos: Color3, tronco: Color3, pernas: Color3 }
 
@@ -25065,6 +25382,59 @@ function VisualR6.criarRig(): Model
 	if pescoco and pescoco:IsA("Motor6D") then
 		pescoco.C1 = CFrame.new(0, -Config.CABECA_STUDS / 2, 0) * pescoco.C1.Rotation
 	end
+	return m
+end
+
+-- R15 em blocos, com as medidas do R6 quadrado: as animações padrão do Roblox (R15) funcionam nele
+function VisualR6.criarRigR15(): Model
+	-- o modelo do Roblox só empresta o script "Animate"; se não vier, o jogo põe o padrão sozinho ao nascer
+	local ok, base = pcall(function() return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15) end)
+	local m = Instance.new("Model")
+	local C = Config.CABECA_STUDS
+	local partes: { [string]: Part } = {}
+	local function parte(nome: string, tam: Vector3, pos: Vector3)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Size = tam
+		p.CFrame = CFrame.new(pos)
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Material = Enum.Material.SmoothPlastic
+		p.Parent = m
+		partes[nome] = p
+	end
+	parte("HumanoidRootPart", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0))
+	partes.HumanoidRootPart.Transparency = 1
+	parte("Head", Vector3.one * C, Vector3.new(0, 4 + C / 2, 0))
+	local onde = { Torso = Vector3.new(0, 3, 0), ["Right Arm"] = Vector3.new(1.5, 3, 0), ["Left Arm"] = Vector3.new(-1.5, 3, 0), ["Right Leg"] = Vector3.new(0.5, 1, 0), ["Left Leg"] = Vector3.new(-0.5, 1, 0) } :: { [string]: Vector3 }
+	for nome, pos in onde do
+		for _, s in Corpo.SEGMENTOS[nome] do
+			parte(s.nome, Vector3.new(Corpo.TAMANHO[nome].X, s.alto, 1), pos + Vector3.new(0, s.y, 0))
+		end
+	end
+	for _, j in Corpo.JUNTAS do
+		local mt = Instance.new("Motor6D")
+		mt.Name = j[1]
+		mt.Part0, mt.Part1 = partes[j[2]], partes[j[3]]
+		mt.C0 = CFrame.new(j[4])
+		mt.C1 = CFrame.new(if j[1] == "Neck" then Vector3.new(0, -C / 2, 0) else j[5])
+		mt.Parent = partes[j[3]]
+	end
+	for _, l in { "Right", "Left" } do -- onde a ferramenta encaixa: na ponta da mão, como no R6
+		local a = Instance.new("Attachment")
+		a.Name = l .. "GripAttachment"
+		a.CFrame = CFrame.new(0, -0.15, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+		a.Parent = partes[l .. "Hand"]
+	end
+	m.PrimaryPart = partes.HumanoidRootPart
+	local animar = if ok then base:FindFirstChild("Animate") else nil
+	if animar then animar.Parent = m end -- o andar, correr, pular e sentar do R15
+	local hum = Instance.new("Humanoid")
+	hum.AutomaticScalingEnabled = false
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.HipHeight = 2
+	Instance.new("Animator").Parent = hum
+	hum.Parent = m
+	if ok then base:Destroy() end
 	return m
 end
 
@@ -25098,13 +25468,21 @@ function VisualR6.aplicar(char: Model, partes: Types.Partes, cores: Cores, largu
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Visual"
 	for nome, lista in partes do
-		local parte = char:FindFirstChild(Aparencia.PARTE_R6[nome])
-		if parte and parte:IsA("BasePart") then
-			local mn, mx = limites(nome, larguraBraco)
-			local esc = parte.Size / (mx - mn)
-			local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
-			for _, cx in lista do
-				Caixas.criar(cx, quadro, esc, parte, pasta)
+		local mn, mx = limites(nome, larguraBraco)
+		Corpo.vestir(char, Aparencia.PARTE_R6[nome], lista, mn, mx, pasta, Caixas.criar)
+	end
+	if Corpo.r15(char) then
+		for nome, cor in { Head = cores.cabeca, Torso = cores.tronco, ["Right Arm"] = cores.bracos, ["Left Arm"] = cores.bracos, ["Right Leg"] = cores.pernas, ["Left Leg"] = cores.pernas } :: { [string]: Color3 } do
+			for _, p in Corpo.pedacos(char, nome) do p.Color = cor end
+		end
+		-- cilindro na cor da pele (ou da calça) por dentro do cotovelo e do joelho: tapa o vão quando dobra
+		for _, l in { "Right", "Left" } do
+			for nome, cor in { [l .. "LowerArm"] = cores.bracos, [l .. "LowerLeg"] = cores.pernas } :: { [string]: Color3 } do
+				local p = char:FindFirstChild(nome)
+				if p and p:IsA("BasePart") then
+					local c = Caixas.criar({ o = Vector3.new(-0.485, -0.135, -0.485), s = Vector3.one * 0.97, c = cor }, p.CFrame, Vector3.one, p, pasta)
+					c.Shape = Enum.PartType.Cylinder
+				end
 			end
 		end
 	end
@@ -25118,15 +25496,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="121">
+  <Item class="StarterPlayer" referent="122">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="122">
+    <Item class="StarterPlayerScripts" referent="123">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="123">
+      <Item class="LocalScript" referent="124">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -25152,11 +25530,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="124">
+        <Item class="Folder" referent="125">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="125">
+          <Item class="ModuleScript" referent="126">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -25213,6 +25591,7 @@ local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScrip
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimGalao = require(Shared:WaitForChild("AnimGalao") :: ModuleScript) :: any
 local GalaoNaMao = require(script.Parent:WaitForChild("GalaoNaMao") :: ModuleScript) :: any
 
@@ -25224,11 +25603,6 @@ local ultimaGota: { [Model]: number } = {}
 local tosseVista: { [Model]: number } = {}
 local ultimoSuor: { [Model]: number } = {}
 
-local function motor(pai: Instance?, nome: string): Motor6D?
-	local m = pai and pai:FindFirstChild(nome)
-	return if m and m:IsA("Motor6D") then m else nil
-end
-
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
@@ -25238,7 +25612,7 @@ end
 -- reescreveu a junta desde o nosso último quadro (o Animator não anima toda junta), usa a base guardada: não acumula.
 local baseJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
 local escritoJ: { [Motor6D]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
-local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
+local function sobre(j: any, mexe: (CFrame) -> CFrame)
 	local atual = j.Transform
 	local base = if escritoJ[j] == atual then baseJ[j] or atual else atual
 	local novo = mexe(base)
@@ -25247,7 +25621,7 @@ local function sobre(j: Motor6D, mexe: (CFrame) -> CFrame)
 	j.Transform = novo
 end
 -- rotação no espaço do Part0 (em volta da junta) escrita no espaço da junta (C0)
-local function noC0(j: Motor6D, r: CFrame): CFrame
+local function noC0(j: any, r: CFrame): CFrame
 	local c = j.C0.Rotation
 	return c:Inverse() * r * c
 end
@@ -25268,8 +25642,8 @@ local function umaVez(char: Model, inicio: number, chave: string): boolean
 end
 -- ponta da mão (direita/esquerda) e boca no mundo, para pôr som e partícula no lugar certo
 local function maoNoMundo(char: Model, lado: string): Vector3?
-	local b = char:FindFirstChild(lado .. " Arm")
-	return if b and b:IsA("BasePart") then (b.CFrame * CFrame.new(0, -1.05, 0)).Position else nil
+	local b, q = Corpo.mao(char, lado)
+	return if b then (b.CFrame * q * CFrame.new(0, -1.05, 0)).Position else nil
 end
 local function bocaNoMundo(char: Model): Vector3?
 	local c = char:FindFirstChild("Head")
@@ -25375,8 +25749,8 @@ end
 local function copo(char: Model, de: string): BasePart?
 	local c = copos[char]
 	if c and c.Parent then return c end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local p = Instance.new("Part")
 	p.Name = "Copo"
 	p.CanCollide = false
@@ -25404,7 +25778,7 @@ local function copo(char: Model, de: string): BasePart?
 	local w = Instance.new("Weld")
 	w.Part0 = braco
 	w.Part1 = p
-	w.C0 = CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
+	w.C0 = qMao * CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
 	w.Parent = p
 	p.Parent = char
 	copos[char] = p
@@ -25429,8 +25803,8 @@ local comidas: { [Model]: { parte: BasePart, mordidas: number } } = {}
 local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas: number }?
 	local c = comidas[char]
 	if c and c.parte.Parent then return c end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local def = COMIDAS[id] or COMIDAS.comida
 	local p = Instance.new("Part")
 	p.Name = "Comida"
@@ -25441,7 +25815,7 @@ local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas
 	local w = Instance.new("Weld")
 	w.Part0 = braco
 	w.Part1 = p
-	w.C0 = CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
+	w.C0 = qMao * CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
 	w.Parent = p
 	p.Parent = char
 	local novo: { parte: BasePart, mordidas: number } = { parte = p :: BasePart, mordidas = 0 }
@@ -25502,36 +25876,36 @@ local function curaNaMao(char: Model, id: string): BasePart?
 	if c and c.id == id and c.parte.Parent then return c.parte end
 	if c then c.parte:Destroy() end
 	curas[char] = nil
-	local braco = char:FindFirstChild(if id == "kit" then "Left Arm" else "Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, if id == "kit" then "Left" else "Right")
+	if not braco then return nil end
 	local p: Part
 	if id == "kit" then
 		-- bolsa verde aberta, deitada na palma (em pé com o braço esticado para a frente), com a cruz branca
 		p = peca(Vector3.new(1.1, 0.45, 0.8), rgb(46, 107, 69), Enum.Material.Fabric)
-		grudar(braco, p, CFrame.new(0, -1.15, -0.28) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(braco, p, qMao * CFrame.new(0, -1.15, -0.28) * CFrame.Angles(math.rad(-90), 0, 0))
 		grudar(p, peca(Vector3.new(0.12, 0.04, 0.5), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(0.5, 0.04, 0.12), rgb(242, 237, 224), Enum.Material.SmoothPlastic), CFrame.new(0, 0.24, 0))
 		grudar(p, peca(Vector3.new(1.1, 0.5, 0.06), rgb(36, 87, 58), Enum.Material.Fabric), CFrame.new(0, 0.42, 0.4) * CFrame.Angles(math.rad(-25), 0, 0)) -- tampa aberta
 		grudar(p, peca(Vector3.new(0.3, 0.12, 0.3), rgb(233, 228, 214), Enum.Material.Fabric), CFrame.new(-0.25, 0.25, -0.15)) -- rolo de gaze
 	elseif id == "antibiotico" then
 		p = peca(Vector3.new(0.3, 0.04, 0.22), rgb(201, 205, 210), Enum.Material.Foil) -- cartela
-		grudar(braco, p, CFrame.new(0, -1.06, -0.12))
+		grudar(braco, p, qMao * CFrame.new(0, -1.06, -0.12))
 		grudar(p, peca(Vector3.new(0.1, 0.05, 0.06), rgb(176, 42, 32), Enum.Material.SmoothPlastic), CFrame.new(-0.07, 0.04, 0))
 	elseif id == "soro" then
 		-- seringa apontando para a frente da mão (agulha para a frente)
 		p = peca(Vector3.new(0.12, 0.12, 0.5), rgb(216, 230, 232), Enum.Material.Glass)
 		p.Transparency = 0.55 -- tubo transparente: dá para ver o soro saindo
-		grudar(braco, p, CFrame.new(0, -1.05, -0.2))
+		grudar(braco, p, qMao * CFrame.new(0, -1.05, -0.2))
 		grudar(p, peca(Vector3.new(0.09, 0.09, 0.36), rgb(94, 194, 106), Enum.Material.Neon), CFrame.new(0, 0, -0.02))
 		grudar(p, peca(Vector3.new(0.12, 0.12, 0.14), rgb(232, 138, 42), Enum.Material.Plastic), CFrame.new(0, 0, 0.3))
 		grudar(p, peca(Vector3.new(0.03, 0.03, 0.2), rgb(154, 160, 166), Enum.Material.Metal), CFrame.new(0, 0, -0.35))
 	elseif id == "remedio" then
 		p = peca(Vector3.new(0.2, 0.32, 0.2), rgb(217, 120, 42), Enum.Material.Glass)
-		grudar(braco, p, CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
+		grudar(braco, p, qMao * CFrame.new(0, -1.05, -0.12) * CFrame.Angles(math.rad(-90), 0, 0))
 		grudar(p, peca(Vector3.new(0.22, 0.08, 0.22), rgb(233, 228, 214), Enum.Material.Plastic), CFrame.new(0, 0.2, 0))
 	else
 		p = peca(Vector3.new(0.3, 0.3, 0.36), rgb(233, 228, 214), Enum.Material.Fabric) -- rolo de bandagem
-		grudar(braco, p, CFrame.new(0, -1.08, -0.1))
+		grudar(braco, p, qMao * CFrame.new(0, -1.08, -0.1))
 	end
 	p.Name = "Cura"
 	curas[char] = { id = id, parte = p }
@@ -25549,9 +25923,10 @@ local filtroGota = RaycastParams.new()
 filtroGota.FilterType = Enum.RaycastFilterType.Exclude
 local function gota(char: Model)
 	local nomes = { "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
-	local parte = char:FindFirstChild(nomes[math.random(1, #nomes)])
-	if not parte or not parte:IsA("BasePart") then return end
-	local origem = (parte.CFrame * CFrame.new((math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.4, (math.random() - 0.5) * 0.8)).Position
+	local y = (math.random() - 0.5) * 1.4
+	local parte, q = Corpo.ancora(char, nomes[math.random(1, #nomes)], y)
+	if not parte then return end
+	local origem = (parte.CFrame * q * CFrame.new((math.random() - 0.5) * 0.8, y, (math.random() - 0.5) * 0.8)).Position
 	filtroGota.FilterDescendantsInstances = { char }
 	local res = workspace:Raycast(origem, Vector3.new(0, -8, 0), filtroGota)
 	local chao = if res then res.Position else origem - Vector3.new(0, 3, 0)
@@ -25580,11 +25955,11 @@ local martelos: { [Model]: BasePart } = {}
 local function marteloNaMao(char: Model): BasePart?
 	local m = martelos[char]
 	if m and m.Parent then return m end
-	local braco = char:FindFirstChild("Right Arm")
-	if not braco or not braco:IsA("BasePart") then return nil end
+	local braco, qMao = Corpo.mao(char, "Right")
+	if not braco then return nil end
 	local cabo = peca(Vector3.new(0.1, 0.8, 0.1), rgb(138, 90, 50), Enum.Material.Wood) -- continua o braço, saindo do punho
 	cabo.Name = "Martelo"
-	grudar(braco, cabo, CFrame.new(0, -1.45, -0.05))
+	grudar(braco, cabo, qMao * CFrame.new(0, -1.45, -0.05))
 	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
 	cabo.Parent = char
 	martelos[char] = cabo
@@ -25610,7 +25985,7 @@ end
 -- Sem bancada: as duas mãos na frente do peito puxando e amarrando (pano rasgando, fiapos).
 -- Armado (posado) só soa, sem mexer no corpo. Devolve true se animou.
 local RITMO = 0.5
-local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCabeca: number, jRaiz: any, jPesc: any, jD: any, jE: any): boolean
 	local id = char:GetAttribute("CraftReceita") :: string?
 	local fim = char:GetAttribute("CraftFim") :: number?
 	if not id or not fim then
@@ -25642,7 +26017,10 @@ local function craftar(char: Model, agoraServ: number, posado: boolean, alturaCa
 			if bateu then maoD += Vector3.new(0, 0.04, 0) end -- tranco do martelo voltando
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(maoD, k)))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(maoE, k)))
-			jRaiz.Transform = PosesArma.transform(jRaiz, tronco((16 + 4 * alto) * k))
+			local corpo = tronco((16 + 4 * alto) * k)
+			jRaiz.Transform = PosesArma.transform(jRaiz, corpo)
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.MoveDirection.Magnitude < 0.1 then Corpo.plantar(char, corpo, 0.2 * k) end
 			jPesc.Transform = PosesArma.transform(jPesc, pescoco((26 + (if ajeita then 6 else 0)) * k, (if ajeita then 8 else 0) * k, alturaCabeca))
 			marteloNaMao(char)
 		end
@@ -25692,7 +26070,7 @@ local SONS_GALAO: { { any } } = { -- segundo, som, volume, tom
 	{ AnimGalao.POE - 0.1, "impacto_metal", 0.6, 0.8 }, { AnimGalao.PEGA, "impacto_metal", 0.4, 1.5 }, { AnimGalao.ENCAIXA - 0.05, "impacto_metal", 0.5, 1.2 },
 	{ AnimGalao.DEVOLVE, "impacto_metal", 0.5, 1.4 }, { AnimGalao.FECHA - 0.1, "abrir_garrafa", 1, 0.8 }, { AnimGalao.ERGUE + 0.1, "impacto_metal", 0.35, 0.7 },
 }
-local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, torso: Instance?, alturaCabeca: number, jRaiz: Motor6D, jPesc: Motor6D, jD: Motor6D, jE: Motor6D): boolean
+local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, alturaCabeca: number, jRaiz: any, jPesc: any, jD: any, jE: any): boolean
 	local inicio = char:GetAttribute("Enchendo") :: number?
 	local gal, berco = char:GetAttribute("EncheGalao") :: CFrame?, char:GetAttribute("EncheBerco") :: CFrame?
 	local giro, saida = char:GetAttribute("EncheGiro") :: Vector3?, char:GetAttribute("EncheSaida") :: Vector3?
@@ -25707,9 +26085,7 @@ local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, torso
 	if lado < 0 then maoD, maoE = maoE, maoD end
 	jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 	jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
-	local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-	if qD then qD.Transform = CFrame.Angles(0, 0, RAD(if lado < 0 then q.coxaFrente else q.coxaTras)) end
-	if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(if lado < 0 then q.coxaTras else q.coxaFrente)) end
+	Corpo.plantar(char, q.tronco, q.passo * lado) -- pés fincados: quem dobra é o joelho
 	GalaoNaMao.mostrar(char, raiz.CFrame * q.galao, q.cheio, if q.bico then raiz.CFrame * q.bico else nil, q.enchendo, saida)
 	for i, m in SONS_GALAO do
 		if s >= m[1] and s < m[1] + 0.5 and umaVez(char, inicio, "g" .. i) then Audio.tocar(m[2], gal.Position, { vol = m[3], tom = m[4] }) end
@@ -25736,20 +26112,18 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		-- ===== na metralhadora da viatura (sentado num assento invisível, mas em pé no anel) =====
 		local seat = hum.SeatPart
 		if seat and seat.Name == "Atirador" then
-			local raizA, torsoA = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
+			local raizA = char:FindFirstChild("HumanoidRootPart")
 			local pasta = seat.Parent
 			local arma = pasta and pasta:FindFirstChild("Arma")
 			local giro = pasta and pasta:FindFirstChild("Giro")
 			local jG = giro and giro:FindFirstChild("JGiro")
-			local jR, jN = motor(raizA, "RootJoint"), motor(torsoA, "Neck")
-			local jBD, jBE = motor(torsoA, "Right Shoulder"), motor(torsoA, "Left Shoulder")
-			local jPD, jPE = motor(torsoA, "Right Hip"), motor(torsoA, "Left Hip")
+			local jR, jN = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco")
+			local jBD, jBE = Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 			if raizA and raizA:IsA("BasePart") and arma and arma:IsA("BasePart") and jG and jG:IsA("Motor6D") and jR and jN and jBD and jBE then
 				local _, yaw, _ = jG.Transform:ToEulerAnglesYXZ()
 				local tronco = CFrame.Angles(0, yaw, 0)
 				jR.Transform = PosesArma.transform(jR, tronco)
-				if jPD then jPD.Transform = CFrame.identity end -- pernas retas: em pé
-				if jPE then jPE.Transform = CFrame.identity end
+				for _, l in { "Right", "Left" } do Corpo.coxa(char, l, 0) end -- pernas retas: em pé
 				local maoD = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_D)).Position)
 				local maoE = raizA.CFrame:PointToObjectSpace((arma.CFrame * CFrame.new(MetralhadoraModelo.MAO_E)).Position)
 				local bD = PosesArma.braco((tronco * CFrame.new(1, 0.5, 0)).Position, maoD, PIVO_D)
@@ -25763,9 +26137,9 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			continue
 		end
 		if hum.Sit then continue end
-		local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-		local jRaiz, jPesc = motor(raiz, "RootJoint"), motor(torso, "Neck")
-		local jD, jE = motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+		local raiz = char:FindFirstChild("HumanoidRootPart")
+		local jRaiz, jPesc = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco")
+		local jD, jE = Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 		if not jRaiz or not jPesc or not jD or not jE then continue end
 		local alturaCabeca = 1 + Config.CABECA_STUDS / 2
 		local posado = posados[char] == true
@@ -25784,9 +26158,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(4), 0, alturaCabeca))
 			jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, Vector3.new(v(7), v(8), v(9))))
 			jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(10), v(11), v(12))))
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-			if qD then qD.Transform = CFrame.Angles(0, 0, RAD(v(5))) end
-			if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(6))) end
+			for l, c in { Right = v(5), Left = v(6) } :: { [string]: number } do Corpo.coxa(char, l, c, math.clamp(c * 1.2, 0, 125)) end -- encolhe os joelhos
 			vistos[char] = true
 			continue
 		end
@@ -25804,12 +26176,10 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local passo = if rastejando then math.sin(fase) else 0
 			local rec = fatRecarga[char]
 			local kr = if rec and posado then suave(rec.f) else 0
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
-			local estende = RAD(6) * fD -- as pernas acompanham o tronco até ficarem retas no chão
-			local abreD = (RAD(9) + RAD(22) * math.max(0, passo) + RAD(25) * kr) * fD
-			local abreE = (RAD(9) + RAD(22) * math.max(0, -passo)) * fD
-			if qD then qD.Transform = CFrame.Angles(0, 0, -estende) * CFrame.Angles(-abreD, 0, 0) end
-			if qE then qE.Transform = CFrame.Angles(0, 0, estende) * CFrame.Angles(-abreE, 0, 0) end
+			local estende = 6 * fD -- as pernas acompanham o tronco até ficarem retas no chão
+			local puxaD, puxaE = math.max(0, passo), math.max(0, -passo) -- a perna que puxa abre e dobra o joelho
+			Corpo.coxa(char, "Right", -estende, 28 * puxaD * fD, (9 + 22 * puxaD + 25 * kr) * fD)
+			Corpo.coxa(char, "Left", -estende, 28 * puxaE * fD, (9 + 22 * puxaE) * fD)
 			if not posado then
 				local serpente = if rastejando then math.sin(fase) * RAD(7) else 0
 				local respira = math.sin(agora * 2) * RAD(1)
@@ -25818,8 +26188,8 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local cab = PosesArma.cabecaDeitado(1.35, -serpente, 0, alturaCabeca)
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0):Lerp(cab, fD))
 				-- mãos no chão na frente do rosto (apoiado nos antebraços); rastejando, uma puxa de cada vez
-				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.55)
-				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.55)
+				local alvoD = Vector3.new(0.75, 1.15 + 0.45 * passo, -0.1)
+				local alvoE = Vector3.new(-0.75, 1.15 - 0.45 * passo, -0.1)
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(alvoD, fD)))
 				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(-1.5, -1, 0):Lerp(alvoE, fD)))
 			end
@@ -26035,8 +26405,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(3), v(4), alturaCabeca))
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
 				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(9), v(10), v(11))))
-				local qE = motor(torso, "Left Hip")
-				if qE then qE.Transform = CFrame.Angles(0, 0, -RAD(v(5))) end
+				Corpo.coxa(char, "Left", v(5), v(5)) -- levanta a coxa para a agulhada, joelho dobrado
 			end
 			vistos[char] = true
 			continue
@@ -26044,7 +26413,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		tirarCura(char)
 
 		-- ===== enchendo um galão =====
-		if not posado and raiz and raiz:IsA("BasePart") and encherGalao(char, agoraServ, raiz, torso, alturaCabeca, jRaiz, jPesc, jD, jE) then
+		if not posado and raiz and raiz:IsA("BasePart") and encherGalao(char, agoraServ, raiz, alturaCabeca, jRaiz, jPesc, jD, jE) then
 			vistos[char] = true
 			enchendo[char] = true
 			continue
@@ -26058,6 +26427,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			local mexe = math.sin(sv * 8)
 			local mexe2 = math.sin(sv * 8 + 1.7)
 			jRaiz.Transform = PosesArma.transform(jRaiz, CFrame.Angles(-0.6 * k, 0, 0))
+			if not movendo then Corpo.plantar(char, CFrame.Angles(-0.6 * k, 0, 0), 0.25 * k) end
 			jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.3 * k, 0.25 * mexe * k, 0))
 			local maoD = DESCANSO_D:Lerp(Vector3.new(0.5 + mexe * 0.18, -0.55 + mexe2 * 0.12, -1.4), k)
 			local maoE = Vector3.new(-1.5, -1, 0):Lerp(Vector3.new(-0.5 - mexe2 * 0.18, -0.5 + mexe * 0.12, -1.35), k)
@@ -26144,14 +26514,13 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		local mo = char:GetAttribute("Molhado") :: number? or 0
 		if mo > 30 and (workspace:GetAttribute("Chuva") :: number? or 0) < 0.1 and agora - (ultimoSuor[char] or 0) > 1.2 - mo / 100 then
 			ultimoSuor[char] = agora
-			local braco = char:FindFirstChild(if math.random() < 0.5 then "Left Arm" else "Right Arm")
-			if braco and braco:IsA("BasePart") then
+			local de = maoNoMundo(char, if math.random() < 0.5 then "Left" else "Right")
+			if de then
 				local g = Instance.new("Part")
 				g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
 				g.Size = Vector3.new(0.06, 0.1, 0.06)
 				g.Color = rgb(170, 195, 215)
 				g.Transparency = 0.3
-				local de = (braco.CFrame * CFrame.new(0, -1, 0)).Position
 				g.CFrame = CFrame.new(de)
 				g.Parent = workspace
 				TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(de - Vector3.new(0, 2.5, 0)), Transparency = 1 }):Play()
@@ -26194,6 +26563,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
 				local ombroE = (tronco * CFrame.new(-1, 0.5, 0)).Position
 				jRaiz.Transform = PosesArma.transform(jRaiz, tronco)
+				Corpo.plantar(char, tronco)
 				jD.Transform = PosesArma.transform(jD, tronco:Inverse() * PosesArma.braco(ombroD, Vector3.new(0.55, -1.9, -0.6), PIVO_D))
 				jE.Transform = PosesArma.transform(jE, tronco:Inverse() * PosesArma.braco(ombroE, Vector3.new(-0.55, -1.9, -0.6), PIVO_E))
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.35 + bob * 0.06, 0, 0))
@@ -26205,9 +26575,6 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			vistos[char] = true
 		end
 		local cansadoParado = char:GetAttribute("Cansado") and not posado and not movendo
-		if cansadoParado and locoAnt[char] then -- parou ofegando: as pernas voltam retas (a pose de cansado é só do tronco)
-			for _, q in { motor(torso, "Right Hip"), motor(torso, "Left Hip") } do if q then q.Transform = CFrame.identity end end
-		end
 
 		-- ===== andando / correndo / pouso (todos, armados ou não) =====
 		-- corpo: inclina para a frente em volta do quadril (pitch), deita para o lado em volta dos pés (rolo) e desce
@@ -26216,7 +26583,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		if L and not cansadoParado and raiz and raiz:IsA("BasePart") then
 			-- acabou de sair de outro bloco (comer, beber, vasculhar...): volta ao normal antes de inclinar
 			if mexidos[char] and not vistos[char] and not posado then
-				for _, jt in { jRaiz, jPesc, jD, jE } do jt.Transform = CFrame.identity end
+				Corpo.soltar(char)
 			end
 			local ag = L.agacha
 			local pitch = L.pitch - ag * 0.5 -- no pouso o tronco também vai um pouco para a frente
@@ -26238,19 +26605,30 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				if ang > math.pi / 2 then ang -= math.pi elseif ang < -math.pi / 2 then ang += math.pi end
 				pernas = math.clamp(ang, -Config.PERNAS_LADO_MAX, Config.PERNAS_LADO_MAX) * math.clamp((vh - 2) / 6, 0, 1)
 			end
-			local qD, qE = motor(torso, "Right Hip"), motor(torso, "Left Hip")
+			local qD, qE = Corpo.junta(char, "quadrilD"), Corpo.junta(char, "quadrilE")
+			local a = if ag > 0.01 then math.acos(math.clamp(1 - ag / 2, 0.2, 1)) else 0 -- pouso: coxa para a frente
 			-- o pitch foi em volta do X da raiz; no espaço do tronco (que pode estar girado na pose de tiro) é este
 			local desfaz = qT:Inverse() * CFrame.Angles(-pitch, 0, 0) * qT * CFrame.Angles(0, pernas, 0)
-			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * b end) end
-			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * b end) end
+			if qD then sobre(qD, function(b) return noC0(qD, desfaz) * CFrame.Angles(a, 0, 0) * b end) end
+			if qE then sobre(qE, function(b) return noC0(qE, desfaz) * CFrame.Angles(a, 0, 0) * b end) end
 			-- correndo sem arma: os braços do Animate balançam mais
 			if not posado and movendo and char:GetAttribute("Correndo") then
 				local amp = 1 + 0.3 * math.clamp((vh - Config.ANDAR_VEL) / (Config.CORRER_VEL - Config.ANDAR_VEL), 0, 1)
-				for _, jb in { jD, jE } do
+				for _, n in { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow" } do
+					local jb = Corpo.real(char, n)
 					sobre(jb, function(b)
 						local eixo, a = b:ToAxisAngle()
 						return if a > 1e-4 then CFrame.new(b.Position) * CFrame.fromAxisAngle(eixo, a * amp) else b
 					end)
+				end
+			end
+			-- pouso: o corpo desceu `ag`; coxa para a frente e joelho dobrado deixam os pés no chão
+			if a > 0 then
+				for _, l in { "Right", "Left" } do
+					for n, g in { Knee = -2 * a, Ankle = a } :: { [string]: number } do
+						local jp = Corpo.real(char, l .. n)
+						if jp then sobre(jp, function(b) return CFrame.Angles(g, 0, 0) * b end) end
+					end
 				end
 			end
 			loco[char] = true
@@ -26267,10 +26645,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			tirarMartelo(char)
 			marcas[char] = nil
 			if not posados[char] and not loco[char] then
-				local raiz, torso = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChild("Torso")
-				for _, jt in { motor(raiz, "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder"), motor(torso, "Right Hip"), motor(torso, "Left Hip") } do
-					if jt then jt.Transform = CFrame.identity end
-				end
+				Corpo.soltar(char)
 			end
 		end
 	end
@@ -26283,7 +26658,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="126">
+          <Item class="ModuleScript" referent="127">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -26479,7 +26854,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -26689,7 +27064,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -26845,7 +27220,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="129">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -27115,7 +27490,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="130">
+          <Item class="ModuleScript" referent="131">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -27418,7 +27793,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="131">
+          <Item class="ModuleScript" referent="132">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -27830,7 +28205,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="132">
+          <Item class="ModuleScript" referent="133">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -27862,7 +28237,7 @@ end
 
 -- o tronco e a cabeça deitados não podem bater no chão (senão a física empurra o boneco)
 local function colisao(char: Model, liga: boolean)
-	for _, nome in { "Torso", "Head" } do
+	for _, nome in { "UpperTorso", "LowerTorso", "Head" } do
 		local p = char:FindFirstChild(nome)
 		if p and p:IsA("BasePart") then p.CanCollide = liga end
 	end
@@ -27938,7 +28313,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="133">
+          <Item class="ModuleScript" referent="134">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -27946,22 +28321,23 @@ return Deitar
 -- de carne e o toco sangrando por DURA_TOCO s (pinga do lugar da junta, que acompanha o corpo).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Corpo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Corpo") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 
 local Desmembramento = {}
 
 local DURA_TOCO = 2.5
--- junta de cada membro no Torso (o toco fica onde ela está)
-local JUNTA: { [string]: string } = {
-	Head = "Neck", ["Left Arm"] = "Left Shoulder", ["Right Arm"] = "Right Shoulder", ["Left Leg"] = "Left Hip", ["Right Leg"] = "Right Hip",
+-- onde cada membro prende no tronco inteiro (o toco fica ali)
+local JUNTA: { [string]: Vector3 } = {
+	Head = Vector3.new(0, 1, 0), ["Left Arm"] = Vector3.new(-1, 0.5, 0), ["Right Arm"] = Vector3.new(1, 0.5, 0),
+	["Left Leg"] = Vector3.new(-0.5, -1, 0), ["Right Leg"] = Vector3.new(0.5, -1, 0),
 }
 
 local function posToco(char: Model, nome: string): Vector3?
-	local torso = char:FindFirstChild("Torso")
-	local j = torso and torso:FindFirstChild(JUNTA[nome] or "")
-	if j and j:IsA("Motor6D") and j.Part0 then return (j.Part0.CFrame * j.C0).Position end
-	return if torso and torso:IsA("BasePart") then torso.Position else nil
+	local onde = JUNTA[nome] or Vector3.zero
+	local torso, q = Corpo.ancora(char, "Torso", onde.Y)
+	return if torso then torso.CFrame * q * onde else nil
 end
 
 local function aoDesmembrar(char: any, nome: any, pos: any, dir: any)
@@ -27991,7 +28367,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="134">
+          <Item class="ModuleScript" referent="135">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -28026,6 +28402,7 @@ local FacaModelo = require(Shared:WaitForChild("FacaModelo") :: ModuleScript) ::
 local MachadoModelo = require(Shared:WaitForChild("MachadoModelo") :: ModuleScript) :: any
 local GranadaModelo = require(Shared:WaitForChild("GranadaModelo") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimCorpo = require(script.Parent:WaitForChild("AnimCorpo") :: ModuleScript) :: any
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- velocidade, giro, molas do coice
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- quem joga está mirando?
@@ -28313,13 +28690,8 @@ end
 
 -- ===================== poses (aplicadas em todo personagem com arma na mão) =====================
 local posados: { [Model]: boolean } = {}
-local function motor(pai: Instance?, nome: string): Motor6D?
-	local m = pai and pai:FindFirstChild(nome)
-	return if m and m:IsA("Motor6D") then m else nil
-end
-local function juntasDe(char: Model): (Motor6D?, Motor6D?, Motor6D?, Motor6D?)
-	local torso = char:FindFirstChild("Torso")
-	return motor(char:FindFirstChild("HumanoidRootPart"), "RootJoint"), motor(torso, "Neck"), motor(torso, "Right Shoulder"), motor(torso, "Left Shoulder")
+local function juntasDe(char: Model): (any, any, any, any)
+	return Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco"), Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
 end
 -- extraTronco (espaço da raiz) vem antes do tronco da pose; extraBracos (espaço do tronco) move os DOIS braços
 -- juntos (giro em volta da linha dos ombros: as mãos continuam na arma). A cabeça desfaz só o giro do tronco
@@ -28411,13 +28783,8 @@ local function extrasEmPe(t: Tool, e: Estado, char: Model, hum: Humanoid, pose: 
 	local pitchB = math.clamp(L.braco.x, -0.1, 0.45) + balP - Config.ARMA_CORRIDA_BAIXA * k
 	return exT, bracosJuntos(pitchB, math.clamp(L.recua.x, -0.05, 0.2))
 end
--- tronco e pescoço podem não ser animados pelo R6: ao largar a arma, volta tudo ao normal
-local function soltar(char: Model)
-	local raiz, pescoco, ombroD, ombroE = juntasDe(char)
-	for _, j in { raiz, pescoco, ombroD, ombroE } do
-		if j then j.Transform = CFrame.identity end
-	end
-end
+-- o que a animação do Roblox não mexe ficaria parado na pose: ao largar a arma, volta tudo ao normal
+local function soltar(char: Model) Corpo.soltar(char) end
 
 local function junta(t: Tool, parte: string, nome: string): Motor6D?
 	local p = t:FindFirstChild(parte)
@@ -29946,7 +30313,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="135">
+          <Item class="ModuleScript" referent="136">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -30012,7 +30379,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="136">
+          <Item class="ModuleScript" referent="137">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -30223,7 +30590,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="137">
+          <Item class="ModuleScript" referent="138">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -30400,7 +30767,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="138">
+          <Item class="ModuleScript" referent="139">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -30576,7 +30943,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="139">
+          <Item class="ModuleScript" referent="140">
             <Properties>
               <string name="Name">GalaoNaMao</string>
               <string name="Source"><![CDATA[--!strict
@@ -30708,7 +31075,7 @@ return GalaoNaMao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="140">
+          <Item class="ModuleScript" referent="141">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -30838,7 +31205,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="141">
+          <Item class="ModuleScript" referent="142">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -31016,7 +31383,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="142">
+          <Item class="ModuleScript" referent="143">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -31322,7 +31689,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="143">
+          <Item class="ModuleScript" referent="144">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -31965,7 +32332,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="144">
+          <Item class="ModuleScript" referent="145">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -32142,7 +32509,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="145">
+          <Item class="ModuleScript" referent="146">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -32319,7 +32686,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="146">
+          <Item class="ModuleScript" referent="147">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -32567,7 +32934,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="147">
+          <Item class="ModuleScript" referent="148">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -32911,7 +33278,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="148">
+          <Item class="ModuleScript" referent="149">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -33178,7 +33545,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="149">
+          <Item class="ModuleScript" referent="150">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -33445,7 +33812,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="150">
+          <Item class="ModuleScript" referent="151">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -33803,7 +34170,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="151">
+          <Item class="ModuleScript" referent="152">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -33847,7 +34214,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="152">
+          <Item class="ModuleScript" referent="153">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -33929,7 +34296,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="153">
+          <Item class="ModuleScript" referent="154">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -34035,7 +34402,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="154">
+          <Item class="ModuleScript" referent="155">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -34055,6 +34422,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
@@ -34131,8 +34499,8 @@ local function olharRecargas()
 	local vistasLuz: { [Instance]: boolean } = {}
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
-		local torso = char and char:FindFirstChild("Torso")
-		if char and torso and torso:IsA("BasePart") and (torso.Position - olho).Magnitude < RAIO_RECARGA then
+		local torso: BasePart? = if char then Corpo.tronco(char) else nil
+		if char and torso and (torso.Position - olho).Magnitude < RAIO_RECARGA then
 			olharLanterna(char, torso, vistasLuz)
 			local t = char:FindFirstChildOfClass("Tool")
 			local c = corpoDe(t)
@@ -34440,7 +34808,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="155">
+          <Item class="ModuleScript" referent="156">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -34854,7 +35222,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="156">
+          <Item class="ModuleScript" referent="157">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -35552,7 +35920,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="157">
+          <Item class="ModuleScript" referent="158">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -35800,7 +36168,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="158">
+  <Item class="Workspace" referent="159">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

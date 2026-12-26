@@ -1,5 +1,5 @@
 --!strict
--- Poses de arma para o R6 (braços sem cotovelo), calculadas uma vez e aplicadas pelos clientes a cada quadro.
+-- Poses de arma com o braço "inteiro" (o cotovelo quem dobra é o Shared/Corpo), calculadas uma vez e aplicadas pelos clientes a cada quadro.
 -- Tudo no espaço da HumanoidRootPart (frente = -Z), que no R6 fica no centro do tronco.
 --   Escopeta: tronco virado 45° (postura de tiro de lado), mão direita no cabo e esquerda na bomba.
 --   Pistola: de frente, os dois braços esticados convergindo na arma (mão esquerda apoiando a direita).
@@ -9,14 +9,16 @@ local PIVO_DIREITO, PIVO_ESQUERDO = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 
 local MAO_LOCAL = Vector3.new(0, -1, 0) -- ponta do braço (onde fica o RightGrip)
 PosesArma.ALCANCE = (MAO_LOCAL - PIVO_DIREITO).Magnitude -- ~1,58 stud do ombro até a mão
 
--- CFrame do centro do braço para que a ponta caia em `mao` (ou o mais perto possível), com a "frente" do braço para cima
+-- CFrame do braço inteiro com a ponta em `mao` (longe demais: o mais perto possível), com a "frente" do braço para cima.
+-- Mais perto que o braço esticado, a ponta fica certa e o ombro sobra para trás: é o cotovelo que dobra (Shared/Corpo).
 function PosesArma.braco(ombro: Vector3, mao: Vector3, pivoLocal: Vector3): CFrame
 	local a = (MAO_LOCAL - pivoLocal).Unit
 	local b = Vector3.new(0, 0, -1)
 	local A = (mao - ombro).Unit
 	local B = (Vector3.yAxis - A * Vector3.yAxis:Dot(A)).Unit
 	local R = CFrame.fromMatrix(Vector3.zero, A, B, A:Cross(B)) * CFrame.fromMatrix(Vector3.zero, a, b, a:Cross(b)):Inverse()
-	return CFrame.new(ombro) * R * CFrame.new(-pivoLocal)
+	local sobra = math.max(0, PosesArma.ALCANCE - (mao - ombro).Magnitude)
+	return CFrame.new(ombro - A * sobra) * R * CFrame.new(-pivoLocal)
 end
 
 export type Pose = {
@@ -109,7 +111,8 @@ function PosesArma.deitar(pose: Pose, bD: CFrame, bE: CFrame, tronco: CFrame, pu
 	local eixo = armaD.Rotation:VectorToWorldSpace(MAO_LOCAL).Unit -- para onde o braço (e a arma) aponta
 	local extra = CFrame.Angles(puxa.X, puxa.Y, 0) * CFrame.fromAxisAngle(eixo, puxa.Z)
 	local ombroD = (tronco * CFrame.new(1, 0.5, 0)).Position
-	local novoD = CFrame.new(ombroD) * extra * armaD.Rotation * CFrame.new(-PIVO_DIREITO)
+	local ombroAntes = (pose.tronco * CFrame.new(1, 0.5, 0)).Position
+	local novoD = CFrame.new(ombroD) * extra * CFrame.new(-ombroAntes) * armaD
 	local leva = novoD * armaD:Inverse() -- o que a arma fez (de em pé para deitado)
 	local alvo = leva * (pose.tronco * bE * CFrame.new(MAO_LOCAL)).Position
 	if bolso and peso and peso > 0 then alvo = alvo:Lerp(bolso, math.clamp(peso, 0, 1)) end

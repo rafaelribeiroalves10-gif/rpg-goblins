@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local Aparencia = require(Shared.Aparencia)
 local RoupaModelo = require(Shared.RoupaModelo)
@@ -27,7 +28,6 @@ local Fogueiras = require(script.Parent.Fogueiras)
 
 local Roupas = {}
 
-local GIRO = CFrame.Angles(0, math.pi, 0)
 local LUGARES = RoupaModelo.LUGARES
 
 local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
@@ -58,12 +58,10 @@ local function desenhar(j: Player, char: Model, lugar: string)
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Roupa_" .. lugar
 	for nome, lista in partes do
-		local parte = char:FindFirstChild((Aparencia.PARTE_R6 :: { [string]: string })[nome] or "")
-		if not parte or not parte:IsA("BasePart") or #lista == 0 then continue end
+		local parte = (Aparencia.PARTE_R6 :: { [string]: string })[nome]
+		if not parte or #lista == 0 then continue end
 		local mn, mx = limites(nome, w)
-		local esc = parte.Size / (mx - mn)
-		local quadro = parte.CFrame * GIRO * CFrame.new(-(mn + mx) / 2 * esc)
-		for _, cx in lista do Caixas.criar(cx, quadro, esc, parte, pasta) end
+		Corpo.vestir(char, parte, lista, mn, mx, pasta, Caixas.criar)
 	end
 	pasta.Parent = char
 end

@@ -5,6 +5,7 @@
 -- Os clientes dão a textura cartoon dela (TexturasMundo, pasta "LanternaPeito").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local LanternaModelo = require(ReplicatedStorage.Shared.LanternaModelo)
 local Caixas = require(script.Parent.Parent.Util.Caixas)
 local Inventario = require(script.Parent.Inventario)
@@ -26,13 +27,13 @@ local function tirar(char: Model)
 end
 
 local function montar(char: Model): Montada?
-	local torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso")
-	if not torso or not torso:IsA("BasePart") then return nil end
+	local torso, q = Corpo.ancora(char, "Torso")
+	if not torso then return nil end
 	local pasta = Instance.new("Folder")
 	pasta.Name = "LanternaPeito"
 	-- na alça do peito, lado esquerdo, a traseira encostada no peito e a frente (+Z do modelo) para a frente (-Z do torso)
 	local atras = LanternaModelo.CENTRO.Z * E + 0.02 -- do centro até a traseira (encosta no peito, a 0,5 do meio do torso)
-	local base = torso.CFrame * CFrame.new(-0.55, 0.45, -0.5 - atras) * CFrame.Angles(0, math.pi, 0)
+	local base = torso.CFrame * q * CFrame.new(-0.55, 0.45, -0.5 - atras) * CFrame.Angles(0, math.pi, 0)
 	local quadro = base * CFrame.new(-LanternaModelo.CENTRO * E)
 	local lente: { BasePart } = {}
 	for nome, lista in LanternaModelo.montar() do

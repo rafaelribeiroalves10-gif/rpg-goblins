@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
+local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local ColeteModelo = require(Shared.ColeteModelo)
@@ -83,20 +84,17 @@ local EQUIPS: { [string]: Equip } = {
 local ultimaPegada: { [string]: { [Player]: number } } = { colete = {}, capacete = {} }
 
 -- quadro do espaço de pixels da parte (o mesmo das roupas em VisualR6)
-local function quadroDe(e: Equip, parte: BasePart): (CFrame, Vector3)
-	local L = e.limites
-	local esc = parte.Size / (L.max - L.min)
-	return parte.CFrame * GIRO * CFrame.new(-(L.min + L.max) / 2 * esc), esc
+local function quadroDe(e: Equip, char: Model): (BasePart?, CFrame, Vector3)
+	return Corpo.quadro(char, e.parte, e.limites.min, e.limites.max)
 end
 
 local function vestir(char: Model, e: Equip)
-	local parte = char:FindFirstChild(e.parte)
-	if not parte or not parte:IsA("BasePart") then return end
+	local parte, quadro, esc = quadroDe(e, char)
+	if not parte then return end
 	local antigo = char:FindFirstChild(e.nome)
 	if antigo then antigo:Destroy() end
 	local pasta = Instance.new("Folder")
 	pasta.Name = e.nome
-	local quadro, esc = quadroDe(e, parte)
 	for _, cx in e.caixas() do Caixas.criar(cx, quadro, esc, parte, pasta) end
 	pasta.Parent = char
 	char:SetAttribute(e.nome .. "Max", e.max)
@@ -104,11 +102,10 @@ local function vestir(char: Model, e: Equip)
 end
 
 local function marcar(char: Model, e: Equip, n: number)
-	local parte = char:FindFirstChild(e.parte)
+	local parte, quadro, esc = quadroDe(e, char)
 	local pasta = char:FindFirstChild(e.nome)
-	if not parte or not parte:IsA("BasePart") or not pasta then return end
+	if not parte or not pasta then return end
 	if #pasta:GetChildren() > 140 then return end -- já está todo furado
-	local quadro, esc = quadroDe(e, parte)
 	for _ = 1, n do e.marcar(quadro, esc, parte, pasta) end
 end
 
@@ -119,12 +116,12 @@ local function quebrar(char: Model, e: Equip)
 	if not pasta then return end
 	local m = Instance.new("Model")
 	m.Name = e.nome .. "Quebrado"
-	local parte = char:FindFirstChild(e.parte)
+	local parte, q = Corpo.ancora(char, e.parte)
 	local primeira: BasePart? = nil
-	if parte and parte:IsA("BasePart") then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
+	if parte then -- caixa invisível do tamanho da parte para a peça cair e deitar no chão
 		local base = Instance.new("Part")
-		base.Size = parte.Size + Vector3.new(0.3, 0.2, 0.6)
-		base.CFrame = parte.CFrame
+		base.Size = (if parte.Name == e.parte then parte.Size else Corpo.TAMANHO[e.parte]) + Vector3.new(0.3, 0.2, 0.6)
+		base.CFrame = parte.CFrame * q
 		base.Transparency = 1
 		base.CanQuery = false
 		base.Parent = m
@@ -193,7 +190,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 		if tipo == "bala" then
 			if cabeca then
 				segurado = segurar(char, EQUIPS.capacete, dano, tipo)
-			elseif not parte or parte.Name == "Torso" or parte.Name == "HumanoidRootPart" then
+			elseif not parte or Corpo.nome6(parte.Name) == "Torso" or parte.Name == "HumanoidRootPart" then
 				segurado = segurar(char, EQUIPS.colete, dano, tipo)
 			end -- braço ou perna: passa direto
 		else

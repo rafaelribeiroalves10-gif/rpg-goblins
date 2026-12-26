@@ -15,6 +15,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 
@@ -91,8 +92,8 @@ local function olharRecargas()
 	local vistasLuz: { [Instance]: boolean } = {}
 	for _, j in Players:GetPlayers() do
 		local char = j.Character
-		local torso = char and char:FindFirstChild("Torso")
-		if char and torso and torso:IsA("BasePart") and (torso.Position - olho).Magnitude < RAIO_RECARGA then
+		local torso: BasePart? = if char then Corpo.tronco(char) else nil
+		if char and torso and (torso.Position - olho).Magnitude < RAIO_RECARGA then
 			olharLanterna(char, torso, vistasLuz)
 			local t = char:FindFirstChildOfClass("Tool")
 			local c = corpoDe(t)

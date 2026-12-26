@@ -1,5 +1,5 @@
 --!strict
--- Personagem R6 quadrado (cabeça em cubo) + visual de sobrevivente, salvo no DataStore.
+-- Personagem R15 quadrado (cabeça em cubo) + visual de sobrevivente, salvo no DataStore.
 local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 local DataStoreService = game:GetService("DataStoreService")
@@ -83,11 +83,11 @@ local function aplicar(char: Model, c: Aparencia)
 	VisualR6.aplicar(char, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.camisa, pernas = vis.calca }, vis.larguraBraco)
 end
 
--- ===================== modelo base R6 com cabeça em cubo =====================
+-- ===================== modelo base R15 em blocos com cabeça em cubo =====================
 local function criarStarterCharacter()
 	local velho = StarterPlayer:FindFirstChild("StarterCharacter")
 	if velho then velho:Destroy() end
-	local m = VisualR6.criarRig()
+	local m = VisualR6.criarRigR15()
 	m.Name = "StarterCharacter"
 	m.Parent = StarterPlayer
 end
@@ -104,6 +104,11 @@ local function aoEntrar(j: Player)
 	j.CharacterAdded:Connect(function(char)
 		aplicar(char, Personagens.obter(j))
 		local hum = char:WaitForChild("Humanoid") :: Humanoid
+		-- sentar: o boneco tem a altura do R6 (a solda do banco para R15 deixaria ele flutuando ou afundado)
+		hum.Seated:Connect(function(sentou: boolean, banco: BasePart?)
+			local w = if sentou and banco then banco:FindFirstChild("SeatWeld") else nil
+			if w and w:IsA("Weld") then w.C1 = CFrame.new(0, -1.5, 0) * w.C1.Rotation end
+		end)
 		hum.Died:Connect(function()
 			task.delay(Config.RESPAWN_SEGUNDOS, nascer, j)
 		end)
