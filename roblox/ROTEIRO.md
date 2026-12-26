@@ -30,30 +30,30 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 
 ## 2. O mapa
 
-```
-                    [ ruínas / prédios caídos ]
-                   ★ loot raro (ninhos)   ★
-          ✦ loot                                 ✦ loot
-                 \                             /
-   [ favela ] ✦ ── ── ── ┌───────────────┐ ── ── ── ✦ [ estrada ]
-                         │  ZONA SEGURA  │
-                         │  (nascimento) │
-          ✦ loot ── ──   └───────────────┘   ── ── ✦ loot
-                 /                             \
-          ✦ loot          [ viaduto ]             ✦ loot
+**DECIDIDO:** o centro é uma **escola murada** com um portão na frente (a zona segura), e **6 ruas** saem dela.
 
-   ✦ = ponto de loot iluminado (luz visível de longe)
-   ★ = loot raro, longe e perigoso
+```
+        RUA DO MERCADO     AV. DA ESCOLA     RUA DO QUARTEL
+                  \\             |             //
+                    \\        [portão]      //
+                      \\  ┌───────────┐  //
+                          │  ESCOLA   │        <- avenida em hexágono em volta
+                      //  └───────────┘  \\
+                    //            |           \\
+        RUA DO HOSPITAL    RUA DA FÁBRICA    RUA DO MORRO
 ```
 
-- **Centro = zona segura**: onde todo mundo nasce. Já existem perto do nascimento a fogueira que nunca apaga e a
-  caixa de colete/capacete: viram o "acampamento base".
+- [x] **Etapa 1 (0.46.0):** escola murada com portão, avenida em volta, as 6 ruas, ninho no fim de cada uma
+- [ ] **Etapa 2:** o que tem em cada rua (os nomes são só sugestão, pode trocar todos)
+- [ ] **Etapa 3:** casas e lojas entre as ruas, e os carros nas ruas em diagonal
+- [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
+
 - **Anéis de distância** (quanto mais longe do centro, melhor o loot e maior o risco):
-  - **Anel 1 (perto)**: comida, água, bandagem, munição comum.
-  - **Anel 2 (médio)**: armas comuns, roupas, mochila, cinto, peças de craft.
-  - **Anel 3 (longe)**: os ninhos com loot raro/épico (já existe o `LootRaro`), colete, armas boas, acessórios.
-- **Luzes**: cada ponto de loot tem uma luz que se vê de longe (lampião, poste piscando, fogueira, sinalizador).
-  À noite isso guia o jogador. A luz apaga quando o ponto foi pego e acende de novo quando o loot volta.
+  - **Anel 1 (perto da escola)**: comida, água, bandagem, munição comum.
+  - **Anel 2 (meio das ruas)**: armas comuns, roupas, mochila, cinto, peças de craft.
+  - **Anel 3 (fim das ruas)**: os ninhos com loot raro/épico, colete, armas boas.
+- **Luzes**: cada ponto de loot tem uma luz que se vê de longe. A luz apaga quando o ponto foi pego e acende de novo
+  quando o loot volta.
 
 ---
 

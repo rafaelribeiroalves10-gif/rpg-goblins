@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.45.0)
+## Versão beta (0.46.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -62,6 +62,17 @@ alvo; debaixo de teto ou perto, vai reto. Se o alvo morre, vai até o último lu
 arma mais rara: ela e o míssil saem nos esconderijos épicos; o míssil também se faz na bancada (foguete + lanterna + 8
 sucatas). O servidor confere o alvo, guia o míssil (`passoMisseis`) e manda a posição 10x por segundo; os clientes
 suavizam (`Foguetes`). Visor em `Travamento`, modelo em `GuiadaModelo`, números em `Config.GUIADA_*`.
+
+## Mapa novo, etapa 1: a escola e as 6 ruas (0.46.0)
+No centro, a **escola murada** (150 x 135, muro de 11, arame farpado) onde todos nascem, com um portão de duas folhas na
+frente que se abre e fecha com E (sistema `Portao`). Prédio de 2 andares para entrar: secretaria, enfermaria (remédios),
+refeitório, duas salas, laboratório e biblioteca; pátio com quadra, parquinho, ônibus escolar e duas torres de vigia. O
+acampamento (fogueira, bancada, poço, caixas) fica no meio do pátio. Em volta, uma avenida em hexágono, e do meio de cada
+lado sai uma rua de ~500 studs, uma a cada 60 graus: AV. DA ESCOLA (portão), RUA DO MERCADO, DO HOSPITAL, DA FÁBRICA,
+DO MORRO e DO QUARTEL. No fim de cada uma há uma ruína com ninho de zumbi.
+**O que ainda falta:** prédios ao longo das ruas; farmácia, hotel, shopping, favela, estrada e elevado do mapa antigo estão
+fora por enquanto; carros abandonados só na rua do portão e na oposta. Zumbi não derruba o portão.
+Para voltar ao mapa antigo inteiro: `Config.MAPA_ESTILO = "cidade"`. Código: `EscolaModelo`, `RuasModelo`, `Letras`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

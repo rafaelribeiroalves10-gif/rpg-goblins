@@ -14,6 +14,7 @@
 -- `escadas` (escada de mão) e `loot` (onde nascem itens).
 local Types = require(script.Parent.Types)
 local RuinaModelo = require(script.Parent.RuinaModelo)
+local EscolaModelo = require(script.Parent.EscolaModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
 local EstradaModelo = require(script.Parent.EstradaModelo)
@@ -54,7 +55,8 @@ PredioModelo.TIPOS = {
 PredioModelo.ANDAR = 9 -- studs por andar
 
 -- onde ficam no mapa (giro 0: frente virada para +Z, para o lado do nascimento)
-PredioModelo.LUGARES = {
+type Lugar = { tipo: string, pos: Vector3 }
+local LUGARES_CIDADE: { Lugar } = {
 	{ tipo = "farmacia", pos = Vector3.new(0, 0, -79.5) }, -- cabe entre as calçadas das ruas z = -105 e -55
 	{ tipo = "p5", pos = Vector3.new(-62, 0, -132) },
 	{ tipo = "p10", pos = Vector3.new(0, 0, -140) },
@@ -66,6 +68,8 @@ PredioModelo.LUGARES = {
 	{ tipo = "estrada", pos = Vector3.new(340, 0, -55) }, -- a rodovia continua a avenida z = -55 para o leste
 	{ tipo = "viaduto", pos = Vector3.new(-130, 0, 0) }, -- o elevado em cima da rua x = -130
 }
+-- no mapa da escola nenhum deles está de pé (ainda)
+PredioModelo.LUGARES = (if Config.MAPA_ESTILO == "escola" then {} else LUGARES_CIDADE) :: { Lugar }
 
 -- `p` cai dentro (ou a `margem` studs) de algum prédio?
 function PredioModelo.dentro(p: Vector3, margem: number?): boolean
@@ -75,6 +79,7 @@ function PredioModelo.dentro(p: Vector3, margem: number?): boolean
 		local cx, cz = l.pos.X + (t.cx or 0), l.pos.Z + (t.cz or 0)
 		if math.abs(p.X - cx) < t.w / 2 + m and math.abs(p.Z - cz) < t.d / 2 + m then return true end
 	end
+	if Config.MAPA_ESTILO == "escola" then return EscolaModelo.dentro(p, m) end
 	return CidadeModelo.ocupado(PredioModelo.cidade(), p, m) -- casas, lojas e predinhos dos quarteirões
 end
 

@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.45.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.46.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.45.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.46.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -419,3 +419,15 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 6. R: o tubo vazio cai, vem outro por cima do ombro, encaixa, as luzes piscam e bipa. Repita deitado (Z).
 7. Solte o botão direito: o zoom e a velocidade do mouse voltam.
 8. **Todas as armas novas** (giratória, cano duplo, sniper, bazuca) de novo: o código das animações mudou de lugar.
+
+## Novo na 0.46.0: mapa novo (escola e 6 ruas)
+Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e elevado são do mapa antigo
+(`Config.MAPA_ESTILO = "cidade"`).
+1. Você nasce no pátio, com a escola atrás e o portão na frente. Fogueira, bancada, poço e caixas não podem estar enfiados em nada.
+2. Portão: segure E de dentro e de fora. Abre para dentro sem prender você; fechado, zumbi não passa.
+3. Entre no prédio, suba pelas duas escadas, entre em todas as salas (a câmera não pode travar nas portas).
+4. Suba nas torres de vigia pela escada de mão. Tente pular o muro de fora: não pode dar.
+5. Saia com a viatura do estacionamento pelo portão.
+6. Painel (P) → IR PARA: as 6 ruas e o fim de cada uma. Veja se o asfalto pisca nas quinas da avenida e se as placas estão certas.
+7. No fim de cada rua tem zumbi dormindo na ruína.
+8. Com zumbis chamados e o portão fechado: eles se juntam no muro; nenhum entra.

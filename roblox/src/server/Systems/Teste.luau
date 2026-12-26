@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
 local ZumbiModelo = require(ReplicatedStorage.Shared.ZumbiModelo)
 local Rede = require(script.Parent.Rede)
@@ -43,6 +44,18 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 -- pontos para teleportar (um pouco acima do chão)
 local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
+	if Config.MAPA_ESTILO == "escola" then
+		if nome == "portao" then return Vector3.new(0, 4, 70) end
+		if nome == "salas" then return Vector3.new(0, 18, -42) end -- corredor do 1º andar
+		if nome == "torreVigia" then return Vector3.new(67, 17, 52) end
+		if nome == "carro" then
+			local v = Carros.maisPerto(Vector3.new(0, 0, 200))
+			if v then return v.centro + Vector3.new(4.5, 4, 0) end
+		end
+		local i, onde = string.match(nome, "^rua(%d)(%a*)$")
+		local n = tonumber(i)
+		if n and n >= 1 and n <= 6 then return RuasModelo.ponto(n, 0, if onde == "fim" then RuasModelo.FIM - 40 else 175, 4) end
+	end
 	if nome == "centro" then return Vector3.new(48, 4, -42) end -- cruzamento da avenida
 	if nome == "parque" then return Vector3.new(82, 4, 100) end
 	if nome == "elevado" then return Vector3.new(-130, 18, -100) end -- em cima do elevado

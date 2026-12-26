@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
+local EscolaModelo = require(ReplicatedStorage.Shared.EscolaModelo)
+local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Inventario = require(script.Parent.Inventario)
@@ -62,7 +64,7 @@ local LOTE = 1500
 -- asfalto e concreto compridos são divididos em pedaços de até 64 studs: textura pixelada distorce no celular depois
 -- de ~16 repetições numa peça só (IDENTIDADE_VISUAL.md)
 local PEDACO, DIVIDIR = 64, 96
-local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean)
+local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean, giro: CFrame?)
 	if (cx.mat == Enum.Material.Asphalt or cx.mat == Enum.Material.Concrete) and cx.s.Y < 4 then
 		for _, e in { "X", "Z" } do
 			local len = if e == "X" then cx.s.X else cx.s.Z
@@ -72,7 +74,7 @@ local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat
 				for i = 0, n - 1 do
 					local o = if e == "X" then cx.o + Vector3.new(i * w, 0, 0) else cx.o + Vector3.new(0, 0, i * w)
 					local s = if e == "X" then Vector3.new(w, cx.s.Y, cx.s.Z) else Vector3.new(cx.s.X, cx.s.Y, w)
-					parte(pai, { o = o, s = s, c = cx.c, mat = cx.mat }, base, colide)
+					parte(pai, { o = o, s = s, c = cx.c, mat = cx.mat }, base, colide, giro)
 				end
 				return
 			end
@@ -83,7 +85,7 @@ local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.Size = Vector3.new(math.max(cx.s.X, 0.05), math.max(cx.s.Y, 0.05), math.max(cx.s.Z, 0.05))
-	p.CFrame = CFrame.new(base + cx.o + cx.s / 2)
+	p.CFrame = if giro then giro * CFrame.new(base + cx.o + cx.s / 2) else CFrame.new(base + cx.o + cx.s / 2)
 	p.Color = cx.c
 	p.Material = cx.mat or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -177,7 +179,51 @@ function Predios.init()
 	pasta.Parent = workspace
 end
 
+-- escada de mão (dá para subir)
+local function escadaDeMao(m: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, pos: Vector3)
+	local t = Instance.new("TrussPart")
+	t.Anchored = true
+	t.Size = cx.s
+	t.CFrame = CFrame.new(pos + cx.o + cx.s / 2)
+	t.Color = cx.c
+	t.Material = cx.mat or Enum.Material.Metal
+	t.Style = Enum.Style.AlternatingSupports
+	t.Parent = m
+end
+
+-- mapa novo: a escola murada no centro, a avenida em volta e as 6 ruas (Shared/EscolaModelo e RuasModelo)
+local function montarEscola()
+	local e = EscolaModelo.montar()
+	local m = Instance.new("Model")
+	m.Name = "Escola"
+	for _, cx in e.solido do parte(m, cx, Vector3.zero, true) end
+	for _, cx in e.visual do parte(m, cx, Vector3.zero, false) end
+	for _, cx in e.escadas do escadaDeMao(m, cx, Vector3.zero) end
+	m.Parent = pasta
+	for _, l in e.remedios do Inventario.pilhaFixa(l, sortearFarmacia, Config.LOOT_VOLTA) end
+	for _, l in e.loot do Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA) end
+	local trechos, vagas = RuasModelo.montar()
+	for _, t in trechos do
+		local mr = Instance.new("Model")
+		mr.Name = t.nome
+		local giro = CFrame.Angles(0, t.giro, 0)
+		for _, cx in t.solido do parte(mr, cx, Vector3.zero, true, giro) end
+		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
+		mr.Parent = pasta
+		for _, l in t.loot do -- a ruína no fim de cada rua é um ninho grande
+			local p = giro * l
+			table.insert(ninhos, { pos = p, grande = true })
+			Inventario.pilhaFixa(p, sortearQualquer, Config.LOOT_VOLTA)
+		end
+	end
+	for _, v in vagas do table.insert(carros, v) end
+end
+
 function Predios.start()
+	if Config.MAPA_ESTILO == "escola" then
+		montarEscola()
+		return
+	end
 	for _, l in PredioModelo.LUGARES do montar(l.tipo, l.pos) end
 	-- ruas e quarteirões da cidade (Shared/CidadeModelo); loot nas ruínas, nos terrenos baldios e no posto
 	local cid = CidadeModelo.montar(PredioModelo.cidade())

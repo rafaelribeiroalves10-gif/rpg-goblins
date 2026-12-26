@@ -3,6 +3,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 
 local Mapa = {}
@@ -79,6 +80,13 @@ local function ruina(pai: Instance, rng: Random, cf: CFrame, comprimento: number
 	end
 end
 
+-- no mapa da escola nada do entulho cai nas ruas, na avenida nem na escola
+local ESCOLA = Config.MAPA_ESTILO == "escola"
+local function ocupado(p: Vector3, m: number): boolean
+	if ESCOLA then return RuasModelo.naRua(p, m) end
+	return PredioModelo.dentro(p, m)
+end
+
 function Mapa.init()
 	luz()
 	local pasta = Instance.new("Folder")
@@ -110,7 +118,7 @@ function Mapa.init()
 		for _, l in Config.VIATURAS_NO_MAPA do
 			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 17 then livre = false end
 		end
-		if livre and Vector2.new(x, z).Magnitude > 30 and not PredioModelo.dentro(Vector3.new(x, 0, z), 8) then
+		if livre and Vector2.new(x, z).Magnitude > 30 and not ocupado(Vector3.new(x, 0, z), 8) then
 			criados += 1
 			local tipo = rng:NextNumber()
 			local alto = tipo < 0.2
@@ -132,7 +140,7 @@ function Mapa.init()
 		local ang, dist = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, R)
 		local cf = CFrame.new(math.cos(ang) * dist, 0, math.sin(ang) * dist) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
 		local comp, alt = rng:NextNumber(12, 36), rng:NextNumber(6, 16)
-		if PredioModelo.dentro(cf.Position, 30) then continue end -- longe dos prédios
+		if ocupado(cf.Position, 30) then continue end -- longe dos prédios
 		ruina(pasta, rng, cf, comp, alt)
 		if rng:NextNumber() < 0.5 then
 			ruina(pasta, rng, cf * CFrame.new(comp / 2, 0, -comp / 3) * CFrame.Angles(0, math.pi / 2, 0), comp * 0.66, alt)
@@ -142,12 +150,14 @@ function Mapa.init()
 	-- barris
 	for _ = 1, Config.MAPA_BARRIS do
 		local p = Vector3.new(rng:NextNumber(-R, R), 0, rng:NextNumber(-R, R))
-		if not PredioModelo.dentro(p, 3) then barril(pasta, p, rng:NextNumber(0, 3)) end
+		if not ocupado(p, 3) then barril(pasta, p, rng:NextNumber(0, 3)) end
 	end
 
 	-- cenário do começo: muro quebrado e barril perto do nascimento
-	ruina(pasta, rng, CFrame.new(-10, 0, 16), 18, 9)
-	barril(pasta, Vector3.new(14, 0, 10), 0.3)
+	if not ESCOLA then
+		ruina(pasta, rng, CFrame.new(-10, 0, 16), 18, 9)
+		barril(pasta, Vector3.new(14, 0, 10), 0.3)
+	end
 
 	pasta.Parent = workspace
 	local motos = Instance.new("Folder")

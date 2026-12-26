@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.45.0-beta",
+	VERSAO = "0.46.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -415,6 +415,9 @@ local Config = {
 	ATROPELO_DANO_POR_VEL = 4.5, -- dano = (velocidade - 8) * isto  (60 studs/s -> ~234)
 
 	-- mapa
+	-- "escola": a escola murada no centro e 6 ruas saindo dela (mapa novo, em obras);
+	-- "cidade": o mapa antigo inteiro (praça, quarteirões, hotel, shopping, favela, estrada, elevado)
+	MAPA_ESTILO = "escola",
 	MAPA_SEMENTE = 7,
 	MAPA_RAIO = 900,
 	MAPA_ENTULHO = 450,
@@ -479,4 +482,14 @@ local Config = {
 	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
 	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }
+-- mapa da escola: o que fica solto pelo mapa muda de lugar (os valores da tabela são os do mapa antigo)
+if Config.MAPA_ESTILO == "escola" then
+	Config.VIATURAS_NO_MAPA = {
+		{ pos = Vector3.new(38, 0, 44), giro = 0 }, -- no estacionamento da escola
+		{ pos = Vector3.new(5, 0, 228), giro = 0 }, -- na avenida da escola, entre dois carros largados
+		{ pos = Vector3.new(5, 0, -228), giro = 0 }, -- na rua oposta
+	}
+	Config.METRALHADORA_POS = Vector3.new(27, 0, 30)
+end
+
 return Config
