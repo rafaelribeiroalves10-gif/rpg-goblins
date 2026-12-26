@@ -15,6 +15,7 @@ local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local FabricaModelo = require(ReplicatedStorage.Shared.FabricaModelo)
 local AvenidaModelo = require(ReplicatedStorage.Shared.AvenidaModelo)
+local VilaModelo = require(ReplicatedStorage.Shared.VilaModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
@@ -78,6 +79,12 @@ local function lugar(nome: string): Vector3?
 			local pos, giro = AvenidaModelo.quadro(if nome == "posto" or nome == "tanque" then "posto" else "praca")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * naAvenida
 		end
+		local naVila = ({ vila = Vector3.new(0, 4, -4), caixaDagua = Vector3.new(3, 26, 64), campo = Vector3.new(0, 4, -4), clube = Vector3.new(0, 4, -4) } :: { [string]: Vector3 })[nome]
+		if naVila then
+			local pos, giro = VilaModelo.quadro(if nome == "caixaDagua" then "vila" else nome)
+			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * naVila
+		end
+		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
 		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end
 		if nome == "morroTopo" or nome == "dentroShopping" then
 			for _, g in BairrosModelo.predios() do

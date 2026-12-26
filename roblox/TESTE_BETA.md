@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.69.1 (roteiro de teste)
+# Fim do Mundo — Beta 0.70.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.69.1-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.70.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -665,3 +665,11 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 
 ## Novo na 0.69.1 (mãos sem dedos)
 - [ ] Nenhuma arma com dedos, na sua mão, na dos outros jogadores e na do Paciente Zero; nada flutuando.
+
+## Novo na 0.70 (Rua do Quartel)
+- [ ] Andar a rua toda, da avenida ao portão do quartel, a pé e de viatura: nada tapando a rua, passa pela barreira.
+- [ ] Vila militar: portão abre e fecha, entrar nas 4 casas, abrir portas, gavetas, geladeira e guarda-roupa.
+- [ ] Caixa-d'água: subir pela escada e pegar a arma lá em cima.
+- [ ] Campo de evacuação: entrar no ônibus pela frente e sair por trás; barracas, banheiros; zumbis usam o rombo dos fundos.
+- [ ] Clube de tiro: tirar e pôr arma nos painéis e na estante; cofre; sair para o estande e atirar nos alvos.
+- [ ] Desempenho: comparar o FPS aqui com o das outras ruas (celular também).

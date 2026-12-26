@@ -147,6 +147,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" },
 		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" }, { nome = "CAMINHÃO-TANQUE", cmd = "ir", arg = "tanque" },
 		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "FEIRA", cmd = "ir", arg = "feira" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
+		{ nome = "VILA MILITAR", cmd = "ir", arg = "vila" }, { nome = "CAIXA-D'ÁGUA", cmd = "ir", arg = "caixaDagua" }, { nome = "CAMPO DE EVACUAÇÃO", cmd = "ir", arg = "campo" }, { nome = "CLUBE DE TIRO", cmd = "ir", arg = "clube" }, { nome = "BARREIRA DO QUARTEL", cmd = "ir", arg = "barreira" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },
 		{ nome = "HOSPITAL (ENTRADA)", cmd = "ir", arg = "hospital" }, { nome = "HOSPITAL: PRONTO-SOCORRO", cmd = "ir", arg = "hospitalPS" }, { nome = "HOSPITAL: UTI (1º ANDAR)", cmd = "ir", arg = "hospitalUTI" },

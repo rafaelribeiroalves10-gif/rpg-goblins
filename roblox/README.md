@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.69.1)
+## Versão beta (0.70.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -302,6 +302,20 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
 - **Faca, machado e granada**: guarda nova, e o corpo inteiro gira no golpe e no arremesso.
 - **Parado armado**: pés afastados e fincados. **Recarregando**: a cabeça olha para a arma.
 - As contas ficam em `src/shared/MovimentoArma.luau`; o dano, o alcance e os tempos não mudaram.
+
+## Rua do Quartel (0.70.0)
+Os dois lados da última rua que faltava. Agora as 6 ruas têm construção.
+- **Vila militar** (112 x 76, do lado direito de quem vai para o quartel): murada, portão que abre, guarita e 4 casas por dentro (arrumada, revirada,
+  queimada sem telhado na sala e a de quem resistiu, com munição e arma). Quintais, campinho e **caixa-d'água** de 22 de altura
+  com escada e arma lá em cima.
+- **Campo de evacuação** (110 x 72, em frente): gabiões com arame, triagem, quarentena (ninho grande), barracas, refeitório de
+  lona, banheiros, blindado, fardo de paraquedas e o **ônibus**, que dá para entrar. Há um rombo no muro dos fundos.
+- **Clube de tiro** (60 x 66): 2 painéis de pistola e uma estante de fuzis que funcionam (pôr e tirar), sala do cofre e estande
+  de 5 raias com alvos.
+- **Barreira** na rua, antes do quartel: guarita, cancelas erguidas e blocos; sobra uma faixa de 12 para passar com veículo.
+- No resto da rua, lojas, casas e predinhos (`FAIXAS` no `BairrosModelo`).
+Código: `VilaModelo` (blocos e pontos), `Vila` (monta e liga os suportes). Painel de teste: VILA MILITAR, CAIXA-D'ÁGUA, CAMPO DE
+EVACUAÇÃO, CLUBE DE TIRO, BARREIRA DO QUARTEL.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
