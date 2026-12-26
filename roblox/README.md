@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.64.0)
+## Versão beta (0.65.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -239,6 +239,17 @@ Só no cliente, para aliviar o FPS: a partir de 80 studs somem as miudezas (rost
 calça e sapato. Corpo, chapéu, capuz, camisa e mangas ficam. Com mira ou luneta vale a distância que se vê.
 - `Zumbis.separarVisual` põe os blocos em `Visual/Perto` e `Visual/Medio`; o `AnimZumbi` tira e devolve as pastas.
 - Ajustes: `Config.ZUMBI_LONGE_1`, `ZUMBI_LONGE_2`, `ZUMBI_FACE_PERTO`, `ZUMBI_FACE_MEDIO`.
+
+## Zumbis novos: visual e comportamento (0.65.0)
+**Visual** (`Shared/ZumbiModelo`): `montar(id, semente)` sorteia pele, roupa, cabelo, chapéu, boca, olho e feridas; a mesma semente dá
+sempre o mesmo zumbi. Mandíbula caída, costelas, osso do braço, joelho ralado, dedos em garra. Altura varia um pouco.
+**Sentidos** (`Systems/Zumbis`): campo de visão de 140 graus, parede tapa e vidro não; escutam tiro, motor e passos (deitado não faz
+barulho); perdeu de vista, vão até o último lugar e procuram em volta. A horda da noite continua sabendo onde todos estão.
+**Grupo** (`Shared/MenteZumbi`, só contas): quem acha alguém grita e chama os outros; cercam em 8 lugares; dividem os jogadores.
+**Golpes:** corredor dá bote, brutamontes investe em linha reta e derruba (bate na parede e fica tonto), andarilho agarra (rolar
+solta), operário dá pancada. Atributos `Acao` e `AcaoT` no zumbi; poses em `Shared/PosesZumbi`; empurrão em `Controllers/Derrubado`.
+**Tiros:** dano somado em meio segundo faz cambalear ou cair. **Amanheceu:** a horda foge e some.
+Números em `Config.ZUMBI_*`, `BOTE_*`, `INVESTIDA_*`, `AGARRA_*`, `PANCADA_*` e `FUGA_*`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
@@ -1058,7 +1069,7 @@ caixote em `LootRaro.luau`. Painel de teste: **MUNDO → ESCONDERIJO** (um na su
 O relógio anda (6 min de dia, 4 de noite; começa às 16h, a 1ª noite chega em ~1min15). À noite o céu escurece
 azulado, o farol da moto acende e vem a **horda**: aviso "NOITE N — A HORDA ESTÁ CHEGANDO", até 26 zumbis na
 1ª noite (+8 por noite, máx. 60), nascendo mais perto, mais rápidos, mais corredores (brutamontes a partir da 2ª)
-e todos sabendo onde você está. Ao amanhecer os zumbis da horda pegam fogo (chamas em blocos) e morrem:
+e todos sabendo onde você está. (Antes da 0.65.0) ao amanhecer os zumbis da horda pegavam fogo e morriam; agora fogem e somem:
 "VOCÊ SOBREVIVEU À NOITE N". Relógio e contador da horda no topo da tela. Números em `Config.luau` (HORA_*, DIA_*,
 NOITE_*, HORDA_*).
 

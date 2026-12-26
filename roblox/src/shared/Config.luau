@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.64.0-beta",
+	VERSAO = "0.65.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -397,7 +397,28 @@ local Config = {
 	-- zumbis
 	ZUMBIS_MAX = 18, -- quantos ao mesmo tempo no mapa
 	ZUMBIS_DISTANCIA_NASCER = { 60, 200 }, -- studs de algum jogador
-	ZUMBIS_FARO = 80, -- distância em que vê o jogador
+	ZUMBIS_FARO = 80, -- distância em que vê o jogador (na frente dele e sem parede no meio)
+	ZUMBI_VISAO_ANGULO = 140, -- graus do campo de visão
+	ZUMBI_SENTE = 9, -- mais perto que isso percebe até de costas
+	ZUMBI_OUVE_CORRER = 34, -- studs: passos correndo
+	ZUMBI_OUVE_ANDAR = 13, -- andando (deitado não faz barulho)
+	ZUMBI_OUVE_MOTOR = 75, -- veículo andando
+	ZUMBI_MEMORIA = 25, -- segundos procurando depois de perder de vista
+	ZUMBI_PROCURA = 3, -- quantos cantos olha em volta do último lugar
+	ZUMBI_GRITO_RAIO = 45, -- quem acha alguém grita: os acordados a essa distância vêm
+	ZUMBI_CERCO_RAIO = 28, -- a essa distância começam a cercar
+	ZUMBI_DIVIDE = 9, -- cada zumbi já em cima de um jogador vale como estes studs a mais na escolha
+	-- reação aos tiros (frações da vida máxima, dano somado em meio segundo)
+	ZUMBI_CAMBALEIA = 0.2,
+	ZUMBI_CAI = 0.5, -- escopeta de perto
+	ZUMBI_CAI_PERNA = 0.35, -- chance de cair com tiro na perna
+	ZUMBI_CAIDO = 1.9, -- segundos no chão
+	-- golpes especiais: distâncias { de, até }, recarga { de, até }
+	BOTE_DIST = { 7, 16 }, BOTE_RECARGA = { 5, 8 }, BOTE_VEL = 34, BOTE_DANO = 1.4, -- corredor
+	INVESTIDA_DIST = { 10, 28 }, INVESTIDA_RECARGA = { 9, 13 }, INVESTIDA_VEL = 27, INVESTIDA_TEMPO = 1.4, INVESTIDA_TONTO = 1.8, -- brutamontes
+	AGARRA_CHANCE = 0.35, AGARRA_RECARGA = { 7, 11 }, AGARRA_MORDIDAS = 3, AGARRA_DANO = 0.6, AGARRADO_VEL = 4, -- andarilho
+	PANCADA_CHANCE = 0.4, PANCADA_RECARGA = { 4, 7 }, PANCADA_DANO = 1.8, -- operário
+	FUGA_VEL = 19, FUGA_SOME = 90, FUGA_TEMPO = 25, -- horda fugindo quando amanhece
 	ZUMBIS_FARO_IRRITADO = 220, -- depois de levar tiro
 	ZUMBIS_ALCANCE_ATAQUE = 4,
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,

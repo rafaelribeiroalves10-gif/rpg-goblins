@@ -18,7 +18,7 @@ local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Efeit
 
 local AnimZumbi = {}
 
-type Estado = { nivel: number, soltos: { Instance }?, n: number, resto: number, fase: number, semente: number, lado: number, tFogo: number }
+type Estado = { nivel: number, soltos: { Instance }?, n: number, resto: number, fase: number, semente: number, lado: number }
 local estados: { [Instance]: Estado } = {}
 
 -- menos peças de longe: nível 1 = tudo; 2 = sem Visual/Perto; 3 = sem Visual/Perto e Visual/Medio. A pasta sai do mundo só
@@ -52,29 +52,6 @@ local PERTO, MEIO = 90, 180
 -- gira a parte em torno do próprio centro (R no espaço da Part1)
 local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
-end
-
--- chama em blocos: cubos laranja/amarelo que sobem e somem
-local CORES_FOGO = { Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 140, 30), Color3.fromRGB(230, 70, 20) }
-local function chama(pos: Vector3)
-	local s = 0.25 + math.random() * 0.35
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Color = CORES_FOGO[math.random(1, #CORES_FOGO)]
-	p.Size = Vector3.one * s
-	p.CFrame = CFrame.new(pos)
-	p.Parent = workspace
-	TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + math.random(), (math.random() - 0.5) * 0.6)),
-		Size = Vector3.one * s * 0.3,
-		Transparency = 0.6,
-	}):Play()
-	Debris:AddItem(p, 0.6)
 end
 
 -- respingo em cubos: sangue e poeira voando na direção da moto
@@ -137,7 +114,7 @@ function AnimZumbi.start()
 			local e = estados[m]
 			local novo = e == nil
 			if not e then
-				e = { nivel = 1, soltos = nil, n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
+				e = { nivel = 1, soltos = nil, n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1 }
 				estados[m] = e
 			end
 			local longe = (raiz.Position - olho).Magnitude * zoom
@@ -153,24 +130,21 @@ function AnimZumbi.start()
 			e.fase += passou * v * 0.55
 			local passo = math.min(1, v / 6)
 			local s = t + e.semente
-			if m:GetAttribute("Queimando") then
-				e.tFogo += passou
-				while e.tFogo > 0.05 do
-					e.tFogo -= 0.05
-					chama(torso.Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
-				end
-			end
 
 			-- golpe: 0 -> 1 -> 0 em 0,45 s
 			local dA = agoraServidor - ((m:GetAttribute("Ataque") :: number?) or -99)
 			local golpe = if dA >= 0 and dA < 0.45 then math.sin(dA / 0.45 * math.pi) else 0
 
-			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala }
+			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala, corre = math.clamp((v - 9) / 9, 0, 1),
+				acao = m:GetAttribute("Acao") :: string?, ta = agoraServidor - ((m:GetAttribute("AcaoT") :: number?) or 0) }
+			local acao = if d.acao then PosesZumbi.acao(d) else nil -- golpe especial, tropeço, grito
 			local dE = agoraServidor - ((m:GetAttribute("Escalando") :: number?) or -99)
 			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)
 			local pose
 			if m:GetAttribute("Rastejando") then -- sem perna (Systems/Desmembramento)
 				pose = PosesZumbi.rastejando(d)
+			elseif acao then
+				pose = acao
 			elseif m:GetAttribute("Dormindo") then
 				pose = PosesZumbi.dormindo(d)
 			elseif dE >= 0 and dE < 4 then

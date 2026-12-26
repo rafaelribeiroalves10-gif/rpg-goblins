@@ -345,6 +345,15 @@ local function adicionarZumbi(m: Instance)
 		local c = pertoZumbi(m)
 		if c and m:GetAttribute("Acordou") then Audio.tocar("zumbi_grito", c) end
 	end))
+	table.insert(z.conexoes, m:GetAttributeChangedSignal("AcaoT"):Connect(function() -- golpes especiais e tropeços (Systems/Zumbis)
+		local c, a = pertoZumbi(m), m:GetAttribute("Acao")
+		if not c then return end
+		if a == "bote" or a == "pancada" or a == "agarra" then
+			Audio.tocar("zumbi_grito", c)
+		elseif a == "cambaleia" or a == "caido" then
+			Audio.tocar("zumbi_gemido", c)
+		end
+	end))
 end
 
 local function removerZumbi(m: Instance)

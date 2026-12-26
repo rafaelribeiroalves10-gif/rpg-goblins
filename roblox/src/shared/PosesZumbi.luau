@@ -12,6 +12,9 @@ export type Dados = {
 	golpe: number, -- 0..1
 	g: number, -- grito (0..1) ou relógio da escalada
 	escala: number,
+	corre: number?, -- 0 andando .. 1 disparado
+	acao: string?, -- atributo "Acao" (Systems/Zumbis) e há quantos segundos
+	ta: number?,
 }
 export type Pose = { [string]: CFrame }
 local A = CFrame.Angles
@@ -40,7 +43,8 @@ local function emPe(p: Pose, corpo: CFrame, cD: number, jD: number, cE: number, 
 end
 local function andar(p: Pose, corpo: CFrame, d: Dados)
 	-- a perna que vai para a frente dobra o joelho; a do lado torto quase não dobra (arrasta)
-	local h, vai = sin(d.fase) * 0.55 * d.passo, cos(d.fase) * d.passo
+	local corre = d.corre or 0
+	local h, vai = sin(d.fase) * (0.55 + 0.35 * corre) * d.passo, cos(d.fase) * (1 + 0.4 * corre) * d.passo
 	local solta = 0.14 -- joelhos sempre um pouco moles
 	local dD, dE = if d.lado > 0 then 0.35 else 1, if d.lado > 0 then 1 else 0.35
 	emPe(p, corpo, solta - h, solta * 2 + max(0, -vai) * 0.95 * dD, solta + h, solta * 2 + max(0, vai) * 0.95 * dE, d.escala)
@@ -48,13 +52,14 @@ end
 
 function PosesZumbi.andando(d: Dados): Pose
 	local p: Pose = {}
-	local sobe = 1.25 + sin(d.s * 2.1) * 0.07 + d.golpe * 0.95
-	local balanco = sin(d.fase) * 0.12 * d.passo
+	local corre = d.corre or 0
+	local sobe = 1.25 - 0.25 * corre + sin(d.s * 2.1) * 0.07 + d.golpe * 0.95
+	local balanco = sin(d.fase) * (0.12 + 0.45 * corre) * d.passo
 	-- braços para a frente, cotovelos moles e mãos caídas; no golpe sobem dobrados e as mãos abrem
 	braco(p, "Right", sobe + balanco, 0.3 + sin(d.s * 1.6) * 0.08 + d.golpe * 0.6, -0.45 + d.golpe * 0.7)
 	braco(p, "Left", sobe - 0.15 - balanco, 0.42 + sin(d.s * 1.4 + 1) * 0.08 + d.golpe * 0.6, -0.6 + d.golpe * 0.8)
-	andar(p, A(-0.14 - d.golpe * 0.15, 0, sin(d.fase) * 0.06 * d.passo), d)
-	p.Neck = A(-0.18 + sin(d.s * 1.3) * 0.06 - d.golpe * 0.2, sin(d.s * 0.7) * 0.15, 0.22 * d.lado)
+	andar(p, A(-0.14 - 0.22 * corre - d.golpe * 0.15, 0, sin(d.fase) * 0.06 * d.passo), d)
+	p.Neck = A(-0.18 + 0.25 * corre + sin(d.s * 1.3) * 0.06 - d.golpe * 0.2, sin(d.s * 0.7) * 0.15, 0.22 * d.lado)
 	return p
 end
 
@@ -107,6 +112,136 @@ function PosesZumbi.rastejando(d: Dados): Pose
 	p.Root = CFrame.new(0, -1.15 * d.escala, -0.4 * d.escala) * A(-1.38, 0, puxa * 0.08) * CFrame.new(0, -d.escala, 0)
 	p.Neck = A(1.0 + d.golpe * 0.2, sin(d.s * 0.7) * 0.15, 0)
 	return p
+end
+
+-- 0 antes de `a`, 1 depois de `b`, suave no meio
+local function rampa(t: number, a: number, b: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+-- as ações do servidor; devolve nil se não conhece (ou já acabou): fica a pose normal
+local ACOES: { [string]: (Dados, number) -> Pose? } = {}
+
+-- corredor: agacha (0 a 0,4 s), voa esticado com as mãos na frente e cai de joelho dobrado
+function ACOES.bote(d, t)
+	local p: Pose = {}
+	local agacha = rampa(t, 0, 0.3) * (1 - rampa(t, 0.38, 0.48))
+	local voa = rampa(t, 0.38, 0.5) * (1 - rampa(t, 0.95, 1.1))
+	local cai = rampa(t, 0.95, 1.1) * (1 - rampa(t, 1.4, 1.7))
+	for l, x in { Right = 1, Left = -1 } :: { [string]: number } do
+		braco(p, l, 0.9 - agacha * 1.5 + voa * 1.5 + cai * 0.1, 0.4 + agacha * 0.5 - voa * 0.2, -0.3 + voa * 0.6, 0.1 * voa * x * x)
+	end
+	local dobra = agacha * 0.95 + cai * 0.7
+	local corpo = A(-0.14 - agacha * 0.5 - voa * 0.75 - cai * 0.45, 0, 0)
+	if voa > 0.5 then -- no ar: pernas para trás
+		perna(p, "Right", corpo, -0.55 * voa, 0.35)
+		perna(p, "Left", corpo, -0.2 * voa, 0.9)
+		p.Root = corpo
+	else
+		emPe(p, corpo, 0.14 + dobra, 0.28 + dobra * 1.7, 0.1 + dobra * 0.7, 0.3 + dobra * 1.6, d.escala)
+	end
+	p.Neck = A(0.1 + agacha * 0.5 + voa * 0.55, 0, 0.1 * d.lado)
+	return p
+end
+
+-- brutamontes: bate no peito se inclinando (0 a 0,8 s) e dispara de ombro na frente
+function ACOES.investida(d, t)
+	local p: Pose = {}
+	local vai = rampa(t, 0.65, 0.85)
+	local bate = sin(t * 22) * (1 - vai)
+	braco(p, "Right", 0.75 + bate * 0.35 + vai * 0.35, 1.5 - vai * 0.2, 0.2, 0.15)
+	braco(p, "Left", 0.75 - bate * 0.35 - vai * 0.9 + sin(d.fase) * 0.4 * vai, 1.5 - vai * 0.7, 0.2, 0.15)
+	local dd = table.clone(d)
+	dd.corre = vai
+	andar(p, A(0.12 - vai * 0.62, vai * 0.35, 0), dd)
+	p.Neck = A(0.3 + vai * 0.25, -vai * 0.3, 0)
+	return p
+end
+
+-- bateu na parede: cambaleia no lugar com a mão na cabeça
+function ACOES.tonto(d, t)
+	local p: Pose = {}
+	local gira = t * 5
+	braco(p, "Right", 1.9, 1.9, 0.2, 0.1)
+	braco(p, "Left", 0.2 + sin(gira) * 0.2, 0.4, 0, 0.35)
+	emPe(p, A(-0.1 + cos(gira) * 0.12, 0, sin(gira) * 0.16), 0.2, 0.45, 0.05, 0.3, d.escala)
+	p.Neck = A(-0.3 + sin(gira) * 0.2, 0, cos(gira) * 0.3)
+	return p
+end
+
+-- andarilho: abraça e morde sem parar
+function ACOES.agarra(d, t)
+	local p: Pose = {}
+	local pega = rampa(t, 0.1, 0.35)
+	local morde = max(0, sin((t - 0.35) * math.pi * 2 / 0.7)) * pega
+	braco(p, "Right", 1.35 + pega * 0.15, 0.5 + pega * 0.35, 0.2, 0.5 * (1 - pega) - 0.25 * pega)
+	braco(p, "Left", 1.35 + pega * 0.15, 0.5 + pega * 0.35, 0.2, 0.5 * (1 - pega) - 0.25 * pega)
+	emPe(p, A(-0.2 - morde * 0.18, 0, sin(t * 9) * 0.05), 0.4, 0.55, -0.1, 0.25, d.escala)
+	p.Neck = A(0.25 - morde * 0.55, 0, 0.3 * d.lado * (1 - morde))
+	return p
+end
+
+-- operário: os dois braços bem para o alto (até 0,45 s) e desce com o corpo todo
+function ACOES.pancada(d, t)
+	local p: Pose = {}
+	local arma = rampa(t, 0, 0.4) * (1 - rampa(t, 0.46, 0.58))
+	local desce = rampa(t, 0.46, 0.58) * (1 - rampa(t, 0.8, 1.1))
+	local sobe = 1.2 + arma * 1.65 - desce * 0.45
+	braco(p, "Right", sobe, 0.35 + arma * 0.6 - desce * 0.2, 0, -0.12)
+	braco(p, "Left", sobe, 0.35 + arma * 0.6 - desce * 0.2, 0, -0.12)
+	emPe(p, A(-0.12 + arma * 0.32 - desce * 0.5, 0, 0), 0.35 + desce * 0.25, 0.5 + desce * 0.35, -0.05 - desce * 0.1, 0.25 + desce * 0.2, d.escala)
+	p.Neck = A(0.1 + desce * 0.3 - arma * 0.1, 0, 0.12 * d.lado)
+	return p
+end
+
+-- levou um tiro forte: o corpo joga para trás, um passo para se segurar
+function ACOES.cambaleia(d, t)
+	local p: Pose = {}
+	local k = rampa(t, 0, 0.09) * (1 - rampa(t, 0.25, 0.6))
+	braco(p, "Right", 1.1 - k * 0.6, 0.4 + k * 0.5, -0.2, k * 0.7)
+	braco(p, "Left", 1.0 + k * 0.5, 0.4 + k * 0.7, -0.2, k * 0.5)
+	emPe(p, A(-0.14 + k * 0.6, k * 0.35 * d.lado, 0), 0.2 + k * 0.3, 0.35 + k * 0.3, 0.1 - k * 0.6, 0.3 + k * 0.2, d.escala)
+	p.Neck = A(-0.1 + k * 0.5, 0, 0.2 * d.lado + k * 0.2)
+	return p
+end
+
+-- derrubado (o corpo está caído de verdade, é a física): membros soltos se mexendo devagar
+function ACOES.caido(d, t)
+	local p: Pose = { Root = CFrame.identity }
+	local mexe = rampa(t, 0.8, 1.4) * sin(t * 6)
+	braco(p, "Right", 0.5 + mexe * 0.3, 0.5, 0, 0.7)
+	braco(p, "Left", 0.2 - mexe * 0.3, 0.9, 0, 0.5)
+	for l, x in { Right = 1, Left = -1 } :: { [string]: number } do
+		p[l .. "Hip"] = A(0.3 + mexe * 0.25 * x, 0, 0.18 * x)
+		p[l .. "Knee"] = A(-0.6 - mexe * 0.25 * x, 0, 0)
+		p[l .. "Ankle"] = A(-0.2, 0, 0)
+	end
+	p.Neck = A(0.1 + mexe * 0.2, 0, 0.25 * d.lado)
+	return p
+end
+
+-- perdeu de vista: para e olha para um lado e para o outro, farejando
+function ACOES.procura(d, t)
+	local p: Pose = {}
+	local olha = sin(t / 1.3 * math.pi * 2)
+	braco(p, "Right", 0.5, 0.7, -0.4)
+	braco(p, "Left", 0.35, 0.9, -0.5)
+	emPe(p, A(-0.22, olha * 0.25, 0), 0.25, 0.45, 0.05, 0.3, d.escala)
+	p.Neck = A(0.2 + sin(t * 14) * 0.04, olha * 0.8, 0.1 * d.lado)
+	return p
+end
+
+function ACOES.grito(d, t)
+	if t > 1 then return nil end
+	local dd = table.clone(d)
+	dd.g = sin(t * math.pi)
+	return PosesZumbi.acordando(dd)
+end
+
+function PosesZumbi.acao(d: Dados): Pose?
+	local f = if d.acao then ACOES[d.acao] else nil
+	return if f then f(d, d.ta or 0) else nil
 end
 
 return PosesZumbi

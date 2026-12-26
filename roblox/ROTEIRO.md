@@ -63,6 +63,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Jogadores em R15, com cotovelo e joelho dobrando, e armas, itens e galão adaptados (0.62.0).
 - [x] Zumbis em R15, com poses novas (0.63.0).
 - [x] Zumbis de longe com menos peças (0.64.0).
+- [x] Zumbis novos: visual variado, visão e audição, cerco, golpes por tipo, reação aos tiros (0.65.0).
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
@@ -160,10 +161,10 @@ onda de brutamontes, onda que vem toda de um lado só.
 - [ ] Spawn a distância média dos jogadores, vindo de vários lados
 - [ ] Tabela de dificuldade por onda (quantidade, tipos, velocidade)
 - [ ] Ao amanhecer: aviso "ONDA 3 SOBREVIVIDA" + recompensa
-- [ ] Ao amanhecer, os zumbis da onda que sobraram **saem correndo para longe e desaparecem** (✅ decidido)
+- [x] Ao amanhecer, os zumbis da onda que sobraram **saem correndo para longe e desaparecem** (✅ decidido)
 - [ ] Ondas especiais e onda de chefe (a cada 5 / 10)
 - [ ] Ajuste pela quantidade de jogadores no servidor (mais gente = mais zumbis por onda)
-- [ ] Zumbis da onda escolhem alvos espalhados entre os jogadores (não vão todos no mesmo)
+- [x] Zumbis da onda escolhem alvos espalhados entre os jogadores (não vão todos no mesmo)
 - [ ] Quem entra com a partida rolando nasce na zona segura e pega a onda atual
 
 ### Fase 4 — Progressão e recompensa

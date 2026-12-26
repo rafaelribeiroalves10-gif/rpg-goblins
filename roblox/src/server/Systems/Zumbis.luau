@@ -1,5 +1,10 @@
 --!strict
--- Zumbis: nascem longe dos jogadores, vagam, sentem o jogador por perto e atacam corpo a corpo.
+-- Zumbis: nascem longe dos jogadores, vagam, enxergam e escutam os jogadores e atacam corpo a corpo.
+-- Sentidos: só enxerga o que está na frente e sem parede no meio; escuta tiro, motor e passo (correndo mais que andando;
+-- deitado, nada). Perdeu de vista: vai até onde viu por último e procura em volta. Os da horda sabem onde todos estão.
+-- Grupo: quem acha alguém grita e chama os outros; cada um pega um lugar em volta do jogador (Shared/MenteZumbi).
+-- Golpes: corredor dá bote, brutamontes investe e derruba, andarilho agarra, operário dá pancada (atributos "Acao" e
+-- "AcaoT", que os clientes animam). Tiro forte faz cambalear ou cair. Amanheceu: a horda foge e some.
 -- Ninhos nas ruínas: quando alguém chega perto de uma ruína (os pontos de loot do hotel, torre, shopping e das ruínas
 -- e baldios da cidade), nasce lá dentro um GRUPO dormindo (de pé, cabeça baixa, parado). Chegou perto, atirou, fez
 -- barulho ou acertou um deles: o grupo inteiro acorda de uma vez (grito) e vem junto; acordados, não se afastam do
@@ -18,6 +23,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local Corpo = require(Shared.Corpo)
+local MenteZumbi = require(Shared.MenteZumbi)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
@@ -29,6 +35,7 @@ local Personagens = require(script.Parent.Personagens)
 local Portas = require(script.Parent.Portas)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
+local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
@@ -60,6 +67,19 @@ type Estado = {
 	rota: Rota?, -- caminho calculado (entrar em prédio, subir escada, contornar parede)
 	calculando: boolean,
 	proxRota: number,
+	alvo: BasePart?, -- quem ele está perseguindo
+	vaga: number, -- lugar dele em volta do alvo (0 = sem lugar)
+	visto: Vector3?, -- onde viu alguém pela última vez (ou onde foi chamado a procurar)
+	vistoEm: number,
+	procura: number, -- quantos cantos ainda vai olhar antes de desistir
+	proxGrito: number,
+	ocupadoAte: number, -- no meio de um golpe, grito ou tropeço
+	acaoN: number, -- muda a cada ação: uma nova cancela a que estava acontecendo
+	proxGolpe: number, -- quando pode dar o golpe especial de novo
+	caidoAte: number, -- derrubado (0 = de pé)
+	abalo: number, -- dano levado há pouco (cambaleia ou cai)
+	abaloEm: number,
+	fugindo: number, -- desde quando foge do amanhecer (0 = não)
 }
 -- caminho do PathfindingService: os pontos, qual é o próximo, para onde ia e quando foi calculado
 type Rota = { pontos: { PathWaypoint }, i: number, alvo: Vector3, criada: number }
@@ -148,13 +168,14 @@ end
 local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local b = base
 	if not b then return nil end
-	local t = ZumbiModelo.TIPOS[id]
+	local t = table.clone(ZumbiModelo.TIPOS[id])
+	if not t.unico then t.escala *= rng:NextNumber(0.94, 1.07) end -- uns mais altos que os outros
 	local m = b:Clone()
 	m.Name = "Zumbi"
 	for _, s in m:GetDescendants() do
 		if s:IsA("BaseScript") or s:IsA("Animator") then s:Destroy() end
 	end
-	local vis = ZumbiModelo.montar(id)
+	local vis = ZumbiModelo.montar(id, rng:NextInteger(1, 2 ^ 30))
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
 	separarVisual(m)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
@@ -184,6 +205,8 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
 		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0, rota = nil, calculando = false, proxRota = 0,
+		alvo = nil, vaga = 0, visto = nil, vistoEm = 0, procura = 0, proxGrito = 0, ocupadoAte = 0, acaoN = 0, proxGolpe = 0,
+		caidoAte = 0, abalo = 0, abaloEm = 0, fugindo = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -193,6 +216,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	end)
 	hum.Died:Connect(function()
 		vivos[m] = nil
+		e.acaoN += 1 -- larga quem estava segurando
 		raiz.Anchored = false -- morreu no meio de uma escalada: cai
 		m:SetAttribute("Escalando", nil)
 		local nh = e.ninho
@@ -252,13 +276,15 @@ local function pontoNascer(mn: number, mx: number): Vector3?
 end
 
 -- o grupo inteiro do ninho acorda de uma vez (os clientes animam o grito)
-local function acordar(nh: Ninho, agora: number)
+local function acordar(nh: Ninho, agora: number, onde: Vector3?)
 	local t = workspace:GetServerTimeNow()
 	for _, m in nh.membros do
 		local e = vivos[m]
 		if e and e.dormindo then
 			e.dormindo = false
 			e.irritadoAte = math.max(e.irritadoAte, agora + 12)
+			e.proxGrito = agora + 20 -- já grita ao acordar
+			if onde then e.visto, e.vistoEm, e.procura = onde, agora, Config.ZUMBI_PROCURA end
 			m:SetAttribute("Dormindo", nil)
 			m:SetAttribute("Acordou", t)
 		end
@@ -460,104 +486,520 @@ local function irAte(e: Estado, destino: Vector3, agora: number, perto: boolean)
 	if not seguirRota(e, e.raiz.Position) then e.hum:MoveTo(destino) end
 end
 
-local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
-	if e.escalando then return end
-	atualizarFiltroVisao(agora)
-	local pos = e.raiz.Position
-	if e.dormindo then
-		-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
-		local perto = false
-		for _, a in alvos do
-			if (a.Position - pos).Magnitude < Config.NINHO_ACORDA then perto = true end
+-- ===== ações: golpes especiais, grito, cambalear, cair =====
+local function sorteia(faixa: { number }): number
+	return rng:NextNumber(faixa[1], faixa[2])
+end
+local function parar(e: Estado)
+	e.rota = nil
+	e.hum:MoveTo(e.raiz.Position)
+	e.hum:Move(Vector3.zero)
+end
+-- começa uma ação que dura `dur` s (os clientes animam pelo nome); devolve o número dela: mudou = foi interrompida
+local function agir(m: Model, e: Estado, nome: string, dur: number): number
+	e.acaoN += 1
+	e.ocupadoAte = os.clock() + dur
+	m:SetAttribute("Acao", nome)
+	m:SetAttribute("AcaoT", workspace:GetServerTimeNow())
+	return e.acaoN
+end
+local function vale(m: Model, e: Estado, n: number): boolean
+	return e.acaoN == n and e.hum.Health > 0 and m.Parent ~= nil
+end
+local function virarPara(e: Estado, para: Vector3)
+	local p = e.raiz.Position
+	local reto = Vector3.new(para.X, p.Y, para.Z)
+	if (reto - p).Magnitude > 0.3 then e.raiz.CFrame = CFrame.lookAt(p, reto) end
+end
+
+-- cai no chão de verdade (física) e levanta depois de `tempo` s (o pensar tira)
+local function cair(m: Model, e: Estado, vel: Vector3, tempo: number)
+	if e.escalando or e.raiz.Anchored then return end
+	agir(m, e, "caido", tempo)
+	e.caidoAte = os.clock() + tempo
+	e.rota = nil
+	e.hum.PlatformStand = true
+	e.raiz:ApplyImpulse(vel * e.raiz.AssemblyMass)
+end
+
+-- cada dano em zumbi passa por aqui: vai atrás de quem atirou; o dano somado em meio segundo faz cambalear ou cair
+local function levouTiro(hum: Humanoid, dano: number, tipo: string, parte: BasePart?, origem: Vector3?)
+	local m = hum.Parent
+	local e = if m and m:IsA("Model") then vivos[m] else nil
+	if not e or not m or not m:IsA("Model") or hum.Health <= 0 or dano <= 0 then return end
+	local agora = os.clock()
+	if origem and not e.alvo then
+		e.ouviu, e.ouviuAte, e.visto = origem, agora + 20, nil
+	end
+	if agora - e.abaloEm > 0.5 then e.abalo = 0 end
+	e.abaloEm = agora
+	e.abalo += dano / hum.MaxHealth
+	if e.escalando or agora < e.caidoAte or m:GetAttribute("Rastejando") then return end
+	local grande = e.tipo.escala > 1.2
+	local dir = if origem then (e.raiz.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
+	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.zero
+	local naPerna = tipo == "bala" and parte ~= nil and string.find(Corpo.nome6(parte.Name) or "", "Leg") ~= nil
+	local cai = tipo == "explosao" or (not grande and (e.abalo >= Config.ZUMBI_CAI or (naPerna and e.abalo >= 0.12 and rng:NextNumber() < Config.ZUMBI_CAI_PERNA)))
+	if cai then
+		e.abalo = 0
+		cair(m, e, dir * (if tipo == "explosao" then 26 else 14) + Vector3.new(0, 10, 0), Config.ZUMBI_CAIDO)
+	elseif e.abalo >= Config.ZUMBI_CAMBALEIA * (if grande then 1.6 else 1) then
+		e.abalo = 0
+		agir(m, e, "cambaleia", 0.5)
+		parar(e)
+		e.raiz:ApplyImpulse(dir * 9 * e.raiz.AssemblyMass)
+	end
+end
+
+-- acerta o alvo se ainda dá (perto, sem porta no meio, sem estar rolando); devolve o personagem acertado
+local function acertar(m: Model, e: Estado, alvo: BasePart, alcance: number, mult: number): Model?
+	local char = alvo.Parent
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not char:IsA("Model") or not h or h.Health <= 0 or e.hum.Health <= 0 then return nil end
+	if (alvo.Position - e.raiz.Position).Magnitude > alcance or Portas.entre(e.raiz.Position, alvo.Position) then return nil end
+	if Rolamento.invencivel(char) then return nil end -- rolando: passa
+	Coletes.dano(h, e.tipo.dano * mult * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço, mais fraco
+	return char
+end
+-- empurra (e derruba, se `tempo` > 0) o jogador: a física do personagem é do cliente dele (Controllers/Derrubado)
+local function empurrarJogador(char: Model, vel: Vector3, tempo: number)
+	local j = Players:GetPlayerFromCharacter(char)
+	local h = char:FindFirstChildOfClass("Humanoid")
+	if j and h and h.Health > 0 and not h.Sit then Rede.para(j, "Derrubar", vel, tempo) end
+end
+
+local function rumo(e: Estado, alvo: BasePart): Vector3
+	local d = (alvo.Position - e.raiz.Position) * Vector3.new(1, 0, 1)
+	return if d.Magnitude > 0.1 then d.Unit else e.raiz.CFrame.LookVector
+end
+
+-- corredor: agacha e pula em cima
+local function bote(m: Model, e: Estado, alvo: BasePart)
+	local n = agir(m, e, "bote", 1.7)
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.spawn(function()
+		task.wait(0.4)
+		if not vale(m, e, n) then return end
+		local dir = rumo(e, alvo)
+		virarPara(e, alvo.Position)
+		e.hum.WalkSpeed = Config.BOTE_VEL
+		e.hum:MoveTo(e.raiz.Position + dir * 40)
+		e.hum.Jump = true
+		e.raiz.AssemblyLinearVelocity = dir * Config.BOTE_VEL + Vector3.new(0, 24, 0)
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.6 do
+			RunService.Heartbeat:Wait()
+			if not vale(m, e, n) then return end
+			local char = acertar(m, e, alvo, 3.6, Config.BOTE_DANO)
+			if char then
+				empurrarJogador(char, dir * 22 + Vector3.new(0, 8, 0), 0)
+				break
+			end
 		end
-		local nh = e.ninho
-		if nh and (perto or agora < e.irritadoAte or (e.ouviu ~= nil and agora < e.ouviuAte)) then
-			acordar(nh, agora)
+		e.hum.WalkSpeed = e.tipo.velocidade
+		parar(e) -- errou ou acertou: fica um instante se recuperando
+	end)
+end
+
+-- brutamontes: urra e corre reto (não faz curva); pega alguém, derruba; bate na parede, fica tonto
+local function investida(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart })
+	local n = agir(m, e, "investida", 0.8 + Config.INVESTIDA_TEMPO + 0.4)
+	m:SetAttribute("Acordou", workspace:GetServerTimeNow()) -- o som do grito
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.spawn(function()
+		task.wait(0.8)
+		if not vale(m, e, n) then return end
+		local dir = rumo(e, alvo)
+		e.hum.WalkSpeed = Config.INVESTIDA_VEL
+		e.hum:MoveTo(e.raiz.Position + dir * 60)
+		local t0 = os.clock()
+		local pegos: { [BasePart]: boolean } = {}
+		while os.clock() - t0 < Config.INVESTIDA_TEMPO do
+			RunService.Heartbeat:Wait()
+			if not vale(m, e, n) then return end
+			for _, a in alvos do
+				if pegos[a] or not a.Parent then continue end
+				local char = acertar(m, e, a, 4.6 * e.tipo.escala / 1.35, 1)
+				if char then
+					pegos[a] = true
+					empurrarJogador(char, dir * 38 + Vector3.new(0, 20, 0), 1.3)
+				end
+			end
+			if os.clock() - t0 > 0.35 and (e.raiz.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < 5 then
+				Portas.empurrar(e.raiz.Position)
+				agir(m, e, "tonto", Config.INVESTIDA_TONTO)
+				break
+			end
+		end
+		e.hum.WalkSpeed = e.tipo.velocidade
+		parar(e)
+	end)
+end
+
+-- andarilho: agarra e morde várias vezes; solta se o jogador rolar, se levar um tranco ou morrer
+local function agarrar(m: Model, e: Estado, alvo: BasePart, char: Model)
+	local n = agir(m, e, "agarra", 0.35 + Config.AGARRA_MORDIDAS * 0.7)
+	parar(e)
+	local j = Players:GetPlayerFromCharacter(char)
+	task.spawn(function()
+		task.wait(0.35)
+		if not vale(m, e, n) or char:GetAttribute("Agarrado") then return end
+		if (alvo.Position - e.raiz.Position).Magnitude > 5 or Rolamento.invencivel(char) then return end
+		char:SetAttribute("Agarrado", true)
+		if j then Rede.para(j, "AvisoInventario", "AGARRADO! ROLE PARA SE SOLTAR") end
+		local solto = false
+		for _ = 1, Config.AGARRA_MORDIDAS do
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.65 and not solto do
+				RunService.Heartbeat:Wait()
+				local h = char:FindFirstChildOfClass("Humanoid")
+				solto = not vale(m, e, n) or not char.Parent or not h or h.Health <= 0 or char:GetAttribute("Rolando") ~= nil
+					or (alvo.Position - e.raiz.Position).Magnitude > 7
+				if not solto then virarPara(e, alvo.Position) end
+			end
+			if solto then break end
+			acertar(m, e, alvo, 7, Config.AGARRA_DANO)
+		end
+		char:SetAttribute("Agarrado", nil)
+		if solto and vale(m, e, n) then agir(m, e, "cambaleia", 0.7) end -- se soltou: o zumbi se desequilibra
+	end)
+end
+
+-- operário: levanta os dois braços e desce com tudo
+local function pancada(m: Model, e: Estado, alvo: BasePart)
+	local n = agir(m, e, "pancada", 1.1)
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.delay(0.55, function()
+		if not vale(m, e, n) then return end
+		local char = acertar(m, e, alvo, Config.ZUMBIS_ALCANCE_ATAQUE + 1.5, Config.PANCADA_DANO)
+		if char then empurrarJogador(char, rumo(e, alvo) * 26 + Vector3.new(0, 10, 0), 0) end
+	end)
+end
+
+-- tenta o golpe do tipo dele; devolve true se começou
+local function golpeEspecial(m: Model, e: Estado, alvo: BasePart, dist: number, alvos: { BasePart }, agora: number): boolean
+	if agora < e.proxGolpe or m:GetAttribute("Rastejando") then return false end
+	local char = alvo.Parent
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not char:IsA("Model") or not h then return false end
+	local tipo = m:GetAttribute("Tipo")
+	if tipo == "corredor" or tipo == "brutamontes" then
+		local f: { number } = if tipo == "corredor" then Config.BOTE_DIST else Config.INVESTIDA_DIST
+		if dist < f[1] or dist > f[2] or e.rota or not veDireto(e, alvo.Position) then return false end
+		if tipo == "corredor" then
+			e.proxGolpe = agora + sorteia(Config.BOTE_RECARGA)
+			bote(m, e, alvo)
 		else
-			return
+			e.proxGolpe = agora + sorteia(Config.INVESTIDA_RECARGA)
+			investida(m, e, alvo, alvos)
+		end
+		return true
+	end
+	if dist > Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala or semBracos(m) or Portas.entre(e.raiz.Position, alvo.Position) then return false end
+	if tipo == "operario" then
+		if rng:NextNumber() > Config.PANCADA_CHANCE then
+			e.proxGolpe = agora + 2.5
+			return false
+		end
+		e.proxGolpe = agora + sorteia(Config.PANCADA_RECARGA)
+		pancada(m, e, alvo)
+		return true
+	elseif not h.Sit and not char:GetAttribute("Agarrado") then
+		if rng:NextNumber() > Config.AGARRA_CHANCE then
+			e.proxGolpe = agora + 2.5
+			return false
+		end
+		e.proxGolpe = agora + sorteia(Config.AGARRA_RECARGA)
+		agarrar(m, e, alvo, char)
+		return true
+	end
+	return false
+end
+
+-- ===== sentidos =====
+-- enxerga `alvo` daqui? (parede tapa; vidro e grade não). Deitado atrás de um murinho não aparece.
+local function enxerga(e: Estado, alvo: BasePart): boolean
+	local o = e.raiz.Position + Vector3.new(0, 1.5 * e.tipo.escala, 0)
+	local deitado = alvo.Parent ~= nil and alvo.Parent:GetAttribute("Deitado") ~= nil
+	local fim = alvo.Position + Vector3.new(0, if deitado then 0 else 1.2, 0)
+	for _ = 1, 3 do
+		local res = workspace:Raycast(o, fim - o, filtroVisao)
+		if not res then return true end
+		if res.Instance.Transparency < 0.4 then return false end
+		if (fim - res.Position).Magnitude < 0.4 then return true end
+		o = res.Position + (fim - o).Unit * 0.2 -- vidro: continua do outro lado
+	end
+	return false
+end
+
+-- barulho em `origem`. `forte` (tiro, alarme): deixa bravo e acorda ninho de longe; passo só chama quem está perto
+local function escutar(origem: Vector3, raio: number, forte: boolean)
+	local agora = os.clock()
+	for _, e in vivos do
+		if (e.raiz.Position - origem).Magnitude > raio * (if e.dormindo and not forte then 0.6 else 1) then continue end
+		if forte then e.irritadoAte = math.max(e.irritadoAte, agora + 8) end
+		e.ouviu = origem
+		e.ouviuAte = agora + (if forte then 20 else 8)
+		if not e.alvo then e.visto = nil end -- o barulho novo vale mais que a lembrança
+	end
+end
+local function passosDosJogadores(alvos: { BasePart })
+	local chuva = 1 - 0.4 * (workspace:GetAttribute("Chuva") :: number? or 0)
+	for _, a in alvos do
+		local char = a.Parent
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not h or char:GetAttribute("Deitado") then continue end
+		local v = (a.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+		local raio = if h.Sit then (if v > 6 then Config.ZUMBI_OUVE_MOTOR else 0)
+			elseif v < 3 then 0
+			elseif char:GetAttribute("Correndo") then Config.ZUMBI_OUVE_CORRER
+			else Config.ZUMBI_OUVE_ANDAR
+		if raio > 0 then escutar(a.Position, raio * chuva, false) end
+	end
+end
+
+-- quantos perseguem cada jogador e que lugares em volta dele estão ocupados (refeito a cada volta do laço)
+local perseguindo: { [BasePart]: number } = {}
+local lugares: { [BasePart]: { [number]: number } } = {}
+local function contarCerco()
+	table.clear(perseguindo)
+	table.clear(lugares)
+	for _, e in vivos do
+		local a = e.alvo
+		if not a then continue end
+		perseguindo[a] = (perseguindo[a] or 0) + 1
+		if e.vaga > 0 then
+			local l = lugares[a] or {}
+			lugares[a] = l
+			l[e.vaga] = (l[e.vaga] or 0) + 1
 		end
 	end
-	-- procura o jogador mais perto
-	-- a horda sabe onde todo mundo está
-	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
-	faro *= 1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0) -- na neblina enxergam menos
-	local melhor: BasePart?, dist = nil, faro
+end
+
+local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): BasePart?
+	local irritado = agora < e.irritadoAte
+	local pos, olhar = e.raiz.Position, e.raiz.CFrame.LookVector
+	local faro = (if irritado then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO)
+		* (1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0)) -- na neblina enxergam menos
+	local melhor: BasePart?, nota = nil, math.huge
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
-		local dono = a.Parent
-		if not e.horda and agora >= e.irritadoAte and dono and dono:GetAttribute("Deitado") then d /= Config.DEITADO_FARO end -- deitado: passa mais despercebido
-		if d < dist then melhor, dist = a, d end
+		local n = MenteZumbi.nota(d, perseguindo[a] or 0, a == e.alvo, Config.ZUMBI_DIVIDE)
+		if n >= nota then continue end
+		if not e.horda then -- a horda sabe onde todo mundo está
+			local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
+			local fator = if deitado and not irritado then Config.DEITADO_FARO else 1 -- deitado: passa mais despercebido
+			if d > faro * fator then continue end
+			if a ~= e.alvo and d > Config.ZUMBI_SENTE * fator and not MenteZumbi.noCone(olhar, pos, a.Position, Config.ZUMBI_VISAO_ANGULO) then continue end
+			if not enxerga(e, a) then continue end
+		end
+		melhor, nota = a, n
 	end
-	if melhor then
-		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
-		-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
-		irAte(e, melhor.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO)
-		-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
-		local acima = melhor.Position.Y - pos.Y
-		if e.rota then
-			-- seguindo um caminho: só se empacar (pula e recalcula)
-		elseif dist < 9 and acima > 1.2 then
-			if tentarEscalar(m, e, melhor.Position, agora) then return end
-		elseif e.tParado > 0.5 then
-			-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
-			local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
-			if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
-				socarVidro(m, e, v, agora)
-				return
+	return melhor
+end
+
+-- achou alguém: para, grita, e os acordados em volta vêm procurar ali
+local function gritar(m: Model, e: Estado, alvo: BasePart, agora: number)
+	e.proxGrito = agora + 25
+	agir(m, e, "grito", 0.9)
+	m:SetAttribute("Acordou", workspace:GetServerTimeNow())
+	parar(e)
+	virarPara(e, alvo.Position)
+	for outro, o in vivos do
+		if outro == m or o.dormindo or o.alvo or (o.raiz.Position - e.raiz.Position).Magnitude > Config.ZUMBI_GRITO_RAIO then continue end
+		o.visto, o.vistoEm, o.procura = alvo.Position, agora, Config.ZUMBI_PROCURA
+		o.proxGrito = agora + 12 -- foi chamado: não grita de novo em seguida
+	end
+end
+
+-- atrás de `alvo`: chega (cercando, se tem mais gente), escala, dá o golpe. Devolve true se começou outra coisa
+local function perseguir(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart }, agora: number): boolean
+	local pos = e.raiz.Position
+	local dist = (alvo.Position - pos).Magnitude
+	e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
+	if golpeEspecial(m, e, alvo, dist, alvos, agora) then return true end
+	local cercou = false
+	if dist > 4.5 and dist < Config.ZUMBI_CERCO_RAIO and (perseguindo[alvo] or 0) > 1 and veDireto(e, alvo.Position) then
+		if e.vaga == 0 then
+			local l = lugares[alvo] or {}
+			lugares[alvo] = l
+			e.vaga = MenteZumbi.vaga(alvo.Position, pos, l)
+			l[e.vaga] = (l[e.vaga] or 0) + 1
+		end
+		local p = MenteZumbi.cerco(alvo.Position, pos, e.vaga, 3)
+		if not workspace:Raycast(alvo.Position, p - alvo.Position, filtroVisao) then -- parede no lugar dele: vai reto
+			e.rota = nil
+			e.hum:MoveTo(p)
+			cercou = true
+		end
+	end
+	-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
+	if not cercou then irAte(e, alvo.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO) end
+	-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
+	local acima = alvo.Position.Y - pos.Y
+	if e.rota then
+		-- seguindo um caminho: só se empacar (pula e recalcula)
+	elseif dist < 9 and acima > 1.2 then
+		if tentarEscalar(m, e, alvo.Position, agora) then return true end
+	elseif e.tParado > 0.5 then
+		-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
+		local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
+		if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
+			socarVidro(m, e, v, agora)
+			return true
+		end
+		if tentarEscalar(m, e, alvo.Position, agora) then return true end
+	end
+	local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
+	if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE and not Portas.entre(pos, alvo.Position) then
+		e.ultimoAtaque = agora
+		m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
+		local n = e.acaoN
+		task.delay(0.25, function()
+			if vale(m, e, n) then acertar(m, e, alvo, alcance + 1.5, 1) end -- cambaleou no meio: errou
+		end)
+	end
+	return false
+end
+
+-- sem ninguém por perto: passeia, bate num vidro, entra num prédio. Devolve true se está ocupado com outra coisa
+local function vagar(m: Model, e: Estado, agora: number): boolean
+	local pos = e.raiz.Position
+	e.hum.WalkSpeed = e.tipo.velocidade * 0.45 * fatorVel(m)
+	-- vagando encostado num carro: de vez em quando bate no vidro
+	if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
+		local v = Carros.carroPerto(pos, 2)
+		if v then
+			socarVidro(m, e, v, agora)
+			return true
+		end
+	end
+	if e.rota and seguirRota(e, pos) then
+		-- passeando para dentro de um prédio/ruína
+	elseif agora > e.proxVaguear then
+		e.proxVaguear = agora + rng:NextNumber(4, 9)
+		-- às vezes entra num prédio ou ruína perto (os pontos lá dentro), andando pelo caminho
+		local dentro: Vector3? = nil
+		if not e.ninho and rng:NextNumber() < Config.ZUMBI_ENTRA_PREDIO then
+			local perto: { Vector3 } = {}
+			for _, n in Predios.ninhos() do
+				if (n.pos - pos).Magnitude < 70 then table.insert(perto, n.pos) end
 			end
-			if tentarEscalar(m, e, melhor.Position, agora) then return end
+			if #perto > 0 then dentro = perto[rng:NextInteger(1, #perto)] end
 		end
-		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
-		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE and not Portas.entre(pos, melhor.Position) then
-			e.ultimoAtaque = agora
-			m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
-			local alvo = melhor
-			task.delay(0.25, function()
-				local char = alvo.Parent
-				local h = char and char:FindFirstChildOfClass("Humanoid")
-				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5
-					and not (char and char:IsA("Model") and Rolamento.invencivel(char)) then -- rolando: a mordida passa
-					Coletes.dano(h, e.tipo.dano * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço morde mais fraco
-				end
-			end)
+		if dentro then
+			e.proxRota = 0
+			pedirRota(e, dentro, agora)
+			e.hum:MoveTo(dentro) -- até a rota chegar
+		else
+			local a = rng:NextNumber(0, math.pi * 2)
+			local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
+			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
 		end
-	elseif e.ouviu and agora < e.ouviuAte then
-		-- escutou tiro: vai andando até de onde veio o barulho
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.8 * fatorVel(m)
-		local ouviu = e.ouviu :: Vector3
-		irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
-		if (pos - ouviu).Magnitude < 6 then e.ouviuAte = 0 end
+	end
+	return false
+end
+
+local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
+	if e.escalando then return end
+	if e.caidoAte > 0 then
+		if agora < e.caidoAte then return end
+		e.caidoAte = 0
+		e.hum.PlatformStand = false -- levanta
+		e.ocupadoAte = agora + 0.5
+	end
+	if agora < e.ocupadoAte then return end
+	if m:GetAttribute("Acao") then m:SetAttribute("Acao", nil) end
+	atualizarFiltroVisao(agora)
+	local pos = e.raiz.Position
+	if e.fugindo > 0 then
+		-- amanheceu: corre para longe do jogador mais perto
+		local perto: BasePart?, d = nil, math.huge
+		for _, a in alvos do
+			local x = (a.Position - pos).Magnitude
+			if x < d then perto, d = a, x end
+		end
+		local dir = if perto then (pos - perto.Position) * Vector3.new(1, 0, 1) else e.raiz.CFrame.LookVector
+		dir = if dir.Magnitude > 0.1 then dir.Unit else e.raiz.CFrame.LookVector
+		e.alvo, e.vaga = nil, 0
+		e.hum.WalkSpeed = math.max(Config.FUGA_VEL, e.tipo.velocidade) * fatorVel(m)
+		if agora > e.proxVaguear then
+			e.proxVaguear = agora + 3
+			local a = rng:NextNumber(-0.6, 0.6) -- cada um para um lado
+			e.casa = pos + CFrame.Angles(0, a, 0):VectorToWorldSpace(dir) * 60
+		end
+		irAte(e, e.casa, agora, false)
 	else
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.45 * fatorVel(m)
-		-- vagando encostado num carro: de vez em quando bate no vidro
-		if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
-			local v = Carros.carroPerto(pos, 2)
-			if v then
-				socarVidro(m, e, v, agora)
+		if e.dormindo then
+			-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
+			local onde: Vector3? = if e.ouviu and agora < e.ouviuAte then e.ouviu else nil
+			local acorda = onde ~= nil or agora < e.irritadoAte
+			for _, a in alvos do
+				local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
+				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) then
+					acorda, onde = true, a.Position
+				end
+			end
+			local nh = e.ninho
+			if not nh or not acorda then return end
+			acordar(nh, agora, onde)
+		end
+		local alvo = escolherAlvo(e, alvos, agora)
+		if alvo then
+			local novo = e.alvo == nil
+			if alvo ~= e.alvo then
+				-- conta já, para o próximo zumbi desta volta não escolher o mesmo
+				local antes = e.alvo
+				if antes then perseguindo[antes] = math.max(0, (perseguindo[antes] or 0) - 1) end
+				perseguindo[alvo] = (perseguindo[alvo] or 0) + 1
+				e.vaga = 0
+			end
+			e.alvo, e.visto, e.vistoEm, e.procura = alvo, alvo.Position, agora, Config.ZUMBI_PROCURA
+			if novo and not e.horda and agora > e.proxGrito then
+				gritar(m, e, alvo, agora)
 				return
 			end
-		end
-		if e.rota and seguirRota(e, pos) then
-			-- passeando para dentro de um prédio/ruína
-		elseif agora > e.proxVaguear then
-			e.proxVaguear = agora + rng:NextNumber(4, 9)
-			-- às vezes entra num prédio ou ruína perto (os pontos lá dentro), andando pelo caminho
-			local dentro: Vector3? = nil
-			if not e.ninho and rng:NextNumber() < Config.ZUMBI_ENTRA_PREDIO then
-				local perto: { Vector3 } = {}
-				for _, n in Predios.ninhos() do
-					if (n.pos - pos).Magnitude < 70 then table.insert(perto, n.pos) end
+			if perseguir(m, e, alvo, alvos, agora) then return end
+		else
+			local a = e.alvo
+			if a then
+				if a.Parent and agora - e.vistoEm < 1.5 then
+					e.visto = a.Position -- acabou de sumir: ainda percebe para que lado foi
+				else
+					e.alvo, e.vaga = nil, 0
 				end
-				if #perto > 0 then dentro = perto[rng:NextInteger(1, #perto)] end
 			end
-			if dentro then
-				e.proxRota = 0
-				pedirRota(e, dentro, agora)
-				e.hum:MoveTo(dentro) -- até a rota chegar
-			else
-				local a = rng:NextNumber(0, math.pi * 2)
-				local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
-				e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
+			local visto, ouviu = e.visto, e.ouviu
+			if visto and agora - e.vistoEm < Config.ZUMBI_MEMORIA then
+				-- perdeu de vista: vai até lá e olha uns cantos em volta
+				e.hum.WalkSpeed = e.tipo.velocidade * 0.85 * fatorVel(m)
+				irAte(e, visto, agora, false)
+				if ((visto - pos) * Vector3.new(1, 0, 1)).Magnitude < 4 or e.tParado > 0.9 then
+					e.tParado = 0
+					e.procura -= 1
+					if e.procura < 0 then
+						e.visto = nil
+					else
+						local g = rng:NextNumber(0, math.pi * 2)
+						e.visto = visto + Vector3.new(math.cos(g), 0, math.sin(g)) * rng:NextNumber(7, 16)
+						agir(m, e, "procura", 1.3)
+						parar(e)
+						return
+					end
+				end
+			elseif ouviu and agora < e.ouviuAte then
+				-- escutou: vai andando até de onde veio o barulho e procura ali
+				e.hum.WalkSpeed = e.tipo.velocidade * 0.8 * fatorVel(m)
+				irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
+				if (pos - ouviu).Magnitude < 6 then
+					e.ouviuAte = 0
+					e.visto, e.vistoEm, e.procura = ouviu, agora, 2
+				end
+			elseif vagar(m, e, agora) then
+				return
 			end
 		end
 	end
@@ -579,18 +1021,6 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	e.ultimaPos = pos
 end
 
--- amanheceu: zumbi da horda pega fogo e morre em alguns segundos
-local function queimar(m: Model, e: Estado)
-	m:SetAttribute("Queimando", true)
-	task.spawn(function()
-		for _ = 1, 6 do
-			task.wait(0.8)
-			if e.hum.Health <= 0 or not m.Parent then return end
-			e.hum:TakeDamage(e.hum.MaxHealth / 5)
-		end
-	end)
-end
-
 -- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
 -- Devolve (morreu, tipo) ou nil se este zumbi já foi atropelado há pouco.
 function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, string?)
@@ -602,14 +1032,7 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 	m:SetAttribute("Empurrao", dir * vel)
 	e.hum:TakeDamage(math.max(0, vel - 8) * Config.ATROPELO_DANO_POR_VEL)
 	local morreu = e.hum.Health <= 0
-	if not morreu then
-		-- sobreviveu: é arremessado e fica caído um pouco
-		e.hum.PlatformStand = true
-		e.raiz:ApplyImpulse((dir * vel * 0.55 + Vector3.new(0, 22, 0)) * e.raiz.AssemblyMass)
-		task.delay(1.3, function()
-			if e.hum.Health > 0 then e.hum.PlatformStand = false end
-		end)
-	end
+	if not morreu then cair(m, e, dir * vel * 0.55 + Vector3.new(0, 22, 0), 1.3) end -- sobreviveu: voa e fica caído um pouco
 	return morreu, (m:GetAttribute("Tipo") :: string?)
 end
 
@@ -705,15 +1128,9 @@ function Zumbis.init()
 	Infeccao.definirVirar(virarZumbi)
 	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
 	Barulho.ouvir(function(origem: Vector3, raio: number)
-		local agora = os.clock()
-		for _, e in vivos do
-			if (e.raiz.Position - origem).Magnitude <= raio then
-				e.irritadoAte = math.max(e.irritadoAte, agora + 8)
-				e.ouviu = origem
-				e.ouviuAte = agora + 20
-			end
-		end
+		escutar(origem, raio, true)
 	end)
+	Coletes.aoFerir(levouTiro)
 	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"
@@ -724,6 +1141,7 @@ function Zumbis.start()
 	base = VisualR6.criarRigR15()
 	local proxNascer = 0
 	local proxNinhos = 0
+	local proxPassos = 0
 	local eraNoite = false
 	while true do
 		task.wait(0.2)
@@ -732,10 +1150,15 @@ function Zumbis.start()
 		local ciclo = Ciclo.estado()
 		if eraNoite and not ciclo.noite then
 			for m, e in vivos do
-				if e.horda then queimar(m, e) end
+				if e.horda then e.fugindo = agora end
 			end
 		end
 		eraNoite = ciclo.noite
+		contarCerco()
+		if agora > proxPassos then
+			proxPassos = agora + 0.5
+			passosDosJogadores(alvos)
+		end
 		local n = 0 -- só os que vagam (os dos ninhos têm limite próprio)
 		for m, e in vivos do
 			if not e.ninho then n += 1 end
@@ -748,8 +1171,16 @@ function Zumbis.start()
 			for _, a in alvos do
 				if (a.Position - e.raiz.Position).Magnitude < Config.ZUMBIS_SOME then longe = false end
 			end
+			if e.fugindo > 0 then -- amanheceu: some quando ninguém está perto (ou depois de um tempo)
+				local perto = false
+				for _, a in alvos do
+					if (a.Position - e.raiz.Position).Magnitude < Config.FUGA_SOME then perto = true end
+				end
+				if not perto or agora - e.fugindo > Config.FUGA_TEMPO then longe = true end
+			end
 			if longe or e.raiz.Position.Y < -30 then
 				vivos[m] = nil
+				e.acaoN += 1
 				if e.tipo.unico then ZumbiModelo.TIPOS[m:GetAttribute("Tipo") :: any] = nil end -- tipo feito só para ele
 				m:Destroy()
 				continue

@@ -175,6 +175,13 @@ end
 
 -- aplica `dano` no humanoide passando pelo colete e pelo capacete (se houver). `parte` = onde a bala pegou.
 -- Devolve quanto o equipamento segurou.
+-- quem quiser saber de cada dano se inscreve (os zumbis: cambalear, cair, ir atrás de quem atirou)
+type AoFerir = (Humanoid, number, TipoDano, BasePart?, Vector3?) -> ()
+local ouvintes: { AoFerir } = {}
+function Coletes.aoFerir(f: AoFerir)
+	table.insert(ouvintes, f)
+end
+
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?, origem: Vector3?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
@@ -201,6 +208,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	hum:TakeDamage(dano - segurado)
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	Desmembramento.ferir(hum, dano - segurado, tipo, parte, origem) -- membro pode sair voando
+	for _, f in ouvintes do task.spawn(f, hum, dano - segurado, tipo, parte, origem) end
 	return segurado
 end
 

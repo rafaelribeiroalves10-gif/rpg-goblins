@@ -150,6 +150,7 @@ local function passo(dt: number)
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if peso and not char:GetAttribute("Deitado") then vel *= peso end
 			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
+			if char:GetAttribute("Agarrado") then vel = math.min(vel, Config.AGARRADO_VEL) end -- zumbi segurando
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)

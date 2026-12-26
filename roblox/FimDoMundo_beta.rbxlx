@@ -2670,7 +2670,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.64.0-beta",
+	VERSAO = "0.65.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3064,7 +3064,28 @@ local Config = {
 	-- zumbis
 	ZUMBIS_MAX = 18, -- quantos ao mesmo tempo no mapa
 	ZUMBIS_DISTANCIA_NASCER = { 60, 200 }, -- studs de algum jogador
-	ZUMBIS_FARO = 80, -- distância em que vê o jogador
+	ZUMBIS_FARO = 80, -- distância em que vê o jogador (na frente dele e sem parede no meio)
+	ZUMBI_VISAO_ANGULO = 140, -- graus do campo de visão
+	ZUMBI_SENTE = 9, -- mais perto que isso percebe até de costas
+	ZUMBI_OUVE_CORRER = 34, -- studs: passos correndo
+	ZUMBI_OUVE_ANDAR = 13, -- andando (deitado não faz barulho)
+	ZUMBI_OUVE_MOTOR = 75, -- veículo andando
+	ZUMBI_MEMORIA = 25, -- segundos procurando depois de perder de vista
+	ZUMBI_PROCURA = 3, -- quantos cantos olha em volta do último lugar
+	ZUMBI_GRITO_RAIO = 45, -- quem acha alguém grita: os acordados a essa distância vêm
+	ZUMBI_CERCO_RAIO = 28, -- a essa distância começam a cercar
+	ZUMBI_DIVIDE = 9, -- cada zumbi já em cima de um jogador vale como estes studs a mais na escolha
+	-- reação aos tiros (frações da vida máxima, dano somado em meio segundo)
+	ZUMBI_CAMBALEIA = 0.2,
+	ZUMBI_CAI = 0.5, -- escopeta de perto
+	ZUMBI_CAI_PERNA = 0.35, -- chance de cair com tiro na perna
+	ZUMBI_CAIDO = 1.9, -- segundos no chão
+	-- golpes especiais: distâncias { de, até }, recarga { de, até }
+	BOTE_DIST = { 7, 16 }, BOTE_RECARGA = { 5, 8 }, BOTE_VEL = 34, BOTE_DANO = 1.4, -- corredor
+	INVESTIDA_DIST = { 10, 28 }, INVESTIDA_RECARGA = { 9, 13 }, INVESTIDA_VEL = 27, INVESTIDA_TEMPO = 1.4, INVESTIDA_TONTO = 1.8, -- brutamontes
+	AGARRA_CHANCE = 0.35, AGARRA_RECARGA = { 7, 11 }, AGARRA_MORDIDAS = 3, AGARRA_DANO = 0.6, AGARRADO_VEL = 4, -- andarilho
+	PANCADA_CHANCE = 0.4, PANCADA_RECARGA = { 4, 7 }, PANCADA_DANO = 1.8, -- operário
+	FUGA_VEL = 19, FUGA_SOME = 90, FUGA_TEMPO = 25, -- horda fugindo quando amanhece
 	ZUMBIS_FARO_IRRITADO = 220, -- depois de levar tiro
 	ZUMBIS_ALCANCE_ATAQUE = 4,
 	ZUMBIS_INTERVALO_ATAQUE = 1.1,
@@ -7744,6 +7765,65 @@ return MachadoModelo
       </Item>
       <Item class="ModuleScript" referent="39">
         <Properties>
+          <string name="Name">MenteZumbi</string>
+          <string name="Source"><![CDATA[--!strict
+-- As contas da cabeça do zumbi (sem Instance: dá para testar fora do Roblox). Quem usa é Systems/Zumbis.
+local MenteZumbi = {}
+
+MenteZumbi.VAGAS = 8 -- lugares em volta do jogador (um a cada 45 graus)
+local FATIA = math.pi * 2 / MenteZumbi.VAGAS
+
+-- diferença entre dois ângulos, de -pi a pi
+local function volta(a: number): number
+	return (a + math.pi) % (math.pi * 2) - math.pi
+end
+
+-- `alvo` está no campo de visão? (`angulo` total em graus, só no plano)
+function MenteZumbi.noCone(olhar: Vector3, de: Vector3, alvo: Vector3, angulo: number): boolean
+	local dx, dz = alvo.X - de.X, alvo.Z - de.Z
+	local d = math.sqrt(dx * dx + dz * dz)
+	local l = math.sqrt(olhar.X * olhar.X + olhar.Z * olhar.Z)
+	if d < 0.01 or l < 0.01 then return true end
+	return (dx * olhar.X + dz * olhar.Z) / (d * l) >= math.cos(math.rad(angulo / 2))
+end
+
+-- escolhe um lugar em volta do alvo: o mais vazio e, entre os vazios, o mais perto de onde o zumbi já está
+function MenteZumbi.vaga(alvo: Vector3, eu: Vector3, ocupadas: { [number]: number }): number
+	local ang = math.atan2(eu.Z - alvo.Z, eu.X - alvo.X)
+	local melhor, custo = 1, math.huge
+	for i = 1, MenteZumbi.VAGAS do
+		local c = (ocupadas[i] or 0) * 10 + math.abs(volta((i - 1) * FATIA - ang))
+		if c < custo then melhor, custo = i, c end
+	end
+	return melhor
+end
+
+-- para onde andar agora para chegar no lugar `vaga`, a `raio` studs do alvo: se ele fica do outro lado, dá a volta por
+-- fora, de pouco em pouco, em vez de atravessar o jogador
+function MenteZumbi.cerco(alvo: Vector3, eu: Vector3, vaga: number, raio: number): Vector3
+	local dx, dz = eu.X - alvo.X, eu.Z - alvo.Z
+	local ang, d = math.atan2(dz, dx), math.sqrt(dx * dx + dz * dz)
+	local falta = volta((vaga - 1) * FATIA - ang)
+	local r = raio
+	if math.abs(falta) > 0.6 then
+		falta = math.sign(falta) * 0.6
+		r = math.max(raio + 2.5, d * 0.8)
+	end
+	return alvo + Vector3.new(math.cos(ang + falta) * r, 0, math.sin(ang + falta) * r)
+end
+
+-- quanto vale ir atrás deste jogador (menor = melhor): perto conta, quem já tem muita gente em cima conta contra,
+-- e quem ele já persegue tem vantagem (não fica trocando toda hora)
+function MenteZumbi.nota(dist: number, perseguidores: number, atual: boolean, divide: number): number
+	return dist + math.max(0, perseguidores - (if atual then 1 else 0)) * divide - (if atual then 12 else 0)
+end
+
+return MenteZumbi
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="40">
+        <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Metralhadora 7,62 de reparo para a viatura 4x4, em blocos (sem marca): anel giratório sobre a carroceria, berço
@@ -7886,7 +7966,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7964,7 +8044,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8091,7 +8171,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">MoveisModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8919,7 +8999,7 @@ return Moveis
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9003,7 +9083,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9076,7 +9156,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9168,7 +9248,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">PortasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9308,7 +9388,7 @@ return PortasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9551,7 +9631,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -9718,7 +9798,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">PosesZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -9735,6 +9815,9 @@ export type Dados = {
 	golpe: number, -- 0..1
 	g: number, -- grito (0..1) ou relógio da escalada
 	escala: number,
+	corre: number?, -- 0 andando .. 1 disparado
+	acao: string?, -- atributo "Acao" (Systems/Zumbis) e há quantos segundos
+	ta: number?,
 }
 export type Pose = { [string]: CFrame }
 local A = CFrame.Angles
@@ -9763,7 +9846,8 @@ local function emPe(p: Pose, corpo: CFrame, cD: number, jD: number, cE: number, 
 end
 local function andar(p: Pose, corpo: CFrame, d: Dados)
 	-- a perna que vai para a frente dobra o joelho; a do lado torto quase não dobra (arrasta)
-	local h, vai = sin(d.fase) * 0.55 * d.passo, cos(d.fase) * d.passo
+	local corre = d.corre or 0
+	local h, vai = sin(d.fase) * (0.55 + 0.35 * corre) * d.passo, cos(d.fase) * (1 + 0.4 * corre) * d.passo
 	local solta = 0.14 -- joelhos sempre um pouco moles
 	local dD, dE = if d.lado > 0 then 0.35 else 1, if d.lado > 0 then 1 else 0.35
 	emPe(p, corpo, solta - h, solta * 2 + max(0, -vai) * 0.95 * dD, solta + h, solta * 2 + max(0, vai) * 0.95 * dE, d.escala)
@@ -9771,13 +9855,14 @@ end
 
 function PosesZumbi.andando(d: Dados): Pose
 	local p: Pose = {}
-	local sobe = 1.25 + sin(d.s * 2.1) * 0.07 + d.golpe * 0.95
-	local balanco = sin(d.fase) * 0.12 * d.passo
+	local corre = d.corre or 0
+	local sobe = 1.25 - 0.25 * corre + sin(d.s * 2.1) * 0.07 + d.golpe * 0.95
+	local balanco = sin(d.fase) * (0.12 + 0.45 * corre) * d.passo
 	-- braços para a frente, cotovelos moles e mãos caídas; no golpe sobem dobrados e as mãos abrem
 	braco(p, "Right", sobe + balanco, 0.3 + sin(d.s * 1.6) * 0.08 + d.golpe * 0.6, -0.45 + d.golpe * 0.7)
 	braco(p, "Left", sobe - 0.15 - balanco, 0.42 + sin(d.s * 1.4 + 1) * 0.08 + d.golpe * 0.6, -0.6 + d.golpe * 0.8)
-	andar(p, A(-0.14 - d.golpe * 0.15, 0, sin(d.fase) * 0.06 * d.passo), d)
-	p.Neck = A(-0.18 + sin(d.s * 1.3) * 0.06 - d.golpe * 0.2, sin(d.s * 0.7) * 0.15, 0.22 * d.lado)
+	andar(p, A(-0.14 - 0.22 * corre - d.golpe * 0.15, 0, sin(d.fase) * 0.06 * d.passo), d)
+	p.Neck = A(-0.18 + 0.25 * corre + sin(d.s * 1.3) * 0.06 - d.golpe * 0.2, sin(d.s * 0.7) * 0.15, 0.22 * d.lado)
 	return p
 end
 
@@ -9832,11 +9917,141 @@ function PosesZumbi.rastejando(d: Dados): Pose
 	return p
 end
 
+-- 0 antes de `a`, 1 depois de `b`, suave no meio
+local function rampa(t: number, a: number, b: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+-- as ações do servidor; devolve nil se não conhece (ou já acabou): fica a pose normal
+local ACOES: { [string]: (Dados, number) -> Pose? } = {}
+
+-- corredor: agacha (0 a 0,4 s), voa esticado com as mãos na frente e cai de joelho dobrado
+function ACOES.bote(d, t)
+	local p: Pose = {}
+	local agacha = rampa(t, 0, 0.3) * (1 - rampa(t, 0.38, 0.48))
+	local voa = rampa(t, 0.38, 0.5) * (1 - rampa(t, 0.95, 1.1))
+	local cai = rampa(t, 0.95, 1.1) * (1 - rampa(t, 1.4, 1.7))
+	for l, x in { Right = 1, Left = -1 } :: { [string]: number } do
+		braco(p, l, 0.9 - agacha * 1.5 + voa * 1.5 + cai * 0.1, 0.4 + agacha * 0.5 - voa * 0.2, -0.3 + voa * 0.6, 0.1 * voa * x * x)
+	end
+	local dobra = agacha * 0.95 + cai * 0.7
+	local corpo = A(-0.14 - agacha * 0.5 - voa * 0.75 - cai * 0.45, 0, 0)
+	if voa > 0.5 then -- no ar: pernas para trás
+		perna(p, "Right", corpo, -0.55 * voa, 0.35)
+		perna(p, "Left", corpo, -0.2 * voa, 0.9)
+		p.Root = corpo
+	else
+		emPe(p, corpo, 0.14 + dobra, 0.28 + dobra * 1.7, 0.1 + dobra * 0.7, 0.3 + dobra * 1.6, d.escala)
+	end
+	p.Neck = A(0.1 + agacha * 0.5 + voa * 0.55, 0, 0.1 * d.lado)
+	return p
+end
+
+-- brutamontes: bate no peito se inclinando (0 a 0,8 s) e dispara de ombro na frente
+function ACOES.investida(d, t)
+	local p: Pose = {}
+	local vai = rampa(t, 0.65, 0.85)
+	local bate = sin(t * 22) * (1 - vai)
+	braco(p, "Right", 0.75 + bate * 0.35 + vai * 0.35, 1.5 - vai * 0.2, 0.2, 0.15)
+	braco(p, "Left", 0.75 - bate * 0.35 - vai * 0.9 + sin(d.fase) * 0.4 * vai, 1.5 - vai * 0.7, 0.2, 0.15)
+	local dd = table.clone(d)
+	dd.corre = vai
+	andar(p, A(0.12 - vai * 0.62, vai * 0.35, 0), dd)
+	p.Neck = A(0.3 + vai * 0.25, -vai * 0.3, 0)
+	return p
+end
+
+-- bateu na parede: cambaleia no lugar com a mão na cabeça
+function ACOES.tonto(d, t)
+	local p: Pose = {}
+	local gira = t * 5
+	braco(p, "Right", 1.9, 1.9, 0.2, 0.1)
+	braco(p, "Left", 0.2 + sin(gira) * 0.2, 0.4, 0, 0.35)
+	emPe(p, A(-0.1 + cos(gira) * 0.12, 0, sin(gira) * 0.16), 0.2, 0.45, 0.05, 0.3, d.escala)
+	p.Neck = A(-0.3 + sin(gira) * 0.2, 0, cos(gira) * 0.3)
+	return p
+end
+
+-- andarilho: abraça e morde sem parar
+function ACOES.agarra(d, t)
+	local p: Pose = {}
+	local pega = rampa(t, 0.1, 0.35)
+	local morde = max(0, sin((t - 0.35) * math.pi * 2 / 0.7)) * pega
+	braco(p, "Right", 1.35 + pega * 0.15, 0.5 + pega * 0.35, 0.2, 0.5 * (1 - pega) - 0.25 * pega)
+	braco(p, "Left", 1.35 + pega * 0.15, 0.5 + pega * 0.35, 0.2, 0.5 * (1 - pega) - 0.25 * pega)
+	emPe(p, A(-0.2 - morde * 0.18, 0, sin(t * 9) * 0.05), 0.4, 0.55, -0.1, 0.25, d.escala)
+	p.Neck = A(0.25 - morde * 0.55, 0, 0.3 * d.lado * (1 - morde))
+	return p
+end
+
+-- operário: os dois braços bem para o alto (até 0,45 s) e desce com o corpo todo
+function ACOES.pancada(d, t)
+	local p: Pose = {}
+	local arma = rampa(t, 0, 0.4) * (1 - rampa(t, 0.46, 0.58))
+	local desce = rampa(t, 0.46, 0.58) * (1 - rampa(t, 0.8, 1.1))
+	local sobe = 1.2 + arma * 1.65 - desce * 0.45
+	braco(p, "Right", sobe, 0.35 + arma * 0.6 - desce * 0.2, 0, -0.12)
+	braco(p, "Left", sobe, 0.35 + arma * 0.6 - desce * 0.2, 0, -0.12)
+	emPe(p, A(-0.12 + arma * 0.32 - desce * 0.5, 0, 0), 0.35 + desce * 0.25, 0.5 + desce * 0.35, -0.05 - desce * 0.1, 0.25 + desce * 0.2, d.escala)
+	p.Neck = A(0.1 + desce * 0.3 - arma * 0.1, 0, 0.12 * d.lado)
+	return p
+end
+
+-- levou um tiro forte: o corpo joga para trás, um passo para se segurar
+function ACOES.cambaleia(d, t)
+	local p: Pose = {}
+	local k = rampa(t, 0, 0.09) * (1 - rampa(t, 0.25, 0.6))
+	braco(p, "Right", 1.1 - k * 0.6, 0.4 + k * 0.5, -0.2, k * 0.7)
+	braco(p, "Left", 1.0 + k * 0.5, 0.4 + k * 0.7, -0.2, k * 0.5)
+	emPe(p, A(-0.14 + k * 0.6, k * 0.35 * d.lado, 0), 0.2 + k * 0.3, 0.35 + k * 0.3, 0.1 - k * 0.6, 0.3 + k * 0.2, d.escala)
+	p.Neck = A(-0.1 + k * 0.5, 0, 0.2 * d.lado + k * 0.2)
+	return p
+end
+
+-- derrubado (o corpo está caído de verdade, é a física): membros soltos se mexendo devagar
+function ACOES.caido(d, t)
+	local p: Pose = { Root = CFrame.identity }
+	local mexe = rampa(t, 0.8, 1.4) * sin(t * 6)
+	braco(p, "Right", 0.5 + mexe * 0.3, 0.5, 0, 0.7)
+	braco(p, "Left", 0.2 - mexe * 0.3, 0.9, 0, 0.5)
+	for l, x in { Right = 1, Left = -1 } :: { [string]: number } do
+		p[l .. "Hip"] = A(0.3 + mexe * 0.25 * x, 0, 0.18 * x)
+		p[l .. "Knee"] = A(-0.6 - mexe * 0.25 * x, 0, 0)
+		p[l .. "Ankle"] = A(-0.2, 0, 0)
+	end
+	p.Neck = A(0.1 + mexe * 0.2, 0, 0.25 * d.lado)
+	return p
+end
+
+-- perdeu de vista: para e olha para um lado e para o outro, farejando
+function ACOES.procura(d, t)
+	local p: Pose = {}
+	local olha = sin(t / 1.3 * math.pi * 2)
+	braco(p, "Right", 0.5, 0.7, -0.4)
+	braco(p, "Left", 0.35, 0.9, -0.5)
+	emPe(p, A(-0.22, olha * 0.25, 0), 0.25, 0.45, 0.05, 0.3, d.escala)
+	p.Neck = A(0.2 + sin(t * 14) * 0.04, olha * 0.8, 0.1 * d.lado)
+	return p
+end
+
+function ACOES.grito(d, t)
+	if t > 1 then return nil end
+	local dd = table.clone(d)
+	dd.g = sin(t * math.pi)
+	return PosesZumbi.acordando(dd)
+end
+
+function PosesZumbi.acao(d: Dados): Pose?
+	local f = if d.acao then ACOES[d.acao] else nil
+	return if f then f(d, d.ta or 0) else nil
+end
+
 return PosesZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10412,7 +10627,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11047,7 +11262,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -11178,18 +11393,18 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar" | "Deitar" | "Desmembrou" | "Mirar" | "Foguete" | "Bau" | "AbrirBau"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar", "Deitar", "Desmembrou", "Mirar", "Foguete", "Bau", "AbrirBau" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar" | "Deitar" | "Desmembrou" | "Mirar" | "Foguete" | "Bau" | "AbrirBau" | "Derrubar"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar", "Deitar", "Desmembrou", "Mirar", "Foguete", "Bau", "AbrirBau", "Derrubar" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11281,7 +11496,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11603,7 +11818,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11841,7 +12056,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12924,7 +13139,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13017,7 +13232,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -13150,7 +13365,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">TanqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13248,7 +13463,7 @@ return TanqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -13310,7 +13525,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -13375,7 +13590,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -13390,7 +13605,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -13449,7 +13664,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">TexturasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -13544,7 +13759,7 @@ return Regra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -13586,7 +13801,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13826,7 +14041,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14064,7 +14279,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14107,11 +14322,47 @@ local PRETO = hex("#141414")
 
 export type Visual = { partes: Types.Partes, pele: Color3, tronco: Color3, calca: Color3 }
 
-function ZumbiModelo.montar(id: string): Visual
+-- ===== variação: cada zumbi nasce de uma semente; a mesma semente dá sempre o mesmo zumbi =====
+local PELES: { [string]: { string } } = {
+	andarilho = { "#7f9a62", "#8c9a72", "#6f8c68", "#94987a", "#7a8a5a" },
+	operario = { "#6d8a5a", "#7c8f63", "#5f8060", "#87906e" },
+	corredor = { "#8a9a70", "#98a080", "#7b9072", "#a09a7c" },
+	brutamontes = { "#5e7a55", "#6b7f52", "#56705c", "#76805c" },
+}
+local CAMISAS: { [string]: { string } } = {
+	andarilho = { "#4a6a8a", "#7a4a42", "#6a6f52", "#8a8272", "#5a4a6a", "#b0a68e" },
+	operario = { "#8b8f93", "#4f6276", "#6e6552", "#3f5a4a" },
+	corredor = { "#9a2a24", "#2f5a7a", "#3a3a40", "#5a7a3a", "#8a6a2a" },
+}
+local CALCAS: { [string]: { string } } = {
+	andarilho = { "#5a4632", "#3d4a5c", "#4a4a44", "#6b5e46" },
+	operario = { "#3d5373", "#4a4438", "#2f3a4a" },
+	corredor = { "#2b2b2e", "#3a3f4a", "#4a4a4e" },
+	brutamontes = { "#4d5638", "#5a4a36", "#3f4650" },
+}
+local CABELOS = { "#2a1f18", "#4a3422", "#6e6a62", "#8a6a3a", "#1c1a1c" }
+local CAPACETES = { "#e3b41f", "#d9dccf", "#d0641e", "#3d6e9a" }
+local OSSO, CARNE = hex("#ded6bc"), hex("#5a1712")
+
+function ZumbiModelo.montar(id: string, semente: number?): Visual
 	local t = ZumbiModelo.TIPOS[id] or ZumbiModelo.TIPOS.andarilho
+	-- sorteio próprio (Park-Miller): igual no servidor, no cliente e na vitrine
+	local s = (math.floor(semente or 1) % 2147483646) + 1
+	local function sorte(): number
+		s = (s * 16807) % 2147483647
+		return s / 2147483647
+	end
+	for _ = 1, 3 do sorte() end -- sementes vizinhas ficam bem diferentes
+	local function um(lista: { string }): string return lista[math.min(#lista, 1 + math.floor(sorte() * #lista))] end
+	local function chance(c: number): boolean return sorte() < c end
+	local function cor(tabela: { [string]: { string } }, padrao: string): Color3
+		local l = tabela[id]
+		return hex(if l and not t.unico then um(l) else padrao) -- zumbi de jogador fica com as cores dele
+	end
+
 	local P: Types.Partes = { cabeca = {}, tronco = {}, bracoE = {}, bracoD = {}, pernaE = {}, pernaD = {} }
-	local pele, calca = hex(t.pele), hex(t.calca)
-	local camisa = if t.camisa then hex(t.camisa) else pele
+	local pele, calca = cor(PELES, t.pele), cor(CALCAS, t.calca)
+	local camisa = if t.camisa then cor(CAMISAS, t.camisa) else pele
 	local sangue, sangueEsc, podre = hex("#7a1f18"), hex("#4a1210"), hex("#3c4a2c")
 	local boca, dente = hex("#1a0f0c"), hex("#d8cfa0")
 	local function B(L: { Caixa }, x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, i: number?, mat: Enum.Material?)
@@ -14121,96 +14372,203 @@ function ZumbiModelo.montar(id: string): Visual
 	local H, T = P.cabeca, P.tronco
 	local function F(x: number, y: number, sx: number, sy: number, c: Color3, z: number?) B(H, x, y, 4, sx, sy, z or 0.1, c) end
 	local function S(x: number, y: number, sx: number, sy: number, c: Color3, tras: boolean?) B(T, x, y, if tras then -2.06 else 2, sx, sy, 0.06, c) end
+	local escura = pele:Lerp(PRETO, 0.3)
 
-	-- ===== rosto: olhos ovais (1x2) e sorriso, em pixels =====
-	local olheira = pele:Lerp(PRETO, 0.35)
-	F(-2, 3, 1, 1, olheira); F(1, 3, 1, 1, olheira)
-	F(-4, 6, 1, 1, pele:Lerp(podre, 0.4)); F(2, 1, 1, 1, pele:Lerp(podre, 0.35)) -- manchas de pele podre
-	B(H, 4, 3, -1, 0.1, 2, 2, sangueEsc) -- ferida do lado da cabeça
-	if id == "operario" then -- boca aberta com dentes
-		F(-2, 4, 1, 2, PRETO); F(1, 4, 1, 2, PRETO)
-		F(-2, 0, 4, 2, boca); F(-1, 1, 1, 1, dente, 0.12); F(1, 1, 1, 1, dente, 0.12); F(-3, 0, 1, 1, sangue)
-	elseif id == "corredor" then -- caolho, sorriso torto
-		F(-2, 4, 1, 2, PRETO); F(1, 4, 1, 2, hex("#d6dcc4"))
-		F(1, 6, 1, 1, sangue); F(2, 7, 1, 1, sangue)
-		F(-2, 1, 3, 1, boca); F(-3, 2, 1, 1, boca); F(0, 0, 1, 1, sangue)
-	elseif id == "brutamontes" then -- bravo: sobrancelhas inclinadas e dentes cerrados
-		F(-2, 4, 1, 2, PRETO); F(1, 4, 1, 2, PRETO)
+	-- ===== rosto: olhos ovais (1x2) em pixels, com variações =====
+	local espelho = if chance(0.5) then 1 else -1 -- de que lado ficam a ferida e o olho estragado
+	local function lado(x: number, sx: number): number return if espelho > 0 then x else -x - sx end
+	F(-2, 3, 1, 1, escura); F(1, 3, 1, 1, escura) -- olheiras
+	F(lado(-4, 1), 6, 1, 1, pele:Lerp(podre, 0.4)); F(lado(2, 1), 1, 1, 1, pele:Lerp(podre, 0.35)) -- manchas de pele podre
+	local olho = if id == "corredor" then 0.2 else sorte()
+	F(lado(-2, 1), 4, 1, 2, PRETO)
+	if olho < 0.35 then
+		F(lado(1, 1), 4, 1, 2, hex("#d6dcc4")) -- olho branco, cego
+	elseif olho < 0.55 then
+		F(lado(0.6, 1.8), 3.6, 1.8, 2.8, CARNE); F(lado(1, 1), 4.4, 1, 1, PRETO, 0.14) -- olho arrancado
+	else
+		F(lado(1, 1), 4, 1, 2, PRETO)
+	end
+	if id == "brutamontes" then -- bravo: sobrancelhas inclinadas
 		F(-3, 7, 1, 1, PRETO); F(-2, 6, 1, 1, PRETO); F(2, 7, 1, 1, PRETO); F(1, 6, 1, 1, PRETO)
-		F(-3, 1, 6, 1, boca); F(-2, 1, 1, 1, dente, 0.12); F(0, 1, 1, 1, dente, 0.12); F(2, 1, 1, 1, dente, 0.12)
-		F(-1, -0.01, 2, 0.5, sangue)
-	else -- andarilho: sorriso clássico manchado de sangue
-		F(-2, 4, 1, 2, PRETO); F(1, 4, 1, 2, PRETO)
-		F(-2, 1, 4, 1, boca); F(-3, 2, 1, 1, boca); F(2, 2, 1, 1, boca); F(1, 0, 1, 1, sangue)
 	end
 
-	if id == "corredor" then -- capuz do moletom em volta da cabeça
+	-- boca: 1 mandíbula caída, 2 dentes cerrados, 3 sorriso manchado
+	local tipoBoca = sorte()
+	if tipoBoca < 0.45 then
+		F(-2, 0, 4, 2.4, boca)
+		for _, x in { -1.8, -0.5, 0.9 } do F(x, 1.7, 0.8, 0.7, dente, 0.16) end
+		B(H, -2.5, -1.5, 1.6, 5, 1.1, 3, escura) -- o queixo pendurado
+		B(H, -2.1, -0.45, 3.9, 4.2, 0.5, 0.5, sangueEsc); for _, x in { -1.5, 0.7 } do B(H, x, -0.4, 4.1, 0.8, 0.8, 0.4, dente) end
+	elseif tipoBoca < 0.75 then
+		F(-3, 1, 6, 1.2, boca)
+		for _, x in { -2.6, -1.2, 0.2, 1.6 } do F(x, 1.1, 1, 0.9, dente, 0.14) end
+		F(lado(1.6, 1.8), 0.4, 1.8, 2.4, CARNE, 0.12) -- bochecha rasgada
+	else
+		F(-2, 1, 4, 1, boca); F(-3, 2, 1, 1, boca); F(2, 2, 1, 1, boca); F(-0.5, 1, 1, 0.6, dente, 0.13)
+	end
+	F(lado(0, 1.5), -0.02, 1.5, 0.9, sangue, 0.12)
+
+	-- ferida do lado da cabeça; às vezes com o osso do crânio aparecendo
+	local xf = if espelho > 0 then 4 else -4.1
+	B(H, xf, 3, -1, 0.1, 2.4, 2.6, sangueEsc)
+	local cranio = chance(0.35)
+
+	-- ===== cabeça: capuz, capacete, cabelo ou careca =====
+	local cab = hex(um(CABELOS))
+	local function cabelo()
+		local estilo = sorte()
+		if estilo < 0.3 then -- curto, falhado
+			B(H, -4.1, 7, -4.1, 8.2, 1.4, 8, cab); B(H, -4.15, 4, -4.15, 8.3, 3.2, 2, cab)
+			B(H, lado(1, 2), 8.3, 0, 2, 0.12, 3, pele)
+		elseif estilo < 0.55 then -- comprido e sujo, caindo dos lados
+			B(H, -4.3, 7.3, -4.3, 8.6, 1.2, 8.2, cab); B(H, -4.3, -1, -4.4, 8.6, 8.4, 1, cab)
+			B(H, -4.45, 1, -4, 0.45, 6.5, 4.5, cab); B(H, 4, 2.5, -4, 0.45, 5, 4, cab)
+			B(H, lado(-3.6, 1), 4.6, 3.9, 1, 3, 0.35, cab)
+		elseif estilo < 0.75 then -- só tufos
+			B(H, -4.1, 6, -4.1, 3, 2.3, 4, cab); B(H, 1.5, 7.4, -3, 2.4, 1, 3, cab); B(H, -1, 5, -4.2, 4, 2, 0.4, cab)
+		elseif estilo < 0.87 then -- topete
+			B(H, -1, 7.8, -4.2, 2, 1.8, 8, cab); B(H, -1, 3, -4.6, 2, 5, 0.6, cab)
+		else -- careca com arranhões
+			F(-1, 6.6, 3, 0.35, sangueEsc); F(-0.4, 7.3, 2.6, 0.35, sangueEsc)
+		end
+	end
+	if id == "corredor" and chance(0.6) then -- capuz do moletom em volta da cabeça
 		B(H, -4.6, 0, -4.3, 0.3, 8.4, 7.3, camisa); B(H, 4.3, 0, -4.3, 0.3, 8.4, 7.3, camisa)
 		B(H, -4.6, 8, -4.6, 9.2, 0.4, 7.6, camisa); B(H, -4.6, 0, -4.6, 9.2, 8.4, 0.3, camisa)
-	elseif id == "operario" then -- capacete amarelo amassado
-		local amarelo = hex("#e3b41f")
-		B(H, -4.4, 7.5, -4.4, 8.8, 1.6, 8.8, amarelo); B(H, -4.4, 7.5, 4.4, 8.8, 0.5, 1.4, amarelo)
-		B(H, -2, 9.1, -1, 3, 0.1, 2, amarelo:Lerp(PRETO, 0.35))
-	end
-
-	-- ===== tronco =====
-	if id == "andarilho" then
-		S(-3, 2, 2, 2, pele); S(1, 7, 1, 2, pele) -- rasgos mostrando a pele
-		S(-1, 9, 3, 2, sangueEsc); S(2, 3, 1, 3, sangue); S(-2, 4, 3, 2, sangueEsc, true)
-		B(T, -4.15, -0.15, -2.15, 8.3, 1, 4.3, camisa:Lerp(PRETO, 0.15))
-	elseif id == "operario" then
-		local laranja, faixa = hex("#e0701e"), hex("#d9dccf")
-		B(T, -4.2, 0, 2, 3, 10, 0.25, laranja); B(T, 1.2, 0, 2, 3, 10, 0.25, laranja) -- colete (frente aberta)
-		B(T, -4.2, 0, -2.25, 8.4, 10, 0.25, laranja) -- costas
-		B(T, -4.25, 4, 2.05, 3.1, 1, 0.25, faixa); B(T, 1.15, 4, 2.05, 3.1, 1, 0.25, faixa); B(T, -4.25, 4, -2.3, 8.5, 1, 0.1, faixa)
-		S(-1, 6, 2, 3, sangue); B(T, 1.4, 1, 2.25, 2, 2, 0.06, laranja:Lerp(sangueEsc, 0.6))
-	elseif id == "corredor" then
-		B(T, -3, 1.5, 2, 6, 3, 0.12, camisa:Lerp(PRETO, 0.15)) -- bolso canguru
-		B(T, -1.5, 6.5, 2, 0.4, 4, 0.1, hex("#dddddd")); B(T, 1.1, 6.5, 2, 0.4, 4, 0.1, hex("#dddddd")) -- cordões
-		S(1, 8, 2, 2, sangueEsc); S(-3, 6, 1, 1, sangue)
-	else -- brutamontes: sem camisa, costelas expostas, suspensórios
-		S(-3.5, 6, 3, 4, hex("#5a1712"))
-		for _, y in { 6.5, 7.7, 8.9 } do B(T, -3.5, y, 2.03, 3, 0.5, 0.06, hex("#e3dcc4")) end
-		S(0.5, 2, 3, 0.4, hex("#3c2a22")); for _, x in { 0.8, 1.8, 2.8 } do S(x, 1.6, 0.3, 1.2, hex("#3c2a22")) end -- cicatriz costurada
-		for _, x in { -3, 2 } do B(T, x, 0, 2, 1, 12, 0.1, hex("#3a2a1e")); B(T, x, 0, -2.1, 1, 12, 0.1, hex("#3a2a1e")) end
-	end
-
-	-- ===== braços (bracoE = direito do R6) =====
-	for _, lado in { "E", "D" } do
-		local L = P["braco" .. lado]
-		B(L, -1, -8, 2, 2, 1, 0.06, pele:Lerp(podre, 0.4)) -- mancha podre
-		B(L, -2, -10, -2, 4, 1, 4, pele:Lerp(PRETO, 0.25), 0.02) -- mão escurecida
-		if id == "andarilho" then
-			if lado == "E" then B(L, -2, -2, -2, 4, 4, 4, camisa, 0.2)
-			else B(L, -2, 0, -2, 4, 2, 4, camisa, 0.2); B(L, -1, -6, 2, 2, 2, 0.08, sangue) end -- manga rasgada e mordida
-		elseif id == "operario" then
-			B(L, -2, -2, -2, 4, 4, 4, camisa, 0.2)
-			if lado == "D" then B(L, -2, -7, -2, 4, 1.5, 4, hex("#b9b09a"), 0.12, Enum.Material.Fabric) end
-		elseif id == "corredor" then
-			if lado == "E" then B(L, -2, -8, -2, 4, 10, 4, camisa, 0.15)
-			else B(L, -2, -5, -2, 4, 7, 4, camisa, 0.15); B(L, -1.5, -5.4, 2.1, 1, 0.6, 0.1, camisa) end -- manga rasgada
-		else
-			if lado == "E" then for _, y in { -4, -5.2 } do B(L, -2, y, -2, 4, 0.5, 4, hex("#6b6b6e"), 0.1, Enum.Material.Metal) end end -- corrente
-			B(L, -1.5, -10.3, 1.5, 3, 0.4, 0.6, hex("#2a2420")) -- garras
+	elseif id == "operario" and chance(0.75) then -- capacete de obra, às vezes rachado
+		local c = hex(um(CAPACETES))
+		B(H, -4.4, 7.2, -4.4, 8.8, 1.9, 8.8, c); B(H, -4.4, 7.2, 4.4, 8.8, 0.5, 1.4, c)
+		B(H, -0.7, 9.1, -4, 1.4, 0.4, 8, c:Lerp(PRETO, 0.12)) -- friso
+		B(H, lado(1.5, 0.4), 7.8, 4.42, 0.4, 1.4, 0.06, PRETO); B(H, lado(1.8, 1.2), 7.7, 4.42, 1.2, 0.3, 0.06, PRETO)
+	else
+		if id == "corredor" then -- capuz caído nas costas
+			B(T, -3.2, 10, -3.6, 6.4, 2.2, 1.6, camisa:Lerp(PRETO, 0.12))
+		end
+		if id ~= "brutamontes" or chance(0.3) then cabelo() end
+		if cranio then
+			B(H, lado(0.6, 3), 6.4, 1.6, 3, 2.05, 2.5, OSSO); B(H, lado(0.4, 3.4), 6, 4, 3.4, 0.5, 0.12, CARNE)
 		end
 	end
 
+	-- ===== tronco: roupa por tipo =====
+	local barra = camisa:Lerp(PRETO, 0.15)
+	local function costelas(x: number, y: number) -- buraco na lateral mostrando as costelas
+		S(x, y, 3.4, 4.2, CARNE)
+		for k = 0, 2 do B(T, x + 0.2, y + 0.5 + k * 1.25, 2.02, 3, 0.55, 0.16, OSSO) end
+	end
+	local estilo = sorte()
+	if id == "operario" then
+		local forte, faixa = hex(um({ "#e0701e", "#c9c22a" })), hex("#d9dccf")
+		B(T, -4.2, 0, 2, 3, 10, 0.25, forte); B(T, 1.2, 0, 2, 3, 10, 0.25, forte) -- colete (frente aberta)
+		B(T, -4.2, 0, -2.25, 8.4, 10, 0.25, forte) -- costas
+		B(T, -4.25, 4, 2.05, 3.1, 1, 0.25, faixa); B(T, 1.15, 4, 2.05, 3.1, 1, 0.25, faixa); B(T, -4.25, 4, -2.3, 8.5, 1, 0.1, faixa)
+		if estilo < 0.5 then -- cinto de ferramentas
+			local couro = hex("#5a3d22")
+			B(T, -4.15, -0.1, -2.15, 8.3, 0.9, 4.3, couro); B(T, 2.2, -1.6, 2.1, 1.8, 2, 0.8, couro); B(T, -4.7, -1.8, -0.8, 0.6, 2.2, 1.8, couro)
+			B(T, 2.8, 0, 2.3, 0.5, 1.8, 0.4, hex("#9a9ea2"), nil, Enum.Material.Metal)
+		end
+		S(-1, 6, 2, 3, sangue)
+	elseif id == "corredor" then
+		if estilo < 0.55 then
+			B(T, -3, 1.5, 2, 6, 3, 0.12, barra) -- bolso canguru
+			B(T, -1.5, 6.5, 2, 0.4, 4, 0.1, hex("#dddddd")); B(T, 1.1, 6.5, 2, 0.4, 4, 0.1, hex("#dddddd")) -- cordões
+		else -- camisa de time: listras e número nas costas
+			local claro = hex("#d9d6c8")
+			B(T, -4.05, 5, -2.05, 8.1, 1, 4.1, claro); B(T, -4.05, 7, -2.05, 8.1, 0.6, 4.1, claro)
+			S(-1.4, 1, 0.8, 3, claro, true); S(0.4, 1, 1.6, 0.7, claro, true); S(0.4, 3.3, 1.6, 0.7, claro, true); S(1.4, 1, 0.7, 3, claro, true)
+		end
+		S(1, 8, 2, 2, sangueEsc); S(-3, 6, 1, 1, sangue)
+	elseif id == "brutamontes" then
+		if estilo < 0.5 then -- avental de açougueiro
+			local av = hex("#b8ad94")
+			B(T, -3, -2.5, 2.02, 6, 11, 0.22, av); B(T, -3, 8.4, 2, 0.8, 3.7, 0.2, av); B(T, 2.2, 8.4, 2, 0.8, 3.7, 0.2, av)
+			B(T, -4.1, 2.5, -2.12, 8.2, 0.6, 4.24, av:Lerp(PRETO, 0.2))
+			B(T, -2, 0.5, 2.26, 3, 4, 0.05, sangueEsc); B(T, 0, 4, 2.27, 2.4, 3, 0.05, sangue); B(T, -2.4, -2, 2.27, 1.2, 1.4, 0.05, sangue)
+		else -- suspensórios
+			for _, x in { -3, 2 } do B(T, x, 0, 2, 1, 12, 0.1, hex("#3a2a1e")); B(T, x, 0, -2.1, 1, 12, 0.1, hex("#3a2a1e")) end
+			S(-1.6, 1.8, 3.4, 0.4, hex("#3c2a22")); for _, x in { -1.2, -0.1, 1 } do S(x, 1.4, 0.3, 1.2, hex("#3c2a22")) end -- cicatriz costurada
+			B(T, -2, 3.2, 1.9, 4, 3, 0.5, pele:Lerp(PRETO, 0.06)) -- barriga
+		end
+		B(T, -4.05, 9.5, -2.7, 8.1, 2.4, 0.8, pele:Lerp(PRETO, 0.12)) -- corcunda
+	else -- andarilho (e o zumbi de jogador)
+		B(T, -4.15, -0.15, -2.15, 8.3, 1, 4.3, barra)
+		if t.unico then
+			S(-3, 2, 2, 2, pele); S(1, 7, 1, 2, pele)
+		elseif estilo < 0.3 then -- escritório: gola, gravata torta e bolso
+			B(T, -2, 10.8, 1.95, 4, 1.2, 0.35, camisa:Lerp(hex("#ffffff"), 0.35))
+			B(T, -0.5, 4.5, 2.05, 1.1, 6.4, 0.15, hex(um({ "#7a2030", "#28344e", "#3f5a3a" }))); B(T, -0.1, 3.4, 2.05, 1.1, 1.4, 0.15, hex("#5a1a26"))
+			S(1.6, 7, 1.6, 1.8, barra)
+		elseif estilo < 0.6 then -- xadrez
+			local risco = camisa:Lerp(PRETO, 0.35)
+			for _, y in { 2.5, 5.5, 8.5 } do B(T, -4.05, y, -2.05, 8.1, 0.7, 4.1, risco) end
+			S(-2.4, 0.9, 0.7, 11, risco); S(1.8, 0.9, 0.7, 11, risco)
+		elseif estilo < 0.8 then -- jaqueta aberta por cima
+			local jaq = hex(um({ "#4a3a2a", "#2f3a34", "#5a5e66" }))
+			B(T, -4.25, 0, -2.3, 8.5, 12, 0.5, jaq); B(T, -4.25, 0, 1.9, 2.6, 12, 0.45, jaq); B(T, 1.65, 0, 1.9, 2.6, 12, 0.45, jaq)
+			B(T, -4.3, 0, -2, 0.3, 12, 4, jaq); B(T, 4, 0, -2, 0.3, 12, 4, jaq)
+		else -- camiseta rasgada mostrando a pele
+			S(-3, 2, 2, 2, pele); S(1, 7, 1, 2, pele); S(1.4, 1, 2, 3, pele); S(-2, 4, 3, 2, pele, true)
+		end
+		S(-1, 9, 3, 2, sangueEsc); S(-2, 4, 3, 2, sangueEsc, true)
+	end
+	if chance(if id == "operario" then 0.2 else 0.5) then costelas(lado(-3.8, 3.4), if id == "brutamontes" then 6.5 else 3.5) end
+	if chance(0.3) then S(-1, 0.8, 2.6, 2.2, CARNE); B(T, -0.7, -0.8, 2, 0.7, 2.6, 0.5, sangue); B(T, 0.6, -0.2, 2, 0.6, 1.8, 0.5, sangue) end -- barriga aberta
+	B(T, lado(1.6, 2.2), 11, -1.2, 2.2, 1.1, 2.6, sangueEsc) -- mordida no ombro
+
+	-- ===== braços (bracoE = braço direito) =====
+	local ossoBraco = if chance(0.4) then (if chance(0.5) then "E" else "D") else ""
+	local mangaCurta = chance(0.5)
+	for _, l in { "E", "D" } do
+		local L = P["braco" .. l]
+		B(L, -2, -10, -2, 4, 1, 4, pele:Lerp(PRETO, 0.25), 0.02) -- mão escurecida
+		for _, x in { -1.8, -0.4, 1 } do B(L, x, -10.7, 0.9, 0.8, 0.8, 1, escura) end -- dedos em garra
+		if id == "brutamontes" then
+			B(L, -2.2, -1.5, -2.2, 4.4, 3.4, 4.4, pele:Lerp(PRETO, 0.05)) -- ombro inchado
+			if l == "E" then
+				if estilo < 0.5 then B(L, -2, -8.5, -2, 4, 2.5, 4, hex("#b9b09a"), 0.12, Enum.Material.Fabric)
+				else for _, y in { -4, -5.2 } do B(L, -2, y, -2, 4, 0.5, 4, hex("#6b6b6e"), 0.1, Enum.Material.Metal) end end -- corrente
+			end
+		elseif id == "corredor" and estilo < 0.55 then
+			if l == "E" then B(L, -2, -8, -2, 4, 10, 4, camisa, 0.15)
+			else B(L, -2, -5, -2, 4, 7, 4, camisa, 0.15); B(L, -1.5, -5.4, 2.1, 1, 0.6, 0.1, camisa) end -- manga rasgada
+		elseif id == "andarilho" and not t.unico and estilo >= 0.6 and estilo < 0.8 then
+			B(L, -2, -7, -2, 4, 9, 4, T[2].c, 0.2) -- manga da jaqueta
+		elseif l == "E" or mangaCurta then
+			B(L, -2, -2, -2, 4, 4, 4, camisa, 0.2)
+		else
+			B(L, -2, 0, -2, 4, 2, 4, camisa, 0.2); B(L, -1, -1, 2, 1, 1, 0.15, camisa) -- arrancada no ombro
+		end
+		if l == ossoBraco then -- antebraço comido: carne e os dois ossos
+			B(L, -1.6, -7.5, 1.4, 3.2, 3.6, 0.72, CARNE)
+			B(L, -1.1, -7.8, 1.9, 0.7, 4.2, 0.5, OSSO); B(L, 0.4, -7.8, 1.9, 0.7, 4.2, 0.5, OSSO)
+		else
+			B(L, -1, -6.5, 2, 2, 1.6, 0.08, if chance(0.5) then sangue else pele:Lerp(podre, 0.4))
+		end
+		if id == "operario" and l == "D" and chance(0.6) then B(L, -2, -10, -2, 4, 2.4, 4, hex("#a07a3a"), 0.14, Enum.Material.Fabric) end -- luva
+	end
+
 	-- ===== pernas =====
-	for _, lado in { "E", "D" } do
-		local L = P["perna" .. lado]
+	local semSapato = if chance(0.3) then (if chance(0.5) then "E" else "D") else ""
+	local joelho = if chance(0.5) then "E" else "D"
+	for _, l in { "E", "D" } do
+		local L = P["perna" .. l]
 		if id == "brutamontes" then
 			B(L, -2, -12, -2, 4, 5, 4, pele, 0.01) -- canela de fora (bermuda rasgada), descalço
 			B(L, -2.1, -7.2, -2.1, 4.2, 0.4, 4.2, calca:Lerp(hex("#ffffff"), 0.2))
 			B(L, -2, -12, 1.6, 4, 0.5, 0.5, hex("#2a2420"))
+		elseif l == semSapato then
+			B(L, -2, -12, -2, 4, 2, 4, pele, 0.02); B(L, -2, -12, 1.9, 4, 0.6, 0.6, escura) -- pé descalço
 		elseif id == "corredor" then
-			B(L, -2, -12, -2, 4, 2, 4, hex("#d8d8d0"), 0.12); B(L, -2, -12, -2, 4, 0.5, 4, hex("#8a2a24"), 0.16) -- tênis
+			B(L, -2, -12, -2, 4, 2, 4, hex("#d8d8d0"), 0.12); B(L, -2, -12, -2, 4, 0.5, 4, camisa:Lerp(PRETO, 0.2), 0.16) -- tênis
 		else
-			B(L, -2, -12, -2, 4, 2.5, 4, hex("#2a211b"), 0.12) -- sapato/botina
+			B(L, -2, -12, -2, 4, if id == "operario" then 3.2 else 2.5, 4, hex(if id == "operario" then "#5a4026" else "#2a211b"), 0.12) -- botina ou sapato
 		end
-		if lado == "E" and id ~= "brutamontes" then
-			B(L, -1, -7, 2, 2, 2, 0.08, pele); B(L, -1.5, -5.5, 2, 3, 0.5, 0.1, calca:Lerp(hex("#ffffff"), 0.3)) -- joelho rasgado
+		if l == joelho and id ~= "brutamontes" then
+			B(L, -1.2, -7, 2, 2.4, 2, 0.08, CARNE); B(L, -0.6, -6.6, 2.02, 1.2, 1.2, 0.16, OSSO) -- joelho ralado até o osso
+			B(L, -1.5, -5, 2, 3, 0.5, 0.1, calca:Lerp(hex("#ffffff"), 0.3))
+		else
+			B(L, -1.5, -4, 2, 2, 2, 0.06, calca:Lerp(sangueEsc, 0.6))
 		end
-		if lado == "D" then B(L, -1.5, -4, 2, 2, 2, 0.06, calca:Lerp(sangueEsc, 0.6)) end
 	end
 
 	return { partes = P, pele = pele, tronco = camisa, calca = calca }
@@ -14222,11 +14580,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="70">
+  <Item class="ServerScriptService" referent="71">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="71">
+    <Item class="Script" referent="72">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -14263,11 +14621,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="72">
+      <Item class="Folder" referent="73">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -14362,7 +14720,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -15368,7 +15726,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -15397,7 +15755,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -15671,7 +16029,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -15768,7 +16126,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -16229,7 +16587,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -16323,7 +16681,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -16411,7 +16769,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -16591,6 +16949,13 @@ end
 
 -- aplica `dano` no humanoide passando pelo colete e pelo capacete (se houver). `parte` = onde a bala pegou.
 -- Devolve quanto o equipamento segurou.
+-- quem quiser saber de cada dano se inscreve (os zumbis: cambalear, cair, ir atrás de quem atirou)
+type AoFerir = (Humanoid, number, TipoDano, BasePart?, Vector3?) -> ()
+local ouvintes: { AoFerir } = {}
+function Coletes.aoFerir(f: AoFerir)
+	table.insert(ouvintes, f)
+end
+
 function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePart?, origem: Vector3?): number
 	if dano <= 0 or hum.Health <= 0 then return 0 end
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
@@ -16617,6 +16982,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	hum:TakeDamage(dano - segurado)
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	Desmembramento.ferir(hum, dano - segurado, tipo, parte, origem) -- membro pode sair voando
+	for _, f in ouvintes do task.spawn(f, hum, dano - segurado, tipo, parte, origem) end
 	return segurado
 end
 
@@ -16706,7 +17072,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -17337,7 +17703,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -17518,7 +17884,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -17570,7 +17936,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -17808,7 +18174,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">EncherGalao</string>
             <string name="Source"><![CDATA[--!strict
@@ -17910,7 +18276,7 @@ return EncherGalao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -17939,7 +18305,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -18165,7 +18531,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -18254,7 +18620,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -18526,7 +18892,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -19062,7 +19428,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -19167,7 +19533,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -19375,7 +19741,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -19772,7 +20138,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -19886,7 +20252,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -20258,7 +20624,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -20348,7 +20714,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -20506,7 +20872,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -20627,7 +20993,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -20905,7 +21271,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -21422,7 +21788,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -21762,7 +22128,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -21921,7 +22287,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -22001,7 +22367,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -22058,7 +22424,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -22333,7 +22699,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -22488,6 +22854,7 @@ local function passo(dt: number)
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if peso and not char:GetAttribute("Deitado") then vel *= peso end
 			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
+			if char:GetAttribute("Agarrado") then vel = math.min(vel, Config.AGARRADO_VEL) end -- zumbi segurando
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)
@@ -22601,7 +22968,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -22823,7 +23190,7 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Tanque</string>
             <string name="Source"><![CDATA[--!strict
@@ -23189,7 +23556,7 @@ return Tanque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -23345,7 +23712,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -23643,7 +24010,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -23769,7 +24136,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -24228,7 +24595,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -24500,11 +24867,16 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
--- Zumbis: nascem longe dos jogadores, vagam, sentem o jogador por perto e atacam corpo a corpo.
+-- Zumbis: nascem longe dos jogadores, vagam, enxergam e escutam os jogadores e atacam corpo a corpo.
+-- Sentidos: só enxerga o que está na frente e sem parede no meio; escuta tiro, motor e passo (correndo mais que andando;
+-- deitado, nada). Perdeu de vista: vai até onde viu por último e procura em volta. Os da horda sabem onde todos estão.
+-- Grupo: quem acha alguém grita e chama os outros; cada um pega um lugar em volta do jogador (Shared/MenteZumbi).
+-- Golpes: corredor dá bote, brutamontes investe e derruba, andarilho agarra, operário dá pancada (atributos "Acao" e
+-- "AcaoT", que os clientes animam). Tiro forte faz cambalear ou cair. Amanheceu: a horda foge e some.
 -- Ninhos nas ruínas: quando alguém chega perto de uma ruína (os pontos de loot do hotel, torre, shopping e das ruínas
 -- e baldios da cidade), nasce lá dentro um GRUPO dormindo (de pé, cabeça baixa, parado). Chegou perto, atirou, fez
 -- barulho ou acertou um deles: o grupo inteiro acorda de uma vez (grito) e vem junto; acordados, não se afastam do
@@ -24523,6 +24895,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local PredioModelo = require(Shared.PredioModelo)
 local Corpo = require(Shared.Corpo)
+local MenteZumbi = require(Shared.MenteZumbi)
 local ZumbiModelo = require(Shared.ZumbiModelo)
 local VisualR6 = require(ServerScriptService.Server.Util.VisualR6)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
@@ -24534,6 +24907,7 @@ local Personagens = require(script.Parent.Personagens)
 local Portas = require(script.Parent.Portas)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
+local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
@@ -24565,6 +24939,19 @@ type Estado = {
 	rota: Rota?, -- caminho calculado (entrar em prédio, subir escada, contornar parede)
 	calculando: boolean,
 	proxRota: number,
+	alvo: BasePart?, -- quem ele está perseguindo
+	vaga: number, -- lugar dele em volta do alvo (0 = sem lugar)
+	visto: Vector3?, -- onde viu alguém pela última vez (ou onde foi chamado a procurar)
+	vistoEm: number,
+	procura: number, -- quantos cantos ainda vai olhar antes de desistir
+	proxGrito: number,
+	ocupadoAte: number, -- no meio de um golpe, grito ou tropeço
+	acaoN: number, -- muda a cada ação: uma nova cancela a que estava acontecendo
+	proxGolpe: number, -- quando pode dar o golpe especial de novo
+	caidoAte: number, -- derrubado (0 = de pé)
+	abalo: number, -- dano levado há pouco (cambaleia ou cai)
+	abaloEm: number,
+	fugindo: number, -- desde quando foge do amanhecer (0 = não)
 }
 -- caminho do PathfindingService: os pontos, qual é o próximo, para onde ia e quando foi calculado
 type Rota = { pontos: { PathWaypoint }, i: number, alvo: Vector3, criada: number }
@@ -24653,13 +25040,14 @@ end
 local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	local b = base
 	if not b then return nil end
-	local t = ZumbiModelo.TIPOS[id]
+	local t = table.clone(ZumbiModelo.TIPOS[id])
+	if not t.unico then t.escala *= rng:NextNumber(0.94, 1.07) end -- uns mais altos que os outros
 	local m = b:Clone()
 	m.Name = "Zumbi"
 	for _, s in m:GetDescendants() do
 		if s:IsA("BaseScript") or s:IsA("Animator") then s:Destroy() end
 	end
-	local vis = ZumbiModelo.montar(id)
+	local vis = ZumbiModelo.montar(id, rng:NextInteger(1, 2 ^ 30))
 	VisualR6.aplicar(m, vis.partes, { cabeca = vis.pele, bracos = vis.pele, tronco = vis.tronco, pernas = vis.calca }, 4)
 	separarVisual(m)
 	if t.escala ~= 1 then m:ScaleTo(t.escala) end
@@ -24689,6 +25077,8 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 		tipo = t, hum = hum, raiz = raiz, casa = pos, proxVaguear = 0, ultimoAtaque = 0,
 		irritadoAte = 0, ultimaPos = raiz.Position, tParado = 0, ultimoAtropelo = 0, horda = horda == true,
 		ouviu = nil, ouviuAte = 0, ninho = nil, dormindo = false, chefe = false, escalando = false, proxEscalar = 0, proxVidro = 0, rota = nil, calculando = false, proxRota = 0,
+		alvo = nil, vaga = 0, visto = nil, vistoEm = 0, procura = 0, proxGrito = 0, ocupadoAte = 0, acaoN = 0, proxGolpe = 0,
+		caidoAte = 0, abalo = 0, abaloEm = 0, fugindo = 0,
 	}
 	vivos[m] = e
 	local vida = hum.Health
@@ -24698,6 +25088,7 @@ local function criar(id: string, pos: Vector3, horda: boolean?): Model?
 	end)
 	hum.Died:Connect(function()
 		vivos[m] = nil
+		e.acaoN += 1 -- larga quem estava segurando
 		raiz.Anchored = false -- morreu no meio de uma escalada: cai
 		m:SetAttribute("Escalando", nil)
 		local nh = e.ninho
@@ -24757,13 +25148,15 @@ local function pontoNascer(mn: number, mx: number): Vector3?
 end
 
 -- o grupo inteiro do ninho acorda de uma vez (os clientes animam o grito)
-local function acordar(nh: Ninho, agora: number)
+local function acordar(nh: Ninho, agora: number, onde: Vector3?)
 	local t = workspace:GetServerTimeNow()
 	for _, m in nh.membros do
 		local e = vivos[m]
 		if e and e.dormindo then
 			e.dormindo = false
 			e.irritadoAte = math.max(e.irritadoAte, agora + 12)
+			e.proxGrito = agora + 20 -- já grita ao acordar
+			if onde then e.visto, e.vistoEm, e.procura = onde, agora, Config.ZUMBI_PROCURA end
 			m:SetAttribute("Dormindo", nil)
 			m:SetAttribute("Acordou", t)
 		end
@@ -24965,104 +25358,520 @@ local function irAte(e: Estado, destino: Vector3, agora: number, perto: boolean)
 	if not seguirRota(e, e.raiz.Position) then e.hum:MoveTo(destino) end
 end
 
-local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
-	if e.escalando then return end
-	atualizarFiltroVisao(agora)
-	local pos = e.raiz.Position
-	if e.dormindo then
-		-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
-		local perto = false
-		for _, a in alvos do
-			if (a.Position - pos).Magnitude < Config.NINHO_ACORDA then perto = true end
+-- ===== ações: golpes especiais, grito, cambalear, cair =====
+local function sorteia(faixa: { number }): number
+	return rng:NextNumber(faixa[1], faixa[2])
+end
+local function parar(e: Estado)
+	e.rota = nil
+	e.hum:MoveTo(e.raiz.Position)
+	e.hum:Move(Vector3.zero)
+end
+-- começa uma ação que dura `dur` s (os clientes animam pelo nome); devolve o número dela: mudou = foi interrompida
+local function agir(m: Model, e: Estado, nome: string, dur: number): number
+	e.acaoN += 1
+	e.ocupadoAte = os.clock() + dur
+	m:SetAttribute("Acao", nome)
+	m:SetAttribute("AcaoT", workspace:GetServerTimeNow())
+	return e.acaoN
+end
+local function vale(m: Model, e: Estado, n: number): boolean
+	return e.acaoN == n and e.hum.Health > 0 and m.Parent ~= nil
+end
+local function virarPara(e: Estado, para: Vector3)
+	local p = e.raiz.Position
+	local reto = Vector3.new(para.X, p.Y, para.Z)
+	if (reto - p).Magnitude > 0.3 then e.raiz.CFrame = CFrame.lookAt(p, reto) end
+end
+
+-- cai no chão de verdade (física) e levanta depois de `tempo` s (o pensar tira)
+local function cair(m: Model, e: Estado, vel: Vector3, tempo: number)
+	if e.escalando or e.raiz.Anchored then return end
+	agir(m, e, "caido", tempo)
+	e.caidoAte = os.clock() + tempo
+	e.rota = nil
+	e.hum.PlatformStand = true
+	e.raiz:ApplyImpulse(vel * e.raiz.AssemblyMass)
+end
+
+-- cada dano em zumbi passa por aqui: vai atrás de quem atirou; o dano somado em meio segundo faz cambalear ou cair
+local function levouTiro(hum: Humanoid, dano: number, tipo: string, parte: BasePart?, origem: Vector3?)
+	local m = hum.Parent
+	local e = if m and m:IsA("Model") then vivos[m] else nil
+	if not e or not m or not m:IsA("Model") or hum.Health <= 0 or dano <= 0 then return end
+	local agora = os.clock()
+	if origem and not e.alvo then
+		e.ouviu, e.ouviuAte, e.visto = origem, agora + 20, nil
+	end
+	if agora - e.abaloEm > 0.5 then e.abalo = 0 end
+	e.abaloEm = agora
+	e.abalo += dano / hum.MaxHealth
+	if e.escalando or agora < e.caidoAte or m:GetAttribute("Rastejando") then return end
+	local grande = e.tipo.escala > 1.2
+	local dir = if origem then (e.raiz.Position - origem) * Vector3.new(1, 0, 1) else Vector3.zero
+	dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.zero
+	local naPerna = tipo == "bala" and parte ~= nil and string.find(Corpo.nome6(parte.Name) or "", "Leg") ~= nil
+	local cai = tipo == "explosao" or (not grande and (e.abalo >= Config.ZUMBI_CAI or (naPerna and e.abalo >= 0.12 and rng:NextNumber() < Config.ZUMBI_CAI_PERNA)))
+	if cai then
+		e.abalo = 0
+		cair(m, e, dir * (if tipo == "explosao" then 26 else 14) + Vector3.new(0, 10, 0), Config.ZUMBI_CAIDO)
+	elseif e.abalo >= Config.ZUMBI_CAMBALEIA * (if grande then 1.6 else 1) then
+		e.abalo = 0
+		agir(m, e, "cambaleia", 0.5)
+		parar(e)
+		e.raiz:ApplyImpulse(dir * 9 * e.raiz.AssemblyMass)
+	end
+end
+
+-- acerta o alvo se ainda dá (perto, sem porta no meio, sem estar rolando); devolve o personagem acertado
+local function acertar(m: Model, e: Estado, alvo: BasePart, alcance: number, mult: number): Model?
+	local char = alvo.Parent
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not char:IsA("Model") or not h or h.Health <= 0 or e.hum.Health <= 0 then return nil end
+	if (alvo.Position - e.raiz.Position).Magnitude > alcance or Portas.entre(e.raiz.Position, alvo.Position) then return nil end
+	if Rolamento.invencivel(char) then return nil end -- rolando: passa
+	Coletes.dano(h, e.tipo.dano * mult * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço, mais fraco
+	return char
+end
+-- empurra (e derruba, se `tempo` > 0) o jogador: a física do personagem é do cliente dele (Controllers/Derrubado)
+local function empurrarJogador(char: Model, vel: Vector3, tempo: number)
+	local j = Players:GetPlayerFromCharacter(char)
+	local h = char:FindFirstChildOfClass("Humanoid")
+	if j and h and h.Health > 0 and not h.Sit then Rede.para(j, "Derrubar", vel, tempo) end
+end
+
+local function rumo(e: Estado, alvo: BasePart): Vector3
+	local d = (alvo.Position - e.raiz.Position) * Vector3.new(1, 0, 1)
+	return if d.Magnitude > 0.1 then d.Unit else e.raiz.CFrame.LookVector
+end
+
+-- corredor: agacha e pula em cima
+local function bote(m: Model, e: Estado, alvo: BasePart)
+	local n = agir(m, e, "bote", 1.7)
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.spawn(function()
+		task.wait(0.4)
+		if not vale(m, e, n) then return end
+		local dir = rumo(e, alvo)
+		virarPara(e, alvo.Position)
+		e.hum.WalkSpeed = Config.BOTE_VEL
+		e.hum:MoveTo(e.raiz.Position + dir * 40)
+		e.hum.Jump = true
+		e.raiz.AssemblyLinearVelocity = dir * Config.BOTE_VEL + Vector3.new(0, 24, 0)
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.6 do
+			RunService.Heartbeat:Wait()
+			if not vale(m, e, n) then return end
+			local char = acertar(m, e, alvo, 3.6, Config.BOTE_DANO)
+			if char then
+				empurrarJogador(char, dir * 22 + Vector3.new(0, 8, 0), 0)
+				break
+			end
 		end
-		local nh = e.ninho
-		if nh and (perto or agora < e.irritadoAte or (e.ouviu ~= nil and agora < e.ouviuAte)) then
-			acordar(nh, agora)
+		e.hum.WalkSpeed = e.tipo.velocidade
+		parar(e) -- errou ou acertou: fica um instante se recuperando
+	end)
+end
+
+-- brutamontes: urra e corre reto (não faz curva); pega alguém, derruba; bate na parede, fica tonto
+local function investida(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart })
+	local n = agir(m, e, "investida", 0.8 + Config.INVESTIDA_TEMPO + 0.4)
+	m:SetAttribute("Acordou", workspace:GetServerTimeNow()) -- o som do grito
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.spawn(function()
+		task.wait(0.8)
+		if not vale(m, e, n) then return end
+		local dir = rumo(e, alvo)
+		e.hum.WalkSpeed = Config.INVESTIDA_VEL
+		e.hum:MoveTo(e.raiz.Position + dir * 60)
+		local t0 = os.clock()
+		local pegos: { [BasePart]: boolean } = {}
+		while os.clock() - t0 < Config.INVESTIDA_TEMPO do
+			RunService.Heartbeat:Wait()
+			if not vale(m, e, n) then return end
+			for _, a in alvos do
+				if pegos[a] or not a.Parent then continue end
+				local char = acertar(m, e, a, 4.6 * e.tipo.escala / 1.35, 1)
+				if char then
+					pegos[a] = true
+					empurrarJogador(char, dir * 38 + Vector3.new(0, 20, 0), 1.3)
+				end
+			end
+			if os.clock() - t0 > 0.35 and (e.raiz.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < 5 then
+				Portas.empurrar(e.raiz.Position)
+				agir(m, e, "tonto", Config.INVESTIDA_TONTO)
+				break
+			end
+		end
+		e.hum.WalkSpeed = e.tipo.velocidade
+		parar(e)
+	end)
+end
+
+-- andarilho: agarra e morde várias vezes; solta se o jogador rolar, se levar um tranco ou morrer
+local function agarrar(m: Model, e: Estado, alvo: BasePart, char: Model)
+	local n = agir(m, e, "agarra", 0.35 + Config.AGARRA_MORDIDAS * 0.7)
+	parar(e)
+	local j = Players:GetPlayerFromCharacter(char)
+	task.spawn(function()
+		task.wait(0.35)
+		if not vale(m, e, n) or char:GetAttribute("Agarrado") then return end
+		if (alvo.Position - e.raiz.Position).Magnitude > 5 or Rolamento.invencivel(char) then return end
+		char:SetAttribute("Agarrado", true)
+		if j then Rede.para(j, "AvisoInventario", "AGARRADO! ROLE PARA SE SOLTAR") end
+		local solto = false
+		for _ = 1, Config.AGARRA_MORDIDAS do
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.65 and not solto do
+				RunService.Heartbeat:Wait()
+				local h = char:FindFirstChildOfClass("Humanoid")
+				solto = not vale(m, e, n) or not char.Parent or not h or h.Health <= 0 or char:GetAttribute("Rolando") ~= nil
+					or (alvo.Position - e.raiz.Position).Magnitude > 7
+				if not solto then virarPara(e, alvo.Position) end
+			end
+			if solto then break end
+			acertar(m, e, alvo, 7, Config.AGARRA_DANO)
+		end
+		char:SetAttribute("Agarrado", nil)
+		if solto and vale(m, e, n) then agir(m, e, "cambaleia", 0.7) end -- se soltou: o zumbi se desequilibra
+	end)
+end
+
+-- operário: levanta os dois braços e desce com tudo
+local function pancada(m: Model, e: Estado, alvo: BasePart)
+	local n = agir(m, e, "pancada", 1.1)
+	parar(e)
+	virarPara(e, alvo.Position)
+	task.delay(0.55, function()
+		if not vale(m, e, n) then return end
+		local char = acertar(m, e, alvo, Config.ZUMBIS_ALCANCE_ATAQUE + 1.5, Config.PANCADA_DANO)
+		if char then empurrarJogador(char, rumo(e, alvo) * 26 + Vector3.new(0, 10, 0), 0) end
+	end)
+end
+
+-- tenta o golpe do tipo dele; devolve true se começou
+local function golpeEspecial(m: Model, e: Estado, alvo: BasePart, dist: number, alvos: { BasePart }, agora: number): boolean
+	if agora < e.proxGolpe or m:GetAttribute("Rastejando") then return false end
+	local char = alvo.Parent
+	local h = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not char:IsA("Model") or not h then return false end
+	local tipo = m:GetAttribute("Tipo")
+	if tipo == "corredor" or tipo == "brutamontes" then
+		local f: { number } = if tipo == "corredor" then Config.BOTE_DIST else Config.INVESTIDA_DIST
+		if dist < f[1] or dist > f[2] or e.rota or not veDireto(e, alvo.Position) then return false end
+		if tipo == "corredor" then
+			e.proxGolpe = agora + sorteia(Config.BOTE_RECARGA)
+			bote(m, e, alvo)
 		else
-			return
+			e.proxGolpe = agora + sorteia(Config.INVESTIDA_RECARGA)
+			investida(m, e, alvo, alvos)
+		end
+		return true
+	end
+	if dist > Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala or semBracos(m) or Portas.entre(e.raiz.Position, alvo.Position) then return false end
+	if tipo == "operario" then
+		if rng:NextNumber() > Config.PANCADA_CHANCE then
+			e.proxGolpe = agora + 2.5
+			return false
+		end
+		e.proxGolpe = agora + sorteia(Config.PANCADA_RECARGA)
+		pancada(m, e, alvo)
+		return true
+	elseif not h.Sit and not char:GetAttribute("Agarrado") then
+		if rng:NextNumber() > Config.AGARRA_CHANCE then
+			e.proxGolpe = agora + 2.5
+			return false
+		end
+		e.proxGolpe = agora + sorteia(Config.AGARRA_RECARGA)
+		agarrar(m, e, alvo, char)
+		return true
+	end
+	return false
+end
+
+-- ===== sentidos =====
+-- enxerga `alvo` daqui? (parede tapa; vidro e grade não). Deitado atrás de um murinho não aparece.
+local function enxerga(e: Estado, alvo: BasePart): boolean
+	local o = e.raiz.Position + Vector3.new(0, 1.5 * e.tipo.escala, 0)
+	local deitado = alvo.Parent ~= nil and alvo.Parent:GetAttribute("Deitado") ~= nil
+	local fim = alvo.Position + Vector3.new(0, if deitado then 0 else 1.2, 0)
+	for _ = 1, 3 do
+		local res = workspace:Raycast(o, fim - o, filtroVisao)
+		if not res then return true end
+		if res.Instance.Transparency < 0.4 then return false end
+		if (fim - res.Position).Magnitude < 0.4 then return true end
+		o = res.Position + (fim - o).Unit * 0.2 -- vidro: continua do outro lado
+	end
+	return false
+end
+
+-- barulho em `origem`. `forte` (tiro, alarme): deixa bravo e acorda ninho de longe; passo só chama quem está perto
+local function escutar(origem: Vector3, raio: number, forte: boolean)
+	local agora = os.clock()
+	for _, e in vivos do
+		if (e.raiz.Position - origem).Magnitude > raio * (if e.dormindo and not forte then 0.6 else 1) then continue end
+		if forte then e.irritadoAte = math.max(e.irritadoAte, agora + 8) end
+		e.ouviu = origem
+		e.ouviuAte = agora + (if forte then 20 else 8)
+		if not e.alvo then e.visto = nil end -- o barulho novo vale mais que a lembrança
+	end
+end
+local function passosDosJogadores(alvos: { BasePart })
+	local chuva = 1 - 0.4 * (workspace:GetAttribute("Chuva") :: number? or 0)
+	for _, a in alvos do
+		local char = a.Parent
+		local h = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not h or char:GetAttribute("Deitado") then continue end
+		local v = (a.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+		local raio = if h.Sit then (if v > 6 then Config.ZUMBI_OUVE_MOTOR else 0)
+			elseif v < 3 then 0
+			elseif char:GetAttribute("Correndo") then Config.ZUMBI_OUVE_CORRER
+			else Config.ZUMBI_OUVE_ANDAR
+		if raio > 0 then escutar(a.Position, raio * chuva, false) end
+	end
+end
+
+-- quantos perseguem cada jogador e que lugares em volta dele estão ocupados (refeito a cada volta do laço)
+local perseguindo: { [BasePart]: number } = {}
+local lugares: { [BasePart]: { [number]: number } } = {}
+local function contarCerco()
+	table.clear(perseguindo)
+	table.clear(lugares)
+	for _, e in vivos do
+		local a = e.alvo
+		if not a then continue end
+		perseguindo[a] = (perseguindo[a] or 0) + 1
+		if e.vaga > 0 then
+			local l = lugares[a] or {}
+			lugares[a] = l
+			l[e.vaga] = (l[e.vaga] or 0) + 1
 		end
 	end
-	-- procura o jogador mais perto
-	-- a horda sabe onde todo mundo está
-	local faro = if e.horda then math.huge elseif agora < e.irritadoAte then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO
-	faro *= 1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0) -- na neblina enxergam menos
-	local melhor: BasePart?, dist = nil, faro
+end
+
+local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): BasePart?
+	local irritado = agora < e.irritadoAte
+	local pos, olhar = e.raiz.Position, e.raiz.CFrame.LookVector
+	local faro = (if irritado then Config.ZUMBIS_FARO_IRRITADO else Config.ZUMBIS_FARO)
+		* (1 - 0.4 * (workspace:GetAttribute("Neblina") :: number? or 0)) -- na neblina enxergam menos
+	local melhor: BasePart?, nota = nil, math.huge
 	for _, a in alvos do
 		local d = (a.Position - pos).Magnitude
-		local dono = a.Parent
-		if not e.horda and agora >= e.irritadoAte and dono and dono:GetAttribute("Deitado") then d /= Config.DEITADO_FARO end -- deitado: passa mais despercebido
-		if d < dist then melhor, dist = a, d end
+		local n = MenteZumbi.nota(d, perseguindo[a] or 0, a == e.alvo, Config.ZUMBI_DIVIDE)
+		if n >= nota then continue end
+		if not e.horda then -- a horda sabe onde todo mundo está
+			local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
+			local fator = if deitado and not irritado then Config.DEITADO_FARO else 1 -- deitado: passa mais despercebido
+			if d > faro * fator then continue end
+			if a ~= e.alvo and d > Config.ZUMBI_SENTE * fator and not MenteZumbi.noCone(olhar, pos, a.Position, Config.ZUMBI_VISAO_ANGULO) then continue end
+			if not enxerga(e, a) then continue end
+		end
+		melhor, nota = a, n
 	end
-	if melhor then
-		e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
-		-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
-		irAte(e, melhor.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO)
-		-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
-		local acima = melhor.Position.Y - pos.Y
-		if e.rota then
-			-- seguindo um caminho: só se empacar (pula e recalcula)
-		elseif dist < 9 and acima > 1.2 then
-			if tentarEscalar(m, e, melhor.Position, agora) then return end
-		elseif e.tParado > 0.5 then
-			-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
-			local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
-			if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
-				socarVidro(m, e, v, agora)
-				return
+	return melhor
+end
+
+-- achou alguém: para, grita, e os acordados em volta vêm procurar ali
+local function gritar(m: Model, e: Estado, alvo: BasePart, agora: number)
+	e.proxGrito = agora + 25
+	agir(m, e, "grito", 0.9)
+	m:SetAttribute("Acordou", workspace:GetServerTimeNow())
+	parar(e)
+	virarPara(e, alvo.Position)
+	for outro, o in vivos do
+		if outro == m or o.dormindo or o.alvo or (o.raiz.Position - e.raiz.Position).Magnitude > Config.ZUMBI_GRITO_RAIO then continue end
+		o.visto, o.vistoEm, o.procura = alvo.Position, agora, Config.ZUMBI_PROCURA
+		o.proxGrito = agora + 12 -- foi chamado: não grita de novo em seguida
+	end
+end
+
+-- atrás de `alvo`: chega (cercando, se tem mais gente), escala, dá o golpe. Devolve true se começou outra coisa
+local function perseguir(m: Model, e: Estado, alvo: BasePart, alvos: { BasePart }, agora: number): boolean
+	local pos = e.raiz.Position
+	local dist = (alvo.Position - pos).Magnitude
+	e.hum.WalkSpeed = e.tipo.velocidade * (if e.horda then Config.HORDA_VELOCIDADE else 1) * fatorVel(m)
+	if golpeEspecial(m, e, alvo, dist, alvos, agora) then return true end
+	local cercou = false
+	if dist > 4.5 and dist < Config.ZUMBI_CERCO_RAIO and (perseguindo[alvo] or 0) > 1 and veDireto(e, alvo.Position) then
+		if e.vaga == 0 then
+			local l = lugares[alvo] or {}
+			lugares[alvo] = l
+			e.vaga = MenteZumbi.vaga(alvo.Position, pos, l)
+			l[e.vaga] = (l[e.vaga] or 0) + 1
+		end
+		local p = MenteZumbi.cerco(alvo.Position, pos, e.vaga, 3)
+		if not workspace:Raycast(alvo.Position, p - alvo.Position, filtroVisao) then -- parede no lugar dele: vai reto
+			e.rota = nil
+			e.hum:MoveTo(p)
+			cercou = true
+		end
+	end
+	-- reto se te vê no mesmo nível; senão pelo caminho (porta, escada, contornando parede)
+	if not cercou then irAte(e, alvo.Position, agora, dist < 5 or dist > Config.ZUMBI_ROTA_RAIO) end
+	-- o jogador subiu em cima de um carro (ou o zumbi empacou nele): escala atrás
+	local acima = alvo.Position.Y - pos.Y
+	if e.rota then
+		-- seguindo um caminho: só se empacar (pula e recalcula)
+	elseif dist < 9 and acima > 1.2 then
+		if tentarEscalar(m, e, alvo.Position, agora) then return true end
+	elseif e.tParado > 0.5 then
+		-- empacou num carro: às vezes soca a janela (barulho, alarme), senão sobe por cima
+		local v = if agora > e.proxVidro then Carros.carroPerto(pos, 2.5) else nil
+		if v and rng:NextNumber() < Config.ZUMBI_SOCA_VIDRO then
+			socarVidro(m, e, v, agora)
+			return true
+		end
+		if tentarEscalar(m, e, alvo.Position, agora) then return true end
+	end
+	local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
+	if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE and not Portas.entre(pos, alvo.Position) then
+		e.ultimoAtaque = agora
+		m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
+		local n = e.acaoN
+		task.delay(0.25, function()
+			if vale(m, e, n) then acertar(m, e, alvo, alcance + 1.5, 1) end -- cambaleou no meio: errou
+		end)
+	end
+	return false
+end
+
+-- sem ninguém por perto: passeia, bate num vidro, entra num prédio. Devolve true se está ocupado com outra coisa
+local function vagar(m: Model, e: Estado, agora: number): boolean
+	local pos = e.raiz.Position
+	e.hum.WalkSpeed = e.tipo.velocidade * 0.45 * fatorVel(m)
+	-- vagando encostado num carro: de vez em quando bate no vidro
+	if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
+		local v = Carros.carroPerto(pos, 2)
+		if v then
+			socarVidro(m, e, v, agora)
+			return true
+		end
+	end
+	if e.rota and seguirRota(e, pos) then
+		-- passeando para dentro de um prédio/ruína
+	elseif agora > e.proxVaguear then
+		e.proxVaguear = agora + rng:NextNumber(4, 9)
+		-- às vezes entra num prédio ou ruína perto (os pontos lá dentro), andando pelo caminho
+		local dentro: Vector3? = nil
+		if not e.ninho and rng:NextNumber() < Config.ZUMBI_ENTRA_PREDIO then
+			local perto: { Vector3 } = {}
+			for _, n in Predios.ninhos() do
+				if (n.pos - pos).Magnitude < 70 then table.insert(perto, n.pos) end
 			end
-			if tentarEscalar(m, e, melhor.Position, agora) then return end
+			if #perto > 0 then dentro = perto[rng:NextInteger(1, #perto)] end
 		end
-		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
-		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE and not Portas.entre(pos, melhor.Position) then
-			e.ultimoAtaque = agora
-			m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
-			local alvo = melhor
-			task.delay(0.25, function()
-				local char = alvo.Parent
-				local h = char and char:FindFirstChildOfClass("Humanoid")
-				if e.hum.Health > 0 and h and h.Health > 0 and (alvo.Position - e.raiz.Position).Magnitude < alcance + 1.5
-					and not (char and char:IsA("Model") and Rolamento.invencivel(char)) then -- rolando: a mordida passa
-					Coletes.dano(h, e.tipo.dano * ((m:GetAttribute("FatorDano") :: number?) or 1), "mordida", nil, e.raiz.Position) -- sem braço morde mais fraco
-				end
-			end)
+		if dentro then
+			e.proxRota = 0
+			pedirRota(e, dentro, agora)
+			e.hum:MoveTo(dentro) -- até a rota chegar
+		else
+			local a = rng:NextNumber(0, math.pi * 2)
+			local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
+			e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
 		end
-	elseif e.ouviu and agora < e.ouviuAte then
-		-- escutou tiro: vai andando até de onde veio o barulho
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.8 * fatorVel(m)
-		local ouviu = e.ouviu :: Vector3
-		irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
-		if (pos - ouviu).Magnitude < 6 then e.ouviuAte = 0 end
+	end
+	return false
+end
+
+local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
+	if e.escalando then return end
+	if e.caidoAte > 0 then
+		if agora < e.caidoAte then return end
+		e.caidoAte = 0
+		e.hum.PlatformStand = false -- levanta
+		e.ocupadoAte = agora + 0.5
+	end
+	if agora < e.ocupadoAte then return end
+	if m:GetAttribute("Acao") then m:SetAttribute("Acao", nil) end
+	atualizarFiltroVisao(agora)
+	local pos = e.raiz.Position
+	if e.fugindo > 0 then
+		-- amanheceu: corre para longe do jogador mais perto
+		local perto: BasePart?, d = nil, math.huge
+		for _, a in alvos do
+			local x = (a.Position - pos).Magnitude
+			if x < d then perto, d = a, x end
+		end
+		local dir = if perto then (pos - perto.Position) * Vector3.new(1, 0, 1) else e.raiz.CFrame.LookVector
+		dir = if dir.Magnitude > 0.1 then dir.Unit else e.raiz.CFrame.LookVector
+		e.alvo, e.vaga = nil, 0
+		e.hum.WalkSpeed = math.max(Config.FUGA_VEL, e.tipo.velocidade) * fatorVel(m)
+		if agora > e.proxVaguear then
+			e.proxVaguear = agora + 3
+			local a = rng:NextNumber(-0.6, 0.6) -- cada um para um lado
+			e.casa = pos + CFrame.Angles(0, a, 0):VectorToWorldSpace(dir) * 60
+		end
+		irAte(e, e.casa, agora, false)
 	else
-		e.hum.WalkSpeed = e.tipo.velocidade * 0.45 * fatorVel(m)
-		-- vagando encostado num carro: de vez em quando bate no vidro
-		if agora > e.proxVidro and rng:NextNumber() < Config.ZUMBI_VIDRO_A_TOA then
-			local v = Carros.carroPerto(pos, 2)
-			if v then
-				socarVidro(m, e, v, agora)
+		if e.dormindo then
+			-- dormindo: parado; acorda (com o grupo) se alguém chega perto, se levou dano ou se escutou barulho
+			local onde: Vector3? = if e.ouviu and agora < e.ouviuAte then e.ouviu else nil
+			local acorda = onde ~= nil or agora < e.irritadoAte
+			for _, a in alvos do
+				local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
+				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) then
+					acorda, onde = true, a.Position
+				end
+			end
+			local nh = e.ninho
+			if not nh or not acorda then return end
+			acordar(nh, agora, onde)
+		end
+		local alvo = escolherAlvo(e, alvos, agora)
+		if alvo then
+			local novo = e.alvo == nil
+			if alvo ~= e.alvo then
+				-- conta já, para o próximo zumbi desta volta não escolher o mesmo
+				local antes = e.alvo
+				if antes then perseguindo[antes] = math.max(0, (perseguindo[antes] or 0) - 1) end
+				perseguindo[alvo] = (perseguindo[alvo] or 0) + 1
+				e.vaga = 0
+			end
+			e.alvo, e.visto, e.vistoEm, e.procura = alvo, alvo.Position, agora, Config.ZUMBI_PROCURA
+			if novo and not e.horda and agora > e.proxGrito then
+				gritar(m, e, alvo, agora)
 				return
 			end
-		end
-		if e.rota and seguirRota(e, pos) then
-			-- passeando para dentro de um prédio/ruína
-		elseif agora > e.proxVaguear then
-			e.proxVaguear = agora + rng:NextNumber(4, 9)
-			-- às vezes entra num prédio ou ruína perto (os pontos lá dentro), andando pelo caminho
-			local dentro: Vector3? = nil
-			if not e.ninho and rng:NextNumber() < Config.ZUMBI_ENTRA_PREDIO then
-				local perto: { Vector3 } = {}
-				for _, n in Predios.ninhos() do
-					if (n.pos - pos).Magnitude < 70 then table.insert(perto, n.pos) end
+			if perseguir(m, e, alvo, alvos, agora) then return end
+		else
+			local a = e.alvo
+			if a then
+				if a.Parent and agora - e.vistoEm < 1.5 then
+					e.visto = a.Position -- acabou de sumir: ainda percebe para que lado foi
+				else
+					e.alvo, e.vaga = nil, 0
 				end
-				if #perto > 0 then dentro = perto[rng:NextInteger(1, #perto)] end
 			end
-			if dentro then
-				e.proxRota = 0
-				pedirRota(e, dentro, agora)
-				e.hum:MoveTo(dentro) -- até a rota chegar
-			else
-				local a = rng:NextNumber(0, math.pi * 2)
-				local raio = if e.ninho then rng:NextNumber(1, 5) else rng:NextNumber(5, 25) -- os do ninho não saem da ruína
-				e.hum:MoveTo(e.casa + Vector3.new(math.cos(a), 0, math.sin(a)) * raio)
+			local visto, ouviu = e.visto, e.ouviu
+			if visto and agora - e.vistoEm < Config.ZUMBI_MEMORIA then
+				-- perdeu de vista: vai até lá e olha uns cantos em volta
+				e.hum.WalkSpeed = e.tipo.velocidade * 0.85 * fatorVel(m)
+				irAte(e, visto, agora, false)
+				if ((visto - pos) * Vector3.new(1, 0, 1)).Magnitude < 4 or e.tParado > 0.9 then
+					e.tParado = 0
+					e.procura -= 1
+					if e.procura < 0 then
+						e.visto = nil
+					else
+						local g = rng:NextNumber(0, math.pi * 2)
+						e.visto = visto + Vector3.new(math.cos(g), 0, math.sin(g)) * rng:NextNumber(7, 16)
+						agir(m, e, "procura", 1.3)
+						parar(e)
+						return
+					end
+				end
+			elseif ouviu and agora < e.ouviuAte then
+				-- escutou: vai andando até de onde veio o barulho e procura ali
+				e.hum.WalkSpeed = e.tipo.velocidade * 0.8 * fatorVel(m)
+				irAte(e, ouviu, agora, (pos - ouviu).Magnitude > Config.ZUMBI_ROTA_RAIO)
+				if (pos - ouviu).Magnitude < 6 then
+					e.ouviuAte = 0
+					e.visto, e.vistoEm, e.procura = ouviu, agora, 2
+				end
+			elseif vagar(m, e, agora) then
+				return
 			end
 		end
 	end
@@ -25084,18 +25893,6 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	e.ultimaPos = pos
 end
 
--- amanheceu: zumbi da horda pega fogo e morre em alguns segundos
-local function queimar(m: Model, e: Estado)
-	m:SetAttribute("Queimando", true)
-	task.spawn(function()
-		for _ = 1, 6 do
-			task.wait(0.8)
-			if e.hum.Health <= 0 or not m.Parent then return end
-			e.hum:TakeDamage(e.hum.MaxHealth / 5)
-		end
-	end)
-end
-
 -- moto bateu no zumbi `m` andando na direção `dir` a `vel` studs/s.
 -- Devolve (morreu, tipo) ou nil se este zumbi já foi atropelado há pouco.
 function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, string?)
@@ -25107,14 +25904,7 @@ function Zumbis.atropelar(m: Model, dir: Vector3, vel: number): (boolean?, strin
 	m:SetAttribute("Empurrao", dir * vel)
 	e.hum:TakeDamage(math.max(0, vel - 8) * Config.ATROPELO_DANO_POR_VEL)
 	local morreu = e.hum.Health <= 0
-	if not morreu then
-		-- sobreviveu: é arremessado e fica caído um pouco
-		e.hum.PlatformStand = true
-		e.raiz:ApplyImpulse((dir * vel * 0.55 + Vector3.new(0, 22, 0)) * e.raiz.AssemblyMass)
-		task.delay(1.3, function()
-			if e.hum.Health > 0 then e.hum.PlatformStand = false end
-		end)
-	end
+	if not morreu then cair(m, e, dir * vel * 0.55 + Vector3.new(0, 22, 0), 1.3) end -- sobreviveu: voa e fica caído um pouco
 	return morreu, (m:GetAttribute("Tipo") :: string?)
 end
 
@@ -25210,15 +26000,9 @@ function Zumbis.init()
 	Infeccao.definirVirar(virarZumbi)
 	-- tiro: quem está no raio escuta, fica bravo e vai ver o que foi (com silenciador o raio é bem pequeno)
 	Barulho.ouvir(function(origem: Vector3, raio: number)
-		local agora = os.clock()
-		for _, e in vivos do
-			if (e.raiz.Position - origem).Magnitude <= raio then
-				e.irritadoAte = math.max(e.irritadoAte, agora + 8)
-				e.ouviu = origem
-				e.ouviuAte = agora + 20
-			end
-		end
+		escutar(origem, raio, true)
 	end)
+	Coletes.aoFerir(levouTiro)
 	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "Zumbis")
 	pasta = Instance.new("Folder")
 	pasta.Name = "Zumbis"
@@ -25229,6 +26013,7 @@ function Zumbis.start()
 	base = VisualR6.criarRigR15()
 	local proxNascer = 0
 	local proxNinhos = 0
+	local proxPassos = 0
 	local eraNoite = false
 	while true do
 		task.wait(0.2)
@@ -25237,10 +26022,15 @@ function Zumbis.start()
 		local ciclo = Ciclo.estado()
 		if eraNoite and not ciclo.noite then
 			for m, e in vivos do
-				if e.horda then queimar(m, e) end
+				if e.horda then e.fugindo = agora end
 			end
 		end
 		eraNoite = ciclo.noite
+		contarCerco()
+		if agora > proxPassos then
+			proxPassos = agora + 0.5
+			passosDosJogadores(alvos)
+		end
 		local n = 0 -- só os que vagam (os dos ninhos têm limite próprio)
 		for m, e in vivos do
 			if not e.ninho then n += 1 end
@@ -25253,8 +26043,16 @@ function Zumbis.start()
 			for _, a in alvos do
 				if (a.Position - e.raiz.Position).Magnitude < Config.ZUMBIS_SOME then longe = false end
 			end
+			if e.fugindo > 0 then -- amanheceu: some quando ninguém está perto (ou depois de um tempo)
+				local perto = false
+				for _, a in alvos do
+					if (a.Position - e.raiz.Position).Magnitude < Config.FUGA_SOME then perto = true end
+				end
+				if not perto or agora - e.fugindo > Config.FUGA_TEMPO then longe = true end
+			end
 			if longe or e.raiz.Position.Y < -30 then
 				vivos[m] = nil
+				e.acaoN += 1
 				if e.tipo.unico then ZumbiModelo.TIPOS[m:GetAttribute("Tipo") :: any] = nil end -- tipo feito só para ele
 				m:Destroy()
 				continue
@@ -25289,11 +26087,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="116">
+      <Item class="Folder" referent="117">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -25317,7 +26115,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -25358,7 +26156,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25397,7 +26195,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
@@ -25444,7 +26242,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25486,7 +26284,7 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -25619,15 +26417,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="123">
+  <Item class="StarterPlayer" referent="124">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="124">
+    <Item class="StarterPlayerScripts" referent="125">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="125">
+      <Item class="LocalScript" referent="126">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -25653,11 +26451,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="126">
+        <Item class="Folder" referent="127">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -26781,7 +27579,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -26804,7 +27602,7 @@ local evAtropelo = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Efeit
 
 local AnimZumbi = {}
 
-type Estado = { nivel: number, soltos: { Instance }?, n: number, resto: number, fase: number, semente: number, lado: number, tFogo: number }
+type Estado = { nivel: number, soltos: { Instance }?, n: number, resto: number, fase: number, semente: number, lado: number }
 local estados: { [Instance]: Estado } = {}
 
 -- menos peças de longe: nível 1 = tudo; 2 = sem Visual/Perto; 3 = sem Visual/Perto e Visual/Medio. A pasta sai do mundo só
@@ -26838,29 +27636,6 @@ local PERTO, MEIO = 90, 180
 -- gira a parte em torno do próprio centro (R no espaço da Part1)
 local function noCentro(j: Motor6D, R: CFrame): CFrame
 	return j.C1:Inverse() * R * j.C1
-end
-
--- chama em blocos: cubos laranja/amarelo que sobem e somem
-local CORES_FOGO = { Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 140, 30), Color3.fromRGB(230, 70, 20) }
-local function chama(pos: Vector3)
-	local s = 0.25 + math.random() * 0.35
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
-	p.Color = CORES_FOGO[math.random(1, #CORES_FOGO)]
-	p.Size = Vector3.one * s
-	p.CFrame = CFrame.new(pos)
-	p.Parent = workspace
-	TweenService:Create(p, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		CFrame = CFrame.new(pos + Vector3.new((math.random() - 0.5) * 0.6, 1.2 + math.random(), (math.random() - 0.5) * 0.6)),
-		Size = Vector3.one * s * 0.3,
-		Transparency = 0.6,
-	}):Play()
-	Debris:AddItem(p, 0.6)
 end
 
 -- respingo em cubos: sangue e poeira voando na direção da moto
@@ -26923,7 +27698,7 @@ function AnimZumbi.start()
 			local e = estados[m]
 			local novo = e == nil
 			if not e then
-				e = { nivel = 1, soltos = nil, n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1, tFogo = 0 }
+				e = { nivel = 1, soltos = nil, n = math.random(0, 4), resto = 0, fase = math.random() * 6, semente = math.random() * 10, lado = if math.random() < 0.5 then -1 else 1 }
 				estados[m] = e
 			end
 			local longe = (raiz.Position - olho).Magnitude * zoom
@@ -26939,24 +27714,21 @@ function AnimZumbi.start()
 			e.fase += passou * v * 0.55
 			local passo = math.min(1, v / 6)
 			local s = t + e.semente
-			if m:GetAttribute("Queimando") then
-				e.tFogo += passou
-				while e.tFogo > 0.05 do
-					e.tFogo -= 0.05
-					chama(torso.Position + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.3) * 3.5, (math.random() - 0.5) * 1.2) * escala)
-				end
-			end
 
 			-- golpe: 0 -> 1 -> 0 em 0,45 s
 			local dA = agoraServidor - ((m:GetAttribute("Ataque") :: number?) or -99)
 			local golpe = if dA >= 0 and dA < 0.45 then math.sin(dA / 0.45 * math.pi) else 0
 
-			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala }
+			local d = { s = s, fase = e.fase, passo = passo, lado = e.lado, golpe = golpe, g = 0, escala = escala, corre = math.clamp((v - 9) / 9, 0, 1),
+				acao = m:GetAttribute("Acao") :: string?, ta = agoraServidor - ((m:GetAttribute("AcaoT") :: number?) or 0) }
+			local acao = if d.acao then PosesZumbi.acao(d) else nil -- golpe especial, tropeço, grito
 			local dE = agoraServidor - ((m:GetAttribute("Escalando") :: number?) or -99)
 			local dG = agoraServidor - ((m:GetAttribute("Acordou") :: number?) or -99)
 			local pose
 			if m:GetAttribute("Rastejando") then -- sem perna (Systems/Desmembramento)
 				pose = PosesZumbi.rastejando(d)
+			elseif acao then
+				pose = acao
 			elseif m:GetAttribute("Dormindo") then
 				pose = PosesZumbi.dormindo(d)
 			elseif dE >= 0 and dE < 4 then
@@ -26983,7 +27755,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="129">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -27193,7 +27965,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="130">
+          <Item class="ModuleScript" referent="131">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -27349,7 +28121,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="131">
+          <Item class="ModuleScript" referent="132">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -27619,7 +28391,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="132">
+          <Item class="ModuleScript" referent="133">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -27922,7 +28694,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="133">
+          <Item class="ModuleScript" referent="134">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -28334,7 +29106,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="134">
+          <Item class="ModuleScript" referent="135">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -28442,7 +29214,60 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="135">
+          <Item class="ModuleScript" referent="136">
+            <Properties>
+              <string name="Name">Derrubado</string>
+              <string name="Source"><![CDATA[--!strict
+-- Golpe forte de zumbi (remote "Derrubar"): empurra o personagem daqui (a física dele é deste cliente) e, se `tempo` > 0,
+-- ele cai de verdade e levanta sozinho. Dano e quem acertou são decididos no servidor (Systems/Zumbis).
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evDerrubar = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Derrubar") :: RemoteEvent
+
+local Derrubado = {}
+
+local vez = 0
+
+local function tremer(forca: number)
+	local t0 = os.clock()
+	local nome = "TremeGolpe"
+	pcall(RunService.UnbindFromRenderStep, RunService, nome)
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local k = 1 - (os.clock() - t0) / 0.35
+		if k <= 0 then
+			RunService:UnbindFromRenderStep(nome)
+			return
+		end
+		local f = forca * k
+		workspace.CurrentCamera.CFrame *= CFrame.Angles((math.random() - 0.5) * f, (math.random() - 0.5) * f, 0)
+	end)
+end
+
+function Derrubado.start()
+	evDerrubar.OnClientEvent:Connect(function(vel: Vector3, tempo: number)
+		local char = Players.LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if not hum or not raiz or not raiz:IsA("BasePart") or hum.Health <= 0 or hum.Sit then return end
+		tremer(if tempo > 0 then 0.06 else 0.035)
+		raiz.AssemblyLinearVelocity = vel
+		if tempo <= 0 then return end
+		vez += 1
+		local minha = vez
+		hum.PlatformStand = true
+		raiz:ApplyAngularImpulse(raiz.CFrame.RightVector * raiz.AssemblyMass * 6)
+		task.wait(tempo)
+		if vez == minha and hum.Parent then hum.PlatformStand = false end
+	end)
+end
+
+return Derrubado
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="137">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -28496,7 +29321,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="136">
+          <Item class="ModuleScript" referent="138">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -30442,7 +31267,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="137">
+          <Item class="ModuleScript" referent="139">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -30508,7 +31333,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="138">
+          <Item class="ModuleScript" referent="140">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -30719,7 +31544,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="139">
+          <Item class="ModuleScript" referent="141">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -30896,7 +31721,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="140">
+          <Item class="ModuleScript" referent="142">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -31072,7 +31897,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="141">
+          <Item class="ModuleScript" referent="143">
             <Properties>
               <string name="Name">GalaoNaMao</string>
               <string name="Source"><![CDATA[--!strict
@@ -31204,7 +32029,7 @@ return GalaoNaMao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="142">
+          <Item class="ModuleScript" referent="144">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -31334,7 +32159,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="143">
+          <Item class="ModuleScript" referent="145">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -31512,7 +32337,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="144">
+          <Item class="ModuleScript" referent="146">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -31818,7 +32643,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="145">
+          <Item class="ModuleScript" referent="147">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -32461,7 +33286,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="146">
+          <Item class="ModuleScript" referent="148">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -32638,7 +33463,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="147">
+          <Item class="ModuleScript" referent="149">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -32815,7 +33640,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="148">
+          <Item class="ModuleScript" referent="150">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -33063,7 +33888,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="149">
+          <Item class="ModuleScript" referent="151">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -33407,7 +34232,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="150">
+          <Item class="ModuleScript" referent="152">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -33674,7 +34499,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="151">
+          <Item class="ModuleScript" referent="153">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -33941,7 +34766,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="152">
+          <Item class="ModuleScript" referent="154">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -34299,7 +35124,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="153">
+          <Item class="ModuleScript" referent="155">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -34343,7 +35168,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="154">
+          <Item class="ModuleScript" referent="156">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -34425,7 +35250,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="155">
+          <Item class="ModuleScript" referent="157">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -34531,7 +35356,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="156">
+          <Item class="ModuleScript" referent="158">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -34881,6 +35706,15 @@ local function adicionarZumbi(m: Instance)
 		local c = pertoZumbi(m)
 		if c and m:GetAttribute("Acordou") then Audio.tocar("zumbi_grito", c) end
 	end))
+	table.insert(z.conexoes, m:GetAttributeChangedSignal("AcaoT"):Connect(function() -- golpes especiais e tropeços (Systems/Zumbis)
+		local c, a = pertoZumbi(m), m:GetAttribute("Acao")
+		if not c then return end
+		if a == "bote" or a == "pancada" or a == "agarra" then
+			Audio.tocar("zumbi_grito", c)
+		elseif a == "cambaleia" or a == "caido" then
+			Audio.tocar("zumbi_gemido", c)
+		end
+	end))
 end
 
 local function removerZumbi(m: Instance)
@@ -34937,7 +35771,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="157">
+          <Item class="ModuleScript" referent="159">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -35351,7 +36185,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="158">
+          <Item class="ModuleScript" referent="160">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -36049,7 +36883,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="159">
+          <Item class="ModuleScript" referent="161">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -36297,7 +37131,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="160">
+  <Item class="Workspace" referent="162">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.64.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.65.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.64.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.65.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -74,7 +74,7 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 
 ### Zumbis, noite e hordas
 - [ ] Zumbis vagam, sentem o jogador, atacam; tiro chama zumbis de longe.
-- [ ] À noite vem a horda; ao amanhecer os da horda pegam fogo.
+- [ ] À noite vem a horda; ao amanhecer os da horda fogem correndo e somem.
 - [ ] Brutamontes às vezes deixa soro antiviral.
 
 ### Prédios e farmácia
@@ -604,3 +604,15 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Olhar um zumbi longe com a luneta: o rosto aparece.
 - [ ] Matar e arrancar membro de longe e chegar perto: os pedaços estão completos.
 - [ ] Horda de noite no celular: comparar o FPS com a versão anterior.
+
+## Novo na 0.65.0: zumbis novos
+- [ ] Vários do mesmo tipo juntos: cada um com roupa, cabelo e feridas diferentes; nada solto.
+- [ ] Chegar por trás andando, longe: não percebe. Correndo: escuta e vem.
+- [ ] Se esconder atrás de uma parede: ele vai até onde te viu, olha em volta e desiste.
+- [ ] Um te vê: grita e os outros vêm. Vários perto: cercam em vez de fazer fila.
+- [ ] Corredor pula em você; rolar para o lado escapa.
+- [ ] Brutamontes bate no peito e investe: sair da frente; se bater na parede fica tonto. Se pegar, você cai e levanta.
+- [ ] Andarilho agarra: rolar (C) solta. Operário levanta os braços e dá a pancada.
+- [ ] Escopeta de perto derruba; pistola faz cambalear; brutamontes só cai com explosão.
+- [ ] Amanheceu: a horda corre para longe e some.
+- [ ] FPS no celular com a horda cheia.
