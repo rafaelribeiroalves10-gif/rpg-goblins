@@ -13,6 +13,8 @@
 -- planta() só decide onde fica cada lote (é o que PredioModelo.dentro usa); montar() faz os blocos.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
@@ -21,7 +23,7 @@ type Sorteio = (number?, number?) -> number
 export type Ret = { x0: number, z0: number, x1: number, z1: number }
 export type Lote = { x0: number, z0: number, x1: number, z1: number, frente: string, tipo: string, andares: number, sem: number }
 export type Planta = { lotes: { Lote }, ocupados: { Ret }, quarteiroes: { Ret }, reservas: { Ret }, praca: Ret?, parque: Ret? }
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, carros: { CarroModelo.Vaga } }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, carros: { CarroModelo.Vaga } }
 
 local CidadeModelo = {}
 
@@ -159,6 +161,7 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
+	local I: Moveis.Lista, AB: Moveis.Abres = mod.movel or {}, mod.abrir or {}
 	-- ===== lotes =====
 	for _, L in lotes do
 		local rl = sorteador(L.sem)
@@ -178,16 +181,40 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			elseif E then return Vector3.new(L.x1 - v, y, L.z1 - u)
 			else return Vector3.new(L.x0 + v, y, L.z0 + u) end
 		end
+		-- quadro de um móvel ou porta no lote: 0 = de frente para a rua; +X = ao longo da frente
+		local base = math.rad(if N then 0 elseif Sul then 180 elseif E then 90 else -90)
+		local function onde(u: number, v: number, y: number, graus: number): CFrame return CFrame.new(mundo(u, v, y)) * CFrame.Angles(0, base + math.rad(graus), 0) end
+		local ri = sorteador(L.sem + 77) -- sorteio de dentro (separado: por fora o lote sai igual)
+		local function rm(a: number, b: number): number return ri(a, b) end
+		-- casca oca: o térreo com `alt` de pé-direito e vãos na frente { u0, u1, y0, y1 }; em cima continua maciço até h.
+		-- fundo: até onde vai o cômodo (o resto é maciço)
+		local function oco(u0: number, v0: number, u1: number, v1: number, h: number, alt: number, fundo: number, vaos: { { number } }, c: Color3, m: Enum.Material)
+			local e = 0.6
+			local u = u0
+			for _, q in vaos do
+				P(S, u, v0, 0, q[1] - u, e, alt, c, m)
+				if q[3] > 0 then P(S, q[1], v0, 0, q[2] - q[1], e, q[3], c, m) end
+				P(S, q[1], v0, q[4], q[2] - q[1], e, alt - q[4], c, m)
+				u = q[2]
+			end
+			P(S, u, v0, 0, u1 - u, e, alt, c, m)
+			P(S, u0, v0 + e, 0, e, v1 - v0 - e, alt, c, m); P(S, u1 - e, v0 + e, 0, e, v1 - v0 - e, alt, c, m)
+			local vf = math.min(v0 + fundo, v1 - e)
+			P(S, u0 + e, vf, 0, u1 - u0 - 2 * e, v1 - vf, alt, c, m)
+			P(S, u0, v0, alt, u1 - u0, v1 - v0, h - alt, c, m)
+			P(B, u0 + e, v0, 0, u1 - u0 - 2 * e, vf - v0, 0.08, hex("#8f7f68"), M.WoodPlanks)
+		end
 		local parede = cor(rl, PAREDES)
-		local function janela(u: number, v: number, y: number, w: number, h: number)
+		local function janela(u: number, v: number, y: number, w: number, h: number, vazada: boolean?)
 			local t = rl()
 			local c = if t < 0.45 then hex("#2a2826") elseif t < 0.7 then hex("#5b6b70") elseif t < 0.85 then hex("#7a5a3a") else hex("#1a1a1a")
-			P(B, u, v - 0.12, y, w, 0.12, h, c, if t < 0.7 and t >= 0.45 then M.Glass else M.SmoothPlastic)
+			if not (vazada and t < 0.45) then P(B, u, v - 0.12, y, w, 0.12, h, c, if t < 0.7 and t >= 0.45 then M.Glass else M.SmoothPlastic) end -- escura e vazada: sem vidro
 			P(B, u - 0.3, v - 0.2, y - 0.3, w + 0.6, 0.2, 0.3, parede:Lerp(PRETO, 0.25), M.Concrete) -- peitoril
 		end
 		if L.tipo == "casa" then
 			local h = 8 * L.andares
-			P(S, 1, 3, 0, W - 2, D - 4, h, parede, M.Plaster)
+			local pu, ju, jw = W * 0.28 - 0.6, W * 0.55, math.min(3, W * 0.3)
+			oco(1, 3, W - 1, D - 1, h, 7.4, 99, { { pu, pu + 3.8, 0, 6.8 }, { ju, ju + jw, 2.6, 5.2 } }, parede, M.Plaster)
 			if rl() < 0.6 then -- telhado de telha em degraus
 				local tel = hex("#8a3a2a"):Lerp(hex("#6a4a3a"), rl())
 				for k = 0, 2 do P(B, 0.5, 2.5 + k * (D - 3) / 7, h + k, W - 1, D - 3 - k * 2 * (D - 3) / 7, 1, tel:Lerp(PRETO, k * 0.08), M.Slate) end
@@ -195,17 +222,35 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 				P(B, 1, 3, h, W - 2, D - 4, 0.8, parede:Lerp(PRETO, 0.2), M.Concrete)
 				if rl() < 0.5 then P(B, W * 0.6, D * 0.5, h + 0.8, 2.4, 2.4, 2.4, hex("#4a5866"), M.Plastic) end -- caixa d'água
 			end
-			P(B, W * 0.28, 2.88, 0, 2.4, 0.12, 6.4, MADEIRA:Lerp(PRETO, rl() * 0.4), M.Wood) -- porta
-			janela(W * 0.55, 3, 2.6, math.min(3, W * 0.3), 2.6)
+			Portas.porta(AB, onde(pu + 0.05, 3.3, 0, 0), 3.7, 6.75, "madeira", MADEIRA:Lerp(PRETO, rl() * 0.4))
+			janela(ju, 3, 2.6, jw, 2.6, true)
+			do -- dentro: cozinha no fundo, guarda-roupa, sala com sofá ou cama
+				Moveis.refrigerador(I, onde(W - 3.2, D - 2.8, 0.08, 0), AB); Moveis.gaveteiro(I, onde(W - 6.9, D - 2.6, 0.08, 0), AB, "Cômoda", "comoda", 3.6, 3.2, 1.7, 3, MADEIRA, M.Wood)
+				Moveis.armario(I, onde(2.6, D - 4.6, 0.08, 90), false, rm, AB, MADEIRA:Lerp(PRETO, ri(0, 0.3)), "roupa")
+				if ri() < 0.55 then Moveis.sofa(I, onde(W - 3.2, 8, 0.08, -90), cor(ri, VIVAS):Lerp(PRETO, 0.25)) else Moveis.cama(I, onde(W - 3.6, 8.4, 0.08, 180), 1, cor(ri, VIVAS):Lerp(PRETO, 0.2)) end
+				P(B, W * 0.3, 6, 0.08, W * 0.35, 5, 0.04, cor(ri, VIVAS):Lerp(PRETO, 0.3), M.Fabric)
+				if ri() < 0.5 then Moveis.papelao(I, onde(2.9, 9 + ri(0, 0.8), 0.08, ri(-12, 12)), AB, 2.2, 1.5, 1.8, "papelao") else Moveis.cadeira(I, onde(3.4, 8, 0.08, ri(0, 180)), MADEIRA, ri() < 0.4) end
+			end
 			for k = 1, L.andares - 1 do janela(W * 0.2, 3, 8 * k + 2.6, 2.4, 2.6); janela(W * 0.6, 3, 8 * k + 2.6, 2.4, 2.6) end
 			P(S, 0, 0, 0, W * 0.2, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick) -- muro do quintal com o portão aberto
 			P(S, W * 0.45, 0, 0, W * 0.55, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick)
 			P(B, rl(1, W - 3), 2.9, rl(0.5, 3), rl(1, 2.5), 0.05, rl(1, 3), parede:Lerp(PRETO, 0.35), M.SmoothPlastic) -- mancha
 		elseif L.tipo == "loja" then
 			local h = if L.andares == 1 then 9 else 17
-			P(S, 0, 0, 0, W, D, h, parede, M.Concrete)
-			P(B, 1, -0.12, 0, W - 2, 0.12, 6.5, hex("#1e2224"), M.SmoothPlastic) -- vitrine escura
-			if rl() < 0.5 then P(B, 1, -0.2, 3.6 + rl(0, 2), W - 2, 0.15, 3, hex("#7d8288"), M.CorrodedMetal) end -- porta de enrolar
+			local pa, pb = W / 2 - 2.6, W / 2 + 2.6 -- vão da porta
+			oco(0, 0, W, D, h, 8.2, 13.6, { { pa, pb, 0, 6.5 } }, parede, M.Concrete)
+			for _, x in { { 1, pa }, { pb, W - 1 } } do P(B, x[1], -0.12, 0, x[2] - x[1], 0.12, 6.5, hex("#1e2224"), M.SmoothPlastic) end -- vitrine escura
+			local enrola = rl() < 0.5
+			if enrola then local yb = 3.6 + rl(0, 2); for _, x in { { 1, pa - 0.1 }, { pb + 0.1, W - 1 } } do P(B, x[1], -0.2, yb, x[2] - x[1], 0.15, 3, hex("#7d8288"), M.CorrodedMetal) end end -- as portas de aço dos lados
+			if enrola then Portas.enrolar(AB, onde(pa + 0.05, 0.3, 0, 0), 5.1, 6.45, hex("#7d8288")) else Portas.porta(AB, onde(pa + 0.05, 0.3, 0, 0), 5.1, 6.45, "vidro", hex("#3a3d41"), { dupla = true }) end
+			do -- dentro: balcão com a registradora, prateleira e caixas de mercadoria
+				local bw = math.min(8, W - 6)
+				P(S, W / 2 - bw / 2, 9.4, 0.08, bw, 1.6, 3.2, MADEIRA, M.Wood); P(B, W / 2 - bw / 2 - 0.15, 9.2, 3.28, bw + 0.3, 2, 0.16, hex("#d8d4c8"), M.Marble)
+				Moveis.registradora(I, onde(W / 2 + bw / 2 - 1.5, 10.2, 3.44, 180), AB)
+				Moveis.estante(I, onde(1.8, 5.2, 0.08, 90), if ri() < 0.5 then "latas" else "caixas", rm)
+				Moveis.papelao(I, onde(W - 2.2, 3.4, 0.08, -90 + ri(-12, 12)), AB, 2.6, 1.8, 2, "papelao"); Moveis.papelao(I, onde(W - 2.2, 6.6, 0.08, -90 + ri(-12, 12)), AB, 2.2, 1.5, 1.8, if ri() < 0.5 then "cozinha" else "papelao")
+				Moveis.armario(I, onde(2.4, 12.6, 0.08, 0), false, rm, AB, nil, "roupa")
+			end
 			local cl = cor(rl, VIVAS)
 			P(B, 0.5, -1.8, 6.9, W - 1, 1.8, 0.35, cl, M.Fabric) -- toldo
 			P(B, 1, -0.3, 7.4, W - 2, 0.25, 1.5, cl:Lerp(BRANCO, 0.4), M.SmoothPlastic) -- placa
@@ -214,8 +259,15 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			P(B, 0, 0, h, W, D, 0.6, parede:Lerp(PRETO, 0.2), M.Concrete)
 		elseif L.tipo == "predinho" then
 			local h = 9 * L.andares
-			P(S, 0, 1, 0, W, D - 1, h, parede, M.Concrete)
-			P(B, W * 0.4, 0.88, 0, 2.8, 0.12, 7, hex("#2a2826"), M.SmoothPlastic) -- entrada
+			local pa = W * 0.4 - 0.7
+			oco(0, 1, W, D, h, 8.4, 11, { { pa, pa + 4.4, 0, 7 } }, parede, M.Concrete)
+			Portas.porta(AB, onde(pa + 0.05, 1.3, 0, 0), 4.3, 6.95, if ri() < 0.5 then "grade" else "vidro", hex("#3a3d41"), { dupla = true })
+			do -- portaria: mesa com gaveta, caixas de correio, encomendas
+				Moveis.mesa(I, onde(W - 4, 8.8, 0.08, 0), 4.6, 2.2, MADEIRA); Moveis.gaveteiro(I, onde(W - 5.2, 8.8, 0.08, 180), AB, "Mesa da portaria", "mesa", 1.5, 2.5, 1.8, 3, MADEIRA, M.Wood); Moveis.cadeira(I, onde(W - 3.4, 10.4, 0.08, 0), nil, ri() < 0.3)
+				for k = 0, 7 do P(B, 0.6, 3 + (k % 4) * 1.3, 3.2 + math.floor(k / 4) * 1.2, 0.35, 1.2, 1.1, hex("#8a8f94"):Lerp(PRETO, (k % 3) * 0.06), M.Metal) end
+				Moveis.papelao(I, onde(2.2, 9.6, 0.08, 90 + ri(-10, 10)), AB, 2.4, 1.6, 1.9, "papelao"); Moveis.sofa(I, onde(W - 2.2, 4.8, 0.08, -90), hex("#5a4a3c"))
+				if ri() < 0.4 then Moveis.caixaSocorros(I, onde(0.6, 9.8, 0.08, 90), AB) end
+			end
 			for k = 1, L.andares - 1 do
 				P(B, 1, 0.88, 9 * k + 2.5, W - 2, 0.12, 4, hex("#2a2e30"), M.Glass)
 				P(B, 0.6, 0.7, 9 * k + 2.2, W - 1.2, 0.3, 0.3, parede:Lerp(PRETO, 0.2), M.Concrete)
@@ -261,11 +313,12 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			table.insert(mod.loot, mundo(W * 0.5, D - 9, 0.1))
 		end
 	end
+	Portas.limparVaos(mod.visual, AB)
 end
 
 -- ============================== montar (os blocos) ==============================
 function CidadeModelo.montar(pl: Planta): Modelo
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, carros = {} }
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, movel = {}, abrir = {}, carros = {} }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end

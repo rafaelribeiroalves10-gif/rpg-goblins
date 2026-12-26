@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.51.0-beta",
+	VERSAO = "0.52.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -341,6 +341,12 @@ local Config = {
 	QUARTEL_ARMA_VOLTA = 420, -- quartel: segundos até nascer outra arma no mesmo lugar
 	QUARTEL_PESADA_VOLTA = 900, -- a da jaula do arsenal (sniper, bazuca, giratória ou teleguiada)
 	QUARTEL_LOOT_VOLTA = 240, -- munição, curas e suprimentos
+	-- portas e móveis que abrem (sistemas Portas e Vasculhar)
+	PORTA_TEMPO = 0.45, -- segundos para abrir ou fechar
+	PORTA_BATIDAS = 5, -- quantas batidas de zumbi arrombam uma porta fechada (uma a cada 0,7 s)
+	MOVEL_TEMPO = 0.35,
+	MOVEL_FECHA = 40, -- móvel aberto fecha sozinho depois disso, se não tiver ninguém perto
+	MOVEL_VOLTA = 300, -- segundos até um móvel esvaziado ter coisa de novo
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
 	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", bazuca = "foguete", teleguiada = "missil", giratoria = "m762" },

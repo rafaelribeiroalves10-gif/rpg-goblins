@@ -27,11 +27,12 @@ do local mt=getmetatable(Vector3.new(0,0,0))
   Lerp=function(a,b,t) return Vector3.new(a.X+(b.X-a.X)*t,a.Y+(b.Y-a.Y)*t,a.Z+(b.Z-a.Z)*t) end}
  mt.__index=function(v,k) if k=="Magnitude" then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) elseif k=="Unit" then local m=math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) return Vector3.new(v.X/m,v.Y/m,v.Z/m) end return metodos[k] end end
 -- CFrame mínimo (posição + matriz 3x3 por colunas X, Y, Z), só o que o PorteModelo usa
-do local F={} F.__index=F
+do local F={} F.__index=function(c,k) if k=="Position" then return rawget(c,"p") end return F[k] end
  local function cf(p,x,y,z) return setmetatable({p=p,x=x,y=y,z=z},F) end
  local function rot(c,v) return c.x*v.X+c.y*v.Y+c.z*v.Z end
  F.__mul=function(a,b) if b.X then return a.p+rot(a,b) end return cf(a.p+rot(a,b.p),rot(a,b.x),rot(a,b.y),rot(a,b.z)) end
  function F:GetComponents() local p,x,y,z=self.p,self.x,self.y,self.z return p.X,p.Y,p.Z,x.X,y.X,z.X,x.Y,y.Y,z.Y,x.Z,y.Z,z.Z end
+ function F:Inverse() local x,y,z,p=self.x,self.y,self.z,self.p local r=cf(Vector3.new(0,0,0),Vector3.new(x.X,y.X,z.X),Vector3.new(x.Y,y.Y,z.Y),Vector3.new(x.Z,y.Z,z.Z)) return cf(rot(r,Vector3.new(-p.X,-p.Y,-p.Z)),r.x,r.y,r.z) end
  CFrame={new=function(a,b,c) local p=type(a)=="table" and a or Vector3.new(a or 0,b or 0,c or 0) return cf(p,Vector3.new(1,0,0),Vector3.new(0,1,0),Vector3.new(0,0,1)) end,
   fromMatrix=function(p,x,y,z) z=z or x:Cross(y) return cf(p,x,y,z) end}
  CFrame.Angles=function(a,b,c) local ca,sa,cb,sb,cc,sc=math.cos(a),math.sin(a),math.cos(b),math.sin(b),math.cos(c),math.sin(c)

@@ -7,9 +7,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local Inventario = require(script.Parent.Inventario)
+local Portas = require(script.Parent.Portas)
 local Porte = require(script.Parent.Porte)
 local Quartel = require(script.Parent.Quartel)
-local Suportes = require(script.Parent.Suportes)
 
 local Hospital = {}
 
@@ -24,6 +24,7 @@ function Hospital.montar(pasta: Instance, parte: Quartel.Peca, escadaDeMao: Quar
 	for _, cx in h.visual do parte(m, cx, Vector3.zero, false, quadro) end
 	for _, cx in h.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
 	Quartel.mobiliar(m, h.inclinado, quadro)
+	local controles = Portas.montar(m, h.abrir, quadro)
 	for _, l in h.luzes do -- luz de emergência
 		local p = Instance.new("Part")
 		p.Name = "Luz"
@@ -45,7 +46,7 @@ function Hospital.montar(pasta: Instance, parte: Quartel.Peca, escadaDeMao: Quar
 	for _, l in h.curas do Inventario.pilhaFixa(quadro * l, Quartel.sorteio(Quartel.CURAS), Config.QUARTEL_LOOT_VOLTA) end
 	for _, l in h.suprimentos do Inventario.pilhaFixa(quadro * l, Quartel.sorteio(Quartel.SUPRIMENTOS), Config.QUARTEL_LOOT_VOLTA) end
 	for _, l in h.armas do Porte.armaFixa(quadro * l, Quartel.sorteio(Quartel.ARMAS.leve), Config.QUARTEL_ARMA_VOLTA) end
-	for _, v in h.remedios do Suportes.remedio(quadro * v.cf, v.id, v.nasce, Config.QUARTEL_LOOT_VOLTA) end
+	Quartel.prateleiras(h.remedios, controles, quadro)
 	local vagas: { CarroModelo.Vaga } = {}
 	for _, v in h.vagas do
 		local n = table.clone(v)

@@ -9,9 +9,11 @@
 --   livre para o acampamento (fogueira, bancada, poço, caixas). Duas torres de vigia nos cantos da frente.
 local Types = require(script.Parent.Types)
 local Letras = require(script.Parent.Letras)
+local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 
 type Caixa = Types.Caixa
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, remedios: { Vector3 } }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, remedios: { Vector3 }, movel: Moveis.Lista, abrir: Moveis.Abres }
 
 local EscolaModelo = {}
 
@@ -28,7 +30,9 @@ local FERRO, FERRO_CL, MADEIRA, MADEIRA_ESC, VERDE_QUADRO = hex("#3a3d41"), hex(
 local AMARELO, VERMELHO, VIDRO, SACO = hex("#d8a62a"), hex("#a83228"), hex("#7fa3b0"), hex("#8f7f5a")
 
 function EscolaModelo.montar(): Modelo
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, remedios = {} }
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, remedios = {}, movel = {}, abrir = {} }
+	local I, AB = mod.movel, mod.abrir -- móveis inclinados e o que abre (portas, gavetas)
+	local function onde(x: number, y: number, z: number, graus: number): CFrame return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus), 0) end -- 0 = de frente para +Z
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -138,6 +142,7 @@ function EscolaModelo.montar(): Modelo
 			if not (andar == 0 and i == 5) then table.insert(vp, { DIV[i] + 2.5, DIV[i] + 7.5, 0, 9 }) end -- o refeitório tem uma porta só
 			table.insert(vp, { DIV[i] + 11, DIV[i] + 19, 6, 9.5 })
 			janela(DIV[i] + 11, DIV[i] + 19, CZ - 1, y + 6, y + 9.5, (i + andar) % 2 == 0)
+			if not (andar == 0 and i == 5) then Portas.porta(AB, onde(DIV[i] + 2.55, y, CZ - 0.5, 0), 4.9, 8.95, "madeira", AZUL, { aberta = (i + andar) % 3 == 0 }) end
 			if not (andar == 0 and i == 5) then V(DIV[i] + 2, y, CZ, 0.5, 9.5, 0.2, AZUL_ESC); V(DIV[i] + 7.5, y, CZ, 0.5, 9.5, 0.2, AZUL_ESC); V(DIV[i] + 2, y + 9, CZ, 6, 0.5, 0.2, AZUL_ESC) end
 		end
 		paredeX(DIV[2], DIV[6], CZ - 1, y, h, vp, CREME)
@@ -196,7 +201,8 @@ function EscolaModelo.montar(): Modelo
 	end
 	-- secretaria: balcão, arquivos, mesa com computador
 	S(-43, y0, -57, 13, 3.6, 1.6, MADEIRA, M.Wood); V(-43.2, y0 + 3.6, -57.2, 13.4, 0.3, 2, MADEIRA_ESC, M.Wood)
-	for i = 0, 3 do S(-43.4, y0, -71 + i * 2.6, 2, 5, 2.4, FERRO_CL, M.Metal); for _, y in { 1, 2.6, 4 } do V(-41.4, y0 + y, -70.2 + i * 2.6, 0.1, 0.2, 0.9, FERRO) end end
+	for i = 0, 3 do Moveis.gaveteiro(I, onde(-42.4, y0, -69.8 + i * 2.6, 90), AB, "Arquivo", "arquivo", 2.4, 5, 2, 4, FERRO_CL, M.Metal) end
+	Moveis.gaveteiro(I, onde(-28.2, y0, -67.6, 0), AB, "Gaveteiro", "mesa", 1.6, 2.5, 2, 3, MADEIRA_ESC, M.Wood); Moveis.armario(I, onde(-23.4, y0, -66, -90), false, function(a: number, b: number): number return (a + b) / 2 end, AB, nil, "plantao")
 	mesa(-33, y0, -69, 6, 3, 3, MADEIRA); V(-31, y0 + 3, -68.4, 2, 1.7, 0.4, FERRO); V(-30.9, y0 + 3.2, -68, 1.8, 1.3, 0.05, hex("#24404a"))
 	table.insert(mod.loot, Vector3.new(-30, y0, -62))
 	-- enfermaria: três macas, armário de remédios com a cruz
@@ -206,7 +212,7 @@ function EscolaModelo.montar(): Modelo
 		V(-2.8, y0 + 2.4, z + 0.4, 1.5, 0.4, 2.4, hex("#cfd8da"), M.Fabric)
 	end
 	V(-7, y0 + 2.42, -64.4, 3, 0.06, 2, hex("#7a2620")) -- mancha
-	S(-21.4, y0, -66, 2, 7, 7, BRANCO, M.Metal); V(-19.4, y0 + 3.6, -63.4, 0.1, 2.4, 0.8, VERMELHO); V(-19.4, y0 + 4.4, -64.2, 0.1, 0.8, 2.4, VERMELHO)
+	Moveis.armarioRemedio(I, onde(-20.6, y0, -62.4, 90), AB, "farmacia"); Moveis.caixaSocorros(I, onde(-21.5, y0, -53.4, 90), AB); Moveis.carrinhoRemedio(I, onde(-16.4, y0, -69.4, 0), AB, AZUL)
 	table.insert(mod.remedios, Vector3.new(-15, y0, -66)); table.insert(mod.remedios, Vector3.new(-12, y0, -54))
 	-- refeitório: mesas compridas com bancos e o balcão da cantina
 	for i = 0, 3 do
@@ -215,14 +221,15 @@ function EscolaModelo.montar(): Modelo
 		S(x - 1.7, y0, -66, 1.2, 1.7, 13, AZUL, M.Wood); S(x + 3.9, y0, -66, 1.2, 1.7, 13, AZUL, M.Wood)
 	end
 	S(37, y0, -70, 1.6, 3.8, 18, CREME2, M.Plaster); V(36.8, y0 + 3.8, -70, 2, 0.3, 18, FERRO_CL, M.Metal)
-	S(41, y0, -70, 2.6, 3.4, 5, FERRO_CL, M.Metal); S(41, y0, -63, 2.6, 6.6, 4, BRANCO, M.Metal)
+	S(41, y0, -70, 2.6, 3.4, 5, FERRO_CL, M.Metal); Moveis.geladeira(I, onde(42.1, y0, -61, -90), AB)
+	Moveis.papelao(I, onde(41.6, y0, -55.4, -84), AB, 2.6, 1.7, 2, "cozinha"); Moveis.papelao(I, onde(19.6, y0, -51.2, 172), AB, 2.4, 1.6, 1.9, "papelao")
 	table.insert(mod.loot, Vector3.new(20.5, y0, -52)); table.insert(mod.loot, Vector3.new(39.8, y0, -55))
 	-- duas salas de aula: quadro verde, mesa do professor, carteiras (umas viradas)
 	for s = 0, 1 do
 		local x = -44 + s * 22
 		S(x + 0.5, y1 + 3.4, -66, 0.3, 4.6, 13, VERDE_QUADRO); V(x + 0.45, y1 + 3.2, -66.2, 0.5, 0.25, 13.4, MADEIRA, M.Wood); V(x + 0.45, y1 + 8, -66.2, 0.5, 0.25, 13.4, MADEIRA, M.Wood)
 		for i = 0, 3 do V(x + 0.8, y1 + 6.8 - i * 0.8, -64.5, 0.05, 0.18, 5 + (i * 7 + s) % 4, BRANCO) end -- giz
-		mesa(x + 3, y1, -62, 2.6, 5, 3, MADEIRA)
+		mesa(x + 3, y1, -62, 2.6, 5, 3, MADEIRA); Moveis.gaveteiro(I, onde(x + 4.3, y1, -58.2, -90), AB, "Mesa do professor", "mesa", 1.5, 2.5, 2, 3, MADEIRA_ESC, M.Wood)
 		for f = 0, 2 do
 			for c = 0, 3 do
 				local cx, cz = x + 8.5 + f * 4.4, -70 + c * 4.6
@@ -241,6 +248,7 @@ function EscolaModelo.montar(): Modelo
 		S(4, y1, -68 + i * 8, 14, 3.3, 3, BRANCO, M.Plaster); V(3.8, y1 + 3.3, -68.2 + i * 8, 14.4, 0.25, 3.4, FERRO)
 		for k = 0, 5 do V(5 + k * 2.2, y1 + 3.55, -67 + i * 8 + (k % 2) * 0.9, 0.5, 0.7 + (k % 3) * 0.3, 0.5, ({ hex("#5fae7a"), hex("#c9a23a"), hex("#7a5fae") })[k % 3 + 1], M.Glass) end
 	end
+	Moveis.caixaSocorros(I, onde(0.5, y1, -55, 90), AB); Moveis.armarioRemedio(I, onde(20.6, y1, -64, -90), AB, "amostras")
 	-- biblioteca: estantes cheias e uma mesa de leitura
 	for i = 0, 2 do
 		local x = 25 + i * 6
@@ -249,7 +257,7 @@ function EscolaModelo.montar(): Modelo
 			for k = 0, 7 do V(x - 0.12, y1 + 0.6 + p * 1.9, -70.6 + k * 1.4, 1.84, 1.2 + (k * 3 + p) % 3 * 0.15, 1, ({ VERMELHO, AZUL, AMARELO, hex("#4f7a3a"), CREME })[(k + p + i) % 5 + 1]) end
 		end
 	end
-	mesa(28, y1, -56, 10, 4, 3, MADEIRA)
+	mesa(28, y1, -56, 10, 4, 3, MADEIRA); Moveis.papelao(I, onde(42, y1, -51.4, -80), AB, 2.4, 1.6, 2, "papelao")
 	table.insert(mod.loot, Vector3.new(41, y1, -60))
 
 	-- ===================== pátio =====================

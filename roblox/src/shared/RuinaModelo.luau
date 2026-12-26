@@ -24,9 +24,11 @@
 --             telhado, estacionamento. O canto da frente à direita desabou "em panqueca": rampa de lajes até o 1º piso.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 
 type Caixa = Types.Caixa
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Types.Cunha }?, carros: { any }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, cunhas: { Types.Cunha }?, carros: { any }? }
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Abertura = { a: number, l: number, b: number, h: number } -- centro ao longo da parede, largura, base, altura
 type Sorteio = (number?, number?) -> number
@@ -57,15 +59,16 @@ local function cor(r: Sorteio, lista: { Color3 }): Color3
 	return lista[math.floor(r(1, #lista + 0.99))]
 end
 
-local function novo(): (Modelo, Fn, Fn)
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {} }
+local function novo(): (Modelo, Fn, Fn, Moveis.Lista, Moveis.Abres)
+	local I: Moveis.Lista, AB: Moveis.Abres = {}, {}
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, movel = I, abrir = AB }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
-	return mod, B, S
+	return mod, B, S, I, AB
 end
 
 -- parede reta de a0 a a1 com aberturas. eixoX: corre em X (ocupa z = fixo .. fixo + esp); senão corre em Z
@@ -278,7 +281,7 @@ end
 
 -- ===================================== HOTEL =====================================
 function RuinaModelo.hotel(): Modelo
-	local mod, B, S = novo()
+	local mod, B, S, _, AB = novo()
 	local r = sorteador(31)
 	local H, N = 14, 8 -- altura do andar e andares
 	local fach, faixa, interna = hex("#cdb79c"), hex("#a8957c"), hex("#c4b8a2")
@@ -421,10 +424,12 @@ function RuinaModelo.hotel(): Modelo
 			local portas: { Abertura } = {}
 			for _, cx in { -18, -6, 6, 18, 30 } do table.insert(portas, { a = cx, l = 4, b = 0, h = 9 }) end
 			parede(S, true, -2.2, -24, lc, y, hi, 0.4, portas, interna, M.Plaster)
+			for k, cx in { -18, -6, 6, 18, 30 } do if cx + 2.2 < lc then Portas.porta(AB, CFrame.new(cx - 1.95, y, -2), 3.9, 8.95, "madeira", MADEIRA, { aberta = (k + f) % 4 == 0 }) end end
 			portas = {}
 			for _, cx in { -18, -6, 6, 18, 30 } do table.insert(portas, { a = cx, l = 4, b = 0, h = 9 }) end
 			local lcf = lim(f, 4)
 			parede(S, true, 5.8, -36, lcf, y, hi, 0.4, portas, interna, M.Plaster)
+			for k, cx in { -18, -6, 6, 18, 30 } do if cx + 2.2 < lcf then Portas.porta(AB, CFrame.new(cx - 1.95, y, 6), 3.9, 8.95, "madeira", MADEIRA, { aberta = (k + f) % 4 == 2 }) end end
 			if lc > -24 then
 				B(-36, y, -1.8, lc + 36, 0.06, 7.6, carpete, M.Fabric)
 				for x = -32, lc - 2, 4 do B(x, y + 0.06, 1.6, 0.8, 0.03, 0.8, hex("#c9a23a"), M.Fabric) end -- losangos do carpete
@@ -569,6 +574,7 @@ function RuinaModelo.hotel(): Modelo
 	end
 	if chao(N, -26, 0) then table.insert(mod.loot, Vector3.new(-26, yT, 0)) end
 	if chao(2, 26, -10) then table.insert(mod.loot, Vector3.new(26, 2 * H, -10)) end
+	Portas.limparVaos(mod.visual, AB)
 	return mod
 end
 
@@ -737,7 +743,7 @@ local COR_LOJA: { [string]: Color3 } = {
 }
 
 function RuinaModelo.shopping(): Modelo
-	local mod, B, S = novo()
+	local mod, B, S, I, AB = novo()
 	local r = sorteador(77)
 	local H = 12 -- altura do piso (térreo, 1º, 2º e o telhado em 36)
 	local fach, faixa, interna, piso = hex("#d8d2c4"), hex("#3d5a6b"), hex("#e4ddd0"), hex("#c4bdaf")
@@ -787,18 +793,11 @@ function RuinaModelo.shopping(): Modelo
 		local va = U - 2
 		table.insert(ab, { a = (u0 + u1) / 2, l = va, b = 0, h = 9 })
 		local a0 = u0 + 1
-		local function porta(fn: Fn, yb: number, h: number)
-			if eixoX then fn(a0, yb, fixo - 0.15, va, h, 0.3, metal, M.CorrodedMetal) else fn(fixo - 0.15, yb, a0, 0.3, h, va, metal, M.CorrodedMetal) end
-		end
+		-- porta de aço de loja: umas começam fechadas
+		Portas.enrolar(AB, if eixoX then CFrame.new(a0 + 0.03, y, fixo) else CFrame.new(fixo, y, a0 + va - 0.03) * CFrame.Angles(0, math.pi / 2, 0), va - 0.06, 8.95, metal, { aberta = t >= 0.35 })
 		if t < 0.15 then
-			porta(S, y, 9)
-			for k = 1, 6 do pinta(B, eixoX, fixo - sv * 0.15, -sv, a0, y + k * 1.4, va, 0.12, metal:Lerp(PRETO, 0.3), M.Metal, 0.05) end
-			pinta(B, eixoX, fixo - sv * 0.15, -sv, a0 + va * 0.3, y + 2, va * 0.4, 1.6, cor(r, VIVAS), M.SmoothPlastic, 0.08) -- pichação
-		elseif t < 0.45 then
-			porta(S, y + 6.5, 2.5)
-			pinta(B, eixoX, fixo - sv * 0.15, -sv, a0, y + 7.6, va, 0.12, metal:Lerp(PRETO, 0.3), M.Metal, 0.05)
-		else
-			porta(B, y + 8.6, 0.4)
+			cor(r, VIVAS)
+		elseif t >= 0.45 then
 			if eixoX then B(a0 + r(0, va - 2), y, fixo - 0.1, r(0.8, 1.8), r(1, 3), 0.2, vidro, M.Glass)
 			else B(fixo - 0.1, y, a0 + r(0, va - 2), 0.2, r(1, 3), r(0.8, 1.8), vidro, M.Glass) end
 		end
@@ -889,6 +888,20 @@ function RuinaModelo.shopping(): Modelo
 			end
 			P(S, u1 - 3, fundo - 1, y, 2.4, 2.4, 3.6, hex("#4a4d52"), M.Metal); P(B, u1 - 3.3, fundo - 1.2, y + 0.3, 0.3, 0.2, 3, hex("#5a5d62"), M.Metal) -- cofre aberto
 		end
+		do -- mercadoria encaixotada no fundo
+			for k = 0, 9 do -- no primeiro canto em que não bate em nada
+				local u, v = if k % 2 == 0 then u0 + 2.2 else u1 - 2.2, V - 2.4 - math.floor(k / 2) * 1.8
+				local x, z = if eixoX then u else fixo + sv * v, if eixoX then fixo + sv * v else u
+				local livre = true
+				for _, b in mod.solido do
+					if math.abs(b.o.X + b.s.X / 2 - x) < b.s.X / 2 + 1.2 and math.abs(b.o.Z + b.s.Z / 2 - z) < b.s.Z / 2 + 1.2 and b.o.Y < y + 2 and b.o.Y + b.s.Y > y + 0.3 then livre = false; break end
+				end
+				if livre then
+					Moveis.papelao(I, CFrame.new(x, yp, z) * CFrame.Angles(0, if eixoX then (if sv > 0 then math.pi else 0) else -sv * math.pi / 2, 0), AB, 2.2, 1.5, 1.8, if t < 0.6 then "papelao" else "roupa")
+					break
+				end
+			end
+		end
 		local uc, vc = (u0 + u1) / 2, fixo + sv * V / 2
 		if eixoX then lampada(B, r, uc, y + H - 1, vc) else lampada(B, r, vc, y + H - 1, uc) end
 		if r() < 0.55 then
@@ -918,9 +931,11 @@ function RuinaModelo.shopping(): Modelo
 			end
 		end
 		parede(S, true, 36, -49, 24, y, alto, 1, ab, fach, M.Concrete)
+		if f == 0 then Portas.porta(AB, CFrame.new(-3.6, y + 0.2, 36.5), 7.2, 9.7, "vidro", METAL, { dupla = true, aberta = true }) end
 		for _, o in ab do if o.b > 0 then vidraca(B, S, r, true, 36, 1, o, y, vidro) end end
-		ab = if f == 0 then { { a = 0, l = 4, b = 0, h = 9 } } else {}
+		ab = if f == 0 then { { a = -42, l = 4, b = 0, h = 9 } } else {} -- saída de serviço, pelo depósito
 		parede(S, true, -37, -49, 49, y, alto, 1, ab, fach, M.Concrete)
+		if f == 0 then Portas.porta(AB, CFrame.new(-43.95, y + 0.2, -36.5), 3.9, 8.7, "corta_fogo", hex("#8a3328")) end
 		parede(S, false, -49, -36, 36, y, alto, 1, {}, fach, M.Concrete)
 		parede(S, false, 48, -36, 8, y, alto, 1, {}, fach, M.Concrete)
 		B(-49.3, y + H - 2, 37, 73.3, 1.2, 0.35, faixa, M.Concrete); B(-49.3, y + H - 2, -37.35, 98.6, 1.2, 0.35, faixa, M.Concrete)
@@ -959,12 +974,13 @@ function RuinaModelo.shopping(): Modelo
 				if not (sv > 0 and bz > 0) then
 					local porta: { Abertura } = if bz == 22 or bz == -22 then { { a = (x0 + x1) / 2, l = 4, b = 0, h = 9 } } else {}
 					parede(S, true, bz - 0.2, x0, x1, y, hi, 0.4, porta, interna, M.Plaster)
+					if #porta > 0 then Portas.porta(AB, CFrame.new((x0 + x1) / 2 - 1.95, y + (if f == 0 then 0.2 else 0), bz), 3.9, 8.7, "ferro", METAL) end
 				end
 			end
 			for _, cz in { 29, -29 } do -- depósito do canto: caixas, palete e loot
 				if not (sv > 0 and cz > 0) then
 					table.insert(cand, Vector3.new((x0 + x1) / 2, y + (if f == 0 then 0.2 else 0), cz))
-					S(x0 + 1, y, cz + 1, 3, 3, 3, hex("#8a6a4a"), M.Cardboard); S(x0 + 1.4, y + 3, cz + 1.4, 2.2, 2.2, 2.2, hex("#9a7a5a"), M.Cardboard)
+					S(x0 + 0.4, y, cz + 1, 3, 3, 3, hex("#8a6a4a"), M.Cardboard); S(x0 + 0.8, y + 3, cz + 1.4, 2.2, 2.2, 2.2, hex("#9a7a5a"), M.Cardboard)
 					B(x1 - 4, y, cz - 4, 3.2, 0.4, 3.2, MADEIRA3, M.WoodPlanks)
 				end
 			end
@@ -1054,6 +1070,7 @@ function RuinaModelo.shopping(): Modelo
 	end
 	table.insert(mod.loot, Vector3.new(-34, 3 * H, -16))
 	table.insert(mod.loot, Vector3.new(10, 0.2, -2))
+	Portas.limparVaos(mod.visual, AB)
 	return mod
 end
 

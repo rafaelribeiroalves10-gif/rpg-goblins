@@ -97,6 +97,13 @@ Sons.LISTA = {
 	vasculhar = { ids = { 9125969494 }, vol = 0.55, alcance = 30, perto = 4, var = 0.08 }, -- Socket Wrench Searching A Tool Box
 	martelo_metal = { ids = { 9113445305, 9125362690 }, vol = 0.6, alcance = 45, perto = 5, var = 0.1, max = 3 }, -- Blacksmith Anvil Hammer Hits / Anvil Hits
 	martelo_madeira = { ids = { 9114756156 }, vol = 0.6, alcance = 40, perto = 5, var = 0.1, max = 3 }, -- Hammer Nail Into Wood 9
+	-- portas e móveis (batidas que já existem na lista, com o tom mudado: troque os ids se achar um rangido bom)
+	porta_madeira = { ids = { 9114756156 }, vol = 0.4, alcance = 45, perto = 5, tom = 0.55, var = 0.06, max = 3 },
+	porta_metal = { ids = { 9113445305 }, vol = 0.28, alcance = 45, perto = 5, tom = 0.5, var = 0.06, max = 3 },
+	porta_vidro = { ids = { 9114480271 }, vol = 0.5, alcance = 35, perto = 5, tom = 0.6, var = 0.05, max = 3 },
+	porta_enrolar = { ids = { 9118046636 }, vol = 0.8, alcance = 70, perto = 8, tom = 0.6, var = 0.04, max = 2 },
+	caixa_papelao = { ids = { 9118183599 }, vol = 0.4, alcance = 25, perto = 4, tom = 0.8, var = 0.08, max = 3 },
+	porta_batida = { ids = { 9113487470, 9113487341 }, vol = 1.1, alcance = 80, perto = 8, tom = 0.6, var = 0.08, max = 4 }, -- zumbi na porta
 	serrote = { ids = { 9114770237 }, vol = 0.45, alcance = 35, perto = 4, var = 0.08 }, -- Handsaw Cuts Wood Cu Back Forth 4
 	catraca = { ids = { 9118046636 }, vol = 0.5, alcance = 30, perto = 4, var = 0.08 }, -- Ratchet Wrench Gear Winding 5
 	-- ===== veículos (motor em loop: o tom segue a velocidade) =====

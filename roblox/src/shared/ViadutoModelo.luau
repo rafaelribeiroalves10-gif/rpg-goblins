@@ -12,13 +12,14 @@
 --   supermercado, varal entre os pilares) com loot.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
 local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
 type Cunha = Types.Cunha
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Sorteio = (number?, number?) -> number
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }?,
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, cunhas: { Cunha }?,
 	carros: { CarroModelo.Vaga }? }
 
 local ViadutoModelo = {}

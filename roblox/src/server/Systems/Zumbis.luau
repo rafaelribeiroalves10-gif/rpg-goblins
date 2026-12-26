@@ -25,6 +25,7 @@ local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
 local Infeccao = require(script.Parent.Infeccao)
 local Personagens = require(script.Parent.Personagens)
+local Portas = require(script.Parent.Portas)
 local Predios = require(script.Parent.Predios)
 local Carros = require(script.Parent.Carros)
 local Rolamento = require(script.Parent.Rolamento)
@@ -479,7 +480,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			if tentarEscalar(m, e, melhor.Position, agora) then return end
 		end
 		local alcance = Config.ZUMBIS_ALCANCE_ATAQUE * e.tipo.escala
-		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE then
+		if dist < alcance and agora - e.ultimoAtaque > Config.ZUMBIS_INTERVALO_ATAQUE and not Portas.entre(pos, melhor.Position) then
 			e.ultimoAtaque = agora
 			m:SetAttribute("Ataque", workspace:GetServerTimeNow()) -- os clientes animam o golpe
 			local alvo = melhor
@@ -535,6 +536,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 	-- empacou em algum entulho: pula
 	if e.hum.MoveDirection.Magnitude > 0 and (pos - e.ultimaPos).Magnitude < 0.4 then
 		e.tParado += 0.2
+		if e.tParado > 0.5 then Portas.empurrar(pos) end -- porta fechada: bate até arrombar
 		if e.tParado > 1.2 then
 			e.hum.Jump = true
 			e.tParado = 0

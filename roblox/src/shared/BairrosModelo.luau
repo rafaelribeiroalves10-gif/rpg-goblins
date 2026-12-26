@@ -8,6 +8,7 @@
 --   Rua do Morro: casas simples e botecos, e a favela no fim, com a rua de subida continuando a rua.
 -- O sorteio é fixo (semente): o mapa sai sempre igual.
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
 local HospitalModelo = require(script.Parent.HospitalModelo)
@@ -16,7 +17,7 @@ local RuasModelo = require(script.Parent.RuasModelo)
 local Letras = require(script.Parent.Letras)
 
 type Caixa = Types.Caixa
-export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 } }
+export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres? }
 export type Predio = { tipo: string, pos: Vector3, giro: number }
 type Area = { giro: number, x0: number, z0: number, x1: number, z1: number } -- retângulo ocupado, no eixo dele
 
@@ -191,7 +192,7 @@ end
 function BairrosModelo.montar(): { Trecho }
 	local lista: { Trecho } = {}
 	for n, l in planejar() do
-		local mod: CidadeModelo.Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, carros = {} }
+		local mod: CidadeModelo.Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, movel = {}, abrir = {}, carros = {} }
 		CidadeModelo.montarLotes(mod, l.lotes)
 		local r = sorteador(400 + n * 53)
 		local nomes = if l.rua == MORRO then BOTECOS elseif l.rua == HOSPITAL then SAUDE else LOJAS
@@ -205,7 +206,7 @@ function BairrosModelo.montar(): { Trecho }
 			table.insert(mod.visual, { o = Vector3.new(L.x0 + 1, 9.2, L.z1), s = Vector3.new(w - 2, px * 5 + 1, 0.3), c = hex("#2a2c30"), mat = M.Metal })
 			Letras.escrever(mod.visual, nome, (L.x0 + L.x1) / 2, 9.7 + px * 2.5, L.z1 + 0.32, px, 0.1, 1, hex("#e8dfc8"))
 		end
-		table.insert(lista, { nome = `LADO {l.lado} DA {RuasModelo.RUAS[l.rua].nome} ({n})`, giro = l.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot })
+		table.insert(lista, { nome = `LADO {l.lado} DA {RuasModelo.RUAS[l.rua].nome} ({n})`, giro = l.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = mod.movel, abrir = mod.abrir })
 	end
 	local tf: Trecho = { nome = "FEIRA", giro = giroLado(FEIRA.rua, FEIRA.lado), solido = {}, visual = {}, loot = {} }
 	feira(tf)

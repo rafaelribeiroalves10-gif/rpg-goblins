@@ -13,6 +13,8 @@
 -- Cada modelo devolve `solido` (paredes, lajes, entulho grande: colidem), `visual` (enfeites: não colidem),
 -- `escadas` (escada de mão) e `loot` (onde nascem itens).
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 local RuinaModelo = require(script.Parent.RuinaModelo)
 local BairrosModelo = require(script.Parent.BairrosModelo)
 local EscolaModelo = require(script.Parent.EscolaModelo)
@@ -28,7 +30,7 @@ export type Modelo = {
 	solido: { Caixa },
 	visual: { Caixa },
 	escadas: { Caixa }, -- escada de mão (TrussPart no jogo: dá para subir)
-	loot: { Vector3 }, -- onde nascem itens (lá dentro ou no telhado)
+	loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, -- onde nascem itens (lá dentro ou no telhado)
 	cunhas: { Types.Cunha }?, -- rampas (WedgePart), só a favela usa
 	carros: { CarroModelo.Vaga }?, -- carros abandonados (estrada e elevado), em coordenadas do modelo
 }
@@ -457,9 +459,10 @@ function PredioModelo.farmacia(): Modelo
 			for k = 0, 7 do B(x0 + r(0, larg), 0.2, d / 2 + r(-2, 1.5), r(0.3, 0.8), 0.06, r(0.3, 0.7), hex("#a8cbd6"), M.Glass) end
 		end
 	end
-	-- porta de vidro aberta (girada para dentro, encostada no pilar)
-	B(-3, 0.2, d / 2 - 0.8 - 3.6, 0.2, 7.4, 3.6, hex("#7fa3b0"), M.Glass)
-	B(-3, 3.6, d / 2 - 0.8 - 3.6, 0.3, 0.3, 0.8, hex("#9aa0a6"), M.Metal) -- puxador
+	local I: Moveis.Lista, AB: Moveis.Abres = {}, {}
+	mod.movel, mod.abrir = I, AB
+	local function onde(px: number, py: number, pz: number, graus: number): CFrame return CFrame.new(px, py, pz) * CFrame.Angles(0, math.rad(graus), 0) end
+	Portas.porta(AB, onde(-2.95, 0.2, d / 2 - 0.4, 0), 5.9, 7.7, "vidro", hex("#9aa0a6"), { dupla = true })
 	-- letreiro FARMÁCIA em pixels brancos e cruz verde iluminada
 	local px = 0.55
 	local texto = { "F", "A", "R", "M", "A", "C", "I", "A" }
@@ -523,7 +526,7 @@ function PredioModelo.farmacia(): Modelo
 	-- balcão no fundo com caixa registradora e o computador
 	S(-8, 0, -d / 2 + 4, 16, 3.6, 1.6, hex("#7a5a3a"), M.WoodPlanks)
 	B(-8.1, 3.6, -d / 2 + 3.9, 16.2, 0.25, 1.8, hex("#e9e4d6"), M.Marble)
-	B(-6, 3.85, -d / 2 + 4.2, 1.8, 1, 1.2, hex("#3a3d41"), M.Metal); B(-5.8, 4.85, -d / 2 + 4.3, 1.4, 0.6, 0.15, hex("#1e1f22"))
+	Moveis.registradora(I, onde(-5.1, 3.85, -d / 2 + 4.9, 180), AB)
 	B(2, 3.85, -d / 2 + 4.2, 2, 1.6, 0.2, hex("#1e1f22")); B(2.6, 3.85, -d / 2 + 4.4, 0.8, 0.3, 0.8, hex("#1e1f22"))
 	-- prateleira de remédios na parede do fundo (atrás do balcão)
 	for nivel = 0, 3 do
@@ -536,8 +539,9 @@ function PredioModelo.farmacia(): Modelo
 			xx += lw + 0.1
 		end
 	end
-	-- porta da salinha dos fundos (escura) e uma cadeira caída
-	B(10, 0, -d / 2 + 0.75, 3.5, 7, 0.1, hex("#1c1d1f"))
+	-- armário e gaveteiro de remédio, caixa de estoque, socorros na parede e uma cadeira caída
+	Moveis.armarioRemedio(I, onde(w / 2 - 1.75, 0.2, -3.4, -90), AB, "farmacia"); Moveis.gaveteiro(I, onde(w / 2 - 2.1, 0.2, -d / 2 + 2, 0), AB, "Gaveteiro de remédios", "farmacia", 2.2, 4.6, 2, 5, hex("#d9dcd6"), M.Metal)
+	Moveis.papelao(I, onde(-w / 2 + 2.6, 0.2, -d / 2 + 5.4, 84), AB, 2.6, 1.8, 2, "caixa_hosp", verde); Moveis.caixaSocorros(I, onde(-w / 2 + 0.8, 0.2, 1, 90), AB)
 	B(9, 0, -2, 1.6, 0.4, 1.6, hex("#3a3d41"), M.Metal); B(9, 0.4, -2.2, 1.6, 1.6, 0.2, hex("#3a3d41"), M.Metal)
 	-- cesto de compras vermelho largado na calçada e caixas de papelão
 	B(-9, 0.3, d / 2 + 1.5, 1.6, 1, 1.1, hex("#b02a20"), M.Plastic)

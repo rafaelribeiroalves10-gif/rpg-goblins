@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.51.0)
+## Versão beta (0.52.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -119,6 +119,22 @@ laboratório, raio X, depósito, necrotério. 1º: enfermaria, UTI, duas salas d
 direita desabada. Telhado: heliponto e acampamento. Escada até o telhado; no poço do elevador, escada de mão até o 1º andar.
 Loot: 20 pontos de curas, 14 de suprimentos, 4 de pistola e 7 armários de remédio que funcionam (tempos do `QUARTEL_*_VOLTA`). 10 ninhos.
 Código: `HospitalModelo` (blocos e pontos), `Hospital` (monta, usando os sorteios do `Quartel`), lotes no `BairrosModelo`.
+
+## Portas, móveis e hospital detalhado (0.52.0)
+- **Portas:** todas as do mapa ligado (escola, casas, lojas, predinhos, favela, shopping, farmácias, quartel, hospital)
+  abrem e fecham com **E**. De dobradiça (abre para longe de você), de correr (entrada do hospital, elevador) e de
+  enrolar (lojas, garagem do quartel). O hotel do mapa antigo também tem.
+- **Zumbis e portas:** porta fechada segura zumbi e tiro. Eles batem 5 vezes (`PORTA_BATIDAS`) e arrombam. Não mordem
+  através dela.
+- **Casas, lojas e predinhos** agora têm o térreo oco, com móveis. Na favela, quem tem beco livre na frente abre; as outras
+  casas continuam maciças e sem porta pintada.
+- **Móveis:** gavetas, armários, caixas, baús, geladeiras, cofres, registradoras e as gavetas do necrotério abrem com E, e o
+  que tem dentro aparece para pegar. Esvaziou: enche de novo em 5 min (`MOVEL_VOLTA`). Sem ninguém perto, fecha sozinho.
+- **Hospital:** é onde mais tem remédio: armários com as prateleiras cheias, carrinhos, criados-mudos, gaveteiros, geladeiras
+  de amostras, caixas com a cruz e primeiros socorros na parede. Salas com piso, faixa, luz, cortinas e régua de oxigênio.
+- Arquivos: `Shared/PortasModelo` (desenho), `Shared/MoveisModelo` (móveis), `Systems/Portas` (abre e fecha),
+  `Systems/Vasculhar` (o que tem dentro e a chance de cada coisa), `Controllers/PortasSom`.
+- Sons: usam batidas que já estavam no jogo, com outro tom. Para trocar por rangidos: `porta_*` em `Shared/Sons`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

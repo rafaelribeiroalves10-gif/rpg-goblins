@@ -12,6 +12,7 @@ local Types = require(script.Parent.Types)
 local Letras = require(script.Parent.Letras)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 local CarroModelo = require(script.Parent.CarroModelo)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 
@@ -25,6 +26,7 @@ export type Modelo = {
 	armas: { Arma }, municao: { Vector3 }, curas: { Vector3 }, suprimentos: { Vector3 }, acessorios: { Vector3 },
 	ninhos: { { pos: Vector3, grande: boolean } },
 	inclinado: Moveis.Lista, -- peças em qualquer ângulo
+	abrir: Moveis.Abres, -- portas, gavetas e tampas
 	suportes: { Suporte }, remedios: { { cf: CFrame, id: string, nasce: boolean } },
 	vagas: { CarroModelo.Vaga }, -- carros largados (nas coordenadas do quartel)
 }
@@ -80,7 +82,7 @@ function QuartelModelo.gradeNoMeio(a: Vector3, b: Vector3): boolean
 end
 
 function QuartelModelo.montar(): Modelo
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, grade = {}, armas = {}, municao = {}, curas = {}, suprimentos = {}, acessorios = {}, ninhos = {}, inclinado = {}, suportes = {}, remedios = {}, vagas = {} }
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, grade = {}, armas = {}, municao = {}, curas = {}, suprimentos = {}, acessorios = {}, ninhos = {}, inclinado = {}, abrir = {}, suportes = {}, remedios = {}, vagas = {} }
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -97,7 +99,7 @@ function QuartelModelo.montar(): Modelo
 		return a + (b - a) * semente / 2147483648
 	end
 
-	local I = mod.inclinado
+	local I, AB = mod.inclinado, mod.abrir
 	-- quadro de um móvel: graus = para onde a frente olha (0 = +Z, 90 = +X, 180 = -Z, -90 = -X)
 	local function onde(x: number, y: number, z: number, graus: number): CFrame return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus), 0) end
 	local function carro(tipo: string, estado: string, cor: Color3, x: number, y: number, z: number, eixoX: boolean, sentido: number)
@@ -236,6 +238,7 @@ function QuartelModelo.montar(): Modelo
 		S(12, 9.5, 4, 11, 0.7, 11, OLIVA_ESC, M.Concrete); V(14.5, 3.9, 5.4, 6, 4, 0.12, VIDRO, M.Glass)
 		mesa(14.2, 0.5, 6.2, 6.4, 2, 3, MADEIRA); V(18, 3.5, 6.6, 1.6, 1.3, 1, FERRO); V(15, 3.5, 6.8, 1, 0.6, 0.6, OLIVA_ESC) -- monitor e telefone
 		arma("leve", 16.6, 3.55, 7.2); em(mod.municao, 19.5, 0.5, 10.5)
+		Portas.porta(AB, onde(15.05, 0.5, 13.5, 0), 4.9, 7.55, "ferro", OLIVA)
 		-- cancela quebrada, barreiras em zigue-zague e ninho de metralhadora
 		S(10, 0, 16, 1.4, 3.4, 1.4, AMARELO, M.Metal); for k = 0, 4 do V(-8 + k * 3.4, 3 - k * 0.12, 16.5, 3.4, 0.45, 0.4, if k % 2 == 0 then VERMELHO else BRANCO, M.Metal) end
 		for _, b in { { -9, 24 }, { 2, 32 }, { -9, -8 } } do
@@ -247,7 +250,7 @@ function QuartelModelo.montar(): Modelo
 			local _, V2 = Moveis.pincel(I, onde(-19.8, 3.6, 7, 180) * CFrame.Angles(math.rad(-3), 0, 0))
 			for _, c in MetralhadoraModelo.noChao() do V2(c.o.X + c.s.X / 2, c.o.Y + c.s.Y / 2, c.o.Z + c.s.Z / 2, c.s.X, c.s.Y, c.s.Z, c.c, c.mat) end
 		end
-		Moveis.caixote(I, onde(-21.7, 0, 15.5, 0), 2.6, 1.45, 1.8, false, AMARELO); Moveis.caixote(I, onde(-18, 0, 15.6, 12), 2.6, 1.3, 1.6, true, AMARELO); Moveis.cadeira(I, onde(17.6, 0.5, 10.2, 200))
+		Moveis.caixote(I, onde(-21.7, 0, 15.5, 0), 2.6, 1.45, 1.8, false, AMARELO, AB); Moveis.caixote(I, onde(-18, 0, 15.6, 12), 2.6, 1.3, 1.6, true, AMARELO, AB); Moveis.cadeira(I, onde(18.7, 0.5, 9.6, 200))
 		; em(mod.municao, -18.5, 0.12, 11); arma("granada", -21.7, 1.65, 15.5)
 	end
 
@@ -286,7 +289,7 @@ function QuartelModelo.montar(): Modelo
 			local g = if atras then 180 else 0
 			Moveis.camaHospital(I, onde(x, y, z, g), k % 3 == 1)
 			if k % 2 == 0 then Moveis.soro(I, onde(x + 2.6, y, if atras then z + 1 else z - 1, g)) end
-			Moveis.criado(I, onde(x + 4.1, y, if atras then 40 else 16, g), k % 2 == 1)
+			Moveis.criado(I, onde(x + 4.1, y, if atras then 40 else 16, g), k % 2 == 1, AB)
 			-- cortina recolhida em pregas no trilho
 			local _, V2 = Moveis.pincel(I, onde(x + 5.8, y, if atras then 41 else 15, g))
 			V2(0, 8.3, 3.9, 0.12, 0.12, 7.8, FERRO_CL, M.Metal); V2(0, 9.4, 7.7, 0.1, 2.2, 0.1, FERRO_CL, M.Metal)
@@ -296,7 +299,7 @@ function QuartelModelo.montar(): Modelo
 		local tipos = { "bandagem", "bandagem", "remedio", "antibiotico", "kit", "soro", "bandagem", "remedio", "remedio", "antibiotico", "kit", "kit" }
 		local n = 0
 		for _, q in { onde(-90.1, y, 28, 90), onde(-55, y, 40.1, 180) } do
-			Moveis.armarioRemedio(I, q)
+			Moveis.armarioRemedio(I, q, AB)
 			for _, cf in Moveis.vagasRemedio(q) do n += 1; table.insert(mod.remedios, { cf = cf, id = tipos[n], nasce = tipos[n] ~= "soro" and n % 4 ~= 0 }) end
 		end
 		-- sala de cirurgia improvisada no meio: mesa, foco de luz com braço, instrumentos, biombo
@@ -315,12 +318,12 @@ function QuartelModelo.montar(): Modelo
 			for _ = 1, 9 do V3(r(-26, 8), 0.03, r(-3, 4), r(0.5, 1.8), 0.04, r(0.4, 1.4), if r(0, 1) < 0.6 then hex("#6e2620") else BRANCO, nil, 0, r(0, 90), 0) end
 		end
 		for k, x in { -83, -71, -57 } do for _, z in { 20, 36 } do if k ~= 2 or z == 20 then Moveis.luminaria(I, onde(x, 11, z, 0), (k + z) % 2 == 0) end end end
-		Moveis.porta(I, onde(-50, y, 31.1, 0), 5.6, 8.4, 12, hex("#c9cfc8"))
+		Portas.porta(AB, onde(-50.5, y, 30.95, 90), 5.9, 8.45, "hospital", hex("#c9cfc8"), { dupla = true })
 		em(mod.curas, -84, y, 28.6); em(mod.curas, -59, y, 23.6)
 		ninho(-80, 26, y, false)
 		-- barraca da saúde, com a entrada virada para o portão
 		Moveis.barracaSaude(I, onde(-27, 0.05, 30, 180), r)
-		Moveis.caixote(I, onde(-20.6, 0.1, 30, -80), 3, 1.9, 2.2, true, VERMELHO); Moveis.caixote(I, onde(-37.6, 0, 17, 6), 3, 1.9, 2.2, false, VERMELHO)
+		Moveis.caixote(I, onde(-20.6, 0.1, 30, -80), 3, 1.9, 2.2, true, VERMELHO, AB); Moveis.caixote(I, onde(-37.6, 0, 17, 6), 3, 1.9, 2.2, false, VERMELHO, AB)
 		em(mod.curas, -28, 0.2, 28); em(mod.curas, -24.5, 0.2, 34); ninho(-28, 23.5, 0.2, false)
 	end
 
@@ -333,12 +336,12 @@ function QuartelModelo.montar(): Modelo
 		for k = 0, 4 do
 			local x = -88.4 + k * 8
 			Moveis.beliche(I, onde(x, y, 59.1, 0), ({ 1, 2, 3, 1, 2 })[k + 1], ({ 2, 1, 1, 3, 1 })[k + 1], r)
-			if k < 4 then Moveis.armario(I, onde(x + 4.1, y, 56, 0), k % 3 == 1, r) end
+			if k < 4 then Moveis.armario(I, onde(x + 4.1, y, 56, 0), k % 3 == 1, r, AB) end
 			local xb = -85.2 + k * 8
 			Moveis.beliche(I, onde(xb, y, 74.9, 180), ({ 2, 1, 1, 3, 1 })[k + 1], ({ 1, 1, 2, 1, 2 })[k + 1], r)
-			Moveis.armario(I, onde(xb - 4.05, y, 78, 180), k == 2, r)
-			if k == 0 or k == 3 then Moveis.bau(I, onde(x, y, 64, 0), k == 3) end
-			if k == 0 or k == 4 then Moveis.bau(I, onde(xb, y, 70, 180), k == 0) end
+			Moveis.armario(I, onde(xb - 4.05, y, 78, 180), k == 2, r, AB)
+			if k == 0 or k == 3 then Moveis.bau(I, onde(x, y, 64, 0), k == 3, AB) end
+			if k == 0 or k == 3 then Moveis.bau(I, onde(xb, y, 70, 180), k == 0, AB) end
 		end
 		-- mesinha do baralho no corredor, tapete, varal de roupa, mural e luzes
 		Moveis.mesa(I, onde(-75.5, y, 67, 0), 3.6, 2.2, MADEIRA); Moveis.cadeira(I, onde(-78.6, y, 67.2, 80)); Moveis.cadeira(I, onde(-71.6, y, 67.6, -40), nil, true)
@@ -352,7 +355,7 @@ function QuartelModelo.montar(): Modelo
 		end
 		Moveis.mural(I, onde(-91, y, 67, 90), r); Moveis.extintor(I, onde(-51, y, 62.4, -90))
 		for k, x in { -84, -71, -58 } do Moveis.luminaria(I, onde(x, 11, 67, 90), k ~= 2) end; for _, x in { -78, -62 } do Moveis.ventilador(I, onde(x, 11, 63, 0)) end
-		Moveis.porta(I, onde(-50, y, 70.1, 0), 5.6, 8.4, 20, OLIVA)
+		Portas.porta(AB, onde(-50.5, y, 69.95, 90), 5.9, 8.45, "ferro", OLIVA, { dupla = true })
 		arma("leve", -76.6, y + 2.98, 66.4); em(mod.suprimentos, -84, y, 67.4); em(mod.municao, -55, y, 68.4); em(mod.suprimentos, -64, y, 65.5)
 		ninho(-68, 66, y, true)
 	end
@@ -366,7 +369,7 @@ function QuartelModelo.montar(): Modelo
 		parede(false, 93, 119, -74, y, 11.5, { { 103, 109, 0, 8.5 } }, CREME) -- separa o depósito
 		for k, z in { 98, 114.4 } do Moveis.mesaRancho(I, onde(-58.8, y, z, if k == 1 then 0 else 2), 13, r) end
 		-- cozinha encostada na divisória
-		Moveis.fogao(I, onde(-71.6, y, 97.4, 90)); Moveis.geladeira(I, onde(-71.6, y, 101.6, 90)); Moveis.pia(I, onde(-71.7, y, 112.4, 90)); Moveis.sacos(I, onde(-71.2, y, 117, 90), 2)
+		Moveis.fogao(I, onde(-71.6, y, 97.4, 90)); Moveis.geladeira(I, onde(-71.6, y, 101.6, 90), AB); Moveis.pia(I, onde(-71.7, y, 112.4, 90)); Moveis.sacos(I, onde(-71.2, y, 117, 90), 2)
 		do
 			local _, V2 = Moveis.pincel(I, onde(-73, y, 112.4, 90)) -- prateleira de panelas e a lousa do cardápio
 			V2(0, 6, 0.7, 5, 0.14, 1.2, MADEIRA, M.Wood); for p = 0, 3 do Moveis.cilindro(V2, -1.8 + p * 1.2, 6.45, 0.7, 0.42, 0.7, "y", if p % 2 == 0 then FERRO_CL else VERMELHO, M.Metal); V2(-1.8 + p * 1.2, 5.3, 1, 0.12, 1.2, 0.1, FERRO_CL, M.Metal, 0, 0, p * 4 - 6) end
@@ -376,11 +379,11 @@ function QuartelModelo.montar(): Modelo
 			Moveis.texto(I, q3, "RANCHO", -3, 7.6, 0.2, 0.2, BRANCO); Moveis.texto(I, q3, "FEIJAO", -3, 6.2, 0.2, 0.15, AMARELO); Moveis.texto(I, q3, "E SO", -3, 5.1, 0.2, 0.15, BRANCO)
 		end
 		for k, z in { 98, 106, 114 } do Moveis.luminaria(I, onde(-59, 12, z, 0), k ~= 3); Moveis.luminaria(I, onde(-82.5, 12, z, 0), k == 2) end; Moveis.ventilador(I, onde(-63, 12, 106, 0)); Moveis.extintor(I, onde(-51, y, 101.4, -90)); Moveis.cadeira(I, onde(-66, y, 107.5, 30), nil, true)
-		Moveis.porta(I, onde(-50, y, 110.1, 0), 6.4, 8.8, 15, OLIVA)
-		em(mod.suprimentos, -56, y + 3.1, 98); em(mod.suprimentos, -66, y, 104)
+		Portas.porta(AB, onde(-50.5, y, 109.95, 90), 6.9, 8.95, "ferro", OLIVA, { dupla = true, aberta = true }); Portas.porta(AB, onde(-73.5, y, 108.95, 90), 5.9, 8.45, "zinco", FERRO_CL, { dupla = true })
+		em(mod.suprimentos, -62, y, 100); em(mod.suprimentos, -66, y, 104)
 		-- depósito cheio: estantes, sacaria, galões, caixotes
 		Moveis.estante(I, onde(-87.2, y, 94.2, 0), "latas", r); Moveis.estante(I, onde(-79, y, 94.2, 0), "caixas", r); Moveis.estante(I, onde(-87.2, y, 117.8, 180), "agua", r); Moveis.estante(I, onde(-79, y, 117.8, 180), "caixas", r)
-		Moveis.sacos(I, onde(-89.2, y, 99.6, 90), 6); Moveis.sacos(I, onde(-89.2, y, 104.8, 90), 4); Moveis.caixote(I, onde(-89, y, 109.6, 90), 3.2, 1.9, 2.2, false, AMARELO); Moveis.caixote(I, onde(-89, y + 2.05, 109.4, 84), 2.6, 1.5, 1.9, false, AMARELO); Moveis.caixote(I, onde(-85.6, y, 111.4, 60), 3, 1.7, 2.1, true, AMARELO)
+		Moveis.sacos(I, onde(-89.2, y, 99.6, 90), 6); Moveis.sacos(I, onde(-89.2, y, 104.8, 90), 4); Moveis.caixote(I, onde(-89, y, 109.6, 90), 3.2, 1.9, 2.2, false, AMARELO); Moveis.caixote(I, onde(-89, y + 2.05, 109.4, 84), 2.6, 1.5, 1.9, false, AMARELO, AB); Moveis.caixote(I, onde(-85.6, y, 111.4, 60), 3, 1.7, 2.1, true, AMARELO, AB)
 		em(mod.suprimentos, -84, y, 99); em(mod.suprimentos, -79, y, 98.4); em(mod.suprimentos, -83, y, 106); em(mod.suprimentos, -79, y, 113.6)
 		ninho(-64, 107, y, false)
 	end
@@ -413,7 +416,7 @@ function QuartelModelo.montar(): Modelo
 		parede(false, z0 + 1, z1 - 1, x1 - 1, 0, h, {}, CREME)
 		for _, z in { z0 + 12.6, z0 + 25.6 } do S(x0, 0, z, 1.6, h, 1.6, OLIVA, M.Concrete); V(x0 - 0.06, 0.2, z - 0.06, 1.72, 3, 1.72, AMARELO) end
 		S(x0 - 1.5, h, z0 - 1.2, x1 - x0 + 3, 0.8, z1 - z0 + 2.4, CONC_ESC, M.Concrete); V(x0 - 0.4, h - 2.6, z0, 0.4, 2.6, z1 - z0, OLIVA, M.Metal)
-		for k = 0, 2 do V(x0 + 0.2, h - 3.4, z0 + 1.6 + k * 13, 1, 1.4, 11, FERRO_CL, M.CorrodedMetal) end -- portas de enrolar recolhidas
+		for _, z in { { 61, 72.6 }, { 74.2, 85.6 }, { 87.2, 99 } } do Portas.enrolar(AB, onde(x0 + 0.8, 0.14, z[2] - 0.05, 90), z[2] - z[1] - 0.1, 11.2, FERRO_CL, { aberta = true }) end
 		placa("GARAGEM", 50, 17.4, 58.2, 0.3, OLIVA)
 		-- piso sem degrau: a viatura (caixa lisa) não sobe quina. Vagas pintadas para as viaturas do jogo (sistema Viaturas põe elas ali), oficina no último vão
 		for k = 0, 2 do V(52, 0.14, 61.6 + k * 12.9, 26, 0.02, 0.4, AMARELO); V(52, 0.14, 72 + k * 12.9, 26, 0.02, 0.4, AMARELO) end
@@ -421,7 +424,7 @@ function QuartelModelo.montar(): Modelo
 		Moveis.bancadaOficina(I, onde(62, 0.2, 97.4, 180)); Moveis.carrinhoFerramentas(I, onde(74, 0.2, 97.4, 180)); Moveis.guincho(I, onde(83.4, 0.2, 90.6, -90))
 		for k = 0, 4 do Moveis.tambor(I, onde(89.4 - (k % 2) * 2.3, 0.2, 63 + math.floor(k / 2) * 2.3, k * 40), if k % 3 == 0 then VERMELHO elseif k % 3 == 1 then OLIVA_ESC else hex("#4a7fa8")) end
 		for k = 0, 3 do Moveis.pneu(I, onde(89, 0.2 + k * 0.95, 75, k * 17), 1.4, 0.92, true) end; Moveis.pneu(I, onde(90, 0.2, 79, 70) * CFrame.Angles(0, 0, math.rad(-12)), 1.4, 0.92, false); Moveis.pneu(I, onde(86, 0.2, 73.4, 20), 1.4, 0.92, true)
-		Moveis.caixote(I, onde(87, 0.2, 83.6, -90), 3.4, 1.7, 2.2, false, AMARELO); Moveis.caixote(I, onde(80, 0.2, 98, 180), 3, 1.6, 2, true, AMARELO)
+		Moveis.caixote(I, onde(87, 0.2, 83.6, -90), 3.4, 1.7, 2.2, false, AMARELO); Moveis.caixote(I, onde(80, 0.2, 98, 180), 3, 1.6, 2, true, AMARELO, AB)
 		do -- prateleira alta com latas, mangueira na parede, óleo no chão
 			local _, V2 = Moveis.pincel(I, onde(91, 0.2, 90, -90))
 			V2(0, 7, 0.8, 14, 0.2, 1.6, MADEIRA, M.Wood); for p = 0, 8 do Moveis.cilindro(V2, -6 + p * 1.5, 7.6, 0.8, 0.45, 1, "y", ({ VERMELHO, OLIVA, AMARELO, FERRO_CL })[p % 4 + 1], M.Metal) end; for _, x in { -6.6, 0, 6.6 } do V2(x, 6.3, 0.7, 0.16, 1.9, 0.16, FERRO, M.Metal, 40, 0, 0) end
@@ -443,8 +446,8 @@ function QuartelModelo.montar(): Modelo
 		parede(false, z0 + 2, z1 - 2, x1 - 2, 0.5, h - 0.5, {}, CONC_ESC, M.Concrete, 2); parede(false, z0 + 2, z1 - 2, x0, 0.5, h - 0.5, { { 131, 138, 0, 9 } }, CONC_ESC, M.Concrete, 2)
 		S(x0 - 1.5, h, z0 - 1.5, x1 - x0 + 3, 1.6, z1 - z0 + 3, CONCRETO, M.Concrete)
 		for z = z0 + 4, z1 - 6, 8.6 do if math.abs(z - 134) > 6 then S(x0 - 1.6, 0, z, 1.6, 10, 2, CONCRETO, M.Concrete) end end
-		-- porta blindada escancarada, faixa zebrada e a caveirinha... de perigo
-		S(x0 - 7, 0.5, 139, 7, 9, 0.9, FERRO, M.Metal); for _, y in { 2, 5, 8 } do V(x0 - 7.05, y, 138.85, 7.1, 0.5, 1.2, FERRO_CL, M.Metal) end; V(x0 - 5, 4, 138.6, 1.6, 1.6, 0.4, FERRO_CL, M.Metal)
+		-- porta blindada, faixa zebrada e a caveirinha... de perigo
+		Portas.porta(AB, onde(x0 + 1, 0.5, 137.95, 90), 6.9, 8.95, "blindada", FERRO, { dupla = true, nome = "Porta blindada" })
 		for k = 0, 9 do V(x0 - 0.08, 9.6, 129.5 + k, 0.1, 1.2, 1, if k % 2 == 0 then AMARELO else PRETO) end
 		placa("ARSENAL", 46, 14, 116.4, 0.32, VERMELHO)
 		local y = 0.5
@@ -463,15 +466,14 @@ function QuartelModelo.montar(): Modelo
 		end
 		-- bancada do armeiro, mesa de conferência, caixotes de munição
 		Moveis.bancadaArmeiro(I, onde(66, y, 141.4, 180)); Moveis.cadeira(I, onde(66.6, y, 138.4, 10)); Moveis.mesa(I, onde(69, y, 127.6, 0), 7, 2.8, MADEIRA)
-		for k = 0, 2 do Moveis.caixote(I, onde(55 + k * 3.6, y, 127.4, r(-5, 5)), 3.2, 1.6, 2.1, k == 2, AMARELO) end; Moveis.caixote(I, onde(56.6, y + 1.76, 127.4, 4), 3, 1.5, 2, false, AMARELO)
-		for k = 0, 1 do Moveis.caixote(I, onde(54.4, y + k * 1.86, 142.4, 90 + k * 7), 3.4, 1.7, 2.2, k == 1, VERMELHO) end; Moveis.caixote(I, onde(81.6, y, 122, 0), 3, 1.7, 2, true, VERMELHO); Moveis.caixote(I, onde(81.4, y, 147.6, 180), 3, 1.7, 2, false, VERMELHO)
-		-- jaula no fundo com as armas pesadas (a porta arrombada está caída)
+		for k = 0, 2 do Moveis.caixote(I, onde(55 + k * 3.6, y, 127.4, r(-5, 5)), 3.2, 1.6, 2.1, k == 2, AMARELO, if k == 2 then AB else nil) end; Moveis.caixote(I, onde(56.6, y + 1.76, 127.4, 4), 3, 1.5, 2, false, AMARELO, AB)
+		for k = 0, 1 do Moveis.caixote(I, onde(54.4, y + k * 1.86, 142.4, 90 + k * 7), 3.4, 1.7, 2.2, k == 1, VERMELHO, if k == 1 then AB else nil) end; Moveis.caixote(I, onde(81.6, y, 122, 0), 3, 1.7, 2, true, VERMELHO, AB); Moveis.caixote(I, onde(81.4, y, 147.6, 180), 3, 1.7, 2, false, VERMELHO, AB)
+		-- jaula no fundo com as armas pesadas (porta de grade)
 		for z = 121, 148.4, 1.3 do if z < 131 or z > 137 then V(79, y, z, 0.25, 12, 0.25, FERRO, M.Metal) end end
 		for _, yy in { 0.5, 6, 12 } do V(78.9, yy, 120, 0.45, 0.4, 11, FERRO, M.Metal); V(78.9, yy, 137, 0.45, 0.4, 13, FERRO, M.Metal) end
 		table.insert(mod.grade, { o = Vector3.new(78.9, y, 120), s = Vector3.new(0.45, 12, 11), c = FERRO }); table.insert(mod.grade, { o = Vector3.new(78.9, y, 137), s = Vector3.new(0.45, 12, 13), c = FERRO })
 		do
-			local _, V2 = Moveis.pincel(I, onde(75.4, y + 0.3, 139.6, 0) * CFrame.Angles(0, 0, math.rad(4)))
-			for k = 0, 5 do V2(-2.5 + k, 0, 0, 0.2, 0.2, 8.4, FERRO, M.Metal) end; for _, z in { -4.2, 0, 4.2 } do V2(0, 0, z, 5.4, 0.24, 0.3, FERRO, M.Metal) end
+			Portas.porta(AB, onde(79.1, y, 136.95, 90), 5.9, 9, "grade", FERRO, { dupla = true }); V(78.9, y + 9.1, 131, 0.45, 0.4, 6, FERRO, M.Metal); for z = 131.6, 136.8, 1.3 do V(79, y + 9.2, z, 0.25, 3, 0.25, FERRO, M.Metal) end
 			local qs = onde(90, y, 134, -90)
 			local _, V3 = Moveis.pincel(I, qs)
 			V3(0, 8, 0.08, 8, 2.4, 0.14, VERMELHO, M.Metal); Moveis.texto(I, qs, "PERIGO", 0, 8.4, 0.18, 0.26, BRANCO); for k = 0, 7 do V3(-3.5 + k, 7, 0.17, 0.5, 0.26, 0.04, AMARELO, nil, 0, 0, 30) end
@@ -536,6 +538,9 @@ function QuartelModelo.montar(): Modelo
 		V(9, 2 * A + 0.8, 150, 0.5, 3, 0.5, FERRO, M.Metal); V(6.6, 2 * A + 3, 149.4, 5.4, 4, 0.4, BRANCO, M.Metal); V(8.9, 2 * A + 4.7, 147.6, 0.3, 0.3, 2, FERRO, M.Metal) -- parabólica
 		caixote(-4, 2 * A + 0.8, 131, 3, 1.7, 2)
 		arma("longa", 2, 2 * A + 0.85, 132); em(mod.municao, -10, 2 * A + 0.85, 133)
+		-- portas: a da frente e as das salas
+		Portas.porta(AB, onde(-3.95, 0.5, z0 + 0.5, 0), 7.9, 8.95, "vidro", OLIVA_ESC, { dupla = true })
+		for andar = 0, 1 do local y = andar * A + 0.5; Portas.porta(AB, onde(-7.5, y, 133.55, 90), 4.2, 8.55, "madeira", MADEIRA); Portas.porta(AB, onde(7.5, y, 144.95, 90), 4.9, 8.55, "madeira", MADEIRA) end
 		-- fachada
 		V(x0 - 0.08, 0.5, z0 - 0.08, 28, 3, 0.1, OLIVA, M.Plaster); V(4, 0.5, z0 - 0.08, 28.08, 3, 0.1, OLIVA, M.Plaster)
 		S(-8, 10, z0 - 6, 16, 0.6, 6, OLIVA, M.Concrete); for _, x in { -7.6, 6.6 } do S(x, 0, z0 - 5.8, 1, 10, 1, CREME, M.Plaster) end
@@ -555,7 +560,7 @@ function QuartelModelo.montar(): Modelo
 			for q = 0, 1 do Moveis.cilindro(V2, -0.7 + q * 0.5, 4.95, 0.1, 0.16, 0.16, "z", CREME, M.Metal) end; V2(0.5, 3.2, 1, 0.5, 0.3, 0.9, PRETO, nil, 0, k * 17, 0); V2(-0.8, 6.6, -0.6, 0.06, 2.8, 0.06, FERRO, M.Metal, k * 3 - 8, 0, 0)
 			if k % 2 == 0 then Moveis.cadeira(I, onde(x + 1.4, y0, 150.6, k * 9 - 10), PRETO, k == 4) end
 		end
-		Moveis.armario(I, onde(-30.1, y0, 133, 90), true, r); Moveis.armario(I, onde(-30.1, y0, 136.3, 90), false, r); Moveis.mural(I, onde(-9, y0, 142, -90), r); Moveis.mesa(I, onde(-20, y0, 140, 0), 6, 3, MADEIRA); Moveis.cadeira(I, onde(-20.4, y0, 137.2, 0)); Moveis.caixote(I, onde(-11.4, y0, 137, -90), 3, 1.7, 2, true, AMARELO)
+		Moveis.armario(I, onde(-30.1, y0, 133, 90), true, r, AB); Moveis.armario(I, onde(-30.1, y0, 136.3, 90), false, r, AB); Moveis.mural(I, onde(-9, y0, 142, -90), r); Moveis.mesa(I, onde(-20, y0, 140, 0), 6, 3, MADEIRA); Moveis.cadeira(I, onde(-20.4, y0, 137.2, 0)); Moveis.caixote(I, onde(-11.4, y0, 137, -90), 3, 1.7, 2, true, AMARELO, AB)
 		for _, x in { -20, 0, 19.5 } do for _, z in { 135, 148 } do if x ~= 0 then Moveis.luminaria(I, onde(x, A, z, 0), z == 148); Moveis.luminaria(I, onde(x, 2 * A, z, 0), z == 135) end end end; Moveis.extintor(I, onde(7, y0, 136, -90))
 		em(mod.suprimentos, -14, y0, 147); em(mod.acessorios, -20, y0 + 2.98, 140); arma("leve", -12.6, 3.55, 153.4)
 		-- mapas: mesa com a maquete do mapa (a escola no meio e as 6 ruas) e o quadro
@@ -571,11 +576,11 @@ function QuartelModelo.montar(): Modelo
 			local _, V3 = Moveis.pincel(I, onde(-19.5, y1 + 3, 148, 0)); Moveis.cilindro(V3, 3, 0.15, 0.6, 0.2, 3, "z", CREME); V3(-2, 0.06, 0.4, 1.4, 0.05, 1.8, BRANCO, nil, 0, 14, 0)
 		end; V(-22, y1 + 3, 147, 2, 0.1, 1.4, BRANCO); V(-17.4, y1 + 3, 147.4, 0.5, 1.4, 0.5, AMARELO, M.Metal)
 		S(-31, y1, 132, 2, 8, 7, MADEIRA_ESC, M.Wood); for p = 0, 3 do for q = 0, 4 do V(-29.1, y1 + 0.6 + p * 1.9, 132.4 + q * 1.3, 0.2, 1.3, 1, ({ VERMELHO, OLIVA, CREME })[(p + q) % 3 + 1]) end end
-		S(-13, y1, 153.4, 3.4, 4, 3.2, FERRO, M.Metal); V(-11.7, y1 + 1.8, 153.2, 0.8, 0.8, 0.3, FERRO_CL, M.Metal)
+		Moveis.cofre(I, onde(-11.2, y1, 155.4, 180), AB); Moveis.gaveteiro(I, onde(-22.8, y1, 148.6, 0), AB, "Mesa do coronel", "mesa", 1.8, 2.6, 2.2, 3, MADEIRA, M.Wood)
 		V(-28, y1 + 0.02, 144, 16, 0.04, 9, hex("#6e2f2a"), M.Fabric)
 		arma("longa", -18, y1 + 3.05, 147.6); em(mod.curas, -12, y1, 150); em(mod.municao, -26, y1, 138)
 		-- oficiais: camas, armários
-		for k = 0, 2 do local z = 132 + k * 8.6; Moveis.cama(I, onde(27.1, y1, z, -90), k % 2 + 1, OLIVA); if k < 2 then Moveis.armario(I, onde(30, y1, z + 4.3, -90), k == 1, r) end; Moveis.bau(I, onde(22, y1, z, -90), k == 1) end
+		for k = 0, 2 do local z = 132 + k * 8.6; Moveis.cama(I, onde(27.1, y1, z, -90), k % 2 + 1, OLIVA); if k < 2 then Moveis.armario(I, onde(30, y1, z + 4.3, -90), k == 1, r, AB) end; Moveis.bau(I, onde(22, y1, z, -90), k == 1, AB) end
 		mesa(12, y1, 151, 6, 3.4, 3, MADEIRA); Moveis.cadeira(I, onde(14.6, y1, 149.6, 8)); Moveis.mural(I, onde(8, y1, 136, 90), r); Moveis.ventilador(I, onde(17, 2 * A, 142, 0))
 		em(mod.suprimentos, 15, y1 + 3.05, 152.6); em(mod.curas, 19, y1, 140); em(mod.acessorios, 11, y1, 132)
 		ninho(18, 133, y0, false); ninho(-20, 142, y1, false)
@@ -598,7 +603,7 @@ function QuartelModelo.montar(): Modelo
 			Moveis.barraca(I, onde(23, 0.14, bz, -90), k + 1, r)
 			em(if k == 0 then mod.suprimentos elseif k == 1 then mod.curas else mod.municao, 20.6, 0.24, bz)
 		end
-		Moveis.caixote(I, onde(-14, 0.14, 63.4, 4), 4, 2.2, 2.6, false, AMARELO); Moveis.caixote(I, onde(-13.8, 2.5, 63.4, -8), 3, 1.5, 2.1, false, AMARELO); Moveis.caixote(I, onde(-9.4, 0.14, 64, 14), 3, 1.7, 2.1, true, AMARELO); Moveis.cadeira(I, onde(1, 0.14, 95.6, 40)); Moveis.cadeira(I, onde(9, 0.14, 97, -60)); Moveis.caixote(I, onde(5.4, 0.14, 94, 95), 2.6, 1.3, 1.8, false, AMARELO)
+		Moveis.caixote(I, onde(-14, 0.14, 63.4, 4), 4, 2.2, 2.6, false, AMARELO); Moveis.caixote(I, onde(-13.8, 2.5, 63.4, -8), 3, 1.5, 2.1, false, AMARELO, AB); Moveis.caixote(I, onde(-9.4, 0.14, 64, 14), 3, 1.7, 2.1, true, AMARELO, AB); Moveis.cadeira(I, onde(1, 0.14, 95.6, 40)); Moveis.cadeira(I, onde(9, 0.14, 97, -60)); Moveis.caixote(I, onde(5.4, 0.14, 94, 95), 2.6, 1.3, 1.8, false, AMARELO, AB)
 		arma("granada", -13.8, 4.17, 63.4); em(mod.suprimentos, -13, 0.2, 68)
 		ninho(-6, 88, 0.2, true)
 		-- fogueira de tambor e postes com holofote

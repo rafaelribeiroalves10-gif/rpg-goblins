@@ -262,6 +262,52 @@ function Inventario.pilhaAqui(pos: Vector3, id: string, qtd: number, some: numbe
 	criarPilha(pos, id, qtd, false, some or Config.ITEM_LARGADO_SOME, true)
 end
 
+-- uma coisa dentro de um móvel aberto (sistema Vasculhar): encolhe para caber em `tam` studs. aoPegar recebe o que sobrou
+function Inventario.itemGuardado(cf: CFrame, id: string, qtd: number, tam: number, onde: string, aoPegar: (number) -> ()): BasePart
+	local base = Instance.new("Part")
+	base.Name = "Item_" .. id
+	base.Anchored = true
+	base.CanCollide, base.CanQuery, base.CanTouch = false, false, false
+	base.Transparency = 1
+	base.Size = Vector3.one * 0.4
+	base.CFrame = cf
+	base.Parent = pastaLoot
+	local d = Itens.POR_ID[id]
+	if not d then return base end
+	local a, b = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, cx in d.caixas() do
+		a = a:Min(cx.o)
+		b = b:Max(cx.o + cx.s)
+	end
+	local t = b - a
+	local esc = math.min(d.escala, tam / math.max(t.X, t.Y, t.Z))
+	local q = cf * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0) * CFrame.new(-Vector3.new((a.X + b.X) / 2, a.Y, (a.Z + b.Z) / 2) * esc)
+	for _, cx in d.caixas() do Caixas.criar(cx, q, Vector3.one * esc, base, base).Anchored = true end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = onde
+	prompt.HoldDuration = 0.2
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	local resto = qtd
+	local function texto() prompt.ActionText = `Pegar {d.nome}` .. (if resto > 1 then ` x{resto}` else "") end
+	texto()
+	prompt.Triggered:Connect(function(j: Player)
+		local hum = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+		if not hum or hum.Health <= 0 or resto <= 0 then return end
+		local coube = Inventario.adicionar(j, id, resto)
+		if coube <= 0 then
+			if id ~= "granada" then Inventario.aviso(j, "INVENTÁRIO CHEIO") end
+			return
+		end
+		resto -= coube
+		if id ~= "granada" then Inventario.aviso(j, `+{coube} {string.upper(d.nome)}` .. (if resto > 0 then " (O RESTO NÃO COUBE)" else "")) end
+		aoPegar(resto)
+		if resto > 0 then texto() else base:Destroy() end
+	end)
+	prompt.Parent = base
+	return base
+end
+
 -- zumbi morto às vezes deixa alguma coisa onde caiu
 function Inventario.soltarLoot(pos: Vector3)
 	if rng:NextNumber() > Config.LOOT_ZUMBI then return end

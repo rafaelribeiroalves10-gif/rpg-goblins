@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.51.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.52.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.51.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.52.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -487,3 +487,16 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. Ala desabada no 2º andar: não pode dar para cair para fora do mapa nem ficar preso no entulho.
 6. Zumbis: os grupos nascem dentro das salas e nos andares certos? Eles sobem a escada atrás de você?
 7. FPS no celular dentro do hospital e na rua (o mapa ganhou umas 7 mil peças).
+
+## Novo na 0.52.0: portas, móveis e hospital
+1. Olhe o painel de teste (P): não pode ter erro de início de `Portas` nem de `Vasculhar`.
+2. Hospital: abra e feche as portas das salas dos dois lados. Elas têm que abrir para longe de você, sem te empurrar.
+3. Fique no meio do vão e tente fechar: aparece "TEM ALGUÉM NA PORTA".
+4. Farmácia do hospital: com o armário fechado não dá para pegar; abra e pegue. Depois carrinho, gaveteiro, geladeira e caixas.
+5. Abra uma gaveta, pegue uma coisa, feche e abra de novo: o resto continua lá. Vazia: "NÃO TEM NADA AÍ".
+6. Necrotério: puxe as gavetas do meio. Elevador: abra a porta de aço nos três andares.
+7. Entre numa sala, feche a porta e chame um zumbi: ele tem que vir até a porta, bater e arrombar. Não pode te morder antes.
+8. Entre numa casa, numa loja (porta de aço), num predinho e em umas 3 casas da favela. Vasculhe os móveis.
+9. Escola, quartel (porta blindada, grade, garagem) e shopping (porta de aço das lojas): abra e feche tudo.
+10. Com dois jogadores: os dois veem a mesma porta aberta, e o mesmo item só um leva.
+11. FPS no celular: o mapa foi de 41 mil para perto de 62 mil peças. Se pesar, me fale onde.

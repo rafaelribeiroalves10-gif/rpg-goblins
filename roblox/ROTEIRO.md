@@ -50,6 +50,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] **Quartel (0.49.0):** base cercada de grade no fim da Rua do Quartel, com armas, munição, curas e suprimentos
 - [x] **Quartel refeito (0.50.0):** veículos do jogo, móveis e barracas novos, suportes de arma e armários de remédio que funcionam; helicóptero caído novo (0.50.1)
 - [x] **Rua do Hospital (0.51.0):** hospital de 3 andares todo aberto, farmácia, clínicas, lojas e predinhos
+- [x] **Portas e móveis que abrem (0.52.0):** todas as portas, gavetas, armários e caixas; hospital com mais detalhe e mais remédio
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** Rua da Fábrica, Av. da Escola (casas e lojinhas), os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

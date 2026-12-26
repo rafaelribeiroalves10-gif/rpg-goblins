@@ -16,6 +16,7 @@ local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Inventario = require(script.Parent.Inventario)
 local Hospital = require(script.Parent.Hospital)
+local Portas = require(script.Parent.Portas)
 local Quartel = require(script.Parent.Quartel)
 
 local Predios = {}
@@ -158,6 +159,8 @@ local function montar(tipo: string, pos: Vector3, giro: number?)
 		t.Style = Enum.Style.AlternatingSupports
 		t.Parent = m
 	end
+	if mod.movel then Quartel.mobiliar(m, mod.movel, quadro) end
+	Portas.montar(m, mod.abrir, quadro)
 	-- rampas (WedgePart): gira a cunha para subir para `sobe` (o lado em que ela sobe é medido, não suposto)
 	local cunhas = mod.cunhas
 	if cunhas then for _, cu in cunhas do
@@ -208,6 +211,8 @@ local function montarEscola()
 	for _, cx in e.solido do parte(m, cx, Vector3.zero, true) end
 	for _, cx in e.visual do parte(m, cx, Vector3.zero, false) end
 	for _, cx in e.escadas do escadaDeMao(m, cx, Vector3.zero) end
+	Quartel.mobiliar(m, e.movel, CFrame.identity)
+	Portas.montar(m, e.abrir, CFrame.identity)
 	m.Parent = pasta
 	for _, l in e.remedios do Inventario.pilhaFixa(l, sortearFarmacia, Config.LOOT_VOLTA) end
 	for _, l in e.loot do Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA) end
@@ -233,6 +238,8 @@ local function montarEscola()
 		local giro = CFrame.Angles(0, t.giro, 0)
 		for _, cx in t.solido do parte(mr, cx, Vector3.zero, true, giro) end
 		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
+		if t.movel then Quartel.mobiliar(mr, t.movel, giro) end
+		Portas.montar(mr, t.abrir, giro)
 		mr.Parent = pasta
 		for _, l in t.loot do
 			Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA)
@@ -305,6 +312,8 @@ function Predios.start()
 	m.Name = "Cidade"
 	for _, cx in cid.solido do parte(m, cx, Vector3.zero, true) end
 	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
+	if cid.movel then Quartel.mobiliar(m, cid.movel, CFrame.identity) end
+	Portas.montar(m, cid.abrir, CFrame.identity)
 	m.Parent = pasta
 	for _, v in cid.carros do table.insert(carros, v) end
 	pronto = true

@@ -7,6 +7,16 @@ local Letras = require(script.Parent.Letras)
 
 export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean? } -- cil: cilindro deitado no X da peça
 export type Lista = { Peca }
+-- o que abre e fecha (porta, gaveta, tampa): cada folha gira ou corre em volta do `pivo`; as peças vêm na posição fechada.
+-- abre: do fechado para o aberto; contra: o mesmo para o outro lado (porta: abre para longe de quem mexeu)
+export type Folha = { pivo: CFrame, abre: CFrame, contra: CFrame?, pecas: Lista }
+export type Abre = {
+	nome: string, porta: boolean, som: string, folhas: { Folha }, aviso: Vector3,
+	aberto: boolean?, -- começa aberta
+	vao: { cf: CFrame, s: Vector3 }?, -- só porta: o vão por onde os zumbis podem querer passar
+	tipo: string?, itens: { CFrame }?, tam: number?, -- móvel de vasculhar: o que tem dentro, onde aparece e de que tamanho
+}
+export type Abres = { Abre }
 type Bloco = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?, rx: number?, ry: number?, rz: number?, cil: boolean?) -> ()
 type Sorteio = (number, number) -> number
 
@@ -31,6 +41,21 @@ local function pincel(L: Lista, q: CFrame): (Bloco, Bloco)
 	return faz(true), faz(false)
 end
 Moveis.pincel = pincel
+
+-- folha nova com os pincéis no quadro da dobradiça
+local function folha(pivo: CFrame, abre: CFrame, contra: CFrame?): (Folha, Bloco, Bloco)
+	local L: Lista = {}
+	local S, V = pincel(L, pivo)
+	return { pivo = pivo, abre = abre, contra = contra, pecas = L }, S, V
+end
+Moveis.folha = folha
+-- põe um móvel de vasculhar na lista: `itens` são os pontos (no quadro do móvel) onde o que tem dentro aparece
+local function guarda(A: Abres, q: CFrame, nome: string, tipo: string?, som: string, aviso: Vector3, tam: number, folhas: { Folha }, itens: { Vector3 })
+	local c: { CFrame } = {}
+	for _, i in itens do table.insert(c, q * CFrame.new(i)) end
+	table.insert(A, { nome = nome, porta = false, som = som, folhas = folhas, aviso = q * aviso, tipo = tipo, itens = c, tam = tam })
+end
+Moveis.guarda = guarda
 
 -- eixo: "x", "y" ou "z"
 local function cilindro(B: Bloco, x: number, y: number, z: number, raio: number, comp: number, eixo: string, c: Color3, mat: Enum.Material?)
@@ -109,11 +134,19 @@ function Moveis.cama(L: Lista, q: CFrame, estado: number, manta: Color3)
 end
 
 -- baú de ferro/madeira aos pés da cama; 2.8 x 1.5 x 1.5
-function Moveis.bau(L: Lista, q: CFrame, aberto: boolean)
+function Moveis.bau(L: Lista, q: CFrame, aberto: boolean, A: Abres?)
 	local S, V = pincel(L, q)
-	S(0, 0.65, 0, 2.8, 1.3, 1.5, OLIVA, M.Wood)
 	for _, x in { -1.38, 1.38 } do V(x, 0.65, 0, 0.12, 1.34, 1.56, FERRO, M.Metal) end
 	for _, x in { -0.7, 0.7 } do V(x, 0.98, 0.78, 0.24, 0.5, 0.08, CROMO, M.Metal) end; V(0, 0.7, 0.78, 0.9, 0.36, 0.04, BRANCO)
+	if A then -- oco, com a tampa solta
+		S(0, 0.1, 0, 2.8, 0.2, 1.5, OLIVA, M.Wood); for _, z in { -0.69, 0.69 } do S(0, 0.7, z, 2.8, 1.2, 0.12, OLIVA, M.Wood) end; for _, x in { -1.33, 1.33 } do S(x, 0.7, 0, 0.12, 1.2, 1.3, OLIVA, M.Wood) end
+		V(-0.6, 0.35, 0, 1.2, 0.3, 1.1, OLIVA_CL, M.Fabric, 0, 6, 0); V(0.7, 0.32, 0, 1, 0.24, 1, BRANCO, M.Fabric, 0, -8, 0)
+		local f, _, P = folha(q * CFrame.new(0, 1.32, -0.76), CFrame.Angles(rad(-98), 0, 0))
+		P(0, 0.09, 0.76, 2.9, 0.18, 1.62, OLIVA_ESC, M.Wood); for _, x in { -0.7, 0.7 } do P(x, 0.02, 1.58, 0.26, 0.3, 0.06, CROMO, M.Metal) end
+		guarda(A, q, "Baú", "bau", "madeira", Vector3.new(0, 1.4, 0.7), 0.9, { f }, { Vector3.new(-0.65, 0.5, 0), Vector3.new(0.65, 0.5, 0) })
+		return
+	end
+	S(0, 0.65, 0, 2.8, 1.3, 1.5, OLIVA, M.Wood)
 	if aberto then
 		V(0, 2, -0.85, 2.84, 0.2, 1.5, OLIVA_ESC, M.Wood, -76, 0, 0); V(0, 1.32, 0, 2.5, 0.06, 1.2, PRETO); V(-0.5, 1.42, 0.05, 1.1, 0.22, 0.9, OLIVA_CL, M.Fabric, 0, 12, 0); V(0.7, 1.42, 0, 0.8, 0.2, 0.8, BRANCO, M.Fabric, 0, -20, 0)
 	else
@@ -122,19 +155,33 @@ function Moveis.bau(L: Lista, q: CFrame, aberto: boolean)
 end
 
 -- armário de aço de duas portas; 3 x 6.8 x 1.8
-function Moveis.armario(L: Lista, q: CFrame, aberto: boolean, r: Sorteio)
+function Moveis.armario(L: Lista, q: CFrame, aberto: boolean, r: Sorteio, A: Abres?, pintura: Color3?, tipo: string?)
 	local S, V = pincel(L, q)
-	local cor = FERRO_CL:Lerp(OLIVA, 0.35)
-	S(0, 3.5, -0.8, 3, 6.6, 0.12, cor, M.Metal); for _, x in { -1.45, 1.45 } do S(x, 3.5, 0, 0.12, 6.6, 1.7, cor, M.Metal) end
-	S(0, 6.8, 0, 3.1, 0.14, 1.8, cor, M.Metal); S(0, 0.2, 0, 3, 0.16, 1.7, cor, M.Metal); V(0, 3.5, 0, 0.1, 6.5, 1.6, cor, M.Metal)
+	local cor = pintura or FERRO_CL:Lerp(OLIVA, 0.35)
+	local mat = if pintura then M.Wood else M.Metal
+	S(0, 3.5, -0.8, 3, 6.6, 0.12, cor, mat); for _, x in { -1.45, 1.45 } do S(x, 3.5, 0, 0.12, 6.6, 1.7, cor, mat) end
+	S(0, 6.8, 0, 3.1, 0.14, 1.8, cor, mat); S(0, 0.2, 0, 3, 0.16, 1.7, cor, mat); V(0, 3.5, 0, 0.1, 6.5, 1.6, cor, mat)
 	for _, x in { -1.3, 1.3 } do V(x, 0.06, 0, 0.24, 0.12, 1.4, PRETO) end
+	if A then -- as duas portas abrem; de um lado prateleiras, do outro o cabide
+		for _, y in { 2.4, 4.6 } do V(-0.72, y, 0, 1.36, 0.1, 1.5, cor, mat) end
+		V(0.73, 5.5, 0, 1.3, 0.08, 1.5, cor, mat); V(0.73, 5.1, 0, 1.3, 0.1, 0.1, CROMO, M.Metal); V(0.55, 3.8, 0, 0.35, 2.4, 1.2, OLIVA, M.Fabric, 0, 6, 0); V(0.95, 3.9, 0, 0.3, 2.2, 1.1, if pintura then AZUL else OLIVA_ESC, M.Fabric); V(0.7, 0.5, 0.2, 0.9, 0.4, 1, PRETO)
+		local fs: { Folha } = {}
+		for _, l in { -1, 1 } do
+			local d, _, P = folha(q * CFrame.new(l * 1.44, 3.5, 0.86), CFrame.Angles(0, rad(l * 112), 0))
+			P(-l * 0.71, 0, 0, 1.4, 6.4, 0.1, cor, mat); for i = 0, 3 do P(-l * 0.71, 2.2 - i * 0.24, 0.07, 0.9, 0.09, 0.05, FERRO, M.Metal) end; for i = 0, 1 do P(-l * 0.71, -2.5 - i * 0.24, 0.07, 0.9, 0.09, 0.05, FERRO, M.Metal) end
+			P(-l * 1.22, 0, 0.1, 0.12, 0.7, 0.12, CROMO, M.Metal); if not pintura then P(-l * 0.71, 1, 0.07, 0.5, 0.34, 0.04, BRANCO) end
+			table.insert(fs, d)
+		end
+		guarda(A, q, if pintura then "Guarda-roupa" else "Armário", tipo or "armario", if pintura then "madeira" else "metal", Vector3.new(0, 3.4, 1), 0.85, fs, { Vector3.new(-0.72, 2.46, 0.2), Vector3.new(-0.72, 4.66, 0.2), Vector3.new(-0.72, 0.3, 0.2) })
+	end
 	for k, x in { -0.73, 0.73 } do
+		if A then break end
 		if aberto and k == 2 then
-			V(1.78, 3.5, 1.45, 0.1, 6.4, 1.4, cor, M.Metal, 0, 25, 0); V(0.73, 5.5, 0, 1.3, 0.08, 1.5, FERRO_CL, M.Metal)
+			V(1.78, 3.5, 1.45, 0.1, 6.4, 1.4, cor, mat, 0, 25, 0); V(0.73, 5.5, 0, 1.3, 0.08, 1.5, FERRO_CL, M.Metal)
 			V(0.73, 5.1, 0, 1.3, 0.1, 0.1, CROMO, M.Metal); V(0.55, 3.8, 0, 0.35, 2.4, 1.2, OLIVA, M.Fabric, 0, 6, 0); V(0.95, 3.9, 0, 0.3, 2.2, 1.1, OLIVA_ESC, M.Fabric) -- fardas no cabide
 			V(0.7, 0.5, 0.2, 0.9, 0.4, 1, PRETO); V(0.6, 5.8, 0, 0.8, 0.5, 0.9, PAPELAO, M.Cardboard)
 		else
-			S(x, 3.5, 0.83, 1.38, 6.4, 0.1, cor, M.Metal)
+			S(x, 3.5, 0.83, 1.38, 6.4, 0.1, cor, mat)
 			for i = 0, 3 do V(x, 5.7 - i * 0.24, 0.9, 0.9, 0.09, 0.05, FERRO, M.Metal) end; for i = 0, 1 do V(x, 1 - i * 0.24, 0.9, 0.9, 0.09, 0.05, FERRO, M.Metal) end
 			V(x + (if k == 1 then 0.5 else -0.5), 3.5, 0.92, 0.12, 0.7, 0.12, CROMO, M.Metal); V(x, 4.5, 0.9, 0.5, 0.34, 0.04, BRANCO)
 		end
@@ -173,10 +220,27 @@ function Moveis.soro(L: Lista, q: CFrame)
 	V(0.55, 5.7, 0, 0.6, 0.95, 0.2, hex("#cfe0e2"), M.Glass); V(0.55, 5.45, 0, 0.5, 0.45, 0.22, hex("#e0b0a0")); V(-0.55, 5.8, 0, 0.5, 0.8, 0.18, SANGUE:Lerp(VERMELHO, 0.4), M.Glass)
 	V(0.7, 4.1, 0.2, 0.06, 2.4, 0.06, hex("#dfe6e6"), nil, 8, 0, 6); V(0.95, 2.95, 0.7, 0.06, 0.06, 1.3, hex("#dfe6e6"), nil, 20, 20, 0)
 end
-function Moveis.criado(L: Lista, q: CFrame, monitor: boolean)
+-- fileira de gavetas numa frente (`z`) de largura w: `ys` é o meio de cada uma, de cima para baixo. Abrem em escadinha
+local function gavetas(A: Abres, q: CFrame, nome: string, tipo: string, som: string, z: number, w: number, fundo: number, alt: number, ys: { number }, cor: Color3, mat: Enum.Material)
+	local fs: { Folha }, itens: { Vector3 } = {}, {}
+	local n = #ys
+	for k, y in ys do
+		local corre = math.min(fundo - 0.2, fundo * 0.45 + (k - 1) * 0.55)
+		local f, _, P = folha(q * CFrame.new(0, y, z), CFrame.new(0, 0, corre))
+		P(0, 0, 0.03, w - 0.16, alt - 0.08, 0.08, cor, mat); P(0, 0.08, 0.12, math.min(0.8, w * 0.4), 0.1, 0.1, CROMO, M.Metal)
+		P(0, -alt / 2 + 0.1, -fundo / 2, w - 0.3, 0.06, fundo - 0.1, cor:Lerp(PRETO, 0.35), mat); for _, l in { -1, 1 } do P(l * (w / 2 - 0.16), -0.05, -fundo / 2, 0.06, alt * 0.66, fundo - 0.1, cor:Lerp(PRETO, 0.2), mat) end
+		table.insert(fs, f)
+		if n - k < 3 then table.insert(itens, Vector3.new(0, y - alt / 2 + 0.14, z + corre - (if k == 1 then corre / 2 else 0.32))) end
+	end
+	guarda(A, q, nome, tipo, som, Vector3.new(0, ys[1], z + 0.2), math.min(0.62, w * 0.6), fs, itens)
+end
+Moveis.gavetas = gavetas
+
+function Moveis.criado(L: Lista, q: CFrame, monitor: boolean, A: Abres?, tipo: string?)
 	local S, V = pincel(L, q)
 	S(0, 1.4, 0, 1.7, 2.4, 1.6, hex("#d6d1c2"), M.Metal); V(0, 2.66, 0, 1.84, 0.14, 1.74, FERRO_CL, M.Metal)
-	for _, y in { 2.05, 1.1 } do V(0, y, 0.83, 1.5, 0.8, 0.06, BRANCO, M.Metal); V(0, y + 0.1, 0.89, 0.6, 0.1, 0.08, CROMO, M.Metal) end
+	if A then gavetas(A, q, "Criado-mudo", tipo or "criado", "metal", 0.82, 1.66, 1.4, 0.86, { 2.05, 1.1 }, BRANCO, M.Metal)
+	else for _, y in { 2.05, 1.1 } do V(0, y, 0.83, 1.5, 0.8, 0.06, BRANCO, M.Metal); V(0, y + 0.1, 0.89, 0.6, 0.1, 0.08, CROMO, M.Metal) end end
 	for _, x in { -0.7, 0.7 } do V(x, 0.1, 0.6, 0.2, 0.2, 0.2, PRETO); V(x, 0.1, -0.6, 0.2, 0.2, 0.2, PRETO) end
 	if monitor then
 		V(0, 3.45, -0.1, 1.4, 1.2, 0.8, BRANCO, M.Plastic, -8, 0, 0); V(0, 3.5, 0.32, 1.1, 0.8, 0.06, hex("#15241c"), M.Glass, -8, 0, 0)
@@ -357,13 +421,20 @@ function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
 end
 
 -- caixote de madeira do exército; aberto: tampa encostada e a palha com o que tem dentro
-function Moveis.caixote(L: Lista, q: CFrame, w: number, h: number, d: number, aberto: boolean, faixa: Color3)
+function Moveis.caixote(L: Lista, q: CFrame, w: number, h: number, d: number, aberto: boolean, faixa: Color3, A: Abres?, tipo: string?)
 	local S, V = pincel(L, q)
-	S(0, h / 2, 0, w, h, d, OLIVA, M.Wood)
+	if A then
+		S(0, 0.1, 0, w, 0.2, d, OLIVA, M.Wood); for _, l in { -1, 1 } do S(0, h / 2, l * (d / 2 - 0.07), w, h, 0.14, OLIVA, M.Wood); S(l * (w / 2 - 0.07), h / 2, 0, 0.14, h, d - 0.28, OLIVA, M.Wood) end
+		V(0, h * 0.4, 0, w - 0.3, 0.08, d - 0.3, hex("#c9b26a"), M.Grass)
+	else S(0, h / 2, 0, w, h, d, OLIVA, M.Wood) end
 	for _, x in { -w / 2 + 0.2, w / 2 - 0.2 } do for _, z in { -d / 2 - 0.04, d / 2 + 0.04 } do V(x, h / 2, z, 0.34, h, 0.1, OLIVA_ESC, M.Wood) end; V(x * 1.02, h / 2, 0, 0.1, 0.2, d * 0.5, hex("#b8a57a"), M.Fabric) end
 	for k = 1, math.floor(h / 0.5) - 1 do for _, z in { -d / 2 - 0.01, d / 2 + 0.01 } do V(0, k * 0.5, z, w, 0.05, 0.03, PRETO) end end
 	V(0, h * 0.55, d / 2 + 0.07, w * 0.42, h * 0.34, 0.03, faixa); V(0, h * 0.55, d / 2 + 0.09, w * 0.3, h * 0.08, 0.03, PRETO)
-	if aberto then
+	if A then
+		local f, _, P = folha(q * CFrame.new(0, h, -d / 2), CFrame.Angles(rad(-104), 0, 0))
+		P(0, 0.08, d / 2, w + 0.14, 0.16, d + 0.14, OLIVA_ESC, M.Wood); for _, x in { -w / 4, w / 4 } do P(x, -0.12, d + 0.1, 0.26, 0.4, 0.08, CROMO, M.Metal) end
+		guarda(A, q, "Caixote", tipo or "municao", "madeira", Vector3.new(0, h, d / 2), 1, { f }, { Vector3.new(-w / 4, h * 0.4 + 0.05, 0), Vector3.new(w / 4, h * 0.4 + 0.05, 0) })
+	elseif aberto then
 		V(0, h + 0.02, 0, w - 0.3, 0.08, d - 0.3, hex("#c9b26a"), M.Grass); V(0, h * 0.62, -d / 2 - 0.42, w, 0.14, h * 1.25, OLIVA, M.Wood, -72, 0, 0)
 		for k = 0, math.floor((w - 0.8) / 0.4) do V(-w / 2 + 0.5 + k * 0.4, h + 0.12, 0, 0.16, 0.16, d * 0.55, hex("#c9a23a"), M.Metal, 0, 0, 45) end
 	else V(0, h + 0.08, 0, w + 0.14, 0.16, d + 0.14, OLIVA_ESC, M.Wood); for _, x in { -w / 4, w / 4 } do V(x, h - 0.12, d / 2 + 0.1, 0.26, 0.4, 0.08, CROMO, M.Metal) end end
@@ -432,7 +503,7 @@ end
 -- ============================== enfermaria: armário de remédio ==============================
 -- branco, com cruz, portas de vidro abertas e 3 prateleiras de 2 lugares; 5.4 x 7.4 x 1.8
 Moveis.PRATELEIRA = { 1.3, 3.15, 5 }
-function Moveis.armarioRemedio(L: Lista, q: CFrame)
+function Moveis.armarioRemedio(L: Lista, q: CFrame, A: Abres?, tipo: string?)
 	local S, V = pincel(L, q)
 	local c = hex("#d9dcd6")
 	S(0, 3.75, -0.82, 5.4, 7.1, 0.14, c, M.Metal); for _, x in { -2.65, 2.65 } do S(x, 3.75, 0, 0.14, 7.1, 1.7, c, M.Metal) end; S(0, 7.3, 0, 5.6, 0.16, 1.9, c, M.Metal); S(0, 0.6, 0, 5.4, 0.9, 1.7, c, M.Metal)
@@ -442,6 +513,18 @@ function Moveis.armarioRemedio(L: Lista, q: CFrame)
 		V(0, y - 0.07, 0.82, 5.2, 0.24, 0.05, BRANCO); V(0, y + 0.8, -0.72, 0.06, 1.6, 0.06, FERRO_CL)
 	end
 	V(0, 8.2, 0, 1.8, 1.6, 0.3, BRANCO, M.Metal); V(0, 8.2, 0.18, 1.2, 0.36, 0.06, VERMELHO); V(0, 8.2, 0.18, 0.36, 1.2, 0.06, VERMELHO)
+	if A then -- portas de vidro que abrem (com `tipo`, o que tem dentro é sorteado; sem, são os lugares de Suportes.remedio)
+		local fs: { Folha } = {}
+		for _, l in { -1, 1 } do
+			local d, _, P = folha(q * CFrame.new(l * 2.68, 4.2, 0.94), CFrame.Angles(0, rad(l * 118), 0))
+			P(-l * 1.32, 0, 0, 2.3, 5.9, 0.05, hex("#a9c4c8"), M.Glass); for _, y in { -3, 3 } do P(-l * 1.32, y, 0, 2.62, 0.2, 0.14, c, M.Metal) end; for _, x in { 0.1, 2.52 } do P(-l * x, 0, 0, 0.2, 6.1, 0.14, c, M.Metal) end; P(-l * 2.4, 0, 0.14, 0.12, 0.6, 0.12, CROMO, M.Metal)
+			table.insert(fs, d)
+		end
+		local itens: { Vector3 } = {}
+		if tipo then for i, y in Moveis.PRATELEIRA do table.insert(itens, Vector3.new(if i % 2 == 0 then 1.2 else -1.2, y, 0.1)) end end
+		guarda(A, q, "Armário de remédios", tipo, "vidro", Vector3.new(0, 4.2, 1.1), 1, fs, itens)
+		return
+	end
 	for _, l in { -1, 1 } do -- portas de vidro escancaradas
 		local d = q * CFrame.new(l * 2.7, 4.2, 0.85) * CFrame.Angles(0, rad(l * 28), 0)
 		local _, P = pincel(L, d)
@@ -504,10 +587,20 @@ function Moveis.pia(L: Lista, q: CFrame)
 	V(0, 3.7, -0.9, 0.18, 1.2, 0.18, CROMO, M.Metal); V(0, 4.3, -0.4, 0.18, 0.18, 1.1, CROMO, M.Metal); for k = 0, 4 do V(1.1, 3.25 + k * 0.1, 0.1, 1.2, 0.08, 1.2, BRANCO, nil, 0, k * 11, 0) end; cilindro(V, -1.1, 3.45, 0.1, 0.5, 0.5, "y", FERRO_CL, M.Metal)
 	for _, x in { -1.1, 1.1 } do V(x, 1.4, 1.23, 2, 2.4, 0.06, CROMO, M.Metal); V(x * 0.3, 1.6, 1.32, 0.12, 0.8, 0.12, FERRO, M.Metal) end
 end
-function Moveis.geladeira(L: Lista, q: CFrame)
+function Moveis.geladeira(L: Lista, q: CFrame, A: Abres?, tipo: string?)
 	local S, V = pincel(L, q)
+	V(-0.9, 6, 1.45, 0.7, 0.9, 0.03, BRANCO, nil, 0, 0, 5)
+	if A then -- lado direito oco, com prateleiras e a porta que abre
+		S(0, 3.9, -1.2, 3.6, 7.4, 0.2, CROMO, M.Metal); for _, x in { -1.72, 1.72 } do S(x, 3.9, 0, 0.16, 7.4, 2.4, CROMO, M.Metal) end; S(0, 7.5, 0, 3.3, 0.2, 2.4, CROMO, M.Metal); S(0, 0.35, 0, 3.3, 0.3, 2.4, CROMO, M.Metal); S(-0.86, 3.9, 0, 1.66, 7, 2.3, CROMO, M.Metal)
+		V(-0.92, 4, 1.32, 1.7, 7, 0.24, FERRO_CL, M.Metal); V(-0.25, 4, 1.5, 0.14, 1.6, 0.16, FERRO, M.Metal); V(0.85, 3.9, -1.06, 1.6, 7, 0.06, hex("#dfe6e6"))
+		for k = 0, 3 do V(0.85, 1.6 + k * 1.6, 0, 1.6, 0.08, 2.1, CROMO, M.Metal) end; V(1.3, 1.94, -0.5, 0.5, 0.6, 0.5, VERMELHO); V(0.4, 3.54, -0.6, 0.5, 0.6, 0.5, hex("#8fc0dc"), M.Glass)
+		local f, _, P = folha(q * CFrame.new(1.8, 4, 1.26), CFrame.Angles(0, rad(112), 0))
+		P(-0.88, 0, 0, 1.76, 7, 0.16, FERRO_CL, M.Metal); P(-1.6, 0, 0.16, 0.14, 1.6, 0.16, FERRO, M.Metal); P(-0.88, 2, 0.1, 0.7, 0.9, 0.03, AMARELO, nil, 0, 0, -6)
+		guarda(A, q, "Geladeira", tipo or "geladeira", "metal", Vector3.new(0.6, 3.8, 1.5), 0.9, { f }, { Vector3.new(0.8, 3.26, 0.4), Vector3.new(0.8, 4.86, 0.4), Vector3.new(0.8, 1.66, 0.4) })
+		return
+	end
 	S(0, 3.9, 0, 3.6, 7.4, 2.6, CROMO, M.Metal); V(-0.92, 4, 1.36, 1.7, 7, 0.12, FERRO_CL, M.Metal); V(1.7, 4, 2.1, 0.14, 7, 1.7, FERRO_CL, M.Metal, 0, 14, 0); V(-0.25, 4, 1.5, 0.14, 1.6, 0.16, FERRO, M.Metal); V(0.9, 4, 1.32, 1.6, 6.8, 0.04, hex("#22282b"))
-	for k = 0, 3 do V(0.9, 1.6 + k * 1.6, 1.36, 1.5, 0.08, 0.1, CROMO, M.Metal) end; V(0.7, 2, 1.38, 0.6, 0.6, 0.2, VERMELHO); V(1.2, 3.6, 1.38, 0.5, 0.6, 0.2, hex("#8fc0dc"), M.Glass); V(-0.9, 6, 1.45, 0.7, 0.9, 0.03, BRANCO, nil, 0, 0, 5)
+	for k = 0, 3 do V(0.9, 1.6 + k * 1.6, 1.36, 1.5, 0.08, 0.1, CROMO, M.Metal) end; V(0.7, 2, 1.38, 0.6, 0.6, 0.2, VERMELHO); V(1.2, 3.6, 1.38, 0.5, 0.6, 0.2, hex("#8fc0dc"), M.Glass)
 end
 function Moveis.sacos(L: Lista, q: CFrame, n: number)
 	local S, V = pincel(L, q)
@@ -528,11 +621,6 @@ end
 function Moveis.ventilador(L: Lista, q: CFrame)
 	local _, V = pincel(L, q)
 	V(0, -0.8, 0, 0.14, 1.6, 0.14, FERRO, M.Metal); cilindro(V, 0, -1.6, 0, 0.45, 0.4, "y", FERRO_CL, M.Metal); for k = 0, 3 do V(0, -1.62, 0, 5.6, 0.08, 0.6, if k == 3 then MAD_ESC else MADEIRA, M.Wood, 5, k * 90 + 20, 0) end
-end
-function Moveis.porta(L: Lista, q: CFrame, w: number, h: number, abre: number, cor: Color3) -- q na dobradiça, folha para +X
-	local _, V = pincel(L, q * CFrame.Angles(0, rad(abre), 0))
-	V(w / 2, h / 2, 0, w, h, 0.22, cor, M.Wood); for _, y in { 0.28, 0.72 } do V(w / 2, h * y, 0, w * 0.72, h * 0.34, 0.3, cor:Lerp(PRETO, 0.15), M.Wood); V(w / 2, h * y, 0, w * 0.6, h * 0.28, 0.34, cor, M.Wood) end
-	for _, z in { -0.24, 0.24 } do V(w - 0.45, h * 0.46, z, 0.5, 0.12, 0.14, CROMO, M.Metal) end; for _, y in { 0.12, 0.5, 0.88 } do V(0.05, h * y, 0, 0.2, 0.5, 0.34, FERRO, M.Metal) end
 end
 function Moveis.extintor(L: Lista, q: CFrame)
 	local _, V = pincel(L, q)
@@ -655,6 +743,80 @@ function Moveis.helicoptero(L: Lista, q: CFrame, chao: CFrame, r: Sorteio)
 	-- carga espalhada: caixotes, capacete de piloto, maca
 	Moveis.caixote(L, chao * CFrame.new(-10.6, 0.2, -7) * CFrame.Angles(0, rad(35), 0), 3, 1.6, 2, true, AMARELO); Moveis.caixote(L, chao * CFrame.new(-7.4, 1.2, -9.6) * CFrame.Angles(0, rad(-20), 0) * CFrame.Angles(0, 0, rad(90)), 2.6, 1.4, 1.8, false, VERMELHO); Moveis.maca(L, chao * CFrame.new(-13, 0.1, -1) * CFrame.Angles(0, rad(12), 0), 3)
 	cilindro(gv, -6.4, 0.55, 3.4, 0.55, 0.8, "y", BRANCO, M.Metal); gv(-6.4, 0.55, 3.9, 0.8, 0.4, 0.2, PRETO, M.Glass)
+end
+
+-- ===================== de vasculhar (casa, hospital, escola) =====================
+-- gaveteiro de chão: arquivo de aço, cômoda, gaveteiro embaixo de mesa
+function Moveis.gaveteiro(L: Lista, q: CFrame, A: Abres, nome: string, tipo: string, w: number, h: number, d: number, n: number, cor: Color3, mat: Enum.Material)
+	local S, V = pincel(L, q)
+	S(0, h / 2 + 0.05, 0, w, h - 0.1, d, cor, mat); V(0, h + 0.04, 0, w + 0.14, 0.12, d + 0.14, cor:Lerp(PRETO, 0.25), mat); V(0, 0.08, 0, w - 0.2, 0.16, d - 0.2, PRETO)
+	local alt = (h - 0.4) / n
+	local ys: { number } = {}
+	for k = 1, n do table.insert(ys, h - 0.1 - (k - 0.5) * alt) end
+	gavetas(A, q, nome, tipo, if mat == M.Metal then "metal" else "madeira", d / 2 + 0.02, w, d - 0.3, alt, ys, cor:Lerp(BRANCO, 0.12), mat)
+end
+-- carrinho de medicação: gavetas coloridas, bandeja com frascos, rodinhas
+function Moveis.carrinhoRemedio(L: Lista, q: CFrame, A: Abres, cor: Color3)
+	local S, V = pincel(L, q)
+	S(0, 1.85, 0, 2.6, 2.7, 1.8, BRANCO, M.Metal); V(0, 3.26, 0, 2.9, 0.12, 2, cor, M.Plastic); for _, z in { -0.98, 0.98 } do V(0, 3.42, z, 2.9, 0.22, 0.06, cor, M.Plastic) end; for _, x in { -1.43, 1.43 } do V(x, 3.42, 0, 0.06, 0.22, 2, cor, M.Plastic) end
+	for _, x in { -1.05, 1.05 } do for _, z in { -0.7, 0.7 } do cilindro(V, x, 0.24, z, 0.24, 0.16, "x", PRETO); V(x, 0.45, z, 0.12, 0.2, 0.12, CROMO, M.Metal) end end
+	V(-1.75, 3.1, 0, 0.12, 0.12, 1.6, CROMO, M.Metal); for _, z in { -0.75, 0.75 } do V(-1.55, 3.1, z, 0.5, 0.12, 0.12, CROMO, M.Metal) end
+	V(1.5, 2, 0, 0.34, 1.1, 0.9, AMARELO, M.Plastic); cilindro(V, -1, 3.6, -0.6, 0.16, 0.6, "y", hex("#8a5a2a"), M.Glass); cilindro(V, -0.6, 3.55, -0.65, 0.14, 0.5, "y", BRANCO, M.Plastic); V(0.9, 3.42, -0.5, 0.8, 0.22, 0.6, VERDE_AGUA, M.Fabric, 0, 9, 0)
+	gavetas(A, q, "Carrinho de remédios", "carrinho", "metal", 0.92, 2.5, 1.6, 0.62, { 2.8, 2.14, 1.48, 0.82 }, cor, M.Metal)
+end
+-- caixa de primeiros socorros na parede (q no chão, encostado nela)
+function Moveis.caixaSocorros(L: Lista, q: CFrame, A: Abres)
+	local _, V = pincel(L, q * CFrame.new(0, 4.6, 0))
+	V(0, 0, 0.06, 2.2, 2, 0.12, BRANCO, M.Metal); for _, x in { -1.06, 1.06 } do V(x, 0, 0.42, 0.1, 2, 0.72, BRANCO, M.Metal) end; for _, y in { -0.96, 0, 0.96 } do V(0, y, 0.42, 2.1, 0.08, 0.72, BRANCO, M.Metal) end
+	local f, _, P = folha(q * CFrame.new(-1.1, 4.6, 0.82), CFrame.Angles(0, rad(-116), 0))
+	P(1.1, 0, 0, 2.2, 2, 0.1, BRANCO, M.Metal); P(1.1, 0, 0.07, 1.2, 0.36, 0.05, VERMELHO); P(1.1, 0, 0.07, 0.36, 1.2, 0.05, VERMELHO); P(2.02, 0, 0.1, 0.1, 0.4, 0.12, CROMO, M.Metal)
+	guarda(A, q, "Primeiros socorros", "socorros", "metal", Vector3.new(0, 4.6, 1), 0.72, { f }, { Vector3.new(-0.5, 3.7, 0.42), Vector3.new(0.5, 4.66, 0.42) })
+end
+-- caixa de papelão com duas abas
+function Moveis.papelao(L: Lista, q: CFrame, A: Abres, w: number, h: number, d: number, tipo: string, faixa: Color3?)
+	local S, V = pincel(L, q)
+	local c = PAPELAO
+	S(0, 0.08, 0, w, 0.16, d, c, M.Cardboard); for _, l in { -1, 1 } do S(0, h / 2, l * (d / 2 - 0.06), w, h, 0.12, c, M.Cardboard); S(l * (w / 2 - 0.06), h / 2, 0, 0.12, h, d - 0.24, c, M.Cardboard) end
+	V(0, h * 0.5, d / 2 + 0.02, w * 0.5, h * 0.36, 0.04, faixa or BRANCO); if faixa then V(0, h * 0.5, d / 2 + 0.05, w * 0.1, h * 0.3, 0.04, BRANCO); V(0, h * 0.5, d / 2 + 0.05, w * 0.26, h * 0.11, 0.04, BRANCO) end
+	V(0, h * 0.25, 0, w - 0.26, 0.08, d - 0.26, c:Lerp(BRANCO, 0.35), M.Cardboard)
+	local fs: { Folha } = {}
+	for _, l in { -1, 1 } do
+		local f, _, P = folha(q * CFrame.new(l * w / 2, h, 0), CFrame.Angles(0, 0, rad(-l * 138)))
+		P(-l * w / 4, 0.03, 0, w / 2 - 0.02, 0.06, d, c:Lerp(BRANCO, 0.08), M.Cardboard); P(-l * (w / 2 - 0.12), 0.07, 0, 0.2, 0.03, d + 0.02, hex("#cdb98c"))
+		table.insert(fs, f)
+	end
+	guarda(A, q, "Caixa", tipo, "papelao", Vector3.new(0, h, d / 3), 0.9, fs, { Vector3.new(-w / 4, h * 0.25 + 0.05, 0), Vector3.new(w / 4, h * 0.25 + 0.05, 0) })
+end
+function Moveis.cofre(L: Lista, q: CFrame, A: Abres)
+	local S, V = pincel(L, q)
+	S(0, 1.6, -1.1, 3, 3.2, 0.3, FERRO, M.Metal); for _, x in { -1.35, 1.35 } do S(x, 1.6, 0.05, 0.3, 3.2, 2.1, FERRO, M.Metal) end; for _, y in { 0.15, 3.05 } do S(0, y, 0.05, 2.5, 0.3, 2.1, FERRO, M.Metal) end; V(0, 1.6, 0, 2.4, 0.1, 1.9, FERRO_CL, M.Metal)
+	local f, _, P = folha(q * CFrame.new(-1.45, 1.6, 1.25), CFrame.Angles(0, rad(-108), 0))
+	P(1.45, 0, 0, 2.9, 3.1, 0.4, FERRO_CL, M.Metal); cilindro(P, 1.6, 0.4, 0.3, 0.42, 0.2, "z", CROMO, M.Metal); P(1.6, -0.5, 0.3, 1, 0.14, 0.14, CROMO, M.Metal, 0, 0, 30); P(1.6, -0.5, 0.3, 1, 0.14, 0.14, CROMO, M.Metal, 0, 0, -60)
+	guarda(A, q, "Cofre", "cofre", "metal", Vector3.new(0, 1.8, 1.6), 0.9, { f }, { Vector3.new(-0.6, 1.68, 0), Vector3.new(0.6, 1.68, 0), Vector3.new(0, 0.32, 0.1) })
+end
+-- geladeira de casa: congelador em cima, porta grande embaixo
+function Moveis.refrigerador(L: Lista, q: CFrame, A: Abres)
+	local S, V = pincel(L, q)
+	local c = hex("#dcdad0")
+	S(0, 3, -1, 2.6, 6, 0.2, c, M.Metal); for _, x in { -1.22, 1.22 } do S(x, 3, 0, 0.16, 6, 2, c, M.Metal) end; S(0, 5.95, 0, 2.6, 0.16, 2.1, c, M.Metal); S(0, 0.2, 0, 2.4, 0.4, 2, c, M.Metal); V(0, 4.3, 0, 2.3, 0.12, 1.9, c, M.Metal); for _, y in { 1.7, 3 } do V(0, y, 0, 2.3, 0.07, 1.7, CROMO, M.Metal) end
+	local fs: { Folha } = {}
+	for _, p in { { 5.15, 1.5, 70 }, { 2.3, 3.9, 114 } } do
+		local f, _, P = folha(q * CFrame.new(1.3, p[1], 1.08), CFrame.Angles(0, rad(p[3]), 0))
+		P(-1.3, 0, 0, 2.6, p[2], 0.2, c:Lerp(BRANCO, 0.3), M.Metal); P(-2.35, 0, 0.16, 0.12, p[2] * 0.5, 0.14, CROMO, M.Metal); if p[2] > 2 then P(-1, 0.8, 0.12, 0.5, 0.6, 0.03, AMARELO, nil, 0, 0, 7) end
+		table.insert(fs, f)
+	end
+	guarda(A, q, "Geladeira", "cozinha", "metal", Vector3.new(-0.4, 3, 1.3), 0.8, fs, { Vector3.new(0, 1.76, 0.2), Vector3.new(0, 3.06, 0.2) })
+end
+function Moveis.sofa(L: Lista, q: CFrame, cor: Color3)
+	local S, V = pincel(L, q)
+	S(0, 0.9, 0.1, 6, 1.4, 2.4, cor, M.Fabric); V(0, 2.4, -1, 6, 2.2, 0.7, cor:Lerp(PRETO, 0.1), M.Fabric, -8, 0, 0); for _, x in { -3.1, 3.1 } do S(x, 1.3, 0, 0.7, 2.4, 2.8, cor:Lerp(PRETO, 0.18), M.Fabric) end
+	for _, x in { -1.4, 1.4 } do V(x, 1.75, 0.2, 2.6, 0.4, 2.1, cor:Lerp(BRANCO, 0.12), M.Fabric, 0, x, 0) end
+end
+-- caixa registradora (q em cima do balcão): a gaveta do dinheiro abre
+function Moveis.registradora(L: Lista, q: CFrame, A: Abres)
+	local _, V = pincel(L, q)
+	V(0, 0.35, 0, 1.8, 0.7, 1.6, FERRO, M.Metal); V(0, 1, -0.2, 1.6, 0.7, 0.9, FERRO, M.Metal, -22, 0, 0); V(0, 1.16, 0.12, 1.3, 0.4, 0.06, hex("#3a5a4a"), M.Glass, -22, 0, 0); for k = 0, 8 do V(-0.5 + (k % 3) * 0.24, 0.92 - math.floor(k / 3) * 0.12, 0.34 + math.floor(k / 3) * 0.14, 0.18, 0.08, 0.1, BRANCO) end
+	gavetas(A, q, "Caixa registradora", "registradora", "metal", 0.82, 1.7, 1.3, 0.56, { 0.34 }, FERRO_CL, M.Metal)
 end
 
 return Moveis

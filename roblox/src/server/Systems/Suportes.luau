@@ -140,9 +140,11 @@ function Suportes.arma(cf: CFrame, jeito: string, nasce: (() -> (string, number)
 end
 
 -- um lugar da prateleira, sempre do mesmo item; `nasce` = começa com 1 ou 2 e repõe 1 a cada `espera` s quando esvazia
-function Suportes.remedio(cf: CFrame, id: string, nasce: boolean, espera: number)
+-- devolve quem liga e desliga os avisos (armário com porta: só dá para mexer com ela aberta)
+function Suportes.remedio(cf: CFrame, id: string, nasce: boolean, espera: number): (boolean) -> ()
 	local d = Itens.POR_ID[id]
-	if not d then return end
+	if not d then return function() end end
+	local livre = true
 	local base = ancora("Prateleira_" .. id, cf * CFrame.new(0, 0.5, 0.5))
 	local pegar = aviso(base, d.nome, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
 	local guardar = aviso(base, d.nome, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
@@ -171,8 +173,8 @@ function Suportes.remedio(cf: CFrame, id: string, nasce: boolean, espera: number
 		f.Parent = base
 		blocos = f
 		base:SetAttribute("Quantos", n)
-		pegar.Enabled = n > 0
-		guardar.Enabled = n < MAXIMO
+		pegar.Enabled = livre and n > 0
+		guardar.Enabled = livre and n < MAXIMO
 		pegar.ActionText = `Pegar 1 ({n})`
 	end
 	pegar.Triggered:Connect(function(j: Player)
@@ -204,6 +206,11 @@ function Suportes.remedio(cf: CFrame, id: string, nasce: boolean, espera: number
 	end)
 	mostrar()
 	base.Parent = onde()
+	return function(sim: boolean)
+		livre = sim
+		pegar.Enabled = sim and n > 0
+		guardar.Enabled = sim and n < MAXIMO
+	end
 end
 
 return Suportes

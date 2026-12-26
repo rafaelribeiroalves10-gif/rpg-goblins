@@ -11,12 +11,14 @@
 --   BAR, e na entrada a barricada de pneus, o carro queimado e "MORRO" pintado no muro. Loot nas lajes e lá dentro.
 -- O sorteio é fixo (semente), então o jogo e a galeria montam igual.
 local Types = require(script.Parent.Types)
+local Moveis = require(script.Parent.MoveisModelo)
+local Portas = require(script.Parent.PortasModelo)
 
 type Caixa = Types.Caixa
 type Cunha = Types.Cunha
 type Fn = (number, number, number, number, number, number, Color3, Enum.Material?) -> ()
 type Sorteio = (number?, number?) -> number
-export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, cunhas: { Cunha }?, carros: { any }? }
+export type Modelo = { solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, cunhas: { Cunha }?, carros: { any }? }
 
 local FavelaModelo = {}
 
@@ -109,7 +111,8 @@ local FONTE: { [string]: { string } } = {
 
 function FavelaModelo.montar(): Modelo
 	local cunhas: { Cunha } = {}
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, cunhas = cunhas }
+	local I: Moveis.Lista, AB: Moveis.Abres = {}, {}
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, movel = I, abrir = AB, cunhas = cunhas }
 	local function B(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -242,6 +245,14 @@ function FavelaModelo.montar(): Modelo
 	end
 
 	-- ===== casas =====
+	-- o beco da célula tem degrau subindo? (na frente de um degrau não cabe porta)
+	local function temDegrau(i: number, j: number): boolean
+		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			if (ehBeco(i + d[1], j + d[2]) or campo(i + d[1], j + d[2])) and nv(i + d[1], j + d[2]) == nv(i, j) + 1 then return true end
+		end
+		return false
+	end
+	local function onde(x: number, y: number, z: number, graus: number): CFrame return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus), 0) end
 	local function casa(x0: number, z0: number, x1: number, z1: number, y: number, ci: number, cj: number)
 		local w, d = x1 - x0, z1 - z0
 		local n = if r() < 0.35 then 1 elseif r() < 0.6 then 2 else 3
@@ -262,10 +273,27 @@ function FavelaModelo.montar(): Modelo
 			local fz = if f.lado > 0 then f.fixo else f.fixo - esp
 			if f.eixoX then B(a, yy, fz, la, al, esp, c, m) else B(fz, yy, a, esp, al, la, c, m) end
 		end
+		-- a porta: numa face que dá mesmo para o beco, no nível dele, sem degrau na frente
+		local function cabePorta(f: Face): boolean
+			local di, dj = if f.eixoX then 0 else f.lado, if f.eixoX then f.lado else 0
+			local beira = if f.eixoX then cj * CEL + f.lado * CEL / 2 else ci * CEL + f.lado * CEL / 2
+			return f.beco and math.abs(f.fixo - beira) < 0.3 and nv(ci + di, cj + dj) == nv(ci, cj) and not temDegrau(ci + di, cj + dj)
+		end
 		local aberta = n <= 2 and r() < 0.1 and #faces > 1
+		local corPorta: { Color3 } = {}
+		local comEscada: Face? = nil
+		-- porta de ferro no vão que começa em `a`
+		local function porta(f: Face, a: number, w: number, alt: number, c: Color3)
+			local meio = f.fixo - f.lado * 0.25
+			Portas.porta(AB, if f.eixoX then onde(a + 0.04, y, meio, 0) else onde(meio, y, a + w - 0.04, 90), w - 0.08, alt - 0.05, "ferro", c)
+		end
 		if aberta then
 			-- casa aberta: 4 paredes (a porta no primeiro beco), laje, colchão, mesa e loot
 			local f1 = faces[2]
+			local dePe = false -- achou uma face com chão livre na frente? (senão fica só o vão, sem porta)
+			for _, f in faces do
+				if cabePorta(f) then f1, dePe = f, true; break end
+			end
 			local function paredeLado(eixoX: boolean, fixo: number, a0: number, a1: number, porta: boolean)
 				local meio = (a0 + a1) / 2
 				local function P(aa: number, bb: number, yy: number, hh: number)
@@ -273,7 +301,7 @@ function FavelaModelo.montar(): Modelo
 					if eixoX then S(aa, y + yy, fixo, bb - aa, hh, 0.5, parede, mat) else S(fixo, y + yy, aa, 0.5, hh, bb - aa, parede, mat) end
 				end
 				if porta then
-					P(a0, meio - 1.4, 0, h); P(meio + 1.4, a1, 0, h); P(meio - 1.4, meio + 1.4, 5, h - 5)
+					P(a0, meio - 1.65, 0, h); P(meio + 1.65, a1, 0, h); P(meio - 1.65, meio + 1.65, 5.4, h - 5.4)
 				else
 					P(a0, a1, 0, h)
 				end
@@ -283,11 +311,11 @@ function FavelaModelo.montar(): Modelo
 			paredeLado(false, x0, z0 + 0.5, z1 - 0.5, (not f1.eixoX) and f1.fixo == x0)
 			paredeLado(false, x1 - 0.5, z0 + 0.5, z1 - 0.5, (not f1.eixoX) and f1.fixo == x1)
 			S(x0, y + h, z0, w, 0.5, d, LAJE, M.Concrete)
+			if dePe then local ini, fim = if f1.eixoX then f1.a0 else z0 + 0.5, if f1.eixoX then f1.a1 else z1 - 0.5; porta(f1, (ini + fim) / 2 - 1.65, 3.3, 5.4, FERRO) end
 			B(x0 + 1, y, z0 + 1, 2.4, 0.5, 4.5, hex("#c9c2b5"), M.Fabric) -- colchão no chão
-			S(x1 - 3.5, y, z1 - 3.5, 2.5, 2.4, 2, MADEIRA, M.Wood)
+			S(if not f1.eixoX and f1.lado > 0 then x0 + 1 else x1 - 3.5, y, if f1.eixoX and f1.lado > 0 then z0 + 1.5 else z1 - 3.5, 2.5, 2.4, 2, MADEIRA, M.Wood) -- mesa, longe da porta
 			if r() < 0.6 then table.insert(mod.loot, Vector3.new((x0 + x1) / 2, y, (z0 + z1) / 2)) end
 		else
-			S(x0, y, z0, w, h, d, parede, mat)
 			B(x0 - 0.15, y + h, z0 - 0.15, w + 0.3, 0.35, d + 0.3, LAJE, M.Concrete) -- beirada da laje
 		end
 		-- portas, janelas com grade, pichação
@@ -296,7 +324,7 @@ function FavelaModelo.montar(): Modelo
 			for k = 0, n - 1 do
 				local yy = y + k * ANDAR
 				if k == 0 and f.beco and not aberta then
-					placa(f, f.a0 + larg * 0.25, yy, 2, 4.6, cor(r, VIVAS):Lerp(PRETO, 0.3), M.Metal) -- porta de ferro
+					table.insert(corPorta, cor(r, VIVAS):Lerp(PRETO, 0.3)) -- a porta entra no fim, quando já se sabe da escada
 				end
 				local jw = math.min(1.8, larg * 0.25)
 				local ja = f.a0 + larg * (if k == 0 then 0.62 else r(0.15, 0.6))
@@ -333,6 +361,7 @@ function FavelaModelo.montar(): Modelo
 		if not aberta and n <= 2 and r() < 0.18 then
 			for _, f in faces do
 				if f.beco then
+					comEscada = f
 					local passos = h
 					local larg = f.a1 - f.a0
 					local passo = math.min(1, larg / passos)
@@ -346,6 +375,41 @@ function FavelaModelo.montar(): Modelo
 			end
 		end
 		if not aberta and r() < 0.05 then table.insert(mod.loot, Vector3.new(x0 + w * 0.3, yt, z0 + d * 0.3)) end -- loot na laje
+		if aberta then return end
+		-- a porta (longe da escada de fora)
+		local escolhida: Face? = nil
+		for _, f in faces do
+			if f ~= comEscada and cabePorta(f) then
+				escolhida = f
+				break
+			end
+		end
+		local f = escolhida
+		if not f then
+			S(x0, y, z0, w, h, d, parede, mat) -- sem lugar para porta: maciça
+			return
+		end
+		local E, PE, PW = 0.5, 5.6, 3.2 -- parede, pé-direito, largura da porta
+		local pa = math.clamp(f.a0 + (f.a1 - f.a0) * 0.25 - 0.6, f.a0 + 0.6, f.a1 - 0.6 - PW)
+		local function lado(eixoX: boolean, fixo: number, a0: number, a1: number, vaza: boolean)
+			local function P(a: number, b: number, yy: number, hh: number)
+				if b - a > 0.05 then if eixoX then S(a, y + yy, fixo, b - a, hh, E, parede, mat) else S(fixo, y + yy, a, E, hh, b - a, parede, mat) end end
+			end
+			if vaza then P(a0, pa, 0, PE); P(pa + PW, a1, 0, PE); P(pa, pa + PW, 5.4, PE - 5.4) else P(a0, a1, 0, PE) end
+		end
+		lado(true, z0, x0, x1, f.eixoX and f.lado < 0); lado(true, z1 - E, x0, x1, f.eixoX and f.lado > 0)
+		lado(false, x0, z0 + E, z1 - E, not f.eixoX and f.lado < 0); lado(false, x1 - E, z0 + E, z1 - E, not f.eixoX and f.lado > 0)
+		S(x0, y + PE, z0, w, h - PE, d, parede, mat)
+		porta(f, pa, PW, 5.4, corPorta[1])
+		-- dentro: colchão e um móvel na parede do fundo (a de frente para a porta)
+		local g = if f.eixoX then (if f.lado > 0 then 0 else 180) else (if f.lado > 0 then 90 else -90) -- olhando para a porta
+		local qm = CFrame.new((x0 + x1) / 2, y, (z0 + z1) / 2) * CFrame.Angles(0, math.rad(g), 0)
+		local lx, lz = (if f.eixoX then w else d) / 2 - E, (if f.eixoX then d else w) / 2 - E
+		local k = (ci * 7 + cj * 3) % 3
+		if k == 0 then Moveis.gaveteiro(I, qm * CFrame.new(lx - 1.5, 0, -lz + 0.85), AB, "Cômoda", "comoda", 2.6, 2.8, 1.5, 3, MADEIRA, M.Wood)
+		elseif k == 1 then Moveis.papelao(I, qm * CFrame.new(lx - 1.4, 0, -lz + 1.1), AB, 2.2, 1.5, 1.8, "papelao")
+		else Moveis.gaveteiro(I, qm * CFrame.new(lx - 1.4, 0, -lz + 0.85), AB, "Armário de cozinha", "cozinha", 2.4, 3.2, 1.5, 2, hex("#c9c2b5"), M.Wood) end
+		do local _, V2 = Moveis.pincel(I, qm); V2(-lx + 1.3, 0.25, -lz + 2.4, 2.3, 0.5, 4.4, hex("#c9c2b5"), M.Fabric); V2(-lx + 1.3, 0.6, -lz + 0.8, 1.6, 0.3, 0.9, BRANCO, M.Fabric, 0, 8, 0) end
 	end
 
 	-- lugares especiais (célula -> o que tem)
@@ -357,7 +421,7 @@ function FavelaModelo.montar(): Modelo
 		S(x0, y + 9, z0, CEL, 0.6, CEL, hex("#8a3a2a"), M.Slate)
 		B(x0 + 1, y + 9.6, z0 + 1, CEL - 2, 1.2, CEL - 2, hex("#8a3a2a"), M.Slate); B(x0 + 3, y + 10.8, z0 + 3, CEL - 6, 1, CEL - 6, hex("#7a2e22"), M.Slate)
 		B(x0 + 5.8, y + 11.8, z0 + 5.8, 0.4, 3.4, 0.4, BRANCO, M.Wood); B(x0 + 4.8, y + 13.8, z0 + 5.8, 2.4, 0.4, 0.4, BRANCO, M.Wood) -- cruz
-		B(x0 + 4.4, y, z0 - 0.1, 3.2, 6, 0.12, MADEIRA, M.Wood)
+		Portas.porta(AB, onde(x0 + 4.44, y, z0 + 0.3, 0), 3.12, 5.95, "madeira", MADEIRA)
 		for k, c in { hex("#3d6e8f"), hex("#d9a43a"), hex("#b3392c") } do B(x0 - 0.1, y + 3 + k * 0.9, z0 + 4 + k, 0.12, 0.8, 0.8, c, M.Glass) end -- vitrais
 		for k = 0, 2 do S(x0 + 1.5, y, z0 + 3 + k * 2.6, 3.5, 1.2, 1, MADEIRA, M.Wood); S(x0 + 7, y, z0 + 3 + k * 2.6, 3.5, 1.2, 1, MADEIRA, M.Wood) end
 		S(x0 + 4, y, z0 + CEL - 3, 4, 1.4, 1.6, branco, M.Marble) -- altar
@@ -375,6 +439,7 @@ function FavelaModelo.montar(): Modelo
 			B(x0 + m[1], y, z0 + m[2], 2, 2.2, 2, BRANCO, M.Plastic)
 			for _, c in { { -1, 0.5 }, { 2.2, 0.5 } } do B(x0 + m[1] + c[1], y, z0 + m[2] + c[2], 0.8, 1.6, 1, hex("#b3392c"), M.Plastic) end
 		end
+		Moveis.papelao(I, onde(x0 + 9.6, y, z0 + 2, 80), AB, 2.2, 1.5, 1.8, "cozinha")
 		for k = 1, 3 do B(x0 + 1.2, y + 3.4, z0 + 2 + k * 2, 0.3, 0.8, 0.3, hex("#4a7a3a"), M.Glass) end -- garrafas
 		-- letreiro na frente do toldo (olhando para +X): placa e as letras em pixel
 		B(x0 + CEL + 0.1, y + 7, z0 + 3, 0.2, 1.8, 6, BRANCO, M.SmoothPlastic)
@@ -428,6 +493,7 @@ function FavelaModelo.montar(): Modelo
 	S(rx - 22, 0, ez - 1.2, 16, 5, 1, hex("#c9c2b5"), M.Concrete) -- muro com o nome
 	letreiro("MORRO", rx - 14, 0.8, ez - 1.2, 0.65, hex("#b3392c"))
 	B(rx - 21.5, 4.4, ez - 1.3, 15, 0.3, 0.1, hex("#3d6e8f"), M.SmoothPlastic)
+	Portas.limparVaos(mod.visual, AB)
 	return mod
 end
 

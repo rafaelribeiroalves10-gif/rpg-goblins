@@ -9,6 +9,7 @@ local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Moveis = require(ReplicatedStorage.Shared.MoveisModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local Inventario = require(script.Parent.Inventario)
+local Portas = require(script.Parent.Portas)
 local Porte = require(script.Parent.Porte)
 local Suportes = require(script.Parent.Suportes)
 
@@ -82,6 +83,20 @@ function Quartel.mobiliar(m: Instance, lista: Moveis.Lista, quadro: CFrame)
 	end
 end
 
+-- prateleiras de remédio: as que ficam dentro de um armário que fecha só deixam mexer com ele aberto
+function Quartel.prateleiras(lista: { { cf: CFrame, id: string, nasce: boolean } }, controles: { Portas.Controle }, quadro: CFrame)
+	for _, v in lista do
+		local cf = quadro * v.cf
+		local liberar = Suportes.remedio(cf, v.id, v.nasce, Config.QUARTEL_LOOT_VOLTA)
+		local perto: Portas.Controle?, d = nil, 4.6
+		for _, c in controles do
+			local e = (c.onde - cf.Position).Magnitude
+			if c.nome == "Armário de remédios" and e < d then perto, d = c, e end
+		end
+		if perto then perto.aoMudar(liberar) end
+	end
+end
+
 -- devolve onde os zumbis nascem e os carros largados (para o sistema Carros abrir e revistar)
 function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ { pos: Vector3, grande: boolean } }, { CarroModelo.Vaga })
 	local pos, giro = QuartelModelo.quadro()
@@ -93,6 +108,7 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ {
 	for _, cx in q.visual do parte(m, cx, Vector3.zero, false, quadro) end
 	for _, cx in q.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
 	Quartel.mobiliar(m, q.inclinado, quadro)
+	local controles = Portas.montar(m, q.abrir, quadro)
 	for _, cx in q.grade do -- segura o corpo; tiro, mira e câmera passam
 		local p = Instance.new("Part")
 		p.Name = "Grade"
@@ -122,7 +138,7 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ {
 		local opcoes = if pesada then ARMAS.pesada elseif s.jeito == "gancho" then ARMAS.leve else ARMAS.longa
 		Suportes.arma(quadro * s.cf, s.jeito, if s.nasce then sorteio(opcoes) else nil, if pesada then Config.QUARTEL_PESADA_VOLTA else Config.QUARTEL_ARMA_VOLTA)
 	end
-	for _, v in q.remedios do Suportes.remedio(quadro * v.cf, v.id, v.nasce, Config.QUARTEL_LOOT_VOLTA) end
+	Quartel.prateleiras(q.remedios, controles, quadro)
 	local vagas: { CarroModelo.Vaga } = {}
 	for _, v in q.vagas do
 		local n = table.clone(v)
