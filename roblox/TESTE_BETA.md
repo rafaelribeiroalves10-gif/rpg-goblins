@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.55.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.56.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.55.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.56.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -530,3 +530,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. Pegue um galão no chão do posto, segure **N** na bomba, vá até um veículo e USE no inventário: +10 L e o galão vazio volta?
 6. Entre com a viatura entre as bombas e atravesse o lava-rápido até os fundos: passa sem enroscar?
 7. Com 2 jogadores: um abastece e o outro vê a mangueira e os litros subindo?
+
+## Novo na 0.56.0: bombas que explodem
+1. **P > IR PARA > POSTO**. De longe (uns 40 passos), dê 3 tiros de pistola numa bomba: pega fogo, avisa e explode em 5 s?
+2. As outras explodem em sequência? O jogo trava nessa hora (principalmente no celular)?
+3. Chame zumbis pelo painel, atraia para o posto e exploda: eles morrem e voam?
+4. Entre no fogo que ficou: machuca? O fogo apaga depois de uns 40 s?
+5. Teste também com sniper (na hora), granada, bazuca e a metralhadora da viatura.
+6. Olhe a bomba de perto: o visor está no lugar certo dos dois lados? Ao abastecer (B), o bico sai do berço e aparece na moto?
+7. Depois de 8 min a bomba nova volta e abastece?

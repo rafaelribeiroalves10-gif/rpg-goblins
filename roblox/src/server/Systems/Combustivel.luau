@@ -4,20 +4,37 @@
 -- cliente (Pilotagem) não acelera mais: a moto ainda anda empurrada, a viatura fica onde está.
 -- BOMBAS do posto (AvenidaModelo.BOMBAS): B liga a mangueira no veículo mais perto e o tanque enche aos poucos (B de
 -- novo para); N enche um galão vazio. Cada bomba tem uma reserva, que volta em parte quando amanhece.
+-- TIRO na bomba (Util/Impacto): com pouco dano ela pega fogo e explode uns segundos depois; com muito, na hora. Quanto mais
+-- gasolina, maior o estouro (Armas.explodir), e uma bomba leva as vizinhas junto. Sobra a bomba queimada pegando fogo, que
+-- machuca quem fica dentro; depois de BOMBA_CONSERTO segundos volta uma nova, pela metade.
 -- GALÃO cheio ("gasolina"): usar perto de um veículo despeja nele e devolve o galão vazio.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local AvenidaModelo = require(ReplicatedStorage.Shared.AvenidaModelo)
+local BombaModelo = require(ReplicatedStorage.Shared.BombaModelo)
+local MoveisModelo = require(ReplicatedStorage.Shared.MoveisModelo)
+local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Impacto = require(ServerScriptService.Server.Util.Impacto)
+local Armas = require(script.Parent.Armas)
+local Coletes = require(script.Parent.Coletes)
 local Inventario = require(script.Parent.Inventario)
+local Quartel = require(script.Parent.Quartel)
 
 local Combustivel = {}
 
 local PASSO = 0.25 -- s entre as contas
-type Bomba = { pos: Vector3, base: BasePart, bico: BasePart, saida: Attachment, visores: { TextLabel }, prompt: ProximityPrompt, reserva: number, litros: number, veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam? }
+type Bomba = {
+	n: number, cf: CFrame, pos: Vector3, base: BasePart, saida: Attachment, prompts: { ProximityPrompt }, prompt: ProximityPrompt,
+	corpo: Model?, repouso: { BasePart }, visores: { TextLabel }, -- o que se vê (some quando explode)
+	estado: string, vida: number, fogo: Model?, reserva: number, litros: number, -- estado: "boa", "fogo" ou "quebrada"
+	veiculo: Model?, quem: Player?, ponta: BasePart?, mangueira: Beam?,
+}
 local bombas: { Bomba } = {}
 
 local function litros(m: Model): (number, number)
@@ -86,7 +103,7 @@ end
 
 -- ===================== bombas =====================
 local function mostrar(b: Bomba)
-	local texto = if b.reserva <= 0 then "SEM\nGASOLINA" else string.format("%05.1f L\nRESTA %d", b.litros, math.ceil(b.reserva))
+	local texto = if b.estado == "fogo" then "PERIGO\nFOGO" elseif b.reserva <= 0 then "SEM\nGASOLINA" else string.format("%05.1f L\nRESTA %d", b.litros, math.ceil(b.reserva))
 	for _, t in b.visores do
 		if t.Text ~= texto then t.Text = texto end
 	end
@@ -97,7 +114,7 @@ local function soltar(b: Bomba)
 	if b.mangueira then b.mangueira:Destroy() end
 	if b.ponta then b.ponta:Destroy() end
 	b.mangueira, b.ponta = nil, nil
-	b.bico.Transparency = 0
+	for _, p in b.repouso do p.Transparency = 0 end
 	b.prompt.ActionText = "Abastecer"
 	b.base:SetAttribute("Ligada", nil)
 	mostrar(b)
@@ -118,9 +135,24 @@ local function parte(nome: string, tam: Vector3, cf: CFrame, cor: Color3, pai: I
 	return p
 end
 
-local VERMELHO, PRETO = Color3.fromHex("#a83228"), Color3.fromHex("#1c1d1f")
+local PRETO = Color3.fromHex("#1c1d1f")
+
+-- peças de uma lista do BombaModelo soldadas em `raiz` (o bico, que anda com o veículo)
+local function soldar(lista: MoveisModelo.Lista, cf: CFrame, raiz: BasePart, pai: Instance)
+	for _, x in lista do
+		local p = parte("Bico", x.s, cf * x.cf, x.c, pai)
+		if x.cil then p.Shape = Enum.PartType.Cylinder end
+		p.Material = x.mat or Enum.Material.SmoothPlastic
+		p.Anchored = false
+		p.Massless = true
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = raiz, p
+		w.Parent = p
+	end
+end
 
 local function ligar(b: Bomba, j: Player)
+	if b.estado ~= "boa" then return end
 	if b.reserva <= 0 then
 		Inventario.aviso(j, "ESTA BOMBA SECOU: TENTE OUTRA")
 		return
@@ -133,12 +165,14 @@ local function ligar(b: Bomba, j: Player)
 	end
 	-- bico preso na lataria e a mangueira (Beam) da bomba até ele
 	local p = encosto(raiz, b.pos)
-	local ponta = parte("Bico", Vector3.new(0.35, 0.5, 0.9), raiz.CFrame * CFrame.new(p), VERMELHO, b.base)
+	local ponta = parte("Ponta", Vector3.one * 0.2, raiz.CFrame * CFrame.new(p) * CFrame.new(0, 0.45, 0), PRETO, b.base)
+	ponta.Transparency = 1
 	ponta.Anchored = false
 	ponta.Massless = true
 	local solda = Instance.new("WeldConstraint")
 	solda.Part0, solda.Part1 = raiz, ponta
 	solda.Parent = ponta
+	soldar(BombaModelo.bico(), ponta.CFrame * CFrame.Angles(math.rad(-65), 0, 0), ponta, ponta) -- enfiado de cima para baixo
 	local chegada = Instance.new("Attachment")
 	chegada.CFrame = CFrame.Angles(0, 0, math.rad(90)) -- curva por cima do bico
 	chegada.Parent = ponta
@@ -153,13 +187,14 @@ local function ligar(b: Bomba, j: Player)
 	beam.LightInfluence = 1
 	beam.Parent = b.base
 	b.veiculo, b.quem, b.ponta, b.mangueira, b.litros = m, j, ponta, beam, 0
-	b.bico.Transparency = 1
+	for _, x in b.repouso do x.Transparency = 1 end -- saiu do berço
 	b.prompt.ActionText = "Parar"
 	b.base:SetAttribute("Ligada", true)
 	mostrar(b)
 end
 
 local function encherGalao(b: Bomba, j: Player)
+	if b.estado ~= "boa" then return end
 	if Inventario.contar(j, "galao") < 1 then
 		Inventario.aviso(j, "SEM GALÃO VAZIO NO INVENTÁRIO")
 		return
@@ -213,22 +248,27 @@ local function abastecer(b: Bomba, dt: number)
 	end
 end
 
-local function montarBomba(quadro: CFrame, l: Vector3, pasta: Instance)
-	local cf = quadro * CFrame.new(l)
-	local base = parte("Bomba", Vector3.new(0.4, 0.4, 0.4), cf * CFrame.new(0, 3.4, 0), PRETO, pasta)
-	base.Transparency = 1
-	-- bico no berço do lado da frente da ilha
-	local berco = cf * CFrame.new(0, 3.1, -1.6)
-	local bico = parte("BicoNoBerco", Vector3.new(0.35, 0.9, 0.35), berco, VERMELHO, pasta)
-	local saida = Instance.new("Attachment")
-	saida.CFrame = base.CFrame:ToObjectSpace(cf * CFrame.new(0, 5, -1.45) * CFrame.Angles(0, 0, math.rad(90)))
-	saida.Parent = base
-	local visores: { TextLabel } = {}
-	for _, lado in { -1, 1 } do
-		local centro = cf * CFrame.new(lado * 0.88, 4.2, 0)
-		local v = parte("Visor", Vector3.new(1.9, 1.3, 0.05), CFrame.lookAt(centro.Position, (centro * CFrame.new(lado, 0, 0)).Position), PRETO, pasta)
+local function modelo(nome: string, lista: MoveisModelo.Lista, cf: CFrame, pai: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = nome
+	Quartel.mobiliar(m, lista, cf)
+	m.Parent = pai
+	return m
+end
+
+-- põe a bomba nova no lugar (no começo e depois do conserto)
+local function vestir(b: Bomba)
+	if b.corpo then b.corpo:Destroy() end
+	local corpo = modelo("Bomba", BombaModelo.corpo(b.n), b.cf, b.base.Parent :: Instance)
+	b.corpo, b.repouso, b.visores = corpo, {}, {}
+	local solto = modelo("Mangueira", BombaModelo.mangueira(), b.cf, corpo)
+	for _, p in solto:GetChildren() do
+		if p:IsA("BasePart") then table.insert(b.repouso, p) end
+	end
+	for _, lado in { 0, 180 } do
+		local v = parte("Visor", BombaModelo.VISOR_TAM, b.cf * CFrame.Angles(0, math.rad(lado), 0) * CFrame.new(BombaModelo.VISOR), PRETO, corpo)
 		local tela = Instance.new("SurfaceGui")
-		tela.Face = Enum.NormalId.Front
+		tela.Face = Enum.NormalId.Back -- +Z da peça = para fora
 		tela.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		tela.PixelsPerStud = 60
 		tela.LightInfluence = 0
@@ -241,8 +281,124 @@ local function montarBomba(quadro: CFrame, l: Vector3, pasta: Instance)
 		t.TextScaled = true
 		t.TextColor3 = Color3.fromHex("#a8d66a")
 		t.Parent = tela
-		table.insert(visores, t)
+		table.insert(b.visores, t)
 	end
+	b.estado, b.vida = "boa", Config.BOMBA_VIDA
+	for _, p in b.prompts do p.Enabled = true end
+	mostrar(b)
+end
+
+-- ===================== tiro, fogo e explosão =====================
+local function apagar(b: Bomba)
+	if b.fogo then b.fogo:Destroy() end
+	b.fogo = nil
+end
+
+-- fogo no pé da bomba: os clientes desenham (Controllers/Fogueiras, mesma chama da fogueira, maior)
+local function acender(b: Bomba, tamanho: number)
+	apagar(b)
+	local m = Instance.new("Model")
+	m.Name = "FogoBomba"
+	local base = parte("Base", Vector3.new(3, 0.4, 3), CFrame.new(b.cf.Position + Vector3.new(0, 0.6, 0)), PRETO, m)
+	base.Transparency = 1
+	m.PrimaryPart = base
+	m:SetAttribute("Tamanho", tamanho)
+	m:SetAttribute("Fogo", 1)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	m.Parent = b.base.Parent
+	CollectionService:AddTag(m, "Fogueira")
+	b.fogo = m
+end
+
+local rng = Random.new()
+local function explodirBomba(b: Bomba)
+	if b.estado == "quebrada" then return end
+	b.estado = "quebrada" -- antes do estouro: ele avisa todas as bombas, esta também
+	local cheia = math.clamp(b.reserva / Config.BOMBA_RESERVA, 0, 1)
+	b.reserva = 0
+	soltar(b)
+	for _, p in b.prompts do p.Enabled = false end
+	if b.corpo then b.corpo:Destroy() end
+	b.repouso, b.visores = {}, {}
+	b.corpo = modelo("BombaQueimada", BombaModelo.queimada(b.n), b.cf, b.base.Parent :: Instance)
+	acender(b, 2.6)
+	local fogo = b.fogo
+	-- chapas voando
+	for _ = 1, 5 do
+		local p = parte("Chapa", Vector3.new(rng:NextNumber(0.6, 1.6), 0.12, rng:NextNumber(0.5, 1.2)), CFrame.new(b.pos + Vector3.new(rng:NextNumber(-1, 1), 2.5, rng:NextNumber(-1, 1))), if rng:NextNumber() < 0.5 then PRETO else Color3.fromHex("#6b2a22"), b.base.Parent :: Instance)
+		p.Anchored = false
+		p.CanCollide = true
+		p.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-30, 30), rng:NextNumber(35, 60), rng:NextNumber(-30, 30))
+		p.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
+		Debris:AddItem(p, 12)
+	end
+	local R, D = Config.BOMBA_RAIO, Config.BOMBA_DANO
+	Barulho.fazer(b.pos, Config.BOMBA_BARULHO)
+	Armas.explodir(b.pos + Vector3.new(0, 1.5, 0), R[1] + (R[2] - R[1]) * cheia, D[1] + (D[2] - D[1]) * cheia, Config.BOMBA_EMPURRAO)
+	task.delay(Config.BOMBA_QUEIMA, function()
+		if b.fogo == fogo then apagar(b) end
+	end)
+	task.delay(Config.BOMBA_CONSERTO, function()
+		apagar(b)
+		b.reserva = Config.BOMBA_RESERVA / 2
+		vestir(b)
+	end)
+end
+
+local function ferir(b: Bomba, dano: number)
+	if b.estado == "quebrada" or dano <= 0 then return end
+	b.vida -= dano
+	if b.vida <= 0 then
+		explodirBomba(b)
+	elseif b.estado == "boa" and Config.BOMBA_VIDA - b.vida >= Config.BOMBA_FOGO then
+		b.estado = "fogo"
+		soltar(b)
+		for _, p in b.prompts do p.Enabled = false end
+		acender(b, 1.3)
+		for _, j in Players:GetPlayers() do
+			local char = j.Character
+			if char and (char:GetPivot().Position - b.pos).Magnitude < 60 then Inventario.aviso(j, "A BOMBA PEGOU FOGO: VAI EXPLODIR!") end
+		end
+		task.delay(Config.BOMBA_PAVIO, explodirBomba, b) -- se já explodiu, não faz nada
+	end
+end
+
+-- quem está dentro do fogo se queima (jogador e zumbi)
+local proxQueima = 0
+local function queimar(agora: number)
+	if agora < proxQueima then return end
+	proxQueima = agora + 0.5
+	local corpos: { Model }? = nil
+	for _, b in bombas do
+		if not b.fogo then continue end
+		local alcance = if b.estado == "fogo" then 2.5 else 4.5
+		if not corpos then
+			local lista: { Model } = {}
+			for _, j in Players:GetPlayers() do
+				if j.Character then table.insert(lista, j.Character) end
+			end
+			for _, z in CollectionService:GetTagged("Zumbi") do
+				if z:IsA("Model") then table.insert(lista, z) end
+			end
+			corpos = lista
+		end
+		for _, m in corpos :: { Model } do
+			local rel = m:GetPivot().Position - b.pos
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 and math.abs(rel.Y) < 6 and (rel * Vector3.new(1, 0, 1)).Magnitude < alcance then
+				Coletes.dano(h, Config.BOMBA_QUEIMA_DANO * 0.5, "outro")
+			end
+		end
+	end
+end
+
+local function montarBomba(n: number, quadro: CFrame, l: Vector3, pasta: Instance)
+	local cf = quadro * CFrame.new(l) * CFrame.Angles(0, math.pi / 2, 0)
+	local base = parte("Centro", Vector3.new(0.4, 0.4, 0.4), cf * CFrame.new(0, 3.4, 0), PRETO, pasta)
+	base.Transparency = 1
+	local saida = Instance.new("Attachment")
+	saida.CFrame = base.CFrame:ToObjectSpace(cf * CFrame.new(BombaModelo.SAIDA) * CFrame.Angles(0, 0, math.rad(90)))
+	saida.Parent = base
 	local function aviso(texto: string, tecla: Enum.KeyCode, pad: Enum.KeyCode, segura: number, y: number): ProximityPrompt
 		local p = Instance.new("ProximityPrompt")
 		p.ActionText = texto
@@ -258,9 +414,12 @@ local function montarBomba(quadro: CFrame, l: Vector3, pasta: Instance)
 	end
 	local prompt = aviso("Abastecer", Enum.KeyCode.B, Enum.KeyCode.DPadRight, 0, -60)
 	local galao = aviso("Encher galão", Enum.KeyCode.N, Enum.KeyCode.DPadLeft, 1.5, -120)
-	local b: Bomba = { pos = base.Position, base = base, bico = bico, saida = saida, visores = visores, prompt = prompt, reserva = Config.BOMBA_RESERVA, litros = 0 }
+	local b: Bomba = {
+		n = n, cf = cf, pos = base.Position, base = base, saida = saida, prompts = { prompt, galao }, prompt = prompt, corpo = nil, repouso = {}, visores = {},
+		estado = "boa", vida = Config.BOMBA_VIDA, reserva = Config.BOMBA_RESERVA, litros = 0,
+	}
 	table.insert(bombas, b)
-	mostrar(b)
+	vestir(b)
 	prompt.Triggered:Connect(function(j: Player)
 		if b.veiculo then soltar(b) else ligar(b, j) end
 	end)
@@ -301,26 +460,40 @@ function Combustivel.init()
 	end)
 end
 
-function Combustivel.start()
-	if Config.MAPA_ESTILO == "escola" then
-		local pasta = Instance.new("Folder")
-		pasta.Name = "BombasPosto"
-		pasta.Parent = workspace
-		local pos, giro = AvenidaModelo.quadro("posto")
-		local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
-		for _, l in AvenidaModelo.BOMBAS do montarBomba(quadro, l, pasta) end
-		-- dois galões vazios sempre voltam no posto
-		for _, p in { Vector3.new(-5.4, 0.2, 20), Vector3.new(12, 0.55, 64) } do
-			Inventario.pilhaFixa(quadro * p, function() return "galao", 1 end, 300)
-		end
-		workspace:GetAttributeChangedSignal("Noite"):Connect(function()
-			if workspace:GetAttribute("Noite") then return end
-			for _, b in bombas do
-				b.reserva = math.min(Config.BOMBA_RESERVA, b.reserva + Config.BOMBA_VOLTA_DIA)
-				mostrar(b)
-			end
-		end)
+local function montarPosto()
+	local pasta = Instance.new("Folder")
+	pasta.Name = "BombasPosto"
+	pasta.Parent = workspace:WaitForChild("Predios", 60) or workspace -- junto dos prédios: ganha as mesmas texturas
+	local pos, giro = AvenidaModelo.quadro("posto")
+	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+	for n, l in AvenidaModelo.BOMBAS do montarBomba(n, quadro, l, pasta) end
+	-- dois galões vazios sempre voltam no posto
+	for _, p in { Vector3.new(-5.4, 0.2, 20), Vector3.new(12, 0.55, 64) } do
+		Inventario.pilhaFixa(quadro * p, function() return "galao", 1 end, 300)
 	end
+	workspace:GetAttributeChangedSignal("Noite"):Connect(function()
+		if workspace:GetAttribute("Noite") then return end
+		for _, b in bombas do
+			if b.estado == "quebrada" then continue end
+			b.reserva = math.min(Config.BOMBA_RESERVA, b.reserva + Config.BOMBA_VOLTA_DIA)
+			mostrar(b)
+		end
+	end)
+	Impacto.aoTiro(function(p: BasePart, dano: number)
+		for _, b in bombas do
+			if b.corpo and p:IsDescendantOf(b.corpo) then ferir(b, dano) end
+		end
+	end)
+	Impacto.aoExplodir(function(pos: Vector3, raio: number, dano: number)
+		for _, b in bombas do
+			local f = 1 - (b.pos - pos).Magnitude / raio
+			if f > 0 and b.estado ~= "quebrada" then task.delay(rng:NextNumber(0.25, 0.9), ferir, b, dano * f) end -- em sequência, não todas juntas
+		end
+	end)
+end
+
+function Combustivel.start()
+	if Config.MAPA_ESTILO == "escola" then task.spawn(montarPosto) end
 	Players.PlayerRemoving:Connect(function(j: Player)
 		for _, b in bombas do
 			if b.quem == j then soltar(b) end
@@ -334,6 +507,7 @@ function Combustivel.start()
 		acc = 0
 		consumir(passou)
 		for _, b in bombas do abastecer(b, passou) end
+		queimar(os.clock())
 	end)
 end
 

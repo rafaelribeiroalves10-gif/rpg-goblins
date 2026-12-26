@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.55.0)
+## Versão beta (0.56.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -164,6 +164,15 @@ A rua que sai do portão: casas, sobrados e lojinhas (papelaria, uniformes, pada
 - **Galão:** **N** na bomba enche o galão vazio; USAR perto do veículo despeja 10 L e devolve o vazio. Dois galões sempre voltam no
   posto; também saem de armários de ferramentas, caixas de peças e picapes.
 - Código: sistema `Combustivel`; números em `Config` (`MOTO_TANQUE`, `VIATURA_CONSUMO`, `BOMBA_*`, `GALAO_LITROS`).
+
+## Bombas que explodem (0.56.0)
+- **Tiro na bomba:** com uns 3 tiros de pistola ela pega fogo e explode em 5 s; com 120 de dano (um tiro de sniper) explode na hora.
+  Granada, bazuca e a metralhadora da viatura também servem.
+- Quanto mais gasolina na bomba, maior o estouro (raio 12 a 26, dano 140 a 360, em jogador também), e ele leva as vizinhas em
+  sequência. O barulho chama zumbi de longe.
+- Fica a bomba queimada, com fogo por 40 s que machuca quem entra. Depois de 8 min volta uma nova, com metade da gasolina.
+- **Modelos refeitos:** bombas (`BombaModelo`), caminhão-tanque, lava-rápido, calibrador, máquina de gelo, totem, forro e ilhas.
+- Código: `Util/Impacto` avisa que tiro ou explosão acertou o cenário; números em `Config` (`BOMBA_*`).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

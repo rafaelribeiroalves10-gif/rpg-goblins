@@ -26,6 +26,7 @@ local MachadoModelo = require(Shared.MachadoModelo)
 local GranadaModelo = require(Shared.GranadaModelo)
 local Acessorios = require(Shared.Acessorios)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local PosesArma = require(Shared.PosesArma)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -387,6 +388,7 @@ local pastaGranadas: Folder
 local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: number?)
 	local R, DANO, EMPURRAO = raio or Config.GRANADA_RAIO, danoMax or Config.GRANADA_DANO, forca or Config.GRANADA_EMPURRAO
 	Rede.todos("EfeitoExplosao", pos, R)
+	Impacto.explosao(pos, R, DANO)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { pastaGranadas }
@@ -431,6 +433,8 @@ local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: nu
 		end
 	end
 end
+
+Armas.explodir = explodir -- as bombas do posto também usam
 
 -- ===================== foguete da bazuca =====================
 -- O servidor anda o foguete por raios (sem peça física) e avisa os clientes, que desenham o mesmo caminho.
@@ -715,6 +719,8 @@ local function atirar(j: Player, alvo: any, trava: any)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
 			elseif not res.Instance.Anchored then
 				res.Instance:ApplyImpulse(dd * 8 * res.Instance.AssemblyMass)
+			else
+				Impacto.tiro(res.Instance, d.dano)
 			end
 		end
 		table.insert(pontos, ponto)

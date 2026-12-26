@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.55.0-beta",
+	VERSAO = "0.56.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -31,6 +31,14 @@ local Config = {
 	BOMBA_RESERVA = 150, -- litros em cada bomba
 	BOMBA_VOLTA_DIA = 75, -- litros que voltam em cada bomba quando amanhece
 	GALAO_LITROS = 10,
+	-- bomba levando tiro: com BOMBA_FOGO de dano pega fogo e explode em BOMBA_PAVIO s; com BOMBA_VIDA explode na hora
+	BOMBA_VIDA = 120, BOMBA_FOGO = 50, BOMBA_PAVIO = 5,
+	BOMBA_RAIO = { 12, 26 }, BOMBA_DANO = { 140, 360 }, -- quase vazia .. com a reserva cheia
+	BOMBA_EMPURRAO = 70,
+	BOMBA_QUEIMA = 40, -- segundos de fogo no lugar; quem fica dentro leva BOMBA_QUEIMA_DANO por segundo
+	BOMBA_QUEIMA_DANO = 9,
+	BOMBA_CONSERTO = 480, -- segundos até ter bomba nova ali
+	BOMBA_BARULHO = 260,
 	MOTO_DEGRAU = 2.2, -- altura máxima de obstáculo que a moto sobe (lombada, meio-fio, poste caído, capô)
 	-- viatura 4x4 do exército (sem toldo): 2 na cabine, 4 sentados na carroceria e espaço para ir em pé; fica parada
 	-- pelo mapa, qualquer um pega

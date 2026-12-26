@@ -2,6 +2,7 @@
 -- Fogo das fogueiras no cliente (quem decide se está acesa é o servidor: Systems/Fogueiras, atributo "Fogo" 0..1).
 --   Para cada Model com a tag "Fogueira": chamas em blocos Neon (FogueiraModelo.CHAMAS) que tremem e mudam de altura,
 --   luz laranja piscando, fagulhas subindo e fumaça cinza levada pelo vento (VentoX/Z do workspace).
+--   Atributo "Tamanho" (opcional) aumenta as chamas: o fogo das bombas do posto usa.
 --   Apagada (Fogo = 0): só o brilho fraco da brasa, que vai sumindo. Longe da câmera (> 140 studs) não anima.
 --   Acesa e perto: som de fogo crepitando em loop ("fogueira" em Shared/Sons, volume com o fogo) e brasas que
 --   estalam, pulam para fora e caem apagando no chão (Particulas.brasa).
@@ -53,12 +54,13 @@ local function adicionar(m: Instance)
 	local base = m:WaitForChild("Base", 10)
 	if not base or not base:IsA("BasePart") or not m.Parent then return end
 	local chamas = {}
+	local e = m:GetAttribute("Tamanho") :: number? or 1 -- incêndio (bomba do posto): a mesma chama, maior
 	for _, c in FogueiraModelo.CHAMAS do
 		-- 3 andares afinando: embaixo quase branca, no meio a cor, em cima puxando pro vermelho
 		local cores = { c.c:Lerp(Color3.fromRGB(255, 245, 200), 0.45), c.c, c.c:Lerp(Color3.fromRGB(200, 50, 20), 0.45) }
 		local partes: { BasePart } = {}
 		for k = 1, 3 do table.insert(partes, peca(Vector3.new(c.l, c.a / 3, c.l), cores[k], Enum.Material.Neon, 0.1)) end
-		table.insert(chamas, { partes = partes, a = c.a, l = c.l, x = c.x, z = c.z, fase = math.random() * 10 })
+		table.insert(chamas, { partes = partes, a = c.a * e, l = c.l * e, x = c.x * e, z = c.z * e, fase = math.random() * 10 })
 	end
 	local luz = Instance.new("PointLight")
 	luz.Color = Color3.fromRGB(255, 150, 70)

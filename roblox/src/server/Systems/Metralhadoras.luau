@@ -19,6 +19,7 @@ local ViaturaModelo = require(Shared.ViaturaModelo)
 local MetralhadoraModelo = require(Shared.MetralhadoraModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
+local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local Rede = require(script.Parent.Rede)
 local Inventario = require(script.Parent.Inventario)
 local Coletes = require(script.Parent.Coletes)
@@ -309,6 +310,8 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 			carne = if segurado >= dano * 0.5 then "colete" else true
 		elseif not res.Instance.Anchored then
 			res.Instance:ApplyImpulse(dd * 10 * res.Instance.AssemblyMass)
+		else
+			Impacto.tiro(res.Instance, Config.METRALHADORA_DANO)
 		end
 	end
 	Barulho.fazer(origem, Config.METRALHADORA_BARULHO)
