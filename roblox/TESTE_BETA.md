@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.72.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.73.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.72.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.73.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -684,3 +684,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 ## Novo na 0.72 (texturas da Rua do Quartel)
 - [ ] Game Settings > Security > Allow Mesh / Image APIs ligado (sem isso o jogo fica liso).
 - [ ] Barracas camufladas, sacos de areia de juta, muro de gabião com tela, chão de taco nas casas e no clube de tiro.
+
+## Novo na 0.73 (texturas nos zumbis)
+
+- [ ] Chegar perto de cada tipo (andarilho, operário, corredor, brutamontes): pele manchada, roupa com rasgo, rosto limpo.
+- [ ] Zumbi blindado, um chefe e o de terno: o terno fica liso e bem passado.
+- [ ] Afastar e voltar: a textura some e volta sem travar (uns 45 studs no PC, 31 no celular).
+- [ ] Arrancar um braço e a cabeça: nada de textura flutuando no corpo, e o pedaço no chão tem a dele.
+- [ ] Onda cheia à noite: olhar o FPS no PC e no celular.
+- [ ] Meu personagem e o dos amigos continuam iguais.

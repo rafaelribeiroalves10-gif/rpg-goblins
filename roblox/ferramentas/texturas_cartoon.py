@@ -733,10 +733,73 @@ def taco_tinta():
     return t.img
 
 
+def pele_zumbi_tinta():
+    """Pele podre: manchas, veias que se abrem e umas feridinhas com borda clara."""
+    r = random.Random(721)
+    t = Tela(32, 32, CZ[2])
+    for cx, cy, q in ((6, 7, 5), (23, 4, 4), (14, 19, 5), (28, 24, 4)):
+        t.mancha(r, cx, cy, q, "#c2c2c2")
+        t.mancha(r, cx + 1, cy + 1, max(1, q - 3), CZ[1])
+    for x, y in ((20, 10), (3, 24)):  # veia: desce torta e abre em duas
+        for k in range(7):
+            t.p(x, y, CZ[1]); y += 1; x += r.choice((0, 0, 1, -1))
+        for k in range(3):
+            t.p(x - k, y + k, CZ[1]); t.p(x + k, y + k, "#c2c2c2")
+    for x, y in ((11, 3), (27, 16), (9, 28)):
+        hline(t, x, x + 2, y, CZ[0]); hline(t, x, x + 2, y + 1, CZ[1]); hline(t, x, x + 3, y - 1, CZ[4]); t.p(x - 1, y, CZ[3])
+    for x, y in ((16, 6), (4, 15), (24, 29), (18, 26)):
+        hline(t, x, x + 2, y, CZ[3])
+    return t.img
+
+
+def roupa_zumbi_tinta():
+    """Roupa velha: trama, dobras, sujeira e rasgos com a linha solta."""
+    r = random.Random(722)
+    t = Tela(32, 32, CZ[2])
+    for y in range(32):
+        for x in range(32):
+            t.p(x, y, CZ[2] if (x + y) % 2 else "#d2d2d2")
+    for cx, cy, q in ((8, 25, 5), (25, 9, 4)):
+        t.mancha(r, cx, cy, q, "#bcbcbc")
+    for x, y, n in ((3, 4, 9), (18, 20, 10)):  # dobra em diagonal
+        for k in range(n):
+            t.p(x + k, y + k // 2, CZ[1]); t.p(x + k, y + k // 2 + 1, CZ[3])
+    for x, y, n in ((14, 11, 5), (24, 27, 4), (4, 17, 3)):  # rasgo
+        hline(t, x, x + n, y, CZ[0]); hline(t, x + 1, x + n - 1, y + 1, CZ[0]); hline(t, x, x + n, y - 1, CZ[4])
+        t.p(x + n // 2, y + 2, CZ[4])
+    return t.img
+
+
+def cabelo_tinta():
+    """Cabelo: mechas em pé de três tons."""
+    r = random.Random(723)
+    t = Tela(16, 16, CZ[2])
+    for x in range(16):
+        c = (CZ[1], CZ[2], CZ[3], CZ[2])[x % 4]
+        a = r.randint(0, 15)
+        for y in range(16):
+            t.p(x, y, CZ[0] if x % 4 == 0 and (y + a) % 16 < 6 else CZ[4] if x % 4 == 2 and (y + a) % 16 < 3 else c)
+    return t.img
+
+
+def carne_tinta():
+    """Carne viva: fibras deitadas, molhadas, com brilho."""
+    r = random.Random(724)
+    t = Tela(16, 16, CZ[2])
+    for y in range(16):
+        hline(t, 0, 16, y, (CZ[2], CZ[3], CZ[1])[y % 3])
+        x = r.randint(0, 15)
+        hline(t, x, x + 3, y, CZ[0] if y % 3 == 2 else CZ[1])
+    for x, y in ((3, 4), (10, 10), (13, 1)):
+        hline(t, x, x + 2, y, CZ[4])
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
     tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
-    camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta)}
+    camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta,
+    pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta)}
 
 
 def cinzas(img):

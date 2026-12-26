@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.72.0)
+## Versão beta (0.73.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -330,6 +330,16 @@ MIUDEZAS liga e desliga na hora.
 Quatro texturas neutras novas, tingidas com a cor da peça (`ferramentas/texturas_cartoon.py`, regra em `TexturasRegra`):
 `camuflado_tinta` (lona verde-oliva grande: barracas, toldos), `saco_tinta` (juta dos sacos de areia), `gabiao_tinta` (muro de
 gabião) e `taco_tinta` (chão de casa e loja). Valem para o mapa todo; o resto da rua já entrava nas regras gerais.
+
+## Texturas nos zumbis (0.73.0)
+
+Zumbi comum, blindado, chefe e o de terno ganham pele podre, roupa rasgada, cabelo em mechas e carne viva, na cor de cada
+um. Rosto (olho, dente, boca miúda) continua liso, e jogador não muda. O de terno usa tecido limpo.
+
+- `Shared/TexturasRegra.zumbi` diz qual peça leva qual textura; `Controllers/TexturasZumbi` aplica, só no cliente.
+- Só os mais perto da câmera: até `ZUMBI_TEXTURA_RAIO` (45) studs e `ZUMBI_TEXTURA_MAX` (10) zumbis; no celular, 31 e 5.
+- Membro arrancado perde a textura no corpo e leva a dele no pedaço que cai.
+- Precisa de "Allow Mesh / Image APIs" ligado, como as outras texturas.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

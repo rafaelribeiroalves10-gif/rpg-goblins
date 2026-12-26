@@ -12,6 +12,7 @@ Regra.NEUTRAS = {
 	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 3, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
+	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -88,6 +89,29 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 	if cil and claro < 0.2 and s.X < 3 and s.Y > 1.4 then return "pneu", false end
 	if maior > 60 and math.min(s.X, s.Z) > 30 then return "terra_tinta", true end
 	return "plastico_tinta", true
+end
+
+-- zumbis (Controllers/TexturasZumbi): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
+Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2 } :: { [string]: number }
+
+-- mesma cor, só que mais clara ou mais escura (a sombra da pele é a pele misturada com preto)?
+local function mesmoTom(a: Color3, b: Color3): boolean
+	local ma, mb = math.max(a.R, a.G, a.B, 0.01), math.max(b.R, b.G, b.B, 0.01)
+	return ma / mb > 0.55 and ma / mb < 1.2 and math.abs(a.R / ma - b.R / mb) + math.abs(a.G / ma - b.G / mb) + math.abs(a.B / ma - b.B / mb) < 0.14
+end
+
+-- peça de zumbi: pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
+function Regra.zumbi(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, camisa: Color3, naCabeca: boolean, terno: boolean): string?
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	if s.X + s.Y + s.Z - maior - menor < 0.3 or mat == M.Neon or mat == M.Glass then return nil end -- olho, dente, risco
+	if mat == M.Metal then return "metal_tinta" end
+	if mesmoTom(c, pele) then return "pele_zumbi_tinta" end
+	if c.R > 0.2 and c.R < 0.49 and c.R > 2.2 * math.max(c.G, c.B) then return "carne_tinta" end -- sangue e ferida
+	local claro = (c.R + c.G + c.B) / 3
+	if naCabeca and not mesmoTom(c, camisa) then
+		return if claro < 0.46 and math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.34 then "cabelo_tinta" else "plastico_tinta"
+	end
+	return if terno then "tecido_tinta" else "roupa_zumbi_tinta" -- o terno anda bem passado
 end
 
 -- até que distância (studs) vale a pena texturizar uma peça deste tamanho

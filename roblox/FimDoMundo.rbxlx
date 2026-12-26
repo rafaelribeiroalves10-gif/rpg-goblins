@@ -2892,7 +2892,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.72.0-beta",
+	VERSAO = "0.73.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3349,6 +3349,9 @@ local Config = {
 	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)
 	TEXTURA_MAX_CELULAR = 800, -- no celular
 	TEXTURA_NOVAS = 180, -- peças novas por atualização (sem engasgar andando)
+	ZUMBI_TEXTURA_RAIO = 45, -- studs da câmera: zumbi com textura (no celular, 70% disso)
+	ZUMBI_TEXTURA_MAX = 10, -- zumbis com textura ao mesmo tempo (até 120 faces cada)
+	ZUMBI_TEXTURA_MAX_CELULAR = 5,
 	TEXTURA_PASSO = 0.5, -- segundos entre atualizações
 	CARRO_FECHA = 40, -- segundos até as portas, o porta-malas e o capô de um carro vasculhado fecharem sozinhos
 	-- loot raro dos ninhos: grupo limpo inteiro = esconderijo (caixote trancado) com prêmios RAROS e ÉPICOS
@@ -14610,7 +14613,7 @@ return Texturas
 -- volume em 3 tons, brilho na quina), com os mesmos nomes de Shared/Texturas.luau. Com Config.TEXTURA_ESTILO =
 -- "cartoon" o TexturasMundo usa estas; as que não estão aqui continuam as "Poeira Pintada".
 local TexturasCartoon = {}
-TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affb4582affe08a40ff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ffe1e1e1ffedededfff9f9f9ffabababffc3c3c3ffdbdbdbfff3f3f3ffa5a5a5ffcfcfcfffe7e7e7ffbdbdbdff9f9f9fffd5d5d5ffb7b7b7ff"
+TexturasCartoon.PALETA = "65594cffb9aa91ffcec1a9ffa7977dff92836fffcdb496ffe7d4b9ffdac4a7ffbca287ffbd9e86ffb86041ffcd7e59ffa24e35ff86402cff5c2f21ff9c4721ffcd7b54ff80381affb35c32ff562613ffbab8b2ff9f9d97ff8c8a84ff75736dff51504dff3c3936ff5f5a55ff474440ff322f2cff242220ff413d36ffb49031ff987626ff645e54ff4d473fff38332cff2a261fff615d56ffb0aaa2ffc7c1baff8b857fff9d9790ff3d271aff322720ff5e4e43ff4e3f35ffa5764eff744e30ff8b613dff5e3e25ffc78551ffab5b2cff9398a0ff7d828aff666c73ffcf986effb36e49ff995c42ff7b3b1effc37336ffa45027ff5a2715ff516361ffbdcac8ff647876ff465654ff000000001c2422ffffffffdcf2e2c8ffc8b8a0ff5a4434ffe08a60ffc2603effa2462cff7a3220ff3e1a10ff8c2c25ffa13e35ff6a1f1aff9e4928ff315c8bff4471a0ff24456bff835747ffcac3b6ffdcd6caffa19a8effb07653ff516c3bff648249ff3b512aff8c5c2eff24272cff35383fff191b1fff7f472affc18b2bffd5a23eff90661fffae662aff141417ff404046ff26262affb4582affe08a40ff4a1e10ff604227ffe2be89ffc38f58ffd4a56effad7a44ff40291affa8774eff775031ff8d623dff613f26ff382317ff865d3aff593a22ffb5becbff657083ff4e586aff3d4657ff2b3240ffe4e7ebffb7d6e6ffbec6d3ffa3adbbff8a94a3ff4e5666ff585b64ff383a41ff2b2d33ff232529ff1a1c20ff4c5059ff373a41ff222429ff1a1b1fffb0b9c4ff394150ff272d39ff222326ff606b7dff4a5363ff333b1bff6e7c3aff798841ff444e23ffa2ad62ff59662eff6a6a6affe4e4e0ffcdcdc8ffbabab4ffa2a29eff111115ff4b4b55ff323239ff25252bff1b1b20ff373f1dff8f9e54ff6d7d3bff5d6a31ff4d5a2dff412a19ffaa784bff8d5e36ff794d2bff633f24ff1c1917ff423c38ff2e2a26ffe1e1e1ffedededfff9f9f9ffabababffc3c3c3ffdbdbdbfff3f3f3ffa5a5a5ffcfcfcfffe7e7e7ffbdbdbdff9f9f9fffd5d5d5ffb7b7b7ffc9c9c9ff"
 TexturasCartoon.TEXTURAS = {
 	concreto_rachado = { largura = 32, altura = 32, cor = "#a4947b", px = "00000000000000000000000000000000000000000000000000000000000000000001020202020202020202020202020202020202020202020202020202020202000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030301030303030303030303030303030303030303030303030300010303030303030404030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030302030202030303030303030303030303030303030303030300010303030303030002000002020203030303030303030303030303030303030001030303030303030003030000000203030303030303030303030303030303000103030303030303030303030303000202030302020303030303030303030300010303030303030303030303030303000002020000030303030303030303030001030303030303030303030303030303030000030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030103030001030303030303030303030303030303030303030303030303030303040403000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303030303030001030303030303030303030303030303030303030303030303030303030303000103030303030303030303030303030303030303030303030303030303030300010303030303030303030303030303030303030303030303030303010303030001030303030303030303030303030303030303030303030303030304040303000103010303030303030303030303030303030303030303030303030303030300010304040303030303030303030303030303030303030303030303030303030404040404040404040404040404040404040404040404040404040404040404" },
 	reboco = { largura = 32, altura = 32, cor = "#cdb597", px = "05050505050505060606060606060505050505050505050505050505050505050505050505050707070707070707070505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080808080805050505050505050505050505050505050505050508080808080808080805050505050505050505050505050505050606050505050505050505050505050505050505050505050505060606060606070707050505050505050505050505050505050505050505050707070707070707050505050505050505050505050505050505050505050505050507070707070505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050606060606060606060605050505050505050505050505050505050505050507070707070707070707070705050505050505050505050505050505050505050505070707070707070705050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808050505050505050505050505050505050505050505050505050508080808050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505060606060605050505050505050505050505050505050505050505050505050707070707070705050505050505050505050505050505050505050505050505050507070705050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050808080808080808080805050505050505050505050505050505050505050505050508080808080805050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505050505" },
@@ -14666,6 +14669,10 @@ TexturasCartoon.TEXTURAS = {
 	saco_tinta = { largura = 16, altura = 16, cor = "#d5d5d5", px = "b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b8b4b8b4b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b8b4b8b4b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b8b4b8b4b7b7b8b4b7b7b8b4b7b7b8b4b7b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3b7b5b8b4b7b5b8b4b7b5b8b4b7b5b8b4b3b5b3b3b3b5b3b3b3b5b3b3b3b5b3b3b8b5b6b7b8b5b6b7b8b5b6b7b8b5b6b7b8b4b3b3b8b4b3b3b8b4b3b3b8b4b3b3" },
 	gabiao_tinta = { largura = 16, altura = 16, cor = "#cecece", px = "bababababababababababababababababab5b5b5b5b5b5b5bab5b5b5b5b5b5b5bab5b8b8b8b4b4b9bab5b8b8b8b4b4b9bab5b8b8b4b4b4b9bab5b8b8b4b4b4b9bab5b8b4b4b4b4b9bab5b8b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b9b9b9b9b9b9bab5b9b9b9b9b9b9bababababababababababababababababab5b5b5b5b5b5b5bab5b5b5b5b5b5b5bab5b8b8b8b4b4b9bab5b8b8b8b4b4b9bab5b8b8b4b4b4b9bab5b8b8b4b4b4b9bab5b8b4b4b4b4b9bab5b8b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b4b4b4b4b4b9bab5b9b9b9b9b9b9bab5b9b9b9b9b9b9" },
 	taco_tinta = { largura = 32, altura = 32, cor = "#dcdcdc", px = "b0b0b1b1b1b1b1b1b1b1b1b1b1b1b1b3b7b7b7b3b4b4b4b3b4b4b4b3b0b0b0b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b7b7b7b3b4b4b4b3b4b4b4b3b0b0b0b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b0b0b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b1b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b4b4b4b3b7b7b7b3b4b4b4b3b4b4b4b3b0b0b1b1b1b1b1b1b1b1b1b1b1b1b1b3b4b4b4b3b7b7b7b3b4b4b4b3b4b4b4b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b7b7b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b4b4b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b0b0b1b1b1b1b1b1b1b1b1b1b1b1b1b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b1b4b4b3b1b7b7b3b1b4b4b3b1b4b4b3b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3" },
+	pele_zumbi_tinta = { largura = 32, altura = 32, cor = "#d9d9d9", px = "b4b4b4b4b3b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b4b4b7b7b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b6b6b4b4b4b4b4b4b4b4b4b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b3b4b4b4b4b4b4b4b4b7b7b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b7b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b3b4b3b4b4b4b4b4b4b4b4b4b4b4b4b7b7b4b4b4b4b4b4b4b4b0b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b4b3b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b7b7b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b7b7b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b1b1b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b0b6b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b7b4b4b4b4b4b7b4b4b4b4b4b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b7b7b4b7b7b4b4b3b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b3b3b7b7b3b4b4b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b3b3b3b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b7b7b7b7b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b3b3b7b7b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b7b3b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b4b4b4b4b4b4b7b7b4b4b4b4b4b4b4b4b3b4b4b4b4b1b1b1b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b0b6b6b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b3b4b4b4b3b3b4b4b4b4b4b4b4b4b4b4b4b4b4b0b0b4b4b4b4b4b4b4b4b4b4b3b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b7b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4" },
+	roupa_zumbi_tinta = { largura = 32, altura = 32, cor = "#d7d7d7", px = "bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb3b3b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4b0b0b3b3bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb0b0b3b3b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4b0b0b3b3bbb4bbb4bbb4bbb4bbb4bbb4bdbdbdbdbbb4bbb4bbbbb4bbb4bbb4bbb4bbb0b0b3bbb4bbb4bbb4bbb4bbb4bbbdbdbdbdb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4b0b4bbb4bbb4bbb4bbb4bbb4bbb4bdbdbdb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4b5b5b5b5b5b4bbb4bbb4bbb4bdbdbbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb6b6b6b6b6bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb6b6b6bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb5bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4b5b5b5b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb6b6b6bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb6bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4b5b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b3b3bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb0b0b3b3b4bbb4bbb4bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b0b0b3b3bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbbdbdb4bbb4bbb4bbb4bbb4bbb4bbb0b0b3b3b4bbb4bbb4bbbbb4bbb4bbb4bbb4bbbdbdb4bbb4bbb4bbb4bbb4bbb4bbb4b0b0b3b3bbb4bbb4b4bbb4bbb4bbb4bdbdbdbdbdb4bbb4bbb4bbb4bbb4bbb4bbb4bbb0b0b4bbb4bbbbb4bbb4bbb4bbbdbdb4bbbdbbb4bbb4bbb4bbb4bbb4bbb4b5b5b5b5bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb6b6b6b6b4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb6b6b4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb5bbb4bbb4bbbbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4b4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bbb4bb" },
+	cabelo_tinta = { largura = 16, altura = 16, cor = "#d7d7d7", px = "b6b4b0b4b3b4b0b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b6b4b0b4b3b4b0b4b3b4b0b4b6b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b6b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b3b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b3b4b5b4b6b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b6b4b0b4b3b4b0b4b3b4b0b4b6b4b0b4b6b4b5b4b3b4b0b4b3b4b5b4b6b4b0b4b6b4b5b4b3b4b0b4b3b4b5b4b6b4b0b4b3b4b5b4b3b4b0b4b3b4b5b4b6b4b0b4b3b4b0b4b6b4b0b4b3b4b0b4" },
+	carne_tinta = { largura = 16, altura = 16, cor = "#d0d0d0", px = "b4b4b4b4b4b4b4b4b4b9b9b9b4b4b4b4b8b9b9b9b8b8b8b8b8b8b8b8b8b5b5b8b9b9b9b6b6b6b9b9b9b9b9b9b9b9b9b9b4b4b4b4b4b4b4b4b4b9b9b9b4b4b4b4b8b8b8b5b5b8b9b9b9b8b8b8b8b8b8b8b9b9b9b9b9b9b9b9b9b9b9b9b9b6b6b6b4b4b4b4b4b4b4b4b4b4b9b9b9b4b4b4b8b8b8b9b9b9b8b8b8b8b8b8b8b8b8b8b9b9b9b9b9b9b6b6b6b9b9b9b9b9b9b9b4b4b4b4b4b4b4b4b4b4b4b4b4b9b9b9b8b8b8b8b8b8b8b8b9b9b5b5b8b8b8b8b9b9b9b9b9b9b9b9b9b9b9b6b6b6b9b9b4b4b4b4b4b4b4b4b4b4b4b4b9b9b9b4b8b8b8b8b8b8b8b8b8b9b9b9b8b8b8b8b9b9b9b9b9b9b9b9b9b9b6b6b6b9b9b9b9b4b4b4b4b4b4b4b4b4b4b4b4b4b9b9" },
 } :: { [string]: { largura: number, altura: number, cor: string, px: string } }
 return TexturasCartoon
 ]]></string>
@@ -14762,6 +14769,7 @@ Regra.NEUTRAS = {
 	metal_tinta = 5, ferrugem_tinta = 6, reboco_tinta = 8, concreto_tinta = 8, tijolo_tinta = 3, tabua_tinta = 5, telha_tinta = 8, papelao_tinta = 3,
 	tecido_tinta = 2.5, plastico_tinta = 4, piso_tinta = 6, grama_tinta = 7, terra_tinta = 9, xadrez_tinta = 2,
 	camuflado_tinta = 9, saco_tinta = 1.6, gabiao_tinta = 2.4, taco_tinta = 5,
+	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -14838,6 +14846,29 @@ function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (s
 	if cil and claro < 0.2 and s.X < 3 and s.Y > 1.4 then return "pneu", false end
 	if maior > 60 and math.min(s.X, s.Z) > 30 then return "terra_tinta", true end
 	return "plastico_tinta", true
+end
+
+-- zumbis (Controllers/TexturasZumbi): o que pode ser usado neles e quantos studs um ladrilho cobre no corpo
+Regra.ZUMBI = { pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1, tecido_tinta = 1.2, metal_tinta = 2, plastico_tinta = 2 } :: { [string]: number }
+
+-- mesma cor, só que mais clara ou mais escura (a sombra da pele é a pele misturada com preto)?
+local function mesmoTom(a: Color3, b: Color3): boolean
+	local ma, mb = math.max(a.R, a.G, a.B, 0.01), math.max(b.R, b.G, b.B, 0.01)
+	return ma / mb > 0.55 and ma / mb < 1.2 and math.abs(a.R / ma - b.R / mb) + math.abs(a.G / ma - b.G / mb) + math.abs(a.B / ma - b.B / mb) < 0.14
+end
+
+-- peça de zumbi: pelo tom (pele e camisa do dono), pelo lugar (na cabeça) e pelo material
+function Regra.zumbi(s: Vector3, c: Color3, mat: Enum.Material, pele: Color3, camisa: Color3, naCabeca: boolean, terno: boolean): string?
+	local maior, menor = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+	if s.X + s.Y + s.Z - maior - menor < 0.3 or mat == M.Neon or mat == M.Glass then return nil end -- olho, dente, risco
+	if mat == M.Metal then return "metal_tinta" end
+	if mesmoTom(c, pele) then return "pele_zumbi_tinta" end
+	if c.R > 0.2 and c.R < 0.49 and c.R > 2.2 * math.max(c.G, c.B) then return "carne_tinta" end -- sangue e ferida
+	local claro = (c.R + c.G + c.B) / 3
+	if naCabeca and not mesmoTom(c, camisa) then
+		return if claro < 0.46 and math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B) < 0.34 then "cabelo_tinta" else "plastico_tinta"
+	end
+	return if terno then "tecido_tinta" else "roupa_zumbi_tinta" -- o terno anda bem passado
 end
 
 -- até que distância (studs) vale a pena texturizar uma peça deste tamanho
@@ -19865,6 +19896,12 @@ local function arrancar(char: Model, nome: string, dir: Vector3, forca: number):
 		w.Parent = c
 	end
 	pedaco.PrimaryPart = copia
+	local cabeca, tronco = char:FindFirstChild("Head"), Corpo.tronco(char)
+	if CollectionService:HasTag(char, "Zumbi") and cabeca and cabeca:IsA("BasePart") and tronco then -- para a textura do pedaço (cliente)
+		pedaco:SetAttribute("Pele", cabeca.Color)
+		pedaco:SetAttribute("Camisa", tronco.Color)
+		if char:GetAttribute("Terno") or char:GetAttribute("Tipo") == "terno" then pedaco:SetAttribute("Terno", true) end
+	end
 	local pp = pastaPedacos()
 	pedaco.Parent = pp
 	-- o original some (a junta fica: o Humanoid continua de pé)
@@ -39705,7 +39742,7 @@ return TemaUI
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
 -- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS, EQUIPAMENTOS e ARMAS.
--- Personagens e zumbis NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila).
+-- Personagens NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila); zumbis: TexturasZumbi.
 --   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
 --     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
 --     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
@@ -40352,6 +40389,14 @@ local function atualizar()
 	pendentes = novas >= Config.TEXTURA_NOVAS
 end
 
+-- para os zumbis (Controllers/TexturasZumbi): a imagem, a cor que tinge uma neutra e a face com textura
+TexturasMundo.imagem = idDe
+TexturasMundo.textura = textura
+function TexturasMundo.tinta(nome: string, c: Color3): Color3
+	local m = corDe(nome)
+	return Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
+end
+
 function TexturasMundo.init()
 	pastaLocal = Instance.new("Folder")
 	pastaLocal.Name = "AdesivosLocais"
@@ -40396,6 +40441,186 @@ return TexturasMundo
             </Properties>
           </Item>
           <Item class="ModuleScript" referent="176">
+            <Properties>
+              <string name="Name">TexturasZumbi</string>
+              <string name="Source"><![CDATA[--!strict
+-- Texturas dos zumbis: pele podre, roupa rasgada, cabelo e carne (desenhos em ferramentas/texturas_cartoon.py), tingidas
+-- com a cor de cada peça. Qual peça leva qual textura: TexturasRegra.zumbi.
+--   * Só neste cliente e só nos mais perto da câmera: até ZUMBI_TEXTURA_RAIO studs e ZUMBI_TEXTURA_MAX zumbis. Quem já está
+--     vestido tem preferência, para não ficar trocando na divisa.
+--   * Economia: parte do corpo toda coberta por roupa, lado de dentro de peça fina e face miúda não ganham textura.
+--   * Perdeu um membro: a peça fica transparente e a textura sai na hora. O pedaço que cai no chão ganha a dele.
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any
+local TexturasRegra = require(Shared:WaitForChild("TexturasRegra") :: ModuleScript) :: any
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
+
+local TexturasZumbi = {}
+
+local CELULAR = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local RAIO: number = Config.ZUMBI_TEXTURA_RAIO * (if CELULAR then 0.7 else 1)
+local MAXIMO: number = if CELULAR then Config.ZUMBI_TEXTURA_MAX_CELULAR else Config.ZUMBI_TEXTURA_MAX
+local PASSO, POR_PASSO = 0.3, 2 -- segundos entre conferidas; zumbis novos vestidos em cada uma
+local FACE_MIN, FACES_MAX, FINA = 0.3, 120, 0.15 -- studs; faces por zumbi; peça mais fina que isso só leva textura por fora
+
+type Vestido = { texturas: { Instance }, sinais: { RBXScriptConnection } }
+local vestidos: { [Instance]: Vestido } = {}
+
+local LADOS: { { n: Enum.NormalId, v: Vector3 } } = {
+	{ n = Enum.NormalId.Front, v = Vector3.new(0, 0, -1) }, { n = Enum.NormalId.Back, v = Vector3.new(0, 0, 1) },
+	{ n = Enum.NormalId.Left, v = Vector3.new(-1, 0, 0) }, { n = Enum.NormalId.Right, v = Vector3.new(1, 0, 0) },
+	{ n = Enum.NormalId.Top, v = Vector3.new(0, 1, 0) },
+}
+
+-- largura e altura da face, e a grossura da peça nesse sentido
+local function medidas(s: Vector3, v: Vector3): (number, number, number)
+	if v.X ~= 0 then return s.Z, s.Y, s.X end
+	if v.Y ~= 0 then return s.X, s.Z, s.Y end
+	return s.X, s.Y, s.Z
+end
+
+local function vestirPeca(reg: Vestido, p: BasePart, base: BasePart?, pele: Color3, camisa: Color3, terno: boolean)
+	if p.Transparency > 0.5 then return end
+	local membro = if base then base.Name else p.Name
+	local nome: string? = TexturasRegra.zumbi(p.Size, p.Color, p.Material, pele, camisa, membro == "Head", terno)
+	local img = nome and TexturasMundo.imagem(nome)
+	if not nome or not img then return end
+	local fora = if base then p.CFrame:VectorToObjectSpace(p.Position - base.Position) else Vector3.zero
+	local cor, studs = TexturasMundo.tinta(nome, p.Color), TexturasRegra.ZUMBI[nome]
+	local minhas: { Instance } = {}
+	for _, l in LADOS do
+		if #reg.texturas >= FACES_MAX then break end
+		local larg, alt, grossa = medidas(p.Size, l.v)
+		if larg < FACE_MIN or alt < FACE_MIN then continue end
+		if base and grossa < FINA and l.v:Dot(fora) < 0 then continue end -- virada para dentro do corpo
+		local t = TexturasMundo.textura(p, l.n, img, studs, studs, 0)
+		t.Color3 = cor
+		table.insert(reg.texturas, t)
+		table.insert(minhas, t)
+	end
+	if #minhas == 0 then return end
+	table.insert(reg.sinais, p:GetPropertyChangedSignal("Transparency"):Connect(function()
+		if p.Transparency > 0.5 then
+			for _, t in minhas do t:Destroy() end
+		end
+	end))
+end
+
+-- a parte do corpo está toda dentro de uma peça de roupa?
+local function coberta(p: BasePart, roupas: { BasePart }?): boolean
+	if not roupas then return false end
+	for _, r in roupas do
+		local a, b = r.Size, p.Size
+		if a.X >= b.X and a.Y >= b.Y * 0.98 and a.Z >= b.Z and r.Transparency < 0.5 then return true end
+	end
+	return false
+end
+
+local function vestir(m: Instance, corpo: { BasePart }, roupas: { [BasePart]: { BasePart } }, pele: Color3, camisa: Color3, terno: boolean): Vestido
+	local reg: Vestido = { texturas = {}, sinais = {} }
+	for _, p in corpo do
+		if not coberta(p, roupas[p]) then vestirPeca(reg, p, nil, pele, camisa, terno) end
+	end
+	for base, lista in roupas do
+		-- as maiores primeiro: se bater no limite, falta nas miúdas
+		table.sort(lista, function(a, b) return a.Size.Magnitude > b.Size.Magnitude end)
+		for _, p in lista do vestirPeca(reg, p, base, pele, camisa, terno) end
+	end
+	return reg
+end
+
+local function vestirZumbi(m: Model)
+	local cabeca, torso, visual = m:FindFirstChild("Head"), Corpo.tronco(m) :: BasePart?, m:FindFirstChild("Visual")
+	if not cabeca or not cabeca:IsA("BasePart") or not torso or not visual then return end -- ainda chegando
+	if not visual:FindFirstChild("Perto") or not visual:FindFirstChild("Medio") then return end -- o AnimZumbi ainda vai devolver as peças
+	local corpo: { BasePart }, roupas: { [BasePart]: { BasePart } } = {}, {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and Corpo.nome6(p.Name) then table.insert(corpo, p) end
+	end
+	for _, p in visual:GetDescendants() do
+		if not p:IsA("BasePart") then continue end
+		local solda = p:FindFirstChildOfClass("Weld")
+		local base = solda and solda.Part0
+		if not base then continue end
+		local l = roupas[base]
+		if not l then
+			l = {}
+			roupas[base] = l
+		end
+		table.insert(l, p)
+	end
+	vestidos[m] = vestir(m, corpo, roupas, cabeca.Color, torso.Color, m:GetAttribute("Terno") == true or m:GetAttribute("Tipo") == "terno")
+end
+
+local function despir(m: Instance)
+	local reg = vestidos[m]
+	if not reg then return end
+	vestidos[m] = nil
+	for _, s in reg.sinais do s:Disconnect() end
+	for _, t in reg.texturas do t:Destroy() end
+end
+
+-- membro arrancado (Systems/Desmembramento): as cores do dono vêm nos atributos
+local function vestirPedaco(m: Instance)
+	local pele, camisa = m:GetAttribute("Pele"), m:GetAttribute("Camisa")
+	local base = m:IsA("Model") and m.PrimaryPart or nil
+	if typeof(pele) ~= "Color3" or typeof(camisa) ~= "Color3" or not base then return end
+	if (base.Position - workspace.CurrentCamera.CFrame.Position).Magnitude > RAIO then return end
+	local corpo: { BasePart }, soltas: { BasePart } = {}, {}
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then table.insert(if Corpo.nome6(p.Name) then corpo else soltas, p) end
+	end
+	vestir(m, corpo, { [base] = soltas }, pele, camisa, m:GetAttribute("Terno") == true)
+end
+
+local function conferir()
+	local olho = workspace.CurrentCamera.CFrame.Position
+	local perto: { { m: Model, d: number } } = {}
+	for _, m in CollectionService:GetTagged("Zumbi") do
+		local raiz = m:IsA("Model") and m:FindFirstChild("HumanoidRootPart")
+		if not raiz or not raiz:IsA("BasePart") then continue end
+		local d = (raiz.Position - olho).Magnitude * (if vestidos[m] then 0.85 else 1)
+		if d < RAIO then table.insert(perto, { m = m :: Model, d = d }) end
+	end
+	table.sort(perto, function(a, b) return a.d < b.d end)
+	local fica: { [Instance]: boolean } = {}
+	for i = 1, math.min(MAXIMO, #perto) do fica[perto[i].m] = true end
+	for m in vestidos do
+		if not fica[m] then despir(m) end
+	end
+	local novos = 0
+	for i = 1, math.min(MAXIMO, #perto) do
+		local m = perto[i].m
+		if novos < POR_PASSO and not vestidos[m] then
+			vestirZumbi(m)
+			if vestidos[m] then novos += 1 end
+		end
+	end
+end
+
+function TexturasZumbi.start()
+	if not TexturasMundo.imagem("pele_zumbi_tinta") then return end -- sem API de imagem e sem ids: fica liso
+	task.spawn(function()
+		local f = workspace:WaitForChild("Pedacos", 120)
+		if f then f.ChildAdded:Connect(function(m) task.delay(0.05, vestirPedaco, m) end) end -- as peças chegam logo depois
+	end)
+	while true do
+		local ok, erro = pcall(conferir :: any)
+		if not ok then warn("[TexturasZumbi] " .. tostring(erro)) end
+		task.wait(PASSO)
+	end
+end
+
+return TexturasZumbi
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="177">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -40643,7 +40868,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="177">
+  <Item class="Workspace" referent="178">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

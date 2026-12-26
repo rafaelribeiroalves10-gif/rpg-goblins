@@ -1,6 +1,6 @@
 --!strict
 -- Texturas "Poeira Pintada" (IDENTIDADE_VISUAL.md) nas peças de PRÉDIOS, RUAS, CARROS, VEÍCULOS, EQUIPAMENTOS e ARMAS.
--- Personagens e zumbis NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila).
+-- Personagens NÃO são tocados (só as pastas de equipamento vestido: Colete, Capacete, Cinto, Mochila); zumbis: TexturasZumbi.
 --   * Só no cliente e só perto: a cada TEXTURA_PASSO s, as peças a até TEXTURA_RAIO studs (no máximo TEXTURA_MAX)
 --     ganham uma Texture local por face visível (menos a de baixo); as que ficaram longe perdem — a memória fica
 --     limitada (textura Pixelated não comprime) e nada disso replica pela rede.
@@ -645,6 +645,14 @@ local function atualizar()
 		end
 	end
 	pendentes = novas >= Config.TEXTURA_NOVAS
+end
+
+-- para os zumbis (Controllers/TexturasZumbi): a imagem, a cor que tinge uma neutra e a face com textura
+TexturasMundo.imagem = idDe
+TexturasMundo.textura = textura
+function TexturasMundo.tinta(nome: string, c: Color3): Color3
+	local m = corDe(nome)
+	return Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
 end
 
 function TexturasMundo.init()
