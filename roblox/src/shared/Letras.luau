@@ -45,7 +45,7 @@ function Letras.escrever(L: { Caixa }, txt: string, cx: number, cy: number, z: n
 					local fim = c
 					while fim < w and string.sub(g[l], fim + 1, fim + 1) == "1" do fim += 1 end
 					local a, b = (u + c - 1) * px * sentido, (u + fim) * px * sentido
-					table.insert(L, { o = Vector3.new(cx + math.min(a, b), cy + (2.5 - l) * px, z), s = Vector3.new((fim - c + 1) * px, px, esp), c = cor, mat = mat })
+					table.insert(L, { o = Vector3.new(cx + math.min(a, b), cy + (2.5 - l) * px, z), s = Vector3.new((fim - c + 1) * px, px, esp), c = cor, mat = mat, letra = true })
 					c = fim
 				end
 				c += 1

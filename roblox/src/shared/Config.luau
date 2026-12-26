@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.70.0-beta",
+	VERSAO = "0.71.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -449,6 +449,12 @@ local Config = {
 	ZUMBI_VIDRO_A_TOA = 0.004, -- zumbi vagando encostado num carro: chance por "pensada" (0,2 s) de bater no vidro
 	ZUMBI_PISA_VIDRO = 0.35, -- zumbi que subiu num carro: chance de pisar e estourar um vidro
 	-- texturas "Poeira Pintada" (cliente; só com os ids preenchidos em Shared/Texturas.luau)
+	-- miudezas do mapa que somem de longe (Shared/Miudeza, Controllers/MiudezasMundo): miúda, pequena, média
+	MIUDEZA_TAMANHO = { 0.6, 1.5, 3 }, -- studs (raiz da maior face): menor que isso é desse tipo; maior que o último fica sempre
+	MIUDEZA_LONGE = { 90, 160, 260 }, -- studs da câmera até onde cada tipo aparece
+	MIUDEZA_CELULAR = 0.75, -- no celular as distâncias encolhem
+	MIUDEZA_COMPRIDA = 16, -- studs: mais comprida que isso nunca some
+	MIUDEZA_POR_QUADRO = 600, -- peças que mudam por quadro (sem engasgar andando)
 	TEXTURA_ESTILO = "cartoon", -- "cartoon" (contorno + volume + brilho) ou "poeira" (Poeira Pintada, o de antes)
 	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
 	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)

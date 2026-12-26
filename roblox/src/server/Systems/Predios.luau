@@ -76,7 +76,7 @@ local LOTE = 1500
 -- asfalto e concreto compridos são divididos em pedaços de até 64 studs: textura pixelada distorce no celular depois
 -- de ~16 repetições numa peça só (IDENTIDADE_VISUAL.md)
 local PEDACO, DIVIDIR = 64, 96
-local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, base: Vector3, colide: boolean, giro: CFrame?)
+local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material?, letra: boolean? }, base: Vector3, colide: boolean, giro: CFrame?)
 	if (cx.mat == Enum.Material.Asphalt or cx.mat == Enum.Material.Concrete) and cx.s.Y < 4 then
 		for _, e in { "X", "Z" } do
 			local len = if e == "X" then cx.s.X else cx.s.Z
@@ -102,6 +102,7 @@ local function parte(pai: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat
 	p.Material = cx.mat or Enum.Material.SmoothPlastic
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if cx.letra then p.Name = "Letra" end
 	p.CanCollide = colide
 	p.CanTouch = false
 	if not colide then

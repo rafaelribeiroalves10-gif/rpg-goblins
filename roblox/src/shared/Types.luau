@@ -14,7 +14,7 @@ export type Aparencia = {
 }
 
 -- Caixa em "pixels" do modelo (origem o, tamanho s), igual à versão web
-export type Caixa = { mao: boolean?,
+export type Caixa = { mao: boolean?, letra: boolean?, -- letra: pixel de letreiro (some mais tarde de longe)
 	o: Vector3,
 	s: Vector3,
 	c: Color3,

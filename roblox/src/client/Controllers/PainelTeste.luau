@@ -13,6 +13,7 @@ local ChefesModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local evTeste = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Teste") :: RemoteEvent
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local MiudezasMundo = require(script.Parent:WaitForChild("MiudezasMundo") :: ModuleScript) :: any
 local COR = TemaUI.COR
 
 local PainelTeste = {}
@@ -27,7 +28,7 @@ local function texto(pai: Instance, t: string, tam: number, cor: Color3?): TextL
 	return l
 end
 
-type Botao = { nome: string, cmd: string, arg: any }
+type Botao = { nome: string, cmd: string, arg: any, aqui: ((TextButton) -> ())? } -- aqui: resolve neste cliente, sem pedir ao servidor
 
 local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Botao })
 	local caixa = Instance.new("Frame")
@@ -63,7 +64,9 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 		lim.Parent = bt
 		bt.TextScaled = true
 		bt.Parent = grade
-		bt.Activated:Connect(function() evTeste:FireServer(b.cmd, b.arg) end)
+		bt.Activated:Connect(function()
+			if b.aqui then b.aqui(bt) else evTeste:FireServer(b.cmd, b.arg) end
+		end)
 	end
 end
 
@@ -196,6 +199,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "ESCONDERIJO", cmd = "esconderijo" },
 		{ nome = "TEMPO: LIMPO", cmd = "tempo", arg = "limpo" }, { nome = "TEMPO: CHUVA", cmd = "tempo", arg = "chuva" },
 		{ nome = "TEMPO: TEMPESTADE", cmd = "tempo", arg = "tempestade" }, { nome = "TEMPO: NEBLINA", cmd = "tempo", arg = "neblina" }, { nome = "LOOT AQUI", cmd = "loot" },
+		{ nome = "MIUDEZAS: SOMEM", cmd = "", aqui = function(bt: TextButton) bt.Text = if MiudezasMundo.alternar() then "MIUDEZAS: SOMEM" else "MIUDEZAS: TODAS" end },
 	})
 	-- cada chefe sozinho, na frente do jogador
 	local chefes: { any } = { { nome = "PACIENTE ZERO", cmd = "terno" }, { nome = "ELE ATACA JÁ", cmd = "terno_ataca" } }
