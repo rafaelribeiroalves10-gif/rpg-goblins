@@ -68,7 +68,7 @@ local function grupoPiloto(char: Instance?, grupo: string)
 end
 
 -- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
-local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFrame, dono: Player?): Model
+local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFrame, dono: Player?, gasolina: number?): Model
 	local E = Config.MOTO_ESCALA
 	local partes = MotoModelo.montar(c.motoCor, c.motoDesgaste)
 	local modelo = Instance.new("Model")
@@ -211,6 +211,8 @@ local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFram
 		end
 	end)
 
+	modelo:SetAttribute("Tanque", Config.MOTO_TANQUE) -- gasolina: Systems/Combustivel
+	modelo:SetAttribute("Combustivel", gasolina or Config.MOTO_COMECA)
 	if dono then modelo:SetAttribute("Dono", dono.UserId) end
 	CollectionService:AddTag(modelo, "Moto")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
@@ -236,8 +238,9 @@ function Motos.reconstruir(j: Player)
 		return
 	end
 	local cf = noChao(m.PrimaryPart.CFrame)
+	local gasolina = m:GetAttribute("Combustivel") :: number?
 	m:Destroy()
-	motos[j] = construir(Personagens.obter(j), cf, j)
+	motos[j] = construir(Personagens.obter(j), cf, j, gasolina)
 end
 
 local function pertoDe(j: Player): CFrame?

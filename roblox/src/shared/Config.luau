@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.54.0-beta",
+	VERSAO = "0.55.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -20,6 +20,17 @@ local Config = {
 	MOTO_GIRO = 1.9, -- rad/s de curva no máximo
 	MOTO_INCLINACAO = 0.38,
 	MOTO_DESCANSO = 0.09, -- inclinação parada no descanso lateral
+	-- gasolina (litros); consumo por stud andado e por segundo com o motor ligado parado
+	MOTO_TANQUE = 12, MOTO_CONSUMO = 0.0004, MOTO_CONSUMO_PARADA = 0.002, -- tanque cheio: uns 8 min acelerando tudo
+	MOTO_COMECA = 7, -- litros quando o jogador entra
+	MOTO_SEM_GASOLINA = 7, -- studs/s: empurrada no pé, com o tanque seco
+	VIATURA_TANQUE = 60, VIATURA_CONSUMO = 0.0024, VIATURA_CONSUMO_PARADA = 0.01, -- cheio: uns 8 min
+	VIATURA_COMECA = { 15, 35 }, -- litros (sorteia) nas viaturas largadas pelo mapa
+	BOMBA_VAZAO = 4, -- litros/s na bomba do posto
+	BOMBA_ALCANCE = 9, -- da bomba até a lataria
+	BOMBA_RESERVA = 150, -- litros em cada bomba
+	BOMBA_VOLTA_DIA = 75, -- litros que voltam em cada bomba quando amanhece
+	GALAO_LITROS = 10,
 	MOTO_DEGRAU = 2.2, -- altura máxima de obstáculo que a moto sobe (lombada, meio-fio, poste caído, capô)
 	-- viatura 4x4 do exército (sem toldo): 2 na cabine, 4 sentados na carroceria e espaço para ir em pé; fica parada
 	-- pelo mapa, qualquer um pega

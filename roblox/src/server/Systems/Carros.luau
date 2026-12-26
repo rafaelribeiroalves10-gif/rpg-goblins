@@ -38,7 +38,7 @@ local ACHADOS: { [string]: { Achado } } = {
 		{ id = "remedio", peso = 2, min = 1, max = 1 }, { id = "pano", peso = 2, min = 1, max = 2 },
 	},
 	picape = {
-		{ id = "sucata", peso = 4, min = 2, max = 5 }, { id = "lenha", peso = 3, min = 1, max = 3 }, { id = "reparo", peso = 1, min = 1, max = 1 },
+		{ id = "sucata", peso = 4, min = 2, max = 5 }, { id = "lenha", peso = 3, min = 1, max = 3 }, { id = "reparo", peso = 1, min = 1, max = 1 }, { id = "gasolina", peso = 1.5, min = 1, max = 1 },
 		{ id = "m12", peso = 2, min = 3, max = 6 }, { id = "agua", peso = 2, min = 1, max = 2 },
 	},
 	kombi = {

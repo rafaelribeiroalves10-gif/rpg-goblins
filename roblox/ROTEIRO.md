@@ -53,6 +53,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] **Portas e móveis que abrem (0.52.0):** todas as portas, gavetas, armários e caixas; hospital com mais detalhe e mais remédio
 - [x] **Rua da Fábrica (0.53.0):** metalúrgica toda aberta, ferro-velho em frente, galpões, oficinas e casas
 - [x] **Av. da Escola (0.54.0):** casas, lojinhas, praça com igreja e posto de gasolina
+- [x] **Gasolina (0.55.0):** posto maior com bombas que abastecem, tanque na moto e na viatura, galão
 - [ ] **Etapa 2, o que falta (uma coisa por vez):** os lados da Rua do Quartel
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

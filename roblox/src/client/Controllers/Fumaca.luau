@@ -89,6 +89,7 @@ local function escapamentos(dt: number, agora: number, olho: Vector3)
 			for _, b in e.bancos do
 				if b.Occupant then ligado = true end
 			end
+			if m:GetAttribute("Combustivel") == 0 then ligado = false end -- tanque seco
 			local vel = raiz.AssemblyLinearVelocity.Magnitude
 			e.acel += ((vel - e.vel) / math.max(dt, 1 / 240) - e.acel) * math.min(1, dt * 6)
 			e.vel = vel

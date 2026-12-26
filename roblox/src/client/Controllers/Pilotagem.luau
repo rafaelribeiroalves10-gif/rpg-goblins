@@ -21,6 +21,7 @@ local impacto: number? = nil -- fator de perda de velocidade do último atropelo
 local atropelados = 0
 local placar: TextLabel
 local tAvisoAtropelo = 0
+local tanqueTxt: TextLabel, tanqueCheio: Frame
 
 local function criarHud()
 	hud = Instance.new("ScreenGui")
@@ -60,6 +61,21 @@ local function criarHud()
 	placar.TextColor3 = Color3.fromRGB(190, 220, 150)
 	placar.Text = ""
 	placar.Parent = hud
+	-- tanque: litros e barra
+	tanqueTxt = placar:Clone()
+	tanqueTxt.Position = UDim2.new(0, 24, 1, -196)
+	tanqueTxt.Size = UDim2.fromOffset(300, 24)
+	tanqueTxt.Parent = hud
+	local trilho = Instance.new("Frame")
+	trilho.Position = UDim2.new(0, 24, 1, -168)
+	trilho.Size = UDim2.fromOffset(180, 14)
+	trilho.BackgroundColor3 = Color3.fromRGB(24, 21, 18)
+	trilho.BorderSizePixel = 0
+	trilho.Parent = hud
+	tanqueCheio = Instance.new("Frame")
+	tanqueCheio.Position = UDim2.fromOffset(2, 2)
+	tanqueCheio.BorderSizePixel = 0
+	tanqueCheio.Parent = trilho
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -82,6 +98,16 @@ local VIATURA: Params = {
 	giro = Config.VIATURA_GIRO, incl = 0, pesada = true,
 }
 local pesadaAtual = false
+
+local VERDE, AMARELO, VERMELHO = Color3.fromRGB(190, 220, 150), Color3.fromRGB(226, 178, 60), Color3.fromRGB(214, 84, 62)
+local function mostrarTanque(tem: number, tanque: number)
+	local f = math.clamp(tem / math.max(tanque, 0.1), 0, 1)
+	local cor = if f > 0.4 then VERDE elseif f > 0.15 then AMARELO else VERMELHO
+	tanqueTxt.Text = if tem <= 0 then "SEM GASOLINA" else string.format("GASOLINA %.1f/%d L", tem, tanque)
+	tanqueTxt.TextColor3 = cor
+	tanqueCheio.BackgroundColor3 = cor
+	tanqueCheio.Size = UDim2.new(f, -4 * f, 1, -4)
+end
 
 local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params)
 	parar()
@@ -141,6 +167,10 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		local vira = banco.SteerFloat -- +1 direita
 		local freio = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 		local max = P.max
+		-- tanque seco: a viatura não acelera; a moto vai empurrada no pé (freio e embalo continuam)
+		local tem = moto:GetAttribute("Combustivel") :: number? or 1
+		mostrarTanque(tem, moto:GetAttribute("Tanque") :: number? or 1)
+		if tem <= 0 and acel * v >= 0 and (P.pesada or math.abs(v) >= Config.MOTO_SEM_GASOLINA) then acel = 0 end
 		-- pista molhada (Systems/Tempo): freia e acelera pior
 		local molhada = workspace:GetAttribute("Umidade") :: number? or 0
 		local fr, ac = P.freio * (1 - 0.35 * molhada), P.acel * (1 - 0.25 * molhada)

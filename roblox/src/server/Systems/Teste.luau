@@ -31,6 +31,7 @@ local Infeccao = require(script.Parent.Infeccao)
 local Zumbis = require(script.Parent.Zumbis)
 local Carros = require(script.Parent.Carros)
 local Tempo = require(script.Parent.Tempo)
+local Combustivel = require(script.Parent.Combustivel)
 
 local Teste = {}
 
@@ -186,6 +187,8 @@ local function comando(j: Player, cmd: any, arg: any)
 			hum.Sit = false
 			char:PivotTo(CFrame.new(p))
 		end
+	elseif cmd == "tanque" then
+		if not Combustivel.teste(raiz.Position, arg == "cheio") then aviso(j, "NENHUM VEÍCULO PERTO") end
 	elseif cmd == "tempo" and typeof(arg) == "string" then
 		Tempo.forcar(arg)
 		aviso(j, `TEMPO: {string.upper(arg)} (MUDA AOS POUCOS)`)

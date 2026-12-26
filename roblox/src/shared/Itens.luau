@@ -42,6 +42,18 @@ local function lista(): ({ Caixa }, (number, number, number, number, number, num
 	end
 end
 
+-- galão de metal com alça, nervuras em X e bico (cheio = tampa amarela e gota na frente)
+local function galao(cor: Color3, cheio: boolean): { Caixa }
+	local L, B = lista()
+	local M, esc = Enum.Material.Metal, cor:Lerp(hex("#1c1d1f"), 0.3)
+	B(-4, 0, -2, 8, 10, 4, cor, M); B(-4.1, 0, -2.1, 8.2, 0.8, 4.2, esc, M); B(-4.1, 9.3, -2.1, 8.2, 0.8, 4.2, esc, M)
+	B(-2.6, 10, -0.5, 0.8, 1.4, 1, esc, M); B(1, 10, -0.5, 0.8, 1.4, 1, esc, M); B(-2.6, 11.4, -0.5, 4.4, 0.7, 1, esc, M)
+	B(2.4, 10, -0.8, 1.4, if cheio then 1.4 else 0.7, 1.6, if cheio then hex("#d8a62a") else hex("#3a3d41"), M)
+	for k = 0, 4 do B(-2.8 + k, 2.4 + k, 2, 1, 1, 0.12, esc, M); if k ~= 2 then B(1.2 - k, 2.4 + k, 2, 1, 1, 0.12, esc, M) end end
+	if cheio then B(-1, 4, 2.1, 2, 1.8, 0.14, hex("#d8a62a")); B(-0.5, 5.8, 2.1, 1, 0.8, 0.14, hex("#d8a62a")) end
+	return L
+end
+
 local DEFS: { Item } = {
 	{
 		id = "sucata", nome = "Sucata", desc = "Pedaços de metal, parafusos e chapa. Material.",
@@ -337,6 +349,18 @@ local DEFS: { Item } = {
 			B(-3.5, 3, -2, 1.2, 0.4, 3.5, hex("#5d6b7a"), Enum.Material.Fabric) -- remendo de pano em cima
 			return L
 		end,
+	},
+	{
+		id = "gasolina", nome = "Galão de gasolina", desc = "Usar perto da moto ou da viatura: 10 litros no tanque. O galão vazio volta para você.",
+		pilha = 1, usavel = true, loot = { min = 1, max = 1, peso = 0.4 }, escala = 0.1,
+		icone = { { 3, 5, 10, 10, hex("#a83228") }, { 3, 5, 10, 2, hex("#c2483a") }, { 5, 2, 6, 1, hex("#a83228") }, { 5, 3, 1, 2, hex("#a83228") }, { 10, 3, 1, 2, hex("#a83228") }, { 11, 2, 3, 3, hex("#d8a62a") }, { 6, 8, 4, 4, hex("#d8a62a") } },
+		caixas = function() return galao(hex("#a83228"), true) end,
+	},
+	{
+		id = "galao", nome = "Galão vazio", desc = "Encha na bomba do posto de gasolina, na Av. da Escola (tecla N).",
+		pilha = 2, usavel = true, loot = { min = 1, max = 1, peso = 0.4 }, escala = 0.1,
+		icone = { { 3, 5, 10, 10, hex("#7a4a42") }, { 3, 5, 10, 2, hex("#8f5a50") }, { 5, 2, 6, 1, hex("#7a4a42") }, { 5, 3, 1, 2, hex("#7a4a42") }, { 10, 3, 1, 2, hex("#7a4a42") }, { 11, 3, 2, 2, hex("#3a3d41") } },
+		caixas = function() return galao(hex("#7a4a42"), false) end,
 	},
 }
 

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.54.0)
+## Versão beta (0.55.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -150,9 +150,20 @@ Quarta rua com construção dos lados: galpões de depósito, oficinas, casas de
 A rua que sai do portão: casas, sobrados e lojinhas (papelaria, uniformes, padaria, lan house...), todos com o térreo aberto, e:
 - **Praça** (84 x 68): coreto, ipê amarelo, parquinho, banca de jornal, carrinho de pipoca e a **igreja** (bancos, vitrais, altar,
   sacristia com cofre). A **torre do sino** tem escada de mão por dentro e uma arma lá em cima; dá para vigiar a avenida.
-- **Posto de gasolina** (60 x 48): quatro bombas, conveniência com geladeiras, banheiro e troca de óleo. A gasolina é só cenário.
+- **Posto de gasolina** (100 x 76, maior desde a 0.55.0): ver "Gasolina" abaixo.
 - **Loot:** comida, água e pano (lista `ACHADOS` do sistema `Avenida`); na igreja, curas.
 - Código: `AvenidaModelo` (desenho, com os pincéis de `FabricaModelo.obra`), `Avenida` (monta, usando `Hospital.erguerLugares`).
+
+## Gasolina e o posto grande (0.55.0)
+- **Posto:** 4 ilhas com 8 bombas, caminhão-tanque, conveniência, escritório com cofre, 2 banheiros, troca de óleo com 2 boxes e
+  lava-rápido em túnel (a viatura passa por dentro e sai pelos fundos).
+- **Tanque:** moto 12 L (começa com 7), viatura 60 L (começa com 15 a 35). Cheio dura uns 8 min na velocidade máxima. O painel do
+  veículo mostra os litros. Seco: a moto anda empurrada, bem devagar; a viatura para.
+- **Bomba:** encoste o veículo e aperte **B** (B de novo para). São 4 L/s, com mangueira e visor. Cada bomba tem 150 L e recupera
+  75 L quando amanhece.
+- **Galão:** **N** na bomba enche o galão vazio; USAR perto do veículo despeja 10 L e devolve o vazio. Dois galões sempre voltam no
+  posto; também saem de armários de ferramentas, caixas de peças e picapes.
+- Código: sistema `Combustivel`; números em `Config` (`MOTO_TANQUE`, `VIATURA_CONSUMO`, `BOMBA_*`, `GALAO_LITROS`).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

@@ -273,6 +273,7 @@ local function veiculos(agora: number)
 			for _, b in e.bancos do
 				if b.Occupant then ligado = true end
 			end
+			if m:GetAttribute("Combustivel") == 0 then ligado = false end -- tanque seco
 			local perto = (raiz.Position - olho).Magnitude < RAIO_VEICULO
 			if ligado and not e.ligado and perto then Audio.tocar("partida", raiz, { tom = if moto then 1.3 else 1 }) end
 			e.ligado = ligado
@@ -290,6 +291,28 @@ local function veiculos(agora: number)
 				local k = math.clamp(e.vel / (if moto then 70 else 55), 0, 1)
 				Audio.ajustar(s, 0.55 + 0.6 * k, 0.8 + 0.75 * k)
 			end
+		end
+	end
+end
+
+-- bomba do posto ligada: motorzinho em loop (Systems/Combustivel)
+local bombasLigadas: { [BasePart]: Sound } = {}
+local function bombasDoPosto()
+	for _, b in CollectionService:GetTagged("BombaPosto") do
+		if not b:IsA("BasePart") then continue end
+		local som = bombasLigadas[b]
+		if b:GetAttribute("Ligada") and not som then
+			local novo = Audio.loop("bomba_posto", b)
+			if novo then bombasLigadas[b] = novo end
+		elseif som and not b:GetAttribute("Ligada") then
+			som:Destroy()
+			bombasLigadas[b] = nil
+		end
+	end
+	for b, som in bombasLigadas do
+		if not b.Parent then
+			som:Destroy()
+			bombasLigadas[b] = nil
 		end
 	end
 end
@@ -368,6 +391,7 @@ function SonsMundo.start()
 		local agora = os.clock()
 		olharRecargas()
 		veiculos(agora)
+		bombasDoPosto()
 		gemidos(agora)
 	end)
 end

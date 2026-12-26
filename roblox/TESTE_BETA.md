@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.54.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.55.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.54.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.55.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -520,3 +520,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. **POSTO:** passe entre as bombas, abra a conveniência, as geladeiras, a registradora, o banheiro e a porta da troca de óleo.
 6. À noite: as hordas chegam ao portão normalmente, sem travar nas construções novas?
 7. FPS: esta rua somou perto de 7 mil peças; o mapa está com uns 83 mil.
+
+## Novo na 0.55.0: gasolina e posto maior
+1. Suba na moto: o painel mostra GASOLINA e a barra? Desce conforme anda?
+2. **P > EQUIPAMENTO > TANQUE SECO** (em cima da moto): ela só anda bem devagar, sem som de motor nem fumaça? Na viatura: não anda?
+3. **P > IR PARA > POSTO**, traga a moto pelo menu, encoste numa bomba e aperte **B**: a mangueira liga na moto, o visor conta os
+   litros, o tanque enche e solta sozinho? Teste também sentado na moto.
+4. Aperte B e saia andando: a mangueira solta?
+5. Pegue um galão no chão do posto, segure **N** na bomba, vá até um veículo e USE no inventário: +10 L e o galão vazio volta?
+6. Entre com a viatura entre as bombas e atravesse o lava-rápido até os fundos: passa sem enroscar?
+7. Com 2 jogadores: um abastece e o outro vê a mangueira e os litros subindo?

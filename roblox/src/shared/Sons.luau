@@ -109,6 +109,7 @@ Sons.LISTA = {
 	-- ===== veículos (motor em loop: o tom segue a velocidade) =====
 	motor_moto = { ids = { 9112787430 }, vol = 0.5, alcance = 160, perto = 10 }, -- Go Kart Engine Constant 1
 	motor_giratoria = { ids = { 9112787430 }, vol = 0.35, alcance = 90, perto = 8, tom = 1.6 }, -- motor elétrico dos canos (o mesmo loop da moto, mais agudo)
+	bomba_posto = { ids = { 9112787430 }, vol = 0.22, alcance = 60, perto = 6, tom = 0.7 }, -- bomba de gasolina (o loop da moto, grave e baixo)
 	motor_viatura = { ids = { 9112787519 }, vol = 0.6, alcance = 180, perto = 12, tom = 0.6 }, -- Go Kart Exhaust Constant 1
 	partida = { ids = { 9112983172 }, vol = 0.7, alcance = 90, perto = 8 }, -- 1987 Jeep Wrangler Hard Start Engine Start 1
 	-- ===== zumbis =====

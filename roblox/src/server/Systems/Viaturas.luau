@@ -286,6 +286,8 @@ local function construir(cf: CFrame): Viatura
 		end
 	end)
 
+	modelo:SetAttribute("Tanque", Config.VIATURA_TANQUE) -- gasolina: Systems/Combustivel
+	modelo:SetAttribute("Combustivel", math.random(Config.VIATURA_COMECA[1], Config.VIATURA_COMECA[2]))
 	CollectionService:AddTag(modelo, "Viatura")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace

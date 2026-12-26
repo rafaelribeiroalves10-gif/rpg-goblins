@@ -86,7 +86,7 @@ local FAIXAS: { Faixa } = {
 	{ rua = HOSPITAL, lado = -1, de = 152, ate = 383 }, { rua = HOSPITAL, lado = -1, de = 418, ate = 600 },
 	{ rua = FABRICA, lado = 1, de = 152, ate = 322 }, { rua = FABRICA, lado = 1, de = 478, ate = 600 },
 	{ rua = FABRICA, lado = -1, de = 152, ate = 352 }, { rua = FABRICA, lado = -1, de = 448, ate = 600 },
-	{ rua = ESCOLA, lado = 1, de = 152, ate = 398 }, { rua = ESCOLA, lado = 1, de = 463, ate = 600 },
+	{ rua = ESCOLA, lado = 1, de = 152, ate = 378 }, { rua = ESCOLA, lado = 1, de = 482, ate = 600 },
 	{ rua = ESCOLA, lado = -1, de = 152, ate = 256 }, { rua = ESCOLA, lado = -1, de = 345, ate = 600 },
 }
 local FEIRA = { rua = MERCADO, lado = -1, de = 332, ate = 398, fundo = 46 }

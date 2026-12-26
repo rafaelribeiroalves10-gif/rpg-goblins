@@ -120,6 +120,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "COLETE", cmd = "vestir", arg = "colete" }, { nome = "CAPACETE", cmd = "vestir", arg = "capacete" },
 		{ nome = "MOCHILA", cmd = "vestir", arg = "mochila" }, { nome = "CINTO", cmd = "vestir", arg = "cinto" },
 		{ nome = "TUDO", cmd = "vestir", arg = "tudo" },
+		{ nome = "TANQUE CHEIO", cmd = "tanque", arg = "cheio" }, { nome = "TANQUE SECO", cmd = "tanque", arg = "seco" },
 	})
 	local itens: { Botao } = {}
 	for _, d in Itens.LISTA do
