@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.42.1)
+## Versão beta (0.43.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -34,6 +34,16 @@ As duas usam as mesmas texturas das outras armas. Giratória: aço oxidado na ca
 nas aletas e braçadeiras, cabos pontilhados, caixa oliva, couro, fitas e ferrugem. Cano duplo: madeira na coronha e na
 telha, báscula de aço escovado, canos com fuligem, couro e soleira de borracha. O limite por arma subiu de 60 para 100
 peças (a giratória passava). Em todas as armas, a textura agora some junto com a peça escondida na recarga e no saque.
+
+## Sniper de ferrolho (0.43.0)
+120 de dano (1,5x na cabeça), 5 tiros de 7,62, alcance de 500 studs. **Botão direito segurado** (ou o botão MIRA no
+celular): a arma sobe ao rosto e a luneta abre em 0,3 s, com zoom, retículo, mouse mais lento e o balanço da
+respiração (deitado balança 1/4; andando ou cansado, mais). Mirando anda a 40% e não corre. Pela luneta o tiro vai no
+ponto; do quadril espalha bastante. A cada tiro a mão direita solta o punho e puxa o ferrolho, que joga a cápsula fora.
+Recarga de 2,9 s: troca o carregador e fecha com o ferrolho. Há 1 pelo mapa e sai nos esconderijos épicos; guarda na
+mochila ou no colete. `SniperModelo`, `Luneta`, `animarSniper`, `Config.SNIPER_*`, remote `Mirar`.
+**Câmera, em todas as armas:** o coice e a descida do pouso eram somados de novo a cada quadro (a vista subia e não
+voltava); agora sobem e voltam. Se o coice parecer fraco, aumente `CAMERA_COICE_PITCH`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

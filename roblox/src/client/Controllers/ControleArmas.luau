@@ -18,6 +18,8 @@ local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) ::
 local TweenService = game:GetService("TweenService")
 local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any -- mira pelo centro da tela em 3ª pessoa
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- molas do coice
+local Luneta = require(script.Parent:WaitForChild("Luneta") :: ModuleScript) :: any -- zoom e retículo da sniper
+local evMirar = Remotes:WaitForChild("Mirar") :: RemoteEvent
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
 local mirando = false
@@ -26,6 +28,11 @@ local mirando = false
 local function mirar(liga: boolean, t: Tool?)
 	mirando = liga
 	CameraOmbro.mirando(liga)
+	if t and t:GetAttribute("Tipo") == "sniper" or Luneta.dentro() or not liga then Luneta.mirar(liga) end
+	if t and t:GetAttribute("Tipo") == "sniper" then
+		evMirar:FireServer(liga)
+		return -- o zoom é da Luneta
+	end
 	local camera = workspace.CurrentCamera
 	local mira = t and t:GetAttribute("Acc_mira")
 	local fov = if liga and mira == "luneta" then 22 elseif liga and mira == "mira_ponto" then 52 else FOV_NORMAL
@@ -210,7 +217,7 @@ local function atualizarHud()
 		return
 	end
 	local res = reserva(t)
-	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" elseif t:GetAttribute("Tipo") == "dupla" then "TROCANDO OS CARTUCHOS" elseif t:GetAttribute("Tipo") == "giratoria" then "TROCANDO A CAIXA DE MUNIÇÃO" else "RECARREGANDO")
+	estadoTxt.Text = if t:GetAttribute("Recarregando") then (if pistola or t:GetAttribute("Tipo") == "fuzil" or t:GetAttribute("Tipo") == "ia2" or t:GetAttribute("Tipo") == "sniper" then "TROCANDO O PENTE" elseif t:GetAttribute("Tipo") == "revolver" then "RECARREGANDO O TAMBOR" elseif t:GetAttribute("Tipo") == "dupla" then "TROCANDO OS CARTUCHOS" elseif t:GetAttribute("Tipo") == "giratoria" then "TROCANDO A CAIXA DE MUNIÇÃO" else "RECARREGANDO")
 		elseif mun == 0 and res == 0 then `SEM MUNIÇÃO {calibreDe(t)}`
 		elseif mun == 0 then `VAZIA - R  (+{res})`
 		else `{mun}/{(t:GetAttribute("Capacidade") :: number?) or 0}  +{res} {calibreDe(t)}`
@@ -225,14 +232,19 @@ local function coice(forca: number)
 	Locomocao.empurra(molaY, Config.CAMERA_COICE_LADO * forca * lado * (0.5 + math.random() * 0.5))
 	Locomocao.empurra(molaR, Config.CAMERA_COICE_LADO * 0.8 * forca * -lado)
 end
+local coiceAnt = Vector2.zero
 local function camCoice(dt: number)
 	Locomocao.passoMola(molaP, dt)
 	Locomocao.passoMola(molaY, dt)
 	Locomocao.passoMola(molaR, dt)
-	if molaP.x == 0 and molaY.x == 0 and molaR.x == 0 then return end
+	if molaP.x == 0 and molaY.x == 0 and molaR.x == 0 and coiceAnt == Vector2.zero then return end
 	local cam = workspace.CurrentCamera
 	if cam.CameraType ~= Enum.CameraType.Custom then return end
-	cam.CFrame *= CFrame.Angles(math.clamp(molaP.x, -0.03, Config.CAMERA_COICE_MAX), molaY.x, molaR.x)
+	-- a câmera do Roblox parte da direção do quadro anterior: entra só a DIFERENÇA (senão cada quadro somaria o coice
+	-- inteiro e a vista não voltaria); a inclinação (Z) não fica guardada, essa vai inteira
+	local p, y = math.clamp(molaP.x, -0.03, Config.CAMERA_COICE_MAX), molaY.x
+	cam.CFrame *= CFrame.Angles(p - coiceAnt.X, y - coiceAnt.Y, molaR.x)
+	coiceAnt = Vector2.new(p, y)
 end
 
 -- giratória: desde quando o gatilho está apertado (canos embalando) e o último pedido, como o servidor conta
@@ -271,6 +283,7 @@ local function tentarAtirar()
 		giroPedido = agora
 		if agora - giroDesde < Config.GIRATORIA_GIRO then return end -- só embalando: ainda não tem coice
 	end
+	if t:GetAttribute("Tipo") == "sniper" then Luneta.tiro() end
 	local base = Config.COICE_CAMERA[t:GetAttribute("Tipo") :: string] or 1
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
@@ -283,7 +296,10 @@ local function equipar(t: Tool)
 	montarIcones(t)
 	hud.Enabled = true
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Municao"):Connect(atualizarHud))
-	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(atualizarHud))
+	table.insert(conexoesHud, t:GetAttributeChangedSignal("Recarregando"):Connect(function()
+		if t:GetAttribute("Recarregando") and mirando and t:GetAttribute("Tipo") == "sniper" then mirar(false, t) end -- tira o olho da luneta
+		atualizarHud()
+	end))
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Presa"):Connect(atualizarHud))
 	table.insert(conexoesHud, jogador:GetAttributeChangedSignal("Inventario"):Connect(atualizarHud)) -- reserva de munição
 	table.insert(conexoesHud, t:GetAttributeChangedSignal("Capacidade"):Connect(function() -- mochila muda o tanto de granadas
@@ -297,10 +313,13 @@ local function equipar(t: Tool)
 	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	ContextActionService:SetTitle("RecarregarArma", "R")
 	ContextActionService:BindAction("MirarArma", function(_, estado)
-		if not t:GetAttribute("Acc_mira") then return Enum.ContextActionResult.Pass end
+		local sniper = t:GetAttribute("Tipo") == "sniper"
+		if not t:GetAttribute("Acc_mira") and not sniper then return Enum.ContextActionResult.Pass end
+		if estado == Enum.UserInputState.Begin and sniper and t:GetAttribute("Recarregando") then return Enum.ContextActionResult.Sink end
 		if estado == Enum.UserInputState.Begin then mirar(true, t) elseif estado == Enum.UserInputState.End then mirar(false, t) end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
+	end, t:GetAttribute("Tipo") == "sniper", Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2) -- no celular a sniper ganha um botão
+	ContextActionService:SetTitle("MirarArma", "MIRA")
 	ContextActionService:BindAction("LanternaArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin and t:GetAttribute("Acc_lateral") == "lanterna" then evLanterna:FireServer() end
 		return Enum.ContextActionResult.Pass

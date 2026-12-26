@@ -107,3 +107,9 @@ Ligada no jogo na 0.40.0: `Config.GIRATORIA_*`, `Armas.DEFS.giratoria`, `PosesAr
 `src/shared/DuplaModelo.luau`, na escala da escopeta de bomba (0,48 × 1,14 × 3,67 studs). Listas: `corpo`, `canos`
 (giram em X em volta de `DOBRADICA`), `cart_d`/`cart_e` (cartuchos, giram com os canos e deslizam `CURSO_CARTUCHO`),
 `cao_d`/`cao_e` (cães, giram em X em volta de `CAO`). Já ligada no jogo (0.42.0).
+
+## Modelo novo: SniperModelo (sniper de ferrolho)
+
+`src/shared/SniperModelo.luau`, na escala da escopeta (0,62 × 1,51 × 4,71 studs). Listas: `corpo`, `ferrolho` (gira em Z
+em volta de `FERROLHO` e desliza `CURSO_FERROLHO`; a mão pega em `BOLA`), `carregador` (`CENTRO_CARREGADOR`) e `luneta`
+(alta de propósito: com a arma no rosto a ocular, `OLHO`, chega ao olho do boneco). Já ligada no jogo (0.43.0).

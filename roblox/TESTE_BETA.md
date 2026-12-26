@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.42.1 (roteiro de teste)
+# Fim do Mundo — Beta 0.43.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.42.1-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.43.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -388,3 +388,13 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 1. Pegue a GIRATÓRIA e a CANO DUPLO e olhe de perto: nenhuma peça grande pode estar lisa (balas, bocas e miras são lisas).
 2. Recarregue as duas, o fuzil e a pistola: quando o carregador, a caixa ou o cartucho some, não pode sobrar a textura
    dele flutuando no ar.
+
+## Novo na 0.43.0: sniper
+1. Painel (P) → ARMAS → **SNIPER**, munição 7,62 e mochila.
+2. Segure o botão direito: a arma sobe ao rosto e a luneta abre. Solte: fecha, o zoom e a velocidade do mouse voltam.
+3. Atire mirando: o retículo pula e volta para o mesmo ponto; o ferrolho corre e sai uma cápsula. O tiro vai no centro.
+4. Atire sem mirar: espalha. Mirando, tente correr: não corre.
+5. Deite (Z) e mire: balança bem menos.
+6. R com a luneta aberta: ela fecha, troca o carregador e puxa o ferrolho. Abrir o inventário também fecha a luneta.
+7. Com 2 jogadores: o outro vê a arma subir ao rosto e o ferrolho.
+8. **Todas as armas:** atire em rajada com o fuzil. A vista tem que subir e VOLTAR; antes ela ia subindo sozinha.

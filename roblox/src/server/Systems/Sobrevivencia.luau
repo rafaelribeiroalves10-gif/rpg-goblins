@@ -111,7 +111,8 @@ local function passo(dt: number)
 		-- metralhadora giratória na mão: pesada demais para correr e anda mais devagar
 		local naMao = char:FindFirstChildOfClass("Tool")
 		local pesada = naMao ~= nil and naMao:GetAttribute("Tipo") == "giratoria"
-		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not pesada
+		local mirando = naMao ~= nil and naMao:GetAttribute("Mirando") == true -- luneta da sniper
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not pesada and not mirando
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
 			e.gastou = agora
@@ -148,6 +149,7 @@ local function passo(dt: number)
 			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
 			if pesada and not char:GetAttribute("Deitado") then vel *= Config.GIRATORIA_VEL end
+			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
 		-- publica (inteiros: menos tráfego)

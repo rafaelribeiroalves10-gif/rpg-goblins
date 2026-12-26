@@ -212,13 +212,19 @@ end
 
 -- pouso de pulo/queda: a câmera desce junto com o corpo (uma fração) e olha um tiquinho para baixo, e volta.
 -- Só desloca o quadro desenhado (a câmera do Roblox refaz o CFrame dela a cada quadro, então não acumula).
+local pousoAnt = 0 -- a câmera guarda a direção do quadro anterior: o olhar para baixo entra pela diferença
 local function pouso()
 	local char = jogador.Character
 	local L = char and Locomocao.de(char)
 	local cam = workspace.CurrentCamera
+	if pousoAnt > 0 and (not L or L.agacha <= 0.001) then
+		cam.CFrame *= CFrame.Angles(pousoAnt * 0.12, 0, 0)
+		pousoAnt = 0
+	end
 	if not L or L.agacha <= 0.001 or cam.CameraType ~= Enum.CameraType.Custom then return end
 	local d = L.agacha * Config.CAMERA_POUSO
-	cam.CFrame *= CFrame.new(0, -d, 0) * CFrame.Angles(-d * 0.12, 0, 0)
+	cam.CFrame *= CFrame.new(0, -d, 0) * CFrame.Angles(-(d - pousoAnt) * 0.12, 0, 0)
+	pousoAnt = d
 end
 
 function CameraOmbro.init()

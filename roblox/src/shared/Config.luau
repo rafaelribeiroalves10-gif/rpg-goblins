@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.42.1-beta",
+	VERSAO = "0.43.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -103,6 +103,19 @@ local Config = {
 	DUPLA_ALCANCE = 110,
 	DUPLA_DANO = 13, -- por chumbo
 	DUPLA_RECARGA = 2.4, -- os dois cartuchos de uma vez
+	-- sniper de ferrolho (mesma escala): um tiro forte e muito longe; sem mirar espalha bastante
+	SNIPER_CAPACIDADE = 5,
+	SNIPER_CADENCIA = 1.35, -- tempo de puxar o ferrolho
+	SNIPER_ESPALHAMENTO = 0.05, -- do quadril
+	SNIPER_ESPALHAMENTO_MIRA = 0.0012, -- pela luneta
+	SNIPER_ALCANCE = 500,
+	SNIPER_DANO = 120,
+	SNIPER_RECARGA = 2.9,
+	SNIPER_MIRA_TEMPO = 0.3, -- s para a arma subir ao rosto e a luneta abrir
+	SNIPER_MIRA_VEL = 0.4, -- fração da velocidade de andar mirando (e não corre)
+	SNIPER_ZOOM = 13, -- campo de visão na luneta (normal: 70)
+	SNIPER_SENSIBILIDADE = 0.25, -- do mouse na luneta
+	SNIPER_BALANCO = 0.0035, -- rad da respiração (deitado: 1/4)
 	-- pistola (1 px do modelo = PISTOLA_ESCALA studs)
 	PISTOLA_ESCALA = 0.06,
 	PISTOLA_GROSSURA = 1.6, -- só na largura (a altura segue a escala)
@@ -293,11 +306,11 @@ local Config = {
 	FOLEGO_PULO = 8,
 	FOLEGO_VOLTA = 35, -- cansado até recuperar isto
 	-- armas pelo mapa (só a faca é item inicial)
-	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, sucata = 3, revolver = 2, fuzil = 2, ia2 = 2, escopeta = 2, dupla = 2, machado = 2, granada = 4 },
+	ARMAS_NO_MAPA = { pistola = 3, pistola40 = 2, sucata = 3, revolver = 2, fuzil = 2, ia2 = 2, escopeta = 2, dupla = 2, sniper = 1, machado = 2, granada = 4 },
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", giratoria = "m762" },
+	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", giratoria = "m762" },
 	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
@@ -407,9 +420,9 @@ local Config = {
 	COICE_RECUA = 0.08, -- studs: a arma vem para trás
 	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
 	COICE_FREQ_TRONCO = 2.5,
-	COICE_CORPO = { escopeta = 1, dupla = 1.2, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
+	COICE_CORPO = { escopeta = 1, dupla = 1.2, sniper = 1.1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
 	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
-	COICE_CAMERA = { escopeta = 1, dupla = 1.25, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
+	COICE_CAMERA = { escopeta = 1, dupla = 1.25, sniper = 1.1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)

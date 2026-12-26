@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local SniperModelo = require(Shared.SniperModelo)
 local DuplaModelo = require(Shared.DuplaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
 local Pistola1911Modelo = require(Shared.Pistola1911Modelo)
@@ -47,6 +48,7 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	espMira: number?, -- sniper: espalhamento olhando pela luneta (atributo Mirando)
 	giro: number?, -- metralhadora giratória: segundos segurando o gatilho até os canos embalarem
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
 	arremesso: boolean?, -- granada: o clique arremessa
@@ -152,6 +154,20 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	sniper = {
+		nome = "Sniper", dica = "Sniper de ferrolho — segure o botão direito para mirar pela luneta; R troca o carregador",
+		chumbos = 1, espalhamento = Config.SNIPER_ESPALHAMENTO, espMira = Config.SNIPER_ESPALHAMENTO_MIRA, alcance = Config.SNIPER_ALCANCE,
+		dano = Config.SNIPER_DANO, cadencia = Config.SNIPER_CADENCIA, capacidade = Config.SNIPER_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.SNIPER_RECARGA, pose = PosesArma.sniper,
+		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA),
+		pega = SniperModelo.PEGA, cano = SniperModelo.CANO,
+		partes = SniperModelo.montar,
+		moveis = {
+			{ lista = "ferrolho", pivo = "Ferrolho", junta = "JFerrolho", origem = SniperModelo.FERROLHO },
+			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
+			{ lista = "luneta", pivo = "Luneta", junta = "JLuneta" },
+		},
+	},
 	dupla = {
 		nome = "Escopeta de cano duplo", dica = "Escopeta de cano duplo — dois tiros quase juntos; R abre a arma e troca os cartuchos",
 		chumbos = Config.DUPLA_CHUMBOS, espalhamento = Config.DUPLA_ESPALHAMENTO, alcance = Config.DUPLA_ALCANCE,
@@ -228,7 +244,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla", "sniper" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -447,6 +463,17 @@ local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Mo
 	end)
 end
 
+-- mirar pela luneta (sniper): todos veem a arma subir ao rosto, quem mira anda devagar e o tiro sai certeiro
+local miraDesde: { [Tool]: number } = {}
+local function mirar(j: Player, liga: any)
+	local tool, d = empunhada(j)
+	if not tool or not d or not d.espMira then return end
+	local quer = liga == true and not tool:GetAttribute("Recarregando")
+	if (tool:GetAttribute("Mirando") == true) == quer then return end
+	tool:SetAttribute("Mirando", quer)
+	miraDesde[tool] = os.clock()
+end
+
 local function atirar(j: Player, alvo: any)
 	if typeof(alvo) ~= "Vector3" or alvo ~= alvo or alvo.Magnitude > 1e5 then return end
 	local tool, d, char, hum = empunhada(j)
@@ -499,6 +526,7 @@ local function atirar(j: Player, alvo: any)
 	local base = CFrame.lookAt(origem, origem + dir)
 	local ef = Acessorios.efeitos(tool)
 	local S, A = d.espalhamento * ef.espalhamento, d.alcance
+	if d.espMira and tool:GetAttribute("Mirando") and agora - (miraDesde[tool] or agora) > Config.SNIPER_MIRA_TEMPO * 0.7 then S = d.espMira end
 	Barulho.fazer(origem, ef.barulho) -- zumbis no raio escutam (com silenciador, quase nada)
 	local pontos: { Vector3 } = {}
 	local carne: { boolean | string } = {} -- true = sangue, "colete" = faísca no colete, false = poeira
@@ -600,6 +628,7 @@ local function recarregar(j: Player)
 		avisar(j, `SEM MUNIÇÃO {string.upper((Config.NOME_CALIBRE :: any)[calibre] or calibre)}`)
 		return
 	end
+	if tool:GetAttribute("Mirando") then tool:SetAttribute("Mirando", false) end
 	tool:SetAttribute("Recarregando", true)
 	local faltam = cap - (tool:GetAttribute("Municao") :: number? or 0)
 	tool:SetAttribute("RecargaQtd", if calibre then math.min(faltam, contarMunicao(j, calibre)) else faltam) -- quantos cartuchos a animação põe
@@ -738,6 +767,7 @@ function Armas.init()
 		modelos[tipo] = construir(tipo)
 	end
 	Rede.on("Atirar", 0.04, atirar) -- a giratória atira a cada 0,06 s
+	Rede.on("Mirar", 0.05, mirar, true) -- true: o último pedido (soltar) nunca se perde
 	Rede.on("Recarregar", 0.4, recarregar)
 	Rede.on("Golpear", 0.2, golpear)
 	Rede.on("Lanterna", 0.25, lanterna)
@@ -753,6 +783,7 @@ function Armas.init()
 			proxTiro[t] = nil
 			giroDesde[t] = nil
 			giroPedido[t] = nil
+			miraDesde[t] = nil
 			combos[t] = nil
 			repor[t] = nil
 		end
@@ -764,6 +795,7 @@ function Armas.init()
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]
 			if not d then continue end
+			if t:GetAttribute("Mirando") and not t:IsDescendantOf(workspace) then t:SetAttribute("Mirando", false) end -- guardou a sniper
 			-- giratória: soltou o gatilho (sem pedidos há 0,3 s), guardou ou largou: os canos desembalam
 			if d.giro and t:GetAttribute("Girando") and (agora - (giroPedido[t] or 0) > 0.3 or not t:IsDescendantOf(workspace)) then
 				t:SetAttribute("Girando", false)
