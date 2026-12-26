@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.46.0)
+## Versão beta (0.47.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -73,6 +73,14 @@ DO MORRO e DO QUARTEL. No fim de cada uma há uma ruína com ninho de zumbi.
 **O que ainda falta:** prédios ao longo das ruas; farmácia, hotel, shopping, favela, estrada e elevado do mapa antigo estão
 fora por enquanto; carros abandonados só na rua do portão e na oposta. Zumbi não derruba o portão.
 Para voltar ao mapa antigo inteiro: `Config.MAPA_ESTILO = "cidade"`. Código: `EscolaModelo`, `RuasModelo`, `Letras`.
+
+## Esgoto (0.47.0)
+Embaixo das 6 ruas e da avenida há um esgoto para andar dentro: galerias de 22 de largura ligadas entre si, com passarela
+dos dois lados, canal de água suja, pranchas, canos, setas pintadas, luzes de emergência, pingos e eco. **21 bueiros** (3 em
+cada rua e 3 na avenida) com tampa de ferro que se abre e fecha com E, de cima ou do alto da escada de mão; um em cada rua já está
+aberto. Lá embaixo: 12 pontos de loot (6 num acampamento) e um ninho de zumbi por rua, que só acorda com quem está no esgoto. No
+fim de cada rua o túnel desabou. Não passa embaixo da escola. O chão do mapa é recortado em cada bueiro (sistema `Mapa`).
+Código: `EsgotoModelo` (blocos), `Bueiros` (tampas), `Esgoto` (som e pingos). Só no mapa da escola.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

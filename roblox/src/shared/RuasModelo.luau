@@ -21,6 +21,10 @@ local M = Enum.Material
 RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao de fora (medido no meio de cada lado)
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.FIM = 640 -- onde as ruas acabam
+-- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
+-- quanto para o lado do meio
+RuasModelo.BUEIROS = { 289, 413, 537 }
+RuasModelo.BUEIRO_AVENIDA = 45
 RuasModelo.RUAS = {
 	{ nome = "AV. DA ESCOLA", cor = hex("#3d6e8f") }, -- sai do portão (+Z)
 	{ nome = "RUA DO MERCADO", cor = hex("#c96a2a") },
@@ -74,13 +78,24 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 			table.insert(t.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 		end
 		local function V(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
+			-- pintura e remendo não passam por cima dos bueiros
+			if y < 0.2 and (sy < 0.1 or mat == M.Grass) then
+				for _, b in RuasModelo.BUEIROS do
+					if z < b + 6.1 and z + sz > b - 6.1 and math.abs(x + sx / 2) < 12 and sx < 19 then return end
+				end
+			end
 			table.insert(t.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 		end
 		local D, F, W, CAL, FIM = RuasModelo.DENTRO, RuasModelo.FORA, RuasModelo.MEIA, RuasModelo.CALCADA, RuasModelo.FIM
 		local dy = (i % 2) * 0.03 -- os lados da avenida se cruzam nas quinas: alturas diferentes para não piscar
 
 		-- ===== lado da avenida =====
-		V(-F * TAN, 0, D, 2 * F * TAN, 0.1 + dy, F - D, ASFALTO, M.Asphalt)
+		if i % 2 == 1 then -- vão do bueiro da avenida (a borda é do EsgotoModelo)
+			local b = RuasModelo.BUEIRO_AVENIDA
+			V(-F * TAN, 0, D, F * TAN + b - 6, 0.1 + dy, F - D, ASFALTO, M.Asphalt); V(b + 6, 0, D, F * TAN - b - 6, 0.1 + dy, F - D, ASFALTO, M.Asphalt)
+		else
+			V(-F * TAN, 0, D, 2 * F * TAN, 0.1 + dy, F - D, ASFALTO, M.Asphalt)
+		end
 		local meio = (D + F) / 2
 		for x = -math.floor(meio * TAN / 14) * 14, meio * TAN - 8, 14 do V(x - 3.5, 0.1 + dy, meio - 0.25, 7, 0.03, 0.5, AMARELO) end
 		S(-(D - CAL) * TAN, 0, D - CAL, 2 * (D - CAL) * TAN, 0.4 + dy, CAL, CALCADA, M.Concrete)
@@ -98,7 +113,14 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 
 		-- ===== a rua =====
-		V(-W, 0, F, 2 * W, 0.1, FIM - F, ASFALTO, M.Asphalt)
+		do
+			local z = F
+			for _, b in RuasModelo.BUEIROS do -- a borda de cada bueiro é do EsgotoModelo
+				V(-W, 0, z, 2 * W, 0.1, b - 6 - z, ASFALTO, M.Asphalt)
+				z = b + 6
+			end
+			V(-W, 0, z, 2 * W, 0.1, FIM - z, ASFALTO, M.Asphalt)
+		end
 		for _, l in { -1, 1 } do
 			local x = if l > 0 then W else -W - CAL
 			S(x, 0, F, CAL, 0.4, FIM - F - 30, CALCADA, M.Concrete)
@@ -117,7 +139,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 			local z, x = r(F + 20, FIM - 10), r(-W + 1, W - 4)
 			for k = 0, 3 do V(x + k * r(0.5, 0.9), 0.1, z + k * 1.3, 0.18, 0.025, 1.6, PRETO) end
 		end
-		for z = F + 40, FIM - 60, 90 do local x = r(-6, 4); V(x, 0.1, z, 2.6, 0.05, 2.6, FERRO, M.DiamondPlate); V(-W + 0.1, 0.1, z + 20, 1, 0.05, 3, PRETO) end
+		for z = F + 40, FIM - 60, 90 do V(-W + 0.1, 0.1, z + 20, 1, 0.05, 3, PRETO) end
 		-- mato nas juntas e poeira de terra avançando pelas beiras
 		for _ = 1, 30 do local l = if r(0, 1) < 0.5 then -1 else 1; V(l * (W + 0.4) - 0.5, 0.1, r(F + 10, FIM - 40), 1, r(0.4, 1.1), r(0.6, 2.4), hex("#6a7340"), M.Grass) end
 

@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 local EscolaModelo = require(ReplicatedStorage.Shared.EscolaModelo)
+local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
@@ -180,11 +181,11 @@ function Predios.init()
 end
 
 -- escada de mão (dá para subir)
-local function escadaDeMao(m: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, pos: Vector3)
+local function escadaDeMao(m: Instance, cx: { o: Vector3, s: Vector3, c: Color3, mat: Enum.Material? }, pos: Vector3, giro: CFrame?)
 	local t = Instance.new("TrussPart")
 	t.Anchored = true
 	t.Size = cx.s
-	t.CFrame = CFrame.new(pos + cx.o + cx.s / 2)
+	t.CFrame = (giro or CFrame.identity) * CFrame.new(pos + cx.o + cx.s / 2)
 	t.Color = cx.c
 	t.Material = cx.mat or Enum.Material.Metal
 	t.Style = Enum.Style.AlternatingSupports
@@ -217,6 +218,50 @@ local function montarEscola()
 		end
 	end
 	for _, v in vagas do table.insert(carros, v) end
+	-- o esgoto embaixo das ruas
+	for _, t in EsgotoModelo.montar() do
+		local mr = Instance.new("Model")
+		mr.Name = t.nome
+		local giro = CFrame.Angles(0, t.giro, 0)
+		for _, cx in t.solido do parte(mr, cx, Vector3.zero, true, giro) end
+		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
+		for _, cx in t.escadas do escadaDeMao(mr, cx, Vector3.zero, giro) end
+		for _, a in t.agua do
+			local p = Instance.new("Part")
+			p.Name = "Agua"
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Size = a.s
+			p.CFrame = giro * CFrame.new(a.o + a.s / 2)
+			p.Color = a.c
+			p.Material = Enum.Material.Glass
+			p.Transparency = 0.3
+			p.Parent = mr
+		end
+		for _, l in t.luzes do
+			local p = Instance.new("Part")
+			p.Name = "Luz"
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Transparency = 1
+			p.Size = Vector3.one * 0.2
+			p.CFrame = giro * CFrame.new(l)
+			local pl = Instance.new("PointLight")
+			pl.Color = Color3.fromRGB(255, 205, 130)
+			pl.Brightness = 1.1
+			pl.Range = 28
+			pl.Parent = p
+			p.Parent = mr
+		end
+		mr.Parent = pasta
+		for _, l in t.loot do Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA) end
+		for _, l in t.ninhos do table.insert(ninhos, { pos = giro * l, grande = false }) end
+	end
 end
 
 function Predios.start()

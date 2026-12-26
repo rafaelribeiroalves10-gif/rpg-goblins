@@ -3,6 +3,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 
@@ -94,8 +95,40 @@ function Mapa.init()
 	local rng = Random.new(Config.MAPA_SEMENTE)
 	local R = Config.MAPA_RAIO
 
-	local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), rgb(91, 80, 68), Enum.Material.Ground)
-	chao.Name = "Chao"
+	if ESCOLA then
+		-- o chão com um buraco de 8 x 8 em cada bueiro (a borda do EsgotoModelo fecha o que sobra): corta o retângulo em
+		-- volta do buraco do meio e repete nos pedaços
+		local furos: { Vector3 } = {}
+		for _, b in EsgotoModelo.bueiros() do table.insert(furos, b.pos) end
+		local function cobrir(x0: number, z0: number, x1: number, z1: number, lista: { Vector3 })
+			if x1 - x0 < 0.05 or z1 - z0 < 0.05 then return end
+			if #lista == 0 then
+				local c = bloco(pasta, Vector3.new(x1 - x0, 4, z1 - z0), CFrame.new((x0 + x1) / 2, -2, (z0 + z1) / 2), rgb(91, 80, 68), Enum.Material.Ground)
+				c.Name = "Chao"
+				return
+			end
+			table.sort(lista, function(a, b) return a.X < b.X end)
+			local f = lista[math.ceil(#lista / 2)]
+			local fx0, fx1 = math.max(x0, f.X - 4), math.min(x1, f.X + 4)
+			local fz0, fz1 = math.max(z0, f.Z - 4), math.min(z1, f.Z + 4)
+			-- quem toca cada pedaço (um furo pode ficar na divisa: entra nos dois)
+			local function em(a0: number, b0: number, a1: number, b1: number): { Vector3 }
+				local r: { Vector3 } = {}
+				for _, g in lista do
+					if g ~= f and g.X + 4 > a0 and g.X - 4 < a1 and g.Z + 4 > b0 and g.Z - 4 < b1 then table.insert(r, g) end
+				end
+				return r
+			end
+			cobrir(x0, z0, fx0, z1, em(x0, z0, fx0, z1))
+			cobrir(fx1, z0, x1, z1, em(fx1, z0, x1, z1))
+			cobrir(fx0, z0, fx1, fz0, em(fx0, z0, fx1, fz0))
+			cobrir(fx0, fz1, fx1, z1, em(fx0, fz1, fx1, z1))
+		end
+		cobrir(-1024, -1024, 1024, 1024, furos)
+	else
+		local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), rgb(91, 80, 68), Enum.Material.Ground)
+		chao.Name = "Chao"
+	end
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Size = Vector3.new(6, 1, 6)

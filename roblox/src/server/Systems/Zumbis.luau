@@ -629,6 +629,7 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 		-- jogador mais perto (no plano, e sem estar muitos andares acima/abaixo)
 		local maisPerto = math.huge
 		for _, a in alvos do
+			if (a.Position.Y < -4) ~= (nh.pos.Y < -4) then continue end -- um no esgoto e o outro na rua
 			local d = Vector2.new(a.Position.X - nh.pos.X, a.Position.Z - nh.pos.Z).Magnitude
 			if math.abs(a.Position.Y - nh.pos.Y) < 40 and d < maisPerto then maisPerto = d end
 		end

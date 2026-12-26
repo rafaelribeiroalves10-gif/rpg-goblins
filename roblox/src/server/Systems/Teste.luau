@@ -45,6 +45,10 @@ local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", t
 local function lugar(nome: string): Vector3?
 	if nome == "nascimento" then return Vector3.new(0, 4, 0) end
 	if Config.MAPA_ESTILO == "escola" then
+		if nome == "bueiro" then return RuasModelo.ponto(1, 0, RuasModelo.BUEIROS[1], 4) end
+		if nome == "esgoto" then return RuasModelo.ponto(1, 8, RuasModelo.BUEIROS[1] - 12, -14) end
+		if nome == "esgotoAvenida" then return RuasModelo.ponto(1, 40, 132, -14) end
+		if nome == "esgotoNinho" then return RuasModelo.ponto(2, 8, 420, -14) end
 		if nome == "portao" then return Vector3.new(0, 4, 70) end
 		if nome == "salas" then return Vector3.new(0, 18, -42) end -- corredor do 1º andar
 		if nome == "torreVigia" then return Vector3.new(67, 17, 52) end

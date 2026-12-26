@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.46.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.47.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.46.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.47.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -431,3 +431,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 6. Painel (P) → IR PARA: as 6 ruas e o fim de cada uma. Veja se o asfalto pisca nas quinas da avenida e se as placas estão certas.
 7. No fim de cada rua tem zumbi dormindo na ruína.
 8. Com zumbis chamados e o portão fechado: eles se juntam no muro; nenhum entra.
+
+## Novo na 0.47.0: bueiros e esgoto
+1. Painel (P) → IR PARA → **BUEIRO (NA RUA)**. Segure E na tampa: ela corre para o lado e aparece a escada.
+2. Desça e suba pela escada de mão. **É o ponto mais importante:** o corpo tem que passar no buraco sem entalar.
+3. Feche a tampa por dentro, no alto da escada, e abra de novo.
+4. Ande por uma rua inteira embaixo, passe para a avenida e saia por outra rua. A câmera não pode ficar presa no teto.
+5. Entre no canal (água no joelho) e saia pelos degraus.
+6. **ESGOTO: PERTO DO NINHO**: os zumbis acordam só com você lá embaixo, não andando na rua em cima.
+7. Com um bueiro aberto, chame zumbis: veja se eles descem ou sobem pela escada.
+8. Passe de moto e de viatura por cima de um bueiro fechado e de um aberto.
+9. Ande pelo mapa: o chão não pode ter fresta nem buraco fora dos bueiros. Granada e bazuca lá embaixo.
