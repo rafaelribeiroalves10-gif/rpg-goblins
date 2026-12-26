@@ -5,6 +5,7 @@ local Types = require(script.Parent.Types)
 local GranadaModelo = require(script.Parent.GranadaModelo)
 local Acessorios = require(script.Parent.Acessorios)
 local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
+local BazucaModelo = require(script.Parent.BazucaModelo)
 local RoupaModelo = require(script.Parent.RoupaModelo)
 local FogueiraModelo = require(script.Parent.FogueiraModelo)
 local LanternaModelo = require(script.Parent.LanternaModelo)
@@ -409,6 +410,21 @@ table.insert(DEFS, municao("m38", "Munição .38", 36, { min = 4, max = 10, peso
 table.insert(DEFS, municao("m762", "Munição 7,62", 90, { min = 8, max = 20, peso = 2 }, "#a8823e", "#5a4a36", true))
 table.insert(DEFS, municao("m556", "Munição 5,56", 90, { min = 8, max = 20, peso = 2 }, "#c9a23a", "#3a3d41", true))
 table.insert(DEFS, municao("m12", "Cartucho calibre 12", 24, { min = 3, max = 8, peso = 2 }, "#b02a20", "#c9a23a", true))
+
+-- foguete da bazuca: a ogiva deitada; raro no chão, sai mais nos esconderijos épicos e na bancada
+table.insert(DEFS, {
+	id = "foguete", nome = "Foguete", desc = "Munição da bazuca (R com ela na mão).", pilha = 3, usavel = false,
+	calibre = true, loot = { min = 1, max = 1, peso = 0.35 }, escala = 0.07,
+	icone = {
+		{ 0, 7, 6, 2, hex("#4a4c52") }, { 0, 4, 2, 8, hex("#858990") }, { 6, 5, 2, 6, hex("#38421f") }, { 8, 4, 4, 8, hex("#4d5a2c") },
+		{ 9, 4, 1, 8, hex("#c9a23a") }, { 12, 5, 2, 6, hex("#4d5a2c") }, { 14, 6, 1, 4, hex("#38421f") }, { 15, 7, 1, 2, hex("#a1302a") },
+	},
+	caixas = function()
+		local L: { Caixa } = {}
+		for _, c in BazucaModelo.voando() do table.insert(L, { o = c.o - Vector3.new(0, -3.6, 19), s = c.s, c = c.c, mat = c.mat }) end
+		return L
+	end,
+} :: Item)
 
 -- roupas (Shared/RoupaModelo): achadas pelo mapa, USAR veste (a que estava no lugar volta para o inventário)
 for _, r in RoupaModelo.LISTA do

@@ -59,6 +59,11 @@ Receitas.LISTA = {
 		bancada = true, tempo = 4,
 	},
 	{
+		id = "foguete", nome = "Foguete caseiro", desc = "Cano, chapa e pólvora para a bazuca.",
+		resultado = "foguete", qtd = 1, ingredientes = { { id = "sucata", qtd = 10 }, { id = "pano", qtd = 2 } },
+		bancada = true, tempo = 6,
+	},
+	{
 		id = "mochila", nome = "Mochila", desc = "Costura uma mochila: +8 espaços no inventário (vai para as costas).",
 		resultado = "mochila", qtd = 1, ingredientes = { { id = "pano", qtd = 8 }, { id = "sucata", qtd = 3 } },
 		bancada = true, tempo = 5,

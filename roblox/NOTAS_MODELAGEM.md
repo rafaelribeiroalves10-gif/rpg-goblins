@@ -113,3 +113,9 @@ Ligada no jogo na 0.40.0: `Config.GIRATORIA_*`, `Armas.DEFS.giratoria`, `PosesAr
 `src/shared/SniperModelo.luau`, na escala da escopeta (0,62 × 1,51 × 4,71 studs). Listas: `corpo`, `ferrolho` (gira em Z
 em volta de `FERROLHO` e desliza `CURSO_FERROLHO`; a mão pega em `BOLA`), `carregador` (`CENTRO_CARREGADOR`) e `luneta`
 (alta de propósito: com a arma no rosto a ocular, `OLHO`, chega ao olho do boneco). Já ligada no jogo (0.43.0).
+
+## Modelo novo: BazucaModelo (lança-foguetes de ombro)
+
+`src/shared/BazucaModelo.luau`, `ESCALA = 0.1`. Listas: `corpo`, `foguete` (sai no tiro, entra `CURSO_FOGUETE` pela
+frente) e `cao`. `voando()` = foguete com aletas (no ar e no item do chão). Pontos: `CANO`, `TRAS` (sopro), `BASE_FOGUETE`.
+Já ligada no jogo (0.44.0).

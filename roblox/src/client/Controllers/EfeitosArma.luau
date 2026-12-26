@@ -20,6 +20,7 @@ local Pistola1911Modelo = require(Shared:WaitForChild("Pistola1911Modelo") :: Mo
 local PistolaSucataModelo = require(Shared:WaitForChild("PistolaSucataModelo") :: ModuleScript) :: any
 local RevolverModelo = require(Shared:WaitForChild("RevolverModelo") :: ModuleScript) :: any
 local FuzilModelo = require(Shared:WaitForChild("FuzilModelo") :: ModuleScript) :: any
+local BazucaModelo = require(Shared:WaitForChild("BazucaModelo") :: ModuleScript) :: any
 local SniperModelo = require(Shared:WaitForChild("SniperModelo") :: ModuleScript) :: any
 local DuplaModelo = require(Shared:WaitForChild("DuplaModelo") :: ModuleScript) :: any
 local GiratoriaModelo = require(Shared:WaitForChild("GiratoriaModelo") :: ModuleScript) :: any
@@ -129,6 +130,36 @@ end
 local function aoTiro(_atirador: Player, tool: Tool?, origem: Vector3, pontos: { Vector3 }, carne: { any })
 	if typeof(origem) ~= "Vector3" or typeof(pontos) ~= "table" then return end
 	local tipo = if tool then tool:GetAttribute("Tipo") else nil
+	if tipo == "bazuca" and tool and tool:IsA("Tool") then
+		-- lançamento: clarão curto na frente e a labareda com um nuvem de fumaça e poeira na boca de trás
+		local corpoB = tool:FindFirstChild("Corpo")
+		local olha = if corpoB and corpoB:IsA("BasePart") then corpoB.CFrame.LookVector else Vector3.zAxis
+		local tras = origem - olha * ((BazucaModelo.CANO.Z - BazucaModelo.TRAS.Z) * Config.BAZUCA_ESCALA)
+		local f = efeito(Vector3.one * 0.8, CFrame.new(origem) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(255, 200, 100), true)
+		local luzB = Instance.new("PointLight")
+		luzB.Color, luzB.Brightness, luzB.Range = rgb(255, 170, 80), 8, 26
+		luzB.Parent = f
+		sumir(f, 0.12, { Size = Vector3.one * 1.6 })
+		for i = 1, 14 do
+			local cor = if i % 3 == 0 then rgb(255, 235, 150) elseif i % 3 == 1 then rgb(255, 160, 50) else rgb(230, 90, 25)
+			local c = efeito(Vector3.one * (0.35 + math.random() * 0.4), CFrame.new(tras) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), cor, true)
+			local abre = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2
+			sumir(c, 0.15 + math.random() * 0.15, { CFrame = c.CFrame + (-olha * (2 + math.random() * 4) + abre), Size = Vector3.one * 0.15 })
+		end
+		for _ = 1, 16 do
+			local cinza = math.random(140, 200)
+			local c = efeito(Vector3.one * (0.6 + math.random() * 0.6), CFrame.new(tras) * CFrame.Angles(math.random() * 3, math.random() * 3, 0), rgb(cinza, cinza - 6, cinza - 14))
+			c.Transparency = 0.2
+			local abre = Vector3.new(math.random() - 0.5, math.random() * 0.8 - 0.1, math.random() - 0.5) * 5
+			sumir(c, 1.2 + math.random(), { CFrame = c.CFrame + (-olha * (2 + math.random() * 7) + abre), Size = Vector3.one * (1.6 + math.random()) })
+		end
+		fumacaPixel(origem, 6, 0.3, 1.5)
+		local e = estadoDe(tool)
+		e.tiro = os.clock()
+		e.ejetou = true
+		coiceCorpo(tool)
+		return
+	end
 	local revolver = tipo == "revolver"
 	local giratoria = tipo == "giratoria"
 	local fuzil = tipo == "fuzil" or tipo == "ia2" or giratoria or tipo == "sniper"
@@ -1389,6 +1420,105 @@ local function animarSniper(t: Tool, e: Estado, char: Model?, agora: number, dt:
 	return bracoE, bracoD
 end
 
+-- ===================== bazuca =====================
+local POSE_B = PosesArma.bazuca
+local QUADRO_B = GIRO * CFrame.new(-BazucaModelo.PEGA * Config.BAZUCA_ESCALA)
+local BASE_FOG = (QUADRO_B * CFrame.new(BazucaModelo.BASE_FOGUETE * Config.BAZUCA_ESCALA)).Position -- no Corpo
+local FORA_FOG = CFrame.new(0, 0, -BazucaModelo.CURSO_FOGUETE * Config.BAZUCA_ESCALA) -- foguete ainda na frente da boca
+local MAO_NA_ARMA_B = (POSE_B.tronco * POSE_B.bracoDireito):Inverse() * CFrame.new(POSE_B.maoDireita)
+local MIRA_B = CFrame.new(1.08, 0.95, -1) -- mirando: tubo mais alto e mais perto do rosto
+local ARMA_RECARGA_B = CFrame.new(0.75, -0.25, -0.3) * CFrame.Angles(0.55, 0.15, 0) -- sai do ombro, boca para cima e perto
+local NA_BOCA = (ARMA_RECARGA_B * CFrame.new(BASE_FOG)).Position
+local NA_FRENTE = (ARMA_RECARGA_B * FORA_FOG * CFrame.new(BASE_FOG)).Position
+local CINTO_B = Vector3.new(-0.8, -0.9, -0.8)
+local CAMINHO_B = {
+	{ t = 0, p = POSE_B.maoEsquerda },
+	{ t = 0.75, p = CINTO_B },
+	{ t = 1.0, p = CINTO_B },
+	{ t = 1.65, p = NA_FRENTE },
+	{ t = 1.8, p = NA_FRENTE },
+	{ t = 2.15, p = NA_BOCA },
+	{ t = 2.45, p = NA_BOCA },
+	{ t = 3.1, p = POSE_B.maoEsquerda },
+	{ t = Config.BAZUCA_RECARGA, p = POSE_B.maoEsquerda },
+}
+-- encosta na boca, entra até o fim, trava girando, arma o cão
+local SONS_B = { { t = 1.8, nome = "cartucho_escopeta" }, { t = 2.13, nome = "carregador" }, { t = 2.38, nome = "recarga_fuzil" }, { t = 2.95, nome = "recarga_fuzil_fim" } }
+local function animarBazuca(t: Tool, e: Estado, char: Model?, agora: number, dt: number): (CFrame?, CFrame?)
+	local jC, jF, jK = junta(t, "Corpo", "JCorpo"), junta(t, "Foguete", "JFoguete"), junta(t, "Cao", "JCao")
+	local corpo = t:FindFirstChild("Corpo")
+	if not jC or not jF or not jK or not corpo or not corpo:IsA("BasePart") then return nil, nil end
+	local mun = t:GetAttribute("Municao") :: number? or 0
+
+	local inicio = (t:GetAttribute("RecargaInicio") :: number?) or -99
+	local tr = workspace:GetServerTimeNow() - inicio
+	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.BAZUCA_RECARGA
+	if inicio ~= e.recarga then
+		e.recarga = inicio
+		e.etapa = 0
+	end
+	local eu = char ~= nil and char == jogadorL.Character
+	local quer = not recarregando and (if eu then CameraOmbro.estaMirando() else t:GetAttribute("Mirando") == true)
+	e.mira = if quer then math.min(1, e.mira + dt / 0.25) else math.max(0, e.mira - dt / 0.2)
+
+	-- lançamento: empurrão para trás e o tubo empina, com um tremor curto
+	local s = agora - e.tiro
+	local r = if s < 0.05 then s / 0.05 elseif s < 0.6 then (1 - (s - 0.05) / 0.55) ^ 2 else 0
+	local treme = if s < 0.35 then math.sin(s * 90) * 0.02 * (1 - s / 0.35) else 0
+
+	local naPose = CFrame.new(POSE_B.maoDireita)
+	local deitado = if char then AnimCorpo.deitado(char) else 0
+	local alvo = naPose:Lerp(MIRA_B, suave(e.mira) * (1 - deitado))
+	local maoE = alvo * naPose:Inverse() * POSE_B.maoEsquerda
+	local tem = mun >= 1
+	local fogT = CFrame.identity
+	local bracoE: CFrame? = nil
+	if recarregando then
+		local k = janela(tr, 0, 0.6, 2.65, 3.2)
+		local parada = ARMA_RECARGA_B:Lerp(naPose, deitado) -- deitado o tubo não sai do ombro
+		alvo = naPose:Lerp(parada, k)
+		local caminho = percorrer(CAMINHO_B, tr)
+		maoE = caminho:Lerp(parada * ARMA_RECARGA_B:Inverse() * caminho, k)
+		alvo *= CFrame.new(0, 0.05 * tranco(tr, 2.15), 0.06 * tranco(tr, 2.15))
+		while SONS_B[e.etapa + 1] and tr >= SONS_B[e.etapa + 1].t do
+			e.etapa += 1
+			if tr - SONS_B[e.etapa].t < 0.3 then som(SONS_B[e.etapa].nome, nil, corpo) end
+		end
+	end
+	local movendo = recarregando or e.mira > 0
+	if movendo then bracoE = PosesArma.bracoEsquerdoPara(POSE_B, maoE) end
+	if recarregando then
+		tem = tr >= 0.85 -- aparece na mão quando ela sai do cinto
+		local gira = CFrame.new(0, BASE_FOG.Y, 0) * CFrame.Angles(0, 0, -0.8 * (1 - suave((tr - 2.2) / 0.2))) * CFrame.new(0, -BASE_FOG.Y, 0)
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local fora = FORA_FOG * gira
+		if tr >= 1.8 then
+			fogT = CFrame.identity:Lerp(FORA_FOG, 1 - suave((tr - 1.8) / 0.35)) * gira
+		elseif raiz and raiz:IsA("BasePart") then
+			local mao = (raiz.CFrame * CFrame.new(PosesArma.pontaEsquerda(POSE_B, bracoE :: CFrame))).Position
+			-- na mão ele vem em pé e deita na direção do tubo
+			local vira = CFrame.Angles(1.1 * (1 - suave((tr - 1.0) / 0.6)), 0, 0)
+			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * vira * CFrame.new(-BASE_FOG))
+			fogT = naMao:Lerp(fora, suave((tr - 1.45) / 0.3))
+		end
+	end
+	if not e.pecasFita then e.pecasFita = pecasGrupo(t, "foguete") end
+	for _, p in e.pecasFita :: { BasePart } do ocultar(p, if tem then 0 else 1) end
+
+	local compensa = CFrame.identity
+	local bracoD: CFrame? = nil
+	if movendo then
+		local bD = PosesArma.bracoDireitoPara(POSE_B, alvo.Position)
+		bracoD = bD
+		compensa = (POSE_B.tronco * bD * MAO_NA_ARMA_B):Inverse() * alvo
+	end
+	jC.Transform = compensa * CFrame.new(treme, 0.05 * r, 0.3 * r) * CFrame.Angles(0.16 * r + treme, 0, 0)
+	jF.Transform = fogT
+	local armado = if recarregando then suave((tr - 2.85) / 0.12) elseif mun >= 1 then 1 else 0
+	jK.Transform = CFrame.Angles(0.7 * armado, 0, 0)
+	return bracoE, bracoD
+end
+
 local function animarGranada(t: Tool, e: Estado, char: Model?, agora: number): (CFrame?, CFrame?)
 	local s = agora - e.golpe
 	local mun = t:GetAttribute("Municao") :: number? or 0
@@ -1624,6 +1754,8 @@ function EfeitosArma.start()
 				bracoE = animarRevolver(t, e, modelo, agora)
 			elseif tipo == "fuzil" or tipo == "ia2" then
 				bracoE = animarFuzil(t, e, modelo, agora)
+			elseif tipo == "bazuca" then
+				bracoE, bracoD = animarBazuca(t, e, modelo, agora, dt)
 			elseif tipo == "sniper" then
 				bracoE, bracoD = animarSniper(t, e, modelo, agora, dt)
 			elseif tipo == "dupla" then

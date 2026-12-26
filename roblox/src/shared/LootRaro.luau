@@ -38,6 +38,8 @@ LootRaro.PREMIOS = {
 	{ arma = "ia2", acc = { mira = "mira_ponto", baixo = "empunhadura" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ arma = "fuzil", acc = { mira = "luneta", cano = "silenciador" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
 	{ arma = "escopeta", acc = { lateral = "lanterna" }, min = 1, max = 1, peso = 0.6, nivel = "epico" },
+	{ id = "foguete", min = 1, max = 2, peso = 2, nivel = "epico" },
+	{ arma = "bazuca", acc = {}, min = 1, max = 1, peso = 0.4, nivel = "epico" },
 	{ arma = "sniper", acc = {}, min = 1, max = 1, peso = 0.5, nivel = "epico" },
 	{ arma = "giratoria", acc = {}, min = 1, max = 1, peso = 0.35, nivel = "epico" }, -- a mais rara do jogo
 } :: { Premio }

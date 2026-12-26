@@ -6,6 +6,7 @@
 --   granadas: no cinto ou no colete (penduradas no quadril);
 --   fuzil e escopeta: na mochila (laterais) ou no colete (em X nas costas, bandoleira presa no colete);
 --   machado: na mochila (atravessado por fora) ou no suspensório (em pé nas costas);
+--   bazuca: só na mochila, em pé à direita;
 --   sniper: em pé, à esquerda da mochila (por fora do fuzil) ou nas costas do colete;
 --   escopeta de cano duplo: deitada na lombar, por baixo da mochila ou do colete;
 --   metralhadora giratória: só na mochila (atravessada por fora, canos para cima à esquerda).
@@ -42,6 +43,7 @@ PorteModelo.ANCORAS = {
 	dupla = { "mochila", "colete" },
 	sniper = { "mochila", "colete" },
 	machado = { "mochila", "cinto" },
+	bazuca = { "mochila" },
 	giratoria = { "mochila" }, -- pesada demais para o colete: só atravessada na mochila
 } :: { [string]: { string } }
 
@@ -106,6 +108,8 @@ function PorteModelo.vaga(tipo: string, ancora: string, comColete: boolean): Vag
 			return { pos = V(1.4, 0.1, mochilaMeio(comColete)), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 5) }
 		end
 		return { pos = V(0, 0, zc + 0.66), frente = V(-0.42, 0.9, 0).Unit, cima = V(0.9, 0.42, 0).Unit, ancora = V(0, 0, 5) }
+	elseif tipo == "bazuca" then
+		return { pos = V(1.75, 0.35, mochilaMeio(comColete) + 0.1), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 2) }
 	elseif tipo == "sniper" then
 		return { pos = if ancora == "mochila" then V(-1.65, 0.3, mochilaMeio(comColete) + 0.1) else V(-0.55, 0.3, zc + 0.35), frente = V(0, 1, 0), cima = V(0, 0, 1), ancora = V(0, 0, 9) }
 	elseif tipo == "dupla" then
@@ -144,6 +148,7 @@ function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Ve
 	elseif tipo == "fuzil" then return if ancora == "mochila" then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.75, 1.1, zc + 0.2)
 	elseif tipo == "ia2" then return if ancora == "mochila" then V(0.4, 1.25, mochilaFora(comColete) + 0.3) else V(0.3, 1.3, zc + 0.9)
 	elseif tipo == "escopeta" then return if ancora == "mochila" then V(1.2, 1.1, mochilaMeio(comColete)) else V(0.8, -0.6, zc + 0.3)
+	elseif tipo == "bazuca" then return V(1.3, 1, mochilaMeio(comColete))
 	elseif tipo == "sniper" then return if ancora == "mochila" then V(-0.6, 1.3, mochilaMeio(comColete)) else V(0.2, 1.2, zc + 0.2)
 	elseif tipo == "dupla" then return V(1.05, -0.85, 0.7)
 	elseif tipo == "giratoria" then return V(1.1, -0.3, mochilaFora(comColete) * 0.5) -- o cabo fica embaixo, à direita
@@ -193,10 +198,11 @@ function PorteModelo.montar(presas: { [string]: string }, comColete: boolean): T
 		for i = 0, 2 do B(4.55, -1.2, -1.35 + i * 1.2, 0.25, 0.6, 0.5, metal, Enum.Material.Metal) end
 	end
 	-- armas grandes
-	local naMochila = presas.fuzil == "mochila" or presas.escopeta == "mochila" or presas.machado == "mochila" or presas.ia2 == "mochila" or presas.giratoria == "mochila" or presas.sniper == "mochila"
+	local naMochila = presas.fuzil == "mochila" or presas.escopeta == "mochila" or presas.machado == "mochila" or presas.ia2 == "mochila" or presas.giratoria == "mochila" or presas.sniper == "mochila" or presas.bazuca == "mochila"
 	if naMochila then
 		local zb = if comColete then -4.15 else -2
 		for _, y in { 3.5, 9 } do
+			if presas.bazuca == "mochila" then B(-7, y - 0.8, zb - 4.0, 2.6, 0.6, 3.2, fita) end
 			if presas.sniper == "mochila" then B(4.6, y + 0.8, zb - 4.0, 2.4, 0.6, 3.2, fita) end
 			if presas.fuzil == "mochila" then B(4.55, y, zb - 4.0, 1.4, 0.6, 3.2, fita) end
 			if presas.escopeta == "mochila" then B(-5.95, y, zb - 4.0, 1.4, 0.6, 3.2, fita) end

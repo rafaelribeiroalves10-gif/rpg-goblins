@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.43.0)
+## Versão beta (0.44.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -44,6 +44,15 @@ Recarga de 2,9 s: troca o carregador e fecha com o ferrolho. Há 1 pelo mapa e s
 mochila ou no colete. `SniperModelo`, `Luneta`, `animarSniper`, `Config.SNIPER_*`, remote `Mirar`.
 **Câmera, em todas as armas:** o coice e a descida do pouso eram somados de novo a cada quadro (a vista subia e não
 voltava); agora sobem e voltam. Se o coice parecer fraco, aumente `CAMERA_COICE_PITCH`.
+
+## Bazuca (0.44.0)
+Lança-foguetes de tubo, um foguete por vez. O foguete **voa** (sai devagar, embala a 150 studs/s, cai um tiquinho), deixa
+fogo e fumaça e explode onde bater, ou sozinho depois de 3,5 s (~500 studs). Explosão: 320 no centro, raio de 22 studs (a
+granada: 160 e 16); parede protege; quem atirou também se machuca. **Sopro:** quem está até 9 studs atrás do tubo leva
+até 45. Botão direito mira (zoom leve e tiro mais certeiro). Anda a 75% e não corre. Recarga de 3,4 s pela frente. Só na
+mochila. Rara: arma e foguetes nos esconderijos épicos; o foguete também aparece (raro) no chão e se faz na bancada com
+10 sucatas e 2 panos. O servidor anda o foguete e decide o dano (`passoFoguetes`, em `Armas`); os clientes desenham o
+mesmo caminho (`Foguetes`, `BazucaModelo.posicao`). Números em `Config.BAZUCA_*` e `ARMA_PESADA`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

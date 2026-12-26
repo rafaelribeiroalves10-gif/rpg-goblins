@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local BazucaModelo = require(Shared.BazucaModelo)
 local SniperModelo = require(Shared.SniperModelo)
 local DuplaModelo = require(Shared.DuplaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
@@ -48,6 +49,7 @@ type Def = {
 	recarga: "cartucho" | "carregador",
 	tempoRecarga: number,
 	automatica: boolean?,
+	foguete: boolean?, -- bazuca: em vez de bala solta um foguete que voa e explode
 	espMira: number?, -- sniper: espalhamento olhando pela luneta (atributo Mirando)
 	giro: number?, -- metralhadora giratória: segundos segurando o gatilho até os canos embalarem
 	melee: boolean?, -- corpo a corpo (faca): não atira, golpeia
@@ -154,6 +156,18 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	bazuca = {
+		nome = "Bazuca", dica = "Bazuca — clique lança o foguete (cuidado com quem está atrás); botão direito mira; R põe outro",
+		chumbos = 0, espalhamento = Config.BAZUCA_ESPALHAMENTO, espMira = Config.BAZUCA_ESPALHAMENTO_MIRA, alcance = 500, dano = 0,
+		cadencia = Config.BAZUCA_CADENCIA, capacidade = 1, recarga = "carregador", tempoRecarga = Config.BAZUCA_RECARGA,
+		pose = PosesArma.bazuca, foguete = true,
+		esc = Vector3.one * Config.BAZUCA_ESCALA, pega = BazucaModelo.PEGA, cano = BazucaModelo.CANO,
+		partes = BazucaModelo.montar,
+		moveis = {
+			{ lista = "foguete", pivo = "Foguete", junta = "JFoguete" },
+			{ lista = "cao", pivo = "Cao", junta = "JCao", origem = BazucaModelo.CAO },
+		},
+	},
 	sniper = {
 		nome = "Sniper", dica = "Sniper de ferrolho — segure o botão direito para mirar pela luneta; R troca o carregador",
 		chumbos = 1, espalhamento = Config.SNIPER_ESPALHAMENTO, espMira = Config.SNIPER_ESPALHAMENTO_MIRA, alcance = Config.SNIPER_ALCANCE,
@@ -244,7 +258,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla", "sniper" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla", "sniper", "bazuca" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -353,8 +367,8 @@ end
 local pastaGranadas: Folder
 
 -- estouro: dano e empurrão caindo com a distância; parede (peça ancorada) no meio protege quase tudo
-local function explodir(pos: Vector3)
-	local R = Config.GRANADA_RAIO
+local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: number?)
+	local R, DANO, EMPURRAO = raio or Config.GRANADA_RAIO, danoMax or Config.GRANADA_DANO, forca or Config.GRANADA_EMPURRAO
 	Rede.todos("EfeitoExplosao", pos, R)
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -380,9 +394,9 @@ local function explodir(pos: Vector3)
 			if res and res.Instance.Anchored then f *= 0.2 end
 			local plano = Vector3.new(rel.X, 0, rel.Z)
 			local dir = if plano.Magnitude > 0.1 then plano.Unit else Vector3.zero
-			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * Config.GRANADA_EMPURRAO * f
+			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * EMPURRAO * f
 			m:SetAttribute("Empurrao", empurrao) -- zumbi que morrer se desmonta voando para longe
-			Coletes.dano(h, Config.GRANADA_DANO * f, "explosao", nil, centro)
+			Coletes.dano(h, DANO * f, "explosao", nil, centro)
 			if h.Health > 0 then
 				if not alvo.Anchored then alvo:ApplyImpulse(empurrao * 0.5 * alvo.AssemblyMass) end
 				task.delay(0.5, function() -- sobreviveu: o próximo tiro não deve arremessar os pedaços
@@ -396,8 +410,61 @@ local function explodir(pos: Vector3)
 			local rel = a.Position - centro
 			local f = math.clamp(1 - rel.Magnitude / R, 0, 1)
 			local dir = if rel.Magnitude > 0.1 then rel.Unit else Vector3.yAxis
-			a:ApplyImpulse((dir + Vector3.new(0, 0.8, 0)) * Config.GRANADA_EMPURRAO * f * a.AssemblyMass)
+			a:ApplyImpulse((dir + Vector3.new(0, 0.8, 0)) * EMPURRAO * f * a.AssemblyMass)
 		end
+	end
+end
+
+-- ===================== foguete da bazuca =====================
+-- O servidor anda o foguete por raios (sem peça física) e avisa os clientes, que desenham o mesmo caminho.
+type Foguete = { id: number, origem: Vector3, dir: Vector3, t0: number, pos: Vector3, ignorar: { Instance } }
+local foguetes: { Foguete } = {}
+local proxFoguete = 0
+local function lancarFoguete(origem: Vector3, dir: Vector3, ignorar: { Instance })
+	proxFoguete += 1
+	local t0 = workspace:GetServerTimeNow()
+	table.insert(ignorar, pastaGranadas)
+	table.insert(foguetes, { id = proxFoguete, origem = origem, dir = dir, t0 = t0, pos = origem, ignorar = ignorar })
+	Rede.todos("Foguete", proxFoguete, origem, dir, t0)
+end
+local function passoFoguetes()
+	local agora = workspace:GetServerTimeNow()
+	for i = #foguetes, 1, -1 do
+		local f = foguetes[i]
+		local t = agora - f.t0
+		local novo = BazucaModelo.posicao(f.origem, f.dir, t, Config.BAZUCA_VEL)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = f.ignorar
+		local res = workspace:Raycast(f.pos, novo - f.pos, rp)
+		f.pos = novo
+		if res or t > Config.BAZUCA_VIDA then
+			table.remove(foguetes, i) -- antes de explodir: um erro no dano não repete a explosão
+			Rede.todos("Foguete", f.id)
+			explodir(if res then res.Position + res.Normal * 0.8 else novo, Config.BAZUCA_RAIO, Config.BAZUCA_DANO, Config.BAZUCA_EMPURRAO)
+		end
+	end
+end
+-- sopro: quem está perto da boca de trás (cone estreito, sem parede no meio) se queima
+local function sopro(tras: Vector3, dir: Vector3, char: Model)
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	local vistos: { [Instance]: boolean } = {}
+	for _, p in workspace:GetPartBoundsInRadius(tras + dir * (Config.BAZUCA_SOPRO / 2), Config.BAZUCA_SOPRO / 2 + 1, params) do
+		local m = p:FindFirstAncestorOfClass("Model")
+		local h = m and m:FindFirstChildOfClass("Humanoid")
+		if not m or not h or vistos[m] or h.Health <= 0 then continue end
+		vistos[m] = true
+		local raiz = m:FindFirstChild("HumanoidRootPart")
+		local rel = (if raiz and raiz:IsA("BasePart") then raiz.Position else p.Position) - tras
+		if rel.Magnitude > 0.5 and rel.Unit:Dot(dir) < 0.6 then continue end
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { char, m }
+		local res = workspace:Raycast(tras, rel, rp)
+		if res and res.Instance.Anchored then continue end
+		Coletes.dano(h, Config.BAZUCA_SOPRO_DANO * math.clamp(1.2 - rel.Magnitude / Config.BAZUCA_SOPRO, 0.2, 1), "explosao", nil, tras)
 	end
 end
 
@@ -555,6 +622,15 @@ local function atirar(j: Player, alvo: any)
 	ultimoTiro[tool] = agora
 	tool:SetAttribute("Municao", mun - 1)
 	Rede.todos("EfeitoTiro", j, tool, origem, pontos, carne)
+	if d.foguete then
+		-- não sai do outro lado de uma parede colada no rosto
+		local parede = workspace:Raycast(cabeca.Position, origem - cabeca.Position, params)
+		if parede then origem = parede.Position + parede.Normal * 0.3 end
+		local desvio = CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)
+		local para = (base * desvio).LookVector
+		lancarFoguete(origem, para, ignorar)
+		sopro(origem - para * ((BazucaModelo.CANO.Z - BazucaModelo.TRAS.Z) * Config.BAZUCA_ESCALA), -para, char)
+	end
 end
 
 -- ===================== corpo a corpo (faca, machado) =====================
@@ -791,6 +867,7 @@ function Armas.init()
 	-- duas mãos a pé; montado na moto volta para a pose de uma mão (o braço fica no padrão do R6)
 	RunService.Heartbeat:Connect(function()
 		local agora = os.clock()
+		passoFoguetes()
 		for _, t in CollectionService:GetTagged(TAG) do
 			if not t:IsA("Tool") then continue end
 			local d = DEFS[t:GetAttribute("Tipo") :: string]

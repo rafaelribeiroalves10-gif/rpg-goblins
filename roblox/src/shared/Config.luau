@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.43.0-beta",
+	VERSAO = "0.44.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -116,6 +116,22 @@ local Config = {
 	SNIPER_ZOOM = 13, -- campo de visão na luneta (normal: 70)
 	SNIPER_SENSIBILIDADE = 0.25, -- do mouse na luneta
 	SNIPER_BALANCO = 0.0035, -- rad da respiração (deitado: 1/4)
+	-- bazuca: um foguete por vez, que voa e explode onde bater; quem está colado atrás do tubo leva o sopro
+	BAZUCA_ESCALA = 0.1,
+	BAZUCA_CADENCIA = 1,
+	BAZUCA_RECARGA = 3.4,
+	BAZUCA_VEL = 150, -- studs/s depois de embalar (sai a 40% disto)
+	BAZUCA_VIDA = 3.5, -- s no ar até explodir sozinho (~500 studs)
+	BAZUCA_RAIO = 22,
+	BAZUCA_DANO = 320, -- no centro (granada: 160)
+	BAZUCA_EMPURRAO = 110,
+	BAZUCA_ESPALHAMENTO = 0.02, -- sem mirar
+	BAZUCA_ESPALHAMENTO_MIRA = 0.003,
+	BAZUCA_SOPRO = 9, -- studs para trás
+	BAZUCA_SOPRO_DANO = 45,
+	BAZUCA_ZOOM = 45, -- campo de visão mirando
+	-- armas pesadas: fração da velocidade de andar com ela na mão (e não corre)
+	ARMA_PESADA = { giratoria = 0.6, bazuca = 0.75 },
 	-- pistola (1 px do modelo = PISTOLA_ESCALA studs)
 	PISTOLA_ESCALA = 0.06,
 	PISTOLA_GROSSURA = 1.6, -- só na largura (a altura segue a escala)
@@ -177,7 +193,6 @@ local Config = {
 	GIRATORIA_RECARGA = 4.5, -- troca a caixa de munição inteira
 	GIRATORIA_GIRO = 0.7, -- segundos segurando o gatilho até os canos embalarem e começar a atirar
 	GIRATORIA_PARA = 1.2, -- segundos para os canos pararem de girar depois de soltar
-	GIRATORIA_VEL = 0.6, -- fração da velocidade de andar com ela na mão (e não corre)
 	-- faca (combo de 3: corte, corte de volta, estocada)
 	FACA_ESCALA = 0.055,
 	FACA_GROSSURA = 1.8, -- só na largura
@@ -310,8 +325,8 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	ARMA_VOLTA = 150, -- segundos para nascer outra onde pegaram
 	-- munição: calibre de cada arma (itens do inventário); a recarga gasta do inventário
-	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", giratoria = "m762" },
-	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12" },
+	MUNICAO = { pistola = "m9", sucata = "m9", pistola40 = "m40", revolver = "m38", fuzil = "m762", ia2 = "m556", escopeta = "m12", dupla = "m12", sniper = "m762", bazuca = "foguete", giratoria = "m762" },
+	NOME_CALIBRE = { m9 = "9mm", m40 = ".40", m38 = ".38", m762 = "7,62", m556 = "5,56", m12 = "calibre 12", foguete = "foguete" },
 	ARMA_ACHADA_CARGA = { 0.3, 1 }, -- arma achada no mapa vem com o carregador entre 30% e 100%
 	SOM_TIRO = "", -- coloque um "rbxassetid://..." do seu inventário para ter som
 	SOM_BOMBA = "",
@@ -420,9 +435,9 @@ local Config = {
 	COICE_RECUA = 0.08, -- studs: a arma vem para trás
 	COICE_FREQ_BRACO = 4, -- Hz das molas (mais alto = volta mais rápido; 4 Hz: pico em ~0,05 s, assenta em ~0,2 s)
 	COICE_FREQ_TRONCO = 2.5,
-	COICE_CORPO = { escopeta = 1, dupla = 1.2, sniper = 1.1, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
+	COICE_CORPO = { escopeta = 1, dupla = 1.2, sniper = 1.1, bazuca = 0.9, revolver = 0.6, pistola40 = 0.45, pistola = 0.35, sucata = 0.45, fuzil = 0.3, ia2 = 0.25, giratoria = 0.12 },
 	-- coice na câmera de quem atira (pico do levantar em rad; os mesmos números de antes do coice)
-	COICE_CAMERA = { escopeta = 1, dupla = 1.25, sniper = 1.1, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
+	COICE_CAMERA = { escopeta = 1, dupla = 1.25, sniper = 1.1, bazuca = 0.9, revolver = 0.8, pistola40 = 0.6, pistola = 0.45, sucata = 0.6, fuzil = 0.3, ia2 = 0.24, giratoria = 0.14 },
 	CAMERA_COICE_PITCH = 0.05, -- rad de pico para força 1 (escopeta)
 	CAMERA_COICE_LADO = 0.012, -- rad de desvio lateral sorteado
 	CAMERA_COICE_MAX = 0.11, -- teto do levantar somado (rajada não sobe para sempre)

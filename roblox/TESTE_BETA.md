@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.43.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.44.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.43.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.44.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -398,3 +398,14 @@ Só aparece no Studio, para o dono do jogo e para quem estiver em `TESTADORES`. 
 6. R com a luneta aberta: ela fecha, troca o carregador e puxa o ferrolho. Abrir o inventário também fecha a luneta.
 7. Com 2 jogadores: o outro vê a arma subir ao rosto e o ferrolho.
 8. **Todas as armas:** atire em rajada com o fuzil. A vista tem que subir e VOLTAR; antes ela ia subindo sozinha.
+
+## Novo na 0.44.0: bazuca
+1. Painel (P) → ARMAS → **BAZUCA** (vêm 3 foguetes), com mochila.
+2. Atire longe: o foguete sai do tubo, faz rastro e explode **onde o desenho dele bate** (não antes nem depois).
+3. Atire para o céu: explode sozinho depois de uns 3,5 s.
+4. Atire num grupo de zumbis: voam e perdem membros. Atire no pé: você se machuca.
+5. Chame um zumbi, fique de costas para ele e atire: o sopro de trás machuca.
+6. Atire colado numa parede: explode nela, não atravessa.
+7. R: o tubo sai do ombro, o foguete vem do cinto, entra pela frente e trava girando. Teste também deitado (Z).
+8. Botão direito: zoom leve; soltar volta. Com 2 jogadores: o outro vê o foguete e a labareda.
+9. Craft: foguete caseiro na bancada.

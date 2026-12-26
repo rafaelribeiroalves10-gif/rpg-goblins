@@ -121,6 +121,8 @@ end
 PosesArma.GRIP_UMA_MAO = CFrame.identity
 PosesArma.escopeta = PosesArma.criar(math.rad(45), Vector3.new(0.26, 0.34, -0.8), Vector3.new(0.26, 0.34, -1.95))
 PosesArma.sniper = PosesArma.escopeta
+-- bazuca: tubo em cima do ombro direito, do lado da cabeça
+PosesArma.bazuca = PosesArma.criar(math.rad(45), Vector3.new(1.18, 0.78, -0.9), Vector3.new(1.1, 0.82, -1.5))
 PosesArma.dupla = PosesArma.escopeta -- cano duplo: mão esquerda na telha
 PosesArma.pistola = PosesArma.criar(0, Vector3.new(0.05, 0.42, -1.26), Vector3.new(-0.1, 0.25, -1.18))
 PosesArma.revolver = PosesArma.pistola -- mesma empunhadura de duas mãos

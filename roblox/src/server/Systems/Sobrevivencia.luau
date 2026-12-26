@@ -108,11 +108,11 @@ local function passo(dt: number)
 		local movendo = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit
 		local bebendo = char:GetAttribute("Bebendo") ~= nil or char:GetAttribute("Comendo") ~= nil or char:GetAttribute("Curando") ~= nil
 		local ferido = hum.Health < Config.VIDA_MANCANDO -- mancando: não corre
-		-- metralhadora giratória na mão: pesada demais para correr e anda mais devagar
+		-- arma pesada na mão (giratória, bazuca): não corre e anda mais devagar
 		local naMao = char:FindFirstChildOfClass("Tool")
-		local pesada = naMao ~= nil and naMao:GetAttribute("Tipo") == "giratoria"
+		local peso: number? = if naMao then (Config.ARMA_PESADA :: any)[naMao:GetAttribute("Tipo")] else nil
 		local mirando = naMao ~= nil and naMao:GetAttribute("Mirando") == true -- luneta da sniper
-		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not pesada and not mirando
+		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not peso and not mirando
 		if correndo then
 			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
 			e.gastou = agora
@@ -148,7 +148,7 @@ local function passo(dt: number)
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
 			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
 				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
-			if pesada and not char:GetAttribute("Deitado") then vel *= Config.GIRATORIA_VEL end
+			if peso and not char:GetAttribute("Deitado") then vel *= peso end
 			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
 			if hum.WalkSpeed ~= vel then hum.WalkSpeed = vel end
 		end
