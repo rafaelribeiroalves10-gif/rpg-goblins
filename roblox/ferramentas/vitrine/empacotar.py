@@ -30,10 +30,12 @@ do local mt=getmetatable(Vector3.new(0,0,0))
 do local F={} F.__index=F
  local function cf(p,x,y,z) return setmetatable({p=p,x=x,y=y,z=z},F) end
  local function rot(c,v) return c.x*v.X+c.y*v.Y+c.z*v.Z end
- F.__mul=function(a,b) return cf(a.p+rot(a,b.p),rot(a,b.x),rot(a,b.y),rot(a,b.z)) end
+ F.__mul=function(a,b) if b.X then return a.p+rot(a,b) end return cf(a.p+rot(a,b.p),rot(a,b.x),rot(a,b.y),rot(a,b.z)) end
  function F:GetComponents() local p,x,y,z=self.p,self.x,self.y,self.z return p.X,p.Y,p.Z,x.X,y.X,z.X,x.Y,y.Y,z.Y,x.Z,y.Z,z.Z end
  CFrame={new=function(a,b,c) local p=type(a)=="table" and a or Vector3.new(a or 0,b or 0,c or 0) return cf(p,Vector3.new(1,0,0),Vector3.new(0,1,0),Vector3.new(0,0,1)) end,
   fromMatrix=function(p,x,y,z) z=z or x:Cross(y) return cf(p,x,y,z) end}
+ CFrame.Angles=function(a,b,c) local ca,sa,cb,sb,cc,sc=math.cos(a),math.sin(a),math.cos(b),math.sin(b),math.cos(c),math.sin(c)
+  local X=cf(Vector3.new(),Vector3.new(1,0,0),Vector3.new(0,ca,sa),Vector3.new(0,-sa,ca)) local Y=cf(Vector3.new(),Vector3.new(cb,0,-sb),Vector3.new(0,1,0),Vector3.new(sb,0,cb)) local Z=cf(Vector3.new(),Vector3.new(cc,sc,0),Vector3.new(-sc,cc,0),Vector3.new(0,0,1)) return X*Y*Z end
  CFrame.identity=CFrame.new() end
 MODS={} local CACHE={}
 function REQ(n) if CACHE[n]==nil then CACHE[n]=MODS[n]() end return CACHE[n] end

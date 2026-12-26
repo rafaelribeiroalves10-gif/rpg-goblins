@@ -328,9 +328,10 @@ end
 
 function Viaturas.start()
 	local lugares = table.clone(Config.VIATURAS_NO_MAPA)
-	if Config.MAPA_ESTILO == "escola" then -- a do quartel, de frente para o portão
+	if Config.MAPA_ESTILO == "escola" then -- as do quartel (pátio e garagem)
 		local pos, giro = QuartelModelo.quadro()
-		table.insert(lugares, { pos = CFrame.new(pos) * CFrame.Angles(0, giro, 0) * QuartelModelo.VIATURA, giro = giro + math.pi })
+		local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+		for _, v in QuartelModelo.VIATURAS do table.insert(lugares, { pos = quadro * v.pos, giro = giro + math.rad(v.giro) }) end
 	end
 	for _, lugar in lugares do
 		local cf = CFrame.new(lugar.pos) * CFrame.Angles(0, lugar.giro, 0)

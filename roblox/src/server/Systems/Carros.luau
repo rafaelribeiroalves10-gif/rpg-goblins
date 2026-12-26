@@ -445,7 +445,7 @@ function Carros.start()
 		feitos = #lista
 		if feitos > 0 then
 			task.wait(2)
-			if #Predios.carros() == feitos then break end
+			if Predios.pronto() and #Predios.carros() == feitos then break end
 		else
 			task.wait(0.5)
 		end

@@ -5822,6 +5822,585 @@ return MotoModelo
       </Item>
       <Item class="ModuleScript" referent="34">
         <Properties>
+          <string name="Name">MoveisModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Kit de móveis e tralha do quartel, em peças que podem ficar INCLINADAS (lona em ângulo, encosto de maca, porta
+-- entreaberta). Cada função desenha em volta de um quadro `q` (CFrame): origem no chão, no meio do móvel; costas para
+-- -Z, frente para +Z. Medidas em studs; as posições são o CENTRO da peça. Quem põe no mapa é o sistema Quartel.
+local Types = require(script.Parent.Types)
+local Letras = require(script.Parent.Letras)
+
+export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean? } -- cil: cilindro deitado no X da peça
+export type Lista = { Peca }
+type Bloco = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?, rx: number?, ry: number?, rz: number?, cil: boolean?) -> ()
+type Sorteio = (number, number) -> number
+
+local Moveis = {}
+
+local hex = Color3.fromHex
+local M = Enum.Material
+local rad = math.rad
+local OLIVA, OLIVA_ESC, OLIVA_CL, LONA, LONA_ESC = hex("#5c6339"), hex("#3f4528"), hex("#7b8052"), hex("#6b6e48"), hex("#565a3a")
+local FERRO, FERRO_CL, CROMO, PRETO, BRANCO = hex("#3a3d41"), hex("#7d838a"), hex("#b4babf"), hex("#1c1d1f"), hex("#e2ddcf")
+local LENCOL, LENCOL_S, COLCHAO, MADEIRA, MAD_ESC = hex("#dcd8cb"), hex("#bdb8a8"), hex("#a9a288"), hex("#8a6238"), hex("#5f4328")
+local VERMELHO, AMARELO, AZUL, VERDE_AGUA, SANGUE, PAPELAO = hex("#a83228"), hex("#d8a62a"), hex("#4a7fa8"), hex("#9fb8b0"), hex("#6e2620"), hex("#a88a5c")
+
+local function pincel(L: Lista, q: CFrame): (Bloco, Bloco)
+	local function faz(solido: boolean): Bloco
+		return function(x, y, z, sx, sy, sz, c, mat, rx, ry, rz, cil)
+			local cf = q * CFrame.new(x, y, z)
+			if rx or ry or rz then cf = cf * CFrame.Angles(0, rad(ry or 0), 0) * CFrame.Angles(rad(rx or 0), 0, rad(rz or 0)) end
+			table.insert(L, { cf = cf, s = Vector3.new(sx, sy, sz), c = c, mat = mat, solido = solido, cil = cil })
+		end
+	end
+	return faz(true), faz(false)
+end
+Moveis.pincel = pincel
+
+-- eixo: "x", "y" ou "z"
+local function cilindro(B: Bloco, x: number, y: number, z: number, raio: number, comp: number, eixo: string, c: Color3, mat: Enum.Material?)
+	B(x, y, z, comp, raio * 2, raio * 2, c, mat, 0, if eixo == "z" then 90 else 0, if eixo == "y" then 90 else 0, true)
+end
+Moveis.cilindro = cilindro
+
+-- texto num quadro (lido de +Z), centrado em (x, y, z)
+local function texto(L: Lista, q: CFrame, txt: string, x: number, y: number, z: number, px: number, cor: Color3)
+	local cx: { Types.Caixa } = {}
+	Letras.escrever(cx, txt, x, y, z, px, 0.05, 1, cor)
+	for _, b in cx do table.insert(L, { cf = q * CFrame.new(b.o + b.s / 2), s = b.s, c = b.c, mat = b.mat, solido = false }) end
+end
+Moveis.texto = texto
+
+-- ============================== dormir ==============================
+-- cama feita (1), revirada (2) ou só o colchão manchado (3), em cima de um estrado na altura `y`; 3.3 x 7
+local function roupaDeCama(V: Bloco, S: Bloco, y: number, estado: number, manta: Color3)
+	S(0, y + 0.32, 0, 3.2, 0.64, 7, COLCHAO, M.Fabric)
+	for _, x in { -1.61, 1.61 } do V(x, y + 0.52, 0, 0.06, 0.08, 7.02, LENCOL_S, M.Fabric); V(x, y + 0.12, 0, 0.06, 0.08, 7.02, LENCOL_S, M.Fabric) end
+	if estado == 3 then
+		for k = -2, 2 do V(k * 0.6, y + 0.66, 0, 0.12, 0.03, 6.8, hex("#8b94a3"), M.Fabric) end -- listras do colchão
+		V(0.3, y + 0.67, 0.9, 1.7, 0.03, 2, SANGUE, nil, 0, 20, 0); V(-0.5, y + 0.67, -0.6, 0.8, 0.03, 0.9, SANGUE, nil, 0, -15, 0)
+		return
+	end
+	V(0, y + 0.68, 0, 3.26, 0.1, 6.9, LENCOL, M.Fabric)
+	-- travesseiro fofo: miolo alto e beirada baixa
+	local tx, tr = if estado == 2 then 0.35 else 0, if estado == 2 then 17 else 0
+	V(tx, y + 0.86, -2.65, 2.5, 0.3, 1.35, BRANCO, M.Fabric, -6, tr, 0); V(tx, y + 1.02, -2.65, 2, 0.24, 0.95, BRANCO, M.Fabric, -6, tr, 0); V(tx, y + 0.98, -2.62, 0.5, 0.2, 0.7, LENCOL_S, M.Fabric, -6, tr, 0)
+	if estado == 1 then
+		V(0, y + 0.8, 1.05, 3.4, 0.16, 4.9, manta, M.Fabric); V(0, y + 0.84, -1.15, 3.42, 0.2, 0.75, LENCOL, M.Fabric) -- manta e a dobra do lençol
+		for _, x in { -1.72, 1.72 } do V(x, y + 0.36, 1.05, 0.1, 0.84, 4.9, manta:Lerp(PRETO, 0.12), M.Fabric) end
+		V(0, y + 0.4, 3.52, 3.4, 0.8, 0.1, manta:Lerp(PRETO, 0.12), M.Fabric); V(0, y + 0.89, 2.5, 3.42, 0.04, 0.3, AMARELO:Lerp(manta, 0.5), M.Fabric)
+	else -- manta embolada, caindo de um lado
+		V(-0.5, y + 0.82, 1.6, 2.5, 0.2, 3.3, manta, M.Fabric, 0, 14, 3); V(-0.2, y + 1.02, 0.5, 2.4, 0.4, 0.8, manta:Lerp(BRANCO, 0.08), M.Fabric, 0, -18, 6); V(0.2, y + 1, 1.7, 1.9, 0.34, 0.7, manta:Lerp(PRETO, 0.1), M.Fabric, 0, 24, -5)
+		V(-1.82, y + 0.05, 1.7, 0.14, 1.7, 2.6, manta:Lerp(PRETO, 0.12), M.Fabric, 0, 0, -7); V(0.9, y + 0.76, 0.4, 1, 0.08, 1.6, LENCOL_S, M.Fabric, 0, 30, 0)
+	end
+end
+
+-- beliche de ferro: cabeceira em -Z; 3.7 x 7.5 x 7.4
+function Moveis.beliche(L: Lista, q: CFrame, baixo: number, cima: number, r: Sorteio)
+	local S, V = pincel(L, q)
+	for _, x in { -1.75, 1.75 } do
+		for _, z in { -3.65, 3.65 } do
+			S(x, 3.6, z, 0.26, 7.2, 0.26, OLIVA_ESC, M.Metal); V(x, 7.26, z, 0.34, 0.14, 0.34, FERRO_CL, M.Metal); V(x, 0.08, z, 0.38, 0.16, 0.38, PRETO)
+		end
+		for _, y in { 1.25, 4.75 } do V(x, y, 0, 0.18, 0.34, 7.2, OLIVA, M.Metal) end
+	end
+	for _, z in { -3.65, 3.65 } do -- cabeceira e pés: travessas e barrinhas
+		for _, y in { 1.25, 2.7, 4.75, 6.4 } do V(0, y, z, 3.4, 0.2, 0.18, OLIVA, M.Metal) end
+		for _, x in { -0.85, 0, 0.85 } do V(x, 1.95, z, 0.12, 1.3, 0.12, OLIVA_CL, M.Metal); V(x, 5.55, z, 0.12, 1.5, 0.12, OLIVA_CL, M.Metal) end
+	end
+	for _, y in { 1.2, 4.7 } do for k = -3, 3 do V(0, y, k * 1.02, 3.4, 0.08, 0.16, FERRO_CL, M.Metal) end end -- estrado
+	roupaDeCama(V, S, 1.4, baixo, OLIVA); roupaDeCama(V, S, 4.9, cima, if r(0, 1) < 0.3 then hex("#6b6558") else OLIVA)
+	V(1.85, 6.1, -0.4, 0.14, 0.14, 4, FERRO_CL, M.Metal); for _, z in { -2.3, 1.5 } do V(1.85, 5.5, z, 0.14, 1.3, 0.14, FERRO_CL, M.Metal) end -- proteção de cima
+	for _, z in { 2.1, 3.3 } do V(1.95, 3, z, 0.12, 5.6, 0.12, FERRO_CL, M.Metal, 0, 0, -3) end -- escadinha
+	for k = 0, 3 do V(1.98 + 0.05 * k, 1.1 + k * 1.15, 2.7, 0.12, 0.12, 1.2, CROMO, M.Metal) end
+	V(0, 2.1, 3.77, 1.1, 0.5, 0.05, BRANCO); V(-0.1, 2.1, 3.81, 0.7, 0.08, 0.03, PRETO) -- plaquinha com o nome
+	if r(0, 1) < 0.6 then -- farda pendurada no pé da cama
+		V(-0.9, 5.75, 3.86, 1.5, 1.5, 0.14, OLIVA_CL, M.Fabric, 3, 0, 2); V(-1.75, 5.8, 3.86, 0.45, 1.1, 0.14, OLIVA, M.Fabric, 0, 0, -10); V(-0.05, 5.8, 3.86, 0.45, 1.1, 0.14, OLIVA, M.Fabric, 0, 0, 12)
+	end
+	for k, x in { -0.9, -0.35 } do V(x, 0.2, 2.6, 0.42, 0.24, 1.1, PRETO, nil, 0, k * 9, 0); V(x, 0.55, 2.25, 0.42, 0.55, 0.42, hex("#2b2622"), nil, 0, k * 9, 0) end -- coturnos
+end
+
+-- cama de solteiro de ferro (oficiais); 3.7 x 7.5
+function Moveis.cama(L: Lista, q: CFrame, estado: number, manta: Color3)
+	local S, V = pincel(L, q)
+	for _, z in { -3.65, 3.65 } do
+		local h = if z < 0 then 4.2 else 2.8
+		for _, x in { -1.75, 1.75 } do V(x, h / 2, z, 0.24, h, 0.24, FERRO, M.Metal); V(x, h + 0.1, z, 0.34, 0.24, 0.34, AMARELO, M.Metal) end
+		for _, y in { 1.3, h - 0.2 } do V(0, y, z, 3.4, 0.18, 0.16, FERRO, M.Metal) end; for k = -2, 2 do V(k * 0.6, (h + 1.1) / 2, z, 0.1, h - 1.4, 0.1, FERRO_CL, M.Metal) end
+	end
+	for _, x in { -1.7, 1.7 } do V(x, 1.25, 0, 0.18, 0.34, 7.2, FERRO, M.Metal) end
+	roupaDeCama(V, S, 1.4, estado, manta)
+	V(-0.7, 0.18, 3, 0.45, 0.26, 1.1, PRETO, nil, 0, 8, 0); V(0, 0.18, 3, 0.45, 0.26, 1.1, PRETO, nil, 0, -5, 0)
+end
+
+-- baú de ferro/madeira aos pés da cama; 2.8 x 1.5 x 1.5
+function Moveis.bau(L: Lista, q: CFrame, aberto: boolean)
+	local S, V = pincel(L, q)
+	S(0, 0.65, 0, 2.8, 1.3, 1.5, OLIVA, M.Wood)
+	for _, x in { -1.38, 1.38 } do V(x, 0.65, 0, 0.12, 1.34, 1.56, FERRO, M.Metal) end
+	for _, x in { -0.7, 0.7 } do V(x, 0.98, 0.78, 0.24, 0.5, 0.08, CROMO, M.Metal) end; V(0, 0.7, 0.78, 0.9, 0.36, 0.04, BRANCO)
+	if aberto then
+		V(0, 2, -0.85, 2.84, 0.2, 1.5, OLIVA_ESC, M.Wood, -76, 0, 0); V(0, 1.32, 0, 2.5, 0.06, 1.2, PRETO); V(-0.5, 1.42, 0.05, 1.1, 0.22, 0.9, OLIVA_CL, M.Fabric, 0, 12, 0); V(0.7, 1.42, 0, 0.8, 0.2, 0.8, BRANCO, M.Fabric, 0, -20, 0)
+	else
+		V(0, 1.38, 0, 2.9, 0.18, 1.6, OLIVA_ESC, M.Wood)
+	end
+end
+
+-- armário de aço de duas portas; 3 x 6.8 x 1.8
+function Moveis.armario(L: Lista, q: CFrame, aberto: boolean, r: Sorteio)
+	local S, V = pincel(L, q)
+	local cor = FERRO_CL:Lerp(OLIVA, 0.35)
+	S(0, 3.5, -0.8, 3, 6.6, 0.12, cor, M.Metal); for _, x in { -1.45, 1.45 } do S(x, 3.5, 0, 0.12, 6.6, 1.7, cor, M.Metal) end
+	S(0, 6.8, 0, 3.1, 0.14, 1.8, cor, M.Metal); S(0, 0.2, 0, 3, 0.16, 1.7, cor, M.Metal); V(0, 3.5, 0, 0.1, 6.5, 1.6, cor, M.Metal)
+	for _, x in { -1.3, 1.3 } do V(x, 0.06, 0, 0.24, 0.12, 1.4, PRETO) end
+	for k, x in { -0.73, 0.73 } do
+		if aberto and k == 2 then
+			V(1.78, 3.5, 1.45, 0.1, 6.4, 1.4, cor, M.Metal, 0, 25, 0); V(0.73, 5.5, 0, 1.3, 0.08, 1.5, FERRO_CL, M.Metal)
+			V(0.73, 5.1, 0, 1.3, 0.1, 0.1, CROMO, M.Metal); V(0.55, 3.8, 0, 0.35, 2.4, 1.2, OLIVA, M.Fabric, 0, 6, 0); V(0.95, 3.9, 0, 0.3, 2.2, 1.1, OLIVA_ESC, M.Fabric) -- fardas no cabide
+			V(0.7, 0.5, 0.2, 0.9, 0.4, 1, PRETO); V(0.6, 5.8, 0, 0.8, 0.5, 0.9, PAPELAO, M.Cardboard)
+		else
+			S(x, 3.5, 0.83, 1.38, 6.4, 0.1, cor, M.Metal)
+			for i = 0, 3 do V(x, 5.7 - i * 0.24, 0.9, 0.9, 0.09, 0.05, FERRO, M.Metal) end; for i = 0, 1 do V(x, 1 - i * 0.24, 0.9, 0.9, 0.09, 0.05, FERRO, M.Metal) end
+			V(x + (if k == 1 then 0.5 else -0.5), 3.5, 0.92, 0.12, 0.7, 0.12, CROMO, M.Metal); V(x, 4.5, 0.9, 0.5, 0.34, 0.04, BRANCO)
+		end
+	end
+	if r(0, 1) < 0.5 then V(-0.4, 7.1, 0, 1.7, 0.5, 1.2, MAD_ESC, M.Fabric, 0, 10, 0); V(-0.4, 7.4, 0, 0.5, 0.14, 0.2, PRETO) -- mala
+	else cilindro(V, 0.5, 7.1, 0, 0.55, 0.45, "y", OLIVA, M.Metal); V(0.5, 7.35, 0, 0.7, 0.16, 0.7, OLIVA, M.Metal) end -- capacete velho
+end
+
+-- cama de hospital: cabeceira em -Z, encosto levantado; 3.6 x 7.8
+function Moveis.camaHospital(L: Lista, q: CFrame, usada: boolean)
+	local S, V = pincel(L, q)
+	for _, x in { -1.45, 1.45 } do
+		for _, z in { -3, 3 } do V(x, 0.95, z, 0.2, 1.3, 0.2, CROMO, M.Metal); cilindro(V, x, 0.28, z, 0.28, 0.18, "x", PRETO) end
+		V(x, 1.55, 0, 0.2, 0.24, 7, CROMO, M.Metal)
+		for _, y in { 2.7, 3.1 } do V(x * 1.17, y, 0.9, 0.1, 0.12, 3.2, CROMO, M.Metal) end; for k = 0, 3 do V(x * 1.17, 2.5, -0.55 + k * 0.98, 0.1, 1.3, 0.1, CROMO, M.Metal) end -- grade lateral
+	end
+	S(0, 1.75, 0, 3.1, 0.24, 7.2, FERRO_CL, M.Metal); V(0, 1, 0, 0.3, 1.2, 4, FERRO, M.Metal, 18, 0, 0) -- estrado e a sanfona
+	S(0, 2.18, 1.2, 3.1, 0.6, 4.6, hex("#c7d2d2"), M.Fabric); S(0, 2.85, -2.15, 3.1, 0.55, 2.9, hex("#c7d2d2"), M.Fabric, 32, 0, 0) -- colchão dobrado
+	V(0, 2.52, 1.3, 3.2, 0.08, 4.4, BRANCO, M.Fabric); V(0, 3.13, -2, 3.16, 0.08, 2.8, BRANCO, M.Fabric, 32, 0, 0)
+	V(0, 3.72, -2.75, 2.3, 0.4, 1.1, BRANCO, M.Fabric, 32, 0, 0); V(0, 3.9, -2.75, 1.7, 0.2, 0.8, LENCOL, M.Fabric, 32, 0, 0) -- travesseiro
+	S(0, 2.6, -3.72, 3.5, 2.6, 0.24, hex("#d9d3c2"), M.Plastic); V(0, 3.95, -3.72, 3.5, 0.2, 0.34, VERDE_AGUA, M.Plastic); S(0, 2.2, 3.72, 3.5, 1.8, 0.24, hex("#d9d3c2"), M.Plastic); V(0, 3.15, 3.72, 3.5, 0.2, 0.34, VERDE_AGUA, M.Plastic)
+	V(0, 2.4, 3.9, 1, 1.2, 0.06, MADEIRA, M.Wood, -6, 0, 0); V(0, 2.38, 3.95, 0.8, 1, 0.04, BRANCO, nil, -6, 0, 0); V(0, 2.95, 3.96, 0.4, 0.12, 0.08, CROMO, M.Metal) -- prancheta
+	if usada then
+		V(0.4, 2.64, 1.9, 2.7, 0.2, 2.6, VERDE_AGUA, M.Fabric, 0, -12, 3); V(-0.3, 2.78, 0.9, 2, 0.34, 0.7, VERDE_AGUA:Lerp(PRETO, 0.08), M.Fabric, 0, 20, -4); V(1.72, 1.9, 2.1, 0.1, 1.3, 2, VERDE_AGUA:Lerp(PRETO, 0.12), M.Fabric, 0, 0, 5)
+		V(-0.5, 2.58, 0.1, 1.5, 0.03, 1.3, SANGUE, nil, 0, 15, 0); V(0.4, 3.19, -1.7, 0.9, 0.03, 0.8, SANGUE, nil, 32, 0, 0)
+	else
+		V(0, 2.6, 1.7, 3.3, 0.14, 3.6, VERDE_AGUA, M.Fabric); V(0, 2.64, -0.25, 3.32, 0.16, 0.6, BRANCO, M.Fabric); for _, x in { -1.66, 1.66 } do V(x, 2.25, 1.7, 0.08, 0.8, 3.6, VERDE_AGUA:Lerp(PRETO, 0.1), M.Fabric) end
+	end
+end
+
+-- suporte de soro com a bolsa e a mangueira; e criado-mudo com monitor
+function Moveis.soro(L: Lista, q: CFrame)
+	local _, V = pincel(L, q)
+	for k = 0, 2 do V(0, 0.16, 0, 0.12, 0.12, 1.7, FERRO_CL, M.Metal, 0, k * 60, 0) end
+	V(0, 3.2, 0, 0.12, 6.2, 0.12, CROMO, M.Metal); V(0, 6.3, 0, 1.3, 0.1, 0.1, CROMO, M.Metal)
+	V(0.55, 5.7, 0, 0.6, 0.95, 0.2, hex("#cfe0e2"), M.Glass); V(0.55, 5.45, 0, 0.5, 0.45, 0.22, hex("#e0b0a0")); V(-0.55, 5.8, 0, 0.5, 0.8, 0.18, SANGUE:Lerp(VERMELHO, 0.4), M.Glass)
+	V(0.7, 4.1, 0.2, 0.06, 2.4, 0.06, hex("#dfe6e6"), nil, 8, 0, 6); V(0.95, 2.95, 0.7, 0.06, 0.06, 1.3, hex("#dfe6e6"), nil, 20, 20, 0)
+end
+function Moveis.criado(L: Lista, q: CFrame, monitor: boolean)
+	local S, V = pincel(L, q)
+	S(0, 1.4, 0, 1.7, 2.4, 1.6, hex("#d6d1c2"), M.Metal); V(0, 2.66, 0, 1.84, 0.14, 1.74, FERRO_CL, M.Metal)
+	for _, y in { 2.05, 1.1 } do V(0, y, 0.83, 1.5, 0.8, 0.06, BRANCO, M.Metal); V(0, y + 0.1, 0.89, 0.6, 0.1, 0.08, CROMO, M.Metal) end
+	for _, x in { -0.7, 0.7 } do V(x, 0.1, 0.6, 0.2, 0.2, 0.2, PRETO); V(x, 0.1, -0.6, 0.2, 0.2, 0.2, PRETO) end
+	if monitor then
+		V(0, 3.45, -0.1, 1.4, 1.2, 0.8, BRANCO, M.Plastic, -8, 0, 0); V(0, 3.5, 0.32, 1.1, 0.8, 0.06, hex("#15241c"), M.Glass, -8, 0, 0)
+		for k = 0, 4 do V(-0.4 + k * 0.2, 3.5 + (if k == 2 then 0.18 else 0), 0.37, 0.18, 0.06, 0.03, hex("#4fd07a"), M.Neon, 0, 0, if k == 1 then 60 elseif k == 3 then -60 else 0) end
+	else
+		cilindro(V, -0.4, 2.95, 0.1, 0.18, 0.45, "y", BRANCO, M.Plastic); V(0.35, 2.8, 0, 0.9, 0.12, 0.7, CROMO, M.Metal, 0, 15, 0); V(0.3, 2.9, 0, 0.6, 0.08, 0.1, FERRO, M.Metal, 0, 35, 0)
+	end
+end
+
+-- maca de campanha: lona em duas varas, pernas em X; 2.8 x 7
+function Moveis.maca(L: Lista, q: CFrame, estado: number)
+	local S, V = pincel(L, q)
+	for _, x in { -1.3, 1.3 } do V(x, 1.75, 0, 0.18, 0.18, 7.4, MAD_ESC, M.Wood) end
+	for _, z in { -2.6, 0, 2.6 } do V(0, 0.85, z, 0.14, 2.9, 0.14, MADEIRA, M.Wood, 0, 0, 54); V(0, 0.85, z + 0.16, 0.14, 2.9, 0.14, MADEIRA, M.Wood, 0, 0, -54) end
+	S(0, 1.66, 0, 2.5, 0.12, 6.8, OLIVA_CL, M.Fabric); V(0, 1.75, 2.4, 2.3, 0.06, 0.1, LONA_ESC, M.Fabric); V(0, 1.75, -1.6, 2.3, 0.06, 0.1, LONA_ESC, M.Fabric)
+	if estado == 1 then -- saco de dormir aberto
+		V(0, 1.9, 0.5, 2.1, 0.32, 5.2, OLIVA_ESC, M.Fabric); for k = -2, 2 do V(0, 2.08, 0.5 + k, 2.12, 0.05, 0.12, OLIVA, M.Fabric) end; V(0.5, 2.12, -1.4, 1.5, 0.14, 1.6, hex("#a4552e"), M.Fabric, 0, 18, 8); V(0, 2, -2.8, 1.7, 0.36, 0.9, BRANCO, M.Fabric)
+	elseif estado == 2 then -- cobertor enrolado nos pés
+		cilindro(V, 0, 2.05, 2.7, 0.42, 2, "x", OLIVA, M.Fabric); for _, x in { -0.6, 0.6 } do V(x, 2.05, 2.7, 0.1, 0.9, 0.9, MAD_ESC, M.Fabric, 45, 0, 0) end; V(0, 1.92, -2.8, 1.8, 0.32, 0.9, LENCOL, M.Fabric)
+	else V(0.2, 1.74, 0.2, 1.4, 0.04, 2.2, SANGUE, nil, 0, 10, 0); V(-0.2, 1.92, -2.8, 1.7, 0.3, 0.9, LENCOL, M.Fabric, 0, 12, 0) end
+end
+
+-- ============================== barracas ==============================
+-- parede em triângulo/cumeeira feita de tiras (a lona do telhado cobre os cantos)
+local function oitao(V: Bloco, z: number, y0: number, meia: number, alt: number, c: Color3, vao: number)
+	local n = math.max(6, math.floor(alt / 0.6))
+	for k = 0, n - 1 do
+		local w = meia * (1 - (k + 0.75) / n)
+		local y = y0 + (k + 0.5) * alt / n
+		if vao > 0 and w > vao / 2 and k < n * 0.72 then
+			local m = w - vao / 2
+			V(-(vao / 2 + m / 2), y, z, m, alt / n + 0.04, 0.14, c, M.Fabric); V(vao / 2 + m / 2, y, z, m, alt / n + 0.04, 0.14, c, M.Fabric)
+		else V(0, y, z, 2 * w, alt / n + 0.04, 0.14, c, M.Fabric) end
+	end
+	-- barra inclinada embaixo do telhado: esconde os degraus das tiras
+	local ang, comp = math.atan2(alt, meia), math.sqrt(meia * meia + alt * alt)
+	for _, l in { -1, 1 } do V(l * (meia / 2 - 0.45 * math.sin(ang)), y0 + alt / 2 - 0.45 * math.cos(ang), z, comp - 0.6, 0.9, 0.18, c, M.Fabric, 0, 0, -l * math.deg(ang)) end
+end
+local function estaca(V: Bloco, x0: number, y0: number, z0: number, x1: number, z1: number) -- corda esticada até a estaca
+	local dx, dz = x1 - x0, z1 - z0
+	local h = math.sqrt(dx * dx + dz * dz)
+	V((x0 + x1) / 2, y0 / 2 + 0.15, (z0 + z1) / 2, 0.07, 0.07, math.sqrt(h * h + y0 * y0), hex("#cbbf9d"), M.Fabric, math.deg(math.atan2(y0, h)), math.deg(math.atan2(dx, dz)), 0)
+	V(x1, 0.35, z1, 0.18, 0.9, 0.18, MAD_ESC, M.Wood, 18, math.deg(math.atan2(dx, dz)), 0)
+end
+
+-- barraca de soldado: duas águas até o chão, 12.4 x 12, entrada em +Z com as abas abertas
+function Moveis.barraca(L: Lista, q: CFrame, cor: number, r: Sorteio)
+	local S, V = pincel(L, q)
+	local c = if cor == 1 then LONA elseif cor == 2 then LONA:Lerp(hex("#8a7d58"), 0.45) else OLIVA
+	local ce = c:Lerp(PRETO, 0.18)
+	local MW, H, C = 6, 9.4, 12
+	local ang, comp = math.deg(math.atan2(H, MW)), math.sqrt(MW * MW + H * H) + 0.3
+	V(0, 0.06, 0, 11.4, 0.1, C - 0.4, ce, M.Fabric) -- lona do chão
+	for _, l in { -1, 1 } do
+		local x = l * MW / 2
+		S(x, H / 2, 0, comp, 0.18, C, c, M.Fabric, 0, 0, -l * ang)
+		-- costuras, barra de baixo dobrada e a aba da janela enrolada
+		for _, z in { -C / 2 + 0.15, -C / 6, C / 6, C / 2 - 0.15 } do V(x + l * 0.11, H / 2 + 0.07, z, comp, 0.08, 0.2, ce, M.Fabric, 0, 0, -l * ang) end
+		V(l * (MW + 0.25), 0.12, 0, 1, 0.12, C + 0.2, ce, M.Fabric, 0, 0, -l * 6); for k = -2, 2 do V(l * (MW + 0.45), 0.3, k * 2.4 + 0.3, 0.8, 0.4, 1.3, hex("#7a6a50"), M.Ground, 0, k * 13, 0) end -- terra e pedra segurando
+		V(l * 3.38, 4.3, 2.6, 1.9, 0.06, 1.7, PRETO, M.Fabric, 0, 0, -l * ang)
+		cilindro(V, l * 2.75, 5.35, 2.6, 0.2, 2, "z", ce, M.Fabric)
+		-- aba da porta: aberta para fora, presa com um laço
+		V(l * 3, 3.6, C / 2 + 0.75, 0.12, 6.6, 2.4, c:Lerp(BRANCO, 0.06), M.Fabric, 0, l * 32, l * 24); V(l * 3.35, 2.9, C / 2 + 0.8, 0.2, 0.18, 2.5, MAD_ESC, M.Fabric, 0, l * 32, l * 24)
+		for _, z in { -4.6, 0, 4.6 } do estaca(V, l * 3.9, 3.3, z, l * 7.5, z) end
+	end
+	oitao(V, -C / 2 + 0.1, 0.05, MW, H, ce, 0)
+	V(0, H + 0.08, 0, 0.5, 0.26, C + 0.5, ce, M.Fabric); for _, z in { -C / 2 + 0.5, C / 2 - 0.4 } do V(0, H / 2, z, 0.26, H, 0.26, MADEIRA, M.Wood); V(0, H + 0.5, z, 0.14, 0.8, 0.14, FERRO, M.Metal) end
+	estaca(V, 0, H, C / 2 + 0.2, 0.6, C / 2 + 5); estaca(V, 0, H, -C / 2 - 0.2, 0, -C / 2 - 4.5)
+	V(2.55, 5.55, -0.9, 0.9, 0.08, 0.9, hex("#7c7a52"), M.Fabric, 0, 0, -ang); V(-3.45, 4.15, -2.6, 1.3, 0.08, 1.1, hex("#8d8560"), M.Fabric, 0, 0, ang) -- remendos
+	-- dentro: duas macas, lampião pendurado, mochila, cantil
+	Moveis.maca(L, q * CFrame.new(-3.3, 0.1, -1.6), 1); Moveis.maca(L, q * CFrame.new(3.3, 0.1, -1.6), math.floor(r(1, 3.99)))
+	V(0, 7.8, 0, 0.06, 3.2, 0.06, PRETO); V(0, 6.15, 0, 0.5, 0.16, 0.5, FERRO, M.Metal); V(0, 5.8, 0, 0.36, 0.55, 0.36, hex("#ffdf9a"), M.Neon); V(0, 5.48, 0, 0.55, 0.14, 0.55, FERRO, M.Metal)
+	V(-0.1, 0.8, -4.7, 1.4, 1.5, 0.9, OLIVA_ESC, M.Fabric, -8, 12, 0); V(-0.1, 1.6, -4.75, 1.45, 0.3, 1, OLIVA, M.Fabric, -8, 12, 0); V(0, 0.65, -4.15, 0.9, 0.7, 0.3, OLIVA, M.Fabric, -8, 12, 0)
+end
+
+-- barraca grande da saúde: paredes de lona, duas águas, cruz; 18 x 20, entrada em +Z
+function Moveis.barracaSaude(L: Lista, q: CFrame, r: Sorteio)
+	local S, V = pincel(L, q)
+	local MW, HP, HC, C = 9, 6.4, 11.4, 20
+	local c, ce = LONA:Lerp(BRANCO, 0.08), LONA_ESC
+	V(0, 0.06, 0, 2 * MW, 0.1, C, hex("#77765a"), M.Fabric); for k = -4, 4 do V(0, 0.13, k * 2.2, 5, 0.06, 1.9, MADEIRA:Lerp(FERRO_CL, 0.35), M.WoodPlanks) end -- estrado do corredor
+	local dy = HC - HP
+	local ang, comp = math.deg(math.atan2(dy, MW + 0.9)), math.sqrt((MW + 0.9) ^ 2 + dy * dy)
+	for _, l in { -1, 1 } do
+		S(l * (MW + 0.9) / 2, HP + dy / 2 - 0.05, 0, comp, 0.2, C + 1.6, c, M.Fabric, 0, 0, -l * ang)
+		for k = -2, 2 do V(l * (MW + 0.9) / 2, HP + dy / 2 + 0.08, k * 5, comp, 0.12, 0.24, ce, M.Fabric, 0, 0, -l * ang) end
+		-- cruz no telhado, inclinada junto
+		V(l * 5, HP + dy * 0.5 + 0.12, 1, 5.4, 0.1, 5.4, BRANCO, M.Fabric, 0, 0, -l * ang); V(l * 5, HP + dy * 0.5 + 0.2, 1, 4.4, 0.1, 1.3, VERMELHO, M.Fabric, 0, 0, -l * ang); V(l * 5, HP + dy * 0.5 + 0.2, 1, 1.3, 0.1, 4.4, VERMELHO, M.Fabric, 0, 0, -l * ang)
+		V(l * (MW + 0.75), HP - 0.45, 0, 0.12, 0.8, C + 1.6, ce, M.Fabric, 0, 0, l * 8) -- saia do beiral
+		-- parede com três janelas de tela e as abas enroladas
+		S(l * MW, 1.3, 0, 0.16, 2.6, C, c, M.Fabric); S(l * MW, 5.9, 0, 0.16, 1.2, C, c, M.Fabric)
+		for k = -2, 2 do if math.abs(k) ~= 1 then S(l * MW, 4, k * 4.6 + (if k == 0 then 0 else (if k > 0 then 0.1 else -0.1)), 0.16, 2.8, if k == 0 then 4 else 1.8, c, M.Fabric) end end
+		for _, z in { -5, 5 } do V(l * MW, 4, z, 0.06, 2.8, 6, hex("#2c2f26"), M.Glass); for k = -2, 2 do V(l * MW, 4, z + k, 0.1, 2.8, 0.05, ce) end; cilindro(V, l * (MW + 0.2), 5.45, z, 0.24, 5.8, "z", ce, M.Fabric); for _, d in { -1.8, 1.8 } do V(l * (MW + 0.2), 5.45, z + d, 0.62, 0.62, 0.12, MAD_ESC, M.Fabric, 0, 0, 45) end end
+		for _, z in { -9.6, -3.2, 3.2, 9.6 } do S(l * (MW - 0.2), HP / 2, z, 0.26, HP, 0.26, FERRO_CL, M.Metal); estaca(V, l * (MW + 0.9), HP - 0.2, z, l * (MW + 4), z) end
+	end
+	for _, z in { -C / 2, C / 2 } do -- frente e fundo: parede e o triângulo em cima
+		local vao = if z > 0 then 7 else 0
+		if vao > 0 then for _, l in { -1, 1 } do S(l * (MW + vao / 2) / 2, HP / 2, z, MW - vao / 2, HP, 0.16, c, M.Fabric) end else S(0, HP / 2, z, 2 * MW, HP, 0.16, c, M.Fabric) end
+		oitao(V, z, HP, MW, dy - 0.15, c:Lerp(PRETO, 0.06), 0)
+	end
+	-- entrada: abas presas dos lados, toldo com dois paus, placa com a cruz
+	for _, l in { -1, 1 } do cilindro(V, l * 3.7, 3.1, C / 2 + 0.3, 0.42, 6, "y", ce, M.Fabric); V(l * 3.7, 3, C / 2 + 0.3, 1, 0.2, 1, MAD_ESC, M.Fabric, 0, 45, 0); S(l * 3.6, 3.2, C / 2 + 3.7, 0.24, 6.4, 0.24, MADEIRA, M.Wood); estaca(V, l * 3.6, 6.3, C / 2 + 3.7, l * 5.6, C / 2 + 7) end
+	V(0, 6.5, C / 2 + 2, 7.8, 0.14, 4.2, c, M.Fabric, 4, 0, 0); V(0, 8.7, C / 2 + 0.18, 3.6, 3, 0.1, BRANCO, M.Fabric); V(0, 8.7, C / 2 + 0.26, 2.4, 0.7, 0.08, VERMELHO); V(0, 8.7, C / 2 + 0.26, 0.7, 2.4, 0.08, VERMELHO)
+	V(0, HC + 0.02, 0, 0.6, 0.24, C + 1.8, ce, M.Fabric)
+	for _, z in { -6.5, 0, 6.5 } do V(0, HC - 0.6, z, 0.2, 0.3, 0.2, FERRO, M.Metal); V(0, HC - 2, z, 0.06, 2.6, 0.06, PRETO); V(0, HC - 3.4, z, 1.5, 0.3, 1.5, FERRO, M.Metal); V(0, HC - 3.62, z, 1, 0.16, 1, hex("#ffdf9a"), M.Neon) end
+	-- dentro: quatro macas com soro, mesa de instrumentos, biombo, lixo hospitalar
+	for k, p in { { -6.4, -5.2 }, { -6.4, 4 }, { 6.4, -5.2 }, { 6.4, 4 } } do Moveis.maca(L, q * CFrame.new(p[1], 0.1, p[2]), if k == 2 then 3 else k % 3 + 1); Moveis.soro(L, q * CFrame.new(p[1] + (if p[1] < 0 then 2.3 else -2.3), 0.1, p[2] - 2.6)) end
+	Moveis.mesaInstrumentos(L, q * CFrame.new(0, 0.1, -8))
+	for k = 0, 2 do V(-6.4 + (k - 1) * 1.7, 3, -0.6, 1.7, 4.6, 0.08, VERDE_AGUA, M.Fabric, 0, if k % 2 == 0 then 14 else -14, 0); V(-7.25 + (k - 1) * 1.7, 2.8, -0.6, 0.1, 5.4, 0.1, CROMO, M.Metal) end
+	cilindro(V, 7.8, 0.9, -0.4, 0.6, 1.6, "y", hex("#c9b23a"), M.Plastic); V(7.8, 1.75, -0.4, 1.1, 0.14, 1.1, PRETO); for _ = 1, 5 do V(r(-3, 3), 0.2, r(-6, 8), r(0.3, 0.9), 0.05, r(0.3, 0.9), if r(0, 1) < 0.5 then BRANCO else SANGUE, M.Fabric, 0, r(0, 90), 0) end
+end
+
+function Moveis.mesaInstrumentos(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 2.9, 0, 5, 0.16, 2.2, CROMO, M.Metal); V(0, 1, 0, 4.7, 0.1, 2, FERRO_CL, M.Metal); for _, x in { -2.35, 2.35 } do for _, z in { -0.95, 0.95 } do S(x, 1.5, z, 0.14, 2.8, 0.14, CROMO, M.Metal) end end
+	V(-1.4, 3.03, 0, 1.8, 0.06, 1.4, VERDE_AGUA, M.Fabric, 0, 6, 0); for k = 0, 5 do V(-2 + k * 0.24, 3.1, 0, 0.07, 0.06, 0.9 - (k % 3) * 0.15, CROMO, M.Metal, 0, 6 + k * 2, 0) end
+	V(0.7, 3.12, 0.1, 1.2, 0.24, 0.8, CROMO, M.Metal); V(0.7, 3.25, 0.1, 1, 0.04, 0.6, SANGUE); cilindro(V, 1.8, 3.35, 0.3, 0.2, 0.7, "y", hex("#8a5a2a"), M.Glass); cilindro(V, 2.1, 3.3, -0.4, 0.16, 0.6, "y", BRANCO, M.Plastic); V(1.5, 1.3, 0, 1.4, 0.5, 1, PAPELAO, M.Cardboard, 0, 8, 0); V(-1, 1.25, 0, 1.6, 0.4, 1.1, BRANCO, M.Fabric)
+end
+
+-- ============================== mesas, cadeiras e prateleiras ==============================
+function Moveis.cadeira(L: Lista, q: CFrame, cor: Color3?, caida: boolean?)
+	local S, V = pincel(L, if caida then q * CFrame.new(0, 0.95, 0) * CFrame.Angles(rad(-90), 0, 0) * CFrame.new(0, -1.2, 0) else q)
+	local c = cor or OLIVA
+	S(0, 1.7, 0, 1.6, 0.16, 1.5, c, M.Metal); V(0, 3.05, -0.85, 1.6, 0.9, 0.12, c, M.Metal, -10, 0, 0)
+	for _, x in { -0.75, 0.75 } do V(x, 1.75, -0.35, 0.12, 3.6, 0.12, FERRO_CL, M.Metal, -14, 0, 0); V(x, 0.85, 0.1, 0.12, 2, 0.12, FERRO_CL, M.Metal, 32, 0, 0) end
+	V(0, 0.5, 0.6, 1.5, 0.1, 0.1, FERRO_CL, M.Metal)
+end
+-- mesa simples com tampo de tábuas; w x d
+function Moveis.mesa(L: Lista, q: CFrame, w: number, d: number, cor: Color3)
+	local S, V = pincel(L, q)
+	S(0, 2.85, 0, w, 0.2, d, cor, M.Wood); V(0, 2.62, 0, w - 0.5, 0.26, d - 0.5, cor:Lerp(PRETO, 0.3), M.Wood)
+	for k = 1, math.floor(d / 0.8) - 1 do V(0, 2.96, -d / 2 + k * 0.8, w, 0.02, 0.05, cor:Lerp(PRETO, 0.35)) end
+	for _, x in { -w / 2 + 0.3, w / 2 - 0.3 } do for _, z in { -d / 2 + 0.3, d / 2 - 0.3 } do S(x, 1.35, z, 0.3, 2.7, 0.3, cor:Lerp(PRETO, 0.25), M.Wood) end; V(x, 0.7, 0, 0.16, 0.2, d - 0.8, cor:Lerp(PRETO, 0.25), M.Wood) end
+end
+-- mesa do rancho com dois bancos presos, bandejas e canecas; w ao longo de X
+function Moveis.mesaRancho(L: Lista, q: CFrame, w: number, r: Sorteio)
+	local S, V = pincel(L, q)
+	S(0, 3, 0, w, 0.18, 3, FERRO_CL, M.Metal); for _, z in { -1.52, 1.52 } do V(0, 3, z, w, 0.26, 0.1, CROMO, M.Metal) end
+	for _, x in { -w / 2 + 1, w / 2 - 1 } do V(x, 1.5, 0.7, 0.2, 3.4, 0.2, FERRO, M.Metal, 24, 0, 0); V(x, 1.5, -0.7, 0.2, 3.4, 0.2, FERRO, M.Metal, -24, 0, 0); V(x, 1.35, 0, 0.18, 0.2, 5.4, FERRO, M.Metal) end
+	for _, z in { -2.7, 2.7 } do S(0, 1.7, z, w, 0.22, 1.1, MADEIRA, M.Wood); V(0, 1.82, z, w, 0.02, 0.06, MAD_ESC); for _, x in { -w / 2 + 1, w / 2 - 1 } do V(x, 0.8, z, 0.2, 1.6, 0.7, FERRO, M.Metal) end end
+	local n = math.floor(w / 2.6)
+	for k = 0, n - 1 do
+		local x, z = -w / 2 + 1.3 + k * w / n, if k % 2 == 0 then 0.7 else -0.7
+		if r(0, 1) < 0.2 then continue end
+		local g = r(-14, 14)
+		V(x, 3.13, z, 1.7, 0.08, 1.15, CROMO, M.Metal, 0, g, 0); V(x - 0.4, 3.19, z, 0.7, 0.06, 0.9, FERRO_CL, M.Metal, 0, g, 0); V(x + 0.45, 3.2, z + 0.2, 0.6, 0.1, 0.45, hex("#7a5a34"), nil, 0, g, 0); V(x - 0.4, 3.24, z, 0.5, 0.08, 0.5, hex("#b59a5a"), nil, 0, g + 20, 0)
+		cilindro(V, x + 0.95, 3.34, z - 0.5, 0.2, 0.46, "y", if k % 2 == 0 then OLIVA else BRANCO, M.Metal)
+	end
+end
+-- estante de aço com 4 prateleiras; 7 x 8 x 2.2. tipo: "caixas", "latas", "agua"
+function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
+	local S, V = pincel(L, q)
+	for _, x in { -3.4, 3.4 } do for _, z in { -0.95, 0.95 } do S(x, 4.1, z, 0.18, 8.2, 0.18, FERRO, M.Metal) end end
+	for _, l in { -1, 1 } do V(0, 4.2, -1.04, 0.1, 9.6, 0.06, FERRO_CL, M.Metal, 0, 0, l * 41) end -- X de trás
+	for p = 0, 3 do
+		local y = 0.5 + p * 2.3
+		S(0, y, 0, 7, 0.14, 2.1, FERRO_CL, M.Metal); V(0, y, 1.06, 7, 0.26, 0.06, FERRO, M.Metal); V(-2.6, y, 1.1, 0.9, 0.2, 0.03, AMARELO)
+		if tipo == "latas" and p < 3 then
+			for k = 0, 6 do
+				if r(0, 1) < 0.2 then continue end
+				local c = ({ hex("#b5532a"), hex("#4f7a3a"), hex("#9a9c96"), VERMELHO })[(k + p) % 4 + 1]
+				for h = 0, if r(0, 1) < 0.6 then 1 else 0 do cilindro(V, -2.9 + k * 0.96, y + 0.52 + h * 0.86, r(-0.1, 0.3), 0.36, 0.82, "y", c, M.Metal); V(-2.9 + k * 0.96, y + 0.95 + h * 0.86, 0.1, 0.5, 0.04, 0.5, CROMO, M.Metal) end
+			end
+		elseif tipo == "agua" and p < 3 then
+			for k = 0, 4 do if r(0, 1) < 0.8 then local x = -2.7 + k * 1.35; cilindro(V, x, y + 0.75, 0, 0.5, 1.3, "y", hex("#8fc0dc"), M.Glass); cilindro(V, x, y + 1.55, 0, 0.18, 0.3, "y", AZUL, M.Plastic); V(x, y + 0.75, 0.48, 0.7, 0.5, 0.04, BRANCO) end end
+		else
+			local x = -3.2
+			while x < 2.2 do
+				local w, h, g = r(1.1, 1.8), r(0.8, 1.7), r(-7, 7)
+				if r(0, 1) < 0.86 then
+					local c = if r(0, 1) < 0.65 then PAPELAO:Lerp(PRETO, r(0, 0.2)) else OLIVA
+					V(x + w / 2, y + 0.07 + h / 2, 0, w, h, 1.6, c, M.Cardboard, 0, g, 0); V(x + w / 2, y + 0.09 + h, 0, 0.26, 0.03, 1.62, hex("#cdb98c"), nil, 0, g, 0); V(x + w / 2, y + 0.07 + h / 2, 0.84, w * 0.45, h * 0.35, 0.05, BRANCO, nil, 0, g, 0)
+				end
+				x += w + 0.16
+			end
+		end
+	end
+end
+
+-- caixote de madeira do exército; aberto: tampa encostada e a palha com o que tem dentro
+function Moveis.caixote(L: Lista, q: CFrame, w: number, h: number, d: number, aberto: boolean, faixa: Color3)
+	local S, V = pincel(L, q)
+	S(0, h / 2, 0, w, h, d, OLIVA, M.Wood)
+	for _, x in { -w / 2 + 0.2, w / 2 - 0.2 } do for _, z in { -d / 2 - 0.04, d / 2 + 0.04 } do V(x, h / 2, z, 0.34, h, 0.1, OLIVA_ESC, M.Wood) end; V(x * 1.02, h / 2, 0, 0.1, 0.2, d * 0.5, hex("#b8a57a"), M.Fabric) end
+	for k = 1, math.floor(h / 0.5) - 1 do for _, z in { -d / 2 - 0.01, d / 2 + 0.01 } do V(0, k * 0.5, z, w, 0.05, 0.03, PRETO) end end
+	V(0, h * 0.55, d / 2 + 0.07, w * 0.42, h * 0.34, 0.03, faixa); V(0, h * 0.55, d / 2 + 0.09, w * 0.3, h * 0.08, 0.03, PRETO)
+	if aberto then
+		V(0, h + 0.02, 0, w - 0.3, 0.08, d - 0.3, hex("#c9b26a"), M.Grass); V(0, h * 0.62, -d / 2 - 0.42, w, 0.14, h * 1.25, OLIVA, M.Wood, -72, 0, 0)
+		for k = 0, math.floor((w - 0.8) / 0.4) do V(-w / 2 + 0.5 + k * 0.4, h + 0.12, 0, 0.16, 0.16, d * 0.55, hex("#c9a23a"), M.Metal, 0, 0, 45) end
+	else V(0, h + 0.08, 0, w + 0.14, 0.16, d + 0.14, OLIVA_ESC, M.Wood); for _, x in { -w / 4, w / 4 } do V(x, h - 0.12, d / 2 + 0.1, 0.26, 0.4, 0.08, CROMO, M.Metal) end end
+end
+
+-- ============================== arsenal ==============================
+-- estante de fuzis de pé; 10 x 6.4. As armas são postas pelo sistema Suportes nos pontos de `vagasFuzil`
+function Moveis.estanteFuzis(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 3.4, -0.1, 10, 6.4, 0.2, OLIVA, M.Wood); for k = 0, 6 do V(0, 0.6 + k * 0.95, 0.01, 10, 0.05, 0.03, OLIVA_ESC) end
+	for _, x in { -4.95, 4.95 } do S(x, 3.4, 0.7, 0.24, 6.6, 1.8, MAD_ESC, M.Wood) end; S(0, 6.75, 0.6, 10.3, 0.22, 2, MAD_ESC, M.Wood)
+	S(0, 0.5, 0.75, 9.7, 0.9, 1.7, MADEIRA, M.Wood); V(0, 0.98, 0.8, 9.6, 0.06, 1.4, hex("#4a5a3a"), M.Fabric); V(0, 0.55, 1.62, 9.7, 0.2, 0.06, AMARELO)
+	V(0, 3.95, 0.3, 9.7, 0.3, 0.5, MADEIRA, M.Wood) -- barra onde o cano encosta, com os berços forrados
+	for k = 0, 4 do
+		local x = -3.9 + k * 1.95
+		for _, d in { -0.62, 0.62 } do V(x + d, 3.95, 0.8, 0.16, 0.34, 0.7, MAD_ESC, M.Wood); V(x + d, 1.2, 0.85, 0.12, 0.4, 1.1, MAD_ESC, M.Wood) end
+		V(x, 0.55, 1.66, 0.7, 0.44, 0.04, BRANCO); texto(L, q, tostring(k + 1), x, 0.55, 1.69, 0.07, PRETO); V(x, 6.35, 0.06, 0.24, 0.24, 0.1, CROMO, M.Metal)
+	end
+	-- a corrente com o cadeado, arrebentada
+	for k = 0, 7 do V(-4.7 + k * 0.32, 2.9 - k * 0.24, 1.35, 0.3, 0.12, 0.2, FERRO_CL, M.Metal, 0, 0, if k % 2 == 0 then -35 else -55) end
+	V(-2.3, 0.75, 1.75, 0.5, 0.5, 0.24, AMARELO, M.Metal, 0, 0, 20); V(-2.2, 1.1, 1.75, 0.34, 0.3, 0.12, CROMO, M.Metal, 0, 0, 20)
+end
+function Moveis.vagasFuzil(q: CFrame): { CFrame }
+	local v = {}
+	for k = 0, 4 do table.insert(v, q * CFrame.new(-3.9 + k * 1.95, 1.02, 0.6)) end
+	return v
+end
+-- painel furado com ganchos para pistolas; 8.4 x 4.6, na altura do peito
+function Moveis.painelPistolas(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 5.6, -0.1, 8.4, 4.6, 0.2, hex("#8b8468"), M.Wood); for _, y in { 3.3, 7.9 } do V(0, y, 0, 8.7, 0.22, 0.4, OLIVA_ESC, M.Metal) end; for _, x in { -4.25, 4.25 } do V(x, 5.6, 0, 0.22, 4.8, 0.4, OLIVA_ESC, M.Metal) end
+	for i = 0, 8 do for j = 0, 3 do V(-3.8 + i * 0.95, 4.1 + j * 1, 0.01, 0.12, 0.12, 0.03, PRETO) end end
+	for k = 0, 7 do
+		local x, y = -3 + (k % 4) * 2, if k < 4 then 6.3 else 4.2
+		for _, d in { -0.35, 0.25 } do V(x + d, y - 0.05, 0.3, 0.1, 0.1, 0.6, CROMO, M.Metal, -12, 0, 0); V(x + d, y + 0.08, 0.58, 0.1, 0.24, 0.1, CROMO, M.Metal) end
+		V(x, y - 0.45, 0.03, 0.9, 0.24, 0.05, BRANCO); V(x, y - 0.45, 0.06, 0.6, 0.06, 0.03, PRETO)
+	end
+end
+function Moveis.vagasPistola(q: CFrame): { CFrame }
+	local v = {}
+	for k = 0, 7 do table.insert(v, q * CFrame.new(-3 + (k % 4) * 2, if k < 4 then 6.3 else 4.2, 0.12)) end
+	return v
+end
+-- cavalete de arma pesada: base, dois berços em Y com borracha; 6.4 x 3.4
+function Moveis.cavalete(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 0.25, 0, 6.4, 0.5, 2.4, OLIVA_ESC, M.Metal); for k = 0, 9 do V(-2.9 + k * 0.64, 0.3, 1.22, 0.34, 0.42, 0.05, if k % 2 == 0 then AMARELO else PRETO, nil, 0, 0, 20) end
+	for _, x in { -1.6, 1.6 } do
+		S(x, 1.5, 0, 0.4, 2.2, 0.6, OLIVA, M.Metal); V(x, 1.1, 0.5, 0.2, 1.9, 0.2, OLIVA_ESC, M.Metal, 32, 0, 0); V(x, 1.1, -0.5, 0.2, 1.9, 0.2, OLIVA_ESC, M.Metal, -32, 0, 0)
+		V(x, 2.85, 0.62, 0.4, 0.9, 0.2, OLIVA, M.Metal, 22, 0, 0); V(x, 2.85, -0.62, 0.4, 0.9, 0.2, OLIVA, M.Metal, -22, 0, 0); V(x, 2.62, 0, 0.5, 0.12, 0.9, PRETO)
+	end
+	V(0, 0.9, 1.1, 2.2, 0.7, 0.1, BRANCO, M.Metal, -20, 0, 0); texto(L, q * CFrame.new(0, 0.9, 1.17) * CFrame.Angles(rad(-20), 0, 0), "PESADA", 0, 0, 0, 0.08, VERMELHO)
+end
+-- bancada do armeiro: tampo grosso, gavetas, morsa, luminária de braço, óleo e peças; 8 x 3
+function Moveis.bancadaArmeiro(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 2.9, 0, 8, 0.36, 3, MADEIRA, M.Wood); S(-2.9, 1.4, 0, 2, 2.6, 2.6, OLIVA, M.Metal); S(3.2, 1.4, 0, 1.4, 2.6, 2.6, OLIVA, M.Metal)
+	for k = 0, 2 do V(-2.9, 0.6 + k * 0.82, 1.33, 1.8, 0.7, 0.06, OLIVA_CL, M.Metal); V(-2.9, 0.7 + k * 0.82, 1.42, 0.7, 0.1, 0.12, CROMO, M.Metal) end; V(3.2, 1.4, 1.33, 1.2, 2.3, 0.06, OLIVA_CL, M.Metal)
+	V(0.2, 3.1, 0.3, 3.6, 0.05, 1.8, hex("#3a5a4a"), M.Fabric) -- pano verde com uma arma desmontada: cano, ferrolho, mola, pinos
+	V(0, 3.18, 0, 2.6, 0.14, 0.14, PRETO, M.Metal, 0, 4, 0); V(-0.6, 3.19, 0.5, 1.2, 0.16, 0.3, FERRO_CL, M.Metal, 0, -8, 0); V(0.9, 3.17, 0.55, 0.9, 0.1, 0.1, CROMO, M.Metal, 0, 12, 0); for k = 0, 3 do V(1.5 + k * 0.12, 3.15, 0.9, 0.06, 0.06, 0.3, CROMO, M.Metal, 0, k * 25, 0) end
+	V(-3, 3.4, 0.8, 0.9, 0.6, 0.8, hex("#2f5a7a"), M.Metal); V(-3, 3.95, 1, 1, 0.6, 0.24, hex("#2f5a7a"), M.Metal); V(-3, 3.95, 1.4, 1, 0.6, 0.2, FERRO_CL, M.Metal); V(-3, 3.5, 1.9, 0.12, 0.12, 0.9, CROMO, M.Metal); V(-3, 3.5, 2.3, 0.9, 0.1, 0.1, CROMO, M.Metal, 0, 0, 25) -- morsa
+	V(3.4, 3.2, -0.9, 0.9, 0.18, 0.9, PRETO, M.Metal); V(3.2, 4.2, -0.8, 0.12, 2.2, 0.12, PRETO, M.Metal, 0, 0, 16); V(2.3, 5.4, -0.6, 1.9, 0.12, 0.12, PRETO, M.Metal, 0, 0, -12); V(1.4, 5.35, -0.5, 0.9, 0.5, 0.9, VERMELHO, M.Metal, 14, 0, 10); V(1.38, 5.08, -0.48, 0.6, 0.1, 0.6, hex("#ffdf9a"), M.Neon, 14, 0, 10)
+	cilindro(V, 2.6, 3.4, 0.4, 0.18, 0.6, "y", AMARELO, M.Metal); V(2.6, 3.85, 0.4, 0.08, 0.4, 0.08, FERRO_CL, M.Metal, 0, 0, 20); cilindro(V, 3.1, 3.35, 0.7, 0.22, 0.5, "y", FERRO_CL, M.Metal); for k = 0, 2 do V(3.05 + k * 0.08, 3.75, 0.7, 0.06, 0.6, 0.06, MADEIRA, M.Wood, k * 8 - 8, 0, k * 6) end
+end
+
+-- ============================== enfermaria: armário de remédio ==============================
+-- branco, com cruz, portas de vidro abertas e 3 prateleiras de 2 lugares; 5.4 x 7.4 x 1.8
+Moveis.PRATELEIRA = { 1.3, 3.15, 5 }
+function Moveis.armarioRemedio(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	local c = hex("#d9dcd6")
+	S(0, 3.75, -0.82, 5.4, 7.1, 0.14, c, M.Metal); for _, x in { -2.65, 2.65 } do S(x, 3.75, 0, 0.14, 7.1, 1.7, c, M.Metal) end; S(0, 7.3, 0, 5.6, 0.16, 1.9, c, M.Metal); S(0, 0.6, 0, 5.4, 0.9, 1.7, c, M.Metal)
+	for _, x in { -1.3, 1.3 } do V(x, 0.62, 0.88, 2.3, 0.7, 0.06, BRANCO, M.Metal); V(x, 0.7, 0.95, 0.8, 0.1, 0.1, CROMO, M.Metal) end
+	for i, y in Moveis.PRATELEIRA do
+		if i > 1 then S(0, y - 0.07, 0, 5.2, 0.12, 1.55, CROMO, M.Metal) end
+		V(0, y - 0.07, 0.82, 5.2, 0.24, 0.05, BRANCO); V(0, y + 0.8, -0.72, 0.06, 1.6, 0.06, FERRO_CL)
+	end
+	V(0, 8.2, 0, 1.8, 1.6, 0.3, BRANCO, M.Metal); V(0, 8.2, 0.18, 1.2, 0.36, 0.06, VERMELHO); V(0, 8.2, 0.18, 0.36, 1.2, 0.06, VERMELHO)
+	for _, l in { -1, 1 } do -- portas de vidro escancaradas
+		local d = q * CFrame.new(l * 2.7, 4.2, 0.85) * CFrame.Angles(0, rad(l * 28), 0)
+		local _, P = pincel(L, d)
+		P(0, 0, 1.25, 0.05, 5.9, 2.3, hex("#a9c4c8"), M.Glass); for _, y in { -3, 3 } do P(0, y, 1.25, 0.14, 0.2, 2.6, c, M.Metal) end; for _, z in { 0.05, 2.5 } do P(0, 0, z, 0.14, 6.1, 0.2, c, M.Metal) end; P(-l * 0.16, 0, 2.3, 0.12, 0.6, 0.12, CROMO, M.Metal)
+	end
+end
+function Moveis.vagasRemedio(q: CFrame): { CFrame }
+	local v = {}
+	for _, y in Moveis.PRATELEIRA do for _, x in { -1.3, 1.3 } do table.insert(v, q * CFrame.new(x, y, 0.1)) end end
+	return v
+end
+
+-- ============================== oficina ==============================
+function Moveis.pneu(L: Lista, q: CFrame, raio: number, larg: number, deitado: boolean)
+	local _, V = pincel(L, if deitado then q else q * CFrame.new(0, raio, 0) * CFrame.Angles(0, 0, rad(90)) * CFrame.new(0, -larg / 2, 0))
+	cilindro(V, 0, larg / 2, 0, raio, larg, "y", PRETO); cilindro(V, 0, larg / 2, 0, raio * 0.55, larg + 0.06, "y", OLIVA_ESC, M.Metal); cilindro(V, 0, larg / 2, 0, raio * 0.2, larg + 0.14, "y", FERRO_CL, M.Metal)
+	for k = 0, 3 do V(0, larg / 2, 0, raio * 2 + 0.12, larg * 0.7, 0.24, hex("#2b2b2c"), nil, 0, k * 45 + 22, 0) end -- garras
+end
+function Moveis.tambor(L: Lista, q: CFrame, cor: Color3)
+	local S, V = pincel(L, q)
+	cilindro(S, 0, 1.45, 0, 0.95, 2.9, "y", cor, M.Metal); for _, y in { 0.1, 1, 1.9, 2.85 } do cilindro(V, 0, y, 0, 1.02, 0.12, "y", cor:Lerp(PRETO, 0.25), M.Metal) end
+	V(0.45, 2.95, 0.2, 0.26, 0.12, 0.26, CROMO, M.Metal); V(0, 1.45, 0.98, 0.8, 0.6, 0.04, AMARELO, nil, 0, 0, 45)
+end
+function Moveis.carrinhoFerramentas(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 2, 0, 2.8, 3.2, 1.8, VERMELHO, M.Metal); for k = 0, 4 do V(0, 0.75 + k * 0.62, 0.93, 2.6, 0.54, 0.06, VERMELHO:Lerp(BRANCO, 0.08), M.Metal); V(0, 0.92 + k * 0.62, 1, 2.2, 0.08, 0.1, CROMO, M.Metal) end
+	V(0, 3, 1.4, 2.5, 0.3, 1.1, VERMELHO:Lerp(PRETO, 0.2), M.Metal); for k = 0, 4 do V(-0.9 + k * 0.45, 3.2, 1.4, 0.14, 0.1, 0.8, CROMO, M.Metal, 0, k * 6 - 12, 0) end -- gaveta aberta
+	for _, x in { -1.1, 1.1 } do for _, z in { -0.6, 0.6 } do cilindro(V, x, 0.22, z, 0.22, 0.2, "x", PRETO) end end; V(-1.55, 3, 0, 0.12, 0.12, 1.5, CROMO, M.Metal); V(0.5, 3.7, 0, 1, 0.2, 0.2, CROMO, M.Metal, 0, 28, 0); V(-0.6, 3.75, 0.1, 0.8, 0.3, 0.5, FERRO, M.Metal, 0, -10, 0)
+end
+-- guincho de oficina com um motor pendurado
+function Moveis.guincho(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	for _, x in { -1.5, 1.5 } do S(x, 0.35, 0.4, 0.3, 0.3, 5, AMARELO, M.Metal); for _, z in { -1.9, 2.7 } do cilindro(V, x, 0.2, z, 0.2, 0.2, "x", PRETO) end end
+	V(0, 0.35, -1.9, 3.2, 0.3, 0.3, AMARELO, M.Metal); S(0, 3.4, -1.9, 0.4, 6, 0.4, AMARELO, M.Metal); V(0, 6.6, 0, 0.4, 0.4, 4.8, AMARELO, M.Metal, -10, 0, 0); V(0, 4.8, -1.1, 0.26, 3.6, 0.26, CROMO, M.Metal, 28, 0, 0)
+	for k = 0, 5 do V(0, 6.6 - k * 0.3, 2, 0.12, 0.26, if k % 2 == 0 then 0.22 else 0.1, FERRO, M.Metal) end
+	S(0, 3.9, 2, 1.7, 1.5, 2.4, FERRO, M.Metal); V(0, 4.8, 2, 1.2, 0.5, 2.2, FERRO_CL, M.Metal); for k = 0, 3 do V(0.95, 4.3, 1.15 + k * 0.56, 0.5, 0.26, 0.26, hex("#6e4a32"), M.CorrodedMetal, 0, 0, -20); V(-0.75, 5.05, 1.15 + k * 0.56, 0.2, 0.4, 0.2, BRANCO) end; cilindro(V, 0, 3.8, 3.35, 0.55, 0.24, "z", CROMO, M.Metal); V(0, 3, 2, 1.3, 0.5, 1.6, PRETO, M.Metal)
+end
+function Moveis.bancadaOficina(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 2.9, 0, 9, 0.3, 2.8, MAD_ESC, M.Wood); for _, x in { -4.2, 4.2 } do for _, z in { -1.1, 1.1 } do S(x, 1.4, z, 0.3, 2.8, 0.3, FERRO, M.Metal) end end; V(0, 0.8, 0, 8.6, 0.14, 2.4, FERRO_CL, M.Metal)
+	S(0, 6, -1.35, 9, 4, 0.16, hex("#7a7462"), M.Wood) -- painel com o contorno das ferramentas
+	for k = 0, 7 do
+		local x = -3.9 + k * 1.1
+		if k % 3 ~= 2 then V(x, 6.3, -1.2, 0.2, 1.7, 0.1, CROMO, M.Metal, 0, 0, k * 3 - 8); V(x, 7.2, -1.2, 0.5, 0.36, 0.12, if k % 2 == 0 then VERMELHO else FERRO_CL, M.Metal, 0, 0, k * 3 - 8) else V(x, 6.4, -1.24, 0.5, 1.9, 0.03, hex("#a39a7c")) end
+	end
+	V(-3, 3.4, 0.2, 1.8, 0.7, 0.9, VERMELHO, M.Metal, 0, 8, 0); V(-3, 3.95, 0.2, 0.9, 0.12, 0.16, CROMO, M.Metal, 0, 8, 0); V(0.4, 3.2, 0.2, 1.5, 0.24, 0.26, CROMO, M.Metal, 0, -20, 0); cilindro(V, 2.4, 3.4, -0.2, 0.32, 0.8, "y", hex("#4f7a3a"), M.Metal); cilindro(V, 3.3, 3.35, 0.2, 0.28, 0.6, "y", AMARELO, M.Metal); V(1.5, 1.2, 0, 1.8, 0.7, 1.3, PAPELAO, M.Cardboard, 0, 6, 0); V(-2, 1.15, 0, 2, 0.6, 1.4, FERRO, M.Metal)
+end
+
+-- ============================== cozinha do rancho ==============================
+function Moveis.fogao(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 1.7, 0, 5, 3, 2.6, CROMO, M.Metal); V(0, 3.26, 0, 5.1, 0.14, 2.7, FERRO, M.Metal); V(-1.1, 1.5, 1.33, 2.2, 1.7, 0.08, FERRO, M.Metal); V(-1.1, 1.5, 1.39, 1.6, 0.9, 0.05, PRETO, M.Glass); V(-1.1, 2.5, 1.45, 2, 0.12, 0.14, CROMO, M.Metal)
+	for k = 0, 3 do cilindro(V, -1.9 + k * 1.25, 2.95, 1.38, 0.16, 0.2, "z", PRETO) end
+	for _, x in { -1.2, 1.2 } do cilindro(V, x, 4.2, 0, 0.95, 1.7, "y", FERRO_CL, M.Metal); cilindro(V, x, 5.1, 0, 1, 0.14, "y", CROMO, M.Metal); V(x, 5.26, 0, 0.6, 0.2, 0.2, PRETO); for _, l in { -1, 1 } do V(x + l * 1.05, 4.6, 0, 0.24, 0.14, 0.6, PRETO, M.Metal) end end
+	V(0, 8.6, -0.1, 5.4, 0.9, 3, CROMO, M.Metal); V(0, 8.1, 1.2, 5.4, 0.7, 0.14, CROMO, M.Metal, 24, 0, 0); V(0, 9.9, -0.5, 1.8, 2, 1.6, FERRO_CL, M.Metal) -- coifa
+end
+function Moveis.pia(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 1.5, 0, 4.6, 2.9, 2.4, FERRO_CL, M.Metal); V(0, 3.05, 0, 4.8, 0.18, 2.6, CROMO, M.Metal); for _, x in { -1.1, 1.1 } do V(x, 3.16, 0.1, 1.8, 0.04, 1.6, FERRO, M.Metal) end
+	V(0, 3.7, -0.9, 0.18, 1.2, 0.18, CROMO, M.Metal); V(0, 4.3, -0.4, 0.18, 0.18, 1.1, CROMO, M.Metal); for k = 0, 4 do V(1.1, 3.25 + k * 0.1, 0.1, 1.2, 0.08, 1.2, BRANCO, nil, 0, k * 11, 0) end; cilindro(V, -1.1, 3.45, 0.1, 0.5, 0.5, "y", FERRO_CL, M.Metal)
+	for _, x in { -1.1, 1.1 } do V(x, 1.4, 1.23, 2, 2.4, 0.06, CROMO, M.Metal); V(x * 0.3, 1.6, 1.32, 0.12, 0.8, 0.12, FERRO, M.Metal) end
+end
+function Moveis.geladeira(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 3.9, 0, 3.6, 7.4, 2.6, CROMO, M.Metal); V(-0.92, 4, 1.36, 1.7, 7, 0.12, FERRO_CL, M.Metal); V(1.7, 4, 2.1, 0.14, 7, 1.7, FERRO_CL, M.Metal, 0, 14, 0); V(-0.25, 4, 1.5, 0.14, 1.6, 0.16, FERRO, M.Metal); V(0.9, 4, 1.32, 1.6, 6.8, 0.04, hex("#22282b"))
+	for k = 0, 3 do V(0.9, 1.6 + k * 1.6, 1.36, 1.5, 0.08, 0.1, CROMO, M.Metal) end; V(0.7, 2, 1.38, 0.6, 0.6, 0.2, VERMELHO); V(1.2, 3.6, 1.38, 0.5, 0.6, 0.2, hex("#8fc0dc"), M.Glass); V(-0.9, 6, 1.45, 0.7, 0.9, 0.03, BRANCO, nil, 0, 0, 5)
+end
+function Moveis.sacos(L: Lista, q: CFrame, n: number)
+	local S, V = pincel(L, q)
+	for k = 0, 2 do S(0, 0.2, -1.1 + k * 1.1, 4.4, 0.16, 0.8, MADEIRA, M.Wood) end; for k = 0, 2 do V(-1.8 + k * 1.8, 0.05, 0, 0.4, 0.1, 3, MAD_ESC, M.Wood) end
+	for k = 0, n - 1 do
+		local f = math.floor(k / 2)
+		local x, y, g = if k % 2 == 0 then -1.1 else 1.1, 0.75 + f * 0.86, (k * 37) % 13 - 6
+		S(x, y, 0, 2.1, 0.8, 2.9, hex("#c2b48c"):Lerp(PAPELAO, (k % 3) * 0.2), M.Fabric, 0, g, 0); V(x, y, 1.5, 1.4, 0.5, 0.3, hex("#a89a72"), M.Fabric, 0, g, 0); V(x, y + 0.41, 0, 1, 0.03, 1.2, AZUL:Lerp(PAPELAO, 0.4), nil, 0, g, 0)
+	end
+end
+
+-- ============================== detalhes de sala ==============================
+function Moveis.luminaria(L: Lista, q: CFrame, acesa: boolean) -- q no teto
+	local _, V = pincel(L, q)
+	for _, x in { -1.3, 1.3 } do V(x, -0.5, 0, 0.06, 1, 0.06, PRETO) end
+	V(0, -1.1, 0, 3.6, 0.3, 0.9, FERRO_CL, M.Metal); V(0, -1.2, 0.42, 3.6, 0.12, 0.5, FERRO_CL, M.Metal, 35, 0, 0); V(0, -1.2, -0.42, 3.6, 0.12, 0.5, FERRO_CL, M.Metal, -35, 0, 0); V(0, -1.32, 0, 3.2, 0.14, 0.24, if acesa then hex("#fff2cf") else hex("#8e8a7c"), if acesa then M.Neon else M.Glass)
+end
+function Moveis.ventilador(L: Lista, q: CFrame)
+	local _, V = pincel(L, q)
+	V(0, -0.8, 0, 0.14, 1.6, 0.14, FERRO, M.Metal); cilindro(V, 0, -1.6, 0, 0.45, 0.4, "y", FERRO_CL, M.Metal); for k = 0, 3 do V(0, -1.62, 0, 5.6, 0.08, 0.6, if k == 3 then MAD_ESC else MADEIRA, M.Wood, 5, k * 90 + 20, 0) end
+end
+function Moveis.porta(L: Lista, q: CFrame, w: number, h: number, abre: number, cor: Color3) -- q na dobradiça, folha para +X
+	local _, V = pincel(L, q * CFrame.Angles(0, rad(abre), 0))
+	V(w / 2, h / 2, 0, w, h, 0.22, cor, M.Wood); for _, y in { 0.28, 0.72 } do V(w / 2, h * y, 0, w * 0.72, h * 0.34, 0.3, cor:Lerp(PRETO, 0.15), M.Wood); V(w / 2, h * y, 0, w * 0.6, h * 0.28, 0.34, cor, M.Wood) end
+	for _, z in { -0.24, 0.24 } do V(w - 0.45, h * 0.46, z, 0.5, 0.12, 0.14, CROMO, M.Metal) end; for _, y in { 0.12, 0.5, 0.88 } do V(0.05, h * y, 0, 0.2, 0.5, 0.34, FERRO, M.Metal) end
+end
+function Moveis.extintor(L: Lista, q: CFrame)
+	local _, V = pincel(L, q)
+	cilindro(V, 0, 3.1, 0.4, 0.34, 1.5, "y", VERMELHO, M.Metal); V(0, 4, 0.4, 0.3, 0.3, 0.3, PRETO, M.Metal); V(0.3, 3.5, 0.5, 0.1, 1.2, 0.1, PRETO, nil, 0, 0, 12); V(0, 5.2, 0.06, 0.9, 0.9, 0.08, VERMELHO); V(0, 5.2, 0.11, 0.4, 0.4, 0.05, BRANCO)
+end
+function Moveis.mural(L: Lista, q: CFrame, r: Sorteio)
+	local _, V = pincel(L, q)
+	V(0, 5.4, 0.08, 6, 3.4, 0.12, hex("#a07a4c"), M.Fabric); for _, y in { 3.65, 7.15 } do V(0, y, 0.1, 6.3, 0.2, 0.2, MAD_ESC, M.Wood) end; for _, x in { -3.05, 3.05 } do V(x, 5.4, 0.1, 0.2, 3.6, 0.2, MAD_ESC, M.Wood) end
+	for k = 0, 6 do local x, y, g = -2.3 + (k % 4) * 1.5, if k < 4 then 6.2 else 4.7, r(-9, 9); V(x, y, 0.17, r(0.8, 1.2), r(0.9, 1.3), 0.03, if k % 3 == 1 then hex("#e0d39a") else BRANCO, nil, 0, 0, g); V(x, y + 0.45, 0.2, 0.12, 0.12, 0.05, VERMELHO); for l = 0, 2 do V(x, y + 0.2 - l * 0.22, 0.19, 0.6, 0.05, 0.02, FERRO, nil, 0, 0, g) end end
+end
+
+-- ============================== blindado ==============================
+-- casco em cunha, torre facetada, rodas redondas; frente para +Z; 9.6 x 17
+function Moveis.blindado(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 2.7, -0.6, 6.6, 2.4, 14, OLIVA, M.Metal); V(0, 3.3, 7, 6.6, 0.3, 3.4, OLIVA_CL, M.Metal, 32, 0, 0); V(0, 1.9, 7.1, 6.6, 0.3, 2.2, OLIVA_ESC, M.Metal, -42, 0, 0); S(0, 2.6, 6.8, 6.5, 1.2, 1.6, OLIVA, M.Metal)
+	for _, l in { -1, 1 } do
+		local x = l * 4.1
+		S(x, 3.75, 0, 2.2, 0.26, 17, OLIVA, M.Metal); V(x, 3.45, 8.6, 2.2, 0.24, 1.5, OLIVA_ESC, M.Metal, 28, 0, 0); V(x, 3.45, -8.6, 2.2, 0.24, 1.5, OLIVA_ESC, M.Metal, -28, 0, 0)
+		S(x, 2, 0, 1.4, 2.6, 13, PRETO, M.Metal) -- miolo escuro
+		for k = 0, 5 do cilindro(V, x + l * 0.35, 1.2, -5.6 + k * 2.25, 1.05, 1, "x", OLIVA_ESC, M.Metal); cilindro(V, x + l * 0.9, 1.2, -5.6 + k * 2.25, 0.4, 0.2, "x", OLIVA_CL, M.Metal) end
+		for _, z in { -7.6, 7.8 } do cilindro(V, x + l * 0.35, 2, z, 0.8, 1, "x", FERRO, M.Metal) end
+		for k = 0, 13 do V(x, 0.12, -6.2 + k * 0.96, 2, 0.22, 0.7, FERRO, M.Metal); V(x, 3.1, -7.3 + k * 1.12, 2, 0.2, 0.8, FERRO, M.Metal) end -- lagarta
+		for _, z in { -7.35, 7.55 } do for k = 0, 2 do V(x, 0.7 + k * 0.75, z + (if z > 0 then 1 else -1) * (0.5 + k * 0.28), 2, 0.2, 0.8, FERRO, M.Metal, (if z > 0 then -1 else 1) * (48 + k * 8), 0, 0) end end
+		V(l * 2.6, 3.7, 7.35, 0.8, 0.6, 0.5, FERRO, M.Metal); V(l * 2.6, 3.7, 7.62, 0.5, 0.4, 0.06, hex("#e8dfc0"), M.Glass); V(l * 4.1, 4.3, -4.6, 1.6, 0.9, 3.4, OLIVA_ESC, M.Metal); V(l * 4.1, 4.4, 1.6, 1.4, 0.8, 1.8, if l > 0 then MADEIRA else OLIVA_CL, M.Fabric, 0, 8, 0)
+	end
+	-- torre: miolo, chapas inclinadas, escotilha aberta, canhão levemente erguido
+	cilindro(S, 0, 4.15, -0.6, 3, 0.4, "y", OLIVA_ESC, M.Metal); S(0, 5.3, -0.9, 5, 2, 5.4, OLIVA, M.Metal)
+	V(0, 5.3, 2.4, 4.6, 2, 0.4, OLIVA_CL, M.Metal, -28, 0, 0); for _, l in { -1, 1 } do V(l * 2.75, 5.25, -0.9, 0.4, 2.1, 5.2, OLIVA, M.Metal, 0, 0, l * 18) end; V(0, 5.2, -4.4, 4.4, 1.5, 1.6, OLIVA_ESC, M.Metal)
+	V(0, 5.4, 3.2, 1.5, 1.3, 1.2, OLIVA_ESC, M.Metal, -5, 0, 0)
+	local c = q * CFrame.new(0, 5.5, 3.6) * CFrame.Angles(rad(-5), 0, 0)
+	local CS, CV = pincel(L, c)
+	cilindro(CS, 0, 0, 4, 0.36, 8, "z", OLIVA, M.Metal); cilindro(CV, 0, 0, 5, 0.52, 1.5, "z", OLIVA_ESC, M.Metal); cilindro(CV, 0, 0, 8.2, 0.5, 0.9, "z", FERRO, M.Metal)
+	cilindro(V, 1.1, 6.45, -1.6, 0.9, 0.36, "y", OLIVA_ESC, M.Metal); V(1.1, 7.1, -2.6, 1.6, 0.2, 1.5, OLIVA, M.Metal, 70, 0, 0); V(-1.2, 6.5, -0.4, 0.9, 0.5, 0.9, FERRO, M.Metal); V(-1.2, 6.55, 0.08, 0.6, 0.3, 0.06, hex("#7fa3b0"), M.Glass); V(-2, 9, -3.6, 0.1, 5.6, 0.1, PRETO, M.Metal, -6, 0, 4)
+	texto(L, q * CFrame.new(3, 5.4, -0.9) * CFrame.Angles(0, rad(90), rad(0)), "12", 0, 0, 0.12, 0.24, BRANCO)
+end
+
+return Moveis
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="35">
+        <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Pistola .40 no estilo 1911 de serviço (como a usada pelas forças brasileiras), em blocos e sem marca.
@@ -5904,7 +6483,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -5977,7 +6556,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6069,7 +6648,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6312,7 +6891,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -6476,7 +7055,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7048,7 +7627,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7057,20 +7636,29 @@ return PredioModelo
 --   Terreno de 200 x 170 cercado de GRADE (mureta, barras, arame farpado), portão de 18 (sistema Portao), um rombo na
 --   grade do lado esquerdo e 4 torres de vigia.
 --   Esquerda: enfermaria + barraca da saúde, alojamento, rancho (comida e suprimentos), estande de tiro.
---   Direita: heliponto com o helicóptero caído, garagem com caminhões, arsenal de concreto.
+--   Direita: heliponto com o helicóptero caído, garagem com as viaturas, arsenal de concreto.
 --   Fundo: comando de 2 andares (rádio, mapas, comandante, oficiais) com terraço. Meio: pátio de formatura e blindado.
---   Loot separado por tipo: armas (leve, longa, pesada, granada), munição, curas, suprimentos e acessórios.
+--   Os móveis e as barracas vêm do MoveisModelo (peças inclinadas, lista `inclinado`); os suportes de arma e as
+--   prateleiras de remédio funcionam (sistema Suportes). Loot separado por tipo: armas (leve, longa, pesada, granada), munição, curas, suprimentos e acessórios.
 local Types = require(script.Parent.Types)
 local Letras = require(script.Parent.Letras)
 local RuasModelo = require(script.Parent.RuasModelo)
+local Moveis = require(script.Parent.MoveisModelo)
+local CarroModelo = require(script.Parent.CarroModelo)
+local MetralhadoraModelo = require(script.Parent.MetralhadoraModelo)
 
 type Caixa = Types.Caixa
 export type Arma = { pos: Vector3, grupo: string }
+-- lugar de pendurar arma. jeito: "pe" (fuzil em pé), "gancho" (pistola) ou "deitada" (cavalete). nasce: já vem com uma
+export type Suporte = { cf: CFrame, jeito: string, nasce: boolean }
 export type Modelo = {
 	solido: { Caixa }, visual: { Caixa }, escadas: { Caixa },
 	grade: { Caixa }, -- colisão invisível da grade: segura gente e zumbi, deixa passar tiro e visão
 	armas: { Arma }, municao: { Vector3 }, curas: { Vector3 }, suprimentos: { Vector3 }, acessorios: { Vector3 },
 	ninhos: { { pos: Vector3, grande: boolean } },
+	inclinado: Moveis.Lista, -- peças em qualquer ângulo
+	suportes: { Suporte }, remedios: { { cf: CFrame, id: string, nasce: boolean } },
+	vagas: { CarroModelo.Vaga }, -- carros largados (nas coordenadas do quartel)
 }
 
 local QuartelModelo = {}
@@ -7079,14 +7667,16 @@ QuartelModelo.X, QuartelModelo.FUNDO = 100, 170
 QuartelModelo.PORTAO = 18
 QuartelModelo.Z = RuasModelo.FIM + 12 -- distância do portão ao centro do mapa
 QuartelModelo.ROMBO = { 83, 89 } -- vão na grade da esquerda (z)
-QuartelModelo.VIATURA = Vector3.new(24, 0, 40) -- de frente para o portão
+-- viaturas que andam: lugar e ângulo da frente (0 = virada para o portão, 90 = para -X)
+QuartelModelo.VIATURAS = { { pos = Vector3.new(24, 0, 40), giro = 0 }, { pos = Vector3.new(63, 0.2, 67), giro = 90 }, { pos = Vector3.new(63, 0.2, 79.9), giro = 90 } }
+QuartelModelo.MOTOS = { { pos = Vector3.new(45.5, 0, 91), giro = 70, cor = "#3f4528", desgaste = 1 }, { pos = Vector3.new(45.5, 0, 95), giro = 78, cor = "#5c6339", desgaste = 2 }, { pos = Vector3.new(17, 0.1, 20), giro = -20, cor = "#3f4528", desgaste = 0 } }
 local ALT = 10 -- altura da grade
 
 local hex = Color3.fromHex
 local M = Enum.Material
 local OLIVA, OLIVA_ESC, OLIVA_CL, CREME, CONCRETO, CONC_ESC = hex("#5c6339"), hex("#3f4528"), hex("#7b8052"), hex("#b8ae8c"), hex("#8d877d"), hex("#635f58")
 local FERRO, FERRO_CL, PRETO, BRANCO, AMARELO, VERMELHO = hex("#3a3d41"), hex("#7d838a"), hex("#1c1d1f"), hex("#e2ddcf"), hex("#d8a62a"), hex("#a83228")
-local MADEIRA, MADEIRA_ESC, SACO, LONA, VIDRO, FERRUGEM = hex("#8a6238"), hex("#5f4328"), hex("#8f7f5a"), hex("#6b6e48"), hex("#7fa3b0"), hex("#6e4a32")
+local MADEIRA, MADEIRA_ESC, SACO, VIDRO, FERRUGEM = hex("#8a6238"), hex("#5f4328"), hex("#8f7f5a"), hex("#7fa3b0"), hex("#6e4a32")
 local ASFALTO, PISO = hex("#3c3936"), hex("#9a9488")
 
 function QuartelModelo.quadro(): (Vector3, number)
@@ -7122,7 +7712,7 @@ function QuartelModelo.gradeNoMeio(a: Vector3, b: Vector3): boolean
 end
 
 function QuartelModelo.montar(): Modelo
-	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, grade = {}, armas = {}, municao = {}, curas = {}, suprimentos = {}, acessorios = {}, ninhos = {} }
+	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, grade = {}, armas = {}, municao = {}, curas = {}, suprimentos = {}, acessorios = {}, ninhos = {}, inclinado = {}, suportes = {}, remedios = {}, vagas = {} }
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 		table.insert(mod.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
@@ -7137,6 +7727,14 @@ function QuartelModelo.montar(): Modelo
 	local function r(a: number, b: number): number
 		semente = (semente * 1103515245 + 12345) % 2147483648
 		return a + (b - a) * semente / 2147483648
+	end
+
+	local I = mod.inclinado
+	-- quadro de um móvel: graus = para onde a frente olha (0 = +Z, 90 = +X, 180 = -Z, -90 = -X)
+	local function onde(x: number, y: number, z: number, graus: number): CFrame return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus), 0) end
+	local function carro(tipo: string, estado: string, cor: Color3, x: number, y: number, z: number, eixoX: boolean, sentido: number)
+		local rc = function(a: number?, b: number?): number return r(a or 0, b or 1) end
+		table.insert(mod.vagas, CarroModelo.colocar(mod.solido, mod.visual, CarroModelo.montar(tipo, cor, estado, rc), x, y, z, eixoX, sentido, tipo, estado, cor))
 	end
 
 	-- ===================== ferramentas =====================
@@ -7184,10 +7782,6 @@ function QuartelModelo.montar(): Modelo
 				if emX then V(x + a, f * 0.9 + 0.06, z - 0.12, 2.05, 0.8, 2.04, c, M.Fabric) else V(x - 0.12, f * 0.9 + 0.06, z + a, 2.04, 0.8, 2.05, c, M.Fabric) end
 			end
 		end
-	end
-	local function pneu(x: number, y: number, z: number, d: number, e: number) -- em pé, eixo em Z
-		V(x + d * 0.15, y, z, d * 0.7, d, e, PRETO, M.SmoothPlastic); V(x, y + d * 0.15, z, d, d * 0.7, e, PRETO, M.SmoothPlastic)
-		V(x + d * 0.32, y + d * 0.32, z - 0.06, d * 0.36, d * 0.36, e + 0.12, OLIVA_ESC, M.Metal)
 	end
 	-- prédio de um andar: vãos por lado (frente = z0, fundo = z1, esq = x0, dir = x1)
 	local function casa(x0: number, z0: number, x1: number, z1: number, h: number, v: { [string]: { { number } } }, c: Color3)
@@ -7281,8 +7875,12 @@ function QuartelModelo.montar(): Modelo
 			for k = 0, 2 do V(b[1] + 0.5 + k * 2.2, 1.7, b[2] + 0.42, 1.2, 0.9, 1.16, if k % 2 == 0 then AMARELO else VERMELHO) end
 		end
 		sacos(-24, 6, 9, true, 4); sacos(-24, 7.8, 6, false, 4); sacos(-16.8, 7.8, 6, false, 3)
-		V(-20, 3.6, 5.6, 0.5, 1.2, 0.5, FERRO, M.Metal); V(-20.3, 4.6, 3, 1.1, 1, 4.4, PRETO, M.Metal); V(-19.95, 5, 0.6, 0.4, 0.4, 2.6, FERRO, M.Metal)
-		caixote(-23, 0, 14.6, 2.6, 1.6, 1.8); em(mod.municao, -18.5, 0.12, 11); arma("granada", -21.7, 1.65, 15.5)
+		do -- a metralhadora do jogo em cima dos sacos, apontada para a rua
+			local _, V2 = Moveis.pincel(I, onde(-19.8, 3.6, 7, 180) * CFrame.Angles(math.rad(-3), 0, 0))
+			for _, c in MetralhadoraModelo.noChao() do V2(c.o.X + c.s.X / 2, c.o.Y + c.s.Y / 2, c.o.Z + c.s.Z / 2, c.s.X, c.s.Y, c.s.Z, c.c, c.mat) end
+		end
+		Moveis.caixote(I, onde(-21.7, 0, 15.5, 0), 2.6, 1.45, 1.8, false, AMARELO); Moveis.caixote(I, onde(-18, 0, 15.6, 12), 2.6, 1.3, 1.6, true, AMARELO); Moveis.cadeira(I, onde(17.6, 0.5, 10.2, 200))
+		; em(mod.municao, -18.5, 0.12, 11); arma("granada", -21.7, 1.65, 15.5)
 	end
 
 	-- ===================== torres de vigia =====================
@@ -7314,34 +7912,48 @@ function QuartelModelo.montar(): Modelo
 		V(-76, 11.8, 26, 12, 0.1, 4, VERMELHO); V(-72, 11.8, 22, 4, 0.12, 12, VERMELHO)
 		placa("ENFERMARIA", -50, 14, 13.4, 0.26, VERMELHO)
 		local y = 0.5
-		for k = 0, 4 do -- camas de campanha dos dois lados
-			local x = -89 + k * 7.2
-			for _, z in { 16, 33.5 } do
-				if z > 30 and k == 4 then continue end
-				S(x, y + 1.5, z, 3.4, 0.6, 7, BRANCO, M.Fabric); for _, d in { 0, 6.6 } do V(x, y, z + d, 3.4, 1.5, 0.3, FERRO_CL, M.Metal) end
-				V(x + 0.3, y + 2.1, if z < 20 then z + 0.2 else z + 5.2, 2.8, 0.45, 1.6, hex("#cfd8da"), M.Fabric)
-				if (k + (if z < 20 then 0 else 1)) % 3 == 0 then V(x + 0.6, y + 2.12, z + 2.6, 2.2, 0.05, 2, hex("#7a2620")) end
-				V(x + 3.9, y, z + 0.4, 0.2, 6, 0.2, FERRO_CL, M.Metal); V(x + 3.7, y + 5, z + 0.3, 0.7, 1.2, 0.4, hex("#cfe0e2"), M.Glass) -- suporte do soro
-			end
-			if k < 4 then V(x + 5.2, y + 1, 15.6, 0.15, 6.4, 7, hex("#9fb8b0"), M.Fabric) end -- cortina
+		for k = 0, 6 do -- quatro camas na parede da frente, três na do fundo, cada uma com soro e criado-mudo
+			local atras = k > 3
+			local x, z = -87.4 + (k % 4) * 8.3, if atras then 36.9 else 19.1
+			local g = if atras then 180 else 0
+			Moveis.camaHospital(I, onde(x, y, z, g), k % 3 == 1)
+			if k % 2 == 0 then Moveis.soro(I, onde(x + 2.6, y, if atras then z + 1 else z - 1, g)) end
+			Moveis.criado(I, onde(x + 4.1, y, if atras then 40 else 16, g), k % 2 == 1)
+			-- cortina recolhida em pregas no trilho
+			local _, V2 = Moveis.pincel(I, onde(x + 5.8, y, if atras then 41 else 15, g))
+			V2(0, 8.3, 3.9, 0.12, 0.12, 7.8, FERRO_CL, M.Metal); V2(0, 9.4, 7.7, 0.1, 2.2, 0.1, FERRO_CL, M.Metal)
+			for p = 0, 4 do V2(if p % 2 == 0 then 0.14 else -0.14, 4.7, 0.35 + p * 0.42, 0.1, 7, 0.55, hex("#9fb8b0"):Lerp(BRANCO, (p % 2) * 0.25), M.Fabric, 0, if p % 2 == 0 then 34 else -34, 0) end
 		end
-		-- armários de remédio, mesa de cirurgia com a luminária
-		for k = 0, 1 do
-			S(-91, y, 25 + k * 4, 2, 7, 3.6, hex("#d8dcd6"), M.Metal); V(-89.05, y + 3, 25.4 + k * 4, 0.1, 3.4, 2.8, VIDRO, M.Glass)
-			for p = 0, 2 do V(-90, y + 3.3 + p * 1.1, 25.8 + k * 4, 0.6, 0.7, 2, ({ VERMELHO, hex("#d9782a"), hex("#3f7fb0") })[p + 1]) end
+		-- armários de remédio: as prateleiras funcionam (pegar e guardar)
+		local tipos = { "bandagem", "bandagem", "remedio", "antibiotico", "kit", "soro", "bandagem", "remedio", "remedio", "antibiotico", "kit", "kit" }
+		local n = 0
+		for _, q in { onde(-90.1, y, 28, 90), onde(-55, y, 40.1, 180) } do
+			Moveis.armarioRemedio(I, q)
+			for _, cf in Moveis.vagasRemedio(q) do n += 1; table.insert(mod.remedios, { cf = cf, id = tipos[n], nasce = tipos[n] ~= "soro" and n % 4 ~= 0 }) end
 		end
-		S(-73, y, 26, 3, 2.6, 5, FERRO_CL, M.Metal); V(-73.2, y + 2.6, 25.6, 3.4, 0.4, 5.8, hex("#8fb0a8"), M.Fabric); V(-72, y + 9, 28, 0.4, 1.4, 0.4, FERRO, M.Metal); V(-73.2, y + 8.4, 27, 3, 0.6, 3, hex("#e8dfc0"), M.Glass)
-		mesa(-58, y, 34.5, 5, 5.5, 3, BRANCO)
-		em(mod.curas, -87.6, y, 27); em(mod.curas, -68, y, 28.6); em(mod.curas, -55.5, 3.55, 37); em(mod.curas, -66, y, 24)
-		ninho(-80, 28, y, false)
-		-- barraca da saúde: lona em degraus, macas e caixas
-		local bx, bz = -36, 14
-		for _, dx in { 0, 17.4 } do for _, dz in { 0, 8, 16 } do S(bx + dx, 0, bz + dz, 0.5, 6, 0.5, MADEIRA_ESC, M.Wood) end end
-		for k = 0, 3 do V(bx - 0.8 + k * 2.3, 6 + k * 1.1, bz - 1, 19.5 - k * 4.6, 1.1, 18.5, LONA:Lerp(OLIVA_ESC, k * 0.12), M.Fabric) end
-		V(bx - 0.9, 1.5, bz - 0.8, 0.2, 5, 17.9, LONA, M.Fabric); V(bx + 5.6, 7.4, bz - 1.15, 7, 3, 0.2, BRANCO, M.Fabric); V(bx + 7.6, 8.5, bz - 1.25, 3, 0.8, 0.12, VERMELHO); V(bx + 8.7, 7.7, bz - 1.25, 0.8, 2.4, 0.12, VERMELHO)
-		for k = 0, 1 do S(bx + 2, 1.4, bz + 2 + k * 7, 7, 0.4, 3, OLIVA_CL, M.Fabric); V(bx + 2.3, 0, bz + 2.2 + k * 7, 0.3, 1.4, 2.6, FERRO, M.Metal); V(bx + 8.4, 0, bz + 2.2 + k * 7, 0.3, 1.4, 2.6, FERRO, M.Metal) end
-		caixote(bx + 13, 0, bz + 2, 3, 2, 2.2, VERMELHO); caixote(bx + 13.2, 0, bz + 11, 3, 2, 2.2, VERMELHO)
-		em(mod.curas, bx + 11.5, 0.1, bz + 6); em(mod.curas, bx + 5, 0.1, bz + 14)
+		-- sala de cirurgia improvisada no meio: mesa, foco de luz com braço, instrumentos, biombo
+		do
+			local S2, V2 = Moveis.pincel(I, onde(-71, y, 28, 90))
+			Moveis.cilindro(V2, 0, 1.2, 0, 0.45, 2.2, "y", FERRO_CL, M.Metal); V2(0, 0.12, 0, 2, 0.24, 3, FERRO, M.Metal); S2(0, 2.6, 0, 2.6, 0.4, 6.6, FERRO_CL, M.Metal); V2(0, 2.95, 0, 2.5, 0.3, 6.4, hex("#8fb0a8"), M.Fabric); V2(0, 3.2, -2.5, 1.6, 0.3, 1, BRANCO, M.Fabric, 0, 6, 0); V2(0.2, 3.12, 0.7, 1.5, 0.03, 2, hex("#6e2620"), nil, 0, 15, 0); V2(1.34, 2.1, 1, 0.06, 1.6, 2.4, hex("#8fb0a8"), M.Fabric, 0, 0, 5)
+			V2(0, 9.9, 0, 0.3, 1.4, 0.3, FERRO_CL, M.Metal); V2(0.9, 9, 0, 2, 0.2, 0.2, FERRO_CL, M.Metal, 0, 0, -18); V2(1.7, 8.2, 0, 0.2, 1.4, 0.2, FERRO_CL, M.Metal); Moveis.cilindro(V2, 1.4, 7.5, 0, 1.4, 0.4, "y", BRANCO, M.Metal); for p = 0, 4 do V2(1.4 + math.cos(p * 1.257) * 0.8, 7.27, math.sin(p * 1.257) * 0.8, 0.5, 0.1, 0.5, hex("#fff2cf"), M.Neon) end
+		end
+		Moveis.mesaInstrumentos(I, onde(-63.5, y, 28, 90))
+		-- mesa do médico, extintor, cartaz, luzes, pegadas
+		Moveis.mesa(I, onde(-55, y, 17.2, 0), 5, 2.6, BRANCO); Moveis.cadeira(I, onde(-55.4, y, 20.2, 170), BRANCO); Moveis.extintor(I, onde(-51, y, 24, -90)); Moveis.mural(I, onde(-91, y, 36.4, 90), r)
+		do
+			local _, V2 = Moveis.pincel(I, onde(-55, y + 2.95, 17.2, 0))
+			V2(-1.4, 0.06, 0, 1.2, 0.1, 1.5, BRANCO, nil, 0, 12, 0); V2(0, 0.05, 0.2, 1.1, 0.06, 1.4, hex("#d8c88a"), nil, 0, -9, 0); Moveis.cilindro(V2, 1.8, 0.3, -0.5, 0.25, 0.6, "y", VERMELHO, M.Metal); V2(1, 0.12, 0.4, 0.9, 0.16, 0.3, PRETO, nil, 0, 30, 0)
+			local _, V3 = Moveis.pincel(I, onde(-60, y, 27, 0))
+			for _ = 1, 9 do V3(r(-26, 8), 0.03, r(-3, 4), r(0.5, 1.8), 0.04, r(0.4, 1.4), if r(0, 1) < 0.6 then hex("#6e2620") else BRANCO, nil, 0, r(0, 90), 0) end
+		end
+		for k, x in { -83, -71, -57 } do for _, z in { 20, 36 } do if k ~= 2 or z == 20 then Moveis.luminaria(I, onde(x, 11, z, 0), (k + z) % 2 == 0) end end end
+		Moveis.porta(I, onde(-50, y, 31.1, 0), 5.6, 8.4, 12, hex("#c9cfc8"))
+		em(mod.curas, -84, y, 28.6); em(mod.curas, -59, y, 23.6)
+		ninho(-80, 26, y, false)
+		-- barraca da saúde, com a entrada virada para o portão
+		Moveis.barracaSaude(I, onde(-27, 0.05, 30, 180), r)
+		Moveis.caixote(I, onde(-20.6, 0.1, 30, -80), 3, 1.9, 2.2, true, VERMELHO); Moveis.caixote(I, onde(-37.6, 0, 17, 6), 3, 1.9, 2.2, false, VERMELHO)
+		em(mod.curas, -28, 0.2, 28); em(mod.curas, -24.5, 0.2, 34); ninho(-28, 23.5, 0.2, false)
 	end
 
 	-- ===================== alojamento =====================
@@ -7351,25 +7963,30 @@ function QuartelModelo.montar(): Modelo
 		placa("ALOJAMENTO", -50, 14, 53.4, 0.26, OLIVA)
 		local y = 0.5
 		for k = 0, 4 do
-			local x = -90 + k * 7.6
-			for _, z in { 55.4, 71.4 } do -- beliche
-				for _, dx in { 0, 3.3 } do for _, dz in { 0, 6.8 } do V(x + dx, y, z + dz, 0.3, 6.6, 0.3, OLIVA_ESC, M.Metal) end end
-				for _, h in { 1.4, 5 } do
-					S(x, y + h, z, 3.6, 0.5, 7.1, if h > 3 or k % 2 == 0 then OLIVA else hex("#7a7462"), M.Fabric)
-					V(x + 0.4, y + h + 0.5, if z < 60 then z + 0.2 else z + 5.3, 2.8, 0.4, 1.5, BRANCO, M.Fabric)
-				end
-				if k < 4 then -- armário de ferro entre as camas (um aberto)
-					local az = if z < 60 then 55.1 else 77
-					S(x + 4.4, y, az, 2.4, 6.4, 1.9, FERRO_CL, M.Metal)
-					V(x + 5.5, y + 0.3, if z < 60 then az + 1.92 else az - 0.06, 0.12, 5.8, 0.1, FERRO); V(x + 4.8, y + 5, if z < 60 then az + 1.92 else az - 0.06, 0.6, 0.6, 0.1, FERRO)
-				end
-				V(x + 0.6, y, if z < 60 then z + 7.4 else z - 2, 2.4, 1.3, 1.5, OLIVA_ESC, M.Wood) -- baú
-			end
+			local x = -88.4 + k * 8
+			Moveis.beliche(I, onde(x, y, 59.1, 0), ({ 1, 2, 3, 1, 2 })[k + 1], ({ 2, 1, 1, 3, 1 })[k + 1], r)
+			if k < 4 then Moveis.armario(I, onde(x + 4.1, y, 56, 0), k % 3 == 1, r) end
+			local xb = -85.2 + k * 8
+			Moveis.beliche(I, onde(xb, y, 74.9, 180), ({ 2, 1, 1, 3, 1 })[k + 1], ({ 1, 1, 2, 1, 2 })[k + 1], r)
+			Moveis.armario(I, onde(xb - 4.05, y, 78, 180), k == 2, r)
+			if k == 0 or k == 3 then Moveis.bau(I, onde(x, y, 64, 0), k == 3) end
+			if k == 0 or k == 4 then Moveis.bau(I, onde(xb, y, 70, 180), k == 0) end
 		end
-		mesa(-74, y, 65, 6, 3.4, 2.8, MADEIRA); V(-72.6, y + 2.8, 66, 1.2, 0.05, 0.8, BRANCO); V(-71, y + 2.8, 65.8, 1, 0.05, 0.7, BRANCO); S(-76.4, y, 66, 1.4, 1.6, 1.4, MADEIRA_ESC, M.Wood) -- cartas na mesa
-		V(-60, y + 0.02, 65, 5, 0.03, 2.6, hex("#6e2620"))
-		arma("leve", -69.6, 3.35, 66.8); em(mod.suprimentos, -85, y, 67); em(mod.municao, -57, y, 69.5); em(mod.suprimentos, -64, y, 64)
-		ninho(-78, 69, y, true)
+		-- mesinha do baralho no corredor, tapete, varal de roupa, mural e luzes
+		Moveis.mesa(I, onde(-75.5, y, 67, 0), 3.6, 2.2, MADEIRA); Moveis.cadeira(I, onde(-78.6, y, 67.2, 80)); Moveis.cadeira(I, onde(-71.6, y, 67.6, -40), nil, true)
+		do
+			local _, V2 = Moveis.pincel(I, onde(-75.5, y, 67, 0))
+			for p = 0, 7 do V2(-1.2 + (p % 4) * 0.7, 2.98, -0.5 + math.floor(p / 4) * 0.8, 0.34, 0.03, 0.5, if p % 3 == 0 then VERMELHO else BRANCO, nil, 0, p * 23, 0) end
+			Moveis.cilindro(V2, 1.4, 3.3, 0.6, 0.16, 0.7, "y", hex("#5a3a1a"), M.Glass); Moveis.cilindro(V2, 0.9, 3.12, 0.7, 0.18, 0.3, "y", FERRO_CL, M.Metal); V2(0, 0.03, 0, 9, 0.05, 3.6, hex("#5b4a38"), M.Fabric, 0, 3, 0)
+			local _, V3 = Moveis.pincel(I, onde(-66, y, 67, 0))
+			V3(0, 9.6, 0, 0.06, 0.06, 24, BRANCO); for p = 0, 5 do V3(0, 8.75, -8 + p * 3.1, 0.1, 1.7, 1.5, ({ OLIVA_CL, BRANCO, OLIVA })[p % 3 + 1], M.Fabric, 0, 0, p * 3 - 7); V3(0, 9.5, -8 + p * 3.1, 0.16, 0.3, 0.12, MADEIRA, M.Wood) end
+			V3(3, 0.03, 0.4, 5, 0.04, 2.4, hex("#6e2620"), nil, 0, 12, 0); V3(6.5, 0.03, 0.2, 2.4, 0.04, 0.9, hex("#6e2620"), nil, 0, -10, 0)
+		end
+		Moveis.mural(I, onde(-91, y, 67, 90), r); Moveis.extintor(I, onde(-51, y, 62.4, -90))
+		for k, x in { -84, -71, -58 } do Moveis.luminaria(I, onde(x, 11, 67, 90), k ~= 2) end; for _, x in { -78, -62 } do Moveis.ventilador(I, onde(x, 11, 63, 0)) end
+		Moveis.porta(I, onde(-50, y, 70.1, 0), 5.6, 8.4, 20, OLIVA)
+		arma("leve", -76.6, y + 2.98, 66.4); em(mod.suprimentos, -84, y, 67.4); em(mod.municao, -55, y, 68.4); em(mod.suprimentos, -64, y, 65.5)
+		ninho(-68, 66, y, true)
 	end
 
 	-- ===================== rancho e suprimentos =====================
@@ -7379,25 +7996,25 @@ function QuartelModelo.montar(): Modelo
 		placa("RANCHO", -50, 15, 91.4, 0.28, OLIVA)
 		local y = 0.5
 		parede(false, 93, 119, -74, y, 11.5, { { 103, 109, 0, 8.5 } }, CREME) -- separa o depósito
-		for k = 0, 1 do -- mesas do refeitório
-			local z = if k == 0 then 95 else 113
-			mesa(-71, y, z, 16, 3.2, 3, FERRO_CL); S(-71, y, z - 1.8, 16, 1.7, 1.1, OLIVA, M.Wood); S(-71, y, z + 3.9, 16, 1.7, 1.1, OLIVA, M.Wood)
-			for q = 0, 3 do V(-70 + q * 4, y + 3, z + 0.8, 1.7, 0.15, 1.2, hex("#b8bcc0"), M.Metal) end
+		for k, z in { 98, 114.4 } do Moveis.mesaRancho(I, onde(-58.8, y, z, if k == 1 then 0 else 2), 13, r) end
+		-- cozinha encostada na divisória
+		Moveis.fogao(I, onde(-71.6, y, 97.4, 90)); Moveis.geladeira(I, onde(-71.6, y, 101.6, 90)); Moveis.pia(I, onde(-71.7, y, 112.4, 90)); Moveis.sacos(I, onde(-71.2, y, 117, 90), 2)
+		do
+			local _, V2 = Moveis.pincel(I, onde(-73, y, 112.4, 90)) -- prateleira de panelas e a lousa do cardápio
+			V2(0, 6, 0.7, 5, 0.14, 1.2, MADEIRA, M.Wood); for p = 0, 3 do Moveis.cilindro(V2, -1.8 + p * 1.2, 6.45, 0.7, 0.42, 0.7, "y", if p % 2 == 0 then FERRO_CL else VERMELHO, M.Metal); V2(-1.8 + p * 1.2, 5.3, 1, 0.12, 1.2, 0.1, FERRO_CL, M.Metal, 0, 0, p * 4 - 6) end
+			local q3 = onde(-62, y, 119, 180)
+			local _, V3 = Moveis.pincel(I, q3)
+			V3(-3, 6.4, 0.1, 7, 4, 0.14, hex("#2f3f36")); for _, yy in { 4.35, 8.45 } do V3(-3, yy, 0.14, 7.3, 0.2, 0.24, MADEIRA_ESC, M.Wood) end
+			Moveis.texto(I, q3, "RANCHO", -3, 7.6, 0.2, 0.2, BRANCO); Moveis.texto(I, q3, "FEIJAO", -3, 6.2, 0.2, 0.15, AMARELO); Moveis.texto(I, q3, "E SO", -3, 5.1, 0.2, 0.15, BRANCO)
 		end
-		em(mod.suprimentos, -58, 3.55, 96.6); em(mod.suprimentos, -66, y, 107)
-		-- depósito: estantes com caixas, sacos e galões d'água
-		for k = 0, 1 do
-			local z = if k == 0 then 93.4 else 116
-			for _, h in { 0.6, 3.4, 6.2 } do
-				S(-90, y + h, z, 14, 0.3, 2.6, FERRO, M.Metal)
-				for q = 0, 4 do if r(0, 1) < 0.85 then V(-89.6 + q * 2.7, y + h + 0.3, z + 0.3, r(1.6, 2.3), r(1.1, 2), 2, ({ hex("#a88a5c"), OLIVA, hex("#8f7b58"), hex("#5b6876") })[math.floor(r(1, 4.99))], M.Cardboard) end end
-			end
-			for q = 0, 2 do V(-90 + q * 6.9, y, z, 0.25, 8.6, 2.6, FERRO, M.Metal) end
-		end
-		for q = 0, 4 do S(-90.6, y + math.floor(q / 3) * 1.1, 100 + (q % 3) * 3 + math.floor(q / 3) * 1.4, 2.6, 1.1, 2.8, hex("#c2b48c"), M.Fabric) end
-		for q = 0, 3 do S(-90.4 + (q % 2) * 2, y, 110 + math.floor(q / 2) * 2, 1.7, 2.4, 1.7, hex("#4a7fa8"), M.SmoothPlastic); V(-89.9 + (q % 2) * 2, y + 2.4, 110.5 + math.floor(q / 2) * 2, 0.7, 0.5, 0.7, BRANCO) end
-		em(mod.suprimentos, -84, y, 99); em(mod.suprimentos, -79, y, 98); em(mod.suprimentos, -84, y, 107); em(mod.suprimentos, -79, y, 113.6)
-		ninho(-62, 107, y, false)
+		for k, z in { 98, 106, 114 } do Moveis.luminaria(I, onde(-59, 12, z, 0), k ~= 3); Moveis.luminaria(I, onde(-82.5, 12, z, 0), k == 2) end; Moveis.ventilador(I, onde(-63, 12, 106, 0)); Moveis.extintor(I, onde(-51, y, 101.4, -90)); Moveis.cadeira(I, onde(-66, y, 107.5, 30), nil, true)
+		Moveis.porta(I, onde(-50, y, 110.1, 0), 6.4, 8.8, 15, OLIVA)
+		em(mod.suprimentos, -56, y + 3.1, 98); em(mod.suprimentos, -66, y, 104)
+		-- depósito cheio: estantes, sacaria, galões, caixotes
+		Moveis.estante(I, onde(-87.2, y, 94.2, 0), "latas", r); Moveis.estante(I, onde(-79, y, 94.2, 0), "caixas", r); Moveis.estante(I, onde(-87.2, y, 117.8, 180), "agua", r); Moveis.estante(I, onde(-79, y, 117.8, 180), "caixas", r)
+		Moveis.sacos(I, onde(-89.2, y, 99.6, 90), 6); Moveis.sacos(I, onde(-89.2, y, 104.8, 90), 4); Moveis.caixote(I, onde(-89, y, 109.6, 90), 3.2, 1.9, 2.2, false, AMARELO); Moveis.caixote(I, onde(-89, y + 2.05, 109.4, 84), 2.6, 1.5, 1.9, false, AMARELO); Moveis.caixote(I, onde(-85.6, y, 111.4, 60), 3, 1.7, 2.1, true, AMARELO)
+		em(mod.suprimentos, -84, y, 99); em(mod.suprimentos, -79, y, 98.4); em(mod.suprimentos, -83, y, 106); em(mod.suprimentos, -79, y, 113.6)
+		ninho(-64, 107, y, false)
 	end
 
 	-- ===================== estande de tiro =====================
@@ -7420,32 +8037,6 @@ function QuartelModelo.montar(): Modelo
 		arma("longa", -48.1, 3.05, z0 + 8); em(mod.municao, -44, 0.12, z0 + 4); em(mod.municao, -48.1, 3.05, z0 + 17); em(mod.acessorios, -44, 0.12, z0 + 19)
 	end
 
-	-- caminhão do exército em blocos: frente para -Z, 6.6 x 17
-	local function caminhao(x: number, z: number, lona: boolean)
-		local w = 6.6
-		S(x + 0.3, 1.6, z + 0.4, w - 0.6, 1, 16.4, OLIVA_ESC, M.Metal) -- chassi
-		S(x, 2.4, z, w, 2.4, 3, OLIVA, M.Metal); V(x + 0.9, 2.7, z - 0.1, w - 1.8, 1.6, 0.15, PRETO, M.Metal) -- capô
-		for k = 0, 4 do V(x + 1.2 + k * 0.95, 2.75, z - 0.18, 0.3, 1.5, 0.1, FERRO_CL, M.Metal) end
-		for _, dx in { 0.1, w - 0.9 } do V(x + dx, 3.2, z - 0.12, 0.8, 0.8, 0.15, hex("#e8dfc0"), M.Glass) end
-		S(x - 0.2, 1.4, z - 0.6, w + 0.4, 0.8, 0.6, FERRO, M.Metal)
-		S(x, 2.4, z + 3, w, 2.6, 3.4, OLIVA, M.Metal); S(x, 7.6, z + 3, w, 0.4, 3.6, OLIVA_ESC, M.Metal)
-		for _, dx in { 0, w - 0.35 } do V(x + dx, 5, z + 3, 0.35, 2.6, 0.35, OLIVA, M.Metal); V(x + dx, 5, z + 6.05, 0.35, 2.6, 0.35, OLIVA, M.Metal) end
-		V(x + 0.3, 5, z + 3.05, w - 0.6, 2.6, 0.15, VIDRO, M.Glass); V(x + 0.3, 5, z + 6.2, w - 0.6, 2.6, 0.2, OLIVA, M.Metal)
-		S(x, 2.6, z + 6.8, w, 0.5, 10.2, MADEIRA_ESC, M.WoodPlanks) -- carroceria aberta atrás
-		S(x, 3.1, z + 6.8, 0.35, 1.8, 10.2, OLIVA, M.Metal); S(x + w - 0.35, 3.1, z + 6.8, 0.35, 1.8, 10.2, OLIVA, M.Metal); S(x, 3.1, z + 6.8, w, 1.8, 0.35, OLIVA, M.Metal)
-		if lona then
-			for k = 0, 2 do V(x - 0.1 + k * 0.7, 8 + k * 0.45, z + 6.8, w + 0.2 - k * 1.4, 0.45, 10.2, LONA, M.Fabric) end
-			for _, dx in { -0.1, w - 0.1 } do V(x + dx, 4.9, z + 6.8, 0.2, 3.2, 10.2, LONA, M.Fabric) end
-			V(x, 4.9, z + 6.8, w, 3.2, 0.2, LONA, M.Fabric)
-		else
-			for k = 0, 3 do V(x, 4.9, z + 7 + k * 3.2, 0.2, 3.2, 0.2, FERRO, M.Metal); V(x + w - 0.2, 4.9, z + 7 + k * 3.2, 0.2, 3.2, 0.2, FERRO, M.Metal); V(x, 8, z + 7 + k * 3.2, w, 0.2, 0.2, FERRO, M.Metal) end
-		end
-		for _, dz in { 1.2, 9.4, 13 } do -- rodas (eixo em X)
-			for _, dx in { -0.2, w - 1 } do V(x + dx, 0, z + dz + 0.45, 1.2, 3, 2.1, PRETO, M.SmoothPlastic); V(x + dx, 0.45, z + dz, 1.2, 2.1, 3, PRETO, M.SmoothPlastic); V(x + dx - 0.06, 1, z + dz + 1, 1.32, 1, 1, OLIVA_ESC, M.Metal) end
-		end
-		V(x - 0.06, 3, z + 3.8, w + 0.12, 1.2, 1.2, BRANCO:Lerp(OLIVA, 0.4)) -- insígnia apagada
-	end
-
 	-- ===================== garagem =====================
 	do
 		local x0, z0, x1, z1, h = 50, 60, 92, 100, 14
@@ -7456,20 +8047,24 @@ function QuartelModelo.montar(): Modelo
 		S(x0 - 1.5, h, z0 - 1.2, x1 - x0 + 3, 0.8, z1 - z0 + 2.4, CONC_ESC, M.Concrete); V(x0 - 0.4, h - 2.6, z0, 0.4, 2.6, z1 - z0, OLIVA, M.Metal)
 		for k = 0, 2 do V(x0 + 0.2, h - 3.4, z0 + 1.6 + k * 13, 1, 1.4, 11, FERRO_CL, M.CorrodedMetal) end -- portas de enrolar recolhidas
 		placa("GARAGEM", 50, 17.4, 58.2, 0.3, OLIVA)
-		caminhao(82, 63, true) -- no fundo, com a carroceria aberta para o meio
-		-- vala de conserto: o carro no cavalete sem rodas, ferramentas e tambores
-		S(62, 1.8, 90, 13, 1.6, 6, OLIVA, M.CorrodedMetal); S(66, 3.4, 90.4, 6, 2, 5.2, OLIVA_ESC, M.CorrodedMetal); for _, x in { 63, 73 } do for _, z in { 90.6, 94.4 } do S(x, 0.2, z, 1, 1.6, 1, FERRO, M.Metal) end end
-		V(66.4, 4, 90.3, 5.2, 1.1, 5.4, PRETO)
-		mesa(55, 0.2, 95.6, 6, 3, 3.2, MADEIRA); S(84, 0.2, 85, 6.6, 3.2, 3, MADEIRA, M.Wood); V(56, 3.4, 96.4, 1.6, 0.4, 0.5, VERMELHO, M.Metal); V(58.4, 3.4, 97, 1.8, 0.25, 0.3, FERRO_CL, M.Metal)
-		V(62, 6, 98.7, 12, 4.4, 0.3, MADEIRA_ESC, M.Wood); for k = 0, 6 do V(63 + k * 1.5, 7 + (k % 3) * 0.6, 98.5, 0.3, 1.6, 0.2, FERRO_CL, M.Metal) end -- painel de ferramentas
-		for k = 0, 3 do V(88, 0.2 + k * 0.9, 80, 3, 0.85, 3, PRETO, M.SmoothPlastic) end -- pilha de pneus
-		pneu(86.4, 0.2, 98, 3, 0.9)
-		for k = 0, 4 do S(87 + (k % 2) * 2, 0.2, 90 + math.floor(k / 2) * 2, 1.8, 2.8, 1.8, if k % 3 == 0 then VERMELHO else OLIVA_ESC, M.Metal) end
-		V(68, 0.22, 78, 7, 0.03, 5, hex("#2c2a28")); V(58, 0.22, 88, 4, 0.03, 3, hex("#2c2a28")) -- óleo
-		em(mod.suprimentos, 58, 0.25, 92.5); em(mod.suprimentos, 86, 3.45, 86.5); arma("longa", 85.3, 3.15, 77); em(mod.municao, 70, 0.25, 70)
-		ninho(66, 82, 0.25, true)
-		caminhao(39.4, 98, false) -- outro, largado do lado de fora
-		em(mod.suprimentos, 42.6, 3.15, 109)
+		-- vagas pintadas para as viaturas do jogo (sistema Viaturas põe elas ali), oficina no último vão
+		for k = 0, 2 do V(52, 0.21, 61.6 + k * 12.9, 26, 0.02, 0.4, AMARELO); V(52, 0.21, 72 + k * 12.9, 26, 0.02, 0.4, AMARELO) end
+		carro("picape", "aberto", hex("#6a7448"), 68, 0.2, 91.4, true, 1)
+		Moveis.bancadaOficina(I, onde(62, 0.2, 97.4, 180)); Moveis.carrinhoFerramentas(I, onde(74, 0.2, 97.4, 180)); Moveis.guincho(I, onde(83.4, 0.2, 90.6, -90))
+		for k = 0, 4 do Moveis.tambor(I, onde(89.4 - (k % 2) * 2.3, 0.2, 63 + math.floor(k / 2) * 2.3, k * 40), if k % 3 == 0 then VERMELHO elseif k % 3 == 1 then OLIVA_ESC else hex("#4a7fa8")) end
+		for k = 0, 3 do Moveis.pneu(I, onde(89, 0.2 + k * 0.95, 75, k * 17), 1.4, 0.92, true) end; Moveis.pneu(I, onde(90, 0.2, 79, 70) * CFrame.Angles(0, 0, math.rad(-12)), 1.4, 0.92, false); Moveis.pneu(I, onde(86, 0.2, 73.4, 20), 1.4, 0.92, true)
+		Moveis.caixote(I, onde(87, 0.2, 83.6, -90), 3.4, 1.7, 2.2, false, AMARELO); Moveis.caixote(I, onde(80, 0.2, 98, 180), 3, 1.6, 2, true, AMARELO)
+		do -- prateleira alta com latas, mangueira na parede, óleo no chão
+			local _, V2 = Moveis.pincel(I, onde(91, 0.2, 90, -90))
+			V2(0, 7, 0.8, 14, 0.2, 1.6, MADEIRA, M.Wood); for p = 0, 8 do Moveis.cilindro(V2, -6 + p * 1.5, 7.6, 0.8, 0.45, 1, "y", ({ VERMELHO, OLIVA, AMARELO, FERRO_CL })[p % 4 + 1], M.Metal) end; for _, x in { -6.6, 0, 6.6 } do V2(x, 6.3, 0.7, 0.16, 1.9, 0.16, FERRO, M.Metal, 40, 0, 0) end
+			local _, V3 = Moveis.pincel(I, onde(68, 0.22, 78, 0))
+			for _ = 1, 8 do Moveis.cilindro(V3, r(-14, 16), r(0, 0.02), r(-14, 14), r(0.7, 2.4), 0.03, "y", hex("#2c2a28")) end
+		end
+		for k = 0, 2 do for _, x in { 60, 80 } do Moveis.luminaria(I, onde(x, h, z0 + 7 + k * 13, 0), (k + x) % 2 == 0) end end; Moveis.extintor(I, onde(91, 0.2, 86.6, -90))
+		em(mod.suprimentos, 57, 0.25, 94.5); em(mod.suprimentos, 79, 0.25, 87); arma("longa", 87, 2.1, 83.6); em(mod.municao, 80, 0.25, 68)
+		ninho(80, 75, 0.25, true)
+		-- largados do lado de fora
+		carro("policia", "batido", BRANCO, 43, 0.12, 108, false, -1); em(mod.suprimentos, 48, 0.12, 104)
 	end
 
 	-- ===================== arsenal =====================
@@ -7485,30 +8080,42 @@ function QuartelModelo.montar(): Modelo
 		for k = 0, 9 do V(x0 - 0.08, 9.6, 129.5 + k, 0.1, 1.2, 1, if k % 2 == 0 then AMARELO else PRETO) end
 		placa("ARSENAL", 46, 14, 116.4, 0.32, VERMELHO)
 		local y = 0.5
-		-- estantes de fuzis nas paredes, com armas de enfeite em pé (umas faltando)
-		local function estante(x: number, z: number, comp: number)
-			S(x, y, z, comp, 0.8, 2, MADEIRA_ESC, M.Wood); S(x, y + 0.8, if z < 130 then z else z + 1.6, comp, 5.6, 0.4, OLIVA, M.Wood); V(x, y + 4.4, z + 0.4, comp, 0.3, 1.2, MADEIRA, M.Wood)
-			for k = 0, math.floor(comp / 1.3) - 1 do
-				if r(0, 1) < 0.35 then continue end
-				local a = x + 0.4 + k * 1.3
-				V(a, y + 0.8, z + 0.8, 0.35, 1.4, 0.7, MADEIRA, M.Wood); V(a + 0.03, y + 2.1, z + 0.8, 0.3, 1.8, 0.55, PRETO, M.Metal); V(a + 0.08, y + 3.8, z + 0.95, 0.18, 1.7, 0.2, FERRO, M.Metal)
-			end
+		-- suportes que funcionam: 3 estantes de fuzil, o painel das pistolas e os cavaletes da jaula. Só arma do jogo
+		local vez = 0
+		local function suportes(lista: { CFrame }, jeito: string, quais: { number })
+			for k, cf in lista do table.insert(mod.suportes, { cf = cf, jeito = jeito, nasce = table.find(quais, k) ~= nil }) end
 		end
-		estante(54, 120.1, 15); estante(72, 120.1, 15); estante(54, 147.8, 15); estante(72, 147.8, 15)
-		-- mesas do meio com armas, pilhas de caixas de munição
-		mesa(59, y, 131, 5, 7.5, 3.2, MADEIRA); mesa(68, y, 131, 5, 7.5, 3.2, MADEIRA)
-		for k = 0, 5 do caixote(54 + (k % 3) * 3.4, y + math.floor(k / 3) * 1.7, 125, 3, 1.6, 2) end
-		for k = 0, 3 do caixote(54 + (k % 2) * 3.4, y + math.floor(k / 2) * 1.7, 143, 3, 1.6, 2, VERMELHO) end
-		-- jaula no fundo com a arma pesada (a grade tem a porta arrombada)
+		for _, q in { onde(58.6, y, 120.25, 0), onde(71.4, y, 120.25, 0), onde(58.6, y, 149.75, 180) } do vez += 1; Moveis.estanteFuzis(I, q); suportes(Moveis.vagasFuzil(q), "pe", ({ { 1, 2, 4 }, { 2, 5 }, { 1, 3, 4 } })[vez]) end
+		local qp = onde(71.4, y, 149.95, 180)
+		Moveis.painelPistolas(I, qp); suportes(Moveis.vagasPistola(qp), "gancho", { 1, 3, 4, 6 })
+		Moveis.mesa(I, onde(71.4, y, 148.4, 180), 8, 2, MADEIRA)
+		for k, z in { 125, 134, 143 } do
+			local q = onde(86.4, y, z, -90)
+			Moveis.cavalete(I, q); suportes({ q * CFrame.new(0, 2.7, 0) }, "deitada", if k == 2 then { 1 } else {})
+		end
+		-- bancada do armeiro, mesa de conferência, caixotes de munição
+		Moveis.bancadaArmeiro(I, onde(66, y, 141.4, 180)); Moveis.cadeira(I, onde(66.6, y, 138.4, 10)); Moveis.mesa(I, onde(69, y, 127.6, 0), 7, 2.8, MADEIRA)
+		for k = 0, 2 do Moveis.caixote(I, onde(55 + k * 3.6, y, 127.4, r(-5, 5)), 3.2, 1.6, 2.1, k == 2, AMARELO) end; Moveis.caixote(I, onde(56.6, y + 1.76, 127.4, 4), 3, 1.5, 2, false, AMARELO)
+		for k = 0, 1 do Moveis.caixote(I, onde(54.4, y + k * 1.86, 142.4, 90 + k * 7), 3.4, 1.7, 2.2, k == 1, VERMELHO) end; Moveis.caixote(I, onde(81.6, y, 122, 0), 3, 1.7, 2, true, VERMELHO); Moveis.caixote(I, onde(81.4, y, 147.6, 180), 3, 1.7, 2, false, VERMELHO)
+		-- jaula no fundo com as armas pesadas (a porta arrombada está caída)
 		for z = 121, 148.4, 1.3 do if z < 131 or z > 137 then V(79, y, z, 0.25, 12, 0.25, FERRO, M.Metal) end end
 		for _, yy in { 0.5, 6, 12 } do V(78.9, yy, 120, 0.45, 0.4, 11, FERRO, M.Metal); V(78.9, yy, 137, 0.45, 0.4, 13, FERRO, M.Metal) end
 		table.insert(mod.grade, { o = Vector3.new(78.9, y, 120), s = Vector3.new(0.45, 12, 11), c = FERRO }); table.insert(mod.grade, { o = Vector3.new(78.9, y, 137), s = Vector3.new(0.45, 12, 13), c = FERRO })
-		V(74, y + 0.05, 131.5, 5, 0.25, 5, FERRO, M.Metal)
-		S(84, y, 130, 4, 2.6, 9, OLIVA_ESC, M.Metal); V(83.9, y + 2.6, 129.9, 4.2, 0.2, 9.2, VERMELHO, M.Metal)
-		for k = 0, 2 do S(82 + k * 2.6, y, 122.6, 2, 5.4, 1.2, OLIVA, M.Metal); V(82.5 + k * 2.6, y + 5.4, 122.7, 1, 0.7, 1, hex("#8a3a2a"), M.Metal) end
-		arma("pesada", 86, 3.35, 134.5); arma("longa", 61.5, 3.75, 133); arma("longa", 70.5, 3.75, 136); arma("leve", 61.5, 3.75, 137); arma("granada", 70.5, 3.75, 132); arma("longa", 74, y, 124.6)
-		em(mod.municao, 66, y, 126); em(mod.municao, 66, y, 144); em(mod.municao, 57, y, 140.5); em(mod.municao, 82, y, 143); em(mod.acessorios, 76, y, 144); em(mod.acessorios, 82, y, 127)
-		ninho(65, 141, y, true)
+		do
+			local _, V2 = Moveis.pincel(I, onde(75.4, y + 0.3, 139.6, 0) * CFrame.Angles(0, 0, math.rad(4)))
+			for k = 0, 5 do V2(-2.5 + k, 0, 0, 0.2, 0.2, 8.4, FERRO, M.Metal) end; for _, z in { -4.2, 0, 4.2 } do V2(0, 0, z, 5.4, 0.24, 0.3, FERRO, M.Metal) end
+			local qs = onde(90, y, 134, -90)
+			local _, V3 = Moveis.pincel(I, qs)
+			V3(0, 8, 0.08, 8, 2.4, 0.14, VERMELHO, M.Metal); Moveis.texto(I, qs, "PERIGO", 0, 8.4, 0.18, 0.26, BRANCO); for k = 0, 7 do V3(-3.5 + k, 7, 0.17, 0.5, 0.26, 0.04, AMARELO, nil, 0, 0, 30) end
+			-- cápsulas e papéis no chão, faixa amarela na frente dos suportes
+			local _, V4 = Moveis.pincel(I, onde(66, y, 134, 0))
+			for _ = 1, 26 do V4(r(-12, 11), 0.05, r(-6, 4), 0.26, 0.08, 0.1, hex("#c9a23a"), M.Metal, 0, r(0, 180), 0) end; for _ = 1, 4 do V4(r(-12, 11), 0.03, r(-4, 3), 0.9, 0.03, 1.2, BRANCO, nil, 0, r(0, 180), 0) end
+			for _, z in { -10.6, 11.6 } do V4(-0.8, 0.02, z, 24, 0.03, 0.3, AMARELO) end
+		end
+		for k, x in { 58, 71, 85 } do for _, z in { 125, 134, 143 } do if (k + z) % 2 == 0 or z == 134 then Moveis.luminaria(I, onde(x, h, z, 0), k ~= 2 or z ~= 134) end end end; Moveis.extintor(I, onde(52, y, 129, 90))
+		arma("longa", 67.4, y + 2.98, 127.6); arma("granada", 70.8, y + 2.98, 127.6); arma("granada", 81.4, y + 1.9, 147.6)
+		em(mod.municao, 63, y, 124.4); em(mod.municao, 70, y, 145); em(mod.municao, 58.6, y, 139); em(mod.municao, 82, y, 129.5); em(mod.acessorios, 63.4, y + 3.1, 141.4); em(mod.acessorios, 82, y, 139)
+		ninho(65, 135, y, true)
 		sacos(38, 128, 8, false, 4); sacos(38, 142, 7, false, 4)
 	end
 
@@ -7581,27 +8188,35 @@ function QuartelModelo.montar(): Modelo
 		for k = 0, 5 do
 			local x = -30.4 + k * 3.2
 			V(x, y0 + 3, 154, 2.8, 2.2, 1.8, if k % 2 == 0 then OLIVA_ESC else FERRO, M.Metal)
-			for q = 0, 2 do V(x + 0.4 + q * 0.7, y0 + 4.3, 153.93, 0.35, 0.35, 0.1, ({ VERMELHO, AMARELO, hex("#4f9a4a") })[(k + q) % 3 + 1]) end
+			for q = 0, 2 do V(x + 0.4 + q * 0.7, y0 + 4.3, 153.93, 0.35, 0.35, 0.1, ({ VERMELHO, AMARELO, hex("#4f9a4a") })[(k + q) % 3 + 1], M.Neon) end
 			V(x + 0.3, y0 + 3.4, 153.94, 2.2, 0.5, 0.1, hex("#24404a"), M.Glass)
-			if k % 2 == 0 then S(x + 0.6, y0, 150, 1.6, 1.8, 1.6, PRETO, M.Fabric); V(x + 0.6, y0 + 1.8, 149.8, 1.6, 2, 0.3, PRETO, M.Fabric) end
+			local _, V2 = Moveis.pincel(I, onde(x + 1.4, y0, 153.9, 180))
+			for q = 0, 1 do Moveis.cilindro(V2, -0.7 + q * 0.5, 4.95, 0.1, 0.16, 0.16, "z", CREME, M.Metal) end; V2(0.5, 3.2, 1, 0.5, 0.3, 0.9, PRETO, nil, 0, k * 17, 0); V2(-0.8, 6.6, -0.6, 0.06, 2.8, 0.06, FERRO, M.Metal, k * 3 - 8, 0, 0)
+			if k % 2 == 0 then Moveis.cadeira(I, onde(x + 1.4, y0, 150.6, k * 9 - 10), PRETO, k == 4) end
 		end
-		S(-30.8, y0, 131, 2.2, 6, 8, FERRO_CL, M.Metal); em(mod.suprimentos, -14, y0, 148); em(mod.acessorios, -20, y0, 138); arma("leve", -12.6, 3.55, 153.4)
+		Moveis.armario(I, onde(-30.1, y0, 133, 90), true, r); Moveis.armario(I, onde(-30.1, y0, 136.3, 90), false, r); Moveis.mural(I, onde(-9, y0, 142, -90), r); Moveis.mesa(I, onde(-20, y0, 140, 0), 6, 3, MADEIRA); Moveis.cadeira(I, onde(-20.4, y0, 137.2, 0)); Moveis.caixote(I, onde(-11.4, y0, 137, -90), 3, 1.7, 2, true, AMARELO)
+		for _, x in { -20, 0, 19.5 } do for _, z in { 135, 148 } do if x ~= 0 then Moveis.luminaria(I, onde(x, A, z, 0), z == 148); Moveis.luminaria(I, onde(x, 2 * A, z, 0), z == 135) end end end; Moveis.extintor(I, onde(7, y0, 136, -90))
+		em(mod.suprimentos, -14, y0, 147); em(mod.acessorios, -20, y0 + 2.98, 140); arma("leve", -12.6, 3.55, 153.4)
 		-- mapas: mesa com a maquete do mapa (a escola no meio e as 6 ruas) e o quadro
 		S(13, y0, 138, 13, 3, 11, MADEIRA_ESC, M.Wood); V(13.3, y0 + 3, 138.3, 12.4, 0.06, 10.4, hex("#a89c78"))
 		V(18.9, y0 + 3.06, 142.9, 1.2, 0.5, 1.2, hex("#3d6e8f")); for k = 0, 2 do V(19.4, y0 + 3.06, 139 + k * 3.2, 0.25, 0.05, 2.6, PRETO); V(14.5 + k * 3.7, y0 + 3.06, 141.6 + k * 1.1, 2.8, 0.05, 0.25, PRETO); V(14.5 + k * 3.7, y0 + 3.06, 144.6 - k * 1.1, 2.8, 0.05, 0.25, PRETO) end
 		for k = 0, 5 do V(14.6 + k * 1.9, y0 + 3.06, 139.4 + (k * 5) % 8, 0.35, 0.7, 0.35, if k % 2 == 0 then VERMELHO else AMARELO) end
-		for k = 0, 3 do S(12 + k * 4, y0, 135, 1.8, 1.8, 1.8, OLIVA, M.Fabric) end
+		for k = 0, 3 do Moveis.cadeira(I, onde(13 + k * 4, y0, 135.6, k * 8 - 12), nil, k == 2) end; Moveis.mural(I, onde(31, y0, 134, -90), r)
 		em(mod.municao, 28, y0, 152); em(mod.suprimentos, 10, y0, 154); arma("leve", 24, 3.6, 147)
 		-- coronel: mesa grande, cofre, estante, poltrona, quadro
-		mesa(-24, y1, 146, 9, 4, 3, MADEIRA_ESC); S(-21, y1, 151, 2.6, 2, 2.4, VERMELHO, M.Fabric); V(-21, y1 + 2, 153, 2.6, 2.6, 0.5, VERMELHO, M.Fabric); V(-22, y1 + 3, 147, 2, 0.1, 1.4, BRANCO); V(-17.4, y1 + 3, 147.4, 0.5, 1.4, 0.5, AMARELO, M.Metal)
+		mesa(-24, y1, 146, 9, 4, 3, MADEIRA_ESC); do -- poltrona do coronel, luminária de mesa, mapa enrolado
+			local S2, V2 = Moveis.pincel(I, onde(-19.6, y1, 152.4, 172))
+			Moveis.cilindro(V2, 0, 0.8, 0, 0.2, 1.4, "y", FERRO, M.Metal); for k = 0, 2 do V2(0, 0.14, 0, 0.3, 0.2, 2.6, PRETO, nil, 0, k * 60, 0) end; S2(0, 1.8, 0, 2.5, 0.6, 2.4, VERMELHO, M.Fabric); V2(0, 3.7, -1.2, 2.5, 3.6, 0.5, VERMELHO, M.Fabric, -10, 0, 0); for _, x in { -1.35, 1.35 } do V2(x, 2.6, 0, 0.4, 0.3, 2, MADEIRA_ESC, M.Wood); V2(x, 2.1, 0.7, 0.3, 0.9, 0.3, MADEIRA_ESC, M.Wood) end; for k = -1, 1 do V2(k * 0.7, 4.2, -1.02, 0.12, 0.12, 0.1, AMARELO, nil, -10, 0, 0) end
+			local _, V3 = Moveis.pincel(I, onde(-19.5, y1 + 3, 148, 0)); Moveis.cilindro(V3, 3, 0.15, 0.6, 0.2, 3, "z", CREME); V3(-2, 0.06, 0.4, 1.4, 0.05, 1.8, BRANCO, nil, 0, 14, 0)
+		end; V(-22, y1 + 3, 147, 2, 0.1, 1.4, BRANCO); V(-17.4, y1 + 3, 147.4, 0.5, 1.4, 0.5, AMARELO, M.Metal)
 		S(-31, y1, 132, 2, 8, 7, MADEIRA_ESC, M.Wood); for p = 0, 3 do for q = 0, 4 do V(-29.1, y1 + 0.6 + p * 1.9, 132.4 + q * 1.3, 0.2, 1.3, 1, ({ VERMELHO, OLIVA, CREME })[(p + q) % 3 + 1]) end end
 		S(-13, y1, 153.4, 3.4, 4, 3.2, FERRO, M.Metal); V(-11.7, y1 + 1.8, 153.2, 0.8, 0.8, 0.3, FERRO_CL, M.Metal)
 		V(-28, y1 + 0.02, 144, 16, 0.04, 9, hex("#6e2f2a"), M.Fabric)
 		arma("longa", -18, y1 + 3.05, 147.6); em(mod.curas, -12, y1, 150); em(mod.municao, -26, y1, 138)
 		-- oficiais: camas, armários
-		for k = 0, 2 do local z = 131 + k * 8.4; S(26, y1 + 1, z, 5, 0.8, 3.6, OLIVA, M.Fabric); V(29.4, y1 + 1.8, z + 0.3, 1.4, 0.4, 3, BRANCO, M.Fabric); V(26, y1, z + 0.2, 0.3, 1, 3.2, FERRO, M.Metal); V(30.6, y1, z + 0.2, 0.3, 2.6, 3.2, FERRO, M.Metal); S(27.6, y1, z + 4.2, 3.2, 6.4, 2, FERRO_CL, M.Metal) end
-		mesa(12, y1, 151, 6, 3.4, 3, MADEIRA)
-		em(mod.suprimentos, 15, y1 + 3.05, 152.6); em(mod.curas, 22, y1, 140); em(mod.acessorios, 11, y1, 132)
+		for k = 0, 2 do local z = 132 + k * 8.6; Moveis.cama(I, onde(27.1, y1, z, -90), k % 2 + 1, OLIVA); if k < 2 then Moveis.armario(I, onde(30, y1, z + 4.3, -90), k == 1, r) end; Moveis.bau(I, onde(22, y1, z, -90), k == 1) end
+		mesa(12, y1, 151, 6, 3.4, 3, MADEIRA); Moveis.cadeira(I, onde(14.6, y1, 149.6, 8)); Moveis.mural(I, onde(8, y1, 136, 90), r); Moveis.ventilador(I, onde(17, 2 * A, 142, 0))
+		em(mod.suprimentos, 15, y1 + 3.05, 152.6); em(mod.curas, 19, y1, 140); em(mod.acessorios, 11, y1, 132)
 		ninho(18, 133, y0, false); ninho(-20, 142, y1, false)
 	end
 
@@ -7615,26 +8230,15 @@ function QuartelModelo.montar(): Modelo
 		for k, x in { -14, 0, 13.6 } do if k ~= 2 then S(x, 0, 112, 0.5, 26, 0.5, FERRO_CL, M.Metal); V(x - 0.4, 0, 111.6, 1.3, 1, 1.3, CONCRETO, M.Concrete) end end
 		V(-13.5, 20, 112.1, 8, 5, 0.15, hex("#3f7a45"), M.Fabric); V(-11.5, 21.4, 112.05, 4, 2.2, 0.25, AMARELO, M.Fabric); V(-10.2, 21.8, 112, 1.4, 1.4, 0.35, hex("#2f4a86"), M.Fabric)
 		V(14.1, 14, 112.1, 5, 3.6, 0.15, OLIVA, M.Fabric) -- a outra ficou a meio mastro, rasgada
-		-- blindado: casco, torre com canhão, lagartas, sacos
-		local x, z = -30, 72
-		S(x, 1.4, z, 9, 2.6, 17, OLIVA, M.Metal); S(x + 0.6, 4, z + 2, 7.8, 0.8, 13, OLIVA_ESC, M.Metal); S(x + 1.4, 4.8, z + 5, 6.2, 2.4, 7, OLIVA, M.Metal); S(x + 2.6, 7.2, z + 8, 2.6, 0.7, 2.6, OLIVA_ESC, M.Metal)
-		S(x + 4, 5.6, z - 6, 0.9, 0.9, 11, OLIVA_ESC, M.Metal); V(x + 3.8, 5.4, z - 7, 1.3, 1.3, 1.6, FERRO, M.Metal); V(x + 3.4, 5.2, z + 4, 2.1, 1.7, 1.1, OLIVA_ESC, M.Metal)
-		for _, dx in { -1.3, 8.1 } do
-			S(x + dx, 0.2, z - 0.4, 2.2, 3, 17.8, PRETO, M.Metal); V(x + dx - 0.1, 3.2, z - 0.8, 2.4, 0.4, 18.6, OLIVA_ESC, M.Metal)
-			for k = 0, 5 do V(x + dx - 0.12, 0.7, z + 0.4 + k * 2.9, 2.44, 2, 2, OLIVA, M.Metal) end
-			for k = 0, 11 do V(x + dx - 0.05, 0.1, z + k * 1.45, 2.3, 0.2, 0.7, FERRO, M.Metal) end
-		end
-		V(x + 6, 7.2, z + 6, 0.12, 7, 0.12, PRETO, M.Metal); V(x + 1, 3.8, z - 0.1, 1.2, 0.9, 0.3, hex("#e8dfc0"), M.Glass); V(x + 6.8, 3.8, z - 0.1, 1.2, 0.9, 0.3, hex("#e8dfc0"), M.Glass)
-		-- barracas de campanha, caixotes e tralha
+		-- blindado, kombi largada, três barracas de campanha com a entrada para o pátio
+		Moveis.blindado(I, onde(-25.6, 0.14, 81, 180)); carro("kombi", "largado", hex("#7b8052"), -24, 0.14, 113, true, -1)
 		for k = 0, 2 do
-			local bx, bz = 14, 64 + k * 13
-			for q = 0, 3 do S(bx + q * 1.3, q * 1.7, bz, 11 - q * 2.6, 1.7, 0.3, LONA, M.Fabric); V(bx + q * 1.3, q * 1.7, bz, 1.3, 1.75, 9, LONA:Lerp(OLIVA_ESC, 0.15), M.Fabric); V(bx + 11 - (q + 1) * 1.3, q * 1.7, bz, 1.3, 1.75, 9, LONA:Lerp(OLIVA_ESC, 0.15), M.Fabric) end
-			V(bx + 5.2, 6.7, bz - 0.2, 0.6, 0.4, 9.4, MADEIRA_ESC, M.Wood)
-			V(bx + 2, 0.15, bz + 1.6, 3, 0.5, 6.4, OLIVA, M.Fabric)
+			local bz = 66 + k * 15.4
+			Moveis.barraca(I, onde(23, 0.14, bz, -90), k + 1, r)
+			em(if k == 0 then mod.suprimentos elseif k == 1 then mod.curas else mod.municao, 20.6, 0.24, bz)
 		end
-		em(mod.suprimentos, 20.5, 0.2, 69); em(mod.curas, 20.5, 0.2, 82); em(mod.municao, 20.5, 0.2, 95)
-		caixote(-16, 0.14, 62, 4, 2.4, 2.6); caixote(-15.4, 2.54, 62.2, 3, 1.7, 2.2); caixote(-11, 0.14, 63, 3, 1.8, 2.2)
-		arma("granada", -9.5, 2, 64.1); em(mod.suprimentos, -13, 0.2, 68)
+		Moveis.caixote(I, onde(-14, 0.14, 63.4, 4), 4, 2.2, 2.6, false, AMARELO); Moveis.caixote(I, onde(-13.8, 2.5, 63.4, -8), 3, 1.5, 2.1, false, AMARELO); Moveis.caixote(I, onde(-9.4, 0.14, 64, 14), 3, 1.7, 2.1, true, AMARELO); Moveis.cadeira(I, onde(1, 0.14, 95.6, 40)); Moveis.cadeira(I, onde(9, 0.14, 97, -60)); Moveis.caixote(I, onde(5.4, 0.14, 94, 95), 2.6, 1.3, 1.8, false, AMARELO)
+		arma("granada", -13.8, 4.17, 63.4); em(mod.suprimentos, -13, 0.2, 68)
 		ninho(-6, 88, 0.2, true)
 		-- fogueira de tambor e postes com holofote
 		S(4, 0.14, 98, 2.2, 3, 2.2, FERRUGEM, M.CorrodedMetal); V(4.3, 3.1, 98.3, 1.6, 0.1, 1.6, PRETO)
@@ -7660,7 +8264,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -7791,7 +8395,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -7802,7 +8406,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7894,7 +8498,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8216,7 +8820,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8454,7 +9058,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9520,7 +10124,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9613,7 +10217,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -9738,7 +10342,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -9800,7 +10404,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -9851,7 +10455,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -9866,7 +10470,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -9925,7 +10529,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -9967,7 +10571,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10206,7 +10810,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10444,7 +11048,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10602,11 +11206,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="57">
+  <Item class="ServerScriptService" referent="58">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="58">
+    <Item class="Script" referent="59">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -10643,11 +11247,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="59">
+      <Item class="Folder" referent="60">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -10742,7 +11346,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -11741,7 +12345,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -11838,7 +12442,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -12288,7 +12892,7 @@ function Carros.start()
 		feitos = #lista
 		if feitos > 0 then
 			task.wait(2)
-			if #Predios.carros() == feitos then break end
+			if Predios.pronto() and #Predios.carros() == feitos then break end
 		else
 			task.wait(0.5)
 		end
@@ -12299,7 +12903,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -12393,7 +12997,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -12488,7 +13092,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -12786,7 +13390,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -12967,7 +13571,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -13019,7 +13623,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -13253,7 +13857,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -13479,7 +14083,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -13747,7 +14351,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -14226,7 +14830,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -14330,7 +14934,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -14538,7 +15142,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -14931,7 +15535,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -15047,7 +15651,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -15063,18 +15667,19 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local Types = require(Shared.Types)
 local MotoModelo = require(Shared.MotoModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
+local QuartelModelo = require(Shared.QuartelModelo)
 
 local Motos = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local motos: { [Player]: Model } = {}
+local soltas: { { modelo: Model, casa: CFrame, cor: string, desgaste: number } } = {} -- do quartel: qualquer um pega
 local reconstruirDepois: { [Model]: boolean } = {}
 
 local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
@@ -15119,11 +15724,11 @@ local function grupoPiloto(char: Instance?, grupo: string)
 end
 
 -- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
-local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
+local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFrame, dono: Player?): Model
 	local E = Config.MOTO_ESCALA
 	local partes = MotoModelo.montar(c.motoCor, c.motoDesgaste)
 	local modelo = Instance.new("Model")
-	modelo.Name = "Moto160_" .. dono.Name
+	modelo.Name = "Moto160_" .. (if dono then dono.Name else "Quartel")
 	local web = cf * GIRO -- sistema de pixels do modelo
 
 	local raiz = Instance.new("Part")
@@ -15262,7 +15867,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 		end
 	end)
 
-	modelo:SetAttribute("Dono", dono.UserId)
+	if dono then modelo:SetAttribute("Dono", dono.UserId) end
 	CollectionService:AddTag(modelo, "Moto")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
@@ -15317,7 +15922,10 @@ end
 
 -- atropelo: zumbis na frente (ou atrás, de ré) da moto em movimento levam dano pela velocidade
 local function atropelos()
-	for _, m in motos do
+	local todas: { Model } = {}
+	for _, m in motos do table.insert(todas, m) end
+	for _, s in soltas do table.insert(todas, s.modelo) end
+	for _, m in todas do
 		local raiz = m.PrimaryPart
 		local banco = m:FindFirstChild("Banco")
 		if not raiz or not banco or not banco:IsA("VehicleSeat") or not banco.Occupant then continue end
@@ -15373,14 +15981,31 @@ function Motos.init()
 end
 
 function Motos.start()
+	if Config.MAPA_ESTILO == "escola" then
+		local pos, giro = QuartelModelo.quadro()
+		local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+		for _, l in QuartelModelo.MOTOS do
+			local casa = CFrame.new(quadro * l.pos) * CFrame.Angles(0, giro + math.rad(l.giro), 0)
+			table.insert(soltas, { modelo = construir({ motoCor = l.cor, motoDesgaste = l.desgaste }, casa, nil), casa = casa, cor = l.cor, desgaste = l.desgaste })
+		end
+	end
 	-- moto que caiu do mapa volta para perto do dono
 	while true do
 		task.wait(2)
 		local acesa = Ciclo.estado().escuro > 0.3
-		for _, m in motos do
+		local function farol(m: Model)
 			local g = m:FindFirstChild("Garfo")
 			local f = g and g:FindFirstChild("Farol")
 			if f and f:IsA("SpotLight") then f.Enabled = acesa end
+		end
+		for _, m in motos do farol(m) end
+		for _, s in soltas do
+			farol(s.modelo)
+			local raiz = s.modelo.PrimaryPart
+			if (not s.modelo.Parent or not raiz or raiz.Position.Y < -30) and not ocupada(s.modelo) then
+				s.modelo:Destroy()
+				s.modelo = construir({ motoCor = s.cor, motoDesgaste = s.desgaste }, s.casa, nil)
+			end
 		end
 		for j, m in motos do
 			local raiz = m.PrimaryPart
@@ -15395,7 +16020,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -15485,7 +16110,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -15638,7 +16263,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -15759,7 +16384,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -16195,6 +16820,32 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 end
 Porte.pegarArma = pegarArma
 
+-- ===================== suportes de arma (sistema Suportes) =====================
+export type Guardada = { tipo: string, acc: { [string]: string }, mun: number? }
+
+-- tira da mão a arma que o jogador segura, se `aceita` tiver o tipo dela. Sem arma: nil e "vazia"; não serve: nil e "tipo"
+function Porte.entregar(j: Player, aceita: { [string]: boolean }): (Guardada?, string?)
+	local char = j.Character
+	local t = char and naMao(char)
+	if not char or not t then return nil, "vazia" end
+	local tipo = tipoDe(t)
+	if not aceita[tipo] then return nil, "tipo" end
+	local g: Guardada = { tipo = tipo, acc = accDe(t), mun = t:GetAttribute("Municao") :: number? }
+	t:Destroy()
+	reavaliar(j, char) -- solta a mão presa e devolve as outras para a barra
+	return g, nil
+end
+
+-- blocos parados da arma (com os acessórios) em `quadro`
+function Porte.desenhar(tipo: string, acc: { [string]: string }, quadro: CFrame, base: BasePart, pai: Instance)
+	local d = Armas.DEFS[tipo]
+	if not d then return end
+	for _, lista in d.partes() do
+		for _, cx in lista do Caixas.criar(cx, quadro, d.esc, base, pai).Anchored = true end
+	end
+	blocosAcessorios(tipo, acc, quadro, d.esc, base, pai, true)
+end
+
 -- remonta as armas guardadas (ex.: mudou acessório)
 function Porte.atualizar(j: Player)
 	if j.Character then montar(j, j.Character) end
@@ -16251,7 +16902,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -16274,6 +16925,7 @@ local Inventario = require(script.Parent.Inventario)
 local Quartel = require(script.Parent.Quartel)
 
 local Predios = {}
+local pronto = false
 
 -- ninhos de zumbi: onde os grupos nascem nas ruínas (os mesmos pontos do loot, que ficam no chão lá dentro)
 export type PontoNinho = { pos: Vector3, grande: boolean }
@@ -16284,6 +16936,9 @@ function Predios.ninhos(): { PontoNinho }
 end
 -- carros abandonados da cidade (o sistema Carros põe o "vasculhar" e o alarme neles); vazia até a cidade ser montada
 local carros: { CarroModelo.Vaga } = {}
+-- o mapa já foi todo montado? (os carros do quartel entram por último)
+function Predios.pronto(): boolean return pronto end
+
 function Predios.carros(): { CarroModelo.Vaga }
 	return carros
 end
@@ -16491,7 +17146,9 @@ local function montarEscola()
 		end
 	end
 	for _, g in BairrosModelo.predios() do montar(g.tipo, g.pos, g.giro) end
-	for _, n in Quartel.montar(pasta, parte, escadaDeMao) do table.insert(ninhos, n) end
+	local doQuartel, largados = Quartel.montar(pasta, parte, escadaDeMao)
+	for _, n in doQuartel do table.insert(ninhos, n) end
+	for _, v in largados do table.insert(carros, v) end
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")
@@ -16541,6 +17198,7 @@ end
 function Predios.start()
 	if Config.MAPA_ESTILO == "escola" then
 		montarEscola()
+		pronto = true
 		return
 	end
 	for _, l in PredioModelo.LUGARES do montar(l.tipo, l.pos) end
@@ -16552,6 +17210,7 @@ function Predios.start()
 	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
 	m.Parent = pasta
 	for _, v in cid.carros do table.insert(carros, v) end
+	pronto = true
 	for _, l in cid.loot do
 		Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA)
 		table.insert(ninhos, { pos = l, grande = false })
@@ -16562,7 +17221,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -16572,9 +17231,11 @@ return Predios
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local Inventario = require(script.Parent.Inventario)
 local Porte = require(script.Parent.Porte)
+local Suportes = require(script.Parent.Suportes)
 
 type Opcao = { id: string, peso: number, min: number, max: number }
 
@@ -16620,8 +17281,8 @@ local Quartel = {}
 type Peca = (pai: Instance, cx: any, base: Vector3, colide: boolean, giro: CFrame?) -> ()
 type Escada = (m: Instance, cx: any, pos: Vector3, giro: CFrame?) -> ()
 
--- devolve onde os zumbis nascem
-function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { pos: Vector3, grande: boolean } }
+-- devolve onde os zumbis nascem e os carros largados (para o sistema Carros abrir e revistar)
+function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ { pos: Vector3, grande: boolean } }, { CarroModelo.Vaga })
 	local pos, giro = QuartelModelo.quadro()
 	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
 	local q = QuartelModelo.montar()
@@ -16630,6 +17291,27 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { 
 	for _, cx in q.solido do parte(m, cx, Vector3.zero, true, quadro) end
 	for _, cx in q.visual do parte(m, cx, Vector3.zero, false, quadro) end
 	for _, cx in q.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
+	for i, b in q.inclinado do -- móveis e barracas: peças em qualquer ângulo
+		if i % 400 == 0 then task.wait() end
+		local p = Instance.new("Part")
+		p.Name = "Movel"
+		p.Anchored = true
+		if b.cil then p.Shape = Enum.PartType.Cylinder end
+		p.Size = Vector3.new(math.max(b.s.X, 0.05), math.max(b.s.Y, 0.05), math.max(b.s.Z, 0.05))
+		p.CFrame = quadro * b.cf
+		p.Color = b.c
+		p.Material = b.mat or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CanCollide = b.solido
+		p.CanTouch = false
+		if not b.solido then
+			local grande = b.s.X * b.s.Y * b.s.Z > 4
+			p.CastShadow = grande
+			p.CanQuery = grande -- miudeza não segura tiro nem atrapalha a câmera
+		end
+		p.Parent = m
+	end
 	for _, cx in q.grade do -- segura o corpo; tiro, mira e câmera passam
 		local p = Instance.new("Part")
 		p.Name = "Grade"
@@ -16654,16 +17336,28 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { 
 	for _, a in q.armas do
 		Porte.armaFixa(quadro * a.pos, sorteio(ARMAS[a.grupo]), if a.grupo == "pesada" then Config.QUARTEL_PESADA_VOLTA else Config.QUARTEL_ARMA_VOLTA)
 	end
+	for _, s in q.suportes do
+		local pesada = s.jeito == "deitada"
+		local opcoes = if pesada then ARMAS.pesada elseif s.jeito == "gancho" then ARMAS.leve else ARMAS.longa
+		Suportes.arma(quadro * s.cf, s.jeito, if s.nasce then sorteio(opcoes) else nil, if pesada then Config.QUARTEL_PESADA_VOLTA else Config.QUARTEL_ARMA_VOLTA)
+	end
+	for _, v in q.remedios do Suportes.remedio(quadro * v.cf, v.id, v.nasce, Config.QUARTEL_LOOT_VOLTA) end
+	local vagas: { CarroModelo.Vaga } = {}
+	for _, v in q.vagas do
+		local n = table.clone(v)
+		n.centro, n.bau, n.frente, n.tras, n.giro = quadro * v.centro, quadro * v.bau, quadro * v.frente, quadro * v.tras, giro
+		table.insert(vagas, n)
+	end
 	local ninhos: { { pos: Vector3, grande: boolean } } = {}
 	for _, n in q.ninhos do table.insert(ninhos, { pos = quadro * n.pos, grande = n.grande }) end
-	return ninhos
+	return ninhos, vagas
 end
 
 return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -16743,7 +17437,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -16800,7 +17494,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -17077,7 +17771,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -17345,7 +18039,222 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
+          <Properties>
+            <string name="Name">Suportes</string>
+            <string name="Source"><![CDATA[--!strict
+-- Suportes que funcionam (arsenal e enfermaria do quartel):
+--   * suporte de arma: vazio = "Pendurar" guarda ali a arma que está na mão; ocupado = "Pegar" leva ela. A arma fica
+--     com as balas e os acessórios que tinha. Só entram as armas do jogo, cada uma no suporte em que cabe.
+--   * prateleira de remédio: cada lugar é de um item de cura do inventário. E pega um, F guarda um.
+-- Tudo é decidido no servidor. O que nasceu no suporte volta depois de um tempo; o que os jogadores guardam fica até
+-- alguém pegar.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Itens = require(ReplicatedStorage.Shared.Itens)
+local Caixas = require(ServerScriptService.Server.Util.Caixas)
+local Armas = require(script.Parent.Armas)
+local Inventario = require(script.Parent.Inventario)
+local Porte = require(script.Parent.Porte)
+
+local Suportes = {}
+
+local ACEITA: { [string]: { [string]: boolean } } = {
+	pe = { fuzil = true, ia2 = true, escopeta = true, dupla = true, sniper = true, machado = true },
+	gancho = { pistola = true, pistola40 = true, sucata = true, revolver = true },
+	deitada = { bazuca = true, teleguiada = true, giratoria = true, sniper = true, fuzil = true, ia2 = true, escopeta = true, dupla = true },
+}
+local NOME: { [string]: string } = { pe = "Estante de fuzil", gancho = "Painel de pistolas", deitada = "Cavalete de arma pesada" }
+local MAXIMO = 4 -- unidades por lugar na prateleira
+
+local pasta: Folder? = nil
+local function onde(): Folder
+	if pasta then return pasta end
+	local f = Instance.new("Folder")
+	f.Name = "Suportes"
+	f.Parent = workspace
+	pasta = f
+	return f
+end
+
+local function ancora(nome: string, cf: CFrame): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.one * 0.4
+	p.CFrame = cf
+	return p
+end
+
+local function aviso(pai: Instance, objeto: string, tecla: Enum.KeyCode, botao: Enum.KeyCode): ProximityPrompt
+	local a = Instance.new("ProximityPrompt")
+	a.ObjectText = objeto
+	a.KeyboardKeyCode = tecla
+	a.GamepadKeyCode = botao
+	a.HoldDuration = 0.35
+	a.MaxActivationDistance = 6
+	a.RequiresLineOfSight = false
+	a.Parent = pai
+	return a
+end
+
+local function vivo(j: Player): boolean
+	local hum = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+-- arma com a sombra do contorno: quadro do modelo (cano = +Z, em cima = +Y, grossura = X) para cada jeito de pendurar
+local function quadroArma(cf: CFrame, tipo: string, jeito: string): CFrame
+	local d = Armas.DEFS[tipo]
+	local a, b = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, lista in d.partes() do
+		for _, cx in lista do
+			a = a:Min(cx.o * d.esc)
+			b = b:Max((cx.o + cx.s) * d.esc)
+		end
+	end
+	local m = (a + b) / 2
+	if jeito == "pe" then -- coronha embaixo, cano para cima, de lado para quem olha
+		return cf * CFrame.fromMatrix(Vector3.zero, Vector3.zAxis, Vector3.xAxis, Vector3.yAxis) * CFrame.new(-m.X, -m.Y, -a.Z)
+	end
+	local lado = CFrame.fromMatrix(Vector3.zero, -Vector3.zAxis, Vector3.yAxis, Vector3.xAxis)
+	if jeito == "gancho" then return cf * lado * CFrame.new(-b.X - 0.1, -m.Y, -m.Z) end -- encostada no painel
+	return cf * lado * CFrame.new(-m.X, -a.Y, -m.Z)
+end
+
+-- nasce: sorteia a arma que já vem ali (nil = começa vazio); espera = segundos até nascer outra se continuar vazio
+function Suportes.arma(cf: CFrame, jeito: string, nasce: (() -> (string, number))?, espera: number)
+	local base = ancora("Suporte_" .. jeito, cf * CFrame.new(0, if jeito == "pe" then 2 else 0, 0.4))
+	local prompt = aviso(base, NOME[jeito], Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+	local tem: Porte.Guardada? = nil
+	local blocos: Folder? = nil
+	local vez = 0
+	local function mostrar()
+		if blocos then blocos:Destroy() end
+		blocos = nil
+		base:SetAttribute("Arma", if tem then tem.tipo else nil)
+		if not tem then
+			prompt.ActionText = "Pendurar a arma da mão"
+			return
+		end
+		prompt.ActionText = `Pegar {Armas.DEFS[tem.tipo].nome}`
+		local f = Instance.new("Folder")
+		f.Name = "Arma"
+		Porte.desenhar(tem.tipo, tem.acc, quadroArma(cf, tem.tipo, jeito), base, f)
+		f.Parent = base
+		blocos = f
+	end
+	local function nascer()
+		if tem or not nasce then return end
+		local tipo = nasce()
+		if not ACEITA[jeito][tipo] then return end
+		tem = { tipo = tipo, acc = {}, mun = nil }
+		mostrar()
+	end
+	prompt.Triggered:Connect(function(j: Player)
+		if not vivo(j) then return end
+		local a = tem
+		if a then
+			if Porte.pegarArma(j, a.tipo, 1, a.acc, a.mun) <= 0 then return end -- sem lugar no corpo: o Porte já avisou
+			tem = nil
+			if nasce then
+				vez += 1
+				local minha = vez
+				task.delay(espera, function() if vez == minha then nascer() end end)
+			end
+		else
+			local g, motivo = Porte.entregar(j, ACEITA[jeito])
+			if not g then
+				Inventario.aviso(j, if motivo == "vazia" then "SEGURE UMA ARMA PARA PENDURAR" else "ESSA ARMA NÃO CABE AQUI")
+				return
+			end
+			tem = g
+			Inventario.aviso(j, `{string.upper(Armas.DEFS[g.tipo].nome)} PENDURADA`)
+		end
+		mostrar()
+	end)
+	nascer()
+	mostrar()
+	base.Parent = onde()
+end
+
+-- um lugar da prateleira, sempre do mesmo item; `nasce` = começa com 1 ou 2 e repõe 1 a cada `espera` s quando esvazia
+function Suportes.remedio(cf: CFrame, id: string, nasce: boolean, espera: number)
+	local d = Itens.POR_ID[id]
+	if not d then return end
+	local base = ancora("Prateleira_" .. id, cf * CFrame.new(0, 0.5, 0.5))
+	local pegar = aviso(base, d.nome, Enum.KeyCode.E, Enum.KeyCode.ButtonY)
+	local guardar = aviso(base, d.nome, Enum.KeyCode.F, Enum.KeyCode.ButtonX)
+	guardar.ActionText = "Guardar 1"
+	guardar.UIOffset = Vector2.new(0, 72)
+	-- um embaixo do outro: os dois aparecem juntos por serem de teclas diferentes
+	local n = if nasce then math.random(1, 2) else 0
+	local blocos: Folder? = nil
+	-- largura do item em pixels, para as unidades caberem lado a lado
+	local a, b = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, cx in d.caixas() do
+		a = a:Min(cx.o)
+		b = b:Max(cx.o + cx.s)
+	end
+	local tam = b - a
+	local esc = math.min(d.escala * 1.2, 1 / tam.X, 1.4 / tam.Y, 0.62 / tam.Z)
+	local function mostrar()
+		if blocos then blocos:Destroy() end
+		local f = Instance.new("Folder")
+		f.Name = "Itens"
+		for k = 1, n do -- 2 na frente e 2 atrás
+			local x, z = if k % 2 == 1 then -0.55 else 0.55, if k <= 2 then 0.32 else -0.36
+			local q = cf * CFrame.new(x, 0, z) * CFrame.new(-Vector3.new((a.X + b.X) / 2, a.Y, (a.Z + b.Z) / 2) * esc)
+			for _, cx in d.caixas() do Caixas.criar(cx, q, Vector3.one * esc, base, f).Anchored = true end
+		end
+		f.Parent = base
+		blocos = f
+		base:SetAttribute("Quantos", n)
+		pegar.Enabled = n > 0
+		guardar.Enabled = n < MAXIMO
+		pegar.ActionText = `Pegar 1 ({n})`
+	end
+	pegar.Triggered:Connect(function(j: Player)
+		if n <= 0 or not vivo(j) then return end
+		if Inventario.adicionar(j, id, 1) <= 0 then
+			Inventario.aviso(j, "INVENTÁRIO CHEIO")
+			return
+		end
+		n -= 1
+		Inventario.aviso(j, `+1 {string.upper(d.nome)}`)
+		mostrar()
+		if n == 0 and nasce then
+			task.delay(espera, function()
+				if n > 0 then return end
+				n = 1
+				mostrar()
+			end)
+		end
+	end)
+	guardar.Triggered:Connect(function(j: Player)
+		if n >= MAXIMO or not vivo(j) then return end
+		if not Inventario.remover(j, id, 1) then
+			Inventario.aviso(j, `VOCÊ NÃO TEM {string.upper(d.nome)}`)
+			return
+		end
+		n += 1
+		Inventario.aviso(j, `{string.upper(d.nome)} GUARDADO NA PRATELEIRA`)
+		mostrar()
+	end)
+	mostrar()
+	base.Parent = onde()
+end
+
+return Suportes
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -17501,7 +18410,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -17778,7 +18687,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -18111,9 +19020,10 @@ end
 
 function Viaturas.start()
 	local lugares = table.clone(Config.VIATURAS_NO_MAPA)
-	if Config.MAPA_ESTILO == "escola" then -- a do quartel, de frente para o portão
+	if Config.MAPA_ESTILO == "escola" then -- as do quartel (pátio e garagem)
 		local pos, giro = QuartelModelo.quadro()
-		table.insert(lugares, { pos = CFrame.new(pos) * CFrame.Angles(0, giro, 0) * QuartelModelo.VIATURA, giro = giro + math.pi })
+		local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+		for _, v in QuartelModelo.VIATURAS do table.insert(lugares, { pos = quadro * v.pos, giro = giro + math.rad(v.giro) }) end
 	end
 	for _, lugar in lugares do
 		local cf = CFrame.new(lugar.pos) * CFrame.Angles(0, lugar.giro, 0)
@@ -18137,7 +19047,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -18408,7 +19318,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -19170,11 +20080,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="93">
+      <Item class="Folder" referent="95">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -19198,7 +20108,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -19239,7 +20149,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -19278,7 +20188,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -19374,15 +20284,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="98">
+  <Item class="StarterPlayer" referent="100">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="99">
+    <Item class="StarterPlayerScripts" referent="101">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="100">
+      <Item class="LocalScript" referent="102">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -19408,11 +20318,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="101">
+        <Item class="Folder" referent="103">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="102">
+          <Item class="ModuleScript" referent="104">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -20496,7 +21406,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="103">
+          <Item class="ModuleScript" referent="105">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -20692,7 +21602,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="104">
+          <Item class="ModuleScript" referent="106">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -20902,7 +21812,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="105">
+          <Item class="ModuleScript" referent="107">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -21172,7 +22082,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="106">
+          <Item class="ModuleScript" referent="108">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -21475,7 +22385,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="107">
+          <Item class="ModuleScript" referent="109">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -21887,7 +22797,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="108">
+          <Item class="ModuleScript" referent="110">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -21995,7 +22905,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="109">
+          <Item class="ModuleScript" referent="111">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -22048,7 +22958,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="110">
+          <Item class="ModuleScript" referent="112">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -24003,7 +24913,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="111">
+          <Item class="ModuleScript" referent="113">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -24069,7 +24979,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="112">
+          <Item class="ModuleScript" referent="114">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -24278,7 +25188,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="113">
+          <Item class="ModuleScript" referent="115">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -24455,7 +25365,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="114">
+          <Item class="ModuleScript" referent="116">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -24630,7 +25540,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="115">
+          <Item class="ModuleScript" referent="117">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -24760,7 +25670,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="116">
+          <Item class="ModuleScript" referent="118">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -24938,7 +25848,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="117">
+          <Item class="ModuleScript" referent="119">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -25244,7 +26154,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="118">
+          <Item class="ModuleScript" referent="120">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -25887,7 +26797,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="119">
+          <Item class="ModuleScript" referent="121">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -26064,7 +26974,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="120">
+          <Item class="ModuleScript" referent="122">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -26241,7 +27151,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="121">
+          <Item class="ModuleScript" referent="123">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -26489,7 +27399,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="122">
+          <Item class="ModuleScript" referent="124">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -26833,7 +27743,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="123">
+          <Item class="ModuleScript" referent="125">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -27094,7 +28004,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="124">
+          <Item class="ModuleScript" referent="126">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -27361,7 +28271,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="125">
+          <Item class="ModuleScript" referent="127">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -27649,7 +28559,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="126">
+          <Item class="ModuleScript" referent="128">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -27730,7 +28640,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="127">
+          <Item class="ModuleScript" referent="129">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -27836,7 +28746,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="128">
+          <Item class="ModuleScript" referent="130">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -28217,7 +29127,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="129">
+          <Item class="ModuleScript" referent="131">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -28631,7 +29541,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="130">
+          <Item class="ModuleScript" referent="132">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -29246,7 +30156,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="131">
+          <Item class="ModuleScript" referent="133">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -29494,7 +30404,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="132">
+  <Item class="Workspace" referent="134">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

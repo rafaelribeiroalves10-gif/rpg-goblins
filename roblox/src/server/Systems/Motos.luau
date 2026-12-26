@@ -11,18 +11,19 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
-local Types = require(Shared.Types)
 local MotoModelo = require(Shared.MotoModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
+local QuartelModelo = require(Shared.QuartelModelo)
 
 local Motos = {}
 
 local GIRO = CFrame.Angles(0, math.pi, 0)
 local motos: { [Player]: Model } = {}
+local soltas: { { modelo: Model, casa: CFrame, cor: string, desgaste: number } } = {} -- do quartel: qualquer um pega
 local reconstruirDepois: { [Model]: boolean } = {}
 
 local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
@@ -67,11 +68,11 @@ local function grupoPiloto(char: Instance?, grupo: string)
 end
 
 -- cf: posição no chão (y=0) e direção para onde a moto aponta (-Z = frente)
-local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
+local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFrame, dono: Player?): Model
 	local E = Config.MOTO_ESCALA
 	local partes = MotoModelo.montar(c.motoCor, c.motoDesgaste)
 	local modelo = Instance.new("Model")
-	modelo.Name = "Moto160_" .. dono.Name
+	modelo.Name = "Moto160_" .. (if dono then dono.Name else "Quartel")
 	local web = cf * GIRO -- sistema de pixels do modelo
 
 	local raiz = Instance.new("Part")
@@ -210,7 +211,7 @@ local function construir(c: Types.Aparencia, cf: CFrame, dono: Player): Model
 		end
 	end)
 
-	modelo:SetAttribute("Dono", dono.UserId)
+	if dono then modelo:SetAttribute("Dono", dono.UserId) end
 	CollectionService:AddTag(modelo, "Moto")
 	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com StreamingEnabled chega inteiro no cliente
 	modelo.Parent = workspace:FindFirstChild("Motos") or workspace
@@ -265,7 +266,10 @@ end
 
 -- atropelo: zumbis na frente (ou atrás, de ré) da moto em movimento levam dano pela velocidade
 local function atropelos()
-	for _, m in motos do
+	local todas: { Model } = {}
+	for _, m in motos do table.insert(todas, m) end
+	for _, s in soltas do table.insert(todas, s.modelo) end
+	for _, m in todas do
 		local raiz = m.PrimaryPart
 		local banco = m:FindFirstChild("Banco")
 		if not raiz or not banco or not banco:IsA("VehicleSeat") or not banco.Occupant then continue end
@@ -321,14 +325,31 @@ function Motos.init()
 end
 
 function Motos.start()
+	if Config.MAPA_ESTILO == "escola" then
+		local pos, giro = QuartelModelo.quadro()
+		local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+		for _, l in QuartelModelo.MOTOS do
+			local casa = CFrame.new(quadro * l.pos) * CFrame.Angles(0, giro + math.rad(l.giro), 0)
+			table.insert(soltas, { modelo = construir({ motoCor = l.cor, motoDesgaste = l.desgaste }, casa, nil), casa = casa, cor = l.cor, desgaste = l.desgaste })
+		end
+	end
 	-- moto que caiu do mapa volta para perto do dono
 	while true do
 		task.wait(2)
 		local acesa = Ciclo.estado().escuro > 0.3
-		for _, m in motos do
+		local function farol(m: Model)
 			local g = m:FindFirstChild("Garfo")
 			local f = g and g:FindFirstChild("Farol")
 			if f and f:IsA("SpotLight") then f.Enabled = acesa end
+		end
+		for _, m in motos do farol(m) end
+		for _, s in soltas do
+			farol(s.modelo)
+			local raiz = s.modelo.PrimaryPart
+			if (not s.modelo.Parent or not raiz or raiz.Position.Y < -30) and not ocupada(s.modelo) then
+				s.modelo:Destroy()
+				s.modelo = construir({ motoCor = s.cor, motoDesgaste = s.desgaste }, s.casa, nil)
+			end
 		end
 		for j, m in motos do
 			local raiz = m.PrimaryPart

@@ -431,6 +431,32 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 end
 Porte.pegarArma = pegarArma
 
+-- ===================== suportes de arma (sistema Suportes) =====================
+export type Guardada = { tipo: string, acc: { [string]: string }, mun: number? }
+
+-- tira da mão a arma que o jogador segura, se `aceita` tiver o tipo dela. Sem arma: nil e "vazia"; não serve: nil e "tipo"
+function Porte.entregar(j: Player, aceita: { [string]: boolean }): (Guardada?, string?)
+	local char = j.Character
+	local t = char and naMao(char)
+	if not char or not t then return nil, "vazia" end
+	local tipo = tipoDe(t)
+	if not aceita[tipo] then return nil, "tipo" end
+	local g: Guardada = { tipo = tipo, acc = accDe(t), mun = t:GetAttribute("Municao") :: number? }
+	t:Destroy()
+	reavaliar(j, char) -- solta a mão presa e devolve as outras para a barra
+	return g, nil
+end
+
+-- blocos parados da arma (com os acessórios) em `quadro`
+function Porte.desenhar(tipo: string, acc: { [string]: string }, quadro: CFrame, base: BasePart, pai: Instance)
+	local d = Armas.DEFS[tipo]
+	if not d then return end
+	for _, lista in d.partes() do
+		for _, cx in lista do Caixas.criar(cx, quadro, d.esc, base, pai).Anchored = true end
+	end
+	blocosAcessorios(tipo, acc, quadro, d.esc, base, pai, true)
+end
+
 -- remonta as armas guardadas (ex.: mudou acessório)
 function Porte.atualizar(j: Player)
 	if j.Character then montar(j, j.Character) end

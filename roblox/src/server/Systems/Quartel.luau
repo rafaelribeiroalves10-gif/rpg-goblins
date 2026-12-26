@@ -5,9 +5,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local Inventario = require(script.Parent.Inventario)
 local Porte = require(script.Parent.Porte)
+local Suportes = require(script.Parent.Suportes)
 
 type Opcao = { id: string, peso: number, min: number, max: number }
 
@@ -53,8 +55,8 @@ local Quartel = {}
 type Peca = (pai: Instance, cx: any, base: Vector3, colide: boolean, giro: CFrame?) -> ()
 type Escada = (m: Instance, cx: any, pos: Vector3, giro: CFrame?) -> ()
 
--- devolve onde os zumbis nascem
-function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { pos: Vector3, grande: boolean } }
+-- devolve onde os zumbis nascem e os carros largados (para o sistema Carros abrir e revistar)
+function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ { pos: Vector3, grande: boolean } }, { CarroModelo.Vaga })
 	local pos, giro = QuartelModelo.quadro()
 	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
 	local q = QuartelModelo.montar()
@@ -63,6 +65,27 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { 
 	for _, cx in q.solido do parte(m, cx, Vector3.zero, true, quadro) end
 	for _, cx in q.visual do parte(m, cx, Vector3.zero, false, quadro) end
 	for _, cx in q.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
+	for i, b in q.inclinado do -- móveis e barracas: peças em qualquer ângulo
+		if i % 400 == 0 then task.wait() end
+		local p = Instance.new("Part")
+		p.Name = "Movel"
+		p.Anchored = true
+		if b.cil then p.Shape = Enum.PartType.Cylinder end
+		p.Size = Vector3.new(math.max(b.s.X, 0.05), math.max(b.s.Y, 0.05), math.max(b.s.Z, 0.05))
+		p.CFrame = quadro * b.cf
+		p.Color = b.c
+		p.Material = b.mat or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CanCollide = b.solido
+		p.CanTouch = false
+		if not b.solido then
+			local grande = b.s.X * b.s.Y * b.s.Z > 4
+			p.CastShadow = grande
+			p.CanQuery = grande -- miudeza não segura tiro nem atrapalha a câmera
+		end
+		p.Parent = m
+	end
 	for _, cx in q.grade do -- segura o corpo; tiro, mira e câmera passam
 		local p = Instance.new("Part")
 		p.Name = "Grade"
@@ -87,9 +110,21 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): { { 
 	for _, a in q.armas do
 		Porte.armaFixa(quadro * a.pos, sorteio(ARMAS[a.grupo]), if a.grupo == "pesada" then Config.QUARTEL_PESADA_VOLTA else Config.QUARTEL_ARMA_VOLTA)
 	end
+	for _, s in q.suportes do
+		local pesada = s.jeito == "deitada"
+		local opcoes = if pesada then ARMAS.pesada elseif s.jeito == "gancho" then ARMAS.leve else ARMAS.longa
+		Suportes.arma(quadro * s.cf, s.jeito, if s.nasce then sorteio(opcoes) else nil, if pesada then Config.QUARTEL_PESADA_VOLTA else Config.QUARTEL_ARMA_VOLTA)
+	end
+	for _, v in q.remedios do Suportes.remedio(quadro * v.cf, v.id, v.nasce, Config.QUARTEL_LOOT_VOLTA) end
+	local vagas: { CarroModelo.Vaga } = {}
+	for _, v in q.vagas do
+		local n = table.clone(v)
+		n.centro, n.bau, n.frente, n.tras, n.giro = quadro * v.centro, quadro * v.bau, quadro * v.frente, quadro * v.tras, giro
+		table.insert(vagas, n)
+	end
 	local ninhos: { { pos: Vector3, grande: boolean } } = {}
 	for _, n in q.ninhos do table.insert(ninhos, { pos = quadro * n.pos, grande = n.grande }) end
-	return ninhos
+	return ninhos, vagas
 end
 
 return Quartel

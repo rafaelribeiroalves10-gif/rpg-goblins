@@ -18,6 +18,7 @@ local Inventario = require(script.Parent.Inventario)
 local Quartel = require(script.Parent.Quartel)
 
 local Predios = {}
+local pronto = false
 
 -- ninhos de zumbi: onde os grupos nascem nas ruínas (os mesmos pontos do loot, que ficam no chão lá dentro)
 export type PontoNinho = { pos: Vector3, grande: boolean }
@@ -28,6 +29,9 @@ function Predios.ninhos(): { PontoNinho }
 end
 -- carros abandonados da cidade (o sistema Carros põe o "vasculhar" e o alarme neles); vazia até a cidade ser montada
 local carros: { CarroModelo.Vaga } = {}
+-- o mapa já foi todo montado? (os carros do quartel entram por último)
+function Predios.pronto(): boolean return pronto end
+
 function Predios.carros(): { CarroModelo.Vaga }
 	return carros
 end
@@ -235,7 +239,9 @@ local function montarEscola()
 		end
 	end
 	for _, g in BairrosModelo.predios() do montar(g.tipo, g.pos, g.giro) end
-	for _, n in Quartel.montar(pasta, parte, escadaDeMao) do table.insert(ninhos, n) end
+	local doQuartel, largados = Quartel.montar(pasta, parte, escadaDeMao)
+	for _, n in doQuartel do table.insert(ninhos, n) end
+	for _, v in largados do table.insert(carros, v) end
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")
@@ -285,6 +291,7 @@ end
 function Predios.start()
 	if Config.MAPA_ESTILO == "escola" then
 		montarEscola()
+		pronto = true
 		return
 	end
 	for _, l in PredioModelo.LUGARES do montar(l.tipo, l.pos) end
@@ -296,6 +303,7 @@ function Predios.start()
 	for _, cx in cid.visual do parte(m, cx, Vector3.zero, false) end
 	m.Parent = pasta
 	for _, v in cid.carros do table.insert(carros, v) end
+	pronto = true
 	for _, l in cid.loot do
 		Inventario.pilhaFixa(l, sortearQualquer, Config.LOOT_VOLTA)
 		table.insert(ninhos, { pos = l, grande = false })
