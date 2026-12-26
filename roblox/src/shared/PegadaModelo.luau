@@ -57,7 +57,7 @@ local function emVara(B: Por, v: V3, z0: number, pele: Color3, sombra: Color3)
 end
 
 function PegadaModelo.dedos(tipo: string, pele: Color3): { Caixa }
-	local L, B = lista(if CABOS[tipo] then CABOS[tipo].k elseif tipo == "granada" then 1.18 else 1)
+	local L, B = lista(if CABOS[tipo] then CABOS[tipo].k else 1)
 	local sombra = pele:Lerp(PRETO, 0.22)
 	if VARAS[tipo] then
 		emVara(B, VARAS[tipo], 0, pele, sombra)

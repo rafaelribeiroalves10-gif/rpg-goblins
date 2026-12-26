@@ -41,17 +41,17 @@ local function r(a, b) s = (s * 1103515245 + 12345) % 2147483648 local x = s / 2
 local TRONCO = V3(0.25, 2/12, 0.25)
 local L = {
   -- id, módulo, função que monta, escala (studs/px), tipo (arma = usa regras de textura de arma)
-  { "pistola", "PistolaModelo", function(M) return M.montar() end, V3(Config.PISTOLA_ESCALA*Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA), "arma" },
+  { "pistola", "PistolaModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.pistola, "arma" },
   { "pistola_sucata", "PistolaSucataModelo", function(M) return M.montar() end, V3(0.06*1.6, 0.06, 0.06), "arma" }, -- (ainda sem Config: ver NOTAS_MODELAGEM.md)
   { "lanterna", "LanternaModelo", function(M) return M.montar() end, V3(0.05, 0.05, 0.05), "arma" },
-  { "pistola40", "Pistola1911Modelo", function(M) return M.montar() end, V3(Config.P40_ESCALA*Config.P40_GROSSURA, Config.P40_ESCALA, Config.P40_ESCALA), "arma" },
-  { "revolver", "RevolverModelo", function(M) return M.montar() end, V3(Config.REVOLVER_ESCALA, Config.REVOLVER_ESCALA, Config.REVOLVER_ESCALA), "arma" },
-  { "fuzil", "FuzilModelo", function(M) return M.montar() end, V3(Config.FUZIL_ESCALA*Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA), "arma" },
-  { "ia2", "IA2Modelo", function(M) return M.montar() end, V3(Config.FUZIL_ESCALA*Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA), "arma" },
-  { "escopeta", "EscopetaModelo", function(M) return M.montar() end, V3(Config.ESCOPETA_ESCALA*Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA*Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA), "arma" },
-  { "faca", "FacaModelo", function(M) return M.montar() end, V3(Config.FACA_ESCALA*Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA), "arma" },
-  { "machado", "MachadoModelo", function(M) return M.montar() end, V3(Config.MACHADO_ESCALA*Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA), "arma" },
-  { "granada", "GranadaModelo", function(M) return M.montar() end, V3(Config.GRANADA_ESCALA, Config.GRANADA_ESCALA, Config.GRANADA_ESCALA), "arma" },
+  { "pistola40", "Pistola1911Modelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.pistola40, "arma" },
+  { "revolver", "RevolverModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.revolver, "arma" },
+  { "fuzil", "FuzilModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.fuzil, "arma" },
+  { "ia2", "IA2Modelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.ia2, "arma" },
+  { "escopeta", "EscopetaModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.escopeta, "arma" },
+  { "faca", "FacaModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.faca, "arma" },
+  { "machado", "MachadoModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.machado, "arma" },
+  { "granada", "GranadaModelo", function(M) return M.montar() end, Config.ARMA_TAMANHO.granada, "arma" },
   { "teleguiada", "GuiadaModelo", function(M) return M.montar() end, V3(0.1, 0.1, 0.1), "arma" },
   { "bazuca", "BazucaModelo", function(M) return M.montar() end, V3(0.1, 0.1, 0.1), "arma" },
   { "sniper", "SniperModelo", function(M) return M.montar() end, V3(0.15, 0.15, 0.1), "arma" },

@@ -132,7 +132,7 @@ local Config = {
 		fuzil = Vector3.new(0.185, 0.12, 0.1), ia2 = Vector3.new(0.185, 0.12, 0.1),
 		giratoria = Vector3.new(0.1, 0.1, 0.1), bazuca = Vector3.new(0.112, 0.112, 0.092), teleguiada = Vector3.new(0.1, 0.1, 0.1),
 		faca = Vector3.new(0.132, 0.074, 0.072), machado = Vector3.new(0.168, 0.104, 0.086), chave = Vector3.new(0.11, 0.085, 0.08),
-		granada = Vector3.new(0.077, 0.077, 0.077),
+		granada = Vector3.new(0.065, 0.065, 0.065),
 	},
 	-- escopeta
 	ESCOPETA_CAPACIDADE = 6, -- cartuchos no tubo

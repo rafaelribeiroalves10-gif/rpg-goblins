@@ -25,17 +25,17 @@ table.insert(cenas, '"carros":{'..table.concat(carros, ",")..'}')
 -- armas (em studs)
 local function V3(x,y,z) return Vector3.new(x,y,z) end
 local armas = {
-  { "escopeta", "EscopetaModelo", V3(Config.ESCOPETA_ESCALA*Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA*Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA), "CANO" },
-  { "pistola", "PistolaModelo", V3(Config.PISTOLA_ESCALA*Config.PISTOLA_GROSSURA, Config.PISTOLA_ESCALA, Config.PISTOLA_ESCALA), "CANO" },
-  { "pistola40", "Pistola1911Modelo", V3(Config.P40_ESCALA*Config.P40_GROSSURA, Config.P40_ESCALA, Config.P40_ESCALA), "CANO" },
-  { "revolver", "RevolverModelo", V3(Config.REVOLVER_ESCALA, Config.REVOLVER_ESCALA, Config.REVOLVER_ESCALA), "CANO" },
-  { "fuzil", "FuzilModelo", V3(Config.FUZIL_ESCALA*Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA), "CANO" },
-  { "ia2", "IA2Modelo", V3(Config.FUZIL_ESCALA*Config.FUZIL_GROSSURA, Config.FUZIL_ESCALA, Config.FUZIL_ESCALA), "CANO" },
-  { "faca", "FacaModelo", V3(Config.FACA_ESCALA*Config.FACA_GROSSURA, Config.FACA_ESCALA, Config.FACA_ESCALA), "PONTA" },
-  { "machado", "MachadoModelo", V3(Config.MACHADO_ESCALA*Config.MACHADO_GROSSURA, Config.MACHADO_ESCALA, Config.MACHADO_ESCALA), "PONTA" },
-  { "sucata", "PistolaSucataModelo", V3(Config.SUCATA_ESCALA*Config.SUCATA_GROSSURA, Config.SUCATA_ESCALA, Config.SUCATA_ESCALA), "CANO" },
+  { "escopeta", "EscopetaModelo", Config.ARMA_TAMANHO.escopeta, "CANO" },
+  { "pistola", "PistolaModelo", Config.ARMA_TAMANHO.pistola, "CANO" },
+  { "pistola40", "Pistola1911Modelo", Config.ARMA_TAMANHO.pistola40, "CANO" },
+  { "revolver", "RevolverModelo", Config.ARMA_TAMANHO.revolver, "CANO" },
+  { "fuzil", "FuzilModelo", Config.ARMA_TAMANHO.fuzil, "CANO" },
+  { "ia2", "IA2Modelo", Config.ARMA_TAMANHO.ia2, "CANO" },
+  { "faca", "FacaModelo", Config.ARMA_TAMANHO.faca, "PONTA" },
+  { "machado", "MachadoModelo", Config.ARMA_TAMANHO.machado, "PONTA" },
+  { "sucata", "PistolaSucataModelo", Config.ARMA_TAMANHO.sucata, "CANO" },
   { "lanterna", "LanternaModelo", V3(0.05, 0.05, 0.05), "LUZ" },
-  { "granada", "GranadaModelo", V3(Config.GRANADA_ESCALA, Config.GRANADA_ESCALA, Config.GRANADA_ESCALA), "CENTRO" },
+  { "granada", "GranadaModelo", Config.ARMA_TAMANHO.granada, "CENTRO" },
 }
 local js = {}
 for _, a in armas do

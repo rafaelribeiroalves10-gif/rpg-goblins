@@ -1,5 +1,8 @@
 # Notas de modelagem 3D
 
+> Desde a 0.69 o tamanho de toda arma fica em `Config.ARMA_TAMANHO` (studs por px em largura, altura e comprimento); os nomes `*_ESCALA` e
+> `*_GROSSURA` de armas citados abaixo não existem mais.
+
 Responsável: modelagem (caixas em `src/shared/*Modelo.luau`). Aqui ficam a revisão dos modelos, as sugestões que
 ainda não foram feitas e como ligar os modelos novos (não foram ligados ainda porque Armas/Efeitos/Inventário estavam
 sendo mexidos por outros agentes).
@@ -30,7 +33,7 @@ Revisados e sem problema claro: Fuzil, IA2, Escopeta, Faca, Granada, Metralhador
 picape, kombi, polícia), Mochila, Colete, Cinto, Capacete, Fogueira.
 
 Sugestões (não feitas):
-- **Granada**: 0,57 × 0,95 × 0,54 studs — grande para a mão do R6; dá para baixar `GRANADA_ESCALA` para ~0,055
+- **Granada**: 0,57 × 0,95 × 0,54 studs — grande para a mão do R6; dá para baixar `Config.ARMA_TAMANHO.granada` para ~0,055
   (mexe no arremesso/porte, por isso não mexi).
 - **Viatura**: a antena tem ~8 studs (a viatura inteira fica com 11 de altura); 5 studs já lê como antena e não
   atravessa tanto teto/viaduto.

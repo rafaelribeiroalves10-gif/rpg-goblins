@@ -290,8 +290,8 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
 - Dirigindo, os dedos da mão esquerda somem (ela está no guidão ou no volante).
 
 ### Novidades da 0.69: armas do tamanho certo e movimentos novos
-- **Proporções**: pistolas, revólver, faca, machado, granada e chave inglesa ficaram maiores e mais grossos; escopetas, sniper e
-  fuzis ficaram mais encorpados (a sniper e a bazuca também encurtaram). A giratória e a teleguiada já estavam na medida. Tudo
+- **Proporções**: pistolas, revólver, faca, machado e chave inglesa ficaram maiores e mais grossos; escopetas, sniper e
+  fuzis ficaram mais encorpados (a sniper e a bazuca também encurtaram). A giratória, a teleguiada e a granada já estavam na medida. Tudo
   numa tabela só: `Config.ARMA_TAMANHO`. Dedos, coldres e bainha acompanham.
 - **Mirar** (botão direito): pistolas, revólver, escopetas e fuzis sobem até o olho e a cabeça encosta na arma. Os outros veem.
 - **Coice**: as mãos vão para trás e para cima junto com a arma, cada uma com a sua força.
