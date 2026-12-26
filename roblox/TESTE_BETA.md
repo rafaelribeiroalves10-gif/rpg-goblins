@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.50.1 (roteiro de teste)
+# Fim do Mundo — Beta 0.51.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.50.1-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.51.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -478,3 +478,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 1. No quartel, heliponto à direita do portão. Entre pela porta aberta, a do lado do portão: tem que subir andando, sem pular.
 2. Dentro: pegue a arma e a munição. A câmera e o corpo não podem enroscar no teto nem nos bancos.
 3. Curas e suprimentos ficam perto da cauda partida.
+
+## Novo na 0.51.0: Rua do Hospital
+1. P > IR PARA > HOSPITAL (ENTRADA). Entre pela porta da frente ou pela EMERGENCIA (à esquerda).
+2. Suba pela escada no fundo do saguão até o telhado: o boneco não pode travar nos degraus nem no patamar.
+3. Poço do elevador: no térreo tem escada de mão até o 1º andar. No 2º, dá para entrar na cabine parada.
+4. Armários de remédio (farmácia, pronto-socorro, enfermaria, UTI, 2º andar): pegar e guardar curas.
+5. Ala desabada no 2º andar: não pode dar para cair para fora do mapa nem ficar preso no entulho.
+6. Zumbis: os grupos nascem dentro das salas e nos andares certos? Eles sobem a escada atrás de você?
+7. FPS no celular dentro do hospital e na rua (o mapa ganhou umas 7 mil peças).

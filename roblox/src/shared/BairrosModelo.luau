@@ -1,14 +1,16 @@
 --!strict
--- O que tem dos lados das ruas do mapa da escola (RuasModelo). Prontas: RUA DO MERCADO e RUA DO MORRO.
+-- O que tem dos lados das ruas do mapa da escola (RuasModelo). Prontas: RUA DO MERCADO, DO HOSPITAL e DO MORRO.
 --   Cada lado de cada rua é desenhado de frente (u ao longo da rua, z = 0 no meio dela e negativo para dentro do lote,
 --   frente virada para +Z) e girado inteiro. As casas, lojas e predinhos são os da cidade (CidadeModelo.montarLotes);
 --   os grandes (shopping, farmácia, favela) são os do PredioModelo, montados pelo sistema Predios com o mesmo giro.
 --   Rua do Mercado: farmácia, lojas com letreiro, a FEIRA de rua com barracas e o shopping desabado.
+--   Rua do Hospital: o hospital (HospitalModelo, montado pelo sistema Hospital), farmácia em frente, clínicas e predinhos.
 --   Rua do Morro: casas simples e botecos, e a favela no fim, com a rua de subida continuando a rua.
 -- O sorteio é fixo (semente): o mapa sai sempre igual.
 local Types = require(script.Parent.Types)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
+local HospitalModelo = require(script.Parent.HospitalModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Letras = require(script.Parent.Letras)
@@ -22,13 +24,14 @@ local BairrosModelo = {}
 
 local hex = Color3.fromHex
 local M = Enum.Material
-local MERCADO, MORRO = 2, 5 -- número da rua no RuasModelo
+local MERCADO, HOSPITAL, MORRO = 2, 3, 5 -- número da rua no RuasModelo
 local FRENTE = RuasModelo.MEIA + RuasModelo.CALCADA + 0.3 -- onde o lote começa
 local FAVELA_Z = 680 -- onde o morro começa (a rua acaba em RuasModelo.FIM)
 
-BairrosModelo.PRONTAS = { [MERCADO] = true, [MORRO] = true } :: { [number]: boolean }
+BairrosModelo.PRONTAS = { [MERCADO] = true, [HOSPITAL] = true, [MORRO] = true } :: { [number]: boolean }
 
 local LOJAS = { "PADARIA", "ACOUGUE", "MERCADINHO", "ROUPAS", "CALCADOS", "OTICA", "PIZZA", "SORVETE", "CELULAR", "FERRAGENS", "PAPELARIA", "BARBEARIA", "LOTERICA", "RESTAURANTE" }
+local SAUDE = { "CLINICA", "DENTISTA", "OTICA", "LANCHES", "FLORICULTURA", "LABORATORIO", "FUNERARIA", "PADARIA", "VACINAS", "PET SHOP", "FISIOTERAPIA", "RESTAURANTE" }
 local BOTECOS = { "BAR DO ZE", "BORRACHARIA", "MERCEARIA", "BAR", "LANCHES", "SALAO" }
 
 local function sorteador(semente: number): (number, number) -> number
@@ -50,6 +53,7 @@ type Grande = { tipo: string, rua: number, lado: number, z: number, w: number, d
 local GRANDES: { Grande } = {
 	{ tipo = "farmacia", rua = MERCADO, lado = -1, z = 176, w = 30, d = 22, cx = 0, cz = 0 },
 	{ tipo = "shopping", rua = MERCADO, lado = 1, z = 310, w = 126, d = 107, cx = 2, cz = 16 },
+	{ tipo = "farmacia", rua = HOSPITAL, lado = -1, z = 400, w = 30, d = 22, cx = 0, cz = 0 }, -- em frente ao hospital
 }
 
 function BairrosModelo.predios(): { Predio }
@@ -70,6 +74,8 @@ local FAIXAS: { Faixa } = {
 	{ rua = MERCADO, lado = -1, de = 194, ate = 326 }, { rua = MERCADO, lado = -1, de = 404, ate = 600 },
 	{ rua = MERCADO, lado = 1, de = 152, ate = 242 }, { rua = MERCADO, lado = 1, de = 380, ate = 600 },
 	{ rua = MORRO, lado = -1, de = 152, ate = 612 }, { rua = MORRO, lado = 1, de = 152, ate = 612 },
+	{ rua = HOSPITAL, lado = 1, de = 152, ate = 332 }, { rua = HOSPITAL, lado = 1, de = 468, ate = 600 },
+	{ rua = HOSPITAL, lado = -1, de = 152, ate = 383 }, { rua = HOSPITAL, lado = -1, de = 418, ate = 600 },
 }
 local FEIRA = { rua = MERCADO, lado = -1, de = 332, ate = 398, fundo = 46 }
 
@@ -115,6 +121,10 @@ local function planejar(): { LadoPronto }
 		table.insert(areas, { giro = giroLado(FEIRA.rua, FEIRA.lado), x0 = math.min(a, b), x1 = math.max(a, b), z0 = -FRENTE - FEIRA.fundo, z1 = -FRENTE })
 		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
 		table.insert(areas, { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 })
+	end
+	do
+		local c, l = HospitalModelo.LADO * HospitalModelo.CENTRO, HospitalModelo.LARGURA / 2
+		table.insert(areas, { giro = giroLado(HospitalModelo.RUA, HospitalModelo.LADO), x0 = c - l, x1 = c + l, z0 = -FRENTE - HospitalModelo.FUNDO, z1 = -FRENTE })
 	end
 	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
 	lados = L
@@ -184,7 +194,7 @@ function BairrosModelo.montar(): { Trecho }
 		local mod: CidadeModelo.Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, carros = {} }
 		CidadeModelo.montarLotes(mod, l.lotes)
 		local r = sorteador(400 + n * 53)
-		local nomes = if l.rua == MORRO then BOTECOS else LOJAS
+		local nomes = if l.rua == MORRO then BOTECOS elseif l.rua == HOSPITAL then SAUDE else LOJAS
 		local k = math.floor(r(0, #nomes - 0.01))
 		for _, L in l.lotes do
 			if L.tipo ~= "loja" then continue end

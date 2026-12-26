@@ -15,6 +15,7 @@ local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Inventario = require(script.Parent.Inventario)
+local Hospital = require(script.Parent.Hospital)
 local Quartel = require(script.Parent.Quartel)
 
 local Predios = {}
@@ -242,6 +243,9 @@ local function montarEscola()
 	local doQuartel, largados = Quartel.montar(pasta, parte, escadaDeMao)
 	for _, n in doQuartel do table.insert(ninhos, n) end
 	for _, v in largados do table.insert(carros, v) end
+	local doHospital, naPorta = Hospital.montar(pasta, parte, escadaDeMao)
+	for _, n in doHospital do table.insert(ninhos, n) end
+	for _, v in naPorta do table.insert(carros, v) end
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")

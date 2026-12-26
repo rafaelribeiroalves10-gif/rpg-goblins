@@ -146,6 +146,8 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "FEIRA", cmd = "ir", arg = "feira" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },
+		{ nome = "HOSPITAL (ENTRADA)", cmd = "ir", arg = "hospital" }, { nome = "HOSPITAL: PRONTO-SOCORRO", cmd = "ir", arg = "hospitalPS" }, { nome = "HOSPITAL: UTI (1º ANDAR)", cmd = "ir", arg = "hospitalUTI" },
+		{ nome = "HOSPITAL: ALA DESABADA", cmd = "ir", arg = "hospitalAla" }, { nome = "HOSPITAL: TELHADO", cmd = "ir", arg = "hospitalTelhado" },
 		{ nome = "BUEIRO (NA RUA)", cmd = "ir", arg = "bueiro" }, { nome = "ESGOTO", cmd = "ir", arg = "esgoto" },
 		{ nome = "ESGOTO DA AVENIDA", cmd = "ir", arg = "esgotoAvenida" }, { nome = "ESGOTO: PERTO DO NINHO", cmd = "ir", arg = "esgotoNinho" },
 		{ nome = "POÇO", cmd = "ir", arg = "poco" },

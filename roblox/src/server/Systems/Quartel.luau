@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
+local Moveis = require(ReplicatedStorage.Shared.MoveisModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local Inventario = require(script.Parent.Inventario)
 local Porte = require(script.Parent.Porte)
@@ -51,21 +52,14 @@ local function sorteio(lista: { Opcao }): () -> (string, number)
 end
 
 local Quartel = {}
+Quartel.sorteio, Quartel.CURAS, Quartel.SUPRIMENTOS, Quartel.ARMAS = sorteio, CURAS, SUPRIMENTOS, ARMAS
 
-type Peca = (pai: Instance, cx: any, base: Vector3, colide: boolean, giro: CFrame?) -> ()
-type Escada = (m: Instance, cx: any, pos: Vector3, giro: CFrame?) -> ()
+export type Peca = (pai: Instance, cx: any, base: Vector3, colide: boolean, giro: CFrame?) -> ()
+export type Escada = (m: Instance, cx: any, pos: Vector3, giro: CFrame?) -> ()
 
--- devolve onde os zumbis nascem e os carros largados (para o sistema Carros abrir e revistar)
-function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ { pos: Vector3, grande: boolean } }, { CarroModelo.Vaga })
-	local pos, giro = QuartelModelo.quadro()
-	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
-	local q = QuartelModelo.montar()
-	local m = Instance.new("Model")
-	m.Name = "Quartel"
-	for _, cx in q.solido do parte(m, cx, Vector3.zero, true, quadro) end
-	for _, cx in q.visual do parte(m, cx, Vector3.zero, false, quadro) end
-	for _, cx in q.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
-	for i, b in q.inclinado do -- móveis e barracas: peças em qualquer ângulo
+-- móveis e barracas: peças em qualquer ângulo (o hospital também usa)
+function Quartel.mobiliar(m: Instance, lista: Moveis.Lista, quadro: CFrame)
+	for i, b in lista do
 		if i % 400 == 0 then task.wait() end
 		local p = Instance.new("Part")
 		p.Name = "Movel"
@@ -86,6 +80,19 @@ function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ {
 		end
 		p.Parent = m
 	end
+end
+
+-- devolve onde os zumbis nascem e os carros largados (para o sistema Carros abrir e revistar)
+function Quartel.montar(pasta: Instance, parte: Peca, escadaDeMao: Escada): ({ { pos: Vector3, grande: boolean } }, { CarroModelo.Vaga })
+	local pos, giro = QuartelModelo.quadro()
+	local quadro = CFrame.new(pos) * CFrame.Angles(0, giro, 0)
+	local q = QuartelModelo.montar()
+	local m = Instance.new("Model")
+	m.Name = "Quartel"
+	for _, cx in q.solido do parte(m, cx, Vector3.zero, true, quadro) end
+	for _, cx in q.visual do parte(m, cx, Vector3.zero, false, quadro) end
+	for _, cx in q.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
+	Quartel.mobiliar(m, q.inclinado, quadro)
 	for _, cx in q.grade do -- segura o corpo; tiro, mira e câmera passam
 		local p = Instance.new("Part")
 		p.Name = "Grade"

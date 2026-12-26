@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.50.1)
+## Versão beta (0.51.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -111,6 +111,14 @@ Código: `QuartelModelo` (blocos e pontos), `Quartel` (monta e sorteia), `Portao
   soro). E pega 1, F guarda 1, até 4 por lugar.
 - O que nasceu ali volta sozinho (`QUARTEL_ARMA_VOLTA`, `QUARTEL_PESADA_VOLTA`, `QUARTEL_LOOT_VOLTA`); o que os
   jogadores guardam fica até alguém pegar, mas não é salvo entre partidas.
+
+## Rua do Hospital (0.51.0)
+Terceira rua com construção dos lados: clínicas, lojas, predinhos, uma farmácia e, em frente dela, o **hospital** (terreno de
+130 x 86, 3 andares), todo aberto. Pátio com ambulâncias, barraca de triagem e barreira. Térreo: saguão, pronto-socorro, farmácia,
+laboratório, raio X, depósito, necrotério. 1º: enfermaria, UTI, duas salas de cirurgia, direção, descanso. 2º: quartos e a ala
+direita desabada. Telhado: heliponto e acampamento. Escada até o telhado; no poço do elevador, escada de mão até o 1º andar.
+Loot: 20 pontos de curas, 14 de suprimentos, 4 de pistola e 7 armários de remédio que funcionam (tempos do `QUARTEL_*_VOLTA`). 10 ninhos.
+Código: `HospitalModelo` (blocos e pontos), `Hospital` (monta, usando os sorteios do `Quartel`), lotes no `BairrosModelo`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
