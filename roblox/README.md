@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R6 com cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.41.0)
+## Versão beta (0.42.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -21,6 +21,13 @@ Tiro: a cada bala a arma dá um tranco alternando o lado, a fita anda um cartuch
 cima, caem cápsulas e, atirando sem parar, as pontas dos canos ficam em brasa e esfriam depois. Recarga (4,5 s): baixa
 e deita a arma de lado, abre a tampa, puxa a fita velha, solta a caixa vazia no chão, pega outra no cinto, encaixa,
 passa a fita, fecha a tampa com um tapa e dá um giro de teste nos canos, com som em cada etapa. Também deitado.
+
+## Escopeta de cano duplo (0.42.0)
+Dois tiros quase juntos (0,25 s), 10 chumbos de 13 de dano cada: muito forte de perto, fraca de longe. Usa cartucho
+calibre 12. Um cano por tiro (direito e depois esquerdo), cada um com o seu cão. Recarga de 2,4 s: abre no meio, as
+cápsulas vazias pulam fora, dois cartuchos saem do cinto para as câmaras e ela fecha com um estalo (com uma bala boa
+ou só um cartucho na reserva, põe só o que falta). Guarda deitada na lombar (mochila ou colete). Há 2 pelo mapa.
+Modelo em `DuplaModelo`, números em `Config.DUPLA_*`, animação em `animarDupla` (`EfeitosArma`).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

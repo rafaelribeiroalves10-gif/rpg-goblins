@@ -38,6 +38,7 @@ Sons.LISTA = {
 	tiro_giratoria = { ids = AS_FUZIL, vol = 0.8, alcance = 340, perto = 14, tom = 1.15, var = 0.05, max = 8 }, -- sem cauda por tiro (1000 por minuto)
 	tiro_escopeta = { ids = AS_ESCOPETA, vol = 1.4, alcance = 320, perto = 14, tom = 1, var = 0.05, cauda = "cauda_escopeta", max = 3 },
 	tiro_sucata = { ids = AS_TIRO, vol = 1.2, alcance = 260, perto = 12, tom = 0.8, var = 0.08, cauda = "cauda_sucata", max = 4 }, -- pistola caseira: mais grave e irregular
+	tiro_dupla = { ids = AS_ESCOPETA, vol = 1.5, alcance = 340, perto = 14, tom = 0.86, var = 0.05, cauda = "cauda_escopeta", max = 3 }, -- cano duplo: mais grave
 	tiro_silenciado = { ids = AS_SILENCIADO, vol = 0.9, alcance = 70, perto = 6, tom = 1, var = 0.06, max = 4 },
 	tiro_metralhadora = { ids = AS_FUZIL, vol = 1.4, alcance = 380, perto = 16, tom = 0.8, var = 0.03, cauda = "cauda_metralhadora", max = 5 },
 	cauda_pistola = { ids = AS_CAUDA, vol = 0.55, alcance = 520, perto = 30, tom = 1.05, var = 0.05, max = 3 },

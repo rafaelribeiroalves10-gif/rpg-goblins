@@ -149,7 +149,7 @@ function Fumaca.start()
 	evTiro.OnClientEvent:Connect(function(_atirador: Player, tool: Tool?)
 		if typeof(tool) ~= "Instance" or not tool:IsA("Tool") then return end
 		local tipo = tool:GetAttribute("Tipo")
-		local esquenta = if tipo == "escopeta" then 2 elseif tipo == "fuzil" or tipo == "ia2" then 0.8 elseif tipo == "giratoria" then 0.45 else 1
+		local esquenta = if tipo == "escopeta" or tipo == "dupla" then 2 elseif tipo == "fuzil" or tipo == "ia2" then 0.8 elseif tipo == "giratoria" then 0.45 else 1
 		calor[tool] = math.min(CALOR_MAX, (calor[tool] or 0) + esquenta)
 		proxArma[tool] = os.clock() + 0.25 -- começa depois da fumaça do tiro
 	end)

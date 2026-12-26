@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
+local DuplaModelo = require(Shared.DuplaModelo)
 local PistolaModelo = require(Shared.PistolaModelo)
 local Pistola1911Modelo = require(Shared.Pistola1911Modelo)
 local PistolaSucataModelo = require(Shared.PistolaSucataModelo)
@@ -151,6 +152,22 @@ local DEFS: { [string]: Def } = {
 			{ lista = "carregador", pivo = "Carregador", junta = "JCarregador" },
 		},
 	},
+	dupla = {
+		nome = "Escopeta de cano duplo", dica = "Escopeta de cano duplo — dois tiros quase juntos; R abre a arma e troca os cartuchos",
+		chumbos = Config.DUPLA_CHUMBOS, espalhamento = Config.DUPLA_ESPALHAMENTO, alcance = Config.DUPLA_ALCANCE,
+		dano = Config.DUPLA_DANO, cadencia = Config.DUPLA_CADENCIA, capacidade = Config.DUPLA_CAPACIDADE,
+		recarga = "carregador", tempoRecarga = Config.DUPLA_RECARGA, pose = PosesArma.dupla,
+		esc = Vector3.new(Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA * Config.ESCOPETA_GROSSURA, Config.ESCOPETA_ESCALA),
+		pega = DuplaModelo.PEGA, cano = DuplaModelo.CANO,
+		partes = DuplaModelo.montar,
+		moveis = {
+			{ lista = "canos", pivo = "Canos", junta = "JCanos", origem = DuplaModelo.DOBRADICA },
+			{ lista = "cart_d", pivo = "CartD", junta = "JCartD", origem = DuplaModelo.DOBRADICA },
+			{ lista = "cart_e", pivo = "CartE", junta = "JCartE", origem = DuplaModelo.DOBRADICA },
+			{ lista = "cao_d", pivo = "CaoD", junta = "JCaoD", origem = DuplaModelo.CAO },
+			{ lista = "cao_e", pivo = "CaoE", junta = "JCaoE", origem = DuplaModelo.CAO },
+		},
+	},
 	giratoria = {
 		nome = "Metralhadora giratória", dica = "Metralhadora giratória — segure o clique: os canos embalam e ela dispara sem parar; R troca a caixa",
 		chumbos = 1, espalhamento = Config.GIRATORIA_ESPALHAMENTO, alcance = Config.GIRATORIA_ALCANCE,
@@ -211,7 +228,7 @@ local DEFS: { [string]: Def } = {
 		},
 	},
 }
-local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria" } -- ordem dos modelos
+local ORDEM = { "escopeta", "pistola", "revolver", "fuzil", "faca", "machado", "pistola40", "granada", "ia2", "sucata", "giratoria", "dupla" } -- ordem dos modelos
 
 Armas.DEFS = DEFS -- o Porte usa os modelos para mostrar as armas guardadas no corpo
 Armas.ORDEM = ORDEM
@@ -584,6 +601,8 @@ local function recarregar(j: Player)
 		return
 	end
 	tool:SetAttribute("Recarregando", true)
+	local faltam = cap - (tool:GetAttribute("Municao") :: number? or 0)
+	tool:SetAttribute("RecargaQtd", if calibre then math.min(faltam, contarMunicao(j, calibre)) else faltam) -- quantos cartuchos a animação põe
 	tool:SetAttribute("RecargaInicio", workspace:GetServerTimeNow()) -- os clientes sincronizam a animação
 	task.spawn(function()
 		if d.recarga == "carregador" then

@@ -101,3 +101,9 @@ feixe; o tiro sai do cano de cima, a `RAIO_CANOS` px do eixo), `JANELA` (cápsul
 
 Ligada no jogo na 0.40.0: `Config.GIRATORIA_*`, `Armas.DEFS.giratoria`, `PosesArma.giratoria`, `animarGiratoria` no
 `EfeitosArma`, porte só na mochila e prêmio épico no `LootRaro`. Sem encaixe de acessório. A caixa não balança ao andar.
+
+## Modelo novo: DuplaModelo (escopeta de cano duplo)
+
+`src/shared/DuplaModelo.luau`, na escala da escopeta de bomba (0,48 × 1,14 × 3,67 studs). Listas: `corpo`, `canos`
+(giram em X em volta de `DOBRADICA`), `cart_d`/`cart_e` (cartuchos, giram com os canos e deslizam `CURSO_CARTUCHO`),
+`cao_d`/`cao_e` (cães, giram em X em volta de `CAO`). Já ligada no jogo (0.42.0).

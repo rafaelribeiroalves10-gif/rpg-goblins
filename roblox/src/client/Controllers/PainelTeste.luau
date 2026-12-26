@@ -114,7 +114,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "REVÓLVER .38", cmd = "arma", arg = "revolver" }, { nome = "FUZIL AK", cmd = "arma", arg = "fuzil" },
 		{ nome = "FUZIL 5,56", cmd = "arma", arg = "ia2" }, { nome = "ESCOPETA", cmd = "arma", arg = "escopeta" },
 		{ nome = "MACHADO", cmd = "arma", arg = "machado" }, { nome = "3 GRANADAS", cmd = "arma", arg = "granada" },
-		{ nome = "GIRATÓRIA", cmd = "arma", arg = "giratoria" }, { nome = "TODAS", cmd = "arma", arg = "todas" },
+		{ nome = "CANO DUPLO", cmd = "arma", arg = "dupla" }, { nome = "GIRATÓRIA", cmd = "arma", arg = "giratoria" }, { nome = "TODAS", cmd = "arma", arg = "todas" },
 	})
 	secao(rolagem, 2, "EQUIPAMENTO", {
 		{ nome = "COLETE", cmd = "vestir", arg = "colete" }, { nome = "CAPACETE", cmd = "vestir", arg = "capacete" },
