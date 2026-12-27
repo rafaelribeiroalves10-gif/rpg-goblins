@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 
@@ -123,7 +124,7 @@ function Infeccao.mordida(char: Model, dano: number)
 	if e.nivel > 0 then
 		e.nivel = math.min(99, e.nivel + Config.INFECCAO_MORDIDA)
 		aviso(j, "OUTRA MORDIDA: A INFECÇÃO PIOROU")
-	elseif rng:NextNumber() < Config.INFECCAO_CHANCE then
+	elseif rng:NextNumber() < Config.INFECCAO_CHANCE * Genetica.fator(char, "infecta") then
 		e.nivel = 1
 		e.estagio = 1
 		marcaMordida(char)
@@ -200,7 +201,7 @@ local function passo(dt: number)
 	for char, e in estados do
 		local hum = e.hum
 		if e.nivel <= 0 or hum.Health <= 0 or not char.Parent then continue end
-		if agora >= e.seguraAte then e.nivel = math.min(100, e.nivel + 100 / Config.INFECCAO_DURACAO * dt) end
+		if agora >= e.seguraAte then e.nivel = math.min(100, e.nivel + 100 / Config.INFECCAO_DURACAO * Genetica.fator(char, "infecAvanca") * dt) end
 		local est = estagioDe(e.nivel)
 		local j = Players:GetPlayerFromCharacter(char)
 		if est > e.estagio then

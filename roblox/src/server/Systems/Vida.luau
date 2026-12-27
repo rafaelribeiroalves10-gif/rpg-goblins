@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Infeccao = require(script.Parent.Infeccao)
@@ -53,7 +54,7 @@ function Vida.ferido(hum: Humanoid, dano: number, tipo: string)
 	e.ultimoDano = os.clock()
 	if tipo == "mordida" then Infeccao.mordida(char, dano) end -- pode infectar
 	if hum.Health <= 0 or dano < Config.SANGRAMENTO_MINIMO then return end
-	local chance = (Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0
+	local chance = ((Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0) * Genetica.fator(char, "sangra")
 	if rng:NextNumber() > chance then return end
 	local nivel = if dano >= Config.SANGRAMENTO_FORTE then 2 else 1
 	if nivel > e.sangra then
@@ -146,6 +147,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 		aviso(j, "VIDA CHEIA")
 		return false
 	end
+	local cura = c.cura * Genetica.fator(char, "cura")
 	hum:UnequipTools()
 	e.curando = true
 	char:SetAttribute("CurandoCom", id)
@@ -156,7 +158,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 		for _ = 1, passos do
 			task.wait(c.tempo / passos)
 			if estados[char] ~= e or hum.Health <= 0 then return end
-			if c.cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
+			if cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + cura / passos) end
 		end
 		e.curando = false
 		char:SetAttribute("Curando", nil)
@@ -164,7 +166,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			Infeccao.tratar(j, char, id)
 		elseif id == "remedio" then
 			e.remedioAte = os.clock() + Config.REMEDIO_DURACAO
-			e.remedioPorSeg = c.cura / Config.REMEDIO_DURACAO
+			e.remedioPorSeg = cura / Config.REMEDIO_DURACAO
 			aviso(j, "ANALGÉSICO: A VIDA VAI SUBINDO DEVAGAR")
 		else
 			local antes = e.sangra
@@ -173,7 +175,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			atadura(char)
 			aviso(j, if antes > 0 and e.sangra == 0 then "SANGRAMENTO ESTANCADO"
 				elseif e.sangra > 0 then "AINDA SANGRANDO: USE OUTRA BANDAGEM OU UM KIT"
-				else `+{c.cura} DE VIDA`)
+				else `+{math.floor(cura + 0.5)} DE VIDA`)
 			if id == "kit" then Infeccao.tratar(j, char, "kit") end -- limpa a mordida (se ainda dá tempo)
 		end
 		publicar(char, e)
@@ -223,7 +225,7 @@ local function passo(dt: number)
 			or (char:GetAttribute("Calor") :: number? or 0) >= 2 or (char:GetAttribute("Frio") :: number? or 0) >= 2 -- nem com calor/frio forte
 		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
-			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
+			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * Genetica.fator(char, "regen") * dt)
 		end
 		publicar(char, e)
 	end

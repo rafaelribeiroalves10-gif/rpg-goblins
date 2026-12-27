@@ -15,6 +15,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Types = require(Shared.Types)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -114,13 +115,13 @@ local function passo(dt: number)
 		local mirando = naMao ~= nil and naMao:GetAttribute("Mirando") == true -- luneta da sniper
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not peso and not mirando
 		if correndo then
-			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
+			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * Genetica.fator(char, "folegoGasto") * dt) -- tênis gasta menos
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
 			local inf = char:GetAttribute("Infeccao") :: number? or 0
 			local quente = (char:GetAttribute("Calor") :: number? or 0) >= 2 -- muito calor: o fôlego volta devagar
 			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1) * (if quente then 0.7 else 1)
-			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
+			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * Genetica.fator(char, "folegoVolta") * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
 			e.cansado = true
@@ -131,14 +132,14 @@ local function passo(dt: number)
 		-- fome
 		local antesF = e.fome
 		local frio = char:GetAttribute("Frio") :: number? or 0 -- frio: o corpo gasta mais (fome cai mais rápido)
-		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * dt)
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * Genetica.fator(char, "fome") * dt)
 		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
 		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * dt) -- calor: mais sede
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * Genetica.fator(char, "sede") * dt) -- calor: mais sede
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
@@ -146,8 +147,9 @@ local function passo(dt: number)
 		if not hum.Sit then
 			-- calçado muda a velocidade; tremendo de frio anda mais devagar
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
-			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
-				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
+			local gene = Genetica.fator(char, "velocidade")
+			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then (Config.CORRER_VEL + extra) * gene
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else (Config.ANDAR_VEL + extra) * gene
 			if peso and not char:GetAttribute("Deitado") then vel *= peso end
 			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
 			if char:GetAttribute("Agarrado") then vel = math.min(vel, Config.AGARRADO_VEL) end -- zumbi segurando
@@ -237,7 +239,7 @@ function Sobrevivencia.init()
 		char:SetAttribute("Folego", 100)
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Jumping then
-				e.folego = math.max(0, e.folego - Config.FOLEGO_PULO)
+				e.folego = math.max(0, e.folego - Config.FOLEGO_PULO * Genetica.fator(char, "folegoGasto"))
 				e.gastou = os.clock()
 			end
 		end)

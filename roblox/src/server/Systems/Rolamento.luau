@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
 
@@ -29,7 +30,7 @@ local function rolar(j: Player, quando: any)
 	if char:GetAttribute("Vasculhando") or char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
 	local agora = os.clock()
 	if agora < (proximo[j] or 0) then return end
-	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO) then
+	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO * Genetica.fator(char, "rolar")) then
 		Rede.para(j, "AvisoInventario", "SEM FÔLEGO PARA ROLAR")
 		return
 	end

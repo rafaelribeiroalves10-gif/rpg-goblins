@@ -8,6 +8,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local TAM: { [string]: Vector3 } = Config.ARMA_TAMANHO -- studs por px de cada arma
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
@@ -799,7 +800,7 @@ local function golpear(j: Player)
 			local rel = p.Position - raiz.Position
 			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
 				atingidos[h] = true
-				Coletes.dano(h, g.dano, "corte", p, raiz.Position)
+				Coletes.dano(h, g.dano * Genetica.fator(char, "golpe"), "corte", p, raiz.Position)
 				table.insert(pontos, p.Position)
 				local alvo = m:FindFirstChild("HumanoidRootPart")
 				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then

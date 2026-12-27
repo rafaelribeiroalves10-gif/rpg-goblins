@@ -21,6 +21,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local PredioModelo = require(Shared.PredioModelo)
 local Corpo = require(Shared.Corpo)
 local MenteZumbi = require(Shared.MenteZumbi)
@@ -876,7 +877,7 @@ local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): Base
 		if n >= nota then continue end
 		if not e.horda then -- a horda sabe onde todo mundo está
 			local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
-			local fator = if deitado and not irritado then Config.DEITADO_FARO else 1 -- deitado: passa mais despercebido
+			local fator = (if deitado and not irritado then Config.DEITADO_FARO else 1) * Genetica.fator(a.Parent, "faro") -- deitado: passa mais despercebido
 			if d > faro * fator then continue end
 			if a ~= e.alvo and d > Config.ZUMBI_SENTE * fator and not MenteZumbi.noCone(olhar, pos, a.Position, Config.ZUMBI_VISAO_ANGULO) then continue end
 			if not enxerga(e, a) then continue end
@@ -1043,7 +1044,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			local acorda = onde ~= nil or agora < e.irritadoAte
 			for _, a in alvos do
 				local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
-				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) then
+				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) * Genetica.fator(a.Parent, "faro") then
 					acorda, onde = true, a.Position
 				end
 			end

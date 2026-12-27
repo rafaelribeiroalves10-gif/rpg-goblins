@@ -9,6 +9,8 @@ local Config = {
 
 	-- personagem
 	RESPAWN_SEGUNDOS = 3,
+	ENTRADA_SEGUNDOS = 180, -- na tela de entrada ainda não nasceu; depois disto nasce sozinho
+	ENTRADA_PROTEGE = 6, -- segundos sem levar dano depois de apertar JOGAR (só na chegada)
 	CABECA_STUDS = 1.6, -- cabeça em cubo (8 px de 0,2 stud)
 
 	-- moto (1 px do modelo = MOTO_ESCALA studs)

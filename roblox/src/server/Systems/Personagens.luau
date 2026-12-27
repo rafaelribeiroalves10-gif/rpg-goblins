@@ -98,6 +98,24 @@ local function nascer(j: Player)
 	end
 end
 
+-- Tela de entrada (Controllers/Entrada): quem chega só nasce quando aperta JOGAR. Sem personagem ninguém ataca nem tira
+-- vida; passado ENTRADA_SEGUNDOS nasce sozinho. Atributo "NaEntrada" no jogador = hora do servidor em que isso acontece.
+local naEntrada: { [Player]: boolean } = {}
+local function entrar(j: Player)
+	if not naEntrada[j] then return end -- já entrou (quem morre renasce direto)
+	naEntrada[j] = nil
+	-- uns segundos sem levar dano enquanto a tela fecha e o mapa em volta carrega
+	j.CharacterAdded:Once(function(char)
+		local ff = Instance.new("ForceField")
+		ff.Name = "Chegada"
+		ff.Visible = false
+		ff.Parent = char
+		task.delay(Config.ENTRADA_PROTEGE, function() ff:Destroy() end)
+	end)
+	task.spawn(nascer, j)
+	j:SetAttribute("NaEntrada", nil)
+end
+
 local function aoEntrar(j: Player)
 	dados[j] = carregar(j)
 	j:SetAttribute("Aparencia", HttpService:JSONEncode(dados[j]))
@@ -114,10 +132,14 @@ local function aoEntrar(j: Player)
 		end)
 		for _, f in ouvintesNasceu do task.spawn(f, j, char) end
 	end)
-	nascer(j)
+	if not j.Parent then return end -- saiu enquanto carregava
+	naEntrada[j] = true
+	j:SetAttribute("NaEntrada", workspace:GetServerTimeNow() + Config.ENTRADA_SEGUNDOS)
+	task.delay(Config.ENTRADA_SEGUNDOS, entrar, j)
 end
 
 function Personagens.init()
+	Rede.on("Jogar", 0.5, entrar)
 	Rede.on("AtualizarAparencia", Config.INTERVALO_APARENCIA, function(j: Player, bruto: any)
 		local c = Aparencia.validar(bruto)
 		dados[j] = c
@@ -137,6 +159,7 @@ function Personagens.start()
 		salvar(j)
 		dados[j] = nil
 		alterado[j] = nil
+		naEntrada[j] = nil
 	end)
 	game:BindToClose(function()
 		for _, j in Players:GetPlayers() do task.spawn(salvar, j) end

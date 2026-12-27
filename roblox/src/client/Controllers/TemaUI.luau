@@ -405,4 +405,23 @@ function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2
 	return esc
 end
 
+-- Tela cheia ou painel grande que precisa CABER dentro de `gui` (já sem a barra do topo e o entalhe do celular):
+-- maior escala em que cabem larg x alt. No PC fica em 1 (720p) e cresce no monitor grande. aoMudar(escala, W, H): W e H
+-- são o tamanho do gui já dividido pela escala, para esticar uma tela cheia.
+function TemaUI.escalarDentro(g: GuiObject, gui: ScreenGui, larg: number, alt: number, aoMudar: ((number, number, number) -> ())?)
+	local esc = Instance.new("UIScale")
+	esc.Name = "EscalaTela"
+	esc.Parent = g
+	local function aplicar()
+		local v = gui.AbsoluteSize
+		if v.X < 1 or v.Y < 1 then return end
+		local s = math.clamp(math.min(v.X / larg, v.Y / alt), 0.3, math.max(1, v.Y / 620))
+		esc.Scale = s
+		esc:SetAttribute("Base", s)
+		if aoMudar then aoMudar(s, v.X / s, v.Y / s) end
+	end
+	aplicar()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(aplicar)
+end
+
 return TemaUI

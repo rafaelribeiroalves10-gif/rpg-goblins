@@ -136,6 +136,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TOMAR 60 DE DANO", cmd = "dano", arg = 60 }, { nome = "SANGRAR LEVE", cmd = "sangrar", arg = 1 },
 		{ nome = "SANGRAR FORTE", cmd = "sangrar", arg = 2 }, { nome = "FOME E SEDE EM 10", cmd = "fome" },
 		{ nome = "CANSAR", cmd = "cansar" }, { nome = "MODO DEUS", cmd = "deus" },
+		{ nome = "+5 ROLAGENS (GENES)", cmd = "genes", arg = 5 }, { nome = "TIRAR GENES", cmd = "genes", arg = 0 },
 	})
 	secao(rolagem, 5, "INFECÇÃO", {
 		{ nome = "MORDIDA NOVA (10%)", cmd = "infectar", arg = 10 }, { nome = "FEBRE (40%)", cmd = "infectar", arg = 40 },

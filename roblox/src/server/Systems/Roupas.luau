@@ -17,6 +17,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Aparencia = require(Shared.Aparencia)
 local RoupaModelo = require(Shared.RoupaModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
@@ -204,6 +205,8 @@ local function passoClima(dt: number)
 				aviso(j, "BEBENDO ÁGUA DA CHUVA")
 			end
 		end
+		local gene = Genetica.fator(char, "clima")
+		calor, frio = calor * gene, frio * gene
 		calor = math.floor(calor * 10 + 0.5) / 10
 		frio = math.floor(frio * 10 + 0.5) / 10
 		if char:GetAttribute("Calor") ~= calor then char:SetAttribute("Calor", calor) end

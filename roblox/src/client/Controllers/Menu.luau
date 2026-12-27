@@ -1,5 +1,6 @@
 --!strict
--- Menu de criação do sobrevivente (mesmas opções da versão web). Abre ao entrar; M abre/fecha.
+-- Menu de criação do sobrevivente (mesmas opções da versão web). Abre pelo PERSONAGEM da tela de entrada
+-- (Controllers/Entrada), pela tecla M ou pelo botão ☰; tem o atalho para a GENÉTICA.
 -- Visual do TemaUI: painel de metal com rebites, etiquetas de papel nos títulos, botões de contorno grosso e
 -- amostras de cor redondas. No celular encolhe (UIScale) sem perder a altura da tela.
 local Players = game:GetService("Players")
@@ -12,6 +13,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAparencia = Remotes:WaitForChild("AtualizarAparencia") :: RemoteEvent
 local evTrazer = Remotes:WaitForChild("TrazerMoto") :: RemoteEvent
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local Genetica = require(script.Parent:WaitForChild("Genetica") :: ModuleScript) :: any
 local T = TemaUI.COR
 
 local Menu = {}
@@ -26,7 +28,8 @@ local cfg: { [string]: any } = {}
 local gui: ScreenGui
 local painel: Frame
 local lista: ScrollingFrame
-local aberto = true
+local botaoAbrir: Frame -- suporte do botão ☰
+local aberto = false
 local envioPendente = false
 
 local function novo(classe: string, props: { [string]: any }, filhos: { Instance }?): any
@@ -173,15 +176,30 @@ redesenhar = function()
 	local trazer = botao("🏍 Trazer moto", false, function() evTrazer:FireServer() end)
 	trazer.LayoutOrder = 2
 	trazer.Parent = l
+	local genes = botao("🧬 Genética (tecla N)", false, function() Genetica.alternar(true) end) -- fecha este menu (aoAbrir)
+	genes.LayoutOrder = 3
+	genes.Size = UDim2.new(1, 0, 0, 38)
+	genes.Parent = acoes
 	local pronto = botao("PRONTO! (M ABRE DE NOVO)", true, function() Menu.alternar(false) end)
-	pronto.LayoutOrder = 3
+	pronto.LayoutOrder = 4
 	pronto.Size = UDim2.new(1, 0, 0, 40)
 	pronto.Parent = acoes
 end
 
 function Menu.alternar(v: boolean?)
+	if not painel then return end -- a aparência ainda não chegou do servidor
 	aberto = if v == nil then not aberto else v
 	painel.Visible = aberto
+	if aberto then Genetica.alternar(false) end -- uma tela por vez
+end
+
+function Menu.estaAberto(): boolean return aberto end
+
+-- por cima (true) ou não da tela de entrada (que já tem o botão PERSONAGEM: o ☰ some)
+function Menu.naFrente(v: boolean)
+	if not botaoAbrir then return end
+	gui.DisplayOrder = if v then 61 else 0
+	botaoAbrir.Visible = not v
 end
 
 local function criarGui()
@@ -190,6 +208,7 @@ local function criarGui()
 		Name = "Painel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28),
 	}) :: Frame
 	novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900), Parent = painel })
+	painel.Visible = false
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	painel.Parent = gui
 	TemaUI.fita(painel, 160, 4, 60)
@@ -211,6 +230,7 @@ local function criarGui()
 		BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(48, 48), Parent = gui,
 	})
 	TemaUI.escalar(suporte)
+	botaoAbrir = suporte
 	local abre = botao("", false, function() Menu.alternar() end)
 	abre.Size = UDim2.fromScale(1, 1)
 	TemaUI.cantos(abre, 24)
@@ -233,6 +253,7 @@ function Menu.start()
 	cfg = if ok and typeof(res) == "table" then res else table.clone(Aparencia.PADRAO)
 	criarGui()
 	redesenhar()
+	Genetica.aoAbrir(function() Menu.alternar(false) end)
 	ContextActionService:BindAction("MenuPersonagem", function(_, estado)
 		if estado == Enum.UserInputState.Begin then Menu.alternar() end
 		return Enum.ContextActionResult.Pass

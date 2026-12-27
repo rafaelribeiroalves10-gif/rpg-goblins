@@ -36,6 +36,7 @@ local Zumbis = require(script.Parent.Zumbis)
 local Carros = require(script.Parent.Carros)
 local Tempo = require(script.Parent.Tempo)
 local Combustivel = require(script.Parent.Combustivel)
+local Genetica = require(script.Parent.Genetica)
 
 local Teste = {}
 
@@ -177,6 +178,8 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "fome" then
 		Sobrevivencia.definir(char, 10, 10, nil)
 		aviso(j, "FOME E SEDE EM 10")
+	elseif cmd == "genes" and typeof(arg) == "number" then
+		if arg > 0 then Genetica.darRolagens(j, 5, "PAINEL DE TESTE") else Genetica.limpar(j) end
 	elseif cmd == "cansar" then
 		Sobrevivencia.definir(char, nil, nil, 0)
 	elseif cmd == "deus" then

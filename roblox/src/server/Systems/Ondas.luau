@@ -22,6 +22,7 @@ local Tempo = require(script.Parent.Tempo)
 local Chefes = require(script.Parent.Chefes)
 local Terno = require(script.Parent.Terno)
 local Zumbis = require(script.Parent.Zumbis)
+local Genetica = require(script.Parent.Genetica)
 
 local Ondas = {}
 
@@ -207,6 +208,7 @@ local function terminar(o: Onda)
 	else
 		avisar("sobreviveu", `AMANHECEU\nONDA {o.n} SOBREVIVIDA`)
 	end
+	Genetica.premiarOnda(o.n, o.limpa) -- quem está vivo ganha rolagem
 	if #Players:GetPlayers() == 0 then return end
 	task.delay(4, function()
 		for _, j in Players:GetPlayers() do Inventario.aviso(j, "SUPRIMENTOS CAINDO NO PÁTIO DA ESCOLA") end
