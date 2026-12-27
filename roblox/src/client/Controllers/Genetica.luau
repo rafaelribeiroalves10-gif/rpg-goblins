@@ -20,11 +20,17 @@ local COR = TemaUI.COR
 local Genetica = {}
 local jogador = Players.LocalPlayer
 
-local LARG, ALT = 860, 404 -- tamanho do painel antes da escala
+local LARG, ALT, LADO = 696, 368, 202 -- painel antes da escala (celular estreito: menos largo) e coluna da direita
 local GIRO_MIN, GIRO_PASSO, ESPERA_MAX = 0.9, 0.4, 6 -- segundos: gira pelo menos, entre um cartão e outro, sem resposta
 
+-- cor da faixa e do texto de cada raridade (o texto é mais escuro para ler no pergaminho)
+local RAR = {
+	comum = { "#c9a872", "#7d5636" }, incomum = { "#93b84e", "#4f7a2b" }, rara = { "#5aa2d6", "#2a6a9c" },
+	epica = { "#b483d8", "#7a479f" }, lendaria = { "#f2b840", "#a8620f" },
+} :: { [string]: { string } }
+
 type Cartao = {
-	quadro: Frame, faixa: Frame, raridade: TextLabel, nome: TextLabel, efeito: TextLabel, trava: TextButton,
+	quadro: Frame, faixa: Frame, dna: Frame, raridade: TextLabel, nome: TextLabel, efeito: TextLabel, trava: TextButton,
 	bolas: { { a: Frame, b: Frame } }, girando: boolean,
 }
 local gui: ScreenGui
@@ -53,16 +59,15 @@ local function plural(n: number): string return if n == 1 then "ROLAGEM" else "R
 local function pintar(c: Cartao, id: string)
 	local g = Regra.POR_ID[id]
 	if not g then
-		c.faixa.BackgroundColor3 = COR.painelClaro
+		TemaUI.vestir(c.faixa, "tinta", COR.painelClaro)
 		c.raridade.Text, c.nome.Text, c.efeito.Text = "VAZIO", "?", "Role para descobrir"
-		c.raridade.TextColor3 = COR.papel
 		return
 	end
 	local r = Regra.raridade(g.raridade)
-	c.faixa.BackgroundColor3 = hex(r.cor)
+	local cor = hex(RAR[g.raridade][1])
+	TemaUI.vestir(c.faixa, "tinta", cor)
 	c.raridade.Text, c.nome.Text, c.efeito.Text = r.nome, g.nome, Regra.descricao(id)
-	c.raridade.TextColor3 = COR.nanquim
-	for _, p in c.bolas do p.a.BackgroundColor3 = hex(r.cor) end
+	for _, p in c.bolas do p.a.BackgroundColor3 = cor end
 end
 
 local function quantasTravas(): number
@@ -101,26 +106,26 @@ local function atualizar()
 		if not c.girando then pintar(c, estado.genes[i] or "") end
 		c.trava.Visible = tem and not c.girando
 		c.trava.Text = if travas[i] then "TRAVADO: FICA" else "TRAVAR"
-		TemaUI.ligar(c.trava, travas[i] == true, COR.alerta)
-		local s = c.quadro:FindFirstChildOfClass("UIStroke")
-		if s then s.Color = if travas[i] then COR.alerta else COR.nanquim end
+		c.trava:SetAttribute("Icone", if travas[i] then "cad" else "cadA")
+		TemaUI.ligar(c.trava, travas[i] == true)
+		TemaUI.vestir(c.quadro, if travas[i] then "cartaoSel" else "cartao")
 	end
 	local pode = estado.pronto and not rolando and n < Regra.GENES and estado.rolagens >= custo
 	rolar.Active = pode
 	rolar.AutoButtonColor = pode
-	TemaUI.ligar(rolar, pode, if confirmar then COR.vida else COR.alerta)
+	rolar.BackgroundColor3 = if not pode then COR.desligado elseif confirmar then COR.vermelho else COR.alerta
 	rolar.Text = if rolando then "ROLANDO..."
 		elseif not estado.pronto then "CARREGANDO..."
 		elseif n >= Regra.GENES then "DESTRAVE UM GENE"
 		elseif estado.rolagens <= 0 then "SEM ROLAGENS"
 		elseif estado.rolagens < custo then `PRECISA DE {custo} ROLAGENS`
 		elseif confirmar then `PERDE O {perderia() or ""}! TOQUE DE NOVO`
-		else `ROLAR  (GASTA {custo})`
+		else `ROLAR (GASTA {custo})`
 end
 
 local function recadoPadrao()
 	if estado.temporaria then
-		avisar("SEUS GENES SALVOS NÃO CARREGARAM: ESTES VALEM SÓ NESTA PARTIDA", COR.fome)
+		avisar("SEUS GENES SALVOS NÃO CARREGARAM: ESTES VALEM SÓ NESTA PARTIDA", COR.ferrugem)
 	elseif quantasTravas() > 0 then
 		avisar("O gene travado fica. Cada trava gasta 1 rolagem a mais.")
 	else
@@ -156,7 +161,7 @@ local function pedir()
 	pedidoN += 1
 	local meu = pedidoN
 	for i, c in cartoes do c.girando = not travas[i] end
-	avisar("LENDO SEU DNA...", COR.papel)
+	avisar("LENDO SEU DNA...", COR.texto)
 	atualizar()
 	evGenetica:FireServer("rolar", { travas[1] == true, travas[2] == true, travas[3] == true })
 	task.spawn(function()
@@ -168,7 +173,7 @@ local function pedir()
 			for _, c in cartoes do c.girando = false end
 			rolando = false
 			lerAtributo() -- o que vale é o que o servidor diz
-			avisar(if r and r.erro then r.erro else "SEM RESPOSTA DO SERVIDOR: TENTE DE NOVO", COR.fome)
+			avisar(if r and r.erro then r.erro else "SEM RESPOSTA DO SERVIDOR: TENTE DE NOVO", COR.ferrugem)
 			atualizar()
 			return
 		end
@@ -187,20 +192,16 @@ local function pedir()
 		end
 		rolando = false
 		lerAtributo()
-		if melhor >= 3 then avisar(`SAIU RARIDADE {Regra.RARIDADES[melhor].nome}!`, hex(Regra.RARIDADES[melhor].cor)) end
+		if melhor >= 3 then avisar(`SAIU RARIDADE {Regra.RARIDADES[melhor].nome}!`, hex(RAR[Regra.RARIDADES[melhor].id][2])) end
 		atualizar()
 	end)
 end
 
--- dupla hélice em blocos: duas fileiras de bolinhas em ondas opostas
+-- dupla hélice em blocos: duas fileiras de quadradinhos em ondas opostas
 local function helice(pai: Frame): { { a: Frame, b: Frame } }
 	local r = {}
 	for i = 0, 11 do
-		local par = { a = TemaUI.bloco(pai, 0, 0, 8, 8, COR.poeira), b = TemaUI.bloco(pai, 0, 0, 8, 8, COR.ferrugem) }
-		for _, f in { par.a, par.b } do
-			TemaUI.cantos(f, 4)
-			f.AnchorPoint = Vector2.new(0.5, 0.5)
-		end
+		local par = { a = TemaUI.quadro(pai, "tinta", 0, 0, 8, 8, COR.poeira), b = TemaUI.quadro(pai, "tinta", 0, 0, 8, 8, COR.vermelho) }
 		par.a.Name = tostring(i)
 		table.insert(r, par)
 	end
@@ -208,31 +209,29 @@ local function helice(pai: Frame): { { a: Frame, b: Frame } }
 end
 
 local function moverHelice(c: Cartao, fase: number)
+	local passo = (c.dna.Size.X.Offset - 8) / 11
 	for i, p in c.bolas do
-		local x, s = 10 + (i - 1) * 14.5, math.sin(fase + i * 0.62)
-		p.a.Position = UDim2.fromOffset(x, 18 + s * 12)
-		p.b.Position = UDim2.fromOffset(x, 18 - s * 12)
+		local x, s = math.round((i - 1) * passo / 2) * 2, math.round(math.sin(fase + i * 0.62) * 5) * 2 -- de 2 em 2: a grade dos pixels
+		p.a.Position = UDim2.fromOffset(x, 10 + s)
+		p.b.Position = UDim2.fromOffset(x, 10 - s)
 		p.a.ZIndex = if math.cos(fase + i * 0.62) > 0 then 3 else 2
 	end
 end
 
 local function criarCartao(pai: Instance, i: number): Cartao
-	local q = TemaUI.painel(pai, { Name = "Gene" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(16 + 100 + (i - 1) * 210, 174), Size = UDim2.fromOffset(200, 236), BackgroundColor3 = COR.fuligem }) :: Frame
-	local faixa = TemaUI.bloco(q, 8, 8, 184, 26, COR.painelClaro) :: Frame
-	TemaUI.cantos(faixa, 4)
-	TemaUI.contorno(faixa, 2)
-	local rar = TemaUI.titulo(faixa, 17, COR.nanquim, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
-	local s = rar:FindFirstChildOfClass("UIStroke")
-	if s then s:Destroy() end -- nanquim sobre a cor da raridade: sem contorno
-	local dna = Instance.new("Frame")
+	local q = TemaUI.quadro(pai, "cartao", 0, 0, 148, 236) :: Frame
+	q.Name = "Gene" .. i
+	q.AnchorPoint = Vector2.new(0.5, 0.5)
+	local faixa = TemaUI.quadro(q, "tinta", 6, 6, 0, 24, COR.painelClaro) :: Frame
+	faixa.Size = UDim2.new(1, -12, 0, 24)
+	local rar = TemaUI.tituloPapel(faixa, 17, COR.nanquim, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
+	local dna = TemaUI.bloco(q, 8, 33, 132, 28, COR.painel) :: Frame
 	dna.BackgroundTransparency = 1
-	dna.Position, dna.Size = UDim2.fromOffset(10, 40), UDim2.fromOffset(180, 36)
-	dna.Parent = q
-	local nome = TemaUI.titulo(q, 20, COR.papel, { Position = UDim2.fromOffset(8, 78), Size = UDim2.fromOffset(184, 44), TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
-	local efeito = TemaUI.texto(q, 15, COR.poeira, { Position = UDim2.fromOffset(8, 122), Size = UDim2.fromOffset(184, 62), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center }) :: TextLabel
-	local trava = TemaUI.botao(q, "TRAVAR", COR.painelClaro, { Position = UDim2.fromOffset(12, 188), Size = UDim2.fromOffset(176, 40), TextSize = 17 }) :: TextButton
-	local c: Cartao = { quadro = q, faixa = faixa, raridade = rar, nome = nome, efeito = efeito, trava = trava, bolas = helice(dna), girando = false }
-	moverHelice(c, i)
+	local meio = { TextXAlignment = Enum.TextXAlignment.Center }
+	local nome = TemaUI.tituloPapel(q, 20, COR.texto, meio) :: TextLabel
+	local efeito = TemaUI.escrito(q, 13, COR.apagado, meio) :: TextLabel
+	local trava = TemaUI.botao(q, "TRAVAR", COR.poeira, { TextWrapped = false }) :: TextButton
+	local c: Cartao = { quadro = q, faixa = faixa, dna = dna, raridade = rar, nome = nome, efeito = efeito, trava = trava, bolas = helice(dna), girando = false }
 	trava.Activated:Connect(function()
 		if rolando then return end
 		travas[i] = not travas[i]
@@ -243,6 +242,23 @@ local function criarCartao(pai: Instance, i: number): Cartao
 	return c
 end
 
+-- tamanho dos cartões conforme a largura do painel
+local function arrumarCartoes(larg: number)
+	local cw = (larg - 32 - LADO - 18) // 6 * 2
+	for i, c in cartoes do
+		c.quadro.Position = UDim2.fromOffset(16 + (i - 1) * (cw + 6) + cw // 2, 42 + 118)
+		c.quadro.Size = UDim2.fromOffset(cw, 236)
+		c.dna.Size = UDim2.fromOffset(cw - 16, 28)
+		c.nome.Position, c.nome.Size = UDim2.fromOffset(6, 64), UDim2.fromOffset(cw - 12, 42)
+		c.efeito.Position, c.efeito.Size = UDim2.fromOffset(6, 106), UDim2.fromOffset(cw - 12, 78)
+		c.trava.Position, c.trava.Size = UDim2.fromOffset(6, 186), UDim2.fromOffset(cw - 12, 44)
+		moverHelice(c, i)
+	end
+	local meio = 3 * cw + 12
+	recado.Position, recado.Size = UDim2.fromOffset(16, 281), UDim2.fromOffset(meio, 18)
+	rolar.Position, rolar.Size = UDim2.fromOffset(16 + (meio - 360) // 2, 302), UDim2.fromOffset(360, 48)
+end
+
 local function criar()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Genetica"
@@ -250,11 +266,12 @@ local function criar()
 	gui.DisplayOrder = 62 -- por cima da tela de entrada
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
+	gui.IgnoreGuiInset = true -- no celular usa a altura toda; o título desvia dos botões do Roblox
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	fundo = Instance.new("Frame") -- escurece o que está atrás e segura os toques
 	fundo.Name = "Fundo"
-	fundo.BackgroundColor3 = COR.buraco
-	fundo.BackgroundTransparency = 0.35
+	fundo.BackgroundColor3 = hex("120c14")
+	fundo.BackgroundTransparency = 0.32
 	fundo.BorderSizePixel = 0
 	fundo.Active = true
 	fundo.Position, fundo.Size = UDim2.new(0, -200, 0, -200), UDim2.new(1, 400, 1, 400) -- cobre também a barra do topo
@@ -262,34 +279,48 @@ local function criar()
 	local p = TemaUI.painel(nil, { Name = "Painel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(LARG, ALT) }) :: Frame
 	p:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	p.Parent = gui
-	TemaUI.escalarDentro(p, gui, LARG + 16, ALT + 12)
-	TemaUI.fita(p, 250, -5, 60)
-	TemaUI.etiqueta(p, "GENÉTICA", 24, { Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(0, 34) }).Rotation = -1.5
-	saldo = TemaUI.titulo(p, 22, COR.alerta, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(636, 14), Size = UDim2.fromOffset(300, 28), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
-	fechar = TemaUI.botao(p, "X", COR.vermelho, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(44, 36), TextSize = 20, TextColor3 = COR.papel })
+	local etq = TemaUI.etiqueta(p, "GENÉTICA")
+	saldo = TemaUI.tituloPapel(p, 18, COR.ferrugem, { Size = UDim2.fromOffset(260, 20), TextWrapped = false })
+	saldo:SetAttribute("Icone", "dado")
+	fechar = TemaUI.fechar(p, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, -4) })
 	fechar.Activated:Connect(function() Genetica.alternar(false) end)
 	for i = 1, Regra.GENES do cartoes[i] = criarCartao(p, i) end
 	-- embaixo: recado e botão de rolar
-	recado = TemaUI.texto(p, 15, COR.apagado, { Position = UDim2.fromOffset(16, 298), Size = UDim2.fromOffset(620, 22), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
-	rolar = TemaUI.botao(p, "ROLAR", COR.alerta, { Position = UDim2.fromOffset(106, 328), Size = UDim2.fromOffset(440, 58), TextSize = 24 })
+	recado = TemaUI.escrito(p, 14, COR.apagado, { TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextScaled = true })
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize, lim.MinTextSize = 14, 9
+	lim.Parent = recado
+	rolar = TemaUI.botao(p, "ROLAR", COR.alerta)
+	rolar:SetAttribute("Icone", "dado")
 	rolar.Activated:Connect(pedir)
 	-- à direita: as chances e como ganhar mais
-	local lado = TemaUI.bloco(p, 650, 56, 196, 336, COR.buraco) :: Frame
-	TemaUI.cantos(lado, 6)
-	TemaUI.contorno(lado, 2)
-	TemaUI.titulo(lado, 17, COR.papel, { Text = "CHANCES", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 20) })
+	local lado = TemaUI.quadro(p, "fundo", 0, 42, LADO, 312) :: Frame
+	lado.AnchorPoint, lado.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 42)
+	TemaUI.tituloPapel(lado, 17, nil, { Text = "CHANCES", Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 20) })
 	for i, r in Regra.RARIDADES do
-		local y = 34 + (i - 1) * 26
-		local cor = TemaUI.bloco(lado, 12, y + 3, 14, 14, hex(r.cor))
-		TemaUI.cantos(cor, 3)
-		TemaUI.texto(lado, 14, hex(r.cor), { Text = r.nome, Position = UDim2.fromOffset(34, y), Size = UDim2.fromOffset(100, 20), TextWrapped = false })
-		TemaUI.titulo(lado, 16, COR.papel, { Text = `{r.chance}%`, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, y), Size = UDim2.fromOffset(60, 20), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+		local y = 32 + (i - 1) * 20
+		TemaUI.quadro(lado, "tinta", 10, y + 3, 14, 14, hex(RAR[r.id][1]))
+		TemaUI.tituloPapel(lado, 14, hex(RAR[r.id][2]), { Text = r.nome, Position = UDim2.fromOffset(30, y), Size = UDim2.fromOffset(110, 20), TextWrapped = false })
+		TemaUI.tituloPapel(lado, 14, nil, { Text = `{r.chance}%`, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, y), Size = UDim2.fromOffset(50, 20), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 	end
-	TemaUI.titulo(lado, 17, COR.papel, { Text = "GANHE ROLAGENS", Position = UDim2.fromOffset(12, 174), Size = UDim2.new(1, -24, 0, 20) })
-	TemaUI.texto(lado, 13, COR.poeira, {
+	TemaUI.tituloPapel(lado, 17, nil, { Text = "GANHE ROLAGENS", Position = UDim2.fromOffset(10, 140), Size = UDim2.new(1, -20, 0, 20) })
+	TemaUI.escrito(lado, 13, COR.apagado, {
 		Text = `+{Regra.ROLAGENS_ONDA} por onda sobrevivida\n+{Regra.ROLAGENS_LIMPA} se a onda foi limpa\n\nOs bônus valem sempre, até depois de morrer. Bônus iguais somam até {Regra.EFEITOS.vida.teto}% (velocidade: {Regra.EFEITOS.velocidade.teto}%).`,
-		Position = UDim2.fromOffset(12, 198), Size = UDim2.new(1, -24, 0, 130), TextYAlignment = Enum.TextYAlignment.Top,
+		Position = UDim2.fromOffset(10, 164), Size = UDim2.new(1, -16, 0, 142), TextYAlignment = Enum.TextYAlignment.Top,
 	})
+	local cel = TemaUI.celular()
+	TemaUI.escalarDentro(p, gui, if cel then 640 else LARG + 16, if cel then ALT else ALT + 80, function(s: number, w: number)
+		local c = TemaUI.celular()
+		local larg = if c then math.min(LARG, (w - 8) // 2 * 2) else LARG
+		p.Size = UDim2.fromOffset(larg, ALT)
+		-- celular: encostado à direita, com a etiqueta depois dos botões do Roblox (que ficam por cima do canto)
+		p.AnchorPoint = Vector2.new(if c then 1 else 0.5, 0.5)
+		p.Position = if c then UDim2.new(1, -4, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
+		local ex = if c then math.max(18, (GuiService.TopbarInset.Min.X + 8) / s - (w - larg - 4)) else 18
+		etq.Position = UDim2.fromOffset(ex, if c then 6 else -12)
+		saldo.Position = UDim2.fromOffset(ex + etq.Size.X.Offset + 14, 14)
+		arrumarCartoes(larg)
+	end)
 	painel = p
 end
 

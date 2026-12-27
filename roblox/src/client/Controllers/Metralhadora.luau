@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local MM = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evComando = Remotes:WaitForChild("Metralhadora") :: RemoteEvent
 local evEfeito = Remotes:WaitForChild("EfeitoMetralhadora") :: RemoteEvent
@@ -27,6 +28,7 @@ local Metralhadora = {}
 
 local jogador = Players.LocalPlayer
 local rgb = Color3.fromRGB
+local placa: Frame -- plaquinha da munição
 
 type Estado = { yaw: number, pitch: number, recuo: number, fita: number, tiros: number }
 local estados: { [Model]: Estado } = {}
@@ -159,28 +161,14 @@ local function criarHud()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "MetralhadoraHud"
 	gui.ResetOnSpawn = false
-	hud = Instance.new("TextLabel")
-	hud.BackgroundColor3 = rgb(24, 21, 18)
-	hud.BackgroundTransparency = 0.2
-	hud.AnchorPoint = Vector2.new(0.5, 1)
-	hud.Position = UDim2.new(0.5, 0, 1, -70)
-	hud.Size = UDim2.fromOffset(420, 34)
-	hud.Font = Enum.Font.Arcade
-	hud.TextSize = 20
-	hud.TextColor3 = rgb(240, 230, 205)
-	hud.Visible = false
-	hud.Parent = gui
-	local s = Instance.new("UIStroke")
-	s.Color = rgb(74, 63, 51)
-	s.Thickness = 2
-	s.Parent = hud
-	hud2 = hud:Clone()
-	hud2.Position = UDim2.new(0.5, 0, 1, -36)
-	hud2.Size = UDim2.fromOffset(560, 24)
-	hud2.TextSize = 13
-	hud2.BackgroundTransparency = 1
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	placa = TemaUI.quadro(gui, "chapa", 0, 0, 420, 36)
+	placa.AnchorPoint = Vector2.new(0.5, 1)
+	placa.Visible = false
+	hud = TemaUI.tituloPapel(placa, 20, nil, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	hud2 = TemaUI.texto(placa, 13, nil, { Position = UDim2.new(0.5, -290, 1, 4), Size = UDim2.fromOffset(580, 18), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
 	hud2.Text = "SEGURE O CLIQUE PARA ATIRAR · R TROCA A FITA · ESPAÇO DESCE"
-	hud2.Parent = gui
+	TemaUI.escalar(placa, function(e: number) placa.Position = UDim2.new(0.5, 0, 1, -70 * e) end)
 	-- mira no meio da tela
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
@@ -201,8 +189,7 @@ local function entrar(v: Model)
 	minha = v
 	miraYaw = v:GetAttribute("MetYaw") :: number? or 0
 	miraPitch = v:GetAttribute("MetPitch") :: number? or 0
-	hud.Visible = true
-	hud2.Visible = true
+	placa.Visible = true
 	ContextActionService:BindActionAtPriority("AtirarMetralhadora", function(_, estado)
 		if estado == Enum.UserInputState.Begin then
 			evComando:FireServer("gatilho", true)
@@ -220,8 +207,7 @@ end
 local function sair()
 	if minha then evComando:FireServer("gatilho", false) end
 	minha = nil
-	hud.Visible = false
-	hud2.Visible = false
+	placa.Visible = false
 	ContextActionService:UnbindAction("AtirarMetralhadora")
 	ContextActionService:UnbindAction("RecarregarMetralhadora")
 end
@@ -324,7 +310,7 @@ function Metralhadora.start()
 			local mun = v:GetAttribute("MetMunicao") :: number? or 0
 			hud.Text = if v:GetAttribute("MetRecarregando") then "TROCANDO A FITA..."
 				else `METRALHADORA {mun}/{Config.METRALHADORA_CAPACIDADE}  ·  +{reserva()} 7,62`
-			hud.TextColor3 = if mun <= 0 then rgb(235, 120, 90) else rgb(240, 230, 205)
+			hud.TextColor3 = if mun <= 0 then TemaUI.COR.ferrugem else TemaUI.COR.texto
 		end
 	end)
 	RunService:BindToRenderStep("TremorMetralhadora", Enum.RenderPriority.Camera.Value + 3, function(dt: number)

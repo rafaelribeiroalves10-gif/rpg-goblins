@@ -1,3 +1,20 @@
+# Notas da interface — tema atual: "caderno de madeira" em pixels
+
+- `FolhaUI.luau`: UMA folha 256x256 (256 KB) desenhada por código num EditableImage, criada uma vez. Tem molduras de 9 fatias,
+  botões (normal, apertado, desligado), espaços, abas, ícones, letras (lisas e com contorno) e o letreiro. 1 pixel do desenho = 2 da tela.
+- `TemaUI.luau`: as telas só falam com ele. `titulo`/`tituloPapel` = letra em pixels (sobre o jogo / sobre o pergaminho);
+  `texto`/`escrito` = Fredoka One nos textos compridos. Letra que falta na folha ou texto que não cabe cai na Fredoka One.
+- Plano B: sem EditableImage tudo vira cor lisa com borda, na mesma paleta, com um único aviso no console (`[FolhaUI]`).
+- As peças de letra são reaproveitadas: mudar número não cria nem destrói instância. Mudar o conjunto de letras: `LETRAS` em FolhaUI.
+- Escala em meios (1, 1,5, 2). Tela com menos de 500 de altura (`TemaUI.celular()`) usa a arrumação de celular, no tamanho 1.
+- Os HUDs contam do topo da tela (IgnoreGuiInset): plaquinha do relógio e da onda, barras embaixo, chefe embaixo delas.
+- Ficaram de fora: visor da teleguiada (Travamento), Luneta, mira (CameraOmbro) e Chuva, que são efeitos; avisos "E" do Roblox.
+- Conferir no Studio: tamanho dos cantos das molduras em 1920x1080 (UIScale 1,5), `MaxVisibleGraphemes = 0` escondendo a letra
+  normal, posição dos botões de toque, e a permissão de EditableImage da experiência.
+
+---
+O que segue é o histórico do tema anterior (quadrinho), trocado pelo de cima.
+
 # Notas da interface (agente de UI) — redesenho "quadrinho pós-apocalíptico"
 
 Redesenho visual, sem tirar nada: todas as informações, botões, atalhos (I, H, M, P, Shift, botões de toque) e as telas

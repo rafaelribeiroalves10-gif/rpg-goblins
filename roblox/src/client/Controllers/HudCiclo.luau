@@ -1,10 +1,12 @@
 --!strict
 -- Relógio no topo da tela, a onda (quanto falta para ela, quantos zumbis restam, a vida do chefe) e os avisos grandes.
--- Visual do TemaUI: o relógio é uma plaquinha de metal com rebites e um selo de sol/lua em blocos; o aviso grande
--- entra "estourando" em letra de quadrinho, meio torto. Encolhe no celular (UIScale).
+-- Visual do TemaUI: uma plaquinha de madeira só, com sol/lua, a hora e a onda; o tempo fica ao lado (PC) ou embaixo
+-- (celular, onde a plaquinha vai na linha dos botões do Roblox). O aviso grande entra "estourando" em letra de pixels.
+-- Conta a partir do topo da tela (IgnoreGuiInset): o HudSobrevivencia começa logo abaixo da plaquinha.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
@@ -27,49 +29,43 @@ function HudCiclo.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Ciclo"
 	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 
-	-- topo: plaquinha de metal do relógio e, embaixo dela, a info da noite e o tempo (tudo encolhe junto)
 	local topo = Instance.new("Frame")
 	topo.BackgroundTransparency = 1
-	topo.AnchorPoint = Vector2.new(0.5, 0)
-	topo.Position = UDim2.new(0.5, 0, 0, 6)
-	topo.Size = UDim2.fromOffset(360, 76)
+	topo.Size = UDim2.fromOffset(200, 34)
 	topo.Parent = gui
-	TemaUI.escalar(topo)
-	local placa = TemaUI.painel(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(168, 34) })
-	local selo = TemaUI.selo(placa, -12, -3, 40, COR.alerta)
-	selo.ZIndex = 2
-	local astro = Instance.new("Frame") -- sol (amarelo com raios) ou lua (crescente), em blocos
-	astro.BackgroundTransparency = 1
-	astro.Size = UDim2.fromOffset(40, 40)
-	astro.ZIndex = 2
-	astro.Parent = selo
-	local function desenharAstro(noite: boolean)
-		for _, c in astro:GetChildren() do c:Destroy() end
-		local function b(x: number, y: number, w: number, h: number, c: Color3)
-			local f = TemaUI.bloco(astro, x, y, w, h, c)
-			f.ZIndex = 3
-		end
-		if noite then
-			selo.BackgroundColor3 = COR.aco
-			b(13, 9, 12, 22, COR.papel); b(11, 13, 4, 14, COR.papel); b(19, 11, 9, 18, COR.aco); b(15, 12, 3, 3, COR.poeira)
-		else
-			selo.BackgroundColor3 = COR.alerta
-			b(13, 13, 14, 14, COR.papel); b(15, 15, 6, 4, Color3.new(1, 1, 1))
-			b(18, 5, 4, 5, COR.papel); b(18, 30, 4, 5, COR.papel); b(5, 18, 5, 4, COR.papel); b(30, 18, 5, 4, COR.papel)
-		end
+	local placa = TemaUI.quadro(topo, "chapa", 0, 0, 0, 0) :: Frame
+	placa.Size = UDim2.fromScale(1, 1)
+	local sol, lua = TemaUI.icone(topo, "sol", UDim2.fromOffset(23, 17)), TemaUI.icone(topo, "lua", UDim2.fromOffset(23, 17))
+	sol.ZIndex, lua.ZIndex = 2, 2
+	local function naPlaca(x: number, larg: number, cor: Color3): TextLabel
+		return TemaUI.tituloPapel(topo, 16, cor, { Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, larg, 1, 0), TextWrapped = false, ZIndex = 2 })
 	end
-	local noiteDesenhada: boolean? = nil
-	local relogio = texto(placa, { Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -30, 1, 0), TextSize = 24 })
-	local info = texto(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38), Size = UDim2.fromOffset(360, 20), TextSize = 16, TextColor3 = COR.ferrugem })
-	local tempoTxt = texto(topo, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(170, 200, 225) })
-	tempoTxt.Font = TemaUI.FONTE
+	local relogio = naPlaca(42, 60, COR.texto)
+	local risco = TemaUI.bloco(topo, 98, 10, 2, 14, COR.ferrugem) :: Frame
+	risco.ZIndex = 2
+	local info = naPlaca(108, 400, COR.ferrugem)
+	local tempoTxt = TemaUI.texto(topo, 13, Color3.fromRGB(223, 240, 244), { TextWrapped = false }) :: TextLabel
+	local escTopo = 1
+	local function arrumarTopo()
+		local cel = TemaUI.celular()
+		-- largura em passos de 8: não treme quando os segundos mudam
+		topo.Size = UDim2.fromOffset(math.ceil((108 + TemaUI.largura(info.Text) + 12) / 8) * 8, 34)
+		topo.AnchorPoint = Vector2.new(if cel then 0 else 0.5, 0)
+		topo.Position = if cel then UDim2.fromOffset(math.max(112, GuiService.TopbarInset.Min.X + 8), 4) else UDim2.new(0.5, 0, 0, 8 * escTopo)
+		tempoTxt.Position = if cel then UDim2.new(0, 6, 1, 2) else UDim2.new(1, 10, 0, 0)
+		tempoTxt.Size = UDim2.fromOffset(300, if cel then 16 else 34)
+	end
+	TemaUI.escalar(topo, function(e: number)
+		escTopo = e
+		arrumarTopo()
+	end)
+	info:GetPropertyChangedSignal("Text"):Connect(arrumarTopo)
 	local NOMES_TEMPO = { limpo = "CÉU LIMPO", nublado = "NUBLADO", chuva = "CHUVA", tempestade = "TEMPESTADE!", neblina = "NEBLINA" } :: { [string]: string }
-	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(700, 110), TextSize = 50, TextTransparency = 1 })
-	local sAviso = aviso:FindFirstChildOfClass("UIStroke")
-	if sAviso then sAviso.Thickness = 4; sAviso.Transparency = 1 end
+	local aviso = texto(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = if TemaUI.celular() then UDim2.new(0.5, 0, 1, -117) else UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(if TemaUI.celular() then 640 else 860, 110), TextSize = if TemaUI.celular() then 22 else 50, TextTransparency = 1 })
 	TemaUI.escalar(aviso)
 
 	local function mostrar(msg: string, cor: Color3)
@@ -81,18 +77,22 @@ function HudCiclo.start()
 		end)
 	end
 
-	-- barra de vida do chefe da onda, embaixo do relógio
+	-- barra de vida do chefe da onda, embaixo das barras de status (celular: ao lado delas)
 	local caixaChefe = Instance.new("Frame")
 	caixaChefe.BackgroundTransparency = 1
 	caixaChefe.AnchorPoint = Vector2.new(0.5, 0)
-	caixaChefe.Position = UDim2.new(0.5, 0, 0, 92)
-	caixaChefe.Size = UDim2.fromOffset(380, 92)
+	caixaChefe.Size = UDim2.fromOffset(360, 80)
 	caixaChefe.Parent = gui
-	TemaUI.escalar(caixaChefe)
-	local barraChefe = TemaUI.barra(caixaChefe, 10, 2, 360, "CHEFE DA ONDA", COR.vermelho)
-	local barraTerno = TemaUI.barra(caixaChefe, 10, 38, 360, "PACIENTE ZERO", COR.ferrugem)
+	local largChefe = if TemaUI.celular() then 204 else 360
+	local barraChefe = TemaUI.barra(caixaChefe, 0, 0, largChefe, "CHEFE DA ONDA", COR.vermelho, "zumbizinho", 28)
+	local barraTerno = TemaUI.barra(caixaChefe, 0, 30, largChefe, "PACIENTE ZERO", COR.ferrugem, "pessoa", 28)
 	-- o que ele mandou a horda fazer: dá para se preparar
-	local ordemTxt = texto(caixaChefe, { Position = UDim2.fromOffset(10, 70), Size = UDim2.fromOffset(360, 18), TextSize = 14, TextColor3 = Color3.fromRGB(235, 120, 100) })
+	local ordemTxt = TemaUI.texto(caixaChefe, 13, Color3.fromRGB(255, 170, 140), { Position = UDim2.fromOffset(0, 60), Size = UDim2.fromOffset(largChefe, if TemaUI.celular() then 30 else 18), TextWrapped = TemaUI.celular(), TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
+	TemaUI.escalar(caixaChefe, function(e: number)
+		local cel = TemaUI.celular()
+		caixaChefe.Position = if cel then UDim2.new(0.5, 10, 0, 62) else UDim2.new(0.5, 0, 0, 136 * e)
+		caixaChefe.Size = UDim2.fromOffset(largChefe, 80)
+	end)
 	barraChefe.caixa.Visible, barraTerno.caixa.Visible, ordemTxt.Visible = false, false, false
 
 	-- os avisos grandes vêm do servidor (Systems/Ondas): "tipo|texto"
@@ -130,6 +130,7 @@ function HudCiclo.start()
 	end
 
 	local acc = 0
+	local noiteDesenhada: boolean? = nil
 	RunService.Heartbeat:Connect(function(dt: number)
 		acc += dt
 		if acc < 0.25 then return end
@@ -137,10 +138,10 @@ function HudCiclo.start()
 		local h = Lighting.ClockTime
 		local hh, mm = math.floor(h), math.floor((h % 1) * 60)
 		local noite = workspace:GetAttribute("Noite") == true
-		relogio.Text = string.format("%02d:%02d", hh, mm) -- sol/lua vai no selo
+		relogio.Text = string.format("%02d:%02d", hh, mm)
 		if noiteDesenhada ~= noite then
 			noiteDesenhada = noite
-			desenharAstro(noite)
+			sol.Visible, lua.Visible = not noite, noite
 		end
 		-- tempo (Systems/Tempo) e o vento
 		local t = workspace:GetAttribute("Tempo") :: string? or "limpo"
@@ -165,7 +166,7 @@ function HudCiclo.start()
 			local falta = math.max(0, math.ceil((18.5 - h) / 12 * Config.DIA_SEGUNDOS))
 			local proxima = ((workspace:GetAttribute("Horda") :: number?) or 0) + 1
 			info.Text = string.format("ONDA %d EM %d:%02d", proxima, math.floor(falta / 60), falta % 60)
-			if falta <= Config.ONDA_ALERTA then info.TextColor3 = if falta % 2 == 0 then COR.vermelho else COR.papel end
+			if falta <= Config.ONDA_ALERTA then info.TextColor3 = if falta % 2 == 0 then COR.vermelho else COR.texto end
 		end
 		for _, z in CollectionService:GetTagged("Zumbi") do
 			local ehChefe, ehTerno = z:GetAttribute("Chefe"), z:GetAttribute("Terno")

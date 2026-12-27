@@ -15,7 +15,7 @@ local COR = TemaUI.COR
 local Bau = {}
 
 local jogador = Players.LocalPlayer
-local COLUNAS, PASSO, TAM = 10, 56, 50
+local PASSO, TAM = 46, 44
 local MEUS = Config.INVENTARIO_ESPACOS + Config.MOCHILA_ESPACOS + Config.CINTO_ESPACOS + 5 -- + bolsos das roupas
 
 type Celula = { botao: TextButton, icone: Frame, qtd: TextLabel, id: string }
@@ -28,12 +28,8 @@ local atual: Model? = nil
 local ligada: RBXScriptConnection? = nil
 
 local function desenhar(f: Frame, id: string)
-	for _, c in f:GetChildren() do c:Destroy() end
 	local d = Itens.POR_ID[id]
-	local k = f.Size.X.Offset / 16
-	for _, r in if d then d.icone else {} do
-		TemaUI.bloco(f, math.floor(r[1] * k), math.floor(r[2] * k), math.ceil(r[3] * k), math.ceil(r[4] * k), r[5])
-	end
+	TemaUI.desenharItem(f, d and d.icone)
 end
 
 local function ler(json: any): { Espaco }
@@ -88,42 +84,44 @@ local function criar()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local linhasB, linhasM = math.ceil(Config.BAU_ESPACOS / COLUNAS), math.ceil(MEUS / COLUNAS)
-	local yM = 66 + linhasB * PASSO + 44
-	local larg, alt = COLUNAS * PASSO + 22, yM + linhasM * PASSO + 14
-	painel = TemaUI.painel(nil, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(larg, alt), Visible = false }) :: Frame
+	gui.IgnoreGuiInset = true
+	-- PC: o baú em cima (10 colunas) e o inventário embaixo. Celular: lado a lado (8 e 5 colunas), na altura toda
+	local cel = TemaUI.celular()
+	local colB, colM = if cel then 8 else 10, if cel then 5 else 10
+	local linhasB, linhasM = math.ceil(Config.BAU_ESPACOS / colB), math.ceil(MEUS / colM)
+	local yB = if cel then 64 else 50
+	local xM, yM = if cel then 16 + colB * PASSO + 10 else 16, if cel then yB else yB + linhasB * PASSO + 46
+	local larg = if cel then xM + colM * PASSO + 14 else 30 + colB * PASSO
+	local alt = if cel then yB + linhasB * PASSO + 42 else yM + linhasM * PASSO + 38
+	painel = TemaUI.painel(nil, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if cel then 0 else 20), Size = UDim2.fromOffset(larg, alt), Visible = false }) :: Frame
 	painel:SetAttribute("Tela", true) -- aberta: a câmera do ombro solta o cursor
 	painel.Parent = gui
 	TemaUI.escalar(painel, nil, Vector2.new(larg, alt))
-	TemaUI.fita(painel, 34, -10)
-	local titulo = TemaUI.titulo(painel, 20, COR.papel, { Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(250, 24), TextWrapped = false }) :: TextLabel
-	titulo.Text = "BAÚ DO CAMINHÃO"
-	dica = TemaUI.texto(painel, 12, COR.apagado, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 16) }) :: TextLabel
-	local meu = TemaUI.titulo(painel, 18, COR.papel, { Position = UDim2.fromOffset(14, yM - 34), Size = UDim2.fromOffset(250, 22), TextWrapped = false }) :: TextLabel
-	meu.Text = "SEU INVENTÁRIO"
+	local x0 = if cel then 104 else 0 -- celular: desvia dos botões do Roblox, que ficam por cima do canto
+	TemaUI.etiqueta(painel, "BAÚ DO CAMINHÃO", 20, { Position = UDim2.fromOffset(18 + x0, if cel then 20 else -12) })
+	dica = TemaUI.escrito(painel, 12, COR.apagado, { Position = UDim2.new(0, 18, 1, if cel then -40 else -34), Size = if cel then UDim2.fromOffset(360, 26) else UDim2.new(1, -36, 0, 18) }) :: TextLabel
+	TemaUI.tituloPapel(painel, 18, nil, { Text = "SEU INVENTÁRIO", Position = UDim2.fromOffset(xM + 2, if cel then yM + linhasM * PASSO + 6 else yM - 30), Size = UDim2.fromOffset(200, 20), TextWrapped = false })
 	local function botao(txt: string, cor: Color3, pos: UDim2, op: string)
-		local b = TemaUI.botao(painel, txt, cor, { Size = UDim2.fromOffset(130, 28), Position = pos, TextSize = 14 }) :: TextButton
+		local b = TemaUI.botao(painel, txt, cor, { Size = UDim2.fromOffset(if cel then 132 else 140, if cel then 44 else 32), Position = pos }) :: TextButton
 		b.MouseButton1Click:Connect(function() if atual then evBau:FireServer(atual, op) end end)
 	end
-	botao("PEGAR TUDO", COR.ok, UDim2.new(1, -180, 0, 8), "pegarTudo")
-	botao("GUARDAR TUDO", COR.alerta, UDim2.new(1, -144, 0, yM - 38), "guardarTudo")
-	local x = TemaUI.botao(painel, "X", COR.vermelho, { Size = UDim2.fromOffset(30, 28), Position = UDim2.new(1, -40, 0, 8), TextColor3 = COR.papel }) :: TextButton
+	botao("PEGAR TUDO", COR.ok, if cel then UDim2.fromOffset(300, 14) else UDim2.new(1, -206, 0, 12), "pegarTudo")
+	botao("GUARDAR TUDO", COR.alerta, if cel then UDim2.fromOffset(436, 14) else UDim2.new(1, -156, 0, yM - 38), "guardarTudo")
+	local x = TemaUI.fechar(painel, { Position = UDim2.new(1, -58, 0, if cel then 14 else 2) }) :: TextButton
 	x.MouseButton1Click:Connect(fechar)
-	local function grade(n: number, y0: number, op: string): { Celula }
+	local function grade(n: number, gx: number, gy: number, colunas: number, op: string): { Celula }
 		local r: { Celula } = {}
 		for i = 1, n do
-			local b = TemaUI.botao(painel, "", COR.buraco, {
-				Size = UDim2.fromOffset(TAM, TAM), Position = UDim2.fromOffset(14 + ((i - 1) % COLUNAS) * PASSO, y0 + math.floor((i - 1) / COLUNAS) * PASSO),
-			}) :: TextButton
-			local ic = TemaUI.bloco(b, 5, 3, 40, 40, COR.buraco) :: Frame
+			local b = TemaUI.espaco(painel, gx + ((i - 1) % colunas) * PASSO, gy + (i - 1) // colunas * PASSO, TAM) :: TextButton
+			local ic = TemaUI.bloco(b, 6, 6, 32, 32, COR.buraco) :: Frame
 			ic.BackgroundTransparency = 1
-			local q = TemaUI.texto(b, 14, COR.papel, { Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, -4, 0, 16), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 }) :: TextLabel
+			local q = TemaUI.titulo(b, 16, COR.papel, { Position = UDim2.fromOffset(2, TAM - 22), Size = UDim2.fromOffset(TAM - 8, 18), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 3 }) :: TextLabel
 			b.MouseButton1Click:Connect(function() if atual and r[i].id ~= "" then evBau:FireServer(atual, op, i) end end)
 			r[i] = { botao = b, icone = ic, qtd = q, id = "" }
 		end
 		return r
 	end
-	cBau, cMeus = grade(Config.BAU_ESPACOS, 66, "pegar"), grade(MEUS, yM, "guardar")
+	cBau, cMeus = grade(Config.BAU_ESPACOS, 16, yB, colB, "pegar"), grade(MEUS, xM, yM, colM, "guardar")
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
 

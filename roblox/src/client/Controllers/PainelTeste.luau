@@ -2,7 +2,7 @@
 -- Versão beta: número da versão no canto da tela (todo mundo) e o PAINEL DE TESTE (tecla P), só para quem o
 -- servidor marcou como testador (no Studio, o dono do jogo e Config.TESTADORES). Os botões só pedem; quem faz é o
 -- servidor (Systems/Teste). Embaixo, o diagnóstico e os últimos erros do servidor e deste cliente, para tirar print
--- e mandar. Visual do TemaUI (painel de metal, títulos em etiqueta de papel, botões de quadrinho); encolhe no celular.
+-- e mandar. Visual do TemaUI; os botões (centenas) usam a letra normal para não pesar.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
@@ -23,11 +23,6 @@ local painel: Frame? = nil
 local textoErros: TextLabel
 local errosCliente: { string } = {}
 
-local function texto(pai: Instance, t: string, tam: number, cor: Color3?): TextLabel
-	local l = TemaUI.titulo(pai, tam, cor or COR.papel, { Text = t, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
-	return l
-end
-
 type Botao = { nome: string, cmd: string, arg: any, aqui: ((TextButton) -> ())? } -- aqui: resolve neste cliente, sem pedir ao servidor
 
 local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Botao })
@@ -43,9 +38,9 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	lista.Parent = caixa
 	local suporte = Instance.new("Frame")
 	suporte.BackgroundTransparency = 1
-	suporte.Size = UDim2.new(1, 0, 0, 24)
+	suporte.Size = UDim2.new(1, 0, 0, 32)
 	suporte.Parent = caixa
-	TemaUI.etiqueta(suporte, titulo, 14, { Position = UDim2.fromOffset(2, 2), Size = UDim2.fromOffset(0, 20) })
+	TemaUI.etiqueta(suporte, titulo)
 	local grade = Instance.new("Frame")
 	grade.BackgroundTransparency = 1
 	grade.Size = UDim2.new(1, 0, 0, 0)
@@ -53,16 +48,12 @@ local function secao(pai: Instance, ordem: number, titulo: string, botoes: { Bot
 	grade.LayoutOrder = 2
 	grade.Parent = caixa
 	local g = Instance.new("UIGridLayout")
-	g.CellSize = UDim2.fromOffset(126, 26)
+	g.CellSize = UDim2.fromOffset(126, if TemaUI.celular() then 44 else 32)
 	g.CellPadding = UDim2.fromOffset(4, 4)
 	g.SortOrder = Enum.SortOrder.LayoutOrder
 	g.Parent = grade
 	for i, b in botoes do
-		local bt = TemaUI.botao(nil, b.nome, COR.painelClaro, { LayoutOrder = i, TextSize = 12, TextColor3 = COR.papel, Font = TemaUI.FONTE }) :: TextButton
-		local lim = Instance.new("UITextSizeConstraint")
-		lim.MaxTextSize = 12
-		lim.Parent = bt
-		bt.TextScaled = true
+		local bt = TemaUI.botao(nil, b.nome, COR.poeira, { LayoutOrder = i, Size = UDim2.fromScale(1, 1) }, true) :: TextButton
 		bt.Parent = grade
 		bt.Activated:Connect(function()
 			if b.aqui then b.aqui(bt) else evTeste:FireServer(b.cmd, b.arg) end
@@ -82,7 +73,7 @@ local function atualizarErros()
 	table.insert(partes, if serv then "ERROS DO SERVIDOR:\n" .. serv else "ERROS DO SERVIDOR: NENHUM")
 	table.insert(partes, if #errosCliente > 0 then "ERROS DO CLIENTE:\n" .. table.concat(errosCliente, "\n") else "ERROS DO CLIENTE: NENHUM")
 	textoErros.Text = table.concat(partes, "\n")
-	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then COR.ferrugem else COR.ok
+	textoErros.TextColor3 = if init or serv or #errosCliente > 0 then COR.ferrugem else COR.okTexto
 end
 
 local function criarPainel(gui: ScreenGui)
@@ -92,21 +83,17 @@ local function criarPainel(gui: ScreenGui)
 	painel = quadro
 	quadro:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	quadro.Parent = gui
-	TemaUI.fita(quadro, 470, 7, 56)
 	TemaUI.escalar(quadro, function(e: number) quadro.Size = UDim2.new(0, 556, 0.8 / e, 0) end, Vector2.new(580, 0)) -- celular: mesma altura
-	local titulo = texto(quadro, "PAINEL DE TESTE (BETA) - P FECHA", 18, COR.alerta)
-	titulo.Position = UDim2.fromOffset(10, 6)
-	titulo.Size = UDim2.new(1, -20, 0, 22)
-	titulo.TextXAlignment = Enum.TextXAlignment.Left
+	TemaUI.tituloPapel(quadro, 18, COR.ferrugem, { Text = "PAINEL DE TESTE (BETA) - P FECHA", Position = UDim2.fromOffset(18, 14), Size = UDim2.new(1, -36, 0, 20), TextWrapped = false })
 	local rolagem = Instance.new("ScrollingFrame")
 	rolagem.BackgroundTransparency = 1
 	rolagem.BorderSizePixel = 0
-	rolagem.Position = UDim2.fromOffset(10, 34)
-	rolagem.Size = UDim2.new(1, -16, 1, -42)
+	rolagem.Position = UDim2.fromOffset(16, 38)
+	rolagem.Size = UDim2.new(1, -28, 1, -54)
 	rolagem.CanvasSize = UDim2.new()
 	rolagem.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	rolagem.ScrollBarThickness = 6
-	rolagem.ScrollBarImageColor3 = COR.poeira
+	rolagem.ScrollBarImageColor3 = COR.madeira
 	rolagem.Parent = quadro
 	local lista = Instance.new("UIListLayout")
 	lista.SortOrder = Enum.SortOrder.LayoutOrder
@@ -128,7 +115,7 @@ local function criarPainel(gui: ScreenGui)
 	})
 	local itens: { Botao } = {}
 	for _, d in Itens.LISTA do
-		if d.id ~= "granada" then table.insert(itens, { nome = string.upper(d.nome), cmd = "item", arg = d.id }) end
+		if d.id ~= "granada" then table.insert(itens, { nome = TemaUI.maiusculas(d.nome), cmd = "item", arg = d.id }) end
 	end
 	secao(rolagem, 3, "ITENS (VÃO PARA O INVENTÁRIO)", itens)
 	secao(rolagem, 4, "VIDA, FOME E SEDE", {
@@ -207,15 +194,14 @@ local function criarPainel(gui: ScreenGui)
 	for _, c in ChefesModelo.LISTA do table.insert(chefes, { nome = `{c.onda}: {c.nome}`, cmd = "chefe", arg = c.onda }) end
 	secao(rolagem, 8, "CHEFES", chefes)
 	local diag = Instance.new("Frame")
-	diag.BackgroundColor3 = COR.buraco
+	diag.BackgroundColor3 = COR.cartao
 	diag.BorderSizePixel = 0
-	TemaUI.cantos(diag, 6)
-	TemaUI.contorno(diag, 2)
+	TemaUI.contorno(diag, 2, COR.madeira)
 	diag.Size = UDim2.new(1, -8, 0, 0)
 	diag.AutomaticSize = Enum.AutomaticSize.Y
 	diag.LayoutOrder = 9
 	diag.Parent = rolagem
-	textoErros = texto(diag, "", 11)
+	textoErros = TemaUI.escrito(diag, 12)
 	textoErros.Font = TemaUI.FONTE_CODIGO
 	textoErros.Size = UDim2.new(1, -12, 0, 0)
 	textoErros.Position = UDim2.fromOffset(6, 6)
@@ -234,12 +220,17 @@ function PainelTeste.start()
 	gui.Name = "Beta"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = jogador:WaitForChild("PlayerGui")
-	-- versão no canto (todo mundo vê)
-	local v = texto(gui, `FIM DO MUNDO  v{Config.VERSAO}`, 13, COR.poeira)
+	-- versão no canto (todo mundo vê), atrás das outras telas
+	local guiV = Instance.new("ScreenGui")
+	guiV.Name = "Versao"
+	guiV.ResetOnSpawn = false
+	guiV.Parent = gui.Parent
+	local v = TemaUI.texto(guiV, 12, nil, { Text = `FIM DO MUNDO  v{Config.VERSAO}`, TextWrapped = false })
 	v.AnchorPoint = Vector2.new(1, 1)
 	v.Position = UDim2.new(1, -8, 1, -4)
-	v.Size = UDim2.fromOffset(300, 16)
+	v.Size = UDim2.fromOffset(360, 16)
 	v.TextXAlignment = Enum.TextXAlignment.Right
 	v.TextTransparency = 0.25
 	local sv = v:FindFirstChildOfClass("UIStroke")

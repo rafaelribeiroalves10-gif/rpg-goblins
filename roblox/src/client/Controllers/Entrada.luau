@@ -2,8 +2,8 @@
 -- Tela de entrada: título, JOGAR, PERSONAGEM (Controllers/Menu), GENÉTICA (Controllers/Genetica) e os controles.
 -- Quem está aqui ainda não nasceu (Systems/Personagens, atributo "NaEntrada" = hora em que nasce sozinho), então nada
 -- pode atacar. JOGAR só pede; a tela fecha quando o personagem aparece. Morrer e renascer não abre de novo.
--- O fundo é opaco e fica por cima dos outros HUDs (DisplayOrder 50); Menu e Genética abrem por cima dele. Tudo em
--- Frames: a cidade é feita de blocos e o sobrevivente é um ViewportFrame montado com Shared/Aparencia.
+-- O fundo é opaco e fica por cima dos outros HUDs (DisplayOrder 50); Menu e Genética abrem por cima dele. A cidade é
+-- feita de Frames e o sobrevivente é um ViewportFrame montado com Shared/Aparencia. Celular deitado: arrumação própria.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
@@ -56,33 +56,38 @@ local function quadro(pai: Instance, pos: UDim2, tam: UDim2, cor: Color3): Frame
 	return f
 end
 
--- entardecer com o sol baixo, duas fileiras de prédios quebrados, algumas janelas acesas e a rua
+-- entardecer em faixas com o sol baixo em degraus, duas fileiras de prédios quebrados, janelas acesas e a rua
+local hex = Color3.fromHex
+local CEU = { hex("4a2b45"), hex("7a3a48"), hex("b2554a"), hex("e08a50"), hex("f5bd6a") }
+local LONGE, PERTO, CHAO, FAIXA, JANELA, SOL = hex("6b3546"), hex("33202e"), hex("2a1a24"), hex("8a5a50"), hex("ffd45e"), hex("ffe49a")
 local function cenario(pai: Frame)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, COR.buraco), ColorSequenceKeypoint.new(0.45, COR.ferrugemEscura), ColorSequenceKeypoint.new(1, COR.ferrugem),
-	})
-	pai.BackgroundColor3 = Color3.new(1, 1, 1)
-	g.Parent = pai
-	local sol = quadro(pai, UDim2.fromScale(0.5, 0.62), UDim2.fromScale(0.34, 0.34), COR.alerta)
+	for i, c in CEU do quadro(pai, UDim2.fromScale(0, 0.86 * (i - 1) / 5), UDim2.fromScale(1, 0.173), c) end
+	local sol = quadro(pai, UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.34, 0.34), SOL)
 	sol.AnchorPoint = Vector2.new(0.5, 0.5)
-	sol.BackgroundTransparency = 0.25
+	sol.BackgroundTransparency = 1
 	Instance.new("UIAspectRatioConstraint").Parent = sol
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0.5, 0)
-	c.Parent = sol
+	for i = 0, 16 do -- círculo em 17 degraus
+		local y = (i - 8) / 8.5
+		local l = math.round(math.sqrt(1 - y * y) * 17) / 17
+		quadro(sol, UDim2.fromScale(0.5 - l / 2, i / 17), UDim2.new(l, 0, 1 / 17, 1), SOL)
+	end
 	-- { x, largura, altura } em fração da tela
 	local longe = { { 0, 0.07, 0.42 }, { 0.09, 0.05, 0.5 }, { 0.16, 0.09, 0.36 }, { 0.27, 0.05, 0.46 }, { 0.34, 0.08, 0.32 }, { 0.6, 0.06, 0.38 }, { 0.68, 0.09, 0.47 }, { 0.79, 0.05, 0.35 }, { 0.86, 0.08, 0.52 }, { 0.95, 0.05, 0.4 } }
-	for _, p in longe do quadro(pai, UDim2.fromScale(p[1], 0.86 - p[3]), UDim2.fromScale(p[2], p[3]), COR.ferrugemEscura:Lerp(COR.nanquim, 0.45)) end
 	local perto = { { -0.01, 0.1, 0.34 }, { 0.1, 0.07, 0.22 }, { 0.19, 0.08, 0.3 }, { 0.29, 0.06, 0.16 }, { 0.62, 0.07, 0.18 }, { 0.71, 0.09, 0.28 }, { 0.82, 0.06, 0.2 }, { 0.9, 0.11, 0.36 } }
-	for i, p in perto do
-		quadro(pai, UDim2.fromScale(p[1], 0.86 - p[3]), UDim2.fromScale(p[2], p[3] + 0.01), COR.nanquim)
-		quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.55, 0.835 - p[3]), UDim2.fromScale(p[2] * 0.3, 0.03), COR.nanquim) -- pedaço de parede no topo quebrado
-		if i % 2 == 1 then quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.3, 0.9 - p[3]), UDim2.fromScale(0.012, 0.028), COR.alerta) end -- janela acesa
+	for fila, lista in { longe, perto } do
+		local cor = if fila == 1 then LONGE else PERTO
+		for i, p in lista do
+			quadro(pai, UDim2.fromScale(p[1], 0.86 - p[3]), UDim2.fromScale(p[2], p[3] + 0.01), cor)
+			quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.55, 0.835 - p[3]), UDim2.fromScale(p[2] * 0.3, 0.03), cor) -- pedaço de parede no topo quebrado
+			if fila == 2 and i % 2 == 1 then -- janela acesa
+				local j = quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.3, 0.9 - p[3]), UDim2.fromOffset(10, 12), JANELA)
+				quadro(j, UDim2.fromOffset(4, 0), UDim2.fromOffset(2, 12), cor)
+				quadro(j, UDim2.fromOffset(0, 6), UDim2.fromOffset(10, 2), cor)
+			end
+		end
 	end
-	quadro(pai, UDim2.fromScale(0, 0.86), UDim2.fromScale(1, 0.14), COR.nanquim)
-	for i = 0, 7 do quadro(pai, UDim2.fromScale(i / 8 + 0.03, 0.935), UDim2.fromScale(0.06, 0.008), COR.concreto).BackgroundTransparency = 0.5 end
+	quadro(pai, UDim2.fromScale(0, 0.86), UDim2.fromScale(1, 0.14), CHAO)
+	for i = 0, 7 do quadro(pai, UDim2.fromScale(i / 8 + 0.03, 0.935), UDim2.new(0.06, 0, 0, 4), FAIXA) end
 end
 
 -- ===================== o sobrevivente, com a aparência atual =====================
@@ -130,39 +135,54 @@ local function atualizarBoneco()
 end
 
 -- ===================== controles =====================
-local function criarControles()
-	cartao = TemaUI.painel(tela, { Name = "Controles", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.fromOffset(410, 300) })
-	TemaUI.fita(cartao, 330, 6, 56)
-	TemaUI.etiqueta(cartao, "CONTROLES", 18, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(0, 28) }).Rotation = -1.5
-	local paginas: { [string]: Frame } = {}
-	local abas: { [string]: TextButton } = {}
-	local function mostrar(qual: string)
-		for nome, p in paginas do
-			p.Visible = nome == qual
-			TemaUI.ligar(abas[nome], nome == qual, COR.alerta)
+local ABAS = { "computador", "celular" }
+local abaBt: { [string]: TextButton } = {}
+local paginas: { [string]: Frame } = {}
+local function mostrarAba(qual: string)
+	for nome, p in paginas do
+		p.Visible = nome == qual
+		TemaUI.ligar(abaBt[nome], nome == qual)
+	end
+end
+
+-- monta as duas tabelas no tamanho da tela (no celular o cartão é estreito e alto)
+local function arrumarControles(cel: boolean)
+	cartao.Size = if cel then UDim2.fromOffset(304, 326) else UDim2.fromOffset(456, 224)
+	for i, nome in ABAS do
+		local b = abaBt[nome]
+		b.Position = if cel then UDim2.fromOffset(14 + (i - 1) * 140, 20) else UDim2.fromOffset(180 + (i - 1) * 132, 14)
+		b.Size = if cel then UDim2.fromOffset(136, 44) else UDim2.fromOffset(128, 34)
+		local p = paginas[nome]
+		p:ClearAllChildren()
+		p.Position = if cel then UDim2.fromOffset(16, 70) else UDim2.fromOffset(18, 54)
+		p.Size = if cel then UDim2.fromOffset(272, 244) else UDim2.fromOffset(420, 158)
+		local duas = nome == "computador"
+		local tecla = if duas then 76 else 104
+		local larg = if not duas then p.Size.X.Offset elseif cel then 136 else 210
+		local passo = if cel then 40 else 26
+		for k, par in CONTROLES[nome] do
+			local x, y = if duas then (k - 1) // 6 * larg else 0, (if duas then (k - 1) % 6 else k - 1) * passo
+			local aperto = duas and cel -- celular olhando os controles do PC: tecla em cima da outra, letra menor
+			local chip = TemaUI.quadro(p, "tecla", x, y + (passo - 24) // 2, if aperto then 72 else tecla, 24)
+			TemaUI.tituloPapel(chip, 14, nil, { Text = par[1], Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+			local tx = x + (if aperto then 76 else tecla + 8)
+			TemaUI.escrito(p, if aperto then 12 else 14, nil, { Text = par[2], Position = UDim2.fromOffset(tx, y), Size = UDim2.fromOffset(x + larg - tx, passo) })
 		end
 	end
-	for i, nome in { "computador", "celular" } do
-		local b = TemaUI.botao(cartao, string.upper(nome), COR.painelClaro, { Position = UDim2.fromOffset(152 + (i - 1) * 124, 8), Size = UDim2.fromOffset(118, 38), TextSize = 14 })
-		b.Activated:Connect(function() mostrar(nome) end)
-		abas[nome] = b
-		local p = quadro(cartao, UDim2.fromOffset(12, 52), UDim2.fromOffset(386, 236), COR.painel)
+end
+
+local function criarControles()
+	cartao = TemaUI.painel(tela, { Name = "Controles" })
+	TemaUI.etiqueta(cartao, "CONTROLES", 18, { Position = UDim2.fromOffset(18, -12) })
+	for _, nome in ABAS do
+		local b = TemaUI.botao(cartao, TemaUI.maiusculas(nome), COR.poeira)
+		b.Activated:Connect(function() mostrarAba(nome) end)
+		abaBt[nome] = b
+		local p = quadro(cartao, UDim2.new(), UDim2.new(), COR.painel)
 		p.BackgroundTransparency = 1
 		paginas[nome] = p
-		local duas = nome == "computador"
-		local tecla = if duas then 78 else 104
-		for k, par in CONTROLES[nome] do
-			local col, lin = if duas then (k - 1) // 6 else 0, if duas then (k - 1) % 6 else k - 1
-			local x, y = col * 193, lin * 39
-			local chip = TemaUI.titulo(p, 14, COR.nanquim, { Text = par[1], Position = UDim2.fromOffset(x, y + 4), Size = UDim2.fromOffset(tecla, 28), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, BackgroundTransparency = 0, BackgroundColor3 = COR.papel })
-			local s = chip:FindFirstChildOfClass("UIStroke")
-			if s then s:Destroy() end
-			TemaUI.contorno(chip, 2)
-			TemaUI.cantos(chip, 5)
-			TemaUI.texto(p, 14, COR.papel, { Text = par[2], Position = UDim2.fromOffset(x + tecla + 8, y), Size = UDim2.fromOffset((if duas then 189 else 386) - tecla - 8, 36) })
-		end
 	end
-	mostrar(if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "celular" else "computador")
+	mostrarAba(if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "celular" else "computador")
 end
 
 local function fechar()
@@ -199,14 +219,15 @@ local function atualizar()
 		return
 	end
 	local pronto = typeof(ate) == "number"
-	TemaUI.ligar(jogarBt, pronto, COR.alerta)
+	local corJogar = if pronto then COR.alerta else COR.desligado
+	if jogarBt.BackgroundColor3 ~= corJogar then jogarBt.BackgroundColor3 = corJogar end
 	jogarBt.Text = if os.clock() - pediuEm < 4 then "ENTRANDO..." elseif pronto then "JOGAR" else "CARREGANDO..." -- sem resposta: dá para tocar de novo
 	local falta = if pronto then math.max(0, math.ceil((ate :: number) - workspace:GetServerTimeNow())) else 0
 	contagem.Text = if pronto then `Você entra sozinho em {falta // 60}:{string.format("%02d", falta % 60)}` else "Procurando seu sobrevivente..."
-	contagem.TextColor3 = if pronto and falta <= 30 then COR.alerta else COR.poeira
+	contagem.TextColor3 = if pronto and falta <= 30 then COR.alerta else COR.papel
 	local ok, g = pcall(HttpService.JSONDecode, HttpService, (jogador:GetAttribute("Genetica") or "") :: string)
 	local n = if ok and typeof(g) == "table" then g.rolagens else 0
-	genesBt.Text = if n > 0 then `GENÉTICA  ({n} {if n == 1 then "ROLAGEM" else "ROLAGENS"})` else "GENÉTICA"
+	genesBt.Text = if n > 0 then `GENÉTICA ({n} {if n == 1 then "ROLAGEM" else "ROLAGENS"})` else "GENÉTICA"
 	cartao.Visible = not Menu.estaAberto() -- o menu do personagem abre no lugar dos controles
 end
 
@@ -223,7 +244,8 @@ local function criar()
 	cenario(ceu)
 	guiFundo.Parent = pg
 
-	gui = Instance.new("ScreenGui") -- o conteúdo fica na área segura (padrão do ScreenInsets)
+	gui = Instance.new("ScreenGui") -- fora do entalhe; os botões do Roblox no topo são desviados em `arrumar`
+	gui.IgnoreGuiInset = true
 	gui.Name = "Entrada"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 51
@@ -242,25 +264,58 @@ local function criar()
 	camera.Parent = visor
 	visor.CurrentCamera = camera
 	visor.Parent = tela
-	TemaUI.escalarDentro(tela, gui, 900, 420, function(_, w: number, h: number)
-		tela.Size = UDim2.fromOffset(w, h)
-		local meio = w - 380 - 430 -- entre os botões e os controles
-		visor.Visible = meio >= 90
-		visor.Position = UDim2.fromOffset(380 + meio / 2, h - 6)
-		visor.Size = UDim2.fromOffset(math.min(meio + 40, 340), math.min(h - 20, 480))
-	end)
-
-	local col = quadro(tela, UDim2.new(0, 24, 0.5, 0), UDim2.fromOffset(350, 384), COR.nanquim)
-	col.AnchorPoint = Vector2.new(0, 0.5)
+	local col = quadro(tela, UDim2.new(), UDim2.fromOffset(300, 350), COR.nanquim)
 	col.BackgroundTransparency = 1
-	TemaUI.etiqueta(col, `SOBREVIVA A {OndasRegra.ULTIMA} ONDAS`, 16, { Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(0, 26) }).Rotation = -2
-	local tit = TemaUI.titulo(col, 60, COR.alerta, { Text = "FIM DO\nMUNDO", Position = UDim2.fromOffset(0, 38), Size = UDim2.fromOffset(350, 124), TextWrapped = false })
-	local s = tit:FindFirstChildOfClass("UIStroke")
-	if s then s.Thickness = 5 end
-	jogarBt = TemaUI.botao(col, "CARREGANDO...", COR.alerta, { Position = UDim2.fromOffset(0, 176), Size = UDim2.fromOffset(320, 66), TextSize = 34 })
-	local pers = TemaUI.botao(col, "PERSONAGEM", COR.poeira, { Position = UDim2.fromOffset(0, 252), Size = UDim2.fromOffset(320, 46), TextSize = 20 })
-	genesBt = TemaUI.botao(col, "GENÉTICA", COR.ok, { Position = UDim2.fromOffset(0, 308), Size = UDim2.fromOffset(320, 46), TextSize = 20 })
-	contagem = TemaUI.texto(col, 14, COR.poeira, { Position = UDim2.fromOffset(2, 361), Size = UDim2.fromOffset(330, 20), TextWrapped = false })
+	local etq = TemaUI.etiqueta(col, `SOBREVIVA A {OndasRegra.ULTIMA} ONDAS`)
+	local mascote = TemaUI.icone(col, "zumbi", UDim2.new())
+	jogarBt = TemaUI.botao(col, "CARREGANDO...", COR.desligado)
+	local pers = TemaUI.botao(col, "PERSONAGEM", COR.poeira)
+	genesBt = TemaUI.botao(col, "GENÉTICA", COR.ok)
+	contagem = TemaUI.texto(col, 14, COR.papel, { TextWrapped = false })
+	criarControles()
+	local titulo: { GuiObject } = {}
+	local celAntes: boolean? = nil
+	TemaUI.escalarDentro(tela, gui, if TemaUI.celular() then 640 else 960, if TemaUI.celular() then 350 else 420, function(s: number, w: number, h: number)
+		local cel = TemaUI.celular()
+		tela.Size = UDim2.fromOffset(w, h)
+		if cel ~= celAntes then
+			celAntes = cel
+			for _, t in titulo do t:Destroy() end
+			table.clear(titulo)
+			-- no celular o título é menor; sem a folha vira texto comum
+			local y, alt = if cel then 56 else 38, if cel then 54 else 72
+			local fim = TemaUI.letreiro(col, if cel then "fim_p" else "fim")
+			if fim then
+				local mundo = TemaUI.letreiro(col, if cel then "mundo_p" else "mundo")
+				fim.Position, mundo.Position = UDim2.fromOffset(0, y), UDim2.fromOffset(0, y + alt)
+				titulo = { fim, mundo }
+			else
+				titulo = { TemaUI.texto(col, if cel then 48 else 62, COR.alerta, { Text = "FIM DO\nMUNDO", Position = UDim2.fromOffset(2, y), Size = UDim2.fromOffset(300, alt * 2), TextWrapped = false }) }
+			end
+			y += alt * 2 + 4
+			local larg = if cel then 244 else 252
+			for i, b in { jogarBt, pers, genesBt } do
+				local a = if i == 1 then 52 elseif cel then 44 else 40
+				b.Position, b.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(larg, a)
+				y += a + 4
+			end
+			contagem.Position, contagem.Size = UDim2.fromOffset(4, y), UDim2.fromOffset(290, 18)
+			arrumarControles(cel)
+		end
+		-- celular: a etiqueta fica ao lado dos botões do Roblox e o resto desce até a base da barra do topo
+		local topo = GuiService.TopbarInset
+		local ex = if cel then math.max(0, (topo.Min.X + 8) / s - 16) else 0
+		etq.Position = UDim2.fromOffset(ex, if cel then 10 else 0)
+		mascote.Position = if cel then UDim2.fromOffset(206, 84) else UDim2.fromOffset(etq.Size.X.Offset + 24, 6)
+		col.Position = if cel then UDim2.fromOffset(16, math.max(0, (h - 350) // 2)) else UDim2.fromOffset(48, (h - 350) // 2)
+		local cw, ch = cartao.Size.X.Offset, cartao.Size.Y.Offset
+		cartao.Position = UDim2.fromOffset(w - cw - (if cel then 12 else 48), if cel then math.min(36, h - ch - 4) else (h - ch) // 2)
+		local x0 = if cel then 262 else 310
+		local meio = w - x0 - cw - (if cel then 20 else 60) -- entre os botões e os controles
+		visor.Visible = meio >= 80
+		visor.Position = UDim2.fromOffset(x0 + meio // 2, h - 6)
+		visor.Size = UDim2.fromOffset(math.min(meio + 40, 380), math.min(h - (if cel then 60 else 100), 560))
+	end)
 	jogarBt.Activated:Connect(pedirJogar)
 	pers.Activated:Connect(function()
 		Menu.naFrente(true)
@@ -268,7 +323,6 @@ local function criar()
 		atualizar()
 	end)
 	genesBt.Activated:Connect(function() Genetica.alternar(true) end)
-	criarControles()
 	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then GuiService.SelectedObject = jogarBt end
 end
 

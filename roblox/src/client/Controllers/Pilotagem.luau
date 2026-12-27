@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local evBau = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Bau") :: RemoteEvent
 local evAtropelou = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Atropelou") :: RemoteEvent
 
@@ -29,54 +30,26 @@ local function criarHud()
 	hud.Name = "Velocimetro"
 	hud.ResetOnSpawn = false
 	hud.Enabled = false
-	velTxt = Instance.new("TextLabel")
-	velTxt.BackgroundTransparency = 1
-	velTxt.Position = UDim2.new(0, 24, 1, -110)
-	velTxt.Size = UDim2.fromOffset(260, 60)
-	velTxt.Font = Enum.Font.Arcade
-	velTxt.TextSize = 48
-	velTxt.TextXAlignment = Enum.TextXAlignment.Left
-	velTxt.TextColor3 = Color3.fromRGB(240, 226, 196)
-	velTxt.TextStrokeTransparency = 0.3
-	velTxt.Text = "0 km/h"
-	velTxt.Parent = hud
-	dicaTxt = velTxt:Clone()
-	dicaTxt.Position = UDim2.new(0, 24, 1, -48)
-	dicaTxt.Size = UDim2.new(1, -48, 0, 24)
-	dicaTxt.TextSize = 16
-	dicaTxt.Font = Enum.Font.GothamMedium
-	dicaTxt.Text = "W acelera • S freia/ré • A/D curva • Shift freio • E ou Espaço desce"
-	dicaTxt.Parent = hud
-	avisoTxt = dicaTxt:Clone()
-	avisoTxt.Position = UDim2.new(0.5, -150, 0.3, 0)
-	avisoTxt.Size = UDim2.fromOffset(300, 40)
-	avisoTxt.TextXAlignment = Enum.TextXAlignment.Center
-	avisoTxt.TextSize = 28
-	avisoTxt.Text = ""
-	avisoTxt.Parent = hud
-	placar = dicaTxt:Clone()
-	placar.Position = UDim2.new(0, 24, 1, -146)
-	placar.Size = UDim2.fromOffset(300, 30)
-	placar.Font = Enum.Font.Arcade
-	placar.TextSize = 22
-	placar.TextColor3 = Color3.fromRGB(190, 220, 150)
-	placar.Text = ""
-	placar.Parent = hud
+	hud.IgnoreGuiInset = true
+	hud.DisplayOrder = 2 -- dirigindo no celular fica no lugar da munição
+	hud.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local placa = TemaUI.quadro(hud, "chapa", 0, 0, 264, 78)
+	velTxt = TemaUI.tituloPapel(placa, 30, nil, { Text = "0 km/h", Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(190, 28), TextWrapped = false })
 	-- tanque: litros e barra
-	tanqueTxt = placar:Clone()
-	tanqueTxt.Position = UDim2.new(0, 24, 1, -196)
-	tanqueTxt.Size = UDim2.fromOffset(300, 24)
-	tanqueTxt.Parent = hud
-	local trilho = Instance.new("Frame")
-	trilho.Position = UDim2.new(0, 24, 1, -168)
-	trilho.Size = UDim2.fromOffset(180, 14)
-	trilho.BackgroundColor3 = Color3.fromRGB(24, 21, 18)
-	trilho.BorderSizePixel = 0
-	trilho.Parent = hud
-	tanqueCheio = Instance.new("Frame")
-	tanqueCheio.Position = UDim2.fromOffset(2, 2)
-	tanqueCheio.BorderSizePixel = 0
-	tanqueCheio.Parent = trilho
+	TemaUI.icone(placa, "bomba", UDim2.fromOffset(24, 54))
+	tanqueTxt = TemaUI.escrito(placa, 12, nil, { Position = UDim2.fromOffset(40, 38), Size = UDim2.fromOffset(216, 14), TextWrapped = false })
+	TemaUI.quadro(placa, "trilho", 40, 53, 210, 14)
+	tanqueCheio = TemaUI.bloco(placa, 42, 55, 206, 10, TemaUI.COR.ok)
+	placar = TemaUI.titulo(placa, 18, Color3.fromRGB(214, 240, 170), { Text = "", Position = UDim2.fromOffset(2, -24), Size = UDim2.fromOffset(240, 20), TextWrapped = false })
+	dicaTxt = TemaUI.texto(placa, 13, nil, { Position = UDim2.new(0, 2, 1, 4), Size = UDim2.fromOffset(620, 18), TextWrapped = false, Visible = UserInputService.KeyboardEnabled })
+	dicaTxt.Text = "W acelera • S freia/ré • A/D curva • Shift freio • E ou Espaço desce"
+	avisoTxt = TemaUI.titulo(hud, 28, nil, { Text = "", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(420, 40), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	TemaUI.escalar(placa, function(e: number)
+		local cel = TemaUI.celular()
+		placa.AnchorPoint = Vector2.new(if cel then 1 else 0, if cel then 0 else 1)
+		placar.Position = if cel then UDim2.new(0, 2, 1, 4) else UDim2.fromOffset(2, -24)
+		placa.Position = if cel then UDim2.new(1, -8, 0, 160) else UDim2.new(0, 24 * e, 1, -34 * e)
+	end)
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
@@ -119,14 +92,14 @@ local function afastar(sim: boolean)
 	task.delay(0.2, function() if not longe then jogador.CameraMaxZoomDistance = ZOOM_MAX end end)
 end
 
-local VERDE, AMARELO, VERMELHO = Color3.fromRGB(190, 220, 150), Color3.fromRGB(226, 178, 60), Color3.fromRGB(214, 84, 62)
+local VERDE, AMARELO, VERMELHO = TemaUI.COR.ok, TemaUI.COR.alerta, TemaUI.COR.vermelho
 local function mostrarTanque(tem: number, tanque: number)
 	local f = math.clamp(tem / math.max(tanque, 0.1), 0, 1)
 	local cor = if f > 0.4 then VERDE elseif f > 0.15 then AMARELO else VERMELHO
 	tanqueTxt.Text = if tem <= 0 then "SEM GASOLINA" else string.format("GASOLINA %.1f/%d L", tem, tanque)
-	tanqueTxt.TextColor3 = cor
+	tanqueTxt.TextColor3 = if f > 0.15 then TemaUI.COR.texto else TemaUI.COR.ferrugem
 	tanqueCheio.BackgroundColor3 = cor
-	tanqueCheio.Size = UDim2.new(f, -4 * f, 1, -4)
+	tanqueCheio.Size = UDim2.fromOffset(math.round(206 * f), 10)
 end
 
 local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params)
@@ -278,7 +251,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 			if tBatida > 0.08 then
 				v = -v * 0.25
 				tBatida = 0
-				avisoTxt.Text = "💥 bateu!"
+				avisoTxt.Text = "BATEU!"
 				tAviso = 1.2
 			end
 		else
@@ -287,7 +260,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 		tAviso -= dt
 		tAvisoAtropelo -= dt
 		if tAvisoAtropelo > 0 then
-			avisoTxt.Text = "💀 ATROPELOU!"
+			avisoTxt.Text = "ATROPELOU!"
 		elseif tAviso <= 0 then
 			avisoTxt.Text = ""
 		end

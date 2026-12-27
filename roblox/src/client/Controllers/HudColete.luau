@@ -1,14 +1,14 @@
 --!strict
--- HUD da proteção (colete balístico e capacete): ícone em blocos e barra de 10 gomos com a durabilidade de cada um,
--- no canto de cima à esquerda. Pisca quando leva dano, avisa quando quebra e quanto falta para pegar outro na caixa.
+-- HUD da proteção (colete balístico e capacete): plaquinha com ícone e barra de 10 gomos com a durabilidade de cada um,
+-- no canto de cima à esquerda (celular: à direita, ao lado do ☰). Pisca quando leva dano, avisa quando quebra e quanto
+-- falta para pegar outro na caixa.
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local COR = TemaUI.COR
 
 local HudColete = {}
 local jogador = Players.LocalPlayer
-local rgb = Color3.fromRGB
+local LARG = if TemaUI.celular() then 160 else 200 -- largura da plaquinha
 
 local gui: ScreenGui
 local aviso: TextLabel
@@ -17,61 +17,18 @@ local conexoes: { RBXScriptConnection } = {}
 type Linha = { nome: string, rotulo: string, caixa: Frame, gomos: { Frame }, numero: TextLabel, ultimo: number }
 local linhas: { Linha } = {}
 
-local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	f.Position = UDim2.fromOffset(x, y)
-	f.Size = UDim2.fromOffset(w, h)
-	f.BackgroundColor3 = cor
-	f.Parent = pai
-	return f
-end
-
-local function texto(pai: Instance, tam: number, cor: Color3): TextLabel
-	return TemaUI.titulo(pai, tam, cor, { TextWrapped = false }) :: TextLabel
-end
-
--- uma linha do HUD (colete ou capacete) com ícone em blocos e barra de 10 gomos
-local function criarLinha(nome: string, rotulo: string, icone: (Frame) -> ()): Linha
-	local caixa = Instance.new("Frame")
-	caixa.Size = UDim2.fromOffset(228, 52)
-	caixa.BackgroundColor3 = COR.painel
-	caixa.BackgroundTransparency = 0.1
-	caixa.BorderSizePixel = 0
+-- uma linha do HUD (colete ou capacete)
+local function criarLinha(nome: string, rotulo: string, icone: string): Linha
+	local caixa = TemaUI.quadro(gui:FindFirstChild("Lista") :: Instance, "chapa", 0, 0, LARG, 46) :: Frame
 	caixa.Visible = false
 	caixa.LayoutOrder = #linhas
-	caixa.Parent = gui:FindFirstChild("Lista")
-	TemaUI.cantos(caixa, 8)
-	TemaUI.contorno(caixa, 2.5)
-	TemaUI.volume(caixa, 0.3)
-	local selo = TemaUI.selo(caixa, 4, 4, 44, COR.fuligem) -- ícone num selo redondo (desenho 46x48 encolhido)
-	local desenho = Instance.new("Frame")
-	desenho.BackgroundTransparency = 1
-	desenho.Size = UDim2.fromOffset(46, 48)
-	desenho.Position = UDim2.fromOffset(-1, -2)
-	desenho.Parent = selo
-	local enc = Instance.new("UIScale")
-	enc.Scale = 0.9
-	enc.Parent = desenho
-	icone(desenho)
-	local titulo = texto(caixa, 14, COR.poeira)
-	titulo.Text = rotulo
-	titulo.Position = UDim2.fromOffset(48, 4)
-	titulo.Size = UDim2.fromOffset(100, 16)
-	local numero = texto(caixa, 16, COR.papel)
-	numero.Position = UDim2.fromOffset(170, 4)
-	numero.Size = UDim2.fromOffset(50, 16)
-	numero.TextXAlignment = Enum.TextXAlignment.Right
+	TemaUI.icone(caixa, icone, UDim2.fromOffset(23, 23)).ZIndex = 2
+	TemaUI.tituloPapel(caixa, 14, nil, { Text = rotulo, Position = UDim2.fromOffset(42, 6), Size = UDim2.fromOffset(100, 18), TextWrapped = false })
+	local numero = TemaUI.tituloPapel(caixa, 14, COR.ferrugem, { Position = UDim2.new(1, -62, 0, 6), Size = UDim2.fromOffset(50, 18), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false }) :: TextLabel
 	local gomos: { Frame } = {}
-	local trilho = bloco(caixa, 52, 23, 168, 22, COR.buraco) -- gomos dentro de um buraco com contorno
-	TemaUI.cantos(trilho, 5)
-	TemaUI.contorno(trilho, 2)
-	for i = 1, 10 do
-		local g = bloco(trilho, 3 + (i - 1) * 16.5, 3, 13, 16, COR.ok)
-		TemaUI.cantos(g, 3)
-		TemaUI.volume(g, 0.35)
-		gomos[i] = g
-	end
+	local trilho = TemaUI.quadro(caixa, "trilho", 40, 24, LARG - 50, 14)
+	local passo = (LARG - 60) // 10
+	for i = 1, 10 do gomos[i] = TemaUI.bloco(trilho, 6 + (i - 1) * passo, 2, passo - 2, 10, COR.ok) end
 	local l: Linha = { nome = nome, rotulo = rotulo, caixa = caixa, gomos = gomos, numero = numero, ultimo = 0 }
 	table.insert(linhas, l)
 	return l
@@ -81,48 +38,35 @@ local function criar()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Protecao"
 	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local lista = Instance.new("Frame")
 	lista.Name = "Lista"
 	lista.BackgroundTransparency = 1
-	lista.Position = UDim2.fromOffset(16, 64)
-	lista.Size = UDim2.fromOffset(240, 160)
+	lista.Size = UDim2.fromOffset(LARG, 96)
 	lista.Parent = gui
-	-- encolhe no celular; em tela onde a lista bateria nas barras de vida/fome (HudSobrevivencia, 820 de largura
-	-- no meio), desce para baixo delas
-	TemaUI.escalar(lista, function(e: number)
-		local cam = workspace.CurrentCamera
-		local largura = if cam then cam.ViewportSize.X else 1280
-		lista.Position = UDim2.fromOffset(16, if largura < 32 + 1308 * e then 64 + 120 * e else 64)
-	end)
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, 2)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = lista
-	local oliva, coiote = rgb(75, 82, 50), rgb(138, 117, 83)
-	criarLinha("Colete", "COLETE", function(c) -- painel oliva, alças, três bolsos coiote
-		bloco(c, 8, 12, 30, 32, oliva)
-		bloco(c, 11, 6, 7, 8, oliva); bloco(c, 28, 6, 7, 8, oliva)
-		bloco(c, 17, 12, 12, 6, rgb(24, 21, 18))
-		for i = 0, 2 do bloco(c, 10 + i * 9, 32, 8, 10, coiote) end
+	criarLinha("Colete", "COLETE", "colete")
+	criarLinha("Capacete", "CAPACETE", "capacete")
+	aviso = TemaUI.titulo(gui, 18, Color3.fromRGB(255, 194, 174), { Size = UDim2.fromOffset(300, 22), TextWrapped = false, TextTransparency = 1 })
+	TemaUI.escalar(lista, function(e: number)
+		local cel = TemaUI.celular()
+		lista.AnchorPoint = Vector2.new(if cel then 1 else 0, 0)
+		lista.Position = if cel then UDim2.new(1, -60, 0, 62) else UDim2.fromOffset(16, 64)
+		aviso.AnchorPoint = lista.AnchorPoint
+		aviso.TextXAlignment = if cel then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		aviso.Position = if cel then UDim2.new(1, -228, 0, 112) else UDim2.fromOffset(16, 64 + 104 * e)
 	end)
-	criarLinha("Capacete", "CAPACETE", function(c) -- casco em degraus com óculos âmbar
-		bloco(c, 14, 8, 18, 5, oliva); bloco(c, 10, 13, 26, 8, oliva); bloco(c, 8, 21, 30, 14, oliva)
-		bloco(c, 11, 22, 10, 7, rgb(168, 118, 44)); bloco(c, 25, 22, 10, 7, rgb(168, 118, 44))
-		bloco(c, 8, 35, 5, 8, oliva); bloco(c, 33, 35, 5, 8, oliva)
-	end)
-	aviso = texto(lista, 18, COR.ferrugem) -- vai junto da lista (encolhe com ela no celular)
-	aviso.LayoutOrder = 99
-	aviso.Size = UDim2.fromOffset(400, 22)
-	aviso.TextTransparency = 1
-	local sa = aviso:FindFirstChildOfClass("UIStroke")
-	if sa then sa.Transparency = 1 end
+	TemaUI.escalar(aviso)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 end
 
 local function avisar(msg: string)
 	aviso.Text = msg
-	TemaUI.estourar(aviso, -2)
+	TemaUI.estourar(aviso)
 	TemaUI.sumir(aviso, 1.2, 1.8)
 end
 
@@ -138,8 +82,7 @@ local function atualizar(char: Model, l: Linha)
 	end
 	l.numero.Text = tostring(math.ceil(v))
 	if v < l.ultimo and v > 0 then -- levou dano: a caixa pisca em vermelho
-		l.caixa.BackgroundColor3 = COR.vermelho
-		TweenService:Create(l.caixa, TweenInfo.new(0.35), { BackgroundColor3 = COR.painel }):Play()
+		TemaUI.piscar(l.caixa, COR.vermelho, 0.35)
 		TemaUI.pular(l.caixa, 1.08, 0.2)
 	elseif v <= 0 and l.ultimo > 0 then
 		avisar(`{l.rotulo} QUEBROU!`)

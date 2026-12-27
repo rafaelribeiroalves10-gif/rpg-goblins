@@ -1,23 +1,25 @@
 --!strict
 -- HUD de vida, fome, sede e fôlego (em cima, no meio, embaixo do relógio) e o Shift para correr.
--- Vida: coração em blocos e barra vermelha, com a marca de até onde ela volta sozinha; mostra SANGRANDO e o
---       analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas pulsando e a
---       cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
--- Temperatura: termômetro embaixo da fome com °C e como o corpo está (CONFORTÁVEL, CALOR, FRIO, INSOLAÇÃO...);
+-- Vida: coração e barra vermelha com o número, com a marca de até onde ela volta sozinha; embaixo dela aparece
+--       SANGRANDO e o analgésico fazendo efeito. Levou dano: a tela pisca vermelho. Pouca vida: bordas vermelhas
+--       pulsando e a cor da tela some. (A barra de vida padrão do Roblox fica escondida.)
+-- Temperatura: termômetro na segunda fila com °C e como o corpo está (CONFORTÁVEL, CALOR, FRIO, INSOLAÇÃO...);
 --       frio: bordas de gelo e tela azulada; calor: tela amarelada.
--- Infecção (só aparece infectado): vírus em blocos e barra verde embaixo da vida, com o estágio. Febre: a câmera
+-- Infecção (só aparece infectado): vírus e barra verde, com o estágio. Febre: a câmera
 --       balança (tontura) e a tela fica esverdeada; grave: visão turva; terminal: tudo pior.
--- Fome: coxa de frango em blocos e barra laranja (pisca quando está com fome).
--- Sede: gota em blocos e barra azul (pisca e escurece as bordas da tela quando está com sede).
--- Fôlego: pulmão em blocos e barra amarela (vermelha e "CANSADO" quando acaba).
--- Visual do TemaUI (quadrinho): selo redondo com o ícone, barra que desce suave com rastro claro, contorno que
--- pisca em vermelho e selo que bate quando está crítico; encolhe no celular (UIScale).
+-- Fome: coxa de frango e barra laranja (pisca quando está com fome).
+-- Sede: gota e barra azul (pisca e escurece as bordas da tela quando está com sede).
+-- Fôlego: pulmão e barra amarela (vermelha e "CANSADO" quando acaba).
+-- Visual do TemaUI: o ícone diz o que é a barra; o texto só aparece quando há algo a dizer. PC: duas filas no meio, uma
+-- embaixo da outra. Celular: coluna à esquerda, embaixo dos botões do Roblox, com o texto ao lado de cada barra.
+-- Conta sempre a partir do topo da tela (IgnoreGuiInset), como o HudCiclo, para o relógio nunca cair em cima.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
@@ -46,21 +48,37 @@ local turvo: BlurEffect
 local tontura = 0 -- força do balanço da câmera (radianos)
 local ESTAGIOS = { "INCUBAÇÃO", "FEBRE", "GRAVE", "TERMINAL" }
 local vidaAntes = -1
+local jaCorreu = false -- a dica do SHIFT some depois da primeira corrida
 
-local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	f.Position = UDim2.fromOffset(x, y)
-	f.Size = UDim2.fromOffset(w, h)
-	f.BackgroundColor3 = cor
-	f.Parent = pai
-	return f
+local function barra(pai: Instance, nome: string, cor: Color3, icone: string): Barra
+	return TemaUI.barra(pai, 0, 0, 116, "", cor, icone) :: Barra
 end
 
--- uma barra do tema (TemaUI.barra): selo redondo com o ícone em blocos, buraco com contorno, enchimento que
--- desce suave com rastro claro e pisca o contorno quando está crítica
-local function barra(pai: Instance, x: number, nome: string, cor: Color3, icone: (Frame) -> ()): Barra
-	return TemaUI.barra(pai, x, 0, 196, nome, cor, icone) :: Barra
+-- posição de cada barra e do texto dela nas duas arrumações
+local numeroVida: TextLabel
+local function arrumar(linha: Frame, e: number)
+	local cel = TemaUI.celular()
+	linha.AnchorPoint = Vector2.new(if cel then 0 else 0.5, 0)
+	linha.Position = if cel then UDim2.fromOffset(8, 62) else UDim2.new(0.5, 0, 0, 50 * e)
+	linha.Size = if cel then UDim2.fromOffset(300, 176) else UDim2.fromOffset(488, 80)
+	local function por(b: Barra, x: number, y: number, larg: number)
+		b.caixa.Position, b.caixa.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(larg, 24)
+		b.fundo.Size = UDim2.fromOffset(larg - 28, 12)
+		local calha = b.caixa:FindFirstChild("Calha") :: Frame
+		calha.Size = UDim2.fromOffset(larg - 12, 16)
+		b.texto.TextXAlignment = if cel then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+		b.texto.Position = if cel then UDim2.fromOffset(larg + 5, 0) else UDim2.fromOffset(-12, 24)
+		b.texto.Size = if cel then UDim2.fromOffset(180, 24) else UDim2.new(1, 24, 0, 15)
+		b.texto.TextSize = 12
+	end
+	for i, b in { vida, fome, sede, folego } do
+		if cel then por(b, 0, (i - 1) * 24, 104) else por(b, (i - 1) * 124, 0, 116) end
+	end
+	for i, b in { infec, termo, molhado } do
+		if not cel then por(b, (i - 1) * 166, 41, 156)
+		elseif i == 2 then por(b, 0, 96, 104) -- termômetro fecha a coluna
+		else por(b, 52, if i == 1 then 128 else 152, 104) end -- ao lado do botão da mochila (Inventario)
+	end
 end
 
 local function criar()
@@ -103,41 +121,20 @@ local function criar()
 	flash.Parent = gui
 	local linha = Instance.new("Frame")
 	linha.BackgroundTransparency = 1
-	linha.AnchorPoint = Vector2.new(0.5, 0)
-	linha.Position = UDim2.new(0.5, 0, 0, 100)
-	linha.Size = UDim2.fromOffset(820, 30)
+	linha.ZIndex = 2 -- na frente das bordas coloridas da tela
 	linha.Parent = gui
-	TemaUI.escalar(linha) -- celular: a linha toda encolhe em volta do meio de cima
-	vida = barra(linha, 0, "VIDA", COR.vida, function(c) -- coração em blocos
-		bloco(c, 7, 8, 7, 7, rgb(200, 50, 45)); bloco(c, 16, 8, 7, 7, rgb(200, 50, 45))
-		bloco(c, 7, 12, 16, 5, rgb(200, 50, 45)); bloco(c, 9, 17, 12, 3, rgb(176, 40, 36)); bloco(c, 12, 20, 6, 3, rgb(150, 30, 28))
-		bloco(c, 9, 10, 2, 2, rgb(240, 140, 130))
-	end)
+	vida = barra(linha, "VIDA", COR.vida, "vida")
+	numeroVida = TemaUI.titulo(vida.caixa, 14, COR.papel, { Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -28, 1, 0), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 4 })
 	-- marca de até onde a vida volta sozinha
-	local marca = bloco(vida.fundo, 0, 0, 2, 16, COR.papel)
+	local marca = TemaUI.bloco(vida.fundo, 0, 0, 2, 12, COR.papel) :: Frame
 	marca.Position = UDim2.new(Config.VIDA_REGEN_ATE / 100, -1, 0, 0)
 	marca.Size = UDim2.new(0, 2, 1, 0)
 	marca.BackgroundTransparency = 0.2
 	marca.ZIndex = 2
-	vida.texto.ZIndex = 3
-	-- infecção: embaixo da vida, só quando infectado
-	infec = barra(linha, 0, "INFECÇÃO", COR.infec, function(c) -- vírus em blocos
-		bloco(c, 10, 10, 10, 10, rgb(94, 170, 70)); bloco(c, 13, 6, 4, 3, rgb(70, 130, 50)); bloco(c, 13, 21, 4, 3, rgb(70, 130, 50))
-		bloco(c, 6, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 21, 13, 3, 4, rgb(70, 130, 50)); bloco(c, 12, 12, 2, 2, rgb(160, 220, 120))
-	end)
-	infec.caixa.Position = UDim2.fromOffset(0, 40)
+	infec = barra(linha, "INFECÇÃO", COR.infec, "infec") -- só quando infectado
 	infec.caixa.Visible = false
-	-- termômetro embaixo da fome
-	termo = barra(linha, 208, "TEMPERATURA", COR.temp, function(c) -- termômetro em blocos
-		bloco(c, 13, 4, 4, 14, rgb(230, 225, 215)); bloco(c, 14, 9, 2, 9, rgb(200, 60, 50)); bloco(c, 11, 17, 8, 7, rgb(200, 60, 50))
-		bloco(c, 18, 6, 3, 1, rgb(120, 110, 100)); bloco(c, 18, 10, 3, 1, rgb(120, 110, 100))
-	end)
-	termo.caixa.Position = UDim2.fromOffset(208, 40)
-	-- molhado (só aparece molhado)
-	molhado = barra(linha, 416, "MOLHADO", COR.molhado, function(c) -- gotas em blocos
-		bloco(c, 9, 8, 4, 6, rgb(127, 180, 214)); bloco(c, 17, 12, 4, 6, rgb(127, 180, 214)); bloco(c, 11, 18, 4, 5, rgb(127, 180, 214))
-	end)
-	molhado.caixa.Position = UDim2.fromOffset(416, 40)
+	termo = barra(linha, "TEMPERATURA", COR.temp, "temp")
+	molhado = barra(linha, "MOLHADO", COR.molhado, "molhado") -- só aparece molhado
 	molhado.caixa.Visible = false
 	-- bordas de gelo (frio)
 	local gelo: { { tam: UDim2, pos: UDim2, giro: number } } = {
@@ -160,17 +157,10 @@ local function criar()
 		f.Parent = gui
 		table.insert(bordasGelo, f)
 	end
-	fome = barra(linha, 208, "FOME", COR.fome, function(c) -- coxa de frango em blocos
-		bloco(c, 8, 6, 12, 11, rgb(176, 100, 50)); bloco(c, 10, 8, 4, 3, rgb(214, 140, 80))
-		bloco(c, 17, 16, 3, 7, rgb(233, 228, 214)); bloco(c, 19, 21, 4, 3, rgb(233, 228, 214))
-	end)
-	sede = barra(linha, 416, "SEDE", COR.sede, function(c) -- gota em blocos
-		bloco(c, 13, 5, 4, 4, rgb(127, 180, 214)); bloco(c, 11, 9, 8, 6, rgb(127, 180, 214)); bloco(c, 9, 15, 12, 9, rgb(80, 150, 210))
-		bloco(c, 11, 16, 3, 4, rgb(220, 240, 250))
-	end)
-	folego = barra(linha, 624, "FÔLEGO (SHIFT CORRE)", COR.folego, function(c) -- pulmões em blocos
-		bloco(c, 14, 4, 2, 8, rgb(200, 190, 170)); bloco(c, 7, 9, 7, 15, rgb(200, 110, 100)); bloco(c, 16, 9, 7, 15, rgb(200, 110, 100))
-	end)
+	fome = barra(linha, "FOME", COR.fome, "fome")
+	sede = barra(linha, "SEDE", COR.sede, "sede")
+	folego = barra(linha, "FÔLEGO", COR.folego, "folego")
+	TemaUI.escalar(linha, function(e: number) arrumar(linha, e) end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	cor = Instance.new("ColorCorrectionEffect")
 	cor.Name = "VidaBaixa"
@@ -194,14 +184,14 @@ local function atualizar()
 	local pisca = (math.floor(os.clock() * 3) % 2) == 0
 	fome.definir(fo / 100)
 	fome.critico(fo < 25)
-	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else "FOME"
+	fome.texto.Text = if fo <= 0 then "FAMINTO!" elseif fo < 25 then "COM FOME" else ""
 	sede.definir(s / 100)
 	sede.critico(s < 25)
-	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else "SEDE"
+	sede.texto.Text = if s <= 0 then "DESIDRATADO!" elseif s < 25 then "COM SEDE" else ""
 	folego.definir(f / 100)
 	folego.cheia.BackgroundColor3 = if cansado then COR.ferrugem else COR.folego
 	folego.critico(cansado)
-	folego.texto.Text = if cansado then "CANSADO" else "FÔLEGO (SHIFT CORRE)"
+	folego.texto.Text = if cansado then "CANSADO" elseif not jaCorreu and UserInputService.KeyboardEnabled then "SHIFT CORRE" else ""
 	local forca = if s < 25 then (25 - s) / 25 else 0
 	for _, b in bordas do b.BackgroundTransparency = 1 - forca * 0.55 end
 	-- vida
@@ -211,14 +201,15 @@ local function atualizar()
 	local pct = h / math.max(1, hum.MaxHealth)
 	local sangra = char:GetAttribute("Sangrando") :: number? or 0
 	vida.definir(pct)
-	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then COR.ferrugemEscura else COR.vida
+	vida.cheia.BackgroundColor3 = if sangra > 0 and pisca then COR.sangue else COR.vida
 	vida.critico(h > 0 and (pct < 0.25 or sangra >= 2))
+	numeroVida.Text = tostring(math.ceil(h))
 	vida.texto.Text = if h <= 0 then "MORTO"
 		elseif sangra >= 2 then "SANGRANDO MUITO!"
 		elseif sangra == 1 then "SANGRANDO"
-		elseif char:GetAttribute("Remedio") then `VIDA {math.ceil(h)} +ANALGÉSICO`
-		elseif pct < 0.25 then `VIDA {math.ceil(h)} MANCANDO`
-		else `VIDA {math.ceil(h)}`
+		elseif char:GetAttribute("Remedio") then "+ANALGÉSICO"
+		elseif pct < 0.25 then "MANCANDO"
+		else ""
 	-- levou dano de uma vez: clarão vermelho (o pinga-pinga do sangramento não pisca)
 	if vidaAntes >= 0 and h < vidaAntes - 2.5 then
 		flash.BackgroundTransparency = math.clamp(0.85 - (vidaAntes - h) / 60, 0.45, 0.85)
@@ -255,7 +246,7 @@ local function atualizar()
 		elseif frio > 0 then rgb(110, 170, 235) else COR.temp
 	local estado = if quente > 3.5 then "INSOLAÇÃO!" elseif quente >= 2 then "MUITO CALOR" elseif quente > 0 then "CALOR"
 		elseif frio > 3.5 then "HIPOTERMIA!" elseif frio >= 2 then "MUITO FRIO" elseif frio > 0 then "FRIO" else "CONFORTÁVEL"
-	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO 🔥" end
+	if char:GetAttribute("Aquecendo") then estado = if frio > 0 then "AQUECENDO (FRIO)" else "AQUECENDO" end
 	termo.texto.Text = `{T}°C {estado}`
 	termo.critico(quente > 3.5 or frio > 3.5)
 	local mo = char:GetAttribute("Molhado") :: number? or 0
@@ -282,6 +273,7 @@ function HudSobrevivencia.start()
 	end)
 	ContextActionService:BindAction("Correr", function(_, estado)
 		if estado == Enum.UserInputState.Begin then
+			jaCorreu = true
 			evCorrer:FireServer(true)
 		elseif estado == Enum.UserInputState.End or estado == Enum.UserInputState.Cancel then
 			evCorrer:FireServer(false)

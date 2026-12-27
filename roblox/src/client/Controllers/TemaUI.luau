@@ -1,29 +1,32 @@
 --!strict
--- Tema da interface "quadrinho pós-apocalíptico": a paleta de 12 cores de texturas/quadrinho (traço no nanquim,
--- nunca preto puro), fontes, e as peças que os HUDs montam (painel de metal gasto, etiqueta de papel, botão com
--- contorno grosso, barra que desce suave com rastro, ícone em blocos, aviso que "estoura" na tela).
--- Não tem init/start: os controllers dão require nele. Sem imagens: tudo é Frame/TextLabel com UIStroke,
--- UICorner e UIGradient. Escala para celular: TemaUI.escalar (UIScale pelo tamanho da tela).
+-- Tema da interface "caderno de madeira": moldura de madeira com cantoneiras douradas, folha de pergaminho por dentro,
+-- botões e letras em pixels. As peças vêm da folha única de FolhaUI (1 pixel do desenho = 2 da tela); aqui ficam a
+-- paleta, as fontes e as peças que as telas montam (painel, etiqueta, botão, aba, espaço de item, barra, textos).
+-- Sem a folha (EditableImage desligada) tudo continua igual em cor lisa. Não tem init/start.
+-- Texto SOBRE O PAINEL é escuro (COR.texto / COR.apagado, funções escrito e tituloPapel); texto solto SOBRE O JOGO é
+-- claro com contorno (COR.papel, funções texto e titulo).
 local TweenService = game:GetService("TweenService")
+local FolhaUI = require(script.Parent.FolhaUI)
 
 local TemaUI = {}
 local hex = Color3.fromHex
 
--- paleta de identidade (texturas/quadrinho/CORES.md) + as cores de cada status, puxadas para ela
 TemaUI.COR = {
-	nanquim = hex("1c1714"), fuligem = hex("3b3531"), aco = hex("5b6876"), concreto = hex("857e72"),
-	oliva = hex("5c6339"), madeira = hex("7c5636"), ferrugemEscura = hex("6a2f1d"), ferrugem = hex("b4502c"),
-	vermelho = hex("a1302a"), alerta = hex("d8a23c"), poeira = hex("c4b394"), papel = hex("e8dfc8"),
-	-- derivadas (fundo de painel, buraco de barra, texto apagado)
-	painel = hex("2a2420"), painelClaro = hex("4a413a"), buraco = hex("171310"), apagado = hex("9a8d76"),
+	nanquim = hex("3b2219"), texto = hex("4a2a1b"), apagado = hex("7d5636"), papel = hex("fff3d2"), -- contorno e textos
+	painel = hex("f4e1b6"), painelClaro = hex("e6cb95"), cartao = hex("fbeecb"), buraco = hex("6d4024"), madeira = hex("96592d"),
+	-- botões: a cor do fundo escolhe a peça mais parecida da folha
+	alerta = hex("f2b840"), ok = hex("8fb84c"), poeira = hex("e9cc94"), vermelho = hex("d9553f"), desligado = hex("bfae90"),
+	-- destaques que dá para ler no pergaminho
+	ferrugem = hex("b4502c"), okTexto = hex("4f7a2b"), azulTexto = hex("2a6a9c"),
+	-- faixas dos tipos de item
+	aco = hex("5b6876"), concreto = hex("857e72"), oliva = hex("5c6339"),
 	-- status
-	vida = hex("c8402f"), fome = hex("d9822f"), sede = hex("4f8fc4"), folego = hex("d8a23c"),
-	infec = hex("7fae3e"), temp = hex("8fb46a"), molhado = hex("5f93c9"), ok = hex("8fa556"),
+	vida = hex("e0483e"), fome = hex("e8883a"), sede = hex("4f9ad6"), folego = hex("f2c040"),
+	infec = hex("8cbf46"), temp = hex("94bb5a"), molhado = hex("6fb0dc"), sangue = hex("7a2418"),
 }
 local COR = TemaUI.COR
 
-TemaUI.FONTE = Enum.Font.FredokaOne -- texto corrido: arredondada e legível no celular
-TemaUI.FONTE_TITULO = Enum.Font.LuckiestGuy -- títulos, números e avisos: letra de quadrinho
+TemaUI.FONTE = FolhaUI.FONTE -- textos compridos: arredondada, grossa e com todos os acentos, combina com os pixels
 TemaUI.FONTE_CODIGO = Enum.Font.Code
 
 -- cor de cada tipo de item (faixinha no canto do espaço do inventário)
@@ -41,7 +44,7 @@ function TemaUI.contorno(g: GuiObject, espessura: number?, cor: Color3?): UIStro
 	local s = Instance.new("UIStroke")
 	s.Color = cor or COR.nanquim
 	s.Thickness = espessura or 3
-	s.LineJoinMode = Enum.LineJoinMode.Round
+	s.LineJoinMode = Enum.LineJoinMode.Miter
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = g
 	return s
@@ -54,19 +57,6 @@ function TemaUI.cantos(g: GuiObject, raio: number?): UICorner
 	return c
 end
 
--- sombreado de cima para baixo (volume de desenho animado: claro em cima, escuro embaixo)
-function TemaUI.volume(g: GuiObject, forca: number?)
-	local k = forca or 0.25
-	local gr = Instance.new("UIGradient")
-	gr.Rotation = 90
-	gr.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.55, Color3.new(1 - k * 0.4, 1 - k * 0.4, 1 - k * 0.4)),
-		ColorSequenceKeypoint.new(1, Color3.new(1 - k, 1 - k, 1 - k)),
-	})
-	gr.Parent = g
-end
-
 function TemaUI.bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
 	f.BorderSizePixel = 0
@@ -77,29 +67,50 @@ function TemaUI.bloco(pai: Instance, x: number, y: number, w: number, h: number,
 	return f
 end
 
--- texto com contorno de nanquim (UIStroke no texto, como balão de HQ)
-function TemaUI.texto(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+local function rotulo(pai: Instance, tam: number, cor: Color3, props: { [string]: any }?): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Font = TemaUI.FONTE
 	t.TextSize = tam
-	t.TextColor3 = cor or COR.papel
+	t.TextColor3 = cor
 	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.TextWrapped = true
 	t.RichText = false
-	local s = Instance.new("UIStroke")
-	s.Color = COR.nanquim
-	s.Thickness = if tam >= 20 then 2.5 elseif tam >= 13 then 1.5 else 1
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	s.Parent = t
 	for k, v in (props or {}) :: { [string]: any } do (t :: any)[k] = v end
 	t.Parent = pai
 	return t
 end
 
+-- texto comprido em fonte normal, sobre o pergaminho
+function TemaUI.escrito(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+	return rotulo(pai, tam, cor or COR.texto, props)
+end
+
+-- texto comprido em fonte normal, com contorno, solto sobre o jogo
+function TemaUI.texto(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+	local t = rotulo(pai, tam, cor or COR.papel, props)
+	local s = Instance.new("UIStroke")
+	s.Color = COR.nanquim
+	s.Thickness = if tam >= 20 then 2.5 elseif tam >= 13 then 2 else 1.5
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Parent = t
+	return t
+end
+
+-- letra em pixels: 2 pixels da tela por pixel do desenho até o tamanho 25, 3 até 39, 4 daí para cima
+local function pixels(tam: number): number return if tam < 26 then 2 elseif tam < 40 then 3 else 4 end
+
+-- título, número ou aviso curto em pixels com contorno, solto sobre o jogo
 function TemaUI.titulo(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
-	local t = TemaUI.texto(pai, tam, cor, props)
-	t.Font = TemaUI.FONTE_TITULO
+	local t = rotulo(pai, tam, cor or COR.papel, props)
+	FolhaUI.letras(t, pixels(tam), true)
+	return t
+end
+
+-- título em pixels sem contorno, sobre o pergaminho
+function TemaUI.tituloPapel(pai: Instance, tam: number, cor: Color3?, props: { [string]: any }?): TextLabel
+	local t = rotulo(pai, tam, cor or COR.texto, props)
+	FolhaUI.letras(t, pixels(tam))
 	return t
 end
 
@@ -117,85 +128,67 @@ function TemaUI.mostrarTexto(t: TextLabel)
 	if s then s.Transparency = 0 end
 end
 
--- rebites nos quatro cantos (chapa de metal aparafusada)
-function TemaUI.rebites(f: GuiObject, recuo: number?)
-	local r = recuo or 5
-	for _, a in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
-		local p = Instance.new("Frame")
-		p.Name = "Rebite"
-		p.AnchorPoint = a
-		p.Position = UDim2.new(a.X, if a.X == 0 then r else -r, a.Y, if a.Y == 0 then r else -r)
-		p.Size = UDim2.fromOffset(5, 5)
-		p.BackgroundColor3 = COR.concreto
-		p.BorderSizePixel = 0
-		TemaUI.cantos(p, 3)
-		TemaUI.contorno(p, 1, COR.nanquim)
-		p.Parent = f
-	end
-end
-
--- pedaço de fita adesiva amarela por cima (canto de cima)
-function TemaUI.fita(f: GuiObject, x: number, giro: number?, larg: number?)
-	local t = Instance.new("Frame")
-	t.Name = "Fita"
-	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.new(0, x, 0, 0)
-	t.Size = UDim2.fromOffset(larg or 46, 13)
-	t.Rotation = giro or -8
-	t.BackgroundColor3 = COR.alerta
-	t.BackgroundTransparency = 0.18
-	t.BorderSizePixel = 0
-	t.ZIndex = 5
-	TemaUI.contorno(t, 1.5, COR.nanquim).Transparency = 0.3
-	t.Parent = f
-end
-
--- painel de metal gasto: fundo fuligem com volume, contorno grosso de nanquim, filete claro por dentro e rebites
+-- painel: moldura de madeira e folha de pergaminho (12 pixels de moldura de cada lado)
 function TemaUI.painel(pai: Instance?, props: { [string]: any }?): Frame
 	local f = Instance.new("Frame")
-	f.BackgroundColor3 = COR.painel
-	f.BackgroundTransparency = 0.04
 	f.BorderSizePixel = 0
-	TemaUI.cantos(f, 8)
-	TemaUI.contorno(f, 3)
-	TemaUI.volume(f, 0.3)
-	local filete = Instance.new("Frame")
-	filete.Name = "Filete"
-	filete.BackgroundTransparency = 1
-	filete.Position = UDim2.fromOffset(3, 3)
-	filete.Size = UDim2.new(1, -6, 1, -6)
-	filete.ZIndex = 0
-	TemaUI.cantos(filete, 6)
-	TemaUI.contorno(filete, 1, COR.painelClaro)
-	filete.Parent = f
-	TemaUI.rebites(f, 7)
+	FolhaUI.vestir(f, "painel")
 	for k, v in (props or {}) :: { [string]: any } do (f :: any)[k] = v end
 	if pai then f.Parent = pai end
 	return f
 end
 
--- etiqueta de papel velho (título de painel, legenda de quadrinho), meio torta
+-- quadro de dentro do painel ("cartao", "cartaoSel", "fundo", "chapa", "tecla", "trilho", "tinta"...)
+function TemaUI.quadro(pai: Instance, peca: string, x: number, y: number, w: number, h: number, cor: Color3?): Frame
+	local f = TemaUI.bloco(pai, x, y, w, h, COR.painel)
+	FolhaUI.vestir(f, peca, cor)
+	return f
+end
+TemaUI.vestir = FolhaUI.vestir
+TemaUI.icone = FolhaUI.icone
+TemaUI.letreiro = FolhaUI.letreiro
+-- ícone "gasto" (bala já atirada): quase transparente; no plano B some
+function TemaUI.apagar(i: GuiObject, gasto: boolean)
+	if i:IsA("ImageLabel") then i.ImageTransparency = if gasto then 0.8 else 0 else i.Visible = not gasto end
+end
+
+-- pisca a peça de `g` numa cor e volta ao normal (levou dano)
+function TemaUI.piscar(g: GuiObject, cor: Color3, dur: number)
+	local p = g:FindFirstChild("Pele") :: ImageLabel?
+	if p then
+		p.ImageColor3 = cor
+		TweenService:Create(p, TweenInfo.new(dur), { ImageColor3 = Color3.new(1, 1, 1) }):Play()
+	else
+		local antes = FolhaUI.liso("chapa")
+		g.BackgroundColor3 = cor
+		TweenService:Create(g, TweenInfo.new(dur), { BackgroundColor3 = antes }):Play()
+	end
+end
+
+-- maiúsculas com acento (string.upper só mexe em a-z)
+local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+function TemaUI.maiusculas(txt: string): string
+	return (string.gsub(string.upper(txt), utf8.charpattern, ACENTOS))
+end
+
+-- largura na tela de um texto em pixels
+function TemaUI.largura(txt: string): number return FolhaUI.largura(txt) * FolhaUI.PX end
+
+-- etiqueta vermelha com o título do painel. A largura acompanha o texto
 function TemaUI.etiqueta(pai: Instance, txt: string, tam: number?, props: { [string]: any }?): TextLabel
-	local t = TemaUI.titulo(pai, tam or 18, COR.nanquim, props)
+	local t = rotulo(pai, tam or 18, COR.papel, props)
 	t.Text = txt
-	t.BackgroundTransparency = 0
-	t.BackgroundColor3 = COR.papel
-	t.TextXAlignment = Enum.TextXAlignment.Center
 	t.TextWrapped = false
-	t.AutomaticSize = Enum.AutomaticSize.X
-	local s = t:FindFirstChildOfClass("UIStroke")
-	if s then s:Destroy() end
-	TemaUI.contorno(t, 2.5)
-	TemaUI.cantos(t, 3)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 10)
-	pad.PaddingRight = UDim.new(0, 10)
-	pad.Parent = t
-	TemaUI.volume(t, 0.12)
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	FolhaUI.vestir(t, "etiqueta")
+	local function medir() t.Size = UDim2.fromOffset(FolhaUI.largura(t.Text) * 2 + 24, 30) end
+	medir()
+	FolhaUI.letras(t, 2, false, 1)
+	t:GetPropertyChangedSignal("Text"):Connect(medir)
 	return t
 end
 
--- dá um "pulo" num GuiObject (UIScale) — item selecionado, aviso que aparece. O Roblox só usa um UIScale por
+-- dá um "pulo" num GuiObject (UIScale): item selecionado, aviso que aparece. O Roblox só usa um UIScale por
 -- objeto: se ele já tem o da escala de tela (TemaUI.escalar), o pulo é feito nele, voltando para a escala da tela.
 function TemaUI.pular(g: GuiObject, de: number?, dur: number?)
 	local tela = g:FindFirstChild("EscalaTela") :: UIScale?
@@ -217,47 +210,103 @@ function TemaUI.pular(g: GuiObject, de: number?, dur: number?)
 	TweenService:Create(e, TweenInfo.new(dur or 0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
--- botão de quadrinho: cor chapada com volume, contorno grosso, texto no nanquim; afunda ao apertar
-function TemaUI.botao(pai: Instance?, txt: string, cor: Color3?, props: { [string]: any }?): TextButton
+local function variante(cor: Color3): string
+	local melhor, md = "papel", math.huge
+	for nome, c in FolhaUI.BOTOES do
+		local b = hex(c[2])
+		local d = (b.R - cor.R) ^ 2 + (b.G - cor.G) ^ 2 + (b.B - cor.B) ^ 2
+		if d < md then melhor, md = nome, d end
+	end
+	return melhor
+end
+
+-- botão em pixels. BackgroundColor3 continua mandando na cor (a peça mais parecida) e já acerta a cor do texto.
+-- Atributo "Icone" (nome em FolhaUI) põe um ícone antes do texto. Afunda ao apertar.
+function TemaUI.botao(pai: Instance?, txt: string, cor: Color3?, props: { [string]: any }?, letraNormal: boolean?): TextButton
 	local b = Instance.new("TextButton")
 	b.Text = txt
-	b.Font = TemaUI.FONTE_TITULO
-	b.TextSize = 16
-	b.TextColor3 = COR.nanquim
 	b.BackgroundColor3 = cor or COR.poeira
 	b.BorderSizePixel = 0
 	b.AutoButtonColor = true
 	b.TextWrapped = true
-	TemaUI.cantos(b, 6)
-	TemaUI.contorno(b, 2.5)
-	TemaUI.volume(b, 0.28)
-	local esc = Instance.new("UIScale")
-	esc.Name = "Aperto"
-	esc.Parent = b
-	local function para(v: number) TweenService:Create(esc, TweenInfo.new(0.08), { Scale = v }):Play() end
-	b.MouseButton1Down:Connect(function() para(0.93) end)
-	b.MouseButton1Up:Connect(function() para(1) end)
-	b.MouseLeave:Connect(function() para(1) end)
 	for k, v in (props or {}) :: { [string]: any } do (b :: any)[k] = v end
+	local apertado, pintando = false, false
+	local function pintar()
+		if pintando then return end
+		pintando = true
+		local v = variante(b.BackgroundColor3)
+		b.TextColor3 = if v == "verm" then COR.papel elseif v == "off" then hex("7c6c54") else COR.texto
+		FolhaUI.vestir(b, "bt_" .. v .. (if apertado then "_a" else ""))
+		pintando = false
+	end
+	local function apertar(liga: boolean)
+		if apertado == liga then return end
+		apertado = liga
+		if FolhaUI.pronta() then pintar() end
+		b:SetAttribute("Apertado", liga)
+	end
+	pintar()
+	FolhaUI.letras(b, 2, false, -1, letraNormal)
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(pintar)
+	b.MouseButton1Down:Connect(function() apertar(true) end)
+	b.MouseButton1Up:Connect(function() apertar(false) end)
+	b.MouseLeave:Connect(function() apertar(false) end)
 	if pai then b.Parent = pai end
+	return b
+end
+
+-- botão vermelho de fechar (44 pixels: alvo de toque)
+function TemaUI.fechar(pai: Instance, props: { [string]: any }?): TextButton
+	local b = TemaUI.botao(pai, "", COR.vermelho, { Size = UDim2.fromOffset(44, 44) })
+	b.Name = "Fechar"
+	b:SetAttribute("Icone", "fechar")
+	for k, v in (props or {}) :: { [string]: any } do (b :: any)[k] = v end
 	return b
 end
 
 -- pinta um botão como ligado/desligado (abas, opções do menu)
 function TemaUI.ligar(b: TextButton, ligado: boolean, corLigado: Color3?)
-	b.BackgroundColor3 = if ligado then (corLigado or COR.ferrugem) else COR.painelClaro
-	b.TextColor3 = if ligado then COR.nanquim else COR.papel
-	local s = b:FindFirstChildOfClass("UIStroke")
-	if s then s.Color = if ligado then COR.nanquim else COR.nanquim end
+	b.BackgroundColor3 = if ligado then (corLigado or COR.alerta) else COR.poeira
 end
 
--- ícone redondo (selo) onde vai o desenho em blocos do status
-function TemaUI.selo(pai: Instance, x: number, y: number, d: number, cor: Color3): Frame
-	local f = TemaUI.bloco(pai, x, y, d, d, cor)
-	TemaUI.cantos(f, math.floor(d / 2))
-	TemaUI.contorno(f, 2.5)
-	TemaUI.volume(f, 0.35)
-	return f
+-- aba de caderno, só com ícone; encosta em cima do painel (ou do lado esquerdo). O nome da aba fica em .Name
+function TemaUI.aba(pai: Instance, nome: string, icone: string, props: { [string]: any }?): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = nome
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	for k, v in (props or {}) :: { [string]: any } do (b :: any)[k] = v end
+	FolhaUI.icone(b, icone, UDim2.fromScale(0.5, 0.5)).ZIndex = 2
+	b.Parent = pai
+	return b
+end
+function TemaUI.ligarAba(b: TextButton, ligada: boolean, deitada: boolean?)
+	FolhaUI.vestir(b, (if ligada then "abaSim" else "abaNao") .. (if deitada then "L" else ""))
+end
+
+-- espaço de item. marcar: "" normal, "Sel" escolhido, "Tranca" fechado
+function TemaUI.espaco(pai: Instance, x: number, y: number, tam: number): TextButton
+	local q = Instance.new("TextButton")
+	q.Text = ""
+	q.AutoButtonColor = false
+	q.BorderSizePixel = 0
+	q.Position = UDim2.fromOffset(x, y)
+	q.Size = UDim2.fromOffset(tam, tam)
+	FolhaUI.vestir(q, "espaco")
+	q.Parent = pai
+	return q
+end
+function TemaUI.marcar(q: GuiObject, modo: string) FolhaUI.vestir(q, "espaco" .. modo) end
+
+-- desenha o ícone de um item (lista de blocos na grade 16x16) dentro de `f`
+function TemaUI.desenharItem(f: Frame, lista: any)
+	for _, c in f:GetChildren() do c:Destroy() end
+	local k = f.Size.X.Offset / 16
+	for _, q in lista or {} do
+		local x0, y0 = math.round(q[1] * k), math.round(q[2] * k)
+		TemaUI.bloco(f, x0, y0, math.max(1, math.round((q[1] + q[3]) * k) - x0), math.max(1, math.round((q[2] + q[4]) * k) - y0), q[5])
+	end
 end
 
 export type Barra = {
@@ -266,62 +315,44 @@ export type Barra = {
 	cheia: Frame,
 	rastro: Frame,
 	texto: TextLabel,
-	icone: Frame,
+	icone: GuiObject,
 	definir: (frac: number) -> (),
 	critico: (liga: boolean) -> (),
 }
 
--- barra de status: buraco escuro com contorno, enchimento com brilho em cima, rastro claro que desce atrasado
--- (mostra quanto acabou de perder) e um selo com o ícone em blocos à esquerda. `largura` é a caixa toda.
-function TemaUI.barra(pai: Instance, x: number, y: number, largura: number, nome: string, cor: Color3, icone: ((Frame) -> ())?): Barra
-	local caixa = Instance.new("Frame")
-	caixa.BackgroundColor3 = COR.painel
-	caixa.BackgroundTransparency = 0.12
-	caixa.BorderSizePixel = 0
-	caixa.Position = UDim2.fromOffset(x, y)
-	caixa.Size = UDim2.fromOffset(largura, 30)
-	TemaUI.cantos(caixa, 8)
-	local borda = TemaUI.contorno(caixa, 2.5)
-	TemaUI.volume(caixa, 0.3)
-	caixa.Parent = pai
-	local fundo = TemaUI.bloco(caixa, 30, 7, largura - 38, 16, COR.buraco)
-	TemaUI.cantos(fundo, 5)
-	TemaUI.contorno(fundo, 2)
+-- barra de status: calha de madeira, enchimento com luz em cima e sombra embaixo, rastro claro que desce atrasado
+-- (mostra quanto acabou de perder) e o ícone numa caixinha à esquerda. `largura` é a caixa toda; `alt` padrão 24.
+function TemaUI.barra(pai: Instance, x: number, y: number, largura: number, nome: string, cor: Color3, icone: string, alt: number?): Barra
+	local h = alt or 24
+	local caixa = TemaUI.bloco(pai, x, y, largura, h, COR.buraco)
+	caixa.BackgroundTransparency = 1
+	TemaUI.quadro(caixa, "trilho", 12, 4, largura - 12, h - 8).Name = "Calha"
+	local fundo = TemaUI.bloco(caixa, 26, 6, largura - 28, h - 12, COR.buraco)
 	fundo.ClipsDescendants = true
-	local rastro = TemaUI.bloco(fundo, 0, 0, 0, 16, COR.papel)
+	local rastro = TemaUI.bloco(fundo, 0, 0, 0, 0, COR.papel)
 	rastro.Size = UDim2.fromScale(1, 1)
 	rastro.BackgroundTransparency = 0.25
-	TemaUI.cantos(rastro, 5)
-	local cheia = TemaUI.bloco(fundo, 0, 0, 0, 16, cor)
+	local cheia = TemaUI.bloco(fundo, 0, 0, 0, 0, cor)
 	cheia.Size = UDim2.fromScale(1, 1)
-	TemaUI.cantos(cheia, 5)
-	TemaUI.volume(cheia, 0.35)
-	local brilho = TemaUI.bloco(cheia, 4, 2, 0, 3, COR.papel)
-	brilho.Size = UDim2.new(1, -8, 0, 3)
-	brilho.BackgroundTransparency = 0.55
-	TemaUI.cantos(brilho, 2)
-	local t = TemaUI.texto(fundo, 13, COR.papel, {
-		Size = UDim2.fromScale(1, 1), Text = nome, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false,
-		TextScaled = true, ZIndex = 3,
+	local luz = TemaUI.bloco(cheia, 0, 0, 0, 0, Color3.new(1, 1, 1))
+	luz.Size = UDim2.new(1, 0, 0, 2)
+	luz.BackgroundTransparency = 0.5
+	local sombra = TemaUI.bloco(cheia, 0, 0, 0, 0, COR.nanquim)
+	sombra.AnchorPoint = Vector2.new(0, 1)
+	sombra.Position = UDim2.fromScale(0, 1)
+	sombra.Size = UDim2.new(1, 0, 0, 2)
+	sombra.BackgroundTransparency = 0.65
+	local t = TemaUI.texto(caixa, 13, COR.papel, {
+		Position = UDim2.fromOffset(26, 0), Size = UDim2.new(1, -28, 1, 0), Text = nome, TextXAlignment = Enum.TextXAlignment.Center,
+		TextWrapped = false, ZIndex = 3,
 	})
-	local lim = Instance.new("UITextSizeConstraint")
-	lim.MaxTextSize = 13
-	lim.MinTextSize = 8
-	lim.Parent = t
-	-- selo redondo do ícone, saindo um pouco para fora da caixa (cara de HQ)
-	local sel = TemaUI.selo(caixa, -6, -3, 36, COR.fuligem)
+	local sel = TemaUI.quadro(caixa, "selo", 0, (h - 24) // 2, 26, 24)
 	sel.ZIndex = 2
-	local desenho = Instance.new("Frame")
-	desenho.BackgroundTransparency = 1
-	desenho.Position = UDim2.fromOffset(3, 3)
-	desenho.Size = UDim2.fromOffset(30, 30)
-	desenho.ZIndex = 2
-	desenho.Parent = sel
-	if icone then icone(desenho) end
+	local desenho = FolhaUI.icone(sel, icone, UDim2.fromScale(0.5, 0.5))
 	local pulso = Instance.new("UIScale")
 	pulso.Parent = sel
 	local ultimo = -1
-	local tweens: { Tween } = {}
+	local bate: Tween? = nil
 	local b: Barra
 	b = {
 		caixa = caixa, fundo = fundo, cheia = cheia, rastro = rastro, texto = t, icone = desenho,
@@ -343,39 +374,47 @@ function TemaUI.barra(pai: Instance, x: number, y: number, largura: number, nome
 			ultimo = frac
 		end,
 		critico = function(liga: boolean)
-			if liga == (#tweens > 0) then return end
-			for _, tw in tweens do tw:Cancel() end
-			table.clear(tweens)
-			borda.Color = COR.nanquim
+			if liga == (bate ~= nil) then return end
+			if bate then bate:Cancel() end
+			bate = nil
 			pulso.Scale = 1
-			if liga then -- contorno pisca em vermelho e o selo bate como coração
-				local info = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-				table.insert(tweens, TweenService:Create(borda, info, { Color = COR.vermelho }))
-				table.insert(tweens, TweenService:Create(pulso, info, { Scale = 1.14 }))
-				for _, tw in tweens do tw:Play() end
+			FolhaUI.vestir(sel, if liga then "seloCrit" else "selo")
+			if liga then -- a caixinha fica com borda vermelha e bate como coração
+				local tw = TweenService:Create(pulso, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.16 })
+				tw:Play()
+				bate = tw
 			end
 		end,
 	}
 	return b
 end
 
--- aviso grande de quadrinho: letra de HQ com contorno grosso, entra "estourando" (UIScale) e meio torto
+-- aviso grande que entra "estourando" (UIScale). Reto por padrão: letra de pixels torta fica serrilhada
 function TemaUI.estourar(t: TextLabel, giro: number?)
-	t.Rotation = giro or (math.random() < 0.5 and -3 or 3)
+	t.Rotation = giro or 0
 	TemaUI.mostrarTexto(t)
 	TemaUI.pular(t, 0.4, 0.4)
 end
 
--- escala para a tela: 1 em 1280x720, menor no celular (até 0,6), um pouco maior em monitor grande.
-function TemaUI.fatorTela(): number
+local function telaDe(): Vector2
 	local cam = workspace.CurrentCamera
-	local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
-	return math.clamp(math.min(v.X / 1280, v.Y / 720), 0.6, 1.25)
+	return if cam then cam.ViewportSize else Vector2.new(1280, 720)
+end
+
+-- tela baixa de celular deitado: as telas usam a arrumação própria dela (tudo no tamanho 1)
+function TemaUI.celular(): boolean return telaDe().Y < 500 end
+
+-- escala da tela, em meios (1, 1,5, 2) para o pixel do desenho cair em pixel inteiro. Só janela pequena de PC foge disso.
+function TemaUI.fatorTela(): number
+	local v = telaDe()
+	if TemaUI.celular() then return 1 end
+	local f = math.min(v.X / 1280, v.Y / 720)
+	if f >= 1 then return math.min(math.floor(f * 2) / 2, 2) end
+	return if v.X >= 1000 and v.Y >= 600 then 1 else math.max(f, 0.6)
 end
 
 -- Põe um UIScale em `g` (o Roblox escala em volta do AnchorPoint) e chama `aoMudar(escala)` quando a tela muda.
--- `caber` (tamanho do painel; 0 = não conta aquele eixo): telas grandes como o inventário ficam do maior tamanho
--- que cabe na tela do celular (até 0,8 mesmo que o fator da tela seja menor), sem passar do fator no PC.
+-- `caber` (tamanho do painel; 0 = não conta aquele eixo): encolhe só o necessário para caber na tela.
 function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2?): UIScale
 	local esc = Instance.new("UIScale")
 	esc.Name = "EscalaTela"
@@ -383,10 +422,9 @@ function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2
 	local function aplicar()
 		local s = TemaUI.fatorTela()
 		if caber then
-			local cam = workspace.CurrentCamera
-			local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
-			local cabe = math.min(if caber.X > 0 then v.X * 0.94 / caber.X else math.huge, if caber.Y > 0 then v.Y * 0.92 / caber.Y else math.huge)
-			s = math.clamp(math.min(cabe, math.max(s, 0.8)), 0.45, 1.25)
+			local v = telaDe()
+			local cabe = math.min(if caber.X > 0 then v.X * 0.96 / caber.X else math.huge, if caber.Y > 0 then v.Y * 0.94 / caber.Y else math.huge)
+			if cabe < s then s = if cabe >= 1 then math.floor(cabe * 2) / 2 else math.max(cabe, 0.45) end
 		end
 		esc.Scale = s
 		esc:SetAttribute("Base", s)
@@ -406,7 +444,7 @@ function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2
 end
 
 -- Tela cheia ou painel grande que precisa CABER dentro de `gui` (já sem a barra do topo e o entalhe do celular):
--- maior escala em que cabem larg x alt. No PC fica em 1 (720p) e cresce no monitor grande. aoMudar(escala, W, H): W e H
+-- maior escala em que cabem larg x alt. De 1 para cima anda em meios (1, 1,5, 2). aoMudar(escala, W, H): W e H
 -- são o tamanho do gui já dividido pela escala, para esticar uma tela cheia.
 function TemaUI.escalarDentro(g: GuiObject, gui: ScreenGui, larg: number, alt: number, aoMudar: ((number, number, number) -> ())?)
 	local esc = Instance.new("UIScale")
@@ -415,7 +453,8 @@ function TemaUI.escalarDentro(g: GuiObject, gui: ScreenGui, larg: number, alt: n
 	local function aplicar()
 		local v = gui.AbsoluteSize
 		if v.X < 1 or v.Y < 1 then return end
-		local s = math.clamp(math.min(v.X / larg, v.Y / alt), 0.3, math.max(1, v.Y / 620))
+		local cabe = math.min(v.X / larg, v.Y / alt)
+		local s = if cabe >= 1 then math.min(math.floor(cabe * 2) / 2, math.max(TemaUI.fatorTela(), 1)) else math.max(cabe, 0.3)
 		esc.Scale = s
 		esc:SetAttribute("Base", s)
 		if aoMudar then aoMudar(s, v.X / s, v.Y / s) end

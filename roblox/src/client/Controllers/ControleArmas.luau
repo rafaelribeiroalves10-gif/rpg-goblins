@@ -1,6 +1,6 @@
 --!strict
 -- Controles das armas de quem joga: clique atira (manda só a mira), R recarrega, coice na câmera e HUD de munição
--- (cartuchos vermelhos na escopeta, balas douradas na pistola).
+-- (plaquinha do TemaUI: cartuchos vermelhos na escopeta, balas douradas na pistola).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -20,6 +20,7 @@ local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleS
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- molas do coice
 local Luneta = require(script.Parent:WaitForChild("Luneta") :: ModuleScript) :: any -- zoom e retículo da sniper
 local Travamento = require(script.Parent:WaitForChild("Travamento") :: ModuleScript) :: any -- visor da teleguiada
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local evMirar = Remotes:WaitForChild("Mirar") :: RemoteEvent
 local evLanterna = Remotes:WaitForChild("Lanterna") :: RemoteEvent
 local FOV_NORMAL = 70
@@ -51,7 +52,7 @@ local TAG = "Arma"
 
 local hud: ScreenGui
 local caixa: Frame
-local icones: { Frame } = {}
+local icones: { GuiObject } = {}
 local estadoTxt: TextLabel
 local presaTxt: TextLabel
 local empunhada: Tool? = nil
@@ -112,77 +113,51 @@ local function criarHud()
 	hud.Name = "Municao"
 	hud.ResetOnSpawn = false
 	hud.Enabled = false
-	caixa = Instance.new("Frame")
-	caixa.AnchorPoint = Vector2.new(1, 1)
-	caixa.Position = UDim2.new(1, -76, 1, -16)
-	caixa.BackgroundColor3 = Color3.fromRGB(24, 21, 18)
-	caixa.BackgroundTransparency = 0.2
-	caixa.Parent = hud
-	local borda = Instance.new("UIStroke")
-	borda.Color = Color3.fromRGB(74, 63, 51)
-	borda.Thickness = 2
-	borda.Parent = caixa
-	estadoTxt = Instance.new("TextLabel")
-	estadoTxt.BackgroundTransparency = 1
-	estadoTxt.Size = UDim2.new(1, -16, 0, 18)
-	estadoTxt.Font = Enum.Font.Arcade
-	estadoTxt.TextSize = 16
-	estadoTxt.TextXAlignment = Enum.TextXAlignment.Left
-	estadoTxt.TextColor3 = Color3.fromRGB(217, 199, 163)
-	estadoTxt.Parent = caixa
+	hud.IgnoreGuiInset = true
+	hud.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	caixa = TemaUI.quadro(hud, "chapa", 0, 0, 160, 60)
+	estadoTxt = TemaUI.tituloPapel(caixa, 16, nil, { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -24, 0, 18), TextWrapped = false })
 	-- arma presa na mão (sem cinto/colete/mochila para prender)
-	presaTxt = Instance.new("TextLabel")
-	presaTxt.BackgroundTransparency = 1
-	presaTxt.AnchorPoint = Vector2.new(1, 1)
-	presaTxt.Position = UDim2.new(1, 0, 0, -6)
-	presaTxt.Size = UDim2.fromOffset(420, 18)
-	presaTxt.Font = Enum.Font.Arcade
-	presaTxt.TextSize = 14
-	presaTxt.TextXAlignment = Enum.TextXAlignment.Right
-	presaTxt.TextColor3 = Color3.fromRGB(235, 120, 90)
-	presaTxt.TextStrokeTransparency = 0.4
-	presaTxt.Visible = false
-	presaTxt.Parent = caixa
+	presaTxt = TemaUI.texto(caixa, 13, Color3.fromRGB(255, 170, 140), { Size = UDim2.fromOffset(420, 18), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Visible = false })
+	TemaUI.escalar(caixa, function(e: number) -- celular: à direita, acima do pulo e dos botões de arma
+		local cel = TemaUI.celular()
+		caixa.AnchorPoint = Vector2.new(1, if cel then 0 else 1)
+		caixa.Position = if cel then UDim2.new(1, -8, 0, 160) else UDim2.new(1, -76 * e, 1, -26)
+		presaTxt.AnchorPoint = Vector2.new(1, if cel then 0 else 1)
+		presaTxt.Position = if cel then UDim2.new(1, 0, 1, 2) else UDim2.new(1, 0, 0, -4)
+	end)
 	hud.Parent = jogador:WaitForChild("PlayerGui")
 end
 
--- refaz os ícones para a arma da mão (cada ícone: corpo + base, em blocos)
+-- a plaquinha tem a largura do maior: a fila de balas ou o texto
+local largBalas = 0
+local function ajustarCaixa()
+	caixa.Size = UDim2.fromOffset(math.max(largBalas, TemaUI.largura(estadoTxt.Text), 120) + 28, 60)
+end
+
+-- refaz os ícones para a arma da mão
 local balasPorIcone = 1 -- giratória: 150 balas em 30 ícones de 5
 local function montarIcones(t: Tool)
 	for _, i in icones do i:Destroy() end
 	table.clear(icones)
-	local pistola = t:GetAttribute("Tipo") ~= "escopeta" and t:GetAttribute("Tipo") ~= "dupla" -- pistola e revólver: balas douradas
-	local granada = t:GetAttribute("Arremesso") == true
 	local cap = (t:GetAttribute("Capacidade") :: number?) or 6
 	balasPorIcone = if cap > 60 then 5 else 1
 	cap = math.ceil(cap / balasPorIcone)
-	local w, h, passo = if pistola then 8 else 14, if pistola then 22 else 30, if pistola then 12 else 20
-	if cap > 15 then w, h, passo = 4, 20, 7 end -- fuzil: 30 balas finas
-	if granada then w, h, passo = 18, 22, 26 end
-	caixa.Size = UDim2.fromOffset(math.max(cap * passo + 12, 150), h + 34)
-	estadoTxt.Position = UDim2.fromOffset(8, h + 12)
-	for i = 1, cap do
-		local c = Instance.new("Frame")
-		c.BorderSizePixel = 0
-		c.Size = UDim2.fromOffset(w, h)
-		c.Position = UDim2.fromOffset(8 + (i - 1) * passo, 8)
-		c.BackgroundColor3 = if granada then Color3.fromRGB(77, 90, 44) elseif pistola then Color3.fromRGB(214, 170, 60) else Color3.fromRGB(176, 40, 32)
-		c.Parent = caixa
-		local base = Instance.new("Frame")
-		base.BorderSizePixel = 0
-		base.Size = if granada then UDim2.new(0.5, 0, 0, 6) else UDim2.new(1, 0, 0, if pistola then 6 else 8)
-		base.Position = if granada then UDim2.new(0.25, 0, 0, -6) elseif pistola then UDim2.new() else UDim2.new(0, 0, 1, -8) -- espoleta / ponta da bala em cima / base do cartucho embaixo
-		base.BackgroundColor3 = if granada then Color3.fromRGB(111, 115, 120) elseif pistola then Color3.fromRGB(150, 110, 60) else Color3.fromRGB(201, 162, 58)
-		base.Parent = c
-		icones[i] = c
-	end
+	local tipo = t:GetAttribute("Tipo")
+	local nome, passo = "bala", 8 -- pistola e revólver: balas douradas
+	if t:GetAttribute("Arremesso") == true then nome, passo = "granada", 18
+	elseif tipo == "escopeta" or tipo == "dupla" then nome, passo = "cartucho", 12
+	elseif cap > 15 then nome, passo = "balaFina", 6 end -- fuzil: 30 balas finas
+	for i = 1, cap do icones[i] = TemaUI.icone(caixa, nome, UDim2.fromOffset(14 + (i - 1) * passo + passo // 2, 20)) end
+	largBalas = cap * passo
+	ajustarCaixa()
 end
 
 -- munição de reserva (no inventário) do calibre da arma
 local HttpService = game:GetService("HttpService")
 local function calibreDe(t: Tool): string
 	local id = Config.MUNICAO[t:GetAttribute("Tipo")]
-	return if id then string.upper(Config.NOME_CALIBRE[id] or id) else ""
+	return if id then TemaUI.maiusculas(Config.NOME_CALIBRE[id] or id) else ""
 end
 local function reserva(t: Tool): number
 	local id = Config.MUNICAO[t:GetAttribute("Tipo")]
@@ -201,16 +176,14 @@ local function atualizarHud()
 	local t = empunhada
 	if not t then return end
 	if t:GetAttribute("Presa") then
-		presaTxt.Text = `PRESA NA MÃO: ACHE {string.upper(PorteModelo.precisa(t:GetAttribute("Tipo") :: string))}`
+		presaTxt.Text = `PRESA NA MÃO: ACHE {TemaUI.maiusculas(PorteModelo.precisa(t:GetAttribute("Tipo") :: string))}`
 		presaTxt.Visible = true
 	else
 		presaTxt.Visible = false
 	end
 	local mun = t:GetAttribute("Municao") :: number? or 0
 	for i, c in icones do
-		c.BackgroundTransparency = if (i - 1) * balasPorIcone < mun then 0 else 0.85
-		local base = c:FindFirstChildOfClass("Frame")
-		if base then base.BackgroundTransparency = c.BackgroundTransparency end
+		TemaUI.apagar(c, (i - 1) * balasPorIcone >= mun)
 	end
 	local pistola = t:GetAttribute("Tipo") == "pistola" or t:GetAttribute("Tipo") == "pistola40" or t:GetAttribute("Tipo") == "sucata"
 	if t:GetAttribute("Arremesso") then
@@ -383,6 +356,7 @@ end
 
 function ControleArmas.start()
 	criarHud()
+	estadoTxt:GetPropertyChangedSignal("Text"):Connect(ajustarCaixa)
 	-- automática: enquanto o botão estiver apertado, continua atirando na cadência da arma
 	RunService.Heartbeat:Connect(function()
 		local t = empunhada
