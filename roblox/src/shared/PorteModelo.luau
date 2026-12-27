@@ -68,6 +68,13 @@ function PorteModelo.ancora(tipo: string, e: Equip): string?
 	return nil
 end
 
+-- o ponto do corpo que a arma ocupa: duas armas com o mesmo lugar não cabem juntas
+function PorteModelo.lugar(tipo: string, ancora: string): string
+	if ancora == "mochila" and (tipo == "ia2" or tipo == "teleguiada" or tipo == "giratoria") then return "fora da mochila" end
+	if tipo == "pistola40" or tipo == "sucata" then return "coldre de peito" end
+	return tipo
+end
+
 -- texto "cinto ou colete" para os avisos
 function PorteModelo.precisa(tipo: string): string
 	local nomes = {}

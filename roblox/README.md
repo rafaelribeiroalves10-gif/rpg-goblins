@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.78.0)
+## Versão beta (0.79.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -386,6 +386,16 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
   painéis, botões e barras com ela. Nada de imagem externa.
 - Precisa de Game Settings > Security > "Allow Mesh / Image APIs". Sem isso entra o plano B: cores lisas e letra normal.
 - Celular: botões de pelo menos 44 px, inventário à direita com as abas na lateral. Detalhes em `NOTAS_INTERFACE.md`.
+
+## Porta-carregadores e limite de armas (0.79.0)
+
+- **Munição no corpo** (`Shared/Bolsos`, `Shared/BolsosModelo`, `Systems/Inventario`): o cinto tem 2 bolsos de pistola e 2 de
+  fuzil; o colete tem 3 que servem para os dois. Cabem 15 de 9mm, 10 de .40, 12 de .38, 30 de 7,62 ou 5,56, 8 cartuchos 12.
+- Munição vai primeiro para os bolsos e o resto para a mochila. A recarga gasta dos bolsos, que se completam com a mochila. O
+  calibre das armas que o jogador tem passa na frente. Foguete e míssil só na mochila.
+- Perdeu o cinto ou o colete: a munição vai para os outros bolsos, a mochila ou o chão. Bolso cheio mostra o carregador no corpo.
+- **Um lugar, uma arma** (`PorteModelo.lugar`): fuzil 5,56, giratória e teleguiada dividem o lado de fora da mochila; .40 e
+  caseira, o coldre de peito. Lugar ocupado: não pega. A aba ARMAS mostra os bolsos e tem LARGAR em cada arma.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
@@ -833,7 +843,7 @@ farmácia, todos em blocos (`Shared/PredioModelo.luau`, montados por `Systems/Pr
 
 ### Cinto com suspensório
 Cinto de guarnição do exército em blocos, com suspensório em H na frente e Y nas costas, **porta-carregador de
-pistola** (dois carregadores aparecendo), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
+pistola** (dois carregadores, que aparecem quando tem munição), **porta-carregador duplo de fuzil** e cantil atrás (os coldres e a bainha
 são de todo mundo: ver "Armas no corpo"). Pegue na caixa de suprimentos (**segure G**, outro só depois de 40 s) ou
 faça na bancada (6 pano + 4 sucata). Os bolsos dão **+2 espaços** no inventário. Com colete o suspensório some (o
 colete faz esse papel). Morreu: perde o cinto.

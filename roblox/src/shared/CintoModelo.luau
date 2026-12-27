@@ -1,7 +1,7 @@
 --!strict
 -- Cinto de guarnição com suspensório (estilo do exército), em blocos, no espaço de pixels do TRONCO
 -- (x -4..4, y 0..12, z -2..2, frente = +Z; +X do pixel = lado ESQUERDO do personagem).
--- No cinto: porta-carregador de pistola com dois carregadores, porta-carregador duplo de fuzil e cantil atrás.
+-- No cinto: porta-carregador de pistola (os carregadores aparecem quando tem munição: BolsosModelo), porta-carregador duplo de fuzil e cantil atrás.
 -- (Os coldres, a bainha e as armas guardadas são do PorteModelo: todo personagem tem.)
 -- Suspensório em H na frente e em Y nas costas (sai quando tem colete: o colete faz esse papel).
 local Types = require(script.Parent.Types)
@@ -42,10 +42,8 @@ function CintoModelo.montar(comColete: boolean): Types.Partes
 		B(-0.7, 5.6, -2.45, 1.4, 1, 0.12, metal, Enum.Material.Metal) -- argola do Y
 	end
 
-	-- ===== porta-carregador de pistola (frente direita), dois carregadores aparecendo =====
+	-- ===== porta-carregador de pistola (frente direita); os carregadores são do BolsosModelo =====
 	B(-3.4, -1.6, 2.3, 1.8, 3, 1.1, oliva)
-	B(-3.25, 1.4, 2.45, 0.7, 0.75, 0.75, preto, Enum.Material.Plastic); B(-2.45, 1.4, 2.45, 0.7, 0.75, 0.75, preto, Enum.Material.Plastic)
-	B(-3.15, 1.98, 2.55, 0.5, 0.2, 0.5, hex("#c9a23a"), Enum.Material.Metal); B(-2.35, 1.98, 2.55, 0.5, 0.2, 0.5, hex("#c9a23a"), Enum.Material.Metal)
 
 	-- ===== porta-carregador duplo de fuzil (frente esquerda) =====
 	B(0.6, -2.4, 2.3, 3.6, 3.8, 1.5, oliva)

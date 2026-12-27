@@ -71,7 +71,7 @@ function Cintos.start()
 		end
 		ultima[j] = agora
 		Cintos.vestir(j, char)
-		Inventario.aviso(j, `CINTO COM SUSPENSÓRIO: +{Config.CINTO_ESPACOS} ESPAÇOS NOS BOLSOS`)
+		Inventario.aviso(j, `CINTO: 4 PORTA-CARREGADORES E +{Config.CINTO_ESPACOS} ESPAÇOS`)
 	end)
 end
 

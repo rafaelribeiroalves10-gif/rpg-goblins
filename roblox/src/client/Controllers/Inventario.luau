@@ -4,6 +4,7 @@
 -- e a quantidade de cada pilha. Os espaços da mochila aparecem trancados enquanto não tiver uma.
 -- Clique num espaço para ver o item e USAR ou LARGAR. H usa a melhor cura que tiver (bandagem, analgésico ou kit). Avisos de pegar/cheio embaixo.
 -- CRAFT: receitas com sucata e pano (as de bancada só perto da bancada de trabalho; segurar E nela abre esta aba).
+-- ARMAS: em cima os porta-carregadores do cinto e do colete (é para onde vai a munição), embaixo as armas do corpo.
 -- Só mostra: quem decide tudo é o servidor (atributos "Inventario" e "InventarioEspacos" do Player).
 -- Visual do TemaUI: abas de caderno com ícone (em cima no PC, do lado no celular), espaços de 44 com a faixinha
 -- colorida pelo tipo do item e cadeado nos trancados. No celular o painel encosta à direita e usa a altura toda.
@@ -15,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
+local Bolsos = require(Shared:WaitForChild("Bolsos") :: ModuleScript) :: any
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -24,6 +26,7 @@ local evLargar = Remotes:WaitForChild("LargarItem") :: RemoteEvent
 local evAviso = Remotes:WaitForChild("AvisoInventario") :: RemoteEvent
 local evCraftar = Remotes:WaitForChild("Craftar") :: RemoteEvent
 local evAcessorio = Remotes:WaitForChild("Acessorio") :: RemoteEvent
+local evLargarArma = Remotes:WaitForChild("LargarArma") :: RemoteEvent
 local evAbrirCraft = Remotes:WaitForChild("AbrirCraft") :: RemoteEvent
 local evRoupa = Remotes:WaitForChild("Roupa") :: RemoteEvent
 local RoupaModelo = require(Shared:WaitForChild("RoupaModelo") :: ModuleScript) :: any
@@ -67,6 +70,11 @@ type LinhaArma = { tipo: string, quadro: Frame, estado: TextLabel, slots: { [str
 local linhasArmas: { LinhaArma } = {}
 local semArmas: TextLabel
 local rolaArmas: ScrollingFrame
+type CelBolso = { quadro: TextButton, icone: Frame, qtd: TextLabel, atual: string }
+local celBolsos: { CelBolso } = {}
+local bolsoTxt: TextLabel
+local bolsoSel = 0 -- lugar escolhido (tocar de novo larga)
+local ALT_BOLSOS, ALT_ARMA = 92, 114
 local ARMAS_FOGO = { "pistola", "pistola40", "sucata", "revolver", "fuzil", "ia2", "escopeta", "dupla", "sniper", "giratoria", "bazuca", "teleguiada" }
 local NOME_ARMA = { pistola = "GLOCK", pistola40 = "PISTOLA .40", sucata = "PISTOLA CASEIRA", revolver = "REVÓLVER", fuzil = "FUZIL AK", ia2 = "FUZIL 5,56", escopeta = "ESCOPETA", giratoria = "GIRATÓRIA", dupla = "CANO DUPLO", sniper = "SNIPER", bazuca = "BAZUCA", teleguiada = "TELEGUIADA" }
 local botoesAba: { [string]: TextButton } = {}
@@ -161,8 +169,8 @@ local function atualizar()
 	titulo.Text = `{usados}/{n} ESPAÇOS`
 	dica.Text = if abaAtual == "craft" then "RECEITAS DE BANCADA SÓ PERTO DELA (AO LADO DO NASCIMENTO)."
 		elseif abaAtual == "armas" then "ACESSÓRIOS: MIRAS, SILENCIADOR, LANTERNA, EMPUNHADURA, CARREGADOR."
-		elseif temMochila then "COM MOCHILA. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
-		else `MOCHILA DÁ +{Config.MOCHILA_ESPACOS} E CINTO +{Config.CINTO_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
+		elseif temMochila then "MUNIÇÃO E ARMAS FICAM NO CORPO (ABA ARMAS); AQUI VAI O RESTO. CLIQUE NUM ITEM PARA USAR OU LARGAR. H USA BANDAGEM."
+		else `MUNIÇÃO E ARMAS FICAM NO CORPO (ABA ARMAS). MOCHILA DÁ +{Config.MOCHILA_ESPACOS} E CINTO +{Config.CINTO_ESPACOS} ESPAÇOS (OS TRANCADOS). H USA BANDAGEM.`
 	if selecionado > n or not espacos[selecionado] or espacos[selecionado].id == "" then selecionado = 0 end
 	dica.Position = UDim2.fromOffset(if abaAtual == "inv" then 24 else 18, if abaAtual == "inv" then ALT - 138 else ALT - 70)
 	dica.Size = UDim2.new(1, if abaAtual == "inv" then -48 else -36, 0, if abaAtual == "inv" then 114 else 28)
@@ -241,10 +249,40 @@ local function armaDe(tipo: string): Tool?
 	return nil
 end
 
+-- porta-carregadores: cadeado = sem o cinto/colete; número = balas no bolso
+local function atualizarBolsos()
+	local ok, lido = pcall(function() return HttpService:JSONDecode(jogador:GetAttribute("Bolsos") :: string? or "[]") end)
+	local por: { [number]: any } = {}
+	if ok and typeof(lido) == "table" then
+		for _, b in lido :: { any } do por[b.lugar] = b end
+	end
+	local sel = por[bolsoSel]
+	if not sel or sel.id == "" then bolsoSel, sel = 0, nil end
+	for i, c in celBolsos do
+		local b = por[i]
+		local id = if not b then "tranca" else b.id
+		if id ~= c.atual then
+			c.atual = id
+			for _, f in c.icone:GetChildren() do f:Destroy() end
+			if not b then
+				local cad = TemaUI.icone(c.icone, "cad", UDim2.fromScale(0.5, 0.5)) :: GuiObject
+				if cad:IsA("ImageLabel") then cad.ImageColor3 = rgb(205, 190, 165) end
+			elseif id ~= "" then
+				desenharIcone(c.icone, id)
+			end
+		end
+		c.qtd.Text = if b and b.id ~= "" then tostring(b.qtd) else ""
+		TemaUI.marcar(c.quadro, if not b then "Tranca" elseif i == bolsoSel then "Sel" else "")
+	end
+	bolsoTxt.Text = if sel then `{sel.qtd}/{Bolsos.CABE[sel.id].n} DE {TemaUI.maiusculas(Config.NOME_CALIBRE[sel.id])}: TOQUE DE NOVO PARA LARGAR`
+		elseif next(por) == nil then "VISTA CINTO OU COLETE PARA LEVAR MUNIÇÃO NO CORPO"
+		else "MUNIÇÃO VEM PRIMEIRO AQUI; O RESTO, NA MOCHILA"
+end
+
 -- aba ARMAS: uma linha por arma de fogo que o jogador tem, com os encaixes (vazio "+" ou o ícone do acessório)
 local function atualizarArmas()
 	if not abaArmas or not abaArmas.Visible then return end
-	local y = 0
+	local y = ALT_BOLSOS
 	local alguma = false
 	for _, l in linhasArmas do
 		local t = armaDe(l.tipo)
@@ -252,7 +290,7 @@ local function atualizarArmas()
 		if not t then continue end
 		alguma = true
 		l.quadro.Position = UDim2.fromOffset(0, y)
-		y += 86
+		y += ALT_ARMA + 2
 		local naMao = jogador.Character ~= nil and t.Parent == jogador.Character
 		l.estado.Text = if t:GetAttribute("Presa") then "PRESA NA MÃO" elseif naMao then "NA MÃO" else "NO CORPO"
 		for slot, s in l.slots do
@@ -402,19 +440,46 @@ local function criar()
 	totalRoupa = ajustar(texto(abaRoupas, 11, TEXTO, { Position = UDim2.fromOffset(18, ALT - 54), Size = UDim2.fromOffset(LARG - 36, 38) }), 8)
 	-- armas
 	rolaArmas = rolagem(abaArmas, ALT - 36 - 72, 0)
-	semArmas = texto(abaArmas, 14, APAGADO, { Position = UDim2.fromOffset(18, 60), Size = UDim2.new(1, -36, 0, 40), TextXAlignment = centro })
+	-- porta-carregadores (os 4 do cinto e os 3 do colete)
+	for _, g in { { "CINTO", 1, 4 }, { "COLETE", 5, 3 } } :: { { any } } do
+		texto(rolaArmas, 11, APAGADO, { Text = g[1], Position = UDim2.fromOffset((g[2] - 1) * 45 + 1, 0), Size = UDim2.fromOffset(g[3] * 45, 14), TextWrapped = false })
+	end
+	for i, l in Bolsos.LUGARES do
+		local q = TemaUI.espaco(rolaArmas, (i - 1) * 45, 15, 44) :: TextButton
+		local icone = bloco(q, 6, 6, 32, 32, rgb(0, 0, 0))
+		icone.BackgroundTransparency = 1
+		local qtd = TemaUI.titulo(q, 16, COR.papel, { Position = UDim2.fromOffset(2, 22), Size = UDim2.fromOffset(36, 18), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, ZIndex = 3 }) :: TextLabel
+		texto(rolaArmas, 9, APAGADO, { Text = if l.tipo == "pistola" then "PISTOLA" elseif l.tipo == "fuzil" then "FUZIL" else "TODOS", Position = UDim2.fromOffset((i - 1) * 45, 60), Size = UDim2.fromOffset(44, 11), TextXAlignment = centro, TextWrapped = false })
+		celBolsos[i] = { quadro = q, icone = icone, qtd = qtd, atual = "?" }
+		q.MouseButton1Click:Connect(function()
+			if bolsoSel == i then
+				-- o servidor conta só os bolsos que existem agora
+				local n = 0
+				for k = 1, i do if celBolsos[k].atual ~= "tranca" then n += 1 end end
+				evLargar:FireServer(-n)
+				bolsoSel = 0
+			else
+				bolsoSel = i
+			end
+			atualizarBolsos()
+		end)
+	end
+	bolsoTxt = ajustar(texto(rolaArmas, 11, COR.ferrugem, { Position = UDim2.fromOffset(1, 73), Size = UDim2.fromOffset(LINHA, 15), TextWrapped = false }), 8)
+	semArmas = texto(rolaArmas, 14, APAGADO, { Position = UDim2.fromOffset(0, ALT_BOLSOS + 24), Size = UDim2.fromOffset(LINHA, 40), TextXAlignment = centro })
 	semArmas.Text = "NENHUMA ARMA DE FOGO AINDA: ACHE UMA PELO MAPA."
 	for _, tipo in ARMAS_FOGO do
-		local f = TemaUI.quadro(rolaArmas, "cartao", 0, 0, LINHA, 84)
+		local f = TemaUI.quadro(rolaArmas, "cartao", 0, 0, LINHA, ALT_ARMA)
 		f.Visible = false
 		TemaUI.tituloPapel(f, 16, TEXTO, { Text = NOME_ARMA[tipo], Position = UDim2.fromOffset(8, 3), Size = UDim2.fromOffset(190, 18), TextWrapped = false })
-		local estado = texto(f, 11, COR.ferrugem, { Position = UDim2.fromOffset(LINHA - 108, 4), Size = UDim2.fromOffset(100, 14), TextXAlignment = Enum.TextXAlignment.Right })
+		local estado = texto(f, 11, COR.ferrugem, { Position = UDim2.fromOffset(9, 28), Size = UDim2.fromOffset(180, 14) })
+		local largarB = TemaUI.botao(f, "LARGAR", COR.vermelho, { Size = UDim2.fromOffset(80, 44), Position = UDim2.fromOffset(LINHA - 85, 5) }) :: TextButton
+		largarB.MouseButton1Click:Connect(function() evLargarArma:FireServer(tipo) end)
 		local slots = {}
 		local x = 9
 		for _, slot in Acessorios.SLOTS do
 			if not Acessorios.ENCAIXES[tipo][slot] then continue end
-			local b = TemaUI.espaco(f, x + 7, 22, 44) :: TextButton
-			texto(f, 10, APAGADO, { Text = Acessorios.NOME_SLOT[slot], Size = UDim2.fromOffset(60, 12), Position = UDim2.fromOffset(x - 1, 68), TextXAlignment = centro })
+			local b = TemaUI.espaco(f, x + 7, 52, 44) :: TextButton
+			texto(f, 10, APAGADO, { Text = Acessorios.NOME_SLOT[slot], Size = UDim2.fromOffset(60, 12), Position = UDim2.fromOffset(x - 1, 98), TextXAlignment = centro })
 			local icone = bloco(b, 6, 6, 32, 32, rgb(0, 0, 0))
 			icone.BackgroundTransparency = 1
 			local mais = TemaUI.tituloPapel(b, 20, APAGADO, { Text = "+", Size = UDim2.fromScale(1, 1), TextXAlignment = centro })
@@ -546,6 +611,7 @@ function Inventario.start()
 	criar()
 	jogador:GetAttributeChangedSignal("Inventario"):Connect(atualizar)
 	jogador:GetAttributeChangedSignal("InventarioEspacos"):Connect(atualizar)
+	jogador:GetAttributeChangedSignal("Bolsos"):Connect(atualizarBolsos)
 	jogador.CharacterAdded:Connect(function(char)
 		char:GetAttributeChangedSignal("Mochila"):Connect(atualizar)
 		char:GetAttributeChangedSignal("Cinto"):Connect(atualizar)
@@ -569,6 +635,7 @@ function Inventario.start()
 		atualizarRoupas()
 	end)
 	atualizar()
+	atualizarBolsos()
 end
 
 return Inventario

@@ -174,13 +174,15 @@ local function criarHud()
 end
 
 local function reserva(): number
-	local bruto = jogador:GetAttribute("Inventario")
-	if typeof(bruto) ~= "string" then return 0 end
-	local ok, lista = pcall(HttpService.JSONDecode, HttpService, bruto)
-	if not ok or typeof(lista) ~= "table" then return 0 end
 	local n = 0
-	for _, e in lista do
-		if typeof(e) == "table" and e.id == "m762" then n += tonumber(e.qtd) or 0 end
+	for _, atr in { "Bolsos", "Inventario" } do
+		local bruto = jogador:GetAttribute(atr)
+		if typeof(bruto) ~= "string" then continue end
+		local ok, lista = pcall(HttpService.JSONDecode, HttpService, bruto)
+		if not ok or typeof(lista) ~= "table" then continue end
+		for _, e in lista do
+			if typeof(e) == "table" and e.id == "m762" then n += tonumber(e.qtd) or 0 end
+		end
 	end
 	return n
 end

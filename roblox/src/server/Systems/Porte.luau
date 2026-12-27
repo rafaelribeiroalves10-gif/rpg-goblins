@@ -5,6 +5,7 @@
 --   * tem onde prender: vai para o corpo (e para a barra de armas, com saque animado);
 --   * não tem: fica PRESA NA MÃO DIREITA (não dá para guardar nem trocar de arma) até achar onde prender;
 --     com a mão já ocupada por uma arma presa, não dá para pegar outra que também não tenha onde prender.
+--   * o lugar dela já tem outra arma (PorteModelo.lugar): não pega. Dá para largar uma na aba ARMAS.
 --   * perdeu o equipamento (o colete quebrou, morreu…): o que não tem mais onde ficar vai para a mão (se estiver
 --     livre) ou cai no chão.
 -- Também monta os blocos das armas guardadas (pasta "Porte": "Coldres" + uma subpasta por arma + "Granadas");
@@ -80,6 +81,19 @@ local function naMao(char: Model): Tool?
 end
 
 local function tipoDe(t: Tool): string return t:GetAttribute("Tipo") :: string end
+
+-- onde `tipo` prende agora: a âncora, ou nil e a arma que já ocupa o lugar (nil, nil = não tem equipamento)
+local function vagaLivre(j: Player, char: Model, tipo: string, e: PorteModelo.Equip, menos: Tool?): (string?, string?)
+	local a = PorteModelo.ancora(tipo, e)
+	if not a then return nil, nil end
+	for _, t in ferramentas(j, char) do
+		local outra = tipoDe(t)
+		if t == menos or outra == tipo or t:GetAttribute("Presa") then continue end
+		local b = PorteModelo.ancora(outra, e)
+		if b and PorteModelo.lugar(outra, b) == PorteModelo.lugar(tipo, a) then return nil, outra end
+	end
+	return a, nil
+end
 
 -- ===================== armas no chão =====================
 local function chaoEm(pos: Vector3): Vector3
@@ -329,7 +343,7 @@ local function reavaliar(j: Player, char: Model)
 		end
 	end
 	if mao then
-		if PorteModelo.ancora(tipoDe(mao), e) then
+		if vagaLivre(j, char, tipoDe(mao), e, mao) then
 			if mao:GetAttribute("Presa") then
 				mao:SetAttribute("Presa", nil)
 				aviso(j, `AGORA DÁ PARA GUARDAR {nome(tipoDe(mao))}`)
@@ -341,7 +355,7 @@ local function reavaliar(j: Player, char: Model)
 	end
 	local raiz = char:FindFirstChild("HumanoidRootPart")
 	for _, t in ferramentas(j, char) do
-		if t == mao or t.Parent == nil or PorteModelo.ancora(tipoDe(t), e) then continue end
+		if t == mao or t.Parent == nil or vagaLivre(j, char, tipoDe(t), e, t) then continue end
 		if not presa then
 			presa = t
 			prender(j, char, t)
@@ -384,7 +398,11 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 		montar(j, char)
 		return n
 	end
-	local ancora = PorteModelo.ancora(tipo, PorteModelo.equip(char))
+	local ancora, ocupa = vagaLivre(j, char, tipo, PorteModelo.equip(char))
+	if ocupa then
+		aviso(j, `SEM LUGAR NO CORPO: {nome(ocupa)} JÁ ESTÁ ONDE VAI {nome(tipo)}`)
+		return 0
+	end
 	local mao = naMao(char)
 	if not ancora and mao and mao:GetAttribute("Presa") then
 		aviso(j, `MÃOS OCUPADAS: {nome(tipo)} PRECISA DE {string.upper(PorteModelo.precisa(tipo))}`)
@@ -485,6 +503,28 @@ function Porte.desenhar(tipo: string, acc: { [string]: string }, quadro: CFrame,
 	blocosAcessorios(tipo, acc, quadro, d.esc, base, pai, true)
 end
 
+-- larga no chão uma arma que está no corpo ou na mão (botão da aba ARMAS); a faca não sai
+local function largarArma(j: Player, tipo: any)
+	local char = j.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") then return end
+	if typeof(tipo) ~= "string" or tipo == "faca" or tipo == "granada" then return end
+	for _, t in ferramentas(j, char) do
+		if tipoDe(t) ~= tipo then continue end
+		if t:GetAttribute("Recarregando") then
+			aviso(j, "TERMINE A RECARGA PARA LARGAR")
+			return
+		end
+		local acc, mun = accDe(t), t:GetAttribute("Municao") :: number?
+		t:Destroy()
+		armaNoChao(raiz.Position + raiz.CFrame.LookVector * 3, tipo, 1, false, acc, mun)
+		aviso(j, `LARGOU {nome(tipo)}`)
+		reavaliar(j, char)
+		return
+	end
+end
+
 -- remonta as armas guardadas (ex.: mudou acessório)
 function Porte.atualizar(j: Player)
 	if j.Character then montar(j, j.Character) end
@@ -494,6 +534,7 @@ function Porte.init()
 	pastaChao = Instance.new("Folder")
 	pastaChao.Name = "ArmasNoChao"
 	pastaChao.Parent = workspace
+	Rede.on("LargarArma", 0.4, largarArma)
 	Personagens.aoNascer(function(j: Player, char: Model)
 		local antigas = j:FindFirstChild("ArmasGuardadas")
 		if antigas then antigas:ClearAllChildren() end

@@ -3,6 +3,8 @@
 -- Começa com INVENTARIO_ESPACOS espaços e o kit INVENTARIO_INICIAL; a mochila nas costas soma MOCHILA_ESPACOS.
 -- Itens ficam espalhados pelo mapa em pilhas (segurar E para pegar o que couber), zumbis às vezes deixam alguma coisa,
 -- e o jogador pode usar (bandagem, comida, granada) ou largar uma pilha no chão.
+-- MUNIÇÃO: vai primeiro para os porta-carregadores do cinto e do colete (Shared/Bolsos); aqui só fica o que sobra. A
+-- recarga gasta dos bolsos e eles se completam sozinhos com o que tiver na mochila.
 -- O cliente só lê: o servidor publica o inventário em atributos do Player ("Inventario" em JSON e "InventarioEspacos").
 -- Morreu: perde tudo e renasce com o kit inicial.
 local Players = game:GetService("Players")
@@ -14,6 +16,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Itens = require(Shared.Itens)
+local Bolsos = require(Shared.Bolsos)
+local BolsosModelo = require(Shared.BolsosModelo)
+local Aparencia = require(Shared.Aparencia)
+local Corpo = require(Shared.Corpo)
 local PredioModelo = require(Shared.PredioModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Brilho = require(ServerScriptService.Server.Util.Brilho)
@@ -30,6 +36,7 @@ local Inventario = {}
 
 export type Espaco = { id: string, qtd: number } -- id "" = vazio
 local dados: { [Player]: { Espaco } } = {}
+local bolsos: { [Player]: { Bolsos.Bolso } } = {}
 local pastaLoot: Folder
 local rng = Random.new()
 
@@ -40,9 +47,41 @@ function Inventario.espacos(char: Model?): number
 		+ (if char then char:GetAttribute("RoupaBolsos") :: number? or 0 else 0) -- bolsos das roupas
 end
 
+-- calibres das armas que o jogador tem (na mão, na barra ou guardadas)
+local function calibres(j: Player): { [string]: boolean }
+	local r: { [string]: boolean } = {}
+	for _, lugar in { j.Character, j:FindFirstChildOfClass("Backpack"), j:FindFirstChild("ArmasGuardadas") } :: { Instance? } do
+		if not lugar then continue end
+		for _, t in lugar:GetChildren() do
+			local cal = t:IsA("Tool") and (Config.MUNICAO :: any)[t:GetAttribute("Tipo")]
+			if cal then r[cal] = true end
+		end
+	end
+	return r
+end
+
+-- carregadores aparecendo nos bolsos cheios (só refaz quando um bolso enche, esvazia ou muda de calibre)
+local function desenharBolsos(char: Model, lista: { Bolsos.Bolso })
+	local ass = ""
+	for _, b in lista do ass ..= b.lugar .. b.id .. "," end
+	local antiga = char:FindFirstChild("Carregadores")
+	if antiga and antiga:GetAttribute("Assinatura") == ass then return end
+	if antiga then antiga:Destroy() end
+	if not Corpo.tronco(char) then return end
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Carregadores"
+	pasta:SetAttribute("Assinatura", ass)
+	Corpo.vestir(char, "Torso", BolsosModelo.montar(lista), Aparencia.LIMITES.tronco.min, Aparencia.LIMITES.tronco.max, pasta, Caixas.criar)
+	pasta.Parent = char
+end
+
 local function publicar(j: Player)
 	local inv = dados[j]
 	if not inv then return end
+	local bs = bolsos[j] or {}
+	Bolsos.arrumar(bs, inv, calibres(j), function(id) return Itens.POR_ID[id].pilha end)
+	j:SetAttribute("Bolsos", HttpService:JSONEncode(bs))
+	if j.Character then desenharBolsos(j.Character, bs) end
 	j:SetAttribute("Inventario", HttpService:JSONEncode(inv))
 	j:SetAttribute("InventarioEspacos", #inv)
 end
@@ -79,7 +118,7 @@ function Inventario.adicionar(j: Player, id: string, qtd: number): number
 	local inv = dados[j]
 	local d = Itens.POR_ID[id]
 	if not inv or not d or qtd <= 0 then return 0 end
-	local falta = qtd
+	local falta = Bolsos.por(bolsos[j] or {}, id, qtd) -- munição: primeiro os porta-carregadores
 	for _, e in inv do
 		if falta <= 0 then break end
 		if e.id == id and e.qtd < d.pilha then
@@ -120,7 +159,7 @@ local function gastar(j: Player, i: number)
 end
 
 function Inventario.contar(j: Player, id: string): number
-	local n = 0
+	local n = Bolsos.contar(bolsos[j] or {}, id)
 	local inv: { Espaco } = dados[j] or {}
 	for _, e in inv do
 		if e.id == id then n += e.qtd end
@@ -144,7 +183,7 @@ end
 function Inventario.remover(j: Player, id: string, qtd: number): boolean
 	local inv = dados[j]
 	if not inv or Inventario.contar(j, id) < qtd then return false end
-	local falta = qtd
+	local falta = Bolsos.tirar(bolsos[j] or {}, id, qtd)
 	for i = #inv, 1, -1 do
 		local e = inv[i]
 		if falta <= 0 then break end
@@ -159,8 +198,45 @@ function Inventario.remover(j: Player, id: string, qtd: number): boolean
 	return true
 end
 
+-- pôs, tirou ou quebrou o cinto/colete: muda a lista de bolsos. O que estava num bolso que sumiu vai para os outros,
+-- para a mochila ou, sem lugar, para o chão
+local function mudarBolsos(j: Player, char: Model)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local velhos = bolsos[j]
+	if j.Character ~= char or not velhos or not hum or hum.Health <= 0 then return end
+	local novos = Bolsos.novos(char:GetAttribute("Cinto") == true, (char:GetAttribute("Colete") :: number? or 0) > 0)
+	if #novos == #velhos and (#novos == 0 or novos[1].lugar == velhos[1].lugar) then return end -- o colete só levou dano
+	local sobra: { Bolsos.Bolso } = {}
+	for _, v in velhos do
+		local achou = false
+		for _, n in novos do
+			if n.lugar == v.lugar then
+				n.id, n.qtd = v.id, v.qtd
+				achou = true
+			end
+		end
+		if not achou and v.id ~= "" then table.insert(sobra, v) end
+	end
+	bolsos[j] = novos
+	local raiz = char:FindFirstChild("HumanoidRootPart")
+	for _, v in sobra do
+		local resto = v.qtd - Inventario.adicionar(j, v.id, v.qtd)
+		if resto > 0 and raiz and raiz:IsA("BasePart") then
+			Inventario.largarNoChao(raiz.Position + raiz.CFrame.LookVector * 3, v.id, resto)
+			Inventario.aviso(j, `SEM ESPAÇO: {string.upper(Itens.POR_ID[v.id].nome)} CAIU NO CHÃO`)
+		end
+	end
+	publicar(j)
+end
+
 local function kitInicial(j: Player, char: Model)
 	local inv: { Espaco } = {}
+	bolsos[j] = Bolsos.novos(char:GetAttribute("Cinto") == true, (char:GetAttribute("Colete") :: number? or 0) > 0)
+	for _, n in { "Cinto", "Colete" } do char:GetAttributeChangedSignal(n):Connect(function() mudarBolsos(j, char) end) end
+	task.spawn(function() -- pegou arma: a munição dela passa na frente nos bolsos
+		local barra = j:WaitForChild("Backpack", 10)
+		if barra then barra.ChildAdded:Connect(function() task.defer(publicar, j) end) end
+	end)
 	for _ = 1, Inventario.espacos(char) do table.insert(inv, { id = "", qtd = 0 }) end
 	dados[j] = inv
 	for _, par in Config.INVENTARIO_INICIAL do
@@ -494,9 +570,9 @@ local function largar(j: Player, i: any)
 	local char = j.Character
 	local raiz = char and char:FindFirstChild("HumanoidRootPart")
 	if not inv or not raiz or not raiz:IsA("BasePart") then return end
-	if typeof(i) ~= "number" or i ~= math.floor(i) or i < 1 or i > #inv then return end
-	local e = inv[i]
-	if e.id == "" then return end
+	if typeof(i) ~= "number" or i ~= math.floor(i) or i == 0 or i > #inv then return end
+	local e: Espaco? = if i < 0 then (bolsos[j] or {})[-i] else inv[i] -- negativo: porta-carregador
+	if not e or e.id == "" then return end
 	local id, qtd = e.id, e.qtd
 	e.id, e.qtd = "", 0
 	publicar(j)
@@ -518,7 +594,10 @@ function Inventario.init()
 		if k > 0 then Inventario.remover(j, id, k) end
 		return k
 	end)
-	Players.PlayerRemoving:Connect(function(j) dados[j] = nil end)
+	Players.PlayerRemoving:Connect(function(j)
+		dados[j] = nil
+		bolsos[j] = nil
+	end)
 end
 
 function Inventario.start()
