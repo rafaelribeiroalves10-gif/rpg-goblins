@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.79.0-beta",
+	VERSAO = "0.80.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -279,6 +279,7 @@ local Config = {
 	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
 	-- inventário: espaços (cada um guarda uma pilha de um item); a mochila só aumenta o espaço
 	INVENTARIO_ESPACOS = 6,
+	ARMAS_COSTAS = 2, -- armas grandes que dá para levar nas costas (contando a que saiu de lá para a mão)
 	MOCHILA_ESPACOS = 8, -- espaços a mais com a mochila nas costas
 	INVENTARIO_INICIAL = { { id = "bandagem", qtd = 1 }, { id = "comida", qtd = 1 } }, -- o que todo mundo tem ao nascer
 	CINTO_ESPACOS = 2, -- bolsos do cinto com suspensório

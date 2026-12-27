@@ -82,16 +82,20 @@ end
 
 local function tipoDe(t: Tool): string return t:GetAttribute("Tipo") :: string end
 
--- onde `tipo` prende agora: a âncora, ou nil e a arma que já ocupa o lugar (nil, nil = não tem equipamento)
+-- onde `tipo` prende agora: a âncora, ou nil e a arma que já ocupa o lugar ("limite" = já tem ARMAS_COSTAS grandes;
+-- nil, nil = não tem equipamento)
 local function vagaLivre(j: Player, char: Model, tipo: string, e: PorteModelo.Equip, menos: Tool?): (string?, string?)
 	local a = PorteModelo.ancora(tipo, e)
 	if not a then return nil, nil end
+	local grandes = 0
 	for _, t in ferramentas(j, char) do
 		local outra = tipoDe(t)
 		if t == menos or outra == tipo or t:GetAttribute("Presa") then continue end
 		local b = PorteModelo.ancora(outra, e)
 		if b and PorteModelo.lugar(outra, b) == PorteModelo.lugar(tipo, a) then return nil, outra end
+		if b and PorteModelo.GRANDES[outra] then grandes += 1 end
 	end
+	if PorteModelo.GRANDES[tipo] and grandes >= Config.ARMAS_COSTAS then return nil, "limite" end
 	return a, nil
 end
 
@@ -400,7 +404,8 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 	end
 	local ancora, ocupa = vagaLivre(j, char, tipo, PorteModelo.equip(char))
 	if ocupa then
-		aviso(j, `SEM LUGAR NO CORPO: {nome(ocupa)} JÁ ESTÁ ONDE VAI {nome(tipo)}`)
+		aviso(j, if ocupa == "limite" then `SEM LUGAR NAS COSTAS: SÓ {Config.ARMAS_COSTAS} ARMAS GRANDES (LARGUE UMA NO INVENTÁRIO)`
+			else `SEM LUGAR NO CORPO: {nome(ocupa)} JÁ ESTÁ ONDE VAI {nome(tipo)}`)
 		return 0
 	end
 	local mao = naMao(char)

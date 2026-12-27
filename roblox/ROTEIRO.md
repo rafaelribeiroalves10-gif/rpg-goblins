@@ -81,6 +81,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Tela de entrada e genética: 16 características com raridade que viram bônus, rolagens ganhas nas ondas (0.77.0).
 - [x] Interface nova em estilo RPG pixelado, "Caderno de madeira", em todas as telas (0.78.0).
 - [x] Porta-carregadores do cinto e do colete funcionando, uma arma por lugar do corpo e largar arma (0.79.0).
+- [x] Limite de 2 armas grandes nas costas (0.80.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

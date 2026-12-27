@@ -179,7 +179,7 @@ local function atualizarHud()
 	if not t then return end
 	if t:GetAttribute("Presa") then
 		local tipo, char = t:GetAttribute("Tipo") :: string, jogador.Character
-		presaTxt.Text = if char and PorteModelo.ancora(tipo, PorteModelo.equip(char)) then "PRESA NA MÃO: O LUGAR DELA ESTÁ OCUPADO"
+		presaTxt.Text = if char and PorteModelo.ancora(tipo, PorteModelo.equip(char)) then "PRESA NA MÃO: SEM LUGAR NO CORPO"
 			else `PRESA NA MÃO: ACHE {TemaUI.maiusculas(PorteModelo.precisa(tipo))}`
 		presaTxt.Visible = true
 	else

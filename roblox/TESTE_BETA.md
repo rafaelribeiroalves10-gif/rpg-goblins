@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.79.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.80.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.79.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.80.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -751,3 +751,8 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] O colete quebra: a munição não some.
 - [ ] Com o fuzil 5,56 na mochila, pegar a giratória: avisa que não tem lugar. LARGAR o 5,56 e pegar de novo: agora vai.
 - [ ] Aba ARMAS: tocar duas vezes num bolso larga a munição dele no chão.
+
+## Novo na 0.80 (2 armas grandes nas costas)
+
+- [ ] Com mochila e duas armas grandes, pegar a terceira: avisa que não cabe e ela fica no chão.
+- [ ] Largar uma na aba ARMAS (mostra COSTAS 2/2) e pegar a outra: agora vai. Machado e pistolas continuam cabendo.

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.79.0)
+## Versão beta (0.80.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -395,7 +395,8 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
   calibre das armas que o jogador tem passa na frente. Foguete e míssil só na mochila.
 - Perdeu o cinto ou o colete: a munição vai para os outros bolsos, a mochila ou o chão. Bolso cheio mostra o carregador no corpo.
 - **Um lugar, uma arma** (`PorteModelo.lugar`): fuzil 5,56, giratória e teleguiada dividem o lado de fora da mochila; .40 e
-  caseira, o coldre de peito. Lugar ocupado: não pega. A aba ARMAS mostra os bolsos e tem LARGAR em cada arma.
+  caseira, o coldre de peito. **No máximo 2 armas grandes** nas costas (0.80.0, `Config.ARMAS_COSTAS`; machado, pistolas e
+  granadas não contam). Lugar ocupado: não pega. A aba ARMAS mostra os bolsos e tem LARGAR em cada arma.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

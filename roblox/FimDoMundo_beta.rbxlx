@@ -3120,7 +3120,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.79.0-beta",
+	VERSAO = "0.80.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3396,6 +3396,7 @@ local Config = {
 	TIRO_CABECA = 1.5, -- bala na cabeça faz isto vezes o dano (vale para zumbi também)
 	-- inventário: espaços (cada um guarda uma pilha de um item); a mochila só aumenta o espaço
 	INVENTARIO_ESPACOS = 6,
+	ARMAS_COSTAS = 2, -- armas grandes que dá para levar nas costas (contando a que saiu de lá para a mão)
 	MOCHILA_ESPACOS = 8, -- espaços a mais com a mochila nas costas
 	INVENTARIO_INICIAL = { { id = "bandagem", qtd = 1 }, { id = "comida", qtd = 1 } }, -- o que todo mundo tem ao nascer
 	CINTO_ESPACOS = 2, -- bolsos do cinto com suspensório
@@ -10584,6 +10585,9 @@ function PorteModelo.ancora(tipo: string, e: Equip): string?
 	end
 	return nil
 end
+
+-- armas grandes: no máximo Config.ARMAS_COSTAS delas guardadas ao mesmo tempo (o machado não conta)
+PorteModelo.GRANDES = { fuzil = true, ia2 = true, escopeta = true, dupla = true, sniper = true, bazuca = true, teleguiada = true, giratoria = true } :: { [string]: boolean }
 
 -- o ponto do corpo que a arma ocupa: duas armas com o mesmo lugar não cabem juntas
 function PorteModelo.lugar(tipo: string, ancora: string): string
@@ -24427,16 +24431,20 @@ end
 
 local function tipoDe(t: Tool): string return t:GetAttribute("Tipo") :: string end
 
--- onde `tipo` prende agora: a âncora, ou nil e a arma que já ocupa o lugar (nil, nil = não tem equipamento)
+-- onde `tipo` prende agora: a âncora, ou nil e a arma que já ocupa o lugar ("limite" = já tem ARMAS_COSTAS grandes;
+-- nil, nil = não tem equipamento)
 local function vagaLivre(j: Player, char: Model, tipo: string, e: PorteModelo.Equip, menos: Tool?): (string?, string?)
 	local a = PorteModelo.ancora(tipo, e)
 	if not a then return nil, nil end
+	local grandes = 0
 	for _, t in ferramentas(j, char) do
 		local outra = tipoDe(t)
 		if t == menos or outra == tipo or t:GetAttribute("Presa") then continue end
 		local b = PorteModelo.ancora(outra, e)
 		if b and PorteModelo.lugar(outra, b) == PorteModelo.lugar(tipo, a) then return nil, outra end
+		if b and PorteModelo.GRANDES[outra] then grandes += 1 end
 	end
+	if PorteModelo.GRANDES[tipo] and grandes >= Config.ARMAS_COSTAS then return nil, "limite" end
 	return a, nil
 end
 
@@ -24745,7 +24753,8 @@ pegarArma = function(j: Player, tipo: string, qtd: number, acc: Acc?, mun: numbe
 	end
 	local ancora, ocupa = vagaLivre(j, char, tipo, PorteModelo.equip(char))
 	if ocupa then
-		aviso(j, `SEM LUGAR NO CORPO: {nome(ocupa)} JÁ ESTÁ ONDE VAI {nome(tipo)}`)
+		aviso(j, if ocupa == "limite" then `SEM LUGAR NAS COSTAS: SÓ {Config.ARMAS_COSTAS} ARMAS GRANDES (LARGUE UMA NO INVENTÁRIO)`
+			else `SEM LUGAR NO CORPO: {nome(ocupa)} JÁ ESTÁ ONDE VAI {nome(tipo)}`)
 		return 0
 	end
 	local mao = naMao(char)
@@ -32923,7 +32932,7 @@ local function atualizarHud()
 	if not t then return end
 	if t:GetAttribute("Presa") then
 		local tipo, char = t:GetAttribute("Tipo") :: string, jogador.Character
-		presaTxt.Text = if char and PorteModelo.ancora(tipo, PorteModelo.equip(char)) then "PRESA NA MÃO: O LUGAR DELA ESTÁ OCUPADO"
+		presaTxt.Text = if char and PorteModelo.ancora(tipo, PorteModelo.equip(char)) then "PRESA NA MÃO: SEM LUGAR NO CORPO"
 			else `PRESA NA MÃO: ACHE {TemaUI.maiusculas(PorteModelo.precisa(tipo))}`
 		presaTxt.Visible = true
 	else
@@ -38235,6 +38244,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Bolsos = require(Shared:WaitForChild("Bolsos") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -38304,6 +38314,7 @@ local barraTxt: TextLabel
 local abaAtual = "inv"
 local trocarAba: (string) -> ()
 local atualizarCraft: () -> ()
+local atualizarArmas: () -> ()
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -38393,6 +38404,7 @@ local function atualizar()
 	dica.Position = UDim2.fromOffset(if abaAtual == "inv" then 24 else 18, if abaAtual == "inv" then ALT - 138 else ALT - 70)
 	dica.Size = UDim2.new(1, if abaAtual == "inv" then -48 else -36, 0, if abaAtual == "inv" then 114 else 28)
 	mostrarDetalhe()
+	atualizarArmas()
 	if abaAtual ~= "inv" then dica.Visible = abaAtual ~= "roupas" end
 	atualizarCraft()
 end
@@ -38498,15 +38510,16 @@ local function atualizarBolsos()
 end
 
 -- aba ARMAS: uma linha por arma de fogo que o jogador tem, com os encaixes (vazio "+" ou o ícone do acessório)
-local function atualizarArmas()
+atualizarArmas = function()
 	if not abaArmas or not abaArmas.Visible then return end
-	local y = ALT_BOLSOS
+	local y, costas = ALT_BOLSOS, 0
 	local alguma = false
 	for _, l in linhasArmas do
 		local t = armaDe(l.tipo)
 		l.quadro.Visible = t ~= nil
 		if not t then continue end
 		alguma = true
+		if PorteModelo.GRANDES[l.tipo] and not t:GetAttribute("Presa") then costas += 1 end
 		l.quadro.Position = UDim2.fromOffset(0, y)
 		y += ALT_ARMA + 2
 		local naMao = jogador.Character ~= nil and t.Parent == jogador.Character
@@ -38521,6 +38534,7 @@ local function atualizarArmas()
 		end
 	end
 	semArmas.Visible = not alguma
+	titulo.Text = `COSTAS {costas}/{Config.ARMAS_COSTAS}`
 	rolaArmas.CanvasSize = UDim2.fromOffset(0, y)
 end
 

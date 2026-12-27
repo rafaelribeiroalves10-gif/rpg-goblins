@@ -68,6 +68,9 @@ function PorteModelo.ancora(tipo: string, e: Equip): string?
 	return nil
 end
 
+-- armas grandes: no máximo Config.ARMAS_COSTAS delas guardadas ao mesmo tempo (o machado não conta)
+PorteModelo.GRANDES = { fuzil = true, ia2 = true, escopeta = true, dupla = true, sniper = true, bazuca = true, teleguiada = true, giratoria = true } :: { [string]: boolean }
+
 -- o ponto do corpo que a arma ocupa: duas armas com o mesmo lugar não cabem juntas
 function PorteModelo.lugar(tipo: string, ancora: string): string
 	if ancora == "mochila" and (tipo == "ia2" or tipo == "teleguiada" or tipo == "giratoria") then return "fora da mochila" end

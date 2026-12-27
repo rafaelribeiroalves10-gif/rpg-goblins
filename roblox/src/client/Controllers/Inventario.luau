@@ -17,6 +17,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Itens = require(Shared:WaitForChild("Itens") :: ModuleScript) :: any
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Bolsos = require(Shared:WaitForChild("Bolsos") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local Acessorios = require(Shared:WaitForChild("Acessorios") :: ModuleScript) :: any
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -86,6 +87,7 @@ local barraTxt: TextLabel
 local abaAtual = "inv"
 local trocarAba: (string) -> ()
 local atualizarCraft: () -> ()
+local atualizarArmas: () -> ()
 
 local function bloco(pai: Instance, x: number, y: number, w: number, h: number, cor: Color3): Frame
 	local f = Instance.new("Frame")
@@ -175,6 +177,7 @@ local function atualizar()
 	dica.Position = UDim2.fromOffset(if abaAtual == "inv" then 24 else 18, if abaAtual == "inv" then ALT - 138 else ALT - 70)
 	dica.Size = UDim2.new(1, if abaAtual == "inv" then -48 else -36, 0, if abaAtual == "inv" then 114 else 28)
 	mostrarDetalhe()
+	atualizarArmas()
 	if abaAtual ~= "inv" then dica.Visible = abaAtual ~= "roupas" end
 	atualizarCraft()
 end
@@ -280,15 +283,16 @@ local function atualizarBolsos()
 end
 
 -- aba ARMAS: uma linha por arma de fogo que o jogador tem, com os encaixes (vazio "+" ou o ícone do acessório)
-local function atualizarArmas()
+atualizarArmas = function()
 	if not abaArmas or not abaArmas.Visible then return end
-	local y = ALT_BOLSOS
+	local y, costas = ALT_BOLSOS, 0
 	local alguma = false
 	for _, l in linhasArmas do
 		local t = armaDe(l.tipo)
 		l.quadro.Visible = t ~= nil
 		if not t then continue end
 		alguma = true
+		if PorteModelo.GRANDES[l.tipo] and not t:GetAttribute("Presa") then costas += 1 end
 		l.quadro.Position = UDim2.fromOffset(0, y)
 		y += ALT_ARMA + 2
 		local naMao = jogador.Character ~= nil and t.Parent == jogador.Character
@@ -303,6 +307,7 @@ local function atualizarArmas()
 		end
 	end
 	semArmas.Visible = not alguma
+	titulo.Text = `COSTAS {costas}/{Config.ARMAS_COSTAS}`
 	rolaArmas.CanvasSize = UDim2.fromOffset(0, y)
 end
 
