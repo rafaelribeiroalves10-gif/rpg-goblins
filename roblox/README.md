@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.77.0)
+## Versão beta (0.78.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -378,6 +378,14 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
   raridades (50/27/14/7/2%). Só bônus, somados até 25% (velocidade 10%). Dá para travar genes (+1 rolagem por trava).
 - 3 rolagens grátis; +1 por onda sobrevivida e +1 se ela foi limpa. Sorteio, saldo e efeitos são do servidor.
 - Salva na chave `FimDoMundo_Genetica_v1`; se não carregar, a genética vale só naquela partida e nada é gravado por cima.
+
+## Interface "Caderno de madeira" (0.78.0)
+
+- Todas as telas em estilo RPG pixelado: moldura de tábua, pergaminho, plaquinhas e ícones, menores no computador.
+- `Controllers/FolhaUI` desenha por código uma folha única de 256x256 (EditableImage) com molduras, ícones e letras; `TemaUI` monta
+  painéis, botões e barras com ela. Nada de imagem externa.
+- Precisa de Game Settings > Security > "Allow Mesh / Image APIs". Sem isso entra o plano B: cores lisas e letra normal.
+- Celular: botões de pelo menos 44 px, inventário à direita com as abas na lateral. Detalhes em `NOTAS_INTERFACE.md`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

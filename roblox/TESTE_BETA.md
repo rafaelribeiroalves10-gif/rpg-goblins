@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.77.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.78.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.77.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.78.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -732,3 +732,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Osso Duro, Coração de Boi ou Fênix aumentam a vida; morrer e voltar mantém, sem acumular.
 - [ ] Sobreviver a uma onda dá rolagem. Sair e entrar mantém os genes (com "API Services" ligado).
 - [ ] Celular: botões fáceis de tocar, nada embaixo do entalhe da tela.
+
+## Novo na 0.78 (interface Caderno de madeira)
+
+- [ ] Molduras, botões e letras pixelados e nítidos, sem letra normal aparecendo atrás da pixelada.
+- [ ] Em tela grande (1080p), os cantos das molduras crescem junto com o painel, sem deformar.
+- [ ] Abrir tudo: entrada, personagem (M), genética (N), inventário e abas (I), baú, painel de teste (P), carro e metralhadora.
+- [ ] Botões descem ao apertar; os desligados ficam cinza.
+- [ ] Barras, relógio, onda, colete, capacete, chefe e munição não ficam um em cima do outro.
+- [ ] Celular: nada embaixo do analógico, do pulo ou dos botões da arma.
+- [ ] Com "Allow Mesh / Image APIs" desligado: cores lisas, tudo legível e funcionando.
+- [ ] Controle (gamepad): dá para navegar e apertar os botões.

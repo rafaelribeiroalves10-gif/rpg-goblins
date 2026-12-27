@@ -79,6 +79,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Texturas nas motos, nos carros abandonados e no 4x4: pintura, farol, grade, calota, motor e banco (0.75.0).
 - [x] Texturas nos móveis, portas e objetos (itens): madeira, chapa, colchão, lençol, papel (0.76.0).
 - [x] Tela de entrada e genética: 16 características com raridade que viram bônus, rolagens ganhas nas ondas (0.77.0).
+- [x] Interface nova em estilo RPG pixelado, "Caderno de madeira", em todas as telas (0.78.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)
