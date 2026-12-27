@@ -14,6 +14,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local TrocaArma = require(Shared:WaitForChild("TrocaArma") :: ModuleScript) :: any
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
 local evUsar = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UsarItem") :: RemoteEvent
+local CameraOmbro = require(script.Parent:WaitForChild("CameraOmbro") :: ModuleScript) :: any
 local COR = TemaUI.COR
 
 local BarraArmas = {}
@@ -152,7 +153,7 @@ end
 local function desenhar()
 	pendente = false
 	local hum = humanoide()
-	caixa.Visible = hum ~= nil and not hum.Sit
+	caixa.Visible = hum ~= nil and not hum.Sit and not (TemaUI.celular() and CameraOmbro.telaAberta())
 	local ver = visiveis()
 	local n = 0
 	for _, tipo in ver do
@@ -167,8 +168,10 @@ local function desenhar()
 	local id, qtd = cura()
 	n += 1
 	pintar(celulas[n] or novaCelula(), "cura", "c_" .. (id or "kit"), `x{qtd}`, "5", "", id == nil)
+	local vao = if n <= 1 then 0 elseif lado < 50 then 8 else 12 -- o kit fica separado: menos toque errado
+	for i, c in celulas do c.quadro.Position = UDim2.fromOffset((i - 1) * passo + (if i == n then vao else 0), 0) end
 	for i = n + 1, #celulas do celulas[i].quadro.Visible = false end
-	caixa.Size = UDim2.fromOffset(n * passo - (passo - lado), lado)
+	caixa.Size = UDim2.fromOffset(n * passo - (passo - lado) + vao, lado)
 end
 local function atualizar() -- várias mudanças no mesmo instante: desenha uma vez só
 	if pendente then return end
@@ -262,7 +265,11 @@ function BarraArmas.start()
 	caixa.AnchorPoint = Vector2.new(0.5, 1)
 	caixa.Visible = false
 	caixa.Parent = gui
-	TemaUI.escalar(caixa, function(e: number) caixa.Position = UDim2.new(0.5, 0, 1, if TemaUI.celular() then -22 else -12 * e) end)
+	TemaUI.escalar(caixa, function(e: number)
+		local cel = TemaUI.celular() -- encosta nos botões de combate, que ficam à direita
+		caixa.AnchorPoint = Vector2.new(if cel then 1 else 0.5, 1)
+		caixa.Position = if cel then UDim2.new(1, -254, 1, -22) else UDim2.new(0.5, 0, 1, -12 * e)
+	end)
 	gui.Parent = jogador:WaitForChild("PlayerGui")
 	task.spawn(function() -- a barra do Roblox usaria os mesmos números (no começo o jogo ainda pode recusar o pedido)
 		for _ = 1, 20 do
@@ -289,6 +296,17 @@ function BarraArmas.start()
 	end
 	jogador.ChildAdded:Connect(pasta)
 	for _, f in jogador:GetChildren() do pasta(f) end
+	task.spawn(function() -- abriu ou fechou o inventário no celular: a barra sai da frente e volta
+		local antes = false
+		while TemaUI.celular() do
+			local aberta = CameraOmbro.telaAberta()
+			if aberta ~= antes then
+				antes = aberta
+				atualizar()
+			end
+			task.wait(0.15)
+		end
+	end)
 	jogador.CharacterAdded:Connect(aoNascer)
 	if jogador.Character then aoNascer(jogador.Character) end
 end

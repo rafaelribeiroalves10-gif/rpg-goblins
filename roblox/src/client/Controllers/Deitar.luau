@@ -61,9 +61,11 @@ function mudar(quer: boolean)
 	evDeitar:FireServer(quer)
 end
 
+function Deitar.alternar() mudar(not deitado) end -- tecla e botão do celular
+
 function Deitar.start()
 	ContextActionService:BindAction("Deitar", function(_, estado)
-		if estado == Enum.UserInputState.Begin then mudar(not deitado) end
+		if estado == Enum.UserInputState.Begin then Deitar.alternar() end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.Z, Enum.KeyCode.DPadDown)
 	UserInputService.JumpRequest:Connect(function()

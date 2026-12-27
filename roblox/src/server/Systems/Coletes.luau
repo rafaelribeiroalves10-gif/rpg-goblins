@@ -20,6 +20,7 @@ local CapaceteModelo = require(Shared.CapaceteModelo)
 local Aparencia = require(Shared.Aparencia)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Vida = require(script.Parent.Vida)
+local Rede = require(script.Parent.Rede)
 local Desmembramento = require(script.Parent.Desmembramento)
 
 local Coletes = {}
@@ -219,6 +220,8 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 		end
 	end
 	hum:TakeDamage(dano - segurado)
+	local ferido = origem and char and Players:GetPlayerFromCharacter(char :: Model)
+	if ferido then Rede.para(ferido, "Dano", origem) end -- a tela mostra de que lado veio
 	Vida.ferido(hum, dano - segurado, tipo) -- pode abrir uma ferida (sangramento)
 	Desmembramento.ferir(hum, dano - segurado, tipo, parte, origem) -- membro pode sair voando
 	for _, f in ouvintes do task.spawn(f, hum, dano - segurado, tipo, parte, origem) end

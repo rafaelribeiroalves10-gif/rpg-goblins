@@ -83,6 +83,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Porta-carregadores do cinto e do colete funcionando, uma arma por lugar do corpo e largar arma (0.79.0).
 - [x] Limite de 2 armas grandes nas costas (0.80.0).
 - [x] Barra de troca rápida de arma com munição na tela e kit num botão, tirando do colete (0.81.0).
+- [x] Botões de combate no celular, X de acerto, balas perto da mira, lado do dano e aviso de zumbi derrubado (0.82.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

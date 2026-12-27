@@ -31,8 +31,8 @@ local CONTROLES = {
 		{ "CLIQUE", "Atirar / golpear" }, { "R", "Recarregar" }, { "E", "Pegar / usar" }, { "I", "Inventário" }, { "5 / H", "Kit / cura" }, { "N", "Genética" },
 	},
 	celular = {
-		{ "ANALÓGICO", "Andar (lado esquerdo da tela)" }, { "ARRASTAR", "Olhar em volta (lado direito)" }, { "TOCAR", "Atirar ou golpear com a arma na mão" },
-		{ "BOTÃO R", "Recarregar" }, { "BARRA", "Trocar de arma e usar o kit" }, { "MOCHILA", "Inventário (3 traços: personagem)" },
+		{ "ANALÓGICO", "Andar (lado esquerdo da tela)" }, { "ARRASTAR", "Olhar em volta (lado direito)" }, { "BOTÃO VERMELHO", "Atirar (arraste nele para mirar)" },
+		{ "SETA EM VOLTA", "Recarregar" }, { "BARRA", "Trocar de arma e usar o kit" }, { "MOCHILA", "Inventário (3 traços: personagem)" },
 	},
 }
 

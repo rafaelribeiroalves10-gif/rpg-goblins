@@ -21,6 +21,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Barulho = require(ServerScriptService.Server.Util.Barulho)
 local Impacto = require(ServerScriptService.Server.Util.Impacto)
 local Rede = require(script.Parent.Rede)
+local Abate = require(ServerScriptService.Server.Util.Abate)
 local Inventario = require(script.Parent.Inventario)
 local Coletes = require(script.Parent.Coletes)
 
@@ -308,6 +309,7 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 		if outro and outro.Health > 0 then
 			local dano = Config.METRALHADORA_DANO * (1 - 0.5 * math.clamp(res.Distance / A, 0, 1))
 			local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
+			Abate.ver(atirador, outro, "metralhadora")
 			carne = if segurado >= dano * 0.5 then "colete" else true
 		elseif not Impacto.conta(parte) then
 			parte:ApplyImpulse(dd * 10 * parte.AssemblyMass)

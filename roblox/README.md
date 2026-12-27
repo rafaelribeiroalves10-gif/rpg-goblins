@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.81.0)
+## Versão beta (0.82.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -406,6 +406,15 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - Cada espaço mostra balas na arma / de reserva (bolsos + mochila); vermelho = acabou tudo.
 - **Kit**: a mão vai ao colete (sem ele: cinto, mochila ou bolso) por `Config.CURA_PEGA` s, tira o item e só então se trata. O botão
   usa o kit; sem kit, a bandagem ou o analgésico. Terminou de se curar, comer ou beber: a arma volta sozinha para a mão.
+
+## Botões e avisos de combate (0.82.0)
+
+- **Celular** (`BotoesCombate`): atirar (segurar = rajada; arrastar o dedo nele gira a câmera), mirar (toque liga/desliga, só com arma que mira), recarregar (amarelo com 30% ou menos), rolar e deitar. Tocar na tela não atira mais. Somem com tela aberta, sentado ou se tratando. A placa grande de munição sai no celular.
+- **X na mira** (`AvisosCombate`): branco acertou, amarelo parou no colete, vermelho derrubou. Vale para armas, faca, machado e metralhadora do carro.
+- **Balas ao lado da mira** com 30% do pente ou menos (no PC, com a dica do R).
+- **Arco vermelho** do lado de onde veio o dano: `Coletes.dano` manda a origem só para quem levou (remote `Dano`).
+- **Zumbi derrubado**: `Util/Abate` avisa só quem deu o último golpe (remote `Abate`), com a arma e o nome. Granada, bazuca e teleguiada contam para quem atirou; bomba do posto e tanque explodindo não contam para ninguém.
+- PC: o nome da arma aparece ao trocar, com a dica do Q nas primeiras vezes. O kit fica separado das armas na barra.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

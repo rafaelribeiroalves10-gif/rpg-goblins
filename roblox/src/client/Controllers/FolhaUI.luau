@@ -150,6 +150,12 @@ local ICONES = {
 	a_faca = "....k........./oOokSsssssss../ooOkSSSSSSSss./....k.........",
 	a_machado = "..........kkk../.........krrrk./ooooooooookrrsk/OOOOOOOOOOkrrsk/.........krrrk./..........kkk..",
 	a_granada = "..kkk./..kYkk/.kgggk/kgzggGk/kggggGk/kggGGGk/.kkkkk.",
+	-- botões do celular e avisos de combate
+	recarga = "...kkkk..k/..kwwwwkkk/.kwwkkwwwk/kwwk..kwwk/kwk..kkkkk/kwk......./kwwk..kkk./.kwwkkwwk./..kwwwwk../...kkkk...",
+	rolar = "...kkkk.../..kwwwwk../.kwkkkkwk./kwk.kk.kwk/kwk.kwk.kk/kwk.kwwkk./.kwk.kkkwk/..kwkkkwwk/...kwwwwk./....kkkk..",
+	deitar = "kkk........./kwwk......../kwwkkkkkkkk./.kkwwwwwwwwk/..kwwwwwwwwk/...kkkkkkkk.",
+	tiro = ".....k...../..k.kyk.k../.kykyyykyk./..kywwwyk../kkywwwwwykk/kyywwwwwyyk/kkywwwwwykk/..kywwwyk../.kykyyykyk./..k.kyk.k../.....k.....",
+	caveira = "..kkkkk../.kwwwwwk./kwwwwwwwk/kwkkwkkwk/kwkkwkkwk/kwwwkwwwk/.kwwwwwk./.kwkwkwk./..kkkkk..",
 	c_kit = "...kkkkk.../...k...k.../kkkkkkkkkkk/kggggwggggk/kgggwwwgggk/kggggwggGGk/kgggGGGGGGk/kkkkkkkkkkk",
 	c_bandagem = ".kkkkkkk../kwwwwwwnk./kwwrrwwnk./kwrrrrwnkk/kwwrrwwnwk/kwwwwwwnwk/.kkkkkkkk.",
 	c_remedio = ".kkkkk./.kwnwk./kkkkkkk/khoooOk/kwwrwnk/kwrrrnk/kwwrwnk/khoooOk/.kkkkk.",

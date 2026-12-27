@@ -43,7 +43,7 @@ local function armaNaMao(char: Model): Tool?
 	return nil
 end
 
-local function algumaTelaAberta(): boolean
+function CameraOmbro.telaAberta(): boolean -- inventário, menu, painel... (quem é do combate some da frente)
 	if GuiService.MenuIsOpen then return true end
 	for _, g in telas do
 		if g.Visible and g.Parent then
@@ -175,7 +175,7 @@ local function quadro(dt: number)
 	local t = armaNaMao(char)
 	local cabeca = char:FindFirstChild("Head")
 	local dist = if cabeca and cabeca:IsA("BasePart") then (cam.CFrame.Position - cabeca.Position).Magnitude else 10
-	local quer = t ~= nil and hum.SeatPart == nil and not altSolto and not algumaTelaAberta()
+	local quer = t ~= nil and hum.SeatPart == nil and not altSolto and not CameraOmbro.telaAberta()
 		and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == hum
 		and char:GetAttribute("Curando") == nil
 	local desce = Vector3.new(0, -DEITADO_CAMERA * AnimCorpo.deitado(char), 0) -- deitado: câmera baixa

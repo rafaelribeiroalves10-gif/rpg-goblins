@@ -46,6 +46,7 @@ local function mirar(liga: boolean, t: Tool?)
 end
 
 local ControleArmas = {}
+local TOQUE = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled -- celular: os botões são do BotoesCombate
 local jogador = Players.LocalPlayer
 local mouse = jogador:GetMouse()
 local TAG = "Arma"
@@ -123,6 +124,13 @@ local function criarHud()
 		local cel = TemaUI.celular()
 		caixa.AnchorPoint = Vector2.new(1, if cel then 0 else 1)
 		caixa.Position = if cel then UDim2.new(1, -8, 0, 160) else UDim2.new(1, -76 * e, 1, -26)
+		if TOQUE then -- a munição já está na barra de armas e perto da mira: só fica o aviso
+			presaTxt.Parent = hud
+			presaTxt.AnchorPoint = Vector2.new(1, 1)
+			presaTxt.Position = if cel then UDim2.new(1, -254, 1, -72) else UDim2.new(1, -16, 0, 218) -- em cima da barra de armas
+			caixa.Visible = false
+			return
+		end
 		presaTxt.AnchorPoint = Vector2.new(1, if cel then 0 else 1)
 		presaTxt.Position = if cel then UDim2.new(1, 0, 1, 2) else UDim2.new(1, 0, 0, -4)
 	end)
@@ -275,6 +283,26 @@ local function tentarAtirar()
 	coice(base * Acessorios.efeitos(t).coice) -- empunhadura e silenciador seguram o coice
 end
 
+-- ===== o que os botões do celular (BotoesCombate) usam
+local function miraPropria(t: Tool): boolean -- mira sem acessório
+	return t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")] ~= nil
+end
+function ControleArmas.arma(): Tool? return empunhada end
+function ControleArmas.temMira(): boolean
+	local t = empunhada
+	return t ~= nil and (t:GetAttribute("Acc_mira") ~= nil or miraPropria(t))
+end
+function ControleArmas.gatilho(liga: boolean)
+	segurando = liga and empunhada ~= nil
+	if segurando then tentarAtirar() end
+end
+function ControleArmas.alternarMira()
+	local t = empunhada
+	if not t or not ControleArmas.temMira() then return end
+	if not mirando and miraPropria(t) and t:GetAttribute("Recarregando") then return end
+	mirar(not mirando, t)
+end
+
 local function equipar(t: Tool)
 	empunhada = t
 	equipadaEm = os.clock()
@@ -297,16 +325,13 @@ local function equipar(t: Tool)
 	ContextActionService:BindAction("RecarregarArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin then evRecarregar:FireServer() end
 		return Enum.ContextActionResult.Sink
-	end, true, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
-	ContextActionService:SetTitle("RecarregarArma", "R")
+	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonX)
 	ContextActionService:BindAction("MirarArma", function(_, estado)
-		local sniper = t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")] ~= nil -- mira sem acessório
-		if not t:GetAttribute("Acc_mira") and not sniper then return Enum.ContextActionResult.Pass end
-		if estado == Enum.UserInputState.Begin and sniper and t:GetAttribute("Recarregando") then return Enum.ContextActionResult.Sink end
+		if not ControleArmas.temMira() then return Enum.ContextActionResult.Pass end
+		if estado == Enum.UserInputState.Begin and miraPropria(t) and t:GetAttribute("Recarregando") then return Enum.ContextActionResult.Sink end
 		if estado == Enum.UserInputState.Begin then mirar(true, t) elseif estado == Enum.UserInputState.End then mirar(false, t) end
 		return Enum.ContextActionResult.Sink
-	end, t:GetAttribute("Tipo") == "sniper" or Config.MIRA_PROPRIA[t:GetAttribute("Tipo")] ~= nil, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2) -- no celular a sniper ganha um botão
-	ContextActionService:SetTitle("MirarArma", "MIRA")
+	end, false, Enum.UserInputType.MouseButton2, Enum.KeyCode.ButtonL2)
 	ContextActionService:BindAction("LanternaArma", function(_, estado)
 		if estado == Enum.UserInputState.Begin and t:GetAttribute("Acc_lateral") == "lanterna" then evLanterna:FireServer() end
 		return Enum.ContextActionResult.Pass
@@ -343,10 +368,13 @@ local function ligar(t: Instance)
 		end
 	end)
 	t.Activated:Connect(function()
+		if TOQUE then return end -- tocar na tela só gira a câmera: quem atira é o botão
 		segurando = true
 		tentarAtirar()
 	end)
-	t.Deactivated:Connect(function() segurando = false end)
+	t.Deactivated:Connect(function()
+		if not TOQUE then segurando = false end
+	end)
 	t.Destroying:Connect(function()
 		ligadas[t] = nil
 		if empunhada == t then guardar() end

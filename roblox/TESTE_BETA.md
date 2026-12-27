@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.81.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.82.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.81.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.82.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -764,3 +764,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Atirar e recarregar muda os números da barra.
 - [ ] Machucado, apertar 5 (ou tocar no kit): a mão vai ao colete, tira o kit e se trata; no fim a arma volta para a mão.
 - [ ] Celular: os espaços não ficam em cima do analógico, do pulo nem dos botões R e MIRA.
+
+## Novo na 0.82 (botões e avisos de combate)
+
+- [ ] Acertar um zumbi mostra o X na mira; errar não mostra. O que derruba fica vermelho e aparece o aviso no canto.
+- [ ] Granada e bazuca que derrubam também avisam, só para quem atirou.
+- [ ] Zumbi batendo por trás: arco vermelho embaixo da mira. Girar a câmera faz o arco acompanhar.
+- [ ] Com 30% das balas ou menos, o número aparece ao lado da mira e some ao recarregar.
+- [ ] Celular: segurar o botão vermelho dá rajada, arrastar nele gira a câmera, e mexer o outro dedo não para o tiro.
+- [ ] Celular: mirar, recarregar, rolar e deitar funcionam e não ficam em cima do pulo nem do analógico.
+- [ ] Celular: abrir o inventário esconde os botões; fechar traz de volta. Tocar na tela não atira.

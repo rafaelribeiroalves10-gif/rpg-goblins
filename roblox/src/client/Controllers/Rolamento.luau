@@ -83,6 +83,8 @@ local function rolar()
 	end)
 end
 
+Rolamento.rolar = rolar -- botão do celular
+
 function Rolamento.start()
 	ContextActionService:BindAction("Rolar", function(_, estado)
 		if estado == Enum.UserInputState.Begin then rolar() end

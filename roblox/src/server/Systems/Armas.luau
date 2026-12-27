@@ -34,6 +34,7 @@ local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Coletes = require(script.Parent.Coletes)
+local Abate = require(ServerScriptService.Server.Util.Abate)
 
 local Armas = {}
 
@@ -387,7 +388,8 @@ end
 local pastaGranadas: Folder
 
 -- estouro: dano e empurrão caindo com a distância; parede (peça ancorada) no meio protege quase tudo
-local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: number?)
+type Autor = { j: Player, arma: string } -- de quem é a explosão (aviso de zumbi derrubado)
+local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: number?, autor: Autor?)
 	local R, DANO, EMPURRAO = raio or Config.GRANADA_RAIO, danoMax or Config.GRANADA_DANO, forca or Config.GRANADA_EMPURRAO
 	Rede.todos("EfeitoExplosao", pos, R)
 	Impacto.explosao(pos, R, DANO)
@@ -418,6 +420,7 @@ local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: nu
 			local empurrao = (dir + Vector3.new(0, 0.6, 0)) * EMPURRAO * f
 			m:SetAttribute("Empurrao", empurrao) -- zumbi que morrer se desmonta voando para longe
 			Coletes.dano(h, DANO * f, "explosao", nil, centro)
+			if autor then Abate.ver(autor.j, h, autor.arma) end
 			if h.Health > 0 then
 				if not alvo.Anchored then alvo:ApplyImpulse(empurrao * 0.5 * alvo.AssemblyMass) end
 				task.delay(0.5, function() -- sobreviveu: o próximo tiro não deve arremessar os pedaços
@@ -440,14 +443,14 @@ Armas.explodir = explodir -- as bombas do posto também usam
 
 -- ===================== foguete da bazuca =====================
 -- O servidor anda o foguete por raios (sem peça física) e avisa os clientes, que desenham o mesmo caminho.
-type Foguete = { id: number, origem: Vector3, dir: Vector3, t0: number, pos: Vector3, ignorar: { Instance } }
+type Foguete = { id: number, origem: Vector3, dir: Vector3, t0: number, pos: Vector3, ignorar: { Instance }, autor: Autor }
 local foguetes: { Foguete } = {}
 local proxFoguete = 0
-local function lancarFoguete(origem: Vector3, dir: Vector3, ignorar: { Instance })
+local function lancarFoguete(origem: Vector3, dir: Vector3, ignorar: { Instance }, autor: Autor)
 	proxFoguete += 1
 	local t0 = workspace:GetServerTimeNow()
 	table.insert(ignorar, pastaGranadas)
-	table.insert(foguetes, { id = proxFoguete, origem = origem, dir = dir, t0 = t0, pos = origem, ignorar = ignorar })
+	table.insert(foguetes, { id = proxFoguete, origem = origem, dir = dir, t0 = t0, pos = origem, ignorar = ignorar, autor = autor })
 	Rede.todos("Foguete", proxFoguete, origem, dir, t0)
 end
 local function passoFoguetes()
@@ -464,7 +467,7 @@ local function passoFoguetes()
 		if res or t > Config.BAZUCA_VIDA then
 			table.remove(foguetes, i) -- antes de explodir: um erro no dano não repete a explosão
 			Rede.todos("Foguete", f.id)
-			explodir(if res then res.Position + res.Normal * 0.8 else novo, Config.BAZUCA_RAIO, Config.BAZUCA_DANO, Config.BAZUCA_EMPURRAO)
+			explodir(if res then res.Position + res.Normal * 0.8 else novo, Config.BAZUCA_RAIO, Config.BAZUCA_DANO, Config.BAZUCA_EMPURRAO, f.autor)
 		end
 	end
 end
@@ -473,10 +476,10 @@ end
 -- O caminho depende do alvo, então o servidor manda posição e direção 10 vezes por segundo.
 type Missil = {
 	id: number, t0: number, pos: Vector3, dir: Vector3, vel: number, ignorar: { Instance }, prox: number,
-	alvo: Model?, fim: Vector3?, subindo: boolean,
+	alvo: Model?, fim: Vector3?, subindo: boolean, autor: Autor,
 }
 local misseis: { Missil } = {}
-local function lancarMissil(origem: Vector3, dir: Vector3, ignorar: { Instance }, alvo: Model?)
+local function lancarMissil(origem: Vector3, dir: Vector3, ignorar: { Instance }, alvo: Model?, autor: Autor)
 	proxFoguete += 1
 	local t0 = workspace:GetServerTimeNow()
 	table.insert(ignorar, pastaGranadas)
@@ -488,7 +491,7 @@ local function lancarMissil(origem: Vector3, dir: Vector3, ignorar: { Instance }
 	local teto = workspace:Raycast(origem, Vector3.new(0, 30, 0), rp) ~= nil
 	table.insert(misseis, {
 		id = proxFoguete, t0 = t0, pos = origem, dir = dir, vel = 40, ignorar = ignorar, prox = 0,
-		alvo = alvo, fim = fim, subindo = fim ~= nil and not teto and (fim - origem).Magnitude > 45,
+		autor = autor, alvo = alvo, fim = fim, subindo = fim ~= nil and not teto and (fim - origem).Magnitude > 45,
 	})
 	Rede.todos("Foguete", proxFoguete, origem, dir, t0, "guiado")
 end
@@ -537,7 +540,7 @@ local function passoMisseis(dt: number)
 		if estourar or t > Config.GUIADA_VIDA then
 			table.remove(misseis, i)
 			Rede.todos("Foguete", m.id)
-			explodir(estourar or novo, Config.GUIADA_RAIO, Config.GUIADA_DANO, Config.GUIADA_EMPURRAO)
+			explodir(estourar or novo, Config.GUIADA_RAIO, Config.GUIADA_DANO, Config.GUIADA_EMPURRAO, m.autor)
 		elseif agora >= m.prox then
 			m.prox = agora + 0.1
 			Rede.todos("Foguete", m.id, m.pos, m.dir, agora, m.vel)
@@ -579,7 +582,7 @@ local function sopro(tras: Vector3, dir: Vector3, char: Model)
 end
 
 -- granada solta no mundo: bola física invisível com os blocos do corpo soldados (a colher já voou)
-local function criarGranada(cf: CFrame, vel: Vector3, raio: number?, dano: number?)
+local function criarGranada(cf: CFrame, vel: Vector3, raio: number?, dano: number?, autor: Autor?)
 	local bola = Instance.new("Part")
 	bola.Name = "Granada"
 	bola.Shape = Enum.PartType.Ball
@@ -600,7 +603,7 @@ local function criarGranada(cf: CFrame, vel: Vector3, raio: number?, dano: numbe
 		if bola.Parent then
 			local pos = bola.Position
 			bola:Destroy()
-			explodir(pos, raio, dano)
+			explodir(pos, raio, dano, nil, autor)
 		end
 	end)
 end
@@ -629,7 +632,7 @@ local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Mo
 		if not raiz or not raiz:IsA("BasePart") then return end
 		if hum.Health <= 0 or tool.Parent ~= char then
 			-- morreu ou guardou com o pino puxado: a granada cai no pé
-			criarGranada(raiz.CFrame * CFrame.new(0.6, -1.5, -0.8), Vector3.new(0, 4, 0))
+			criarGranada(raiz.CFrame * CFrame.new(0.6, -1.5, -0.8), Vector3.new(0, 4, 0), nil, nil, { j = j, arma = "granada" })
 			return
 		end
 		local origem = (raiz.CFrame * CFrame.new(GranadaModelo.SOLTURA)).Position
@@ -642,7 +645,7 @@ local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Mo
 			if res then origem = res.Position + res.Normal * 0.35 end
 		end
 		local vel = GranadaModelo.arremesso(origem, alvo, workspace.Gravity, d.alcance)
-		criarGranada(CFrame.lookAt(origem, origem + vel), vel)
+		criarGranada(CFrame.lookAt(origem, origem + vel), vel, nil, nil, { j = j, arma = "granada" })
 	end)
 end
 
@@ -729,6 +732,7 @@ local function atirar(j: Player, alvo: any, trava: any)
 				local queda = 1 - 0.6 * math.clamp(res.Distance / A, 0, 1)
 				local dano = d.dano * queda * ef.dano
 				local segurado = Coletes.dano(outro, dano, "bala", parte, origem)
+				Abate.ver(j, outro, tool:GetAttribute("Tipo") :: string)
 				acertouCarne = if segurado >= dano * 0.5 then "colete" else true
 			elseif not Impacto.conta(parte) then
 				parte:ApplyImpulse(dd * 8 * parte.AssemblyMass)
@@ -750,7 +754,8 @@ local function atirar(j: Player, alvo: any, trava: any)
 		if parede then origem = parede.Position + parede.Normal * 0.3 end
 		local desvio = CFrame.Angles(rng:NextNumber(-S, S), rng:NextNumber(-S, S), 0)
 		local para = (base * desvio).LookVector
-		if d.guiado then lancarMissil(origem, para, ignorar, alvoValido(trava, tool, origem, para)) else lancarFoguete(origem, para, ignorar) end
+		local autor: Autor = { j = j, arma = tool:GetAttribute("Tipo") :: string }
+		if d.guiado then lancarMissil(origem, para, ignorar, alvoValido(trava, tool, origem, para), autor) else lancarFoguete(origem, para, ignorar, autor) end
 		local tras = d.tras or d.cano
 		sopro(origem - para * ((d.cano.Z - tras.Z) * d.esc.Z), -para, char)
 	end
@@ -801,6 +806,7 @@ local function golpear(j: Player)
 			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
 				atingidos[h] = true
 				Coletes.dano(h, g.dano * Genetica.fator(char, "golpe"), "corte", p, raiz.Position)
+				Abate.ver(j, h, tool:GetAttribute("Tipo") :: string)
 				table.insert(pontos, p.Position)
 				local alvo = m:FindFirstChild("HumanoidRootPart")
 				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then
