@@ -38,13 +38,14 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
+local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
 
 local AnimCorpo = {}
 
 local rgb = Color3.fromRGB
 local POSE0 = PosesArma.criar(0, Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 0)) -- de pé, braços caídos
-local DESCANSO_D = Vector3.new(1.5, -1, 0)
+local DESCANSO_D, DESCANSO_E = Vector3.new(1.5, -1, 0), Vector3.new(-1.5, -1, 0)
 local BOCA = Vector3.new(0.2, 1.3, -0.75)
 local PIVO_D, PIVO_E = Vector3.new(-0.5, 0.5, 0), Vector3.new(0.5, 0.5, 0)
 local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: ModuleScript) :: any
@@ -784,7 +785,30 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 		local inicioT = char:GetAttribute("Curando") :: number?
 		local com = char:GetAttribute("CurandoCom") :: string?
 		if inicioT and com then
-			local s = agoraServ - inicioT
+			local s = agoraServ - inicioT - Config.CURA_PEGA
+			local daEsq = com == "kit" -- a bolsa vai na mão esquerda; o resto, na direita
+			local lugar = PorteModelo.ondeCura(PorteModelo.equip(char), if daEsq then -1 else 1)
+			if s < 0 then -- primeiro tira do colete (cinto, mochila ou bolso): a mão vai até lá e o item aparece nela
+				local u = suave(math.min((s + Config.CURA_PEGA) / (Config.CURA_PEGA * 0.7), 1))
+				local mao = (if daEsq then DESCANSO_E else DESCANSO_D):Lerp(lugar, u)
+				if daEsq then
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D))
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, mao))
+				else
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
+					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, DESCANSO_E))
+				end
+				jRaiz.Transform = CFrame.identity
+				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(-0.35 * u, 0, 0)) -- olha para o bolso
+				if u >= 1 then
+					curaNaMao(char, com)
+					local m = maoNoMundo(char, if daEsq then "Left" else "Right")
+					if m and umaVez(char, inicioT, "pega") then Audio.tocar("ziper", m, { vol = 0.6, tom = 1.3 }) end
+				end
+				vistos[char] = true
+				continue
+			end
+			local sai = suave(math.min(s / 0.35, 1)) -- a mão do item sai do bolso, não do lado do corpo
 			local T = char:GetAttribute("CuraTempo") :: number? or 3
 			local k = if s < 0.3 then suave(s / 0.3) elseif s < T - 0.3 then 1 else 1 - suave((s - (T - 0.3)) / 0.3)
 			local item = curaNaMao(char, com)
@@ -810,7 +834,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			if com == "remedio" or com == "antibiotico" then
 				-- frasco à boca; no fim, a cabeça joga para trás para engolir
 				local mao = DESCANSO_D:Lerp(Vector3.new(0.15, 1.2, -0.7), k)
-				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, mao))
+				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, lugar:Lerp(mao, sai)))
 				local engole = suave((s - T * 0.45) / (T * 0.3)) * k
 				jPesc.Transform = PosesArma.transform(jPesc, CFrame.new(0, alturaCabeca, 0) * CFrame.Angles(0.45 * engole, 0, 0))
 			else
@@ -821,7 +845,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 					local aperta = suave((s - T * 0.4) / (T * 0.25))
 					local maoD = DESCANSO_D:Lerp(Vector3.new(0.35, 0.1 - aperta * 0.12, -1.05), k)
 					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
-					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, lugar:Lerp(maoD, sai)))
 					if item then -- o soro vai entrando: o líquido some
 						local liq = item:FindFirstChildWhichIsA("Part")
 						if liq then liq.Transparency = math.clamp(aperta, 0, 0.9) end
@@ -839,7 +863,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 					local a = s * 9
 					local volta = Vector3.new(-0.05, -0.05 + math.sin(a) * 0.3, -1.05 + math.cos(a) * 0.3)
 					jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, maoE))
-					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, DESCANSO_D:Lerp(volta, k)))
+					jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, lugar:Lerp(DESCANSO_D:Lerp(volta, k), sai)))
 					if item then -- o rolo vai acabando
 						local resto = 1 - math.clamp(s / T, 0, 1) * 0.6
 						item.Size = Vector3.new(0.3, 0.3, 0.36) * resto
@@ -865,7 +889,7 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 				jRaiz.Transform = PosesArma.transform(jRaiz, tronco(v(2) + resp))
 				jPesc.Transform = PosesArma.transform(jPesc, pescoco(v(3), v(4), alturaCabeca))
 				jD.Transform = PosesArma.transform(jD, PosesArma.bracoDireitoPara(POSE0, maoD))
-				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, Vector3.new(v(9), v(10), v(11))))
+				jE.Transform = PosesArma.transform(jE, PosesArma.bracoEsquerdoPara(POSE0, lugar:Lerp(Vector3.new(v(9), v(10), v(11)), sai)))
 				Corpo.coxa(char, "Left", v(5), v(5)) -- levanta a coxa para a agulhada, joelho dobrado
 			end
 			vistos[char] = true

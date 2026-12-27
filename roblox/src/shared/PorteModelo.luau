@@ -149,6 +149,14 @@ function PorteModelo.quadro(v: Vaga, esc: Vector3): CFrame
 	return CFrame.fromMatrix(v.pos, x, v.cima) * CFrame.new(-v.ancora * esc)
 end
 
+-- de onde a mão tira o kit e os remédios (mesmo espaço do saque)
+function PorteModelo.ondeCura(e: Equip, lado: number): Vector3 -- lado: 1 = mão direita, -1 = esquerda
+	if e.colete then return V(0.35 * lado, -0.2, frente(true) - 0.2) -- bolso da frente do colete
+	elseif e.cinto then return V(0.6 * lado, -1, frente(false) - 0.2)
+	elseif e.mochila then return V(0.7 * lado, 1.2, mochilaMeio(false) * 0.7) end
+	return V(1.05 * lado, -1.15, -0.1) -- bolso da calça
+end
+
 -- para onde a mão direita vai no saque (espaço da HumanoidRootPart ≈ espaço do Torso)
 function PorteModelo.saque(tipo: string, ancora: string, comColete: boolean): Vector3
 	if tipo == "sucata" then tipo = "pistola40" end

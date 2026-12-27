@@ -154,6 +154,8 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 	char:SetAttribute("CuraTempo", c.tempo)
 	char:SetAttribute("Curando", workspace:GetServerTimeNow())
 	task.spawn(function()
+		task.wait(Config.CURA_PEGA) -- tirando o item do colete (os clientes animam)
+		if estados[char] ~= e or hum.Health <= 0 then return end
 		local passos = if id == "remedio" or CONTRA_INFECCAO[id] then 1 else math.max(1, math.floor(c.tempo * 4))
 		for _ = 1, passos do
 			task.wait(c.tempo / passos)

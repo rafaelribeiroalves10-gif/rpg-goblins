@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.80.0)
+## Versão beta (0.81.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -397,6 +397,15 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - **Um lugar, uma arma** (`PorteModelo.lugar`): fuzil 5,56, giratória e teleguiada dividem o lado de fora da mochila; .40 e
   caseira, o coldre de peito. **No máximo 2 armas grandes** nas costas (0.80.0, `Config.ARMAS_COSTAS`; machado, pistolas e
   granadas não contam). Lugar ocupado: não pega. A aba ARMAS mostra os bolsos e tem LARGAR em cada arma.
+
+## Troca rápida de arma e kit num botão (0.81.0)
+
+- **Barra de armas** (`Controllers/BarraArmas`, contas em `Shared/TrocaArma`), no lugar da barra de ferramentas do Roblox:
+  **1** arma grande, **2** pistola, **3** faca/machado, **4** granada (de novo: a próxima do mesmo número), **Q** a última, **X** mãos
+  livres, **5** kit médico. Controle: LB/RB e seta para a direita. Celular: tocar no espaço.
+- Cada espaço mostra balas na arma / de reserva (bolsos + mochila); vermelho = acabou tudo.
+- **Kit**: a mão vai ao colete (sem ele: cinto, mochila ou bolso) por `Config.CURA_PEGA` s, tira o item e só então se trata. O botão
+  usa o kit; sem kit, a bandagem ou o analgésico. Terminou de se curar, comer ou beber: a arma volta sozinha para a mão.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

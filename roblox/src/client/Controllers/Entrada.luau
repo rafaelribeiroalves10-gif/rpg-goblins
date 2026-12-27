@@ -27,12 +27,12 @@ local jogador = Players.LocalPlayer
 
 local CONTROLES = {
 	computador = {
-		{ "W A S D", "Andar" }, { "SHIFT", "Correr" }, { "ESPAÇO", "Pular" }, { "C", "Rolar" }, { "Z", "Deitar" }, { "V", "Trocar ombro" },
-		{ "CLIQUE", "Atirar / golpear" }, { "R", "Recarregar" }, { "E", "Pegar / usar" }, { "I", "Inventário" }, { "H", "Usar cura" }, { "N", "Genética" },
+		{ "W A S D", "Andar" }, { "SHIFT", "Correr" }, { "ESPAÇO", "Pular" }, { "C / Z", "Rolar / deitar" }, { "1 A 4", "Trocar arma" }, { "V", "Trocar ombro" },
+		{ "CLIQUE", "Atirar / golpear" }, { "R", "Recarregar" }, { "E", "Pegar / usar" }, { "I", "Inventário" }, { "5 / H", "Kit / cura" }, { "N", "Genética" },
 	},
 	celular = {
 		{ "ANALÓGICO", "Andar (lado esquerdo da tela)" }, { "ARRASTAR", "Olhar em volta (lado direito)" }, { "TOCAR", "Atirar ou golpear com a arma na mão" },
-		{ "BOTÃO R", "Recarregar" }, { "MOCHILA", "Inventário, cura e craft" }, { "3 TRAÇOS", "Personagem e genética" },
+		{ "BOTÃO R", "Recarregar" }, { "BARRA", "Trocar de arma e usar o kit" }, { "MOCHILA", "Inventário (3 traços: personagem)" },
 	},
 }
 
@@ -331,7 +331,7 @@ function Entrada.start()
 	aberta = true
 	criar()
 	-- bate-papo e lista de jogadores ficam por cima de tudo: esconde e devolve como estavam
-	for _, tipo in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack } do
+	for _, tipo in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList } do
 		pcall(function()
 			coreAntes[tipo] = StarterGui:GetCoreGuiEnabled(tipo)
 			StarterGui:SetCoreGuiEnabled(tipo, false)

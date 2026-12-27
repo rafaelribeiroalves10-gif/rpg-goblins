@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.80.0-beta",
+	VERSAO = "0.81.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -313,6 +313,7 @@ local Config = {
 	REMEDIO_DURACAO = 30,
 	KIT_CURA = 70, -- kit de primeiros socorros: estanca qualquer ferida
 	KIT_TEMPO = 6,
+	CURA_PEGA = 0.55, -- s levando a mão até o colete/cinto/mochila para pegar o item antes de começar a se tratar
 	-- infecção do zumbi: mordida que passa do colete pode infectar. Sobe de 0 a 100 em INFECCAO_DURACAO s:
 	--   0-30 incubação | 30-60 febre (sede 1,5x, vida não volta, tontura) | 60-90 grave (tosse, fôlego pela metade,
 	--   veias, visão turva) | 90-100 terminal (perde vida). Em 100 morre; quem morre infectado levanta como zumbi.
