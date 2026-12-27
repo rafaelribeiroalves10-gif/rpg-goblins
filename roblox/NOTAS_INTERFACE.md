@@ -59,3 +59,9 @@ munição (ControleArmas) aparece como está hoje.
 ## Para o servidor (anotação, nada mudado)
 - Nenhum dado novo é necessário. Ideia futura: um atributo de raridade nos itens deixaria a faixinha do espaço mostrar
   raro/épico (hoje mostra o tipo).
+
+## Tela de entrada e genética (0.77.0)
+
+- Entrada: fundo de Frames na tela inteira (DisplayOrder 50) e conteúdo na área segura (51); boneco num ViewportFrame com a
+  aparência atual. Fecha quando o servidor tira o atributo `NaEntrada` do jogador.
+- Genética: três cartões com faixa da cor da raridade, travar em cada um, chances ao lado. `TemaUI.escalarDentro` ajusta as duas.

@@ -2892,12 +2892,14 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.76.0-beta",
+	VERSAO = "0.77.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
 	-- personagem
 	RESPAWN_SEGUNDOS = 3,
+	ENTRADA_SEGUNDOS = 180, -- na tela de entrada ainda não nasceu; depois disto nasce sozinho
+	ENTRADA_PROTEGE = 6, -- segundos sem levar dano depois de apertar JOGAR (só na chegada)
 	CABECA_STUDS = 1.6, -- cabeça em cubo (8 px de 0,2 stud)
 
 	-- moto (1 px do modelo = MOTO_ESCALA studs)
@@ -6310,6 +6312,219 @@ return GalaoModelo
       </Item>
       <Item class="ModuleScript" referent="32">
         <Properties>
+          <string name="Name">Genetica</string>
+          <string name="Source"><![CDATA[--!strict
+-- Genética do sobrevivente: características (genes) sorteadas que viram bônus pequenos. Só definições e contas puras
+-- (sem serviços do Roblox): quem sorteia, guarda e aplica é o servidor (Systems/Genetica); o cliente só desenha.
+--   Cada jogador tem GENES espaços, sem repetir característica. Rolar troca todos os genes sem trava e gasta 1 rolagem,
+--   mais 1 por gene travado. A chance da raridade é sempre a de CHANCES: cada raridade tem pelo menos GENES
+--   características, então nunca falta uma livre para sortear.
+--   Bônus iguais somam, até o teto do efeito (EFEITOS). Só há bônus: sem gene, todo fator é 1.
+local Genetica = {}
+
+Genetica.GENES = 3
+Genetica.VERSAO = 1 -- formato salvo no DataStore
+Genetica.ROLAGENS_INICIO = 3 -- de graça, para quem joga pela primeira vez
+Genetica.ROLAGENS_MAX = 99
+Genetica.ROLAGENS_ONDA = 1 -- sobreviveu à onda (vivo quando amanhece)
+Genetica.ROLAGENS_LIMPA = 1 -- a mais, se a onda foi limpa
+Genetica.PRESENCA_MINIMA = 60 -- segundos em jogo para ganhar a rolagem da onda
+
+-- da mais comum à mais rara; as chances (%) somam 100
+export type Raridade = { id: string, nome: string, chance: number, cor: string }
+Genetica.RARIDADES = {
+	{ id = "comum", nome = "COMUM", chance = 50, cor = "c4b394" },
+	{ id = "incomum", nome = "INCOMUM", chance = 27, cor = "8fa556" },
+	{ id = "rara", nome = "RARA", chance = 14, cor = "4f8fc4" },
+	{ id = "epica", nome = "ÉPICA", chance = 7, cor = "a070c0" },
+	{ id = "lendaria", nome = "LENDÁRIA", chance = 2, cor = "d8a23c" },
+} :: { Raridade }
+
+-- o que cada efeito faz: sinal +1 aumenta (vida, dano) e -1 diminui (gasto, chance); teto = máximo somado, em %
+export type Efeito = { sinal: number, teto: number, texto: string }
+Genetica.EFEITOS = {
+	vida = { sinal = 1, teto = 25, texto = "+%d%% de vida máxima" },
+	regen = { sinal = 1, teto = 25, texto = "A vida volta sozinha %d%% mais rápido" },
+	cura = { sinal = 1, teto = 25, texto = "Itens de cura curam %d%% a mais" },
+	velocidade = { sinal = 1, teto = 10, texto = "Anda e corre %d%% mais rápido" },
+	folegoVolta = { sinal = 1, teto = 25, texto = "O fôlego volta %d%% mais rápido" },
+	folegoGasto = { sinal = -1, teto = 25, texto = "Correr e pular gastam %d%% menos fôlego" },
+	rolar = { sinal = -1, teto = 25, texto = "Rolar gasta %d%% menos fôlego" },
+	fome = { sinal = -1, teto = 25, texto = "A fome cai %d%% mais devagar" },
+	sede = { sinal = -1, teto = 25, texto = "A sede cai %d%% mais devagar" },
+	clima = { sinal = -1, teto = 25, texto = "Calor e frio pesam %d%% menos" },
+	golpe = { sinal = 1, teto = 25, texto = "+%d%% de dano com faca e machado" },
+	mordida = { sinal = -1, teto = 25, texto = "Mordidas e cortes machucam %d%% menos" },
+	sangra = { sinal = -1, teto = 25, texto = "%d%% menos chance de sangrar" },
+	infecta = { sinal = -1, teto = 25, texto = "Mordida: %d%% menos chance de infectar" },
+	infecAvanca = { sinal = -1, teto = 25, texto = "A infecção piora %d%% mais devagar" },
+	faro = { sinal = -1, teto = 25, texto = "Zumbis soltos só te percebem %d%% mais perto" },
+} :: { [string]: Efeito }
+
+export type Gene = { id: string, nome: string, raridade: string, efeitos: { [string]: number } } -- efeitos em %
+Genetica.LISTA = {
+	{ id = "estomago", nome = "ESTÔMAGO DE AVESTRUZ", raridade = "comum", efeitos = { fome = 5 } },
+	{ id = "cacto", nome = "CORPO DE CACTO", raridade = "comum", efeitos = { sede = 5 } },
+	{ id = "pulmao", nome = "PULMÃO LIMPO", raridade = "comum", efeitos = { folegoVolta = 5 } },
+	{ id = "osso", nome = "OSSO DURO", raridade = "comum", efeitos = { vida = 5 } },
+	{ id = "clima", nome = "SANGUE MORNO", raridade = "incomum", efeitos = { clima = 10 } },
+	{ id = "estivador", nome = "BRAÇO DE ESTIVADOR", raridade = "incomum", efeitos = { golpe = 8 } },
+	{ id = "coagula", nome = "SANGUE GROSSO", raridade = "incomum", efeitos = { sangra = 10 } },
+	{ id = "couro", nome = "PELE DE COURO", raridade = "rara", efeitos = { mordida = 10 } },
+	{ id = "cicatriza", nome = "CICATRIZA FÁCIL", raridade = "rara", efeitos = { cura = 12 } },
+	{ id = "gato", nome = "REFLEXO DE GATO", raridade = "rara", efeitos = { rolar = 15 } },
+	{ id = "sangueRuim", nome = "SANGUE RUIM", raridade = "epica", efeitos = { infecta = 18 } },
+	{ id = "fantasma", nome = "PASSO DE FANTASMA", raridade = "epica", efeitos = { faro = 18 } },
+	{ id = "boi", nome = "CORAÇÃO DE BOI", raridade = "epica", efeitos = { vida = 15 } },
+	{ id = "imune", nome = "IMUNIDADE RARA", raridade = "lendaria", efeitos = { infecta = 25, infecAvanca = 25 } },
+	{ id = "corredor", nome = "CORREDOR NATO", raridade = "lendaria", efeitos = { velocidade = 8, folegoGasto = 20 } },
+	{ id = "fenix", nome = "FÊNIX", raridade = "lendaria", efeitos = { vida = 20, regen = 25 } },
+} :: { Gene }
+
+Genetica.POR_ID = {} :: { [string]: Gene }
+local porRaridade: { [string]: { Gene } } = {}
+for _, r in Genetica.RARIDADES do porRaridade[r.id] = {} end
+for _, g in Genetica.LISTA do
+	Genetica.POR_ID[g.id] = g
+	table.insert(porRaridade[g.raridade], g)
+end
+
+function Genetica.raridade(id: string): Raridade
+	for _, r in Genetica.RARIDADES do
+		if r.id == id then return r end
+	end
+	return Genetica.RARIDADES[1]
+end
+
+-- efeito com o número, uma linha para cada (ordem fixa)
+function Genetica.descricao(id: string): string
+	local g = Genetica.POR_ID[id]
+	if not g then return "" end
+	local linhas: { string } = {}
+	for nome, v in g.efeitos do table.insert(linhas, string.format(Genetica.EFEITOS[nome].texto, v)) end
+	table.sort(linhas)
+	return table.concat(linhas, "\n")
+end
+
+-- ===================== estado de um jogador =====================
+-- genes: sempre GENES espaços, "" = vazio
+export type Estado = { genes: { string }, rolagens: number }
+
+function Genetica.novo(): Estado
+	return { genes = table.create(Genetica.GENES, ""), rolagens = Genetica.ROLAGENS_INICIO }
+end
+
+-- lê o que veio do DataStore. nil = não dá para usar (formato estranho ou de uma versão mais nova): NÃO sobrescrever
+function Genetica.lerSalvo(bruto: any): Estado?
+	if bruto == nil then return Genetica.novo() end -- nunca jogou
+	if type(bruto) ~= "table" or type(bruto.genes) ~= "table" then return nil end
+	if type(bruto.versao) ~= "number" or bruto.versao > Genetica.VERSAO then return nil end
+	local n = bruto.rolagens
+	if type(n) ~= "number" or n ~= n then return nil end
+	local e = Genetica.novo()
+	e.rolagens = math.clamp(math.floor(n), 0, Genetica.ROLAGENS_MAX)
+	for i = 1, Genetica.GENES do
+		local id = bruto.genes[i]
+		if type(id) == "string" and Genetica.POR_ID[id] and not table.find(e.genes, id) then e.genes[i] = id end
+	end
+	return e
+end
+
+function Genetica.paraSalvar(e: Estado): any
+	return { versao = Genetica.VERSAO, genes = table.clone(e.genes), rolagens = e.rolagens }
+end
+
+function Genetica.ganhar(e: Estado, quantas: number)
+	e.rolagens = math.clamp(e.rolagens + quantas, 0, Genetica.ROLAGENS_MAX)
+end
+
+-- travas pedidas pelo cliente (qualquer coisa) -> só as que valem: `true` num espaço que tem gene
+function Genetica.travas(genes: { string }, pedido: any): ({ boolean }, number)
+	local r, n = table.create(Genetica.GENES, false), 0
+	if type(pedido) ~= "table" then return r, n end
+	for i = 1, Genetica.GENES do
+		if pedido[i] == true and genes[i] ~= "" then
+			r[i] = true
+			n += 1
+		end
+	end
+	return r, n
+end
+
+function Genetica.custo(travados: number): number
+	return 1 + travados
+end
+
+-- um gene novo que não esteja em `usados`; `acaso()` devolve um número em [0, 1)
+local function sortear(usados: { [string]: boolean }, acaso: () -> number): string
+	local r, soma = acaso() * 100, 0
+	local escolhida = Genetica.RARIDADES[1].id
+	for _, x in Genetica.RARIDADES do
+		soma += x.chance
+		if r < soma then
+			escolhida = x.id
+			break
+		end
+	end
+	local livres: { string } = {}
+	for _, g in porRaridade[escolhida] do
+		if not usados[g.id] then table.insert(livres, g.id) end
+	end
+	return livres[math.min(#livres, math.floor(acaso() * #livres) + 1)]
+end
+
+-- rola: muda `e` e devolve o custo; ou nil e o motivo, sem mudar nada
+function Genetica.rolar(e: Estado, pedido: any, acaso: () -> number): (number?, string?)
+	local travas, n = Genetica.travas(e.genes, pedido)
+	if n >= Genetica.GENES then return nil, "DESTRAVE PELO MENOS UM GENE" end
+	local custo = Genetica.custo(n)
+	if e.rolagens < custo then return nil, "FALTAM ROLAGENS" end
+	local usados: { [string]: boolean } = {}
+	for i = 1, Genetica.GENES do
+		if travas[i] then usados[e.genes[i]] = true end
+	end
+	local novos = table.clone(e.genes)
+	for i = 1, Genetica.GENES do
+		if not travas[i] then
+			local id = sortear(usados, acaso)
+			usados[id] = true
+			novos[i] = id
+		end
+	end
+	e.genes = novos
+	e.rolagens -= custo
+	return custo, nil
+end
+
+-- ===================== efeitos =====================
+-- multiplicador de cada efeito que muda (o que não aparece vale 1); sempre calculado do zero, então nunca acumula
+function Genetica.fatores(genes: { string }): { [string]: number }
+	local soma: { [string]: number } = {}
+	for _, id in genes do
+		local g = Genetica.POR_ID[id]
+		if g then
+			for nome, v in g.efeitos do soma[nome] = (soma[nome] or 0) + v end
+		end
+	end
+	local r: { [string]: number } = {}
+	for nome, v in soma do
+		local ef = Genetica.EFEITOS[nome]
+		r[nome] = 1 + ef.sinal * math.min(v, ef.teto) / 100
+	end
+	return r
+end
+
+-- lê o multiplicador de um personagem (o servidor publica como atributo "Gene_<efeito>"); sem gene, ou zumbi: 1
+function Genetica.fator(char: any, efeito: string): number
+	return if char then char:GetAttribute("Gene_" .. efeito) or 1 else 1
+end
+
+return Genetica
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
+        <Properties>
           <string name="Name">GiratoriaModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Metralhadora giratória de mão em blocos (sem marca), no estilo improvisado do fim do mundo: carcaça de aço escuro,
@@ -6439,7 +6654,7 @@ return GiratoriaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6534,7 +6749,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">GuiadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -6638,7 +6853,7 @@ return GuiadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">HospitalModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7176,7 +7391,7 @@ return HospitalModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">IA2Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7282,7 +7497,7 @@ return IA2Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -7772,7 +7987,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">LanternaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7858,7 +8073,7 @@ return LanternaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Letras</string>
           <string name="Source"><![CDATA[--!strict
@@ -7922,7 +8137,7 @@ return Letras
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">LootRaro</string>
           <string name="Source"><![CDATA[--!strict
@@ -8077,7 +8292,7 @@ return LootRaro
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8144,7 +8359,7 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">MenteZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -8203,7 +8418,7 @@ return MenteZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8347,7 +8562,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Miudeza</string>
           <string name="Source"><![CDATA[--!strict
@@ -8376,7 +8591,7 @@ return Miudeza
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8454,7 +8669,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8581,7 +8796,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">MoveisModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9409,7 +9624,7 @@ return Moveis
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">MovimentoArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -9603,7 +9818,7 @@ return MovimentoArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">OndasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -9681,7 +9896,7 @@ return OndasRegra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9765,7 +9980,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9838,7 +10053,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9929,7 +10144,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">PortasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10069,7 +10284,7 @@ return PortasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10312,7 +10527,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -10494,7 +10709,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">PosesTerno</string>
           <string name="Source"><![CDATA[--!strict
@@ -10756,7 +10971,7 @@ return PosesTerno
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">PosesZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -11060,7 +11275,7 @@ return PosesZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11636,7 +11851,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12272,7 +12487,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -12403,18 +12618,18 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
 -- Lista única de remotes. O servidor cria, o cliente só espera a pasta "Remotes".
-export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar" | "Deitar" | "Desmembrou" | "Mirar" | "Foguete" | "Bau" | "AbrirBau" | "Derrubar" | "Poder"
-local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar", "Deitar", "Desmembrou", "Mirar", "Foguete", "Bau", "AbrirBau", "Derrubar", "Poder" }
+export type NomeRemote = "AtualizarAparencia" | "TrazerMoto" | "Atirar" | "Recarregar" | "EfeitoTiro" | "Atropelou" | "EfeitoAtropelo" | "Golpear" | "EfeitoGolpe" | "EfeitoExplosao" | "UsarItem" | "LargarItem" | "AvisoInventario" | "Craftar" | "AbrirCraft" | "Correr" | "Lanterna" | "Acessorio" | "Teste" | "Metralhadora" | "EfeitoMetralhadora" | "Roupa" | "Raio" | "Rolar" | "Deitar" | "Desmembrou" | "Mirar" | "Foguete" | "Bau" | "AbrirBau" | "Derrubar" | "Poder" | "Jogar" | "Genetica"
+local NOMES: { NomeRemote } = { "AtualizarAparencia", "TrazerMoto", "Atirar", "Recarregar", "EfeitoTiro", "Atropelou", "EfeitoAtropelo", "Golpear", "EfeitoGolpe", "EfeitoExplosao", "UsarItem", "LargarItem", "AvisoInventario", "Craftar", "AbrirCraft", "Correr", "Lanterna", "Acessorio", "Teste", "Metralhadora", "EfeitoMetralhadora", "Roupa", "Raio", "Rolar", "Deitar", "Desmembrou", "Mirar", "Foguete", "Bau", "AbrirBau", "Derrubar", "Poder", "Jogar", "Genetica" }
 return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12506,7 +12721,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12828,7 +13043,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13066,7 +13281,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14149,7 +14364,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14242,7 +14457,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -14378,7 +14593,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">TanqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14476,7 +14691,7 @@ return TanqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">TernoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14545,7 +14760,7 @@ return TernoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -14607,7 +14822,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -14696,7 +14911,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -14711,7 +14926,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -14770,7 +14985,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">TexturasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -15017,7 +15232,7 @@ return Regra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -15061,7 +15276,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15301,7 +15516,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15539,7 +15754,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">VilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15919,7 +16134,7 @@ return VilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16245,11 +16460,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="80">
+  <Item class="ServerScriptService" referent="81">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="81">
+    <Item class="Script" referent="82">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -16286,11 +16501,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="82">
+      <Item class="Folder" referent="83">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -16385,7 +16600,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -16398,6 +16613,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local TAM: { [string]: Vector3 } = Config.ARMA_TAMANHO -- studs por px de cada arma
 local Types = require(Shared.Types)
 local EscopetaModelo = require(Shared.EscopetaModelo)
@@ -17189,7 +17405,7 @@ local function golpear(j: Player)
 			local rel = p.Position - raiz.Position
 			if h and m and h ~= hum and h.Health > 0 and not atingidos[h] and rel.Magnitude < d.alcance and rel.Unit:Dot(frente) > 0.2 then
 				atingidos[h] = true
-				Coletes.dano(h, g.dano, "corte", p, raiz.Position)
+				Coletes.dano(h, g.dano * Genetica.fator(char, "golpe"), "corte", p, raiz.Position)
 				table.insert(pontos, p.Position)
 				local alvo = m:FindFirstChild("HumanoidRootPart")
 				if alvo and alvo:IsA("BasePart") and not alvo.Anchored then
@@ -17415,7 +17631,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -17444,7 +17660,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -17718,7 +17934,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -17815,7 +18031,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -18276,7 +18492,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">Chefes</string>
             <string name="Source"><![CDATA[--!strict
@@ -18530,7 +18746,7 @@ return Chefes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -18636,7 +18852,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -18724,7 +18940,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -18742,6 +18958,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Types = require(Shared.Types)
 local ColeteModelo = require(Shared.ColeteModelo)
 local CapaceteModelo = require(Shared.CapaceteModelo)
@@ -18916,7 +19133,7 @@ function Coletes.dano(hum: Humanoid, dano: number, tipo: TipoDano, parte: BasePa
 	if hum.Parent and hum.Parent:FindFirstChildOfClass("ForceField") then return 0 end -- modo deus (painel de teste)
 	-- roupa grossa (couro, lona, coturno) segura parte das mordidas e cortes antes do colete
 	if (tipo == "mordida" or tipo == "corte") and hum.Parent then
-		dano *= 1 - (hum.Parent:GetAttribute("RoupaDefesa") :: number? or 0)
+		dano *= (1 - (hum.Parent:GetAttribute("RoupaDefesa") :: number? or 0)) * Genetica.fator(hum.Parent, "mordida")
 	end
 	local cabeca = tipo == "bala" and parte ~= nil and parte.Name == "Head"
 	if cabeca then dano *= Config.TIRO_CABECA end
@@ -19039,7 +19256,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -19670,7 +19887,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -19851,7 +20068,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -19903,7 +20120,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -20150,7 +20367,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">EncherGalao</string>
             <string name="Source"><![CDATA[--!strict
@@ -20252,7 +20469,7 @@ return EncherGalao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -20281,7 +20498,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -20507,7 +20724,209 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
+          <Properties>
+            <string name="Name">Genetica</string>
+            <string name="Source"><![CDATA[--!strict
+-- Genética (decidida NO SERVIDOR): guarda os genes e as rolagens de cada jogador, sorteia, salva e aplica os bônus.
+-- As definições, as chances e as contas são de Shared/Genetica.
+--   Cliente -> "Genetica" ("rolar", travas): o cliente só diz quais espaços quer manter.
+--   Servidor -> "Genetica" ("resultado", genes, rolagens) ou ("erro", texto).
+--   Atributo "Genetica" no jogador (JSON): genes, rolagens e temporaria (não carregou: vale só nesta partida).
+--   Atributos "Gene_<efeito>" no personagem: multiplicadores, refeitos do zero a cada nascimento e a cada troca; os
+--   sistemas (Vida, Sobrevivencia, Infeccao, Coletes, Armas, Roupas, Rolamento, Zumbis) leem com Genetica.fator.
+-- Se o DataStore falhar ao carregar, o jogador usa uma genética temporária e NADA dele é salvo (o que está lá fica).
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Regra = require(ReplicatedStorage.Shared.Genetica)
+local Rede = require(script.Parent.Rede)
+local Personagens = require(script.Parent.Personagens)
+
+local Genetica = {}
+
+local CHAVE_STORE = "FimDoMundo_Genetica_v1"
+
+type Dados = { estado: Regra.Estado, temporaria: boolean, mudou: number, salvo: number } -- mudou/salvo: contadores de mudança
+local dados: { [Player]: Dados } = {}
+local vidaBase: { [Model]: number } = {}
+local entrouEm: { [Player]: number } = {} -- primeira vez que nasceu nesta partida
+local rng = Random.new()
+local function acaso(): number return rng:NextNumber() end
+
+local store: DataStore? = nil
+do
+	local ok, res = pcall(function()
+		return DataStoreService:GetDataStore(CHAVE_STORE)
+	end)
+	if ok then store = res else warn("[Genetica] DataStore indisponível: " .. tostring(res)) end
+end
+
+local function semApi(erro: any): boolean -- no Studio sem "API Services" ligado não adianta repetir
+	local t = tostring(erro)
+	return string.find(t, "API", 1, true) ~= nil or string.find(t, "Studio", 1, true) ~= nil
+end
+
+-- ===================== salvamento =====================
+-- nil = falhou (ou o formato é de uma versão mais nova): genética temporária
+local function carregar(j: Player): Regra.Estado?
+	local s = store
+	if not s then return nil end
+	for tentativa = 1, 3 do
+		local ok, res = pcall(function()
+			return s:GetAsync("u_" .. j.UserId)
+		end)
+		if ok then
+			local e = Regra.lerSalvo(res)
+			if not e then warn(`[Genetica] {j.Name}: formato salvo desconhecido, não vou mexer nele`) end
+			return e
+		end
+		warn(`[Genetica] carregar {j.Name} (tentativa {tentativa}): {res}`)
+		if semApi(res) then break end
+		task.wait(2 ^ tentativa)
+	end
+	return nil
+end
+
+local function salvar(j: Player)
+	local s, d = store, dados[j]
+	if not s or not d or d.temporaria or d.salvo == d.mudou then return end
+	for tentativa = 1, 3 do
+		local versao, copia = d.mudou, Regra.paraSalvar(d.estado)
+		local ok, err = pcall(function()
+			s:SetAsync("u_" .. j.UserId, copia, { j.UserId })
+		end)
+		if ok then
+			d.salvo = versao -- mudou de novo durante a gravação: continua marcado para salvar
+			return
+		end
+		warn(`[Genetica] salvar {j.Name} (tentativa {tentativa}): {err}`)
+		if semApi(err) then return end
+		task.wait(2 ^ tentativa)
+	end
+end
+
+-- ===================== efeitos =====================
+local function aplicar(j: Player, char: Model)
+	local d = dados[j]
+	local fatores: { [string]: number } = Regra.fatores(if d then d.estado.genes else {})
+	for nome in Regra.EFEITOS do char:SetAttribute("Gene_" .. nome, fatores[nome]) end -- nil apaga o do gene antigo
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return end
+	local base = vidaBase[char] or hum.MaxHealth
+	vidaBase[char] = base
+	local nova = base * (fatores.vida or 1)
+	if nova == hum.MaxHealth then return end
+	local cheia = hum.Health >= hum.MaxHealth - 0.5
+	hum.MaxHealth = nova
+	hum.Health = if cheia then nova else math.min(hum.Health, nova) -- machucado continua machucado
+end
+
+local function publicar(j: Player)
+	local d = dados[j]
+	if not d then return end
+	j:SetAttribute("Genetica", HttpService:JSONEncode({ genes = d.estado.genes, rolagens = d.estado.rolagens, temporaria = d.temporaria }))
+end
+
+local function mudou(j: Player, d: Dados)
+	d.mudou += 1
+	publicar(j)
+	if j.Character then aplicar(j, j.Character) end
+end
+
+-- ===================== rolagens =====================
+local function pedido(j: Player, acao: any, travas: any)
+	if acao ~= "rolar" then return end
+	local d = dados[j]
+	if not d then
+		Rede.para(j, "Genetica", "erro", "AINDA CARREGANDO SUA GENÉTICA")
+		return
+	end
+	local custo, motivo = Regra.rolar(d.estado, travas, acaso)
+	if not custo then
+		Rede.para(j, "Genetica", "erro", motivo)
+		return
+	end
+	mudou(j, d)
+	Rede.para(j, "Genetica", "resultado", d.estado.genes, d.estado.rolagens)
+end
+
+function Genetica.darRolagens(j: Player, quantas: number, motivo: string)
+	local d = dados[j]
+	if not d or quantas <= 0 then return end
+	local antes = d.estado.rolagens
+	Regra.ganhar(d.estado, quantas)
+	local ganhou = d.estado.rolagens - antes
+	if ganhou <= 0 then return end
+	mudou(j, d)
+	Rede.para(j, "AvisoInventario", `+{ganhou} {if ganhou == 1 then "ROLAGEM" else "ROLAGENS"} DE GENÉTICA: {motivo}`)
+end
+
+-- painel de teste da beta: tira todos os genes
+function Genetica.limpar(j: Player)
+	local d = dados[j]
+	if not d then return end
+	d.estado.genes = Regra.novo().genes
+	mudou(j, d)
+end
+
+-- fim de uma onda (Systems/Ondas): quem está vivo e já estava em jogo ganha rolagem
+function Genetica.premiarOnda(onda: number, limpa: boolean)
+	for _, j in Players:GetPlayers() do
+		local hum = j.Character and j.Character:FindFirstChildOfClass("Humanoid")
+		local desde = entrouEm[j]
+		if not hum or hum.Health <= 0 or not desde or os.clock() - desde < Regra.PRESENCA_MINIMA then continue end
+		Genetica.darRolagens(j, Regra.ROLAGENS_ONDA + (if limpa then Regra.ROLAGENS_LIMPA else 0), `ONDA {onda} {if limpa then "LIMPA" else "SOBREVIVIDA"}`)
+	end
+end
+
+local function aoEntrar(j: Player)
+	local e = carregar(j)
+	if not j.Parent then return end -- saiu enquanto carregava
+	dados[j] = { estado = e or Regra.novo(), temporaria = e == nil, mudou = 0, salvo = 0 }
+	publicar(j)
+	if j.Character then aplicar(j, j.Character) end
+end
+
+function Genetica.init()
+	Rede.on("Genetica", 0.8, pedido)
+	Personagens.aoNascer(function(j: Player, char: Model)
+		entrouEm[j] = entrouEm[j] or os.clock()
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") then return end
+		char.Destroying:Connect(function() vidaBase[char] = nil end)
+		aplicar(j, char)
+	end)
+end
+
+function Genetica.start()
+	Players.PlayerAdded:Connect(aoEntrar)
+	for _, j in Players:GetPlayers() do task.spawn(aoEntrar, j) end
+	Players.PlayerRemoving:Connect(function(j)
+		salvar(j)
+		dados[j] = nil
+		entrouEm[j] = nil
+	end)
+	game:BindToClose(function()
+		for _, j in Players:GetPlayers() do task.spawn(salvar, j) end
+		task.wait(3)
+	end)
+	-- salvamento periódico de quem mudou
+	while true do
+		task.wait(30)
+		for j, d in dados do
+			if d.mudou ~= d.salvo then task.spawn(salvar, j) end
+		end
+	end
+end
+
+return Genetica
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -20596,7 +21015,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -20619,6 +21038,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 
@@ -20724,7 +21144,7 @@ function Infeccao.mordida(char: Model, dano: number)
 	if e.nivel > 0 then
 		e.nivel = math.min(99, e.nivel + Config.INFECCAO_MORDIDA)
 		aviso(j, "OUTRA MORDIDA: A INFECÇÃO PIOROU")
-	elseif rng:NextNumber() < Config.INFECCAO_CHANCE then
+	elseif rng:NextNumber() < Config.INFECCAO_CHANCE * Genetica.fator(char, "infecta") then
 		e.nivel = 1
 		e.estagio = 1
 		marcaMordida(char)
@@ -20801,7 +21221,7 @@ local function passo(dt: number)
 	for char, e in estados do
 		local hum = e.hum
 		if e.nivel <= 0 or hum.Health <= 0 or not char.Parent then continue end
-		if agora >= e.seguraAte then e.nivel = math.min(100, e.nivel + 100 / Config.INFECCAO_DURACAO * dt) end
+		if agora >= e.seguraAte then e.nivel = math.min(100, e.nivel + 100 / Config.INFECCAO_DURACAO * Genetica.fator(char, "infecAvanca") * dt) end
 		local est = estagioDe(e.nivel)
 		local j = Players:GetPlayerFromCharacter(char)
 		if est > e.estagio then
@@ -20868,7 +21288,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -21407,7 +21827,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -21512,7 +21932,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -21720,7 +22140,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -22117,7 +22537,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -22231,7 +22651,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -22603,7 +23023,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -22693,7 +23113,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Ondas</string>
             <string name="Source"><![CDATA[--!strict
@@ -22720,6 +23140,8 @@ local Tempo = require(script.Parent.Tempo)
 local Chefes = require(script.Parent.Chefes)
 local Terno = require(script.Parent.Terno)
 local Zumbis = require(script.Parent.Zumbis)
+local Personagens = require(script.Parent.Personagens)
+local Genetica = require(script.Parent.Genetica)
 
 local Ondas = {}
 
@@ -22813,7 +23235,7 @@ local function novaLeva(o: Onda)
 end
 
 local function comecar(n: number)
-	local plano = OndasRegra.plano(n, math.max(1, #Players:GetPlayers()))
+	local plano = OndasRegra.plano(n, math.max(1, Personagens.emJogo()))
 	local chefe = if plano.chefe then ChefesModelo.daOnda(n) else nil
 	local o: Onda = {
 		n = n, plano = plano, leva = 0, nascidos = 0, mortos = 0, vivos = {}, lados = {}, proxNascer = 0, vazioEm = nil,
@@ -22832,7 +23254,7 @@ local function nascer(o: Onda, tipo: string, perto: Vector3?)
 	local p = o.plano
 	local chefe = o.chefe ~= nil and tipo == ChefesModelo.id(o.n)
 	local op: Zumbis.Opcoes = {
-		vida = if chefe then 1 + 0.45 * math.max(0, #Players:GetPlayers() - 1) else p.vida, velocidade = if chefe then 1 else p.velocidade,
+		vida = if chefe then 1 + 0.45 * math.max(0, Personagens.emJogo() - 1) else p.vida, velocidade = if chefe then 1 else p.velocidade,
 		dano = if chefe then 1 else p.dano, blindado = not chefe and tipo ~= "brutamontes" and rng:NextNumber() < p.blindado,
 	}
 	local m = if perto then Zumbis.criar(tipo, perto, true, op) else Zumbis.nascerDaOnda(tipo, o.lados[rng:NextInteger(1, #o.lados)], if p.especial == "lado" then 0.5 else 0.7, op)
@@ -22905,6 +23327,7 @@ local function terminar(o: Onda)
 	else
 		avisar("sobreviveu", `AMANHECEU\nONDA {o.n} SOBREVIVIDA`)
 	end
+	Genetica.premiarOnda(o.n, o.limpa) -- quem está vivo ganha rolagem
 	if #Players:GetPlayers() == 0 then return end
 	task.delay(4, function()
 		for _, j in Players:GetPlayers() do Inventario.aviso(j, "SUPRIMENTOS CAINDO NO PÁTIO DA ESCOLA") end
@@ -22965,7 +23388,7 @@ return Ondas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -23068,6 +23491,33 @@ local function nascer(j: Player)
 	end
 end
 
+-- Tela de entrada (Controllers/Entrada): quem chega só nasce quando aperta JOGAR. Sem personagem ninguém ataca nem tira
+-- vida; passado ENTRADA_SEGUNDOS nasce sozinho. Atributo "NaEntrada" no jogador = hora do servidor em que isso acontece.
+local naEntrada: { [Player]: boolean } = {}
+local function entrar(j: Player)
+	if not naEntrada[j] then return end -- já entrou (quem morre renasce direto)
+	naEntrada[j] = nil
+	-- uns segundos sem levar dano enquanto a tela fecha e o mapa em volta carrega
+	j.CharacterAdded:Once(function(char)
+		local ff = Instance.new("ForceField")
+		ff.Name = "Chegada"
+		ff.Visible = false
+		ff.Parent = char
+		task.delay(Config.ENTRADA_PROTEGE, function() ff:Destroy() end)
+	end)
+	task.spawn(nascer, j)
+	j:SetAttribute("NaEntrada", nil)
+end
+
+-- quantos já apertaram JOGAR (a força das ondas não conta quem ainda está na tela de entrada)
+function Personagens.emJogo(): number
+	local n = 0
+	for _, j in Players:GetPlayers() do
+		if dados[j] and not naEntrada[j] then n += 1 end
+	end
+	return n
+end
+
 local function aoEntrar(j: Player)
 	dados[j] = carregar(j)
 	j:SetAttribute("Aparencia", HttpService:JSONEncode(dados[j]))
@@ -23084,10 +23534,14 @@ local function aoEntrar(j: Player)
 		end)
 		for _, f in ouvintesNasceu do task.spawn(f, j, char) end
 	end)
-	nascer(j)
+	if not j.Parent then return end -- saiu enquanto carregava
+	naEntrada[j] = true
+	j:SetAttribute("NaEntrada", workspace:GetServerTimeNow() + Config.ENTRADA_SEGUNDOS)
+	task.delay(Config.ENTRADA_SEGUNDOS, entrar, j)
 end
 
 function Personagens.init()
+	Rede.on("Jogar", 0.5, entrar)
 	Rede.on("AtualizarAparencia", Config.INTERVALO_APARENCIA, function(j: Player, bruto: any)
 		local c = Aparencia.validar(bruto)
 		dados[j] = c
@@ -23107,6 +23561,7 @@ function Personagens.start()
 		salvar(j)
 		dados[j] = nil
 		alterado[j] = nil
+		naEntrada[j] = nil
 	end)
 	game:BindToClose(function()
 		for _, j in Players:GetPlayers() do task.spawn(salvar, j) end
@@ -23123,7 +23578,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -23293,7 +23748,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -23571,7 +24026,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -24117,7 +24572,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -24462,7 +24917,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -24621,7 +25076,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -24701,7 +25156,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -24711,6 +25166,7 @@ return Rede
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Sobrevivencia = require(script.Parent.Sobrevivencia)
 
@@ -24735,7 +25191,7 @@ local function rolar(j: Player, quando: any)
 	if char:GetAttribute("Vasculhando") or char:GetAttribute("Deitado") or char:GetAttribute("Comendo") or char:GetAttribute("Bebendo") or char:GetAttribute("Curando") then return end
 	local agora = os.clock()
 	if agora < (proximo[j] or 0) then return end
-	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO) then
+	if not Sobrevivencia.gastarFolego(char, Config.ROLAR_FOLEGO * Genetica.fator(char, "rolar")) then
 		Rede.para(j, "AvisoInventario", "SEM FÔLEGO PARA ROLAR")
 		return
 	end
@@ -24758,7 +25214,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -24780,6 +25236,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage.Shared
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Aparencia = require(Shared.Aparencia)
 local RoupaModelo = require(Shared.RoupaModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
@@ -24967,6 +25424,8 @@ local function passoClima(dt: number)
 				aviso(j, "BEBENDO ÁGUA DA CHUVA")
 			end
 		end
+		local gene = Genetica.fator(char, "clima")
+		calor, frio = calor * gene, frio * gene
 		calor = math.floor(calor * 10 + 0.5) / 10
 		frio = math.floor(frio * 10 + 0.5) / 10
 		if char:GetAttribute("Calor") ~= calor then char:SetAttribute("Calor", calor) end
@@ -25033,7 +25492,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -25053,6 +25512,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Types = require(Shared.Types)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Rede = require(script.Parent.Rede)
@@ -25152,13 +25612,13 @@ local function passo(dt: number)
 		local mirando = naMao ~= nil and naMao:GetAttribute("Mirando") == true -- luneta da sniper
 		local correndo = querCorrer[j] == true and movendo and not e.cansado and e.folego > 0 and not bebendo and not ferido and not peso and not mirando
 		if correndo then
-			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * dt) -- tênis gasta menos
+			e.folego = math.max(0, e.folego - Config.FOLEGO_GASTO * (char:GetAttribute("RoupaFolego") :: number? or 1) * Genetica.fator(char, "folegoGasto") * dt) -- tênis gasta menos
 			e.gastou = agora
 		elseif agora - e.gastou > 0.8 then
 			local inf = char:GetAttribute("Infeccao") :: number? or 0
 			local quente = (char:GetAttribute("Calor") :: number? or 0) >= 2 -- muito calor: o fôlego volta devagar
 			local fator = (if e.sede < 25 then 0.5 else 1) * (if e.fome < 25 then 0.5 else 1) * (if inf >= 60 then 0.5 else 1) * (if quente then 0.7 else 1)
-			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * dt)
+			e.folego = math.min(100, e.folego + Config.FOLEGO_RECUPERA * fator * Genetica.fator(char, "folegoVolta") * dt)
 		end
 		if e.folego <= 0 and not e.cansado then
 			e.cansado = true
@@ -25169,14 +25629,14 @@ local function passo(dt: number)
 		-- fome
 		local antesF = e.fome
 		local frio = char:GetAttribute("Frio") :: number? or 0 -- frio: o corpo gasta mais (fome cai mais rápido)
-		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * dt)
+		e.fome = math.max(0, e.fome - 100 / Config.FOME_DURACAO * (if correndo then 1.5 else 1) * (1 + 0.35 * frio) * Genetica.fator(char, "fome") * dt)
 		if antesF >= 25 and e.fome < 25 then aviso(j, "COM FOME: COMA ALGUMA COISA") end
 		if antesF > 0 and e.fome <= 0 then aviso(j, "FAMINTO: PERDENDO VIDA") end
 		if e.fome <= 0 then hum:TakeDamage(Config.FOME_DANO * dt) end
 		-- sede
 		local antes = e.sede
 		local febre = (char:GetAttribute("Infeccao") :: number? or 0) >= 30 -- infecção com febre: sede 1,5x
-		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * dt) -- calor: mais sede
+		e.sede = math.max(0, e.sede - 100 / Config.SEDE_DURACAO * (if correndo then 2 else 1) * (if febre then 1.5 else 1) * (1 + 0.5 * (char:GetAttribute("Calor") :: number? or 0)) * Genetica.fator(char, "sede") * dt) -- calor: mais sede
 		if antes >= 25 and e.sede < 25 then aviso(j, "COM SEDE: BEBA ÁGUA") end
 		if antes > 0 and e.sede <= 0 then aviso(j, "DESIDRATADO: PERDENDO VIDA") end
 		if e.sede <= 0 then hum:TakeDamage(Config.SEDE_DANO * dt) end
@@ -25184,8 +25644,9 @@ local function passo(dt: number)
 		if not hum.Sit then
 			-- calçado muda a velocidade; tremendo de frio anda mais devagar
 			local extra = (char:GetAttribute("RoupaVel") :: number? or 0) - (if frio >= 2 then 2 else 0)
-			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then Config.CORRER_VEL + extra
-				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else Config.ANDAR_VEL + extra
+			local gene = Genetica.fator(char, "velocidade")
+			local vel = if char:GetAttribute("Deitado") then Config.DEITADO_VEL elseif bebendo then 8 elseif correndo then (Config.CORRER_VEL + extra) * gene
+				elseif e.cansado or ferido then math.min(Config.ANDAR_CANSADO, Config.ANDAR_FERIDO) else (Config.ANDAR_VEL + extra) * gene
 			if peso and not char:GetAttribute("Deitado") then vel *= peso end
 			if mirando and not char:GetAttribute("Deitado") then vel *= Config.SNIPER_MIRA_VEL end
 			if char:GetAttribute("Agarrado") then vel = math.min(vel, Config.AGARRADO_VEL) end -- zumbi segurando
@@ -25275,7 +25736,7 @@ function Sobrevivencia.init()
 		char:SetAttribute("Folego", 100)
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Jumping then
-				e.folego = math.max(0, e.folego - Config.FOLEGO_PULO)
+				e.folego = math.max(0, e.folego - Config.FOLEGO_PULO * Genetica.fator(char, "folegoGasto"))
 				e.gastou = os.clock()
 			end
 		end)
@@ -25302,7 +25763,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -25524,7 +25985,7 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Tanque</string>
             <string name="Source"><![CDATA[--!strict
@@ -25890,7 +26351,7 @@ return Tanque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -26046,7 +26507,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Terno</string>
             <string name="Source"><![CDATA[--!strict
@@ -26080,6 +26541,7 @@ local Porte = require(script.Parent.Porte)
 local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local Zumbis = require(script.Parent.Zumbis)
+local Personagens = require(script.Parent.Personagens)
 
 local Terno = {}
 
@@ -26676,7 +27138,7 @@ local function nascer(m: Model, n: number)
 end
 
 local function opcoes(n: number): any
-	return { vida = math.min(1, 0.55 + n * 0.09) + math.max(0, n - 5) * 0.045 + 0.35 * math.max(0, #Players:GetPlayers() - 1), velocidade = 1, dano = 1 + n / 200, blindado = false }
+	return { vida = math.min(1, 0.55 + n * 0.09) + math.max(0, n - 5) * 0.045 + 0.35 * math.max(0, Personagens.emJogo() - 1), velocidade = 1, dano = 1 + n / 200, blindado = false }
 end
 
 -- Systems/Ondas chama enquanto a onda estiver em curso: ele vem uma vez por onda, da direção `ang`
@@ -26754,7 +27216,7 @@ return Terno
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -26795,6 +27257,7 @@ local Zumbis = require(script.Parent.Zumbis)
 local Carros = require(script.Parent.Carros)
 local Tempo = require(script.Parent.Tempo)
 local Combustivel = require(script.Parent.Combustivel)
+local Genetica = require(script.Parent.Genetica)
 
 local Teste = {}
 
@@ -26936,6 +27399,8 @@ local function comando(j: Player, cmd: any, arg: any)
 	elseif cmd == "fome" then
 		Sobrevivencia.definir(char, 10, 10, nil)
 		aviso(j, "FOME E SEDE EM 10")
+	elseif cmd == "genes" and typeof(arg) == "number" then
+		if arg > 0 then Genetica.darRolagens(j, 5, "PAINEL DE TESTE") else Genetica.limpar(j) end
 	elseif cmd == "cansar" then
 		Sobrevivencia.definir(char, nil, nil, 0)
 	elseif cmd == "deus" then
@@ -27075,7 +27540,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -27201,7 +27666,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -27660,7 +28125,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -27682,6 +28147,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Corpo = require(ReplicatedStorage.Shared.Corpo)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Genetica = require(ReplicatedStorage.Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local Rede = require(script.Parent.Rede)
 local Personagens = require(script.Parent.Personagens)
 local Infeccao = require(script.Parent.Infeccao)
@@ -27718,7 +28184,7 @@ function Vida.ferido(hum: Humanoid, dano: number, tipo: string)
 	e.ultimoDano = os.clock()
 	if tipo == "mordida" then Infeccao.mordida(char, dano) end -- pode infectar
 	if hum.Health <= 0 or dano < Config.SANGRAMENTO_MINIMO then return end
-	local chance = (Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0
+	local chance = ((Config.SANGRAMENTO_CHANCE :: { [string]: number })[tipo] or 0) * Genetica.fator(char, "sangra")
 	if rng:NextNumber() > chance then return end
 	local nivel = if dano >= Config.SANGRAMENTO_FORTE then 2 else 1
 	if nivel > e.sangra then
@@ -27811,6 +28277,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 		aviso(j, "VIDA CHEIA")
 		return false
 	end
+	local cura = c.cura * Genetica.fator(char, "cura")
 	hum:UnequipTools()
 	e.curando = true
 	char:SetAttribute("CurandoCom", id)
@@ -27821,7 +28288,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 		for _ = 1, passos do
 			task.wait(c.tempo / passos)
 			if estados[char] ~= e or hum.Health <= 0 then return end
-			if c.cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + c.cura / passos) end
+			if cura > 0 and id ~= "remedio" then hum.Health = math.min(hum.MaxHealth, hum.Health + cura / passos) end
 		end
 		e.curando = false
 		char:SetAttribute("Curando", nil)
@@ -27829,7 +28296,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			Infeccao.tratar(j, char, id)
 		elseif id == "remedio" then
 			e.remedioAte = os.clock() + Config.REMEDIO_DURACAO
-			e.remedioPorSeg = c.cura / Config.REMEDIO_DURACAO
+			e.remedioPorSeg = cura / Config.REMEDIO_DURACAO
 			aviso(j, "ANALGÉSICO: A VIDA VAI SUBINDO DEVAGAR")
 		else
 			local antes = e.sangra
@@ -27838,7 +28305,7 @@ function Vida.tratar(j: Player, char: Model, id: string): boolean
 			atadura(char)
 			aviso(j, if antes > 0 and e.sangra == 0 then "SANGRAMENTO ESTANCADO"
 				elseif e.sangra > 0 then "AINDA SANGRANDO: USE OUTRA BANDAGEM OU UM KIT"
-				else `+{c.cura} DE VIDA`)
+				else `+{math.floor(cura + 0.5)} DE VIDA`)
 			if id == "kit" then Infeccao.tratar(j, char, "kit") end -- limpa a mordida (se ainda dá tempo)
 		end
 		publicar(char, e)
@@ -27888,7 +28355,7 @@ local function passo(dt: number)
 			or (char:GetAttribute("Calor") :: number? or 0) >= 2 or (char:GetAttribute("Frio") :: number? or 0) >= 2 -- nem com calor/frio forte
 		if e.sangra == 0 and not febre and agora - e.ultimoDano > Config.VIDA_REGEN_ESPERA and fome > Config.VIDA_REGEN_FOME
 			and sede > Config.VIDA_REGEN_FOME and hum.Health < Config.VIDA_REGEN_ATE then
-			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * dt)
+			hum.Health = math.min(Config.VIDA_REGEN_ATE, hum.Health + Config.VIDA_REGEN * Genetica.fator(char, "regen") * dt)
 		end
 		publicar(char, e)
 	end
@@ -27932,7 +28399,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Vila</string>
             <string name="Source"><![CDATA[--!strict
@@ -27970,7 +28437,7 @@ return Vila
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -27996,6 +28463,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
+local Genetica = require(Shared.Genetica) -- bônus dos genes (sem gene: 1)
 local PredioModelo = require(Shared.PredioModelo)
 local Corpo = require(Shared.Corpo)
 local MenteZumbi = require(Shared.MenteZumbi)
@@ -28851,7 +29319,7 @@ local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): Base
 		if n >= nota then continue end
 		if not e.horda then -- a horda sabe onde todo mundo está
 			local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
-			local fator = if deitado and not irritado then Config.DEITADO_FARO else 1 -- deitado: passa mais despercebido
+			local fator = (if deitado and not irritado then Config.DEITADO_FARO else 1) * Genetica.fator(a.Parent, "faro") -- deitado: passa mais despercebido
 			if d > faro * fator then continue end
 			if a ~= e.alvo and d > Config.ZUMBI_SENTE * fator and not MenteZumbi.noCone(olhar, pos, a.Position, Config.ZUMBI_VISAO_ANGULO) then continue end
 			if not enxerga(e, a) then continue end
@@ -29018,7 +29486,7 @@ local function pensar(m: Model, e: Estado, alvos: { BasePart }, agora: number)
 			local acorda = onde ~= nil or agora < e.irritadoAte
 			for _, a in alvos do
 				local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
-				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) then
+				if (a.Position - pos).Magnitude < Config.NINHO_ACORDA * (if deitado then Config.DEITADO_FARO else 1) * Genetica.fator(a.Parent, "faro") then
 					acorda, onde = true, a.Position
 				end
 			end
@@ -29308,11 +29776,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="130">
+      <Item class="Folder" referent="132">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -29336,7 +29804,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -29377,7 +29845,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -29416,7 +29884,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="136">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
@@ -29463,7 +29931,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="135">
+        <Item class="ModuleScript" referent="137">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -29505,7 +29973,7 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="136">
+        <Item class="ModuleScript" referent="138">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -29638,15 +30106,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="137">
+  <Item class="StarterPlayer" referent="139">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="138">
+    <Item class="StarterPlayerScripts" referent="140">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="139">
+      <Item class="LocalScript" referent="141">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -29672,11 +30140,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="140">
+        <Item class="Folder" referent="142">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="141">
+          <Item class="ModuleScript" referent="143">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -30800,7 +31268,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="142">
+          <Item class="ModuleScript" referent="144">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -30979,7 +31447,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="143">
+          <Item class="ModuleScript" referent="145">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -31189,7 +31657,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="144">
+          <Item class="ModuleScript" referent="146">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -31345,7 +31813,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="145">
+          <Item class="ModuleScript" referent="147">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -31615,7 +32083,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="146">
+          <Item class="ModuleScript" referent="148">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -31918,7 +32386,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="147">
+          <Item class="ModuleScript" referent="149">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -32330,7 +32798,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="148">
+          <Item class="ModuleScript" referent="150">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -32438,7 +32906,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="149">
+          <Item class="ModuleScript" referent="151">
             <Properties>
               <string name="Name">Derrubado</string>
               <string name="Source"><![CDATA[--!strict
@@ -32491,7 +32959,7 @@ return Derrubado
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="150">
+          <Item class="ModuleScript" referent="152">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -32545,7 +33013,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="151">
+          <Item class="ModuleScript" referent="153">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -34557,7 +35025,319 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="152">
+          <Item class="ModuleScript" referent="154">
+            <Properties>
+              <string name="Name">Entrada</string>
+              <string name="Source"><![CDATA[--!strict
+-- Tela de entrada: título, JOGAR, PERSONAGEM (Controllers/Menu), GENÉTICA (Controllers/Genetica) e os controles.
+-- Quem está aqui ainda não nasceu (Systems/Personagens, atributo "NaEntrada" = hora em que nasce sozinho), então nada
+-- pode atacar. JOGAR só pede; a tela fecha quando o personagem aparece. Morrer e renascer não abre de novo.
+-- O fundo é opaco e fica por cima dos outros HUDs (DisplayOrder 50); Menu e Genética abrem por cima dele. Tudo em
+-- Frames: a cidade é feita de blocos e o sobrevivente é um ViewportFrame montado com Shared/Aparencia.
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Aparencia = require(Shared:WaitForChild("Aparencia") :: ModuleScript) :: any
+local OndasRegra = require(Shared:WaitForChild("OndasRegra") :: ModuleScript) :: any
+local evJogar = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Jogar") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local Menu = require(script.Parent:WaitForChild("Menu") :: ModuleScript) :: any
+local Genetica = require(script.Parent:WaitForChild("Genetica") :: ModuleScript) :: any
+local COR = TemaUI.COR
+
+local Entrada = {}
+local jogador = Players.LocalPlayer
+
+local CONTROLES = {
+	computador = {
+		{ "W A S D", "Andar" }, { "SHIFT", "Correr" }, { "ESPAÇO", "Pular" }, { "C", "Rolar" }, { "Z", "Deitar" }, { "V", "Trocar ombro" },
+		{ "CLIQUE", "Atirar / golpear" }, { "R", "Recarregar" }, { "E", "Pegar / usar" }, { "I", "Inventário" }, { "H", "Usar cura" }, { "N", "Genética" },
+	},
+	celular = {
+		{ "ANALÓGICO", "Andar (lado esquerdo da tela)" }, { "ARRASTAR", "Olhar em volta (lado direito)" }, { "TOCAR", "Atirar ou golpear com a arma na mão" },
+		{ "BOTÃO R", "Recarregar" }, { "MOCHILA", "Inventário, cura e craft" }, { "3 TRAÇOS", "Personagem e genética" },
+	},
+}
+
+local guiFundo: ScreenGui
+local gui: ScreenGui
+local tela: Frame
+local cartao: Frame
+local jogarBt: TextButton
+local genesBt: TextButton
+local contagem: TextLabel
+local aberta = false
+local pediuEm = -9 -- os.clock() do último toque em JOGAR
+local coreAntes: { [Enum.CoreGuiType]: boolean } = {}
+local ligacoes: { RBXScriptConnection } = {}
+
+local function quadro(pai: Instance, pos: UDim2, tam: UDim2, cor: Color3): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.Position, f.Size, f.BackgroundColor3 = pos, tam, cor
+	f.Parent = pai
+	return f
+end
+
+-- entardecer com o sol baixo, duas fileiras de prédios quebrados, algumas janelas acesas e a rua
+local function cenario(pai: Frame)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, COR.buraco), ColorSequenceKeypoint.new(0.45, COR.ferrugemEscura), ColorSequenceKeypoint.new(1, COR.ferrugem),
+	})
+	pai.BackgroundColor3 = Color3.new(1, 1, 1)
+	g.Parent = pai
+	local sol = quadro(pai, UDim2.fromScale(0.5, 0.62), UDim2.fromScale(0.34, 0.34), COR.alerta)
+	sol.AnchorPoint = Vector2.new(0.5, 0.5)
+	sol.BackgroundTransparency = 0.25
+	Instance.new("UIAspectRatioConstraint").Parent = sol
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = sol
+	-- { x, largura, altura } em fração da tela
+	local longe = { { 0, 0.07, 0.42 }, { 0.09, 0.05, 0.5 }, { 0.16, 0.09, 0.36 }, { 0.27, 0.05, 0.46 }, { 0.34, 0.08, 0.32 }, { 0.6, 0.06, 0.38 }, { 0.68, 0.09, 0.47 }, { 0.79, 0.05, 0.35 }, { 0.86, 0.08, 0.52 }, { 0.95, 0.05, 0.4 } }
+	for _, p in longe do quadro(pai, UDim2.fromScale(p[1], 0.86 - p[3]), UDim2.fromScale(p[2], p[3]), COR.ferrugemEscura:Lerp(COR.nanquim, 0.45)) end
+	local perto = { { -0.01, 0.1, 0.34 }, { 0.1, 0.07, 0.22 }, { 0.19, 0.08, 0.3 }, { 0.29, 0.06, 0.16 }, { 0.62, 0.07, 0.18 }, { 0.71, 0.09, 0.28 }, { 0.82, 0.06, 0.2 }, { 0.9, 0.11, 0.36 } }
+	for i, p in perto do
+		quadro(pai, UDim2.fromScale(p[1], 0.86 - p[3]), UDim2.fromScale(p[2], p[3] + 0.01), COR.nanquim)
+		quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.55, 0.835 - p[3]), UDim2.fromScale(p[2] * 0.3, 0.03), COR.nanquim) -- pedaço de parede no topo quebrado
+		if i % 2 == 1 then quadro(pai, UDim2.fromScale(p[1] + p[2] * 0.3, 0.9 - p[3]), UDim2.fromScale(0.012, 0.028), COR.alerta) end -- janela acesa
+	end
+	quadro(pai, UDim2.fromScale(0, 0.86), UDim2.fromScale(1, 0.14), COR.nanquim)
+	for i = 0, 7 do quadro(pai, UDim2.fromScale(i / 8 + 0.03, 0.935), UDim2.fromScale(0.06, 0.008), COR.concreto).BackgroundTransparency = 0.5 end
+end
+
+-- ===================== o sobrevivente, com a aparência atual =====================
+local visor: ViewportFrame
+local camera: Camera
+local function montarBoneco(cfg: any)
+	for _, f in visor:GetChildren() do
+		if f:IsA("BasePart") then f:Destroy() end
+	end
+	local v = Aparencia.montar(Aparencia.validar(cfg))
+	local w = v.larguraBraco
+	local function bloco(o: Vector3, s: Vector3, cor: Color3, mat: Enum.Material?)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.Size = s
+		p.CFrame = CFrame.new(o + s / 2)
+		p.Color = cor
+		p.Material = mat or Enum.Material.SmoothPlastic
+		p.Parent = visor
+	end
+	-- em pixels, pé no chão (y = 0), de frente para +Z; cada parte: lista, onde fica a origem dela, limites e cor da base
+	local L = Aparencia.LIMITES
+	local bMin, bMax = Vector3.new(-w / 2, L.braco.min.Y, L.braco.min.Z), Vector3.new(w / 2, L.braco.max.Y, L.braco.max.Z)
+	local membros: { [string]: { onde: Vector3, min: Vector3, max: Vector3, cor: Color3 } } = {
+		cabeca = { onde = Vector3.new(0, 24, 0), min = L.cabeca.min, max = L.cabeca.max, cor = v.pele },
+		tronco = { onde = Vector3.new(0, 12, 0), min = L.tronco.min, max = L.tronco.max, cor = v.camisa },
+		bracoE = { onde = Vector3.new(-4 - w / 2, 22, 0), min = bMin, max = bMax, cor = v.pele },
+		bracoD = { onde = Vector3.new(4 + w / 2, 22, 0), min = bMin, max = bMax, cor = v.pele },
+		pernaE = { onde = Vector3.new(-2, 12, 0), min = L.perna.min, max = L.perna.max, cor = v.calca },
+		pernaD = { onde = Vector3.new(2, 12, 0), min = L.perna.min, max = L.perna.max, cor = v.calca },
+	}
+	for nome, p in membros do
+		bloco(p.onde + p.min, p.max - p.min, p.cor)
+		for _, cx in v.partes[nome] do bloco(p.onde + cx.o, cx.s, cx.c, cx.mat) end
+	end
+end
+
+local function atualizarBoneco()
+	local json = jogador:GetAttribute("Aparencia")
+	if typeof(json) ~= "string" then return end
+	local ok, cfg = pcall(HttpService.JSONDecode, HttpService, json :: string)
+	if not ok then return end
+	local deu, erro = (pcall :: any)(montarBoneco, cfg)
+	if not deu then warn(`[Entrada] boneco: {erro}`) end -- a tela funciona sem ele
+end
+
+-- ===================== controles =====================
+local function criarControles()
+	cartao = TemaUI.painel(tela, { Name = "Controles", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.fromOffset(410, 300) })
+	TemaUI.fita(cartao, 330, 6, 56)
+	TemaUI.etiqueta(cartao, "CONTROLES", 18, { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(0, 28) }).Rotation = -1.5
+	local paginas: { [string]: Frame } = {}
+	local abas: { [string]: TextButton } = {}
+	local function mostrar(qual: string)
+		for nome, p in paginas do
+			p.Visible = nome == qual
+			TemaUI.ligar(abas[nome], nome == qual, COR.alerta)
+		end
+	end
+	for i, nome in { "computador", "celular" } do
+		local b = TemaUI.botao(cartao, string.upper(nome), COR.painelClaro, { Position = UDim2.fromOffset(152 + (i - 1) * 124, 8), Size = UDim2.fromOffset(118, 38), TextSize = 14 })
+		b.Activated:Connect(function() mostrar(nome) end)
+		abas[nome] = b
+		local p = quadro(cartao, UDim2.fromOffset(12, 52), UDim2.fromOffset(386, 236), COR.painel)
+		p.BackgroundTransparency = 1
+		paginas[nome] = p
+		local duas = nome == "computador"
+		local tecla = if duas then 78 else 104
+		for k, par in CONTROLES[nome] do
+			local col, lin = if duas then (k - 1) // 6 else 0, if duas then (k - 1) % 6 else k - 1
+			local x, y = col * 193, lin * 39
+			local chip = TemaUI.titulo(p, 14, COR.nanquim, { Text = par[1], Position = UDim2.fromOffset(x, y + 4), Size = UDim2.fromOffset(tecla, 28), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, BackgroundTransparency = 0, BackgroundColor3 = COR.papel })
+			local s = chip:FindFirstChildOfClass("UIStroke")
+			if s then s:Destroy() end
+			TemaUI.contorno(chip, 2)
+			TemaUI.cantos(chip, 5)
+			TemaUI.texto(p, 14, COR.papel, { Text = par[2], Position = UDim2.fromOffset(x + tecla + 8, y), Size = UDim2.fromOffset((if duas then 189 else 386) - tecla - 8, 36) })
+		end
+	end
+	mostrar(if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "celular" else "computador")
+end
+
+local function fechar()
+	if not aberta then return end
+	aberta = false
+	for _, c in ligacoes do c:Disconnect() end
+	table.clear(ligacoes)
+	Menu.alternar(false)
+	Genetica.alternar(false)
+	Menu.naFrente(false)
+	ContextActionService:UnbindAction("TravaEntrada")
+	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
+	for tipo, estava in coreAntes do pcall(function() StarterGui:SetCoreGuiEnabled(tipo, estava) end) end
+	gui:Destroy()
+	-- o cenário some mostrando o jogo
+	for _, f in guiFundo:GetDescendants() do
+		if f:IsA("Frame") then TweenService:Create(f, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play() end
+	end
+	task.delay(0.55, function() guiFundo:Destroy() end)
+end
+
+local function pedirJogar()
+	if jogador:GetAttribute("NaEntrada") == nil then return end -- ainda carregando
+	pediuEm = os.clock()
+	jogarBt.Text = "ENTRANDO..."
+	evJogar:FireServer()
+end
+
+local function atualizar()
+	-- entrou: já tem personagem e o servidor tirou da entrada
+	local ate = jogador:GetAttribute("NaEntrada")
+	if ate == nil and jogador.Character then
+		fechar()
+		return
+	end
+	local pronto = typeof(ate) == "number"
+	TemaUI.ligar(jogarBt, pronto, COR.alerta)
+	jogarBt.Text = if os.clock() - pediuEm < 4 then "ENTRANDO..." elseif pronto then "JOGAR" else "CARREGANDO..." -- sem resposta: dá para tocar de novo
+	local falta = if pronto then math.max(0, math.ceil((ate :: number) - workspace:GetServerTimeNow())) else 0
+	contagem.Text = if pronto then `Você entra sozinho em {falta // 60}:{string.format("%02d", falta % 60)}` else "Procurando seu sobrevivente..."
+	contagem.TextColor3 = if pronto and falta <= 30 then COR.alerta else COR.poeira
+	local ok, g = pcall(HttpService.JSONDecode, HttpService, (jogador:GetAttribute("Genetica") or "") :: string)
+	local n = if ok and typeof(g) == "table" then g.rolagens else 0
+	genesBt.Text = if n > 0 then `GENÉTICA  ({n} {if n == 1 then "ROLAGEM" else "ROLAGENS"})` else "GENÉTICA"
+	cartao.Visible = not Menu.estaAberto() -- o menu do personagem abre no lugar dos controles
+end
+
+local function criar()
+	local pg = jogador:WaitForChild("PlayerGui")
+	guiFundo = Instance.new("ScreenGui")
+	guiFundo.Name = "EntradaFundo"
+	guiFundo.ResetOnSpawn = false
+	guiFundo.ScreenInsets = Enum.ScreenInsets.None -- cobre a tela inteira, até embaixo do entalhe
+	guiFundo.DisplayOrder = 50
+	guiFundo.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local ceu = quadro(guiFundo, UDim2.new(), UDim2.fromScale(1, 1), COR.nanquim)
+	ceu.Active = true -- segura cliques e toques
+	cenario(ceu)
+	guiFundo.Parent = pg
+
+	gui = Instance.new("ScreenGui") -- o conteúdo fica na área segura (padrão do ScreenInsets)
+	gui.Name = "Entrada"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 51
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = pg
+	tela = quadro(gui, UDim2.new(), UDim2.fromScale(1, 1), COR.nanquim)
+	tela.Name = "Tela"
+	tela.BackgroundTransparency = 1
+	tela:SetAttribute("Tela", true) -- solta o cursor
+	visor = Instance.new("ViewportFrame")
+	visor.BackgroundTransparency = 1
+	visor.AnchorPoint = Vector2.new(0.5, 1)
+	visor.Ambient, visor.LightColor, visor.LightDirection = Color3.fromRGB(150, 135, 120), Color3.fromRGB(255, 225, 180), Vector3.new(-0.6, -0.8, -1)
+	camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	camera.Parent = visor
+	visor.CurrentCamera = camera
+	visor.Parent = tela
+	TemaUI.escalarDentro(tela, gui, 900, 420, function(_, w: number, h: number)
+		tela.Size = UDim2.fromOffset(w, h)
+		local meio = w - 380 - 430 -- entre os botões e os controles
+		visor.Visible = meio >= 90
+		visor.Position = UDim2.fromOffset(380 + meio / 2, h - 6)
+		visor.Size = UDim2.fromOffset(math.min(meio + 40, 340), math.min(h - 20, 480))
+	end)
+
+	local col = quadro(tela, UDim2.new(0, 24, 0.5, 0), UDim2.fromOffset(350, 384), COR.nanquim)
+	col.AnchorPoint = Vector2.new(0, 0.5)
+	col.BackgroundTransparency = 1
+	TemaUI.etiqueta(col, `SOBREVIVA A {OndasRegra.ULTIMA} ONDAS`, 16, { Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(0, 26) }).Rotation = -2
+	local tit = TemaUI.titulo(col, 60, COR.alerta, { Text = "FIM DO\nMUNDO", Position = UDim2.fromOffset(0, 38), Size = UDim2.fromOffset(350, 124), TextWrapped = false })
+	local s = tit:FindFirstChildOfClass("UIStroke")
+	if s then s.Thickness = 5 end
+	jogarBt = TemaUI.botao(col, "CARREGANDO...", COR.alerta, { Position = UDim2.fromOffset(0, 176), Size = UDim2.fromOffset(320, 66), TextSize = 34 })
+	local pers = TemaUI.botao(col, "PERSONAGEM", COR.poeira, { Position = UDim2.fromOffset(0, 252), Size = UDim2.fromOffset(320, 46), TextSize = 20 })
+	genesBt = TemaUI.botao(col, "GENÉTICA", COR.ok, { Position = UDim2.fromOffset(0, 308), Size = UDim2.fromOffset(320, 46), TextSize = 20 })
+	contagem = TemaUI.texto(col, 14, COR.poeira, { Position = UDim2.fromOffset(2, 361), Size = UDim2.fromOffset(330, 20), TextWrapped = false })
+	jogarBt.Activated:Connect(pedirJogar)
+	pers.Activated:Connect(function()
+		Menu.naFrente(true)
+		Menu.alternar()
+		atualizar()
+	end)
+	genesBt.Activated:Connect(function() Genetica.alternar(true) end)
+	criarControles()
+	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then GuiService.SelectedObject = jogarBt end
+end
+
+function Entrada.start()
+	if jogador.Character and jogador:GetAttribute("NaEntrada") == nil then return end -- já está em jogo
+	aberta = true
+	criar()
+	-- bate-papo e lista de jogadores ficam por cima de tudo: esconde e devolve como estavam
+	for _, tipo in { Enum.CoreGuiType.Chat, Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Backpack } do
+		pcall(function()
+			coreAntes[tipo] = StarterGui:GetCoreGuiEnabled(tipo)
+			StarterGui:SetCoreGuiEnabled(tipo, false)
+		end)
+	end
+	-- teclas que abririam painéis escondidos atrás desta tela
+	ContextActionService:BindActionAtPriority("TravaEntrada", function() return Enum.ContextActionResult.Sink end, false, 5000,
+		Enum.KeyCode.I, Enum.KeyCode.P, Enum.KeyCode.H, Enum.KeyCode.ButtonSelect, Enum.KeyCode.DPadUp)
+	table.insert(ligacoes, jogador:GetAttributeChangedSignal("Aparencia"):Connect(atualizarBoneco))
+	table.insert(ligacoes, jogador:GetAttributeChangedSignal("NaEntrada"):Connect(function() task.defer(atualizar) end))
+	table.insert(ligacoes, jogador.CharacterAdded:Connect(function() task.defer(atualizar) end))
+	atualizarBoneco()
+	atualizar()
+	local acc = 0
+	table.insert(ligacoes, RunService.RenderStepped:Connect(function(dt)
+		local a = math.sin(os.clock() * 0.6) * 0.45 -- a câmera passeia em volta do boneco
+		camera.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 74, 22, math.cos(a) * 74), Vector3.new(0, 16, 0))
+		acc += dt
+		if acc < 0.25 then return end
+		acc = 0
+		Menu.naFrente(true) -- o menu pode ter ficado pronto depois desta tela (tecla M)
+		if aberta then atualizar() end
+	end))
+end
+
+return Entrada
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="155">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -34623,7 +35403,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="153">
+          <Item class="ModuleScript" referent="156">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -34834,7 +35614,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="154">
+          <Item class="ModuleScript" referent="157">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -35011,7 +35791,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="155">
+          <Item class="ModuleScript" referent="158">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -35187,7 +35967,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="156">
+          <Item class="ModuleScript" referent="159">
             <Properties>
               <string name="Name">GalaoNaMao</string>
               <string name="Source"><![CDATA[--!strict
@@ -35319,7 +36099,363 @@ return GalaoNaMao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="157">
+          <Item class="ModuleScript" referent="160">
+            <Properties>
+              <string name="Name">Genetica</string>
+              <string name="Source"><![CDATA[--!strict
+-- Tela da GENÉTICA: os genes do sobrevivente (bônus) e o sorteio de novos. Abre pela tela de entrada, pelo menu do
+-- personagem ou com N. Aqui só se pede e se desenha: quem sorteia, cobra e guarda é o servidor (Systems/Genetica).
+--   Cada cartão gira como caça-níquel enquanto a resposta não chega e para um de cada vez; a faixa de cima fica na cor
+--   da raridade. TRAVAR mantém o gene (cada trava custa 1 rolagem a mais). Trocar um gene épico ou lendário pede um
+--   segundo toque.
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Regra = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Genetica") :: ModuleScript) :: any
+local evGenetica = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Genetica") :: RemoteEvent
+local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local COR = TemaUI.COR
+
+local Genetica = {}
+local jogador = Players.LocalPlayer
+
+local LARG, ALT = 860, 404 -- tamanho do painel antes da escala
+local GIRO_MIN, GIRO_PASSO, ESPERA_MAX = 0.9, 0.4, 6 -- segundos: gira pelo menos, entre um cartão e outro, sem resposta
+
+type Cartao = {
+	quadro: Frame, faixa: Frame, raridade: TextLabel, nome: TextLabel, efeito: TextLabel, trava: TextButton,
+	bolas: { { a: Frame, b: Frame } }, girando: boolean,
+}
+local gui: ScreenGui
+local painel: Frame? = nil
+local fundo: Frame
+local cartoes: { Cartao } = {}
+local saldo: TextLabel
+local recado: TextLabel
+local rolar: TextButton
+local fechar: TextButton
+
+local estado = { genes = {} :: { string }, rolagens = 0, temporaria = false, pronto = false }
+local travas: { boolean } = {}
+local rolando = false
+local confirmar = false -- já tocou uma vez com um gene bom sem trava
+local pedidoN = 0 -- cada pedido tem um número: a resposta atrasada de um antigo não mexe na tela
+local resposta: { genes: { string }?, rolagens: number?, erro: string? }? = nil
+local ouvintes: { () -> () } = {}
+
+function Genetica.aoAbrir(f: () -> ()) table.insert(ouvintes, f) end
+
+local function hex(c: string): Color3 return Color3.fromHex(c) end
+
+local function plural(n: number): string return if n == 1 then "ROLAGEM" else "ROLAGENS" end
+
+local function pintar(c: Cartao, id: string)
+	local g = Regra.POR_ID[id]
+	if not g then
+		c.faixa.BackgroundColor3 = COR.painelClaro
+		c.raridade.Text, c.nome.Text, c.efeito.Text = "VAZIO", "?", "Role para descobrir"
+		c.raridade.TextColor3 = COR.papel
+		return
+	end
+	local r = Regra.raridade(g.raridade)
+	c.faixa.BackgroundColor3 = hex(r.cor)
+	c.raridade.Text, c.nome.Text, c.efeito.Text = r.nome, g.nome, Regra.descricao(id)
+	c.raridade.TextColor3 = COR.nanquim
+	for _, p in c.bolas do p.a.BackgroundColor3 = hex(r.cor) end
+end
+
+local function quantasTravas(): number
+	local n = 0
+	for i = 1, Regra.GENES do
+		if travas[i] then n += 1 end
+	end
+	return n
+end
+
+-- o melhor gene que esta rolagem trocaria, se for épico ou lendário
+local function perderia(): string?
+	local achou: string? = nil
+	for i = 1, Regra.GENES do
+		local g = Regra.POR_ID[estado.genes[i]]
+		if g and not travas[i] then
+			if g.raridade == "lendaria" then return "LENDÁRIO" end
+			if g.raridade == "epica" then achou = "ÉPICO" end
+		end
+	end
+	return achou
+end
+
+local function avisar(t: string, cor: Color3?)
+	recado.Text = t
+	recado.TextColor3 = cor or COR.apagado
+end
+
+local function atualizar()
+	if not painel then return end
+	saldo.Text = if estado.pronto then `{estado.rolagens} {plural(estado.rolagens)}` else "CARREGANDO..."
+	local n = quantasTravas()
+	local custo = Regra.custo(n)
+	for i, c in cartoes do
+		local tem = Regra.POR_ID[estado.genes[i]] ~= nil
+		if not c.girando then pintar(c, estado.genes[i] or "") end
+		c.trava.Visible = tem and not c.girando
+		c.trava.Text = if travas[i] then "TRAVADO: FICA" else "TRAVAR"
+		TemaUI.ligar(c.trava, travas[i] == true, COR.alerta)
+		local s = c.quadro:FindFirstChildOfClass("UIStroke")
+		if s then s.Color = if travas[i] then COR.alerta else COR.nanquim end
+	end
+	local pode = estado.pronto and not rolando and n < Regra.GENES and estado.rolagens >= custo
+	rolar.Active = pode
+	rolar.AutoButtonColor = pode
+	TemaUI.ligar(rolar, pode, if confirmar then COR.vida else COR.alerta)
+	rolar.Text = if rolando then "ROLANDO..."
+		elseif not estado.pronto then "CARREGANDO..."
+		elseif n >= Regra.GENES then "DESTRAVE UM GENE"
+		elseif estado.rolagens <= 0 then "SEM ROLAGENS"
+		elseif estado.rolagens < custo then `PRECISA DE {custo} ROLAGENS`
+		elseif confirmar then `PERDE O {perderia() or ""}! TOQUE DE NOVO`
+		else `ROLAR  (GASTA {custo})`
+end
+
+local function recadoPadrao()
+	if estado.temporaria then
+		avisar("SEUS GENES SALVOS NÃO CARREGARAM: ESTES VALEM SÓ NESTA PARTIDA", COR.fome)
+	elseif quantasTravas() > 0 then
+		avisar("O gene travado fica. Cada trava gasta 1 rolagem a mais.")
+	else
+		avisar("Rolar troca todos os genes sem trava.")
+	end
+end
+
+local function lerAtributo()
+	local json = jogador:GetAttribute("Genetica")
+	if typeof(json) ~= "string" then return end
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, json)
+	if not ok or typeof(t) ~= "table" then return end
+	estado.temporaria = t.temporaria == true
+	estado.pronto = true
+	if rolando then return end -- não estraga a surpresa: o sorteio mostra no fim
+	estado.genes, estado.rolagens = t.genes, t.rolagens
+	if painel then
+		recadoPadrao()
+		atualizar()
+	end
+end
+
+local function pedir()
+	if rolando or not estado.pronto or estado.rolagens < Regra.custo(quantasTravas()) or quantasTravas() >= Regra.GENES then return end
+	if not confirmar and perderia() then
+		confirmar = true
+		atualizar()
+		return
+	end
+	confirmar = false
+	rolando = true
+	resposta = nil
+	pedidoN += 1
+	local meu = pedidoN
+	for i, c in cartoes do c.girando = not travas[i] end
+	avisar("LENDO SEU DNA...", COR.papel)
+	atualizar()
+	evGenetica:FireServer("rolar", { travas[1] == true, travas[2] == true, travas[3] == true })
+	task.spawn(function()
+		local t0 = os.clock()
+		while (not resposta and os.clock() - t0 < ESPERA_MAX) or os.clock() - t0 < GIRO_MIN do task.wait() end
+		if meu ~= pedidoN then return end
+		local r = resposta
+		if not r or not r.genes then
+			for _, c in cartoes do c.girando = false end
+			rolando = false
+			lerAtributo() -- o que vale é o que o servidor diz
+			avisar(if r and r.erro then r.erro else "SEM RESPOSTA DO SERVIDOR: TENTE DE NOVO", COR.fome)
+			atualizar()
+			return
+		end
+		estado.genes, estado.rolagens = r.genes, r.rolagens or 0
+		local melhor = 1
+		for i, c in cartoes do
+			if not c.girando then continue end
+			c.girando = false
+			atualizar()
+			TemaUI.pular(c.quadro, 0.85, 0.3)
+			Audio.tocar("bipe_visor", nil)
+			for k, x in Regra.RARIDADES do
+				if x.id == Regra.POR_ID[estado.genes[i]].raridade then melhor = math.max(melhor, k) end
+			end
+			task.wait(GIRO_PASSO)
+		end
+		rolando = false
+		lerAtributo()
+		if melhor >= 3 then avisar(`SAIU RARIDADE {Regra.RARIDADES[melhor].nome}!`, hex(Regra.RARIDADES[melhor].cor)) end
+		atualizar()
+	end)
+end
+
+-- dupla hélice em blocos: duas fileiras de bolinhas em ondas opostas
+local function helice(pai: Frame): { { a: Frame, b: Frame } }
+	local r = {}
+	for i = 0, 11 do
+		local par = { a = TemaUI.bloco(pai, 0, 0, 8, 8, COR.poeira), b = TemaUI.bloco(pai, 0, 0, 8, 8, COR.ferrugem) }
+		for _, f in { par.a, par.b } do
+			TemaUI.cantos(f, 4)
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+		end
+		par.a.Name = tostring(i)
+		table.insert(r, par)
+	end
+	return r
+end
+
+local function moverHelice(c: Cartao, fase: number)
+	for i, p in c.bolas do
+		local x, s = 10 + (i - 1) * 14.5, math.sin(fase + i * 0.62)
+		p.a.Position = UDim2.fromOffset(x, 18 + s * 12)
+		p.b.Position = UDim2.fromOffset(x, 18 - s * 12)
+		p.a.ZIndex = if math.cos(fase + i * 0.62) > 0 then 3 else 2
+	end
+end
+
+local function criarCartao(pai: Instance, i: number): Cartao
+	local q = TemaUI.painel(pai, { Name = "Gene" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(16 + 100 + (i - 1) * 210, 174), Size = UDim2.fromOffset(200, 236), BackgroundColor3 = COR.fuligem }) :: Frame
+	local faixa = TemaUI.bloco(q, 8, 8, 184, 26, COR.painelClaro) :: Frame
+	TemaUI.cantos(faixa, 4)
+	TemaUI.contorno(faixa, 2)
+	local rar = TemaUI.titulo(faixa, 17, COR.nanquim, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
+	local s = rar:FindFirstChildOfClass("UIStroke")
+	if s then s:Destroy() end -- nanquim sobre a cor da raridade: sem contorno
+	local dna = Instance.new("Frame")
+	dna.BackgroundTransparency = 1
+	dna.Position, dna.Size = UDim2.fromOffset(10, 40), UDim2.fromOffset(180, 36)
+	dna.Parent = q
+	local nome = TemaUI.titulo(q, 20, COR.papel, { Position = UDim2.fromOffset(8, 78), Size = UDim2.fromOffset(184, 44), TextXAlignment = Enum.TextXAlignment.Center }) :: TextLabel
+	local efeito = TemaUI.texto(q, 15, COR.poeira, { Position = UDim2.fromOffset(8, 122), Size = UDim2.fromOffset(184, 62), TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center }) :: TextLabel
+	local trava = TemaUI.botao(q, "TRAVAR", COR.painelClaro, { Position = UDim2.fromOffset(12, 188), Size = UDim2.fromOffset(176, 40), TextSize = 17 }) :: TextButton
+	local c: Cartao = { quadro = q, faixa = faixa, raridade = rar, nome = nome, efeito = efeito, trava = trava, bolas = helice(dna), girando = false }
+	moverHelice(c, i)
+	trava.Activated:Connect(function()
+		if rolando then return end
+		travas[i] = not travas[i]
+		confirmar = false
+		recadoPadrao()
+		atualizar()
+	end)
+	return c
+end
+
+local function criar()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Genetica"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 62 -- por cima da tela de entrada
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Enabled = false
+	gui.Parent = jogador:WaitForChild("PlayerGui")
+	fundo = Instance.new("Frame") -- escurece o que está atrás e segura os toques
+	fundo.Name = "Fundo"
+	fundo.BackgroundColor3 = COR.buraco
+	fundo.BackgroundTransparency = 0.35
+	fundo.BorderSizePixel = 0
+	fundo.Active = true
+	fundo.Position, fundo.Size = UDim2.new(0, -200, 0, -200), UDim2.new(1, 400, 1, 400) -- cobre também a barra do topo
+	fundo.Parent = gui
+	local p = TemaUI.painel(nil, { Name = "Painel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(LARG, ALT) }) :: Frame
+	p:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
+	p.Parent = gui
+	TemaUI.escalarDentro(p, gui, LARG + 16, ALT + 12)
+	TemaUI.fita(p, 250, -5, 60)
+	TemaUI.etiqueta(p, "GENÉTICA", 24, { Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(0, 34) }).Rotation = -1.5
+	saldo = TemaUI.titulo(p, 22, COR.alerta, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(636, 14), Size = UDim2.fromOffset(300, 28), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	fechar = TemaUI.botao(p, "X", COR.vermelho, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(44, 36), TextSize = 20, TextColor3 = COR.papel })
+	fechar.Activated:Connect(function() Genetica.alternar(false) end)
+	for i = 1, Regra.GENES do cartoes[i] = criarCartao(p, i) end
+	-- embaixo: recado e botão de rolar
+	recado = TemaUI.texto(p, 15, COR.apagado, { Position = UDim2.fromOffset(16, 298), Size = UDim2.fromOffset(620, 22), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false })
+	rolar = TemaUI.botao(p, "ROLAR", COR.alerta, { Position = UDim2.fromOffset(106, 328), Size = UDim2.fromOffset(440, 58), TextSize = 24 })
+	rolar.Activated:Connect(pedir)
+	-- à direita: as chances e como ganhar mais
+	local lado = TemaUI.bloco(p, 650, 56, 196, 336, COR.buraco) :: Frame
+	TemaUI.cantos(lado, 6)
+	TemaUI.contorno(lado, 2)
+	TemaUI.titulo(lado, 17, COR.papel, { Text = "CHANCES", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 20) })
+	for i, r in Regra.RARIDADES do
+		local y = 34 + (i - 1) * 26
+		local cor = TemaUI.bloco(lado, 12, y + 3, 14, 14, hex(r.cor))
+		TemaUI.cantos(cor, 3)
+		TemaUI.texto(lado, 14, hex(r.cor), { Text = r.nome, Position = UDim2.fromOffset(34, y), Size = UDim2.fromOffset(100, 20), TextWrapped = false })
+		TemaUI.titulo(lado, 16, COR.papel, { Text = `{r.chance}%`, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, y), Size = UDim2.fromOffset(60, 20), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	end
+	TemaUI.titulo(lado, 17, COR.papel, { Text = "GANHE ROLAGENS", Position = UDim2.fromOffset(12, 174), Size = UDim2.new(1, -24, 0, 20) })
+	TemaUI.texto(lado, 13, COR.poeira, {
+		Text = `+{Regra.ROLAGENS_ONDA} por onda sobrevivida\n+{Regra.ROLAGENS_LIMPA} se a onda foi limpa\n\nOs bônus valem sempre, até depois de morrer. Bônus iguais somam até {Regra.EFEITOS.vida.teto}% (velocidade: {Regra.EFEITOS.velocidade.teto}%).`,
+		Position = UDim2.fromOffset(12, 198), Size = UDim2.new(1, -24, 0, 130), TextYAlignment = Enum.TextYAlignment.Top,
+	})
+	painel = p
+end
+
+function Genetica.estaAberta(): boolean return painel ~= nil and gui.Enabled end
+
+function Genetica.alternar(v: boolean?)
+	if not painel then return end
+	local abrir = if v == nil then not gui.Enabled else v
+	if abrir == gui.Enabled then return end
+	gui.Enabled = abrir
+	confirmar = false
+	if abrir then
+		for _, f in ouvintes do f() end
+		if not rolando then recadoPadrao() end
+		atualizar()
+		TemaUI.pular(painel, 0.92, 0.22)
+		if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then GuiService.SelectedObject = rolar end
+		ContextActionService:BindActionAtPriority("FecharGenetica", function(_, e)
+			if e == Enum.UserInputState.Begin then Genetica.alternar(false) end
+			return Enum.ContextActionResult.Sink
+		end, false, 5001, Enum.KeyCode.ButtonB)
+	else
+		ContextActionService:UnbindAction("FecharGenetica")
+		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
+	end
+end
+
+function Genetica.start()
+	criar()
+	jogador:GetAttributeChangedSignal("Genetica"):Connect(lerAtributo)
+	lerAtributo()
+	evGenetica.OnClientEvent:Connect(function(tipo, a, b)
+		if not rolando then return end
+		if tipo == "resultado" then resposta = { genes = a, rolagens = b } else resposta = { erro = tostring(a) } end
+	end)
+	ContextActionService:BindAction("AbrirGenetica", function(_, e)
+		if e == Enum.UserInputState.Begin then Genetica.alternar() end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.N)
+	-- os cartões girando: troca o nome depressa e a hélice corre; parados, a hélice gira devagar
+	local troca, fase = 0, 0
+	RunService.RenderStepped:Connect(function(dt)
+		if not gui.Enabled then return end
+		fase += dt
+		troca += dt
+		local muda = troca > 0.07
+		if muda then troca = 0 end
+		for i, c in cartoes do
+			moverHelice(c, i + fase * (if c.girando then 14 else 1.2))
+			if c.girando and muda then
+				pintar(c, Regra.LISTA[math.random(1, #Regra.LISTA)].id)
+				c.raridade.Text, c.efeito.Text = "???", ""
+			end
+		end
+	end)
+end
+
+return Genetica
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="161">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -35522,7 +36658,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="158">
+          <Item class="ModuleScript" referent="162">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -35700,7 +36836,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="159">
+          <Item class="ModuleScript" referent="163">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -36006,7 +37142,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="160">
+          <Item class="ModuleScript" referent="164">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -36649,7 +37785,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="161">
+          <Item class="ModuleScript" referent="165">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -36826,7 +37962,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="162">
+          <Item class="ModuleScript" referent="166">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -37003,11 +38139,12 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="163">
+          <Item class="ModuleScript" referent="167">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
--- Menu de criação do sobrevivente (mesmas opções da versão web). Abre ao entrar; M abre/fecha.
+-- Menu de criação do sobrevivente (mesmas opções da versão web). Abre pelo PERSONAGEM da tela de entrada
+-- (Controllers/Entrada), pela tecla M ou pelo botão ☰; tem o atalho para a GENÉTICA.
 -- Visual do TemaUI: painel de metal com rebites, etiquetas de papel nos títulos, botões de contorno grosso e
 -- amostras de cor redondas. No celular encolhe (UIScale) sem perder a altura da tela.
 local Players = game:GetService("Players")
@@ -37020,6 +38157,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local evAparencia = Remotes:WaitForChild("AtualizarAparencia") :: RemoteEvent
 local evTrazer = Remotes:WaitForChild("TrazerMoto") :: RemoteEvent
 local TemaUI = require(script.Parent:WaitForChild("TemaUI") :: ModuleScript) :: any
+local Genetica = require(script.Parent:WaitForChild("Genetica") :: ModuleScript) :: any
 local T = TemaUI.COR
 
 local Menu = {}
@@ -37034,7 +38172,8 @@ local cfg: { [string]: any } = {}
 local gui: ScreenGui
 local painel: Frame
 local lista: ScrollingFrame
-local aberto = true
+local botaoAbrir: Frame -- suporte do botão ☰
+local aberto = false
 local envioPendente = false
 
 local function novo(classe: string, props: { [string]: any }, filhos: { Instance }?): any
@@ -37181,15 +38320,30 @@ redesenhar = function()
 	local trazer = botao("🏍 Trazer moto", false, function() evTrazer:FireServer() end)
 	trazer.LayoutOrder = 2
 	trazer.Parent = l
+	local genes = botao("🧬 Genética (tecla N)", false, function() Genetica.alternar(true) end) -- fecha este menu (aoAbrir)
+	genes.LayoutOrder = 3
+	genes.Size = UDim2.new(1, 0, 0, 38)
+	genes.Parent = acoes
 	local pronto = botao("PRONTO! (M ABRE DE NOVO)", true, function() Menu.alternar(false) end)
-	pronto.LayoutOrder = 3
+	pronto.LayoutOrder = 4
 	pronto.Size = UDim2.new(1, 0, 0, 40)
 	pronto.Parent = acoes
 end
 
 function Menu.alternar(v: boolean?)
+	if not painel then return end -- a aparência ainda não chegou do servidor
 	aberto = if v == nil then not aberto else v
 	painel.Visible = aberto
+	if aberto then Genetica.alternar(false) end -- uma tela por vez
+end
+
+function Menu.estaAberto(): boolean return aberto end
+
+-- por cima (true) ou não da tela de entrada (que já tem o botão PERSONAGEM: o ☰ some)
+function Menu.naFrente(v: boolean)
+	if not botaoAbrir then return end
+	gui.DisplayOrder = if v then 61 else 0
+	botaoAbrir.Visible = not v
 end
 
 local function criarGui()
@@ -37198,6 +38352,7 @@ local function criarGui()
 		Name = "Painel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 320, 1, -28),
 	}) :: Frame
 	novo("UISizeConstraint", { MaxSize = Vector2.new(320, 900), Parent = painel })
+	painel.Visible = false
 	painel:SetAttribute("Tela", true) -- aberto: a câmera do ombro solta o cursor
 	painel.Parent = gui
 	TemaUI.fita(painel, 160, 4, 60)
@@ -37219,6 +38374,7 @@ local function criarGui()
 		BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(48, 48), Parent = gui,
 	})
 	TemaUI.escalar(suporte)
+	botaoAbrir = suporte
 	local abre = botao("", false, function() Menu.alternar() end)
 	abre.Size = UDim2.fromScale(1, 1)
 	TemaUI.cantos(abre, 24)
@@ -37241,6 +38397,7 @@ function Menu.start()
 	cfg = if ok and typeof(res) == "table" then res else table.clone(Aparencia.PADRAO)
 	criarGui()
 	redesenhar()
+	Genetica.aoAbrir(function() Menu.alternar(false) end)
 	ContextActionService:BindAction("MenuPersonagem", function(_, estado)
 		if estado == Enum.UserInputState.Begin then Menu.alternar() end
 		return Enum.ContextActionResult.Pass
@@ -37251,7 +38408,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="164">
+          <Item class="ModuleScript" referent="168">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -37595,7 +38752,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="165">
+          <Item class="ModuleScript" referent="169">
             <Properties>
               <string name="Name">MiudezasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -37763,7 +38920,7 @@ return MiudezasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="166">
+          <Item class="ModuleScript" referent="170">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -37904,6 +39061,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TOMAR 60 DE DANO", cmd = "dano", arg = 60 }, { nome = "SANGRAR LEVE", cmd = "sangrar", arg = 1 },
 		{ nome = "SANGRAR FORTE", cmd = "sangrar", arg = 2 }, { nome = "FOME E SEDE EM 10", cmd = "fome" },
 		{ nome = "CANSAR", cmd = "cansar" }, { nome = "MODO DEUS", cmd = "deus" },
+		{ nome = "+5 ROLAGENS (GENES)", cmd = "genes", arg = 5 }, { nome = "TIRAR GENES", cmd = "genes", arg = 0 },
 	})
 	secao(rolagem, 5, "INFECÇÃO", {
 		{ nome = "MORDIDA NOVA (10%)", cmd = "infectar", arg = 10 }, { nome = "FEBRE (40%)", cmd = "infectar", arg = 40 },
@@ -38041,7 +39199,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="167">
+          <Item class="ModuleScript" referent="171">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -38308,7 +39466,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="168">
+          <Item class="ModuleScript" referent="172">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -38666,7 +39824,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="169">
+          <Item class="ModuleScript" referent="173">
             <Properties>
               <string name="Name">Poderes</string>
               <string name="Source"><![CDATA[--!strict
@@ -38813,7 +39971,7 @@ return Poderes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="170">
+          <Item class="ModuleScript" referent="174">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -38857,7 +40015,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="171">
+          <Item class="ModuleScript" referent="175">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -38939,7 +40097,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="172">
+          <Item class="ModuleScript" referent="176">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -39045,7 +40203,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="173">
+          <Item class="ModuleScript" referent="177">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -39463,7 +40621,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="174">
+          <Item class="ModuleScript" referent="178">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -39873,11 +41031,30 @@ function TemaUI.escalar(g: GuiObject, aoMudar: ((number) -> ())?, caber: Vector2
 	return esc
 end
 
+-- Tela cheia ou painel grande que precisa CABER dentro de `gui` (já sem a barra do topo e o entalhe do celular):
+-- maior escala em que cabem larg x alt. No PC fica em 1 (720p) e cresce no monitor grande. aoMudar(escala, W, H): W e H
+-- são o tamanho do gui já dividido pela escala, para esticar uma tela cheia.
+function TemaUI.escalarDentro(g: GuiObject, gui: ScreenGui, larg: number, alt: number, aoMudar: ((number, number, number) -> ())?)
+	local esc = Instance.new("UIScale")
+	esc.Name = "EscalaTela"
+	esc.Parent = g
+	local function aplicar()
+		local v = gui.AbsoluteSize
+		if v.X < 1 or v.Y < 1 then return end
+		local s = math.clamp(math.min(v.X / larg, v.Y / alt), 0.3, math.max(1, v.Y / 620))
+		esc.Scale = s
+		esc:SetAttribute("Base", s)
+		if aoMudar then aoMudar(s, v.X / s, v.Y / s) end
+	end
+	aplicar()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(aplicar)
+end
+
 return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="175">
+          <Item class="ModuleScript" referent="179">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -40616,7 +41793,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="176">
+          <Item class="ModuleScript" referent="180">
             <Properties>
               <string name="Name">TexturasPessoa</string>
               <string name="Source"><![CDATA[--!strict
@@ -40726,7 +41903,7 @@ return TexturasPessoa
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="177">
+          <Item class="ModuleScript" referent="181">
             <Properties>
               <string name="Name">TexturasZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -40948,7 +42125,7 @@ return TexturasZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="178">
+          <Item class="ModuleScript" referent="182">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -41196,7 +42373,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="179">
+  <Item class="Workspace" referent="183">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

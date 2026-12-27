@@ -29,6 +29,7 @@ local Porte = require(script.Parent.Porte)
 local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local Zumbis = require(script.Parent.Zumbis)
+local Personagens = require(script.Parent.Personagens)
 
 local Terno = {}
 
@@ -625,7 +626,7 @@ local function nascer(m: Model, n: number)
 end
 
 local function opcoes(n: number): any
-	return { vida = math.min(1, 0.55 + n * 0.09) + math.max(0, n - 5) * 0.045 + 0.35 * math.max(0, #Players:GetPlayers() - 1), velocidade = 1, dano = 1 + n / 200, blindado = false }
+	return { vida = math.min(1, 0.55 + n * 0.09) + math.max(0, n - 5) * 0.045 + 0.35 * math.max(0, Personagens.emJogo() - 1), velocidade = 1, dano = 1 + n / 200, blindado = false }
 end
 
 -- Systems/Ondas chama enquanto a onda estiver em curso: ele vem uma vez por onda, da direção `ang`

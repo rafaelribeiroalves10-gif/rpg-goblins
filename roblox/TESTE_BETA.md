@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.76.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.77.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.76.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.77.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -722,3 +722,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Abrir gaveta, armário e porta: o desenho anda junto com a peça.
 - [ ] Itens no chão, na prateleira e dentro do móvel com desenho; pegou o item, some tudo junto.
 - [ ] Andar pelo hospital no celular: FPS e se as paredes perto continuam com textura.
+
+## Novo na 0.77 (tela de entrada e genética)
+
+- [ ] Entrar: aparece a tela com o boneco; os outros HUDs, o chat e a lista ficam escondidos e voltam depois do JOGAR.
+- [ ] Esperar 3 minutos sem apertar nada: nasce sozinho. Morrer: renasce sem ver a tela.
+- [ ] PERSONAGEM muda o boneco da tela; M continua funcionando dentro do jogo.
+- [ ] Genética: rolar, travar, faltar rolagem, confirmar antes de perder um épico ou lendário.
+- [ ] Osso Duro, Coração de Boi ou Fênix aumentam a vida; morrer e voltar mantém, sem acumular.
+- [ ] Sobreviver a uma onda dá rolagem. Sair e entrar mantém os genes (com "API Services" ligado).
+- [ ] Celular: botões fáceis de tocar, nada embaixo do entalhe da tela.

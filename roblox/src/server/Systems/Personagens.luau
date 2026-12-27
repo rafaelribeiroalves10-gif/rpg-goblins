@@ -116,6 +116,15 @@ local function entrar(j: Player)
 	j:SetAttribute("NaEntrada", nil)
 end
 
+-- quantos já apertaram JOGAR (a força das ondas não conta quem ainda está na tela de entrada)
+function Personagens.emJogo(): number
+	local n = 0
+	for _, j in Players:GetPlayers() do
+		if dados[j] and not naEntrada[j] then n += 1 end
+	end
+	return n
+end
+
 local function aoEntrar(j: Player)
 	dados[j] = carregar(j)
 	j:SetAttribute("Aparencia", HttpService:JSONEncode(dados[j]))

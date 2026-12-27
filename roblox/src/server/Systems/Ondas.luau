@@ -22,6 +22,7 @@ local Tempo = require(script.Parent.Tempo)
 local Chefes = require(script.Parent.Chefes)
 local Terno = require(script.Parent.Terno)
 local Zumbis = require(script.Parent.Zumbis)
+local Personagens = require(script.Parent.Personagens)
 local Genetica = require(script.Parent.Genetica)
 
 local Ondas = {}
@@ -116,7 +117,7 @@ local function novaLeva(o: Onda)
 end
 
 local function comecar(n: number)
-	local plano = OndasRegra.plano(n, math.max(1, #Players:GetPlayers()))
+	local plano = OndasRegra.plano(n, math.max(1, Personagens.emJogo()))
 	local chefe = if plano.chefe then ChefesModelo.daOnda(n) else nil
 	local o: Onda = {
 		n = n, plano = plano, leva = 0, nascidos = 0, mortos = 0, vivos = {}, lados = {}, proxNascer = 0, vazioEm = nil,
@@ -135,7 +136,7 @@ local function nascer(o: Onda, tipo: string, perto: Vector3?)
 	local p = o.plano
 	local chefe = o.chefe ~= nil and tipo == ChefesModelo.id(o.n)
 	local op: Zumbis.Opcoes = {
-		vida = if chefe then 1 + 0.45 * math.max(0, #Players:GetPlayers() - 1) else p.vida, velocidade = if chefe then 1 else p.velocidade,
+		vida = if chefe then 1 + 0.45 * math.max(0, Personagens.emJogo() - 1) else p.vida, velocidade = if chefe then 1 else p.velocidade,
 		dano = if chefe then 1 else p.dano, blindado = not chefe and tipo ~= "brutamontes" and rng:NextNumber() < p.blindado,
 	}
 	local m = if perto then Zumbis.criar(tipo, perto, true, op) else Zumbis.nascerDaOnda(tipo, o.lados[rng:NextInteger(1, #o.lados)], if p.especial == "lado" then 0.5 else 0.7, op)

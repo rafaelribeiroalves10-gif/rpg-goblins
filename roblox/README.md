@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.76.0)
+## Versão beta (0.77.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -369,6 +369,15 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - **Objetos**: itens no chão, nas prateleiras e dentro dos móveis, com desenho miúdo.
 - `Shared/TexturasRegra.movel` escolhe; `TexturasMundo.objetoDe` diz o que é móvel e o que é objeto. Peça menor que 0,8 stud só
   ganha textura a até 14 studs; o limite de peças ao mesmo tempo não mudou.
+
+## Tela de entrada e genética (0.77.0)
+
+- **Entrada** (`Controllers/Entrada`): JOGAR, PERSONAGEM, GENÉTICA e os controles. O jogador só nasce ao apertar JOGAR
+  (ou sozinho em `ENTRADA_SEGUNDOS`), com `ENTRADA_PROTEGE` segundos de proteção. Quem morre renasce direto.
+- **Genética** (tecla N; `Shared/Genetica`, `Systems/Genetica`, `Controllers/Genetica`): 3 genes por jogador, 16 no total, em 5
+  raridades (50/27/14/7/2%). Só bônus, somados até 25% (velocidade 10%). Dá para travar genes (+1 rolagem por trava).
+- 3 rolagens grátis; +1 por onda sobrevivida e +1 se ela foi limpa. Sorteio, saldo e efeitos são do servidor.
+- Salva na chave `FimDoMundo_Genetica_v1`; se não carregar, a genética vale só naquela partida e nada é gravado por cima.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;
