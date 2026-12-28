@@ -33,6 +33,7 @@ end
 
 -- pó da cor do chão de terra; no asfalto, cinza
 local function corDoChao(r: RaycastResult): { Color3 }?
+	if r.Instance.Name == "Chao" then return { rgb(142, 128, 98) } end -- no gramado, o que sobe é terra
 	return if TERRA[r.Material] and r.Instance:IsA("BasePart") then { r.Instance.Color:Lerp(rgb(170, 150, 120), 0.55) } else nil
 end
 

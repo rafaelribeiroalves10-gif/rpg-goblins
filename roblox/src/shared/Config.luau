@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.90.0-beta",
+	VERSAO = "0.91.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -462,6 +462,11 @@ local Config = {
 	MIUDEZA_CELULAR = 0.75, -- no celular as distâncias encolhem
 	MIUDEZA_COMPRIDA = 16, -- studs: mais comprida que isso nunca some
 	MIUDEZA_POR_QUADRO = 600, -- peças que mudam por quadro (sem engasgar andando)
+	-- grama em pé no gramado do mapa todo (Shared/GramaModelo, Controllers/GramaMundo): só em volta de cada jogador
+	GRAMA_RAIO = 72, -- studs da câmera
+	GRAMA_RAIO_CELULAR = 44,
+	GRAMA_POR_CELA = 4, -- moitinhas em cada quadrado de 8 x 8 (cada uma tem 3 peças)
+	GRAMA_POR_CELA_CELULAR = 3,
 	TEXTURA_ESTILO = "cartoon", -- "cartoon" (contorno + volume + brilho) ou "poeira" (Poeira Pintada, o de antes)
 	TEXTURA_RAIO = 110, -- studs em volta do jogador com textura
 	TEXTURA_MAX = 1400, -- peças texturizadas ao mesmo tempo (cada uma com até 5 faces)

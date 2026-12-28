@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.90.0)
+## Versão beta (0.91.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -490,6 +490,12 @@ cada uma saindo um pouco diferente. Só o tronco das árvores colide.
 - Estão na beira do rio, na outra margem e nos terrenos vazios da cidade (`plantar`, no `BairrosModelo`: longe de rua, casa,
   beco e viela). A quantidade é a constante `ARVORES, MATO`.
 - A grama some de longe junto com as outras miudezas.
+
+## Flamboyant, arbusto e grama no mapa todo (0.91.0)
+- `PlantasModelo`: mais uma árvore (flamboyant) e um arbusto com hibisco, plantados junto com o resto (`ARVORES, ARBUSTOS, MATO`).
+- O chão do mapa virou gramado. As moitinhas em pé são de cada cliente, só em volta da câmera, com peças reaproveitadas:
+  `Shared/GramaModelo` diz onde nasce (nunca em rua, casa, beco ou rio) e `Controllers/GramaMundo` desenha.
+- Alcance e quantidade: `GRAMA_*` no `Config` (no celular é menor). No painel, **GRAMA: LIGADA** liga e desliga.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

@@ -130,7 +130,7 @@ end
 -- ===================== o verde dos terrenos vazios =====================
 type Planta = { p: Vector3, tipo: string, arvore: boolean, e: number }
 local plantas: { Planta } = {}
-local ARVORES, MATO = 95, 280
+local ARVORES, ARBUSTOS, MATO = 95, 80, 220
 local function plantar(cheio: { Area })
 	local r = sorteador(20260)
 	local function livre(p: Vector3, m: number): boolean
@@ -151,8 +151,15 @@ local function plantar(cheio: { Area })
 		for _, q in plantas do if (q.p - p).Magnitude < 17 then perto = true; break end end
 		if perto or not livre(p, 6.5) then continue end
 		n += 1
-		table.insert(plantas, { p = p, tipo = PlantasModelo.ARVORES[n % 3 + 1], arvore = true, e = e })
+		table.insert(plantas, { p = p, tipo = PlantasModelo.ARVORES[n % #PlantasModelo.ARVORES + 1], arvore = true, e = e })
 		table.insert(troncos, { giro = 0, x0 = p.X - 1.4, x1 = p.X + 1.4, z0 = p.Z - 1.4, z1 = p.Z + 1.4 })
+	end
+	n, t = 0, 0
+	while n < ARBUSTOS and t < 6000 do -- arbustos: um terço perto de árvore, o resto solto
+		t += 1
+		local a, d = r(0, 2 * math.pi), r(5, 9)
+		local p = if t % 3 == 0 and #troncos > 0 then plantas[math.floor(r(1, #troncos + 0.99))].p + Vector3.new(math.sin(a) * d, 0, math.cos(a) * d) else Vector3.new(r(-880, 880), 0, r(-880, 880))
+		if livre(p, 3) then n += 1; table.insert(plantas, { p = p, tipo = "arbusto", arvore = false, e = r(0.8, 1.35) }) end
 	end
 	-- o mato nasce em touceiras: metade em volta das árvores, metade solto
 	n, t = 0, 0
@@ -302,7 +309,7 @@ function BairrosModelo.montar(): { Trecho }
 	for _, p in plantas do
 		local I = verde[math.floor(math.atan2(p.p.X, p.p.Z) / (math.pi / 3)) % 6 + 1]
 		local q = CFrame.new(p.p) * CFrame.Angles(0, r(0, 2 * math.pi), 0)
-		if p.arvore then PlantasModelo.arvore(I, q, p.tipo, p.e, r) else PlantasModelo.grama(I, q, p.tipo, p.e, r) end
+		if p.arvore then PlantasModelo.arvore(I, q, p.tipo, p.e, r) elseif p.tipo == "arbusto" then PlantasModelo.arbusto(I, q, p.e, r) else PlantasModelo.grama(I, q, p.tipo, p.e, r) end
 	end
 	for k, I in verde do table.insert(lista, { nome = `VERDE {k}`, giro = 0, solido = {}, visual = {}, loot = {}, movel = I }) end
 	for _, p in FechoModelo.montar() do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = {}, movel = p.mod.inclinado, abrir = p.mod.abrir }) end

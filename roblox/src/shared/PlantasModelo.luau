@@ -1,7 +1,8 @@
 --!strict
--- Árvores e gramas do mapa: três de cada.
+-- Árvores, arbusto e gramas do mapa.
 --   ÁRVORES: "ipe" (ipê-amarelo, com pétala caída no chão), "mangueira" (copa larga e escura, raiz grossa, manga) e
---   "coqueiro" (tronco torto em anéis, folhas caindo, coco). Só o tronco colide.
+--   "coqueiro" (tronco torto em anéis, folhas caindo, coco) e "flamboyant" (guarda-chuva baixo e largo, vermelho). Só o tronco colide.
+--   ARBUSTO: moita redonda de folha com hibisco. Nada colide.
 --   GRAMAS: "baixa" (moita curta), "capim" (alto, com espiga) e "flor" (mato de folha larga com florzinha). Nada colide.
 -- Cada uma desenha numa Moveis.Lista, no quadro `q` (o pé no chão); `e` é o tamanho e `r` o sorteio, para nenhuma sair igual.
 local Moveis = require(script.Parent.MoveisModelo)
@@ -11,7 +12,7 @@ local PlantasModelo = {}
 type L = Moveis.Lista
 type Sorteio = (number, number) -> number
 
-PlantasModelo.ARVORES = { "ipe", "mangueira", "coqueiro" }
+PlantasModelo.ARVORES = { "ipe", "mangueira", "coqueiro", "flamboyant" }
 PlantasModelo.GRAMAS = { "baixa", "capim", "flor" }
 
 local hex = Color3.fromHex
@@ -102,6 +103,28 @@ local function coqueiro(I: L, q: CFrame, e: number, r: Sorteio)
 	local b = r(0, 6.28); V(sin(b) * 3.4, 0.12, cos(b) * 3.4, 1.4, 0.14, 5.4 * e, hex("#9a8648"), M.Grass, 0, math.deg(b) + 60, 0) -- folha seca
 end
 
+local function flamboyant(I: L, q: CFrame, e: number, r: Sorteio)
+	local S, V = pincel(I, q)
+	local casca, casca2 = hex("#7a6a58"), hex("#625342")
+	local fogo, folha = { hex("#d8402a"), hex("#c22f22"), hex("#ea6236") }, { hex("#5c8a3a"), hex("#4a7431") }
+	local tx, tz = r(-0.7, 0.7) * e, r(-0.7, 0.7) * e
+	galho(S, 0, -0.3, 0, tx, 5.2 * e, tz, 1.6 * e, casca)
+	for k = 0, 3 do local a = rad(k * 90 + r(-15, 15)); galho(V, 0, 1.3 * e, 0, sin(a) * 2 * e, -0.15, cos(a) * 2 * e, 0.6 * e, casca2) end
+	local a0 = r(0, 360)
+	for k = 0, 5 do -- os galhos abrem quase deitados e a copa fica fina e larga
+		local a = rad(a0 + k * 60 + r(-8, 8))
+		local raio, alto = (6 + (k % 2) * 1.1) * e, (9.2 - (k % 2) * 0.7) * e
+		local x, z = tx + sin(a) * raio, tz + cos(a) * raio
+		galho(V, tx, 4.9 * e, tz, tx + (x - tx) * 0.75, alto - 0.7 * e, tz + (z - tz) * 0.75, 0.6 * e, casca2)
+		V(x, alto, z, 5.2 * e, 0.9 * e, 5 * e, folha[k % 2 + 1], M.Grass, r(-4, 4), r(0, 90), r(-4, 4)) -- verde por baixo
+		V(x, alto + 0.95 * e, z, 4.9 * e, 1.2 * e, 4.7 * e, fogo[k % 3 + 1], M.Grass, r(-4, 4), r(0, 90), r(-4, 4))
+		V(tx + (x - tx) * 1.3, alto - 0.5 * e, tz + (z - tz) * 1.3, 2.1 * e, 0.9 * e, 2.1 * e, fogo[(k + 1) % 3 + 1], M.Grass, 0, r(0, 90), 0)
+	end
+	V(tx, 9.7 * e, tz, 7.4 * e, 1.1 * e, 7.4 * e, folha[1], M.Grass, 0, r(0, 90), 0); V(tx, 10.9 * e, tz, 7 * e, 1.5 * e, 7 * e, fogo[1], M.Grass, 0, r(0, 90), 0); V(tx + 0.5 * e, 12 * e, tz, 3.8 * e, 0.9 * e, 3.8 * e, fogo[3], M.Grass, 0, r(0, 90), 0)
+	for k = 0, 2 do local a = rad(a0 + 30 + k * 120); V(tx + sin(a) * 4.4 * e, 7.9 * e, tz + cos(a) * 4.4 * e, 0.3 * e, 1.9 * e, 0.12, hex("#5a3d28"), M.Wood, 6, math.deg(a), 0) end -- vagem
+	for _ = 1, 8 do local a, d = r(0, 6.28), r(1, 7) * e; V(sin(a) * d, 0.05, cos(a) * d, r(0.4, 1.2), 0.08, r(0.4, 1), fogo[math.floor(r(1, 3.99))], M.Grass, 0, r(0, 90), 0) end
+end
+
 -- uma lâmina: sai do pé inclinada `t` graus para o lado `a`
 local function lamina(V: Bloco, x: number, z: number, h: number, larg: number, a: number, t: number, c: Color3)
 	local s = sin(rad(t))
@@ -138,8 +161,26 @@ local function flor(I: L, q: CFrame, e: number, r: Sorteio)
 	end
 end
 
+function PlantasModelo.arbusto(I: L, q: CFrame, e: number, r: Sorteio)
+	local _, V = pincel(I, q)
+	local c = { hex("#4c7a38"), hex("#5f9042"), hex("#3c642e"), hex("#79a650") }
+	local petala = if r(0, 1) < 0.5 then hex("#d8506a") else hex("#ece6d4")
+	V(0, 1.1 * e, 0, 2.7 * e, 2.2 * e, 2.7 * e, c[1], M.Grass, 0, r(0, 90), 0); V(0, 2.3 * e, 0, 1.9 * e, 1 * e, 1.9 * e, c[2], M.Grass, 0, r(0, 90), 0); V(0.2 * e, 2.9 * e, 0, 1 * e, 0.6 * e, 1 * e, c[4], M.Grass, 0, r(0, 90), 0)
+	local a0 = r(0, 6.28)
+	for k = 0, 4 do
+		local a = a0 + k * 1.257 + r(-0.15, 0.15)
+		local x, z = sin(a) * 1.45 * e, cos(a) * 1.45 * e
+		V(x, 0.7 * e, z, 1.6 * e, 1.5 * e, 1.6 * e, c[k % 3 + 1], M.Grass, r(-8, 8), r(0, 90), r(-8, 8))
+		V(x * 0.9, 1.6 * e, z * 0.9, 0.95 * e, 0.6 * e, 0.95 * e, c[k % 2 * 2 + 2], M.Grass, 0, r(0, 90), 0)
+		if k < 4 then -- flor aberta para fora, com o miolo comprido
+			local d, y, g = (if k % 2 == 0 then 2.2 else 1.5) * e, (if k % 2 == 0 then 1.1 else 2.1) * e, math.deg(a)
+			V(sin(a) * d, y, cos(a) * d, 0.8 * e, 0.34 * e, 0.16, petala, M.SmoothPlastic, 0, g, 0); V(sin(a) * d, y, cos(a) * d, 0.34 * e, 0.8 * e, 0.16, petala, M.SmoothPlastic, 0, g, 0)
+			V(sin(a) * (d + 0.18), y, cos(a) * (d + 0.18), 0.2 * e, 0.2 * e, 0.4, AMARELO, M.SmoothPlastic, 0, g, 0)
+		end
+	end
+end
 function PlantasModelo.arvore(I: L, q: CFrame, tipo: string, e: number, r: Sorteio)
-	if tipo == "ipe" then ipe(I, q, e, r) elseif tipo == "mangueira" then mangueira(I, q, e, r) else coqueiro(I, q, e, r) end
+	if tipo == "ipe" then ipe(I, q, e, r) elseif tipo == "mangueira" then mangueira(I, q, e, r) elseif tipo == "flamboyant" then flamboyant(I, q, e, r) else coqueiro(I, q, e, r) end
 end
 function PlantasModelo.grama(I: L, q: CFrame, tipo: string, e: number, r: Sorteio)
 	if tipo == "baixa" then baixa(I, q, e, r) elseif tipo == "capim" then capim(I, q, e, r) else flor(I, q, e, r) end

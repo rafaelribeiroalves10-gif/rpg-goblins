@@ -93,6 +93,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Outra margem do rio: Av. Marginal com construções, fechando esse lado do mapa (0.88.0).
 - [x] Mapa todo fechado por prédios e comportas no rio (0.89.0).
 - [x] Três árvores e três gramas, plantadas no rio e nos terrenos vazios (0.90.0).
+- [x] Flamboyant, arbusto e grama no mapa todo (0.91.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

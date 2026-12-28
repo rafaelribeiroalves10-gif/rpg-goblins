@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.90.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.91.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.90.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.91.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -842,3 +842,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 2. Passe por dentro da grama e do capim: não pode prender o boneco nem a moto.
 3. Ande pelos terrenos vazios atrás das ruas: tem árvore e mato, e nenhum em cima de rua, casa ou beco.
 4. No celular, veja se a grama some de longe sem ficar piscando e se trava.
+
+## Novo na 0.91 (flamboyant, arbusto e grama no mapa todo)
+1. Saia da rua para um terreno vazio: chão verde com grama em pé em volta de você, sem furar rua, calçada ou piso de casa.
+2. Corra e ande de moto: a grama tem de aparecer na frente sem engasgar e não pode segurar ninguém.
+3. Atire através da grama e do arbusto: a bala passa.
+4. Painel (P) → MUNDO → **GRAMA: LIGADA**: desligue e ligue olhando o FPS, principalmente no celular.
+5. Entre no esgoto: não pode ter grama lá dentro.

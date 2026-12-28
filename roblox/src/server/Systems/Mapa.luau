@@ -31,6 +31,8 @@ local function bloco(pai: Instance, tam: Vector3, cf: CFrame, cor: Color3, mat: 
 	return p
 end
 
+local GRAMADO = rgb(96, 112, 58) -- o chão é gramado; as folhinhas em pé são do cliente (Controllers/GramaMundo)
+
 local function luz()
 	Lighting.ClockTime = 17.4
 	Lighting.Brightness = 2
@@ -106,7 +108,7 @@ function Mapa.init()
 		local function cobrir(x0: number, z0: number, x1: number, z1: number, lista: { Vector3 })
 			if x1 - x0 < 0.05 or z1 - z0 < 0.05 then return end
 			if #lista == 0 then
-				local c = bloco(pasta, Vector3.new(x1 - x0, 4, z1 - z0), CFrame.new((x0 + x1) / 2, -2, (z0 + z1) / 2), rgb(91, 80, 68), Enum.Material.Ground)
+				local c = bloco(pasta, Vector3.new(x1 - x0, 4, z1 - z0), CFrame.new((x0 + x1) / 2, -2, (z0 + z1) / 2), GRAMADO, Enum.Material.Grass)
 				c.Name = "Chao"
 				return
 			end
@@ -137,7 +139,7 @@ function Mapa.init()
 		local prof = RioModelo.NIVEL - RioModelo.FUNDO
 		T:FillBlock(CFrame.new(0, RioModelo.FUNDO + prof / 2, (r0 + r1) / 2), Vector3.new(2048, prof, r1 - r0), Enum.Material.Water)
 	else
-		local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), rgb(91, 80, 68), Enum.Material.Ground)
+		local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), GRAMADO, Enum.Material.Grass)
 		chao.Name = "Chao"
 	end
 

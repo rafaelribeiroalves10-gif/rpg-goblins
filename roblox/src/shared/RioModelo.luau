@@ -56,10 +56,10 @@ local function garca(I: L, q: CFrame)
 end
 
 -- ============================== mato e árvores ==============================
--- 1 mangueira, 2 seca, 3 ipê, 4 coqueiro (os modelos são do PlantasModelo)
+-- 1 mangueira ou flamboyant, 2 seca, 3 ipê, 4 coqueiro (os modelos são do PlantasModelo)
 local function arvore(o: FabricaModelo.Obra, x: number, z: number, tipo: number, e: number)
 	local r = o.r
-	if tipo ~= 2 then PlantasModelo.arvore(o.mod.inclinado, o.onde(x, 0, z, r(0, 360)), ({ "mangueira", "", "ipe", "coqueiro" })[tipo], e, r); return end
+	if tipo ~= 2 then PlantasModelo.arvore(o.mod.inclinado, o.onde(x, 0, z, r(0, 360)), ({ if x % 2 < 1 then "flamboyant" else "mangueira", "", "ipe", "coqueiro" })[tipo], e, r); return end
 	local _, T = pincel(o.mod.inclinado, o.onde(x, 0, z, r(0, 360)))
 	o.S(x - 0.6, 0, z - 0.6, 1.2, 9 * e, 1.2, TRONCO, M.Wood); for k = 0, 3 do T(sin(k * 1.6) * 1.6, 7 * e + k * 0.9, cos(k * 1.6) * 1.6, 0.4, 4.4, 0.4, TRONCO, M.Wood, 42, k * 92, 0) end
 end
