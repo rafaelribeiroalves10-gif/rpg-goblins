@@ -250,6 +250,14 @@ local function montarEscola()
 			Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA)
 			table.insert(ninhos, { pos = giro * l, grande = false })
 		end
+		-- ruas menores, becos e vielas: escada de mão, achados sem ninho e carros largados
+		if t.escadas then for _, cx in t.escadas do escadaDeMao(mr, cx, Vector3.zero, giro) end end
+		if t.achados then for _, l in t.achados do Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA) end end
+		if t.vagas then for _, v in t.vagas do
+			local c = table.clone(v)
+			c.centro, c.bau, c.frente, c.tras, c.giro = giro * v.centro, giro * v.bau, giro * v.frente, giro * v.tras, t.giro
+			table.insert(carros, c)
+		end end
 	end
 	for _, g in BairrosModelo.predios() do montar(g.tipo, g.pos, g.giro) end
 	local doQuartel, largados = Quartel.montar(pasta, parte, escadaDeMao)

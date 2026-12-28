@@ -9,9 +9,11 @@
 --   Rua da Fabrica: a metalúrgica e o ferro-velho (FabricaModelo, sistema Fabrica), galpões, oficinas e vila operária.
 --   Av. da Escola: casas, sobrados e lojinhas, a praça da igreja e o posto de gasolina (AvenidaModelo, sistema Avenida).
 --   Rua do Quartel: vila militar, campo de evacuação e clube de tiro (VilaModelo, sistema Vila), lojas e a barreira na rua.
+--   Entre elas: ruas menores, becos e vielas (TravessasModelo), nos espaços que os lotes deixam.
 --   Rua do Morro: casas simples e botecos, e a favela no fim, com a rua de subida continuando a rua.
 -- O sorteio é fixo (semente): o mapa sai sempre igual.
 local Types = require(script.Parent.Types)
+local CarroModelo = require(script.Parent.CarroModelo)
 local Moveis = require(script.Parent.MoveisModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
 local FavelaModelo = require(script.Parent.FavelaModelo)
@@ -22,10 +24,11 @@ local VilaModelo = require(script.Parent.VilaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
+local TravessasModelo = require(script.Parent.TravessasModelo)
 local Letras = require(script.Parent.Letras)
 
 type Caixa = Types.Caixa
-export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres? }
+export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 }, movel: Moveis.Lista?, abrir: Moveis.Abres?, escadas: { Caixa }?, achados: { Vector3 }?, vagas: { CarroModelo.Vaga }? }
 export type Predio = { tipo: string, pos: Vector3, giro: number }
 type Area = { giro: number, x0: number, z0: number, x1: number, z1: number } -- retângulo ocupado, no eixo dele
 
@@ -100,7 +103,24 @@ local FEIRA = { rua = MERCADO, lado = -1, de = 332, ate = 398, fundo = 46 }
 
 type LadoPronto = { rua: number, lado: number, giro: number, lotes: { CidadeModelo.Lote } }
 local lados: { LadoPronto }? = nil
+local travessas: { TravessasModelo.Pronto } = {}
 local areas: { Area } = {}
+local lotados: { Area } = {} -- todo lote das ruas grandes, até ruína e baldio (que não entram em `areas`)
+
+-- dois retângulos (cada um no seu eixo) se cruzam?
+local function cruzam(a: Area, b: Area): boolean
+	local function cantos(q: Area): { Vector3 } return { girar(q.giro, q.x0, 0, q.z0), girar(q.giro, q.x1, 0, q.z0), girar(q.giro, q.x1, 0, q.z1), girar(q.giro, q.x0, 0, q.z1) } end
+	for _, par in { { a, b }, { b, a } } do
+		local q, c, s = par[1], math.cos(par[1].giro), math.sin(par[1].giro)
+		local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in cantos(par[2]) do
+			local x, z = p.X * c - p.Z * s, p.X * s + p.Z * c
+			x0, x1, z0, z1 = math.min(x0, x), math.max(x1, x), math.min(z0, z), math.max(z1, z)
+		end
+		if x1 < q.x0 or x0 > q.x1 or z1 < q.z0 or z0 > q.z1 then return false end
+	end
+	return true
+end
 
 local function planejar(): { LadoPronto }
 	local ja = lados
@@ -125,12 +145,22 @@ local function planejar(): { LadoPronto }
 			antes = tipo
 			local d = if tipo == "galpao" then r(26, 32) elseif tipo == "predinho" then r(22, 28) else r(18, 26)
 			local andares = if tipo == "predinho" then math.floor(r(3, 5.99)) elseif tipo == "loja" then (if r(0, 1) < 0.45 then 2 else 1) else (if r(0, 1) < 0.35 then 2 else 1)
-			local u0 = if f.lado > 0 then z else -(z + w)
-			table.insert(lotes, { x0 = u0, x1 = u0 + w, z0 = -FRENTE - d, z1 = -FRENTE, frente = "N", tipo = tipo, andares = andares, sem = math.floor(r(1, 999999)) })
-			if tipo == "casa" or tipo == "loja" or tipo == "predinho" or tipo == "galpao" then
-				table.insert(areas, { giro = giro, x0 = u0, x1 = u0 + w, z0 = -FRENTE - d, z1 = -FRENTE })
+			local zi, wi = z, w -- encolhe (ou some) onde sai uma rua menor ou uma viela
+			for _, v in TravessasModelo.vaos(f.rua, f.lado, d) do
+				if zi >= v[2] or zi + wi <= v[1] then continue end
+				local antesDo, depoisDo = v[1] - zi, zi + wi - v[2]
+				if antesDo >= depoisDo then wi = antesDo else zi, wi = v[2], depoisDo end
 			end
-			z += w + (if r(0, 1) < 0.3 then r(5, 8) else r(0.6, 2)) -- de vez em quando um beco para passar
+			if tipo == "galpao" and wi < 24 then tipo = "loja" end
+			local passo = w + (if r(0, 1) < 0.3 then r(5, 8) else r(0.6, 2)) -- de vez em quando um beco para passar
+			z += passo
+			if wi < 13 and wi < w then continue end
+			local u0 = if f.lado > 0 then zi else -(zi + wi)
+			table.insert(lotes, { x0 = u0, x1 = u0 + wi, z0 = -FRENTE - d, z1 = -FRENTE, frente = "N", tipo = tipo, andares = andares, sem = math.floor(r(1, 999999)) })
+			table.insert(lotados, { giro = giro, x0 = u0, x1 = u0 + wi, z0 = -FRENTE - d, z1 = -FRENTE })
+			if tipo == "casa" or tipo == "loja" or tipo == "predinho" or tipo == "galpao" then
+				table.insert(areas, { giro = giro, x0 = u0, x1 = u0 + wi, z0 = -FRENTE - d, z1 = -FRENTE })
+			end
 		end
 		table.insert(L, { rua = f.rua, lado = f.lado, giro = giro, lotes = lotes })
 	end
@@ -155,6 +185,21 @@ local function planejar(): { LadoPronto }
 		end
 	end
 	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
+	-- ruas menores, becos e vielas: por último, no que sobrou
+	local cheio: { Area } = {}
+	for _, l in { areas, lotados } do for _, a in l do table.insert(cheio, a) end end
+	for i = 1, 6 do local g = RuasModelo.giro(i); table.insert(cheio, { giro = g, x0 = -15.2, x1 = 15.2, z0 = 130, z1 = 680 }); table.insert(cheio, { giro = g, x0 = -82, x1 = 82, z0 = 0, z1 = 141.4 }) end
+	travessas = TravessasModelo.montar({
+		cabe = function(giro, x0, z0, x1, z1)
+			local q: Area = { giro = giro, x0 = x0, z0 = z0, x1 = x1, z1 = z1 }
+			for _, a in cheio do if cruzam(q, a) then return false end end
+			return true
+		end,
+		marca = function(giro, x0, z0, x1, z1)
+			local q: Area = { giro = giro, x0 = x0 + 0.05, z0 = z0 + 0.05, x1 = x1 - 0.05, z1 = z1 - 0.05 }
+			table.insert(cheio, q); table.insert(areas, q)
+		end,
+	})
 	lados = L
 	return L
 end
@@ -246,6 +291,7 @@ function BairrosModelo.montar(): { Trecho }
 	local tf: Trecho = { nome = "FEIRA", giro = giroLado(FEIRA.rua, FEIRA.lado), solido = {}, visual = {}, loot = {} }
 	feira(tf)
 	table.insert(lista, tf)
+	for _, p in travessas do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = p.loot, movel = p.mod.inclinado, abrir = p.mod.abrir, escadas = p.mod.escadas, achados = p.achados, vagas = p.mod.vagas }) end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })
 	return lista

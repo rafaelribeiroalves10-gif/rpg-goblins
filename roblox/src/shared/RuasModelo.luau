@@ -19,6 +19,7 @@ local M = Enum.Material
 
 RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao de fora (medido no meio de cada lado)
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
+RuasModelo.TRAVESSAS = { 226, 575 } -- a que distância do centro saem as ruas menores (TravessasModelo)
 RuasModelo.FIM = 640 -- onde as ruas acabam
 RuasModelo.CONTINUA = { [5] = true, [6] = true } :: { [number]: boolean } -- não acabam em ruína: favela e quartel (QuartelModelo)
 RuasModelo.COM_BAIRRO = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
@@ -68,6 +69,26 @@ local function sorteador(semente: number): (number, number) -> number
 	end
 end
 
+-- corta a calçada (e o que está em cima dela) onde sai uma rua menor: devolve os pedaços que sobram em z
+local function naEsquina(z: number): number?
+	for _, d in RuasModelo.TRAVESSAS do if z > d - 16 and z < d + 1.4 then return d - 16 end end
+	return nil
+end
+local function semEsquina(x: number, z: number, sx: number, sz: number): { { number } }
+	local a, b = math.min(math.abs(x), math.abs(x + sx)), math.max(math.abs(x), math.abs(x + sx))
+	if x * (x + sx) < 0 or a < RuasModelo.MEIA - 0.8 or b > RuasModelo.MEIA + RuasModelo.CALCADA + 0.1 or z < RuasModelo.FORA then return { { z, sz } } end
+	local L: { { number } } = {}
+	local z0, z1 = z, z + sz
+	for _, d in RuasModelo.TRAVESSAS do
+		local c0, c1 = d - 16, d + 1.4
+		if z1 <= c0 or z0 >= c1 then continue end
+		if z0 < c0 then table.insert(L, { z0, c0 - z0 }) end
+		z0 = c1
+	end
+	if z1 - z0 > 0.05 then table.insert(L, { z0, z1 - z0 }) end
+	return L
+end
+
 function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 	local trechos: { Trecho } = {}
 	local vagas: { CarroModelo.Vaga } = {}
@@ -76,7 +97,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		local r = sorteador(1000 + i * 77)
 		local t: Trecho = { nome = rua.nome, giro = RuasModelo.giro(i), solido = {}, visual = {}, loot = {} }
 		local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
-			table.insert(t.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+			for _, p in semEsquina(x, z, sx, sz) do table.insert(t.solido, { o = Vector3.new(x, y, p[1]), s = Vector3.new(sx, sy, p[2]), c = c, mat = mat }) end
 		end
 		local function V(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 			-- pintura e remendo não passam por cima dos bueiros
@@ -85,7 +106,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 					if z < b + 6.1 and z + sz > b - 6.1 and math.abs(x + sx / 2) < 12 and sx < 19 then return end
 				end
 			end
-			table.insert(t.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
+			for _, p in semEsquina(x, z, sx, sz) do table.insert(t.visual, { o = Vector3.new(x, y, p[1]), s = Vector3.new(sx, sy, p[2]), c = c, mat = mat }) end
 		end
 		local D, F, W, CAL, FIM = RuasModelo.DENTRO, RuasModelo.FORA, RuasModelo.MEIA, RuasModelo.CALCADA, RuasModelo.FIM
 		local dy = (i % 2) * 0.03 -- os lados da avenida se cruzam nas quinas: alturas diferentes para não piscar
@@ -122,7 +143,8 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 			end
 			V(-W, 0, z, 2 * W, 0.1, FIM - z, ASFALTO, M.Asphalt)
 		end
-		for _, l in { -1, 1 } do
+		for _, l in { -1, 1 } do -- asfalto na boca das ruas menores
+			for _, d in RuasModelo.TRAVESSAS do table.insert(t.visual, { o = Vector3.new(if l > 0 then W else -W - CAL, 0, d - 16), s = Vector3.new(CAL, 0.1, 17.4), c = ASFALTO, mat = M.Asphalt }) end
 			local x = if l > 0 then W else -W - CAL
 			S(x, 0, F, CAL, 0.4, FIM - F - (if RuasModelo.CONTINUA[i] then 0 else 30), CALCADA, M.Concrete)
 			V(if l > 0 then W else -W - 0.5, 0, F, 0.5, 0.45, FIM - F - 30, MEIO_FIO, M.Concrete)
@@ -146,7 +168,9 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 
 		-- postes a cada 48, alternando o lado
 		local n = 0
-		for z = F + 30, FIM - 50, 48 do
+		for z0 = F + 30, FIM - 50, 48 do
+			local esq = naEsquina(z0)
+			local z = if esq then esq - 2 else z0
 			n += 1
 			local l = if n % 2 == 0 then 1 else -1
 			local x = l * (W + 3.6)
