@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.82.0-beta",
+	VERSAO = "0.83.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -581,6 +581,8 @@ local Config = {
 	DESMEMBRAR_PEDACO_DURA = 20, -- segundos que o membro fica no chão
 	DESMEMBRAR_PEDACOS_MAX = 40, -- membros no chão ao mesmo tempo (o mais velho some)
 	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
+	PARTICULAS_MAX_CELULAR = 130,
+	PARTICULAS_FUNDO = 0.45, -- o enfeite (folha, pó no ar, passo de zumbi) para quando passa desta fração: sobra para tiro e golpe
 	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }
 -- mapa da escola: o que fica solto pelo mapa muda de lugar (os valores da tabela são os do mapa antigo)

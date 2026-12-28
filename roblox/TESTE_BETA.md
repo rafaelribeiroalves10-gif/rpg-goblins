@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.82.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.83.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.82.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.83.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -774,3 +774,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Celular: segurar o botão vermelho dá rajada, arrastar nele gira a câmera, e mexer o outro dedo não para o tiro.
 - [ ] Celular: mirar, recarregar, rolar e deitar funcionam e não ficam em cima do pulo nem do analógico.
 - [ ] Celular: abrir o inventário esconde os botões; fechar traz de volta. Tocar na tela não atira.
+
+## Novo na 0.83 (texturas e partículas no que faltava)
+- [ ] Poço, bancada, caixa do colete e mochila no chão com textura (chegue perto)
+- [ ] Comida, kit e martelo na mão com textura
+- [ ] Atire em madeira, vidro, tijolo, metal, pano e mato: cada um solta uma lasca diferente
+- [ ] Carro na terra levanta poeira; na chuva espirra água; freada brusca solta fumaça clara
+- [ ] Zumbi da onda brota com terra; de manhã some numa nuvem; na porta solta lascas
+- [ ] Rolar, deitar e revirar gaveta soltam poeira; folhas voam na rua com vento
+- [ ] No celular o jogo continua liso (se pesar, baixe PARTICULAS_MAX_CELULAR no Config)

@@ -15,7 +15,8 @@ local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: an
 local Particulas = {}
 
 local rgb = Color3.fromRGB
-local MAX: number = Config.PARTICULAS_MAX or 240
+local UIS = game:GetService("UserInputService")
+local MAX: number = if UIS.TouchEnabled and not UIS.KeyboardEnabled then Config.PARTICULAS_MAX_CELULAR else Config.PARTICULAS_MAX
 local RAIO: number = Config.PARTICULAS_RAIO or 90
 local LONGE = CFrame.new(0, -1e4, 0)
 
@@ -52,6 +53,9 @@ function Particulas.perto(pos: Vector3, raio: number?): boolean
 	local cam = workspace.CurrentCamera
 	return cam ~= nil and (cam.CFrame.Position - pos).Magnitude <= (raio or RAIO)
 end
+
+-- tem folga para enfeite? (tiro, golpe e explosão não perguntam)
+function Particulas.sobra(): boolean return #vivas < MAX * Config.PARTICULAS_FUNDO end
 
 local filtro = RaycastParams.new()
 filtro.FilterType = Enum.RaycastFilterType.Exclude
@@ -188,7 +192,28 @@ function Particulas.brasa(pos: Vector3)
 	})
 end
 
+-- caco de vidro, lasca de madeira, pedaço de tijolo: salta para fora da parede, cai e quica
+function Particulas.lascas(pos: Vector3, normal: Vector3?, cor: Color3, n: number?, transp: number?)
+	local nrm = normal or Vector3.yAxis
+	Particulas.emitir(pos + nrm * 0.08, n or 4, {
+		cores = { cor, cor:Lerp(rgb(255, 255, 255), 0.2), cor:Lerp(rgb(0, 0, 0), 0.25) }, tam = { 0.06, 0.15 }, vel = nrm * 5 + Vector3.new(0, 2.5, 0),
+		espalha = 3.5, gravidade = 34, vida = { 0.6, 1.1 }, transp = transp or 0, chao = true, quica = 0.3,
+	})
+end
+
+-- vapor claro que sobe e abre (bueiro de noite)
+function Particulas.vapor(pos: Vector3, n: number?)
+	Particulas.emitir(pos, n or 1, {
+		cores = { rgb(214, 218, 220), rgb(190, 196, 200) }, tam = { 0.3, 0.55 }, vel = Vector3.new(0, 1.8, 0), espalha = 0.5, gravidade = -0.4,
+		vida = { 1.4, 2.4 }, cresce = 2.6, transp = 0.6,
+	})
+end
+
 -- ===================== impactos de tiro e golpe =====================
+local PEDRA: { [Enum.Material]: boolean } = {
+	[Enum.Material.Brick] = true, [Enum.Material.Concrete] = true, [Enum.Material.Plaster] = true, [Enum.Material.Slate] = true, [Enum.Material.Asphalt] = true,
+	[Enum.Material.Marble] = true, [Enum.Material.Granite] = true, [Enum.Material.Cobblestone] = true,
+}
 local METAIS: { [Enum.Material]: boolean } = {
 	[Enum.Material.Metal] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.Foil] = true,
 }
@@ -216,6 +241,7 @@ local function aoTiro(atirador: any, tool: any, origem: any, pontos: any, carne:
 			continue
 		elseif c == "colete" then
 			if somFeito < 2 then Audio.tocar("impacto_colete", ponto) end
+			Particulas.fiapos(ponto, rgb(86, 92, 60), 3)
 			somFeito += 1
 			continue
 		end
@@ -228,7 +254,24 @@ local function aoTiro(atirador: any, tool: any, origem: any, pontos: any, carne:
 			Particulas.faiscas(r.Position, r.Normal, 7)
 			if somFeito < 2 then Audio.tocar(if math.random() < 0.35 then "ricochete" else "impacto_metal", r.Position) end
 		else
-			Particulas.poeira(r.Position + r.Normal * 0.1, 3, if TERRA[r.Material] then 0.7 else 0.4)
+			local m, cor = r.Material, if r.Instance:IsA("BasePart") then r.Instance.Color else rgb(150, 132, 108)
+			if m == Enum.Material.Wood or m == Enum.Material.WoodPlanks then
+				Particulas.lascas(r.Position, r.Normal, cor, 4)
+				Particulas.serragem(r.Position, 2)
+			elseif m == Enum.Material.Glass then
+				Particulas.lascas(r.Position, r.Normal, rgb(200, 226, 232), 6, 0.25)
+			elseif m == Enum.Material.Fabric or m == Enum.Material.Cardboard then
+				Particulas.fiapos(r.Position, cor, 3)
+				Particulas.lascas(r.Position, r.Normal, cor, 3)
+			elseif m == Enum.Material.Grass or m == Enum.Material.LeafyGrass then
+				Particulas.lascas(r.Position, r.Normal, cor, 4)
+				Particulas.poeira(r.Position + r.Normal * 0.1, 2, 0.6)
+			elseif PEDRA[m] then
+				Particulas.lascas(r.Position, r.Normal, cor, 3)
+				Particulas.poeira(r.Position + r.Normal * 0.1, 2, 0.4, { cor:Lerp(rgb(170, 156, 134), 0.5) })
+			else
+				Particulas.poeira(r.Position + r.Normal * 0.1, 3, if TERRA[m] then 0.7 else 0.4)
+			end
 			if somFeito < 2 then Audio.tocar("impacto_terra", r.Position) end
 		end
 		somFeito += 1

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.82.0)
+## Versão beta (0.83.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -415,6 +415,11 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - **Arco vermelho** do lado de onde veio o dano: `Coletes.dano` manda a origem só para quem levou (remote `Dano`).
 - **Zumbi derrubado**: `Util/Abate` avisa só quem deu o último golpe (remote `Abate`), com a arma e o nome. Granada, bazuca e teleguiada contam para quem atirou; bomba do posto e tanque explodindo não contam para ninguém.
 - PC: o nome da arma aparece ao trocar, com a dica do Q nas primeiras vezes. O kit fica separado das armas na barra.
+
+## Texturas e partículas no que faltava (0.83.0)
+- **Texturas** (`Controllers/TexturasMundo`): poço, bancada (com as ferramentas), caixa do colete, caixa de suprimentos caindo, mochilas no chão, colete/capacete que caem, boneco de treino, coldres, granada e foguete no ar, comida/remédio/martelo na mão e as pernas de mesa. Continua liso de propósito o que é miúdo demais (parafuso, letra, carregador no bolso), vidro de lâmpada e Neon.
+- **Partículas**: `Controllers/Particulas` solta lasca conforme o material do tiro (madeira, vidro, tijolo, pano, mato; metal segue com faísca). `Controllers/ParticulasMundo` (novo) cuida de rodas, zumbis (nascer, correr, escalar, cair, sumir), portas, rolar/deitar/vasculhar, passo no molhado, folhas no vento, pó dentro de casa, vapor nos bueiros à noite e o baque da caixa de suprimentos.
+- Limite: `PARTICULAS_MAX` 240 no PC e `PARTICULAS_MAX_CELULAR` 130; o enfeite para em `PARTICULAS_FUNDO` (45%) do limite, para sobrar para tiro e golpe.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

@@ -152,8 +152,13 @@ end
 
 -- ===================== qual textura =====================
 local EQUIPAMENTO: { [string]: string } = {
-	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco",
+	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco", MochilaNoChao = "lona_mochila",
+	ColeteQuebrado = "tecido_tatico", CapaceteQuebrado = "capacete_fosco",
 }
+local MIUDO_VESTIDO: { [string]: boolean } = { Carregadores = true, Coldres = true } -- presos no corpo, peças pequenas: desenho miúdo
+local SOLTOS: { [string]: boolean } = { Poco = true, Bancada = true, CaixaSuprimentos = true, TesteObstaculos = true } -- direto no workspace, parados
+local CAINDO: { [string]: boolean } = { CaixaCaindo = true, ColeteQuebrado = true, CapaceteQuebrado = true } -- e os que se mexem
+local caindo: { [Instance]: true } = {}
 
 local dist = TexturasRegra.dist
 
@@ -161,9 +166,10 @@ local dist = TexturasRegra.dist
 local function contexto(p: BasePart): (string?, boolean)
 	local a: Instance? = p.Parent
 	while a and a ~= workspace do
+		if MIUDO_VESTIDO[a.Name] then return "miudo", false end
 		local eq = EQUIPAMENTO[a.Name]
 		if eq then return eq, false end
-		if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then return nil, true end
+		if a:IsA("Model") and a.Name ~= "BonecoDeTreino" and a:FindFirstChildOfClass("Humanoid") then return nil, true end
 		a = a.Parent
 	end
 	return nil, false
@@ -209,11 +215,21 @@ local function regraDe(p: BasePart): Regra?
 		local s = p.Size
 		local maior = math.max(s.X, s.Y, s.Z)
 		local eq, personagem = contexto(p)
+		local miudo = eq == "miudo"
+		if miudo then eq = nil end
 		local nome: string?, tingir = nil, false
-		local veiculo = if eq or personagem then nil else veiculoDe(p)
+		local veiculo = if eq or personagem or miudo then nil else veiculoDe(p)
 		local v = if veiculo then TexturasRegra.veiculo(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, veiculo) else nil
-		local objeto = if eq or personagem or veiculo then nil else objetoDe(p, maior)
-		if objeto then v = TexturasRegra.movel(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, objeto) end
+		local objeto = if miudo then "objeto" elseif eq or personagem or veiculo then nil else objetoDe(p, maior)
+		if objeto then
+			local cil = forma == Enum.PartType.Cylinder
+			v = TexturasRegra.movel(s, p.Color, p.Material, cil, objeto)
+			local dono = p.Parent and p.Parent.Parent
+			if not v and dono and SOLTOS[dono.Name] then -- ferramenta da bancada, balde do poço
+				objeto = "objeto"
+				v = TexturasRegra.movel(s, p.Color, p.Material, cil, "objeto")
+			end
+		end
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
 		elseif veiculo or objeto then
@@ -509,10 +525,11 @@ local function candidatas(foco: Vector3): { BasePart }
 			if m:IsA("Model") and (m:GetPivot().Position - foco).Magnitude < raio + 20 then modelo(m) end
 		end
 	end
+	for m in caindo do modelo(m) end
 	for _, pl in Players:GetPlayers() do
 		local c = pl.Character
 		if c then
-			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila" } do
+			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila", "Carregadores", "Coldres" } do
 				local f = c:FindFirstChild(nome, true)
 				if f then modelo(f) end
 			end
@@ -630,6 +647,12 @@ local function armasPerto()
 			armasFeitas[m :: any] = #m:GetDescendants() -- já com as texturas contadas
 		end
 	end
+	local granadas = workspace:FindFirstChild("Granadas")
+	if granadas then
+		for _, g in granadas:GetChildren() do
+			if g:IsA("BasePart") then guardada(g, "granada", g.Position) end
+		end
+	end
 	local suportes, noChao = workspace:FindFirstChild("Suportes"), workspace:FindFirstChild("ArmasNoChao")
 	for _, d in if suportes then suportes:GetDescendants() else {} :: { Instance } do
 		if d.Name == "Arma" and d:IsA("Folder") and d.Parent and d.Parent:IsA("BasePart") then guardada(d, d.Parent:GetAttribute("Arma"), d.Parent.Position) end
@@ -691,6 +714,27 @@ function TexturasMundo.tinta(nome: string, c: Color3): Color3
 	return Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
 end
 
+-- objeto que o cliente põe na mão (comida, remédio, martelo): desenho miúdo, de uma vez (some junto com ele)
+function TexturasMundo.objeto(raiz: Instance)
+	local pecas = raiz:GetDescendants()
+	table.insert(pecas, raiz)
+	for _, p in pecas do
+		if not p:IsA("Part") or p.Transparency > 0.5 or p.Shape == Enum.PartType.Ball then continue end
+		local v = TexturasRegra.movel(p.Size, p.Color, p.Material, p.Shape == Enum.PartType.Cylinder, "objeto")
+		local info, img = v and infoDe(v.nome), v and idDe(v.nome)
+		if not v or not info or not img then continue end
+		local tile = (v.studs or 1) * 0.6
+		for k = 1, #FACES + 1 do -- na mão aparece por todos os lados
+			local f = FACES[k] or BAIXO
+			if eixo(p.Size, f.u) < 0.12 or eixo(p.Size, f.v) < 0.12 then continue end
+			local t = textura(p, f.n, img, tile, tile * info.altura / info.largura, 0)
+			if v.tingir then t.Color3 = TexturasMundo.tinta(v.nome, p.Color) end
+		end
+	end
+end
+-- foguete no ar: as mesmas texturas da arma
+function TexturasMundo.arma(m: Instance, tipo: string) texturizarArma(m, tipo) end
+
 function TexturasMundo.init()
 	pastaLocal = Instance.new("Folder")
 	pastaLocal.Name = "AdesivosLocais"
@@ -712,12 +756,23 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
-	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes" } do
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes", "Mochilas" } do
 		task.spawn(function()
 			local f = workspace:WaitForChild(nome, 120)
 			if f then vigiar(f) end
 		end)
 	end
+	local function solto(f: Instance)
+		if SOLTOS[f.Name] then vigiar(f) elseif CAINDO[f.Name] then caindo[f] = true end
+	end
+	workspace.ChildAdded:Connect(solto)
+	workspace.ChildRemoved:Connect(function(f)
+		caindo[f] = nil
+		if SOLTOS[f.Name] then
+			for _, d in f:GetDescendants() do esquecer(d) end
+		end
+	end)
+	for _, f in workspace:GetChildren() do solto(f) end
 	RunService.Heartbeat:Connect(passoFila)
 	task.spawn(function()
 		while true do

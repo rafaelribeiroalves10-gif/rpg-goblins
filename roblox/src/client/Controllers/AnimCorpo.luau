@@ -52,6 +52,7 @@ local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: 
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimGalao = require(Shared:WaitForChild("AnimGalao") :: ModuleScript) :: any
@@ -243,6 +244,7 @@ local function copo(char: Model, de: string): BasePart?
 	w.C0 = qMao * CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
 	w.Parent = p
 	p.Parent = char
+	TexturasMundo.objeto(p)
 	copos[char] = p
 	return p
 end
@@ -280,6 +282,7 @@ local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas
 	w.C0 = qMao * CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
 	w.Parent = p
 	p.Parent = char
+	TexturasMundo.objeto(p)
 	local novo: { parte: BasePart, mordidas: number } = { parte = p :: BasePart, mordidas = 0 }
 	comidas[char] = novo
 	return novo
@@ -370,6 +373,7 @@ local function curaNaMao(char: Model, id: string): BasePart?
 		grudar(braco, p, qMao * CFrame.new(0, -1.08, -0.1))
 	end
 	p.Name = "Cura"
+	TexturasMundo.objeto(p)
 	curas[char] = { id = id, parte = p }
 	return p
 end
@@ -424,6 +428,7 @@ local function marteloNaMao(char: Model): BasePart?
 	grudar(braco, cabo, qMao * CFrame.new(0, -1.45, -0.05))
 	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
 	cabo.Parent = char
+	TexturasMundo.objeto(cabo)
 	martelos[char] = cabo
 	return cabo
 end

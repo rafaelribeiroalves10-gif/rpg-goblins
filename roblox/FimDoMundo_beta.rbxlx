@@ -3120,7 +3120,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.82.0-beta",
+	VERSAO = "0.83.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -3698,6 +3698,8 @@ local Config = {
 	DESMEMBRAR_PEDACO_DURA = 20, -- segundos que o membro fica no chão
 	DESMEMBRAR_PEDACOS_MAX = 40, -- membros no chão ao mesmo tempo (o mais velho some)
 	PARTICULAS_MAX = 240, -- cubinhos vivos ao mesmo tempo (faísca, poeira, migalha, gota, sangue, serragem)
+	PARTICULAS_MAX_CELULAR = 130,
+	PARTICULAS_FUNDO = 0.45, -- o enfeite (folha, pó no ar, passo de zumbi) para quando passa desta fração: sobra para tiro e golpe
 	PARTICULAS_RAIO = 90, -- só cria partícula a essa distância da câmera
 }
 -- mapa da escola: o que fica solto pelo mapa muda de lugar (os valores da tabela são os do mapa antigo)
@@ -15394,6 +15396,7 @@ function Regra.movel(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, ti
 		if mat == M.Metal or mat == M.DiamondPlate then return o("metal_movel_tinta", 1) end
 		return if meio > 0.3 then o("plastico_tinta", 1) else nil
 	end
+	if (mat == M.Wood or mat == M.WoodPlanks) and meio < 0.3 and meio >= 0.18 and maior >= 0.8 then return { nome = "madeira_movel_tinta", tingir = true } end -- perna de mesa, cabo, sarrafo
 	if maior < 0.45 or meio < 0.3 then return nil end -- puxador, parafuso, tubo fino
 	local nome, tingir = Regra.qual(s, c, mat, cil)
 	if maior > 9 and meio > 3 then return if nome then { nome = nome :: string, tingir = tingir } else nil end -- parede, lona, piso
@@ -20349,7 +20352,7 @@ local function criarBancada()
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
 	prompt.Triggered:Connect(function(j: Player) Rede.para(j, "AbrirCraft") end)
-	base.Parent = workspace
+	base.Parent = workspace -- o nome "Bancada" liga as texturas (TexturasMundo)
 end
 
 function Craft.init()
@@ -30652,6 +30655,7 @@ local MetralhadoraModelo = require(Shared:WaitForChild("MetralhadoraModelo") :: 
 local Locomocao = require(script.Parent:WaitForChild("Locomocao") :: ModuleScript) :: any -- inclinação, pouso, giro
 local Receitas = require(Shared:WaitForChild("Receitas") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
 local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
 local Corpo = require(Shared:WaitForChild("Corpo") :: ModuleScript) :: any -- R15 (e R6) por peças inteiras
 local AnimGalao = require(Shared:WaitForChild("AnimGalao") :: ModuleScript) :: any
@@ -30843,6 +30847,7 @@ local function copo(char: Model, de: string): BasePart?
 	w.C0 = qMao * CFrame.new(0, -1.05, -0.15) * CFrame.Angles(math.rad(-90), 0, 0) -- na palma, em pé quando o braço está esticado para a frente
 	w.Parent = p
 	p.Parent = char
+	TexturasMundo.objeto(p)
 	copos[char] = p
 	return p
 end
@@ -30880,6 +30885,7 @@ local function comidaNaMao(char: Model, id: string): { parte: BasePart, mordidas
 	w.C0 = qMao * CFrame.new(0, -1.1, -0.1) * CFrame.Angles(math.rad(-90), 0, 0)
 	w.Parent = p
 	p.Parent = char
+	TexturasMundo.objeto(p)
 	local novo: { parte: BasePart, mordidas: number } = { parte = p :: BasePart, mordidas = 0 }
 	comidas[char] = novo
 	return novo
@@ -30970,6 +30976,7 @@ local function curaNaMao(char: Model, id: string): BasePart?
 		grudar(braco, p, qMao * CFrame.new(0, -1.08, -0.1))
 	end
 	p.Name = "Cura"
+	TexturasMundo.objeto(p)
 	curas[char] = { id = id, parte = p }
 	return p
 end
@@ -31024,6 +31031,7 @@ local function marteloNaMao(char: Model): BasePart?
 	grudar(braco, cabo, qMao * CFrame.new(0, -1.45, -0.05))
 	grudar(cabo, peca(Vector3.new(0.16, 0.16, 0.42), rgb(58, 61, 65), Enum.Material.Metal), CFrame.new(0, -0.38, 0)) -- cabeça
 	cabo.Parent = char
+	TexturasMundo.objeto(cabo)
 	martelos[char] = cabo
 	return cabo
 end
@@ -36845,6 +36853,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local BazucaModelo = require(Shared:WaitForChild("BazucaModelo") :: ModuleScript) :: any
 local GuiadaModelo = require(Shared:WaitForChild("GuiadaModelo") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
 
 local Foguetes = {}
 
@@ -36906,6 +36915,7 @@ local function criar(id: number, origem: Vector3, dir: Vector3, t0: number, guia
 	luz.Parent = base
 	m:PivotTo(CFrame.lookAt(origem, origem + dir))
 	m.Parent = pasta
+	TexturasMundo.arma(m, if guiado then "teleguiada" else "bazuca")
 	local s = Audio.loop("voo_foguete", base)
 	if s then Audio.ajustar(s, if guiado then 0 else 1) end
 	luz.Enabled = not guiado -- o míssil acende o motor depois de sair
@@ -41128,7 +41138,8 @@ local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: an
 local Particulas = {}
 
 local rgb = Color3.fromRGB
-local MAX: number = Config.PARTICULAS_MAX or 240
+local UIS = game:GetService("UserInputService")
+local MAX: number = if UIS.TouchEnabled and not UIS.KeyboardEnabled then Config.PARTICULAS_MAX_CELULAR else Config.PARTICULAS_MAX
 local RAIO: number = Config.PARTICULAS_RAIO or 90
 local LONGE = CFrame.new(0, -1e4, 0)
 
@@ -41165,6 +41176,9 @@ function Particulas.perto(pos: Vector3, raio: number?): boolean
 	local cam = workspace.CurrentCamera
 	return cam ~= nil and (cam.CFrame.Position - pos).Magnitude <= (raio or RAIO)
 end
+
+-- tem folga para enfeite? (tiro, golpe e explosão não perguntam)
+function Particulas.sobra(): boolean return #vivas < MAX * Config.PARTICULAS_FUNDO end
 
 local filtro = RaycastParams.new()
 filtro.FilterType = Enum.RaycastFilterType.Exclude
@@ -41301,7 +41315,28 @@ function Particulas.brasa(pos: Vector3)
 	})
 end
 
+-- caco de vidro, lasca de madeira, pedaço de tijolo: salta para fora da parede, cai e quica
+function Particulas.lascas(pos: Vector3, normal: Vector3?, cor: Color3, n: number?, transp: number?)
+	local nrm = normal or Vector3.yAxis
+	Particulas.emitir(pos + nrm * 0.08, n or 4, {
+		cores = { cor, cor:Lerp(rgb(255, 255, 255), 0.2), cor:Lerp(rgb(0, 0, 0), 0.25) }, tam = { 0.06, 0.15 }, vel = nrm * 5 + Vector3.new(0, 2.5, 0),
+		espalha = 3.5, gravidade = 34, vida = { 0.6, 1.1 }, transp = transp or 0, chao = true, quica = 0.3,
+	})
+end
+
+-- vapor claro que sobe e abre (bueiro de noite)
+function Particulas.vapor(pos: Vector3, n: number?)
+	Particulas.emitir(pos, n or 1, {
+		cores = { rgb(214, 218, 220), rgb(190, 196, 200) }, tam = { 0.3, 0.55 }, vel = Vector3.new(0, 1.8, 0), espalha = 0.5, gravidade = -0.4,
+		vida = { 1.4, 2.4 }, cresce = 2.6, transp = 0.6,
+	})
+end
+
 -- ===================== impactos de tiro e golpe =====================
+local PEDRA: { [Enum.Material]: boolean } = {
+	[Enum.Material.Brick] = true, [Enum.Material.Concrete] = true, [Enum.Material.Plaster] = true, [Enum.Material.Slate] = true, [Enum.Material.Asphalt] = true,
+	[Enum.Material.Marble] = true, [Enum.Material.Granite] = true, [Enum.Material.Cobblestone] = true,
+}
 local METAIS: { [Enum.Material]: boolean } = {
 	[Enum.Material.Metal] = true, [Enum.Material.CorrodedMetal] = true, [Enum.Material.DiamondPlate] = true, [Enum.Material.Foil] = true,
 }
@@ -41329,6 +41364,7 @@ local function aoTiro(atirador: any, tool: any, origem: any, pontos: any, carne:
 			continue
 		elseif c == "colete" then
 			if somFeito < 2 then Audio.tocar("impacto_colete", ponto) end
+			Particulas.fiapos(ponto, rgb(86, 92, 60), 3)
 			somFeito += 1
 			continue
 		end
@@ -41341,7 +41377,24 @@ local function aoTiro(atirador: any, tool: any, origem: any, pontos: any, carne:
 			Particulas.faiscas(r.Position, r.Normal, 7)
 			if somFeito < 2 then Audio.tocar(if math.random() < 0.35 then "ricochete" else "impacto_metal", r.Position) end
 		else
-			Particulas.poeira(r.Position + r.Normal * 0.1, 3, if TERRA[r.Material] then 0.7 else 0.4)
+			local m, cor = r.Material, if r.Instance:IsA("BasePart") then r.Instance.Color else rgb(150, 132, 108)
+			if m == Enum.Material.Wood or m == Enum.Material.WoodPlanks then
+				Particulas.lascas(r.Position, r.Normal, cor, 4)
+				Particulas.serragem(r.Position, 2)
+			elseif m == Enum.Material.Glass then
+				Particulas.lascas(r.Position, r.Normal, rgb(200, 226, 232), 6, 0.25)
+			elseif m == Enum.Material.Fabric or m == Enum.Material.Cardboard then
+				Particulas.fiapos(r.Position, cor, 3)
+				Particulas.lascas(r.Position, r.Normal, cor, 3)
+			elseif m == Enum.Material.Grass or m == Enum.Material.LeafyGrass then
+				Particulas.lascas(r.Position, r.Normal, cor, 4)
+				Particulas.poeira(r.Position + r.Normal * 0.1, 2, 0.6)
+			elseif PEDRA[m] then
+				Particulas.lascas(r.Position, r.Normal, cor, 3)
+				Particulas.poeira(r.Position + r.Normal * 0.1, 2, 0.4, { cor:Lerp(rgb(170, 156, 134), 0.5) })
+			else
+				Particulas.poeira(r.Position + r.Normal * 0.1, 3, if TERRA[m] then 0.7 else 0.4)
+			end
 			if somFeito < 2 then Audio.tocar("impacto_terra", r.Position) end
 		end
 		somFeito += 1
@@ -41376,6 +41429,309 @@ return Particulas
             </Properties>
           </Item>
           <Item class="ModuleScript" referent="180">
+            <Properties>
+              <string name="Name">ParticulasMundo</string>
+              <string name="Source"><![CDATA[--!strict
+-- Partículas do que se mexe no mapa (cubinhos do Particulas, só neste cliente e só perto):
+--   * rodas: terra levantada, água espirrada na chuva e borracha queimando na freada ou derrapando;
+--   * zumbis: poeira ao nascer e ao correr, reboco caindo na escalada, baque ao cair morto e nuvem ao sumir de manhã;
+--   * portas: pó ao abrir e lascas, faíscas ou cacos quando o zumbi bate;
+--   * jogadores: rolar, deitar, rastejar, remexer gaveta e passo na rua molhada;
+--   * no ar: folhas ao vento na rua, pó flutuando dentro de casa, vapor nos bueiros de noite; e o baque da caixa de suprimentos.
+-- O enfeite só nasce se sobrar vaga (Particulas.sobra): tiro e golpe têm preferência. No celular, metade da frequência.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
+local Particulas = require(script.Parent:WaitForChild("Particulas") :: ModuleScript) :: any
+
+local ParticulasMundo = {}
+
+local rgb = Color3.fromRGB
+local LENTO = if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then 2 else 1
+local M = Enum.Material
+local TERRA: { [Enum.Material]: boolean } = { [M.Ground] = true, [M.Sand] = true, [M.Mud] = true, [M.Grass] = true, [M.LeafyGrass] = true }
+local FOLHAS = { rgb(150, 112, 46), rgb(176, 138, 52), rgb(112, 118, 54), rgb(132, 84, 40) }
+
+local function numero(i: Instance, nome: string): number return i:GetAttribute(nome) :: number? or 0 end
+local function molhado(): boolean return numero(workspace, "Umidade") > 0.3 end
+
+-- o chão embaixo de um ponto (sem contar o próprio modelo nem os cubinhos)
+local filtro = RaycastParams.new()
+filtro.FilterType = Enum.RaycastFilterType.Exclude
+local function chao(pos: Vector3, fundo: number, ignorar: Instance): RaycastResult?
+	filtro.FilterDescendantsInstances = { ignorar }
+	return workspace:Raycast(pos, Vector3.new(0, -fundo, 0), filtro)
+end
+
+-- pó da cor do chão de terra; no asfalto, cinza
+local function corDoChao(r: RaycastResult): { Color3 }?
+	return if TERRA[r.Material] and r.Instance:IsA("BasePart") then { r.Instance.Color:Lerp(rgb(170, 150, 120), 0.55) } else nil
+end
+
+-- leque de água que a roda levanta
+local AGUA = { rgb(196, 214, 224), rgb(160, 186, 200), rgb(222, 232, 238) }
+local function respingo(pos: Vector3, forca: number, tras: Vector3)
+	Particulas.emitir(pos, 3, {
+		cores = AGUA, tam = { 0.12, 0.26 }, vel = tras * 4 * forca + Vector3.new(0, 4 + 5 * forca, 0), espalha = 1.5 + 2 * forca, gravidade = 24,
+		vida = { 0.45, 0.8 }, transp = 0.3, chao = true, quica = 0,
+	})
+end
+
+-- ===================== rodas =====================
+local velAntes: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function rodas(dt: number)
+	for _, tag in { "Moto", "Viatura" } do
+		for _, m in CollectionService:GetTagged(tag) do
+			local raiz = if m:IsA("Model") then m.PrimaryPart else nil
+			if not raiz or not Particulas.perto(raiz.Position, 80) then continue end
+			local cf, vel = raiz.CFrame, raiz.AssemblyLinearVelocity
+			local frente, lado = math.abs(vel:Dot(cf.LookVector)), math.abs(vel:Dot(cf.RightVector))
+			local freou = ((velAntes[m] or frente) - frente) / dt > 28 and frente > 6
+			velAntes[m] = frente
+			if frente < 8 and lado < 6 then continue end
+			local tras = cf.Position - cf.LookVector * raiz.Size.Z * 0.4
+			local r = chao(tras, 7, m)
+			if not r then continue end -- no ar
+			for _, x in (if tag == "Moto" then { 0 } else { -1, 1 }) :: { number } do
+				local p = r.Position + cf.RightVector * x * raiz.Size.X * 0.4 + Vector3.new(0, 0.15, 0)
+				if freou or lado > 7 then
+					Particulas.poeira(p, 2, 0.6, { rgb(205, 205, 205), rgb(170, 170, 172) }) -- borracha queimando
+				elseif not Particulas.sobra() then
+					continue
+				elseif molhado() and not TERRA[r.Material] then
+					respingo(p, math.min(1, frente / 60), -cf.LookVector)
+				elseif TERRA[r.Material] then
+					Particulas.poeira(p, 2, math.min(1, frente / 60), corDoChao(r))
+				elseif frente > 35 then
+					Particulas.poeira(p, 1, 0.2)
+				end
+			end
+		end
+	end
+end
+
+-- ===================== zumbis =====================
+type Zumbi = { sinais: { RBXScriptConnection }, morto: boolean, ultimo: Vector3, prox: number }
+local zumbis: { [Model]: Zumbi } = {}
+local comecou = math.huge -- os que já estavam no mapa quando ele entrou não "nascem"
+local TERRENO = { rgb(104, 82, 58), rgb(128, 104, 76), rgb(86, 68, 48) }
+
+local function raizDe(m: Model): BasePart?
+	local r = m:FindFirstChild("HumanoidRootPart")
+	return if r and r:IsA("BasePart") then r else nil
+end
+
+local function ligarZumbi(m: Instance)
+	if not m:IsA("Model") or zumbis[m] then return end
+	local z: Zumbi = { sinais = {}, morto = false, ultimo = m:GetPivot().Position, prox = 0 }
+	zumbis[m] = z
+	if os.clock() > comecou and m:GetAttribute("Horda") then -- brota do chão
+		task.delay(0.1, function()
+			local raiz = raizDe(m)
+			if not raiz then return end
+			local pe = raiz.Position - Vector3.new(0, 2.8, 0)
+			for i = 1, 5 do -- em roda dos pés: no meio o corpo esconde
+				local a = i * math.pi * 0.4
+				local p = pe + Vector3.new(math.cos(a) * 1.5, 0.1, math.sin(a) * 1.5)
+				Particulas.poeira(p, 1, 0.8, TERRENO)
+				Particulas.lascas(p, nil, TERRENO[1], 1)
+			end
+		end)
+	end
+	task.spawn(function()
+		local hum = m:WaitForChild("Humanoid", 10)
+		if not hum or not hum:IsA("Humanoid") or zumbis[m] ~= z then return end
+		if hum.Health <= 0 then z.morto = true end
+		table.insert(z.sinais, hum.Died:Connect(function()
+			if z.morto then return end
+			z.morto = true
+			task.delay(0.7, function() -- o corpo batendo no chão
+				local raiz = raizDe(m)
+				if raiz then Particulas.poeira(raiz.Position - Vector3.new(0, 0.6, 0), 5, 0.6) end
+			end)
+		end))
+	end)
+end
+
+local function desligarZumbi(m: Instance)
+	local z = zumbis[m :: any]
+	if not z then return end
+	for _, s in z.sinais do s:Disconnect() end
+	zumbis[m :: any] = nil
+	if not z.morto then Particulas.poeira(z.ultimo, 8, 0.9, { rgb(96, 104, 84), rgb(70, 76, 64) }) end -- sumiu vivo (amanheceu)
+end
+
+local function passosZumbis(agora: number)
+	for m, z in zumbis do
+		local raiz = raizDe(m)
+		if not raiz then continue end
+		z.ultimo = raiz.Position
+		if z.morto or agora < z.prox or not Particulas.perto(z.ultimo, 60) then continue end
+		z.prox = agora + (0.35 + math.random() * 0.25) * LENTO
+		if m:GetAttribute("Escalando") then
+			Particulas.migalhas(z.ultimo + raiz.CFrame.LookVector * 1.2, rgb(186, 172, 150), 3, m)
+			continue
+		end
+		local v = raiz.AssemblyLinearVelocity
+		local grande = m:GetAttribute("Chefe") or m:GetAttribute("Tipo") == "brutamontes"
+		if Vector3.new(v.X, 0, v.Z).Magnitude < (if grande then 3 else 9) or not Particulas.sobra() then continue end
+		local r = chao(z.ultimo, if grande then 9 else 5, m)
+		if not r then continue end
+		if molhado() and not TERRA[r.Material] then
+			Particulas.gotas(r.Position + Vector3.new(0, 0.15, 0), 2, m)
+		elseif grande or TERRA[r.Material] then
+			Particulas.poeira(r.Position, if grande then 4 else 2, if grande then 0.6 else 0.3, corDoChao(r))
+		end
+	end
+end
+
+-- ===================== portas, gavetas e tampas =====================
+local portas: { [Instance]: { RBXScriptConnection } } = {}
+local function ligarPorta(m: Instance)
+	if portas[m] or not m:IsA("Model") then return end
+	portas[m] = {
+		m:GetAttributeChangedSignal("Mexeu"):Connect(function()
+			local p = m:GetPivot().Position
+			local som = m:GetAttribute("Som")
+			if som == "enrolar" then Particulas.poeira(p, 5, 0.5) elseif m.Name == "Porta" then Particulas.poeira(p, 3, 0.2) else Particulas.poeira(p, 1, 0) end
+		end),
+		m:GetAttributeChangedSignal("Batida"):Connect(function()
+			local meio, som = m:GetPivot(), m:GetAttribute("Som")
+			local p = meio.Position + Vector3.new(0, 1, 0)
+			if som == "madeira" then
+				local v = m:GetExtentsSize()
+				local fora = if v.X < v.Z then Vector3.xAxis else Vector3.zAxis -- a porta é fina: salta dos dois lados dela
+				for _, s in { -1, 1 } do
+					local q = p + fora * s * 0.6
+					Particulas.lascas(q, fora * s, rgb(140, 98, 60), 4)
+					Particulas.poeira(q, 1, 0.3)
+				end
+			elseif som == "vidro" then
+				Particulas.lascas(p, nil, rgb(200, 226, 232), 4, 0.25)
+			else
+				Particulas.faiscas(p, nil, 4)
+				Particulas.poeira(p, 2, 0.4)
+			end
+		end),
+	}
+end
+local function desligarPorta(m: Instance)
+	local sinais = portas[m]
+	if not sinais then return end
+	for _, s in sinais do s:Disconnect() end
+	portas[m] = nil
+end
+
+-- ===================== jogadores =====================
+type Pessoa = { rolou: any, deitou: any, prox: number }
+local pessoas: { [Model]: Pessoa } = setmetatable({}, { __mode = "k" }) :: any
+local function jogadores(agora: number)
+	for _, pl in Players:GetPlayers() do
+		local char = pl.Character
+		local raiz = char and raizDe(char)
+		if not char or not raiz or not Particulas.perto(raiz.Position, 60) then continue end
+		local e = pessoas[char]
+		if not e then
+			e = { rolou = char:GetAttribute("Rolando"), deitou = char:GetAttribute("Deitado"), prox = 0 }
+			pessoas[char] = e
+		end
+		local pe = raiz.Position - Vector3.new(0, 2.8, 0)
+		local rolou, deitou = char:GetAttribute("Rolando"), char:GetAttribute("Deitado")
+		-- o servidor confirma com uma hora um pouco diferente: só conta quando muda de verdade
+		if typeof(rolou) == "number" and (typeof(e.rolou) ~= "number" or rolou - e.rolou > 0.5) then Particulas.poeira(pe, 5, 0.5) end
+		if deitou ~= nil and e.deitou == nil then Particulas.poeira(pe, 4, 0.4) end
+		e.rolou, e.deitou = rolou, deitou
+		if agora < e.prox then continue end
+		local v = raiz.AssemblyLinearVelocity
+		local anda = Vector3.new(v.X, 0, v.Z).Magnitude
+		if char:GetAttribute("Vasculhando") then
+			e.prox = agora + 0.3
+			Particulas.poeira(raiz.Position + raiz.CFrame.LookVector * 1.8, 1, 0.05)
+		elseif deitou and anda > 1 then
+			e.prox = agora + 0.4 * LENTO
+			Particulas.poeira(pe, 1, 0.2)
+		elseif anda > 6 and molhado() then
+			e.prox = agora + (if anda > 14 then 0.2 else 0.32) * LENTO
+			local r = chao(raiz.Position, 5, char)
+			if r and not TERRA[r.Material] and not workspace:Raycast(raiz.Position, Vector3.new(0, 40, 0), filtro) then Particulas.gotas(r.Position + Vector3.new(0, 0.15, 0), 2, char) end
+		end
+	end
+end
+
+-- ===================== no ar =====================
+local function noAr()
+	local cam = workspace.CurrentCamera
+	if not cam or not Particulas.sobra() then return end
+	local olho = cam.CFrame.Position
+	if olho.Y < -5 then return end -- esgoto: só os pingos (Controllers/Esgoto)
+	local char = Players.LocalPlayer.Character
+	filtro.FilterDescendantsInstances = if char then { char } else {}
+	local a, d = math.random() * math.pi * 2, 4 + math.random() * 18
+	local lugar = olho + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+	if workspace:Raycast(olho, Vector3.new(0, 40, 0), filtro) then -- embaixo de teto: pó parado na luz
+		if workspace:Raycast(olho, (lugar - olho) * 0.5, filtro) then return end
+		Particulas.emitir(olho + (lugar - olho) * 0.45 + Vector3.new(0, math.random() * 3 - 1.5, 0), 1, {
+			cores = { rgb(226, 214, 186) }, tam = { 0.03, 0.05 }, vel = Vector3.new(0, 0.08, 0), espalha = 0.25, gravidade = 0.05, vida = { 3, 5 }, transp = 0.35,
+		})
+	elseif numero(workspace, "Chuva") < 0.1 then
+		local vento = Vector3.new(numero(workspace, "VentoX"), 0, numero(workspace, "VentoZ"))
+		if math.random() > 0.25 + vento.Magnitude / 12 then return end -- sem vento, quase nada
+		Particulas.emitir(lugar + Vector3.new(0, 3 + math.random() * 5, 0) - vento * 0.8, 1, {
+			cores = FOLHAS, tam = { 0.12, 0.2 }, vel = vento * 0.9 + Vector3.new(0, -0.8, 0), espalha = 0.8, gravidade = 0.7, vida = { 3, 4.5 }, chao = true, quica = 0,
+		})
+	end
+end
+
+local function bueiros()
+	local f = workspace:FindFirstChild("Bueiros")
+	local hora = game:GetService("Lighting").ClockTime
+	if not f or (hora > 7 and hora < 18) or not Particulas.sobra() then return end
+	for _, m in f:GetChildren() do
+		if not m:IsA("Model") then continue end
+		local p = m:GetPivot().Position
+		if Particulas.perto(p, 60) and math.random() < 0.7 then Particulas.vapor(p + Vector3.new(math.random() - 0.5, 0.3, math.random() - 0.5), 1) end
+	end
+end
+
+function ParticulasMundo.start()
+	comecou = os.clock() + 3
+	for _, l in { { "Zumbi", ligarZumbi, desligarZumbi }, { "Abrivel", ligarPorta, desligarPorta } } :: { { any } } do
+		CollectionService:GetInstanceAddedSignal(l[1]):Connect(l[2])
+		CollectionService:GetInstanceRemovedSignal(l[1]):Connect(l[3])
+		for _, m in CollectionService:GetTagged(l[1]) do l[2](m) end
+	end
+	workspace.ChildRemoved:Connect(function(m)
+		if m.Name ~= "CaixaCaindo" or not m:IsA("Model") then return end
+		local p = m:GetPivot().Position
+		Particulas.poeira(p, 12, 1)
+		Particulas.lascas(p, nil, TERRENO[2], 6)
+	end)
+	local acc, proxAr, proxVapor = 0, 0, 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.1 then return end
+		local passou, agora = acc, os.clock()
+		acc = 0
+		rodas(passou)
+		passosZumbis(agora)
+		jogadores(agora)
+		if agora > proxAr then
+			proxAr = agora + 0.3 * LENTO
+			noAr()
+		end
+		if agora > proxVapor then
+			proxVapor = agora + 0.5 * LENTO
+			bueiros()
+		end
+	end)
+end
+
+return ParticulasMundo
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="181">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -41706,7 +42062,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="181">
+          <Item class="ModuleScript" referent="182">
             <Properties>
               <string name="Name">Poderes</string>
               <string name="Source"><![CDATA[--!strict
@@ -41853,7 +42209,7 @@ return Poderes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="182">
+          <Item class="ModuleScript" referent="183">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -41897,7 +42253,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="183">
+          <Item class="ModuleScript" referent="184">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -41979,7 +42335,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="184">
+          <Item class="ModuleScript" referent="185">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -42087,7 +42443,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="185">
+          <Item class="ModuleScript" referent="186">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -42505,7 +42861,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="186">
+          <Item class="ModuleScript" referent="187">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -42977,7 +43333,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="187">
+          <Item class="ModuleScript" referent="188">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -43134,8 +43490,13 @@ end
 
 -- ===================== qual textura =====================
 local EQUIPAMENTO: { [string]: string } = {
-	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco",
+	Colete = "tecido_tatico", Cinto = "tecido_tatico", Mochila = "lona_mochila", Capacete = "capacete_fosco", MochilaNoChao = "lona_mochila",
+	ColeteQuebrado = "tecido_tatico", CapaceteQuebrado = "capacete_fosco",
 }
+local MIUDO_VESTIDO: { [string]: boolean } = { Carregadores = true, Coldres = true } -- presos no corpo, peças pequenas: desenho miúdo
+local SOLTOS: { [string]: boolean } = { Poco = true, Bancada = true, CaixaSuprimentos = true, TesteObstaculos = true } -- direto no workspace, parados
+local CAINDO: { [string]: boolean } = { CaixaCaindo = true, ColeteQuebrado = true, CapaceteQuebrado = true } -- e os que se mexem
+local caindo: { [Instance]: true } = {}
 
 local dist = TexturasRegra.dist
 
@@ -43143,9 +43504,10 @@ local dist = TexturasRegra.dist
 local function contexto(p: BasePart): (string?, boolean)
 	local a: Instance? = p.Parent
 	while a and a ~= workspace do
+		if MIUDO_VESTIDO[a.Name] then return "miudo", false end
 		local eq = EQUIPAMENTO[a.Name]
 		if eq then return eq, false end
-		if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then return nil, true end
+		if a:IsA("Model") and a.Name ~= "BonecoDeTreino" and a:FindFirstChildOfClass("Humanoid") then return nil, true end
 		a = a.Parent
 	end
 	return nil, false
@@ -43191,11 +43553,21 @@ local function regraDe(p: BasePart): Regra?
 		local s = p.Size
 		local maior = math.max(s.X, s.Y, s.Z)
 		local eq, personagem = contexto(p)
+		local miudo = eq == "miudo"
+		if miudo then eq = nil end
 		local nome: string?, tingir = nil, false
-		local veiculo = if eq or personagem then nil else veiculoDe(p)
+		local veiculo = if eq or personagem or miudo then nil else veiculoDe(p)
 		local v = if veiculo then TexturasRegra.veiculo(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, veiculo) else nil
-		local objeto = if eq or personagem or veiculo then nil else objetoDe(p, maior)
-		if objeto then v = TexturasRegra.movel(s, p.Color, p.Material, forma == Enum.PartType.Cylinder, objeto) end
+		local objeto = if miudo then "objeto" elseif eq or personagem or veiculo then nil else objetoDe(p, maior)
+		if objeto then
+			local cil = forma == Enum.PartType.Cylinder
+			v = TexturasRegra.movel(s, p.Color, p.Material, cil, objeto)
+			local dono = p.Parent and p.Parent.Parent
+			if not v and dono and SOLTOS[dono.Name] then -- ferramenta da bancada, balde do poço
+				objeto = "objeto"
+				v = TexturasRegra.movel(s, p.Color, p.Material, cil, "objeto")
+			end
+		end
 		if eq then
 			if maior >= 0.4 and p.Material ~= M.Metal then nome = eq end
 		elseif veiculo or objeto then
@@ -43491,10 +43863,11 @@ local function candidatas(foco: Vector3): { BasePart }
 			if m:IsA("Model") and (m:GetPivot().Position - foco).Magnitude < raio + 20 then modelo(m) end
 		end
 	end
+	for m in caindo do modelo(m) end
 	for _, pl in Players:GetPlayers() do
 		local c = pl.Character
 		if c then
-			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila" } do
+			for _, nome in { "Colete", "Capacete", "Cinto", "Mochila", "Carregadores", "Coldres" } do
 				local f = c:FindFirstChild(nome, true)
 				if f then modelo(f) end
 			end
@@ -43612,6 +43985,12 @@ local function armasPerto()
 			armasFeitas[m :: any] = #m:GetDescendants() -- já com as texturas contadas
 		end
 	end
+	local granadas = workspace:FindFirstChild("Granadas")
+	if granadas then
+		for _, g in granadas:GetChildren() do
+			if g:IsA("BasePart") then guardada(g, "granada", g.Position) end
+		end
+	end
 	local suportes, noChao = workspace:FindFirstChild("Suportes"), workspace:FindFirstChild("ArmasNoChao")
 	for _, d in if suportes then suportes:GetDescendants() else {} :: { Instance } do
 		if d.Name == "Arma" and d:IsA("Folder") and d.Parent and d.Parent:IsA("BasePart") then guardada(d, d.Parent:GetAttribute("Arma"), d.Parent.Position) end
@@ -43673,6 +44052,27 @@ function TexturasMundo.tinta(nome: string, c: Color3): Color3
 	return Color3.new(math.min(1, c.R / m.R), math.min(1, c.G / m.G), math.min(1, c.B / m.B))
 end
 
+-- objeto que o cliente põe na mão (comida, remédio, martelo): desenho miúdo, de uma vez (some junto com ele)
+function TexturasMundo.objeto(raiz: Instance)
+	local pecas = raiz:GetDescendants()
+	table.insert(pecas, raiz)
+	for _, p in pecas do
+		if not p:IsA("Part") or p.Transparency > 0.5 or p.Shape == Enum.PartType.Ball then continue end
+		local v = TexturasRegra.movel(p.Size, p.Color, p.Material, p.Shape == Enum.PartType.Cylinder, "objeto")
+		local info, img = v and infoDe(v.nome), v and idDe(v.nome)
+		if not v or not info or not img then continue end
+		local tile = (v.studs or 1) * 0.6
+		for k = 1, #FACES + 1 do -- na mão aparece por todos os lados
+			local f = FACES[k] or BAIXO
+			if eixo(p.Size, f.u) < 0.12 or eixo(p.Size, f.v) < 0.12 then continue end
+			local t = textura(p, f.n, img, tile, tile * info.altura / info.largura, 0)
+			if v.tingir then t.Color3 = TexturasMundo.tinta(v.nome, p.Color) end
+		end
+	end
+end
+-- foguete no ar: as mesmas texturas da arma
+function TexturasMundo.arma(m: Instance, tipo: string) texturizarArma(m, tipo) end
+
 function TexturasMundo.init()
 	pastaLocal = Instance.new("Folder")
 	pastaLocal.Name = "AdesivosLocais"
@@ -43694,12 +44094,23 @@ function TexturasMundo.start()
 			if t.Parent then t.OffsetStudsU = q * t.StudsPerTileU / 4 end
 		end
 	end)
-	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes" } do
+	for _, nome in { "Predios", "Mapa", "Bueiros", "Fogueiras", "Portao", "PortaoQuartel", "Itens", "Suportes", "Mochilas" } do
 		task.spawn(function()
 			local f = workspace:WaitForChild(nome, 120)
 			if f then vigiar(f) end
 		end)
 	end
+	local function solto(f: Instance)
+		if SOLTOS[f.Name] then vigiar(f) elseif CAINDO[f.Name] then caindo[f] = true end
+	end
+	workspace.ChildAdded:Connect(solto)
+	workspace.ChildRemoved:Connect(function(f)
+		caindo[f] = nil
+		if SOLTOS[f.Name] then
+			for _, d in f:GetDescendants() do esquecer(d) end
+		end
+	end)
+	for _, f in workspace:GetChildren() do solto(f) end
 	RunService.Heartbeat:Connect(passoFila)
 	task.spawn(function()
 		while true do
@@ -43716,7 +44127,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="188">
+          <Item class="ModuleScript" referent="189">
             <Properties>
               <string name="Name">TexturasPessoa</string>
               <string name="Source"><![CDATA[--!strict
@@ -43826,7 +44237,7 @@ return TexturasPessoa
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="189">
+          <Item class="ModuleScript" referent="190">
             <Properties>
               <string name="Name">TexturasZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -44048,7 +44459,7 @@ return TexturasZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="190">
+          <Item class="ModuleScript" referent="191">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -44296,7 +44707,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="191">
+  <Item class="Workspace" referent="192">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

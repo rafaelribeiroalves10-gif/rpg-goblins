@@ -160,7 +160,7 @@ local function criarBancada()
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = base
 	prompt.Triggered:Connect(function(j: Player) Rede.para(j, "AbrirCraft") end)
-	base.Parent = workspace
+	base.Parent = workspace -- o nome "Bancada" liga as texturas (TexturasMundo)
 end
 
 function Craft.init()

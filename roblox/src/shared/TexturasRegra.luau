@@ -156,6 +156,7 @@ function Regra.movel(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean, ti
 		if mat == M.Metal or mat == M.DiamondPlate then return o("metal_movel_tinta", 1) end
 		return if meio > 0.3 then o("plastico_tinta", 1) else nil
 	end
+	if (mat == M.Wood or mat == M.WoodPlanks) and meio < 0.3 and meio >= 0.18 and maior >= 0.8 then return { nome = "madeira_movel_tinta", tingir = true } end -- perna de mesa, cabo, sarrafo
 	if maior < 0.45 or meio < 0.3 then return nil end -- puxador, parafuso, tubo fino
 	local nome, tingir = Regra.qual(s, c, mat, cil)
 	if maior > 9 and meio > 3 then return if nome then { nome = nome :: string, tingir = tingir } else nil end -- parede, lona, piso

@@ -12,6 +12,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local BazucaModelo = require(Shared:WaitForChild("BazucaModelo") :: ModuleScript) :: any
 local GuiadaModelo = require(Shared:WaitForChild("GuiadaModelo") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
 
 local Foguetes = {}
 
@@ -73,6 +74,7 @@ local function criar(id: number, origem: Vector3, dir: Vector3, t0: number, guia
 	luz.Parent = base
 	m:PivotTo(CFrame.lookAt(origem, origem + dir))
 	m.Parent = pasta
+	TexturasMundo.arma(m, if guiado then "teleguiada" else "bazuca")
 	local s = Audio.loop("voo_foguete", base)
 	if s then Audio.ajustar(s, if guiado then 0 else 1) end
 	luz.Enabled = not guiado -- o míssil acende o motor depois de sair
