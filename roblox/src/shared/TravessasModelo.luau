@@ -40,7 +40,7 @@ local NOMES = {
 local LOJINHAS = { "BAR", "MERCEARIA", "SALAO", "XEROX", "CHAVEIRO", "PASTEL", "COSTURA", "GAS E AGUA", "BAZAR", "SEBO" }
 -- de que rua sai cada viela (na fatia, lado -1 = a rua w, 1 = a seguinte) e a que distância do centro
 local VIELAS = {
-	{ fatia = 1, lado = -1, z = 330 }, { fatia = 1, lado = 1, z = 260 }, { fatia = 2, lado = 1, z = 330 }, { fatia = 3, lado = -1, z = 290 }, { fatia = 4, lado = -1, z = 290 },
+	{ fatia = 1, lado = -1, z = 330 }, { fatia = 3, lado = 1, z = 330 }, { fatia = 2, lado = 1, z = 330 }, { fatia = 3, lado = -1, z = 290 }, { fatia = 4, lado = -1, z = 290 },
 	{ fatia = 4, lado = 1, z = 400 }, { fatia = 5, lado = -1, z = 400 }, { fatia = 5, lado = 1, z = 300 }, { fatia = 6, lado = 1, z = 360 },
 }
 

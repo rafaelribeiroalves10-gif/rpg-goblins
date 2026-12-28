@@ -94,7 +94,7 @@ type Estado = {
 type Rota = { pontos: { PathWaypoint }, i: number, alvo: Vector3, criada: number }
 -- um ninho: os zumbis do grupo, quantos morreram, até quando fica vazio e se espera o jogador sair de perto
 -- tamanho: quantos nasceram (todos mortos = esconderijo); esconderijo: o caixote que está lá agora (um por vez)
-type Ninho = { pos: Vector3, grande: boolean, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
+type Ninho = { pos: Vector3, grande: boolean, chefe: string?, membros: { Model }, mortos: number, vazioAte: number, esperaSair: boolean,
 	tamanho: number, esconderijo: BasePart? }
 local vivos: { [Model]: Estado } = {}
 local proxNum = 0
@@ -875,6 +875,8 @@ local function escolherAlvo(e: Estado, alvos: { BasePart }, agora: number): Base
 		local d = (a.Position - pos).Magnitude
 		local n = MenteZumbi.nota(d, perseguindo[a] or 0, a == e.alvo, Config.ZUMBI_DIVIDE)
 		if n >= nota then continue end
+		local nh = e.ninho
+		if nh and nh.chefe and (a.Position - nh.pos).Magnitude > Config.MINICHEFE.CERCO then continue end -- defende o lugar dele: não vai longe
 		if not e.horda then -- a horda sabe onde todo mundo está
 			local deitado = a.Parent ~= nil and a.Parent:GetAttribute("Deitado") ~= nil
 			local fator = (if deitado and not irritado then Config.DEITADO_FARO else 1) * Genetica.fator(a.Parent, "faro") -- deitado: passa mais despercebido
@@ -1162,7 +1164,7 @@ local ninhos: { Ninho } = {}
 local function cuidarNinhos(alvos: { BasePart }, agora: number)
 	local lista = Predios.ninhos() -- os prédios vão sendo montados aos poucos: a lista cresce
 	for i = #ninhos + 1, #lista do
-		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false, tamanho = 0, esconderijo = nil })
+		table.insert(ninhos, { pos = lista[i].pos, grande = lista[i].grande, chefe = lista[i].chefe, membros = {}, mortos = 0, vazioAte = 0, esperaSair = false, tamanho = 0, esconderijo = nil })
 	end
 	-- quantos zumbis de ninho estão vivos
 	local total = 0
@@ -1174,7 +1176,7 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 		if #nh.membros > 0 and #vivosNh == 0 then
 			-- acabou o grupo: se mataram alguém, o ninho fica vazio um tempo; se só sumiram (longe), enche de novo
 			if nh.mortos > 0 then
-				nh.vazioAte = agora + Config.NINHO_VOLTA
+				nh.vazioAte = agora + (if nh.chefe then Config.MINICHEFE.VOLTA else Config.NINHO_VOLTA)
 				nh.esperaSair = true
 			end
 			-- limparam o grupo inteiro: aparece o esconderijo do ninho (loot raro)
@@ -1203,11 +1205,13 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 		if agora < nh.vazioAte or maisPerto > Config.NINHO_ATIVA or maisPerto < 10 then continue end
 		local faixa = if nh.grande then Config.NINHO_GRANDE else Config.NINHO_PEQUENO
 		local n = rng:NextInteger(faixa[1], faixa[2])
-		if total + n > Config.NINHO_MAX then continue end
+		if nh.chefe then n = 1 + Config.MINICHEFE.GUARDAS elseif total + n > Config.NINHO_MAX then continue end
 		for k = 1, n do
-			local tipo = if nh.grande and k == 1 and rng:NextNumber() < 0.3 then "brutamontes" else sortearTipo()
+			local guardiao = nh.chefe ~= nil and k == 1 -- o chefe do lugar: mais fraco que o da onda, e mais duro com mais gente
+			local tipo = if guardiao then nh.chefe :: string elseif nh.grande and not nh.chefe and k == 1 and rng:NextNumber() < 0.3 then "brutamontes" else sortearTipo()
 			local off = if k == 1 then Vector3.zero else Vector3.new(rng:NextNumber(-2.2, 2.2), 0, rng:NextNumber(-2.2, 2.2))
-			local m = criar(tipo, nh.pos + off, false)
+			if nh.chefe and k > 1 then local a = k * math.pi * 2 / Config.MINICHEFE.GUARDAS; off = Vector3.new(math.cos(a), 0, math.sin(a)) * 3.2 end
+			local m = criar(tipo, nh.pos + off, false, if guardiao then { vida = Config.MINICHEFE.VIDA * (1 + 0.45 * math.max(0, Personagens.emJogo() - 1)), velocidade = 1, blindado = false, dano = Config.MINICHEFE.DANO } else nil)
 			local e = m and vivos[m]
 			if m and e then
 				e.ninho = nh
@@ -1215,6 +1219,7 @@ local function cuidarNinhos(alvos: { BasePart }, agora: number)
 				e.chefe = tipo == "brutamontes" and k == 1 and nh.grande
 				e.casa = nh.pos
 				m:SetAttribute("Dormindo", true)
+				if guardiao then m:SetAttribute("MiniChefe", true) end
 				table.insert(nh.membros, m)
 			end
 		end

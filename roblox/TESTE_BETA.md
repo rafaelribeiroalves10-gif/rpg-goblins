@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.84.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.85.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.84.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.85.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -792,3 +792,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Gavetas, geladeira, forno, armários, máquina de lavar e máquina de lanches abrem e têm coisa dentro
 - [ ] Os zumbis saem dos ninhos e conseguem subir e descer as escadas
 - [ ] O jogo não trava ao chegar perto dos dois prédios no celular
+
+## Novo na 0.85 (ruas menores, becos, vielas e supermercado)
+- [ ] Ir de uma rua grande a outra pela rua menor, de moto e a pé, sem engasgar na esquina
+- [ ] Atravessar um beco inteiro; o portão do quintal abre; subir a escada de mão até a laje
+- [ ] Entrar numa viela a pé e de moto e sair no largo do beco; na do Morro, subir a escadaria
+- [ ] Mercadão: geladeiras, freezers, caixas, gavetas e cofre abrem e têm coisa dentro
+- [ ] O Açougueiro está dormindo no açougue com três ajudantes, acorda, luta e a barra de vida aparece
+- [ ] Ele passa entre as gôndolas sem ficar preso e volta para o mercado se você for embora
+- [ ] Morto, ele deixa três prêmios raros
+- [ ] O jogo não trava andando pelas ruas novas no celular

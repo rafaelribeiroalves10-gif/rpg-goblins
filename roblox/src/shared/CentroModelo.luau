@@ -243,6 +243,9 @@ local function tabuas(P: Planta, emU: boolean, a0: number, a1: number, fixo: num
 	for n = 0, math.floor((y1 - y0) / 1.2) - 1 do local c = MADEIRA:Lerp(MAD_ESC, n % 2 * 0.4); if emU then P.S(a0 - 0.3, y0 + 0.15 + n * 1.2, fixo, a1 - a0 + 0.6, 0.85, 0.24, c, M.Wood) else P.S(fixo, y0 + 0.15 + n * 1.2, a0 - 0.3, 0.24, 0.85, a1 - a0 + 0.6, c, M.Wood) end end
 end
 
+-- o supermercado também usa
+CentroModelo.planta, CentroModelo.corpo, CentroModelo.lanches, CentroModelo.escrivaninha = planta, corpo, lanches, escrivaninha
+
 -- ===================== escritório =====================
 local function escritorio(o: Obra)
 	local r, mod = o.r, o.mod

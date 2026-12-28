@@ -17,6 +17,7 @@ local FabricaModelo = require(ReplicatedStorage.Shared.FabricaModelo)
 local AvenidaModelo = require(ReplicatedStorage.Shared.AvenidaModelo)
 local VilaModelo = require(ReplicatedStorage.Shared.VilaModelo)
 local CentroModelo = require(ReplicatedStorage.Shared.CentroModelo)
+local SupermercadoModelo = require(ReplicatedStorage.Shared.SupermercadoModelo)
 local TravessasModelo = require(ReplicatedStorage.Shared.TravessasModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
@@ -92,6 +93,8 @@ local function lugar(nome: string): Vector3?
 			local pos, giro = CentroModelo.quadro(if string.sub(nome, 1, 10) == "escritorio" then "escritorio" else "apartamentos")
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * noCentro
 		end
+		local noMercado = ({ supermercado = Vector3.new(0, 4, 8), supermercadoAcougue = Vector3.new(-14, 4, 34), supermercadoDeposito = Vector3.new(22, 4, 61), supermercadoTelhado = Vector3.new(0, 19, 48) } :: { [string]: Vector3 })[nome]
+		if noMercado then local pos, giro = SupermercadoModelo.quadro("supermercado"); return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * noMercado end
 		local naTravessa = TravessasModelo.ponto(nome) -- travessa1..6, travessaFora1..6, beco1..6, viela1..9
 		if naTravessa then return naTravessa end
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end

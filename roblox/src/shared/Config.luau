@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.84.0-beta",
+	VERSAO = "0.85.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -438,6 +438,8 @@ local Config = {
 	NINHO_ACORDA = 16, -- jogador a essa distância acorda o grupo (tiro, barulho e dano também acordam)
 	NINHO_VOLTA = 300, -- segundos até um ninho limpo encher de novo (e só sem ninguém por perto)
 	NINHO_MAX = 30, -- zumbis de ninho vivos ao mesmo tempo no mapa (fora o limite dos que vagam)
+	-- chefe que toma conta de um lugar (o Açougueiro no supermercado): ninho com um chefe das ondas, mais fraco
+	MINICHEFE = { VIDA = 0.65, DANO = 0.8, GUARDAS = 3, VOLTA = 1200, CERCO = 95, BARRA = 90 }, -- VOLTA: segundos até voltar; CERCO: não persegue além disso; BARRA: de perto, aparece a vida dele
 	NINHO_GRANDE = { 4, 7 }, -- tamanho do grupo nos prédios caídos (às vezes com um brutamontes de chefe)
 	NINHO_PEQUENO = { 2, 3 }, -- tamanho do grupo nas ruínas e terrenos baldios da cidade
 	-- carros abandonados da cidade: segurar E para vasculhar (porta-luvas e porta-malas)

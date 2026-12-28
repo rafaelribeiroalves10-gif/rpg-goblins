@@ -18,6 +18,7 @@ local Inventario = require(script.Parent.Inventario)
 local Avenida = require(script.Parent.Avenida)
 local Vila = require(script.Parent.Vila)
 local Centro = require(script.Parent.Centro)
+local Supermercado = require(script.Parent.Supermercado)
 local Fabrica = require(script.Parent.Fabrica)
 local Hospital = require(script.Parent.Hospital)
 local Portas = require(script.Parent.Portas)
@@ -27,7 +28,7 @@ local Predios = {}
 local pronto = false
 
 -- ninhos de zumbi: onde os grupos nascem nas ruínas (os mesmos pontos do loot, que ficam no chão lá dentro)
-export type PontoNinho = { pos: Vector3, grande: boolean }
+export type PontoNinho = { pos: Vector3, grande: boolean, chefe: string? }
 local ninhos: { PontoNinho } = {}
 local RUINAS_GRANDES: { [string]: boolean } = { hotel = true, torre = true, shopping = true }
 function Predios.ninhos(): { PontoNinho }
@@ -261,23 +262,26 @@ local function montarEscola()
 	end
 	for _, g in BairrosModelo.predios() do montar(g.tipo, g.pos, g.giro) end
 	local doQuartel, largados = Quartel.montar(pasta, parte, escadaDeMao)
-	for _, n in doQuartel do table.insert(ninhos, n) end
+	for _, n in doQuartel do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in largados do table.insert(carros, v) end
 	local doHospital, naPorta = Hospital.montar(pasta, parte, escadaDeMao)
-	for _, n in doHospital do table.insert(ninhos, n) end
+	for _, n in doHospital do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in naPorta do table.insert(carros, v) end
 	local daFabrica, sucateados = Fabrica.montar(pasta, parte, escadaDeMao)
-	for _, n in daFabrica do table.insert(ninhos, n) end
+	for _, n in daFabrica do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in sucateados do table.insert(carros, v) end
 	local daAvenida, noPosto = Avenida.montar(pasta, parte, escadaDeMao)
-	for _, n in daAvenida do table.insert(ninhos, n) end
+	for _, n in daAvenida do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in noPosto do table.insert(carros, v) end
 	local daVila, naVila = Vila.montar(pasta, parte, escadaDeMao)
-	for _, n in daVila do table.insert(ninhos, n) end
+	for _, n in daVila do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in naVila do table.insert(carros, v) end
 	local doCentro, noCentro = Centro.montar(pasta, parte, escadaDeMao)
-	for _, n in doCentro do table.insert(ninhos, n) end
+	for _, n in doCentro do table.insert(ninhos, { pos = n.pos, grande = n.grande }) end
 	for _, v in noCentro do table.insert(carros, v) end
+	local doMercado, noMercado = Supermercado.montar(pasta, parte, escadaDeMao)
+	for _, n in doMercado do table.insert(ninhos, n) end
+	for _, v in noMercado do table.insert(carros, v) end
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")

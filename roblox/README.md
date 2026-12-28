@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.84.0)
+## Versão beta (0.85.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -435,6 +435,20 @@ sistema `Centro`). Dá para entrar em todas as salas, e tudo que tem porta, gave
 - **Zumbis e achados:** ninhos nos andares, no pátio e nos telhados; comida nas cozinhas, roupa nos armários, munição
   com quem se barricou, cofres e armas soltas.
 - As texturas entram sozinhas, pela mesma regra do resto do mapa.
+
+## Ruas menores, becos, vielas e o supermercado (0.85.0)
+
+- **Ruas menores** (`TravessasModelo`): dois anéis, a 226 e a 575 studs do centro, ligam as 6 ruas grandes, com casas,
+  lojinhas, ruínas, terrenos murados, postes com fio e carros largados. As calçadas das ruas grandes abrem nas esquinas.
+- **Becos:** um em cada fatia entre duas ruas, em ziguezague pelos fundos dos prédios, com caçamba, varal, quintal de portão
+  que abre, escada de mão até a laje e um largo no meio.
+- **Vielas:** nove, só a pé ou de moto, das ruas grandes até o largo do beco. As duas do Morro têm escadaria.
+- Quem monta é o `BairrosModelo`, por último: o que é novo só ocupa o que está livre (`cabe`/`marca`).
+- **Mercadão Pedravale** (`SupermercadoModelo`, sistema `Supermercado`), na Rua do Mercado, ao lado da feira:
+  estacionamento, caixas, gôndolas, hortifrúti, padaria, bebidas, congelados, açougue, câmara fria, vestiário,
+  gerência com cofre e depósito com doca.
+- **O Açougueiro toma conta do mercado:** é o chefe da onda 5 com 65% da vida e três ajudantes. Dorme na frente do açougue,
+  não persegue para longe e volta 20 minutos depois de morto (`MINICHEFE` no Config). A barra de vida aparece de perto.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

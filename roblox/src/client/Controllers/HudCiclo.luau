@@ -168,6 +168,7 @@ function HudCiclo.start()
 			info.Text = string.format("ONDA %d EM %d:%02d", proxima, math.floor(falta / 60), falta % 60)
 			if falta <= Config.ONDA_ALERTA then info.TextColor3 = if falta % 2 == 0 then COR.vermelho else COR.texto end
 		end
+		local mini: Instance? = nil
 		for _, z in CollectionService:GetTagged("Zumbi") do
 			local ehChefe, ehTerno = z:GetAttribute("Chefe"), z:GetAttribute("Terno")
 			if not ehChefe and not ehTerno then continue end
@@ -175,12 +176,18 @@ function HudCiclo.start()
 			if not hum then continue end
 			if ehTerno then
 				if hum.Health > 0 then terno = hum end
+			elseif z:GetAttribute("MiniChefe") then -- o que defende um lugar: só de perto e acordado, e nunca por cima do chefe da onda
+				local corpo, meu = z:FindFirstChild("HumanoidRootPart"), Players.LocalPlayer.Character
+				local raiz = meu and meu:FindFirstChild("HumanoidRootPart")
+				if hum.Health > 0 and not z:GetAttribute("Dormindo") and corpo and corpo:IsA("BasePart") and raiz and raiz:IsA("BasePart") and (corpo.Position - raiz.Position).Magnitude < Config.MINICHEFE.BARRA then mini = z end
 			elseif hum.Health > 0 then -- dois juntos (os gêmeos): soma
 				vidaChefe += hum.Health
 				maxChefe += hum.MaxHealth
 				nomeChefe = tostring(z:GetAttribute("NomeChefe"))
 			end
 		end
+		local hm = if mini and maxChefe == 0 then mini:FindFirstChildOfClass("Humanoid") else nil
+		if mini and hm then vidaChefe, maxChefe, nomeChefe = hm.Health, hm.MaxHealth, tostring(mini:GetAttribute("NomeChefe")) end
 		barraChefe.caixa.Visible = maxChefe > 0
 		if maxChefe > 0 then
 			barraChefe.texto.Text = nomeChefe
