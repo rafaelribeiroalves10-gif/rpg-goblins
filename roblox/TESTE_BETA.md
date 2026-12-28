@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.89.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.90.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.89.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.90.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -836,3 +836,9 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 3. Nade até as comportas dos dois lados do rio: não pode passar nem subir.
 4. Tente subir nos prédios do paredão (carro encostado, laje da favela, guarita do quartel). Anote por onde deu.
 5. Passe uma noite perto do paredão: os zumbis têm de vir de dentro da cidade.
+
+## Novo na 0.90 (árvores e gramas)
+1. Painel (P) → IR PARA → **RIO TIETE E PONTE**: veja ipê, mangueira e coqueiro na ciclovia. O tronco segura, a copa não.
+2. Passe por dentro da grama e do capim: não pode prender o boneco nem a moto.
+3. Ande pelos terrenos vazios atrás das ruas: tem árvore e mato, e nenhum em cima de rua, casa ou beco.
+4. No celular, veja se a grama some de longe sem ficar piscando e se trava.

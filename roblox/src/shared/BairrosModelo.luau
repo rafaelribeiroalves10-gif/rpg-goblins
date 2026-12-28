@@ -27,6 +27,7 @@ local ParqueModelo = require(script.Parent.ParqueModelo)
 local RioModelo = require(script.Parent.RioModelo)
 local MargemModelo = require(script.Parent.MargemModelo)
 local FechoModelo = require(script.Parent.FechoModelo)
+local PlantasModelo = require(script.Parent.PlantasModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -126,6 +127,48 @@ local function cruzam(a: Area, b: Area): boolean
 	return true
 end
 
+-- ===================== o verde dos terrenos vazios =====================
+type Planta = { p: Vector3, tipo: string, arvore: boolean, e: number }
+local plantas: { Planta } = {}
+local ARVORES, MATO = 95, 280
+local function plantar(cheio: { Area })
+	local r = sorteador(20260)
+	local function livre(p: Vector3, m: number): boolean
+		if not FechoModelo.dentro(p, m) or RuasModelo.naRua(p, m * 0.6) then return false end
+		for _, a in cheio do
+			local c, s = math.cos(a.giro), math.sin(a.giro)
+			local x, z = p.X * c - p.Z * s, p.X * s + p.Z * c
+			if x > a.x0 - m and x < a.x1 + m and z > a.z0 - m and z < a.z1 + m then return false end
+		end
+		return true
+	end
+	local troncos: { Area } = {}
+	local n, t = 0, 0
+	while n < ARVORES and t < 6000 do
+		t += 1
+		local p, e = Vector3.new(r(-880, 880), 0, r(-880, 880)), r(0.85, 1.25)
+		local perto = false
+		for _, q in plantas do if (q.p - p).Magnitude < 17 then perto = true; break end end
+		if perto or not livre(p, 6.5) then continue end
+		n += 1
+		table.insert(plantas, { p = p, tipo = PlantasModelo.ARVORES[n % 3 + 1], arvore = true, e = e })
+		table.insert(troncos, { giro = 0, x0 = p.X - 1.4, x1 = p.X + 1.4, z0 = p.Z - 1.4, z1 = p.Z + 1.4 })
+	end
+	-- o mato nasce em touceiras: metade em volta das árvores, metade solto
+	n, t = 0, 0
+	while n < MATO and t < 6000 do
+		t += 1
+		local c = if t % 2 == 0 and #troncos > 0 then plantas[math.floor(r(1, #troncos + 0.99))].p else Vector3.new(r(-880, 880), 0, r(-880, 880))
+		local tipo = PlantasModelo.GRAMAS[math.floor(r(1, 3.99))]
+		for _ = 1, 4 do
+			local a, d = r(0, 2 * math.pi), r(2.4, 8)
+			local p = c + Vector3.new(math.sin(a) * d, 0, math.cos(a) * d)
+			if livre(p, 1.8) then n += 1; table.insert(plantas, { p = p, tipo = tipo, arvore = false, e = r(0.8, 1.35) }) end
+		end
+	end
+	for _, a in troncos do table.insert(areas, a) end -- entulho e zumbi não nascem dentro do tronco
+end
+
 local function planejar(): { LadoPronto }
 	local ja = lados
 	if ja then return ja end
@@ -204,6 +247,7 @@ local function planejar(): { LadoPronto }
 			table.insert(cheio, q); table.insert(areas, q)
 		end,
 	})
+	plantar(cheio)
 	lados = L
 	return L
 end
@@ -253,6 +297,14 @@ function BairrosModelo.montar(): { Trecho }
 	table.insert(lista, { nome = "RIO TIETE", giro = RuasModelo.giro(RioModelo.RUA), solido = rio.solido, visual = rio.visual, loot = {}, movel = rio.inclinado, abrir = rio.abrir, escadas = rio.escadas, achados = rio.suprimentos, vagas = rio.vagas })
 	local margem, casas = MargemModelo.montar()
 	table.insert(lista, { nome = "OUTRA MARGEM", giro = RuasModelo.giro(RioModelo.RUA), solido = margem.solido, visual = margem.visual, loot = casas, movel = margem.inclinado, abrir = margem.abrir, escadas = margem.escadas, vagas = margem.vagas })
+	local verde: { Moveis.Lista } = { {}, {}, {}, {}, {}, {} } -- um modelo por fatia do mapa
+	local r = sorteador(777)
+	for _, p in plantas do
+		local I = verde[math.floor(math.atan2(p.p.X, p.p.Z) / (math.pi / 3)) % 6 + 1]
+		local q = CFrame.new(p.p) * CFrame.Angles(0, r(0, 2 * math.pi), 0)
+		if p.arvore then PlantasModelo.arvore(I, q, p.tipo, p.e, r) else PlantasModelo.grama(I, q, p.tipo, p.e, r) end
+	end
+	for k, I in verde do table.insert(lista, { nome = `VERDE {k}`, giro = 0, solido = {}, visual = {}, loot = {}, movel = I }) end
 	for _, p in FechoModelo.montar() do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = {}, movel = p.mod.inclinado, abrir = p.mod.abrir }) end
 	return lista
 end

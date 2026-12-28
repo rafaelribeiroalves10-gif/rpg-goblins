@@ -10,6 +10,7 @@ local Letras = require(script.Parent.Letras)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Moveis = require(script.Parent.MoveisModelo)
 local FabricaModelo = require(script.Parent.FabricaModelo)
+local PlantasModelo = require(script.Parent.PlantasModelo)
 
 local RioModelo = {}
 
@@ -22,7 +23,7 @@ RioModelo.PASSARELA, RioModelo.ADUTORA = -250, 236 -- x das outras travessias
 local hex = Color3.fromHex
 local M = Enum.Material
 local rad, sin, cos = math.rad, math.sin, math.cos
-local CONCRETO, CONC_ESC, CONC_CL, LODO, TERRA = hex("#8d877d"), hex("#635f58"), hex("#a8a295"), hex("#3f3d2c"), hex("#5e4e3a")
+local CONCRETO, CONC_ESC, CONC_CL, LODO = hex("#8d877d"), hex("#635f58"), hex("#a8a295"), hex("#3f3d2c")
 local FERRO, FERRO_CL, FERRUGEM, PRETO, BRANCO = hex("#3a3d41"), hex("#7d838a"), hex("#7a4a2e"), hex("#1c1d1f"), hex("#e2ddcf")
 local VERMELHO, AMARELO, AZUL, VERDE, LARANJA = hex("#a83228"), hex("#d8a62a"), hex("#3d6e8f"), hex("#4f7a5a"), hex("#c9702a")
 local ASFALTO, GRAMA, MATO, TRONCO, ESPUMA, ESGOTO = hex("#3c3936"), hex("#6a7340"), hex("#8a8448"), hex("#4a3a2c"), hex("#cfc9b4"), hex("#4b4a30")
@@ -55,25 +56,16 @@ local function garca(I: L, q: CFrame)
 end
 
 -- ============================== mato e árvores ==============================
+-- 1 mangueira, 2 seca, 3 ipê, 4 coqueiro (os modelos são do PlantasModelo)
 local function arvore(o: FabricaModelo.Obra, x: number, z: number, tipo: number, e: number)
 	local r = o.r
+	if tipo ~= 2 then PlantasModelo.arvore(o.mod.inclinado, o.onde(x, 0, z, r(0, 360)), ({ "mangueira", "", "ipe", "coqueiro" })[tipo], e, r); return end
 	local _, T = pincel(o.mod.inclinado, o.onde(x, 0, z, r(0, 360)))
-	if tipo == 1 then -- eucalipto: tronco claro e alto, copa rala lá em cima
-		local h = 22 * e
-		o.S(x - 0.6, 0, z - 0.6, 1.2, h, 1.2, hex("#a89a84"), M.Wood); T(0.2, h * 0.4, 0.55, 0.8, 3, 0.3, hex("#7d6a52"), M.Wood)
-		for k, p in { { 0, 1.5, 0, 5 }, { 2, -2, 1, 4 }, { -2, -3.4, -1, 3.8 }, { 0.6, -6.4, -1.8, 3 } } do T(p[1], h + p[2], p[3], p[4], 3.2, p[4], (if k % 2 == 0 then hex("#6b7a4e") else hex("#7c8a5a")), M.Grass, 0, k * 27, 0) end
-	elseif tipo == 2 then -- seca
-		o.S(x - 0.6, 0, z - 0.6, 1.2, 9 * e, 1.2, TRONCO, M.Wood); for k = 0, 3 do T(sin(k * 1.6) * 1.6, 7 * e + k * 0.9, cos(k * 1.6) * 1.6, 0.4, 4.4, 0.4, TRONCO, M.Wood, 42, k * 92, 0) end
-	else -- copada, ou chorão com os galhos caindo para a água
-		local c = if tipo == 3 then hex("#5f7438") else hex("#66803e")
-		o.S(x - 0.8 * e, 0, z - 0.8 * e, 1.6 * e, 8 * e, 1.6 * e, TRONCO, M.Wood); T(1.5 * e, 8 * e, 0, 0.8, 4.6 * e, 0.8, TRONCO, M.Wood, 0, 0, -38); T(-1.5 * e, 8.4 * e, 0, 0.8, 4.6 * e, 0.8, TRONCO, M.Wood, 0, 0, 34)
-		for k, p in { { 0, 13, 0, 6.6 }, { 3.6, 11.4, 1, 5.2 }, { -3.6, 11.8, -0.6, 5.4 }, { 0.2, 11, -3.6, 5 }, { -0.2, 11, 3.6, 4.8 } } do T(p[1] * e, p[2] * e, p[3] * e, p[4] * e, p[4] * 0.68 * e, p[4] * e, c:Lerp(TERRA, (k % 3) * 0.13), M.Grass, 0, k * 23, 0) end
-		if tipo == 3 then for k = 0, 9 do local a = k * 0.63; local h = r(3, 6) * e; T(sin(a) * 5.6 * e, 10 * e - h / 2, cos(a) * 5.6 * e, 0.8, h, 0.4, c:Lerp(GRAMA, r(0, 0.8)), M.Grass, 0, k * 36, 0) end end
-	end
+	o.S(x - 0.6, 0, z - 0.6, 1.2, 9 * e, 1.2, TRONCO, M.Wood); for k = 0, 3 do T(sin(k * 1.6) * 1.6, 7 * e + k * 0.9, cos(k * 1.6) * 1.6, 0.4, 4.4, 0.4, TRONCO, M.Wood, 42, k * 92, 0) end
 end
 local function tufo(o: FabricaModelo.Obra, x: number, z: number, y: number)
-	local r = o.r
-	for _ = 1, 3 do local h = r(0.6, 2.2); o.V(x + r(-1, 1), y, z + r(-1, 1), r(0.4, 1.1), h, r(0.4, 1.1), if r(0, 1) < 0.6 then GRAMA else MATO, M.Grass) end
+	local q = o.r(0, 1)
+	PlantasModelo.grama(o.mod.inclinado, o.onde(x, y, z, o.r(0, 360)), if q < 0.45 then "capim" elseif q < 0.8 then "baixa" else "flor", o.r(0.8, 1.25), o.r)
 end
 
 -- ============================== lixo ==============================
@@ -304,7 +296,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	for k = 0, 30 do -- o vazio entre as casas e o rio, só mato e umas árvores
 		local x = (if k % 2 == 0 then 1 else -1) * r(130, DENSO)
 		local fim = 600 - math.abs(x) * 0.577 + 62 -- as casas do anel recuam na diagonal
-		if longe(x, 2) and fim < 588 then if k % 3 == 0 then arvore(o, x, r(fim, 589), 1 + k % 4, r(0.8, 1.2)) end; for _ = 1, 3 do tufo(o, x + r(-14, 14), r(fim, 594), 0) end end
+		if longe(x, 2) and fim < 588 then if k % 3 == 0 then arvore(o, x, r(fim, 589), 1 + k % 4, r(0.8, 1.2)) end; for _ = 1, 2 do tufo(o, x + r(-14, 14), r(fim, 594), 0) end end
 	end
 	for _, x in { -300, -206, -140, 104, 182, 296 } do -- bancos virados para o rio e postes
 		local B, P = pincel(I, onde(x, 0, 602, 0)); for j = 0, 2 do P(0, 1.6, -0.5 + j * 0.5, 5, 0.16, 0.42, hex("#8a6238"), M.Wood) end; B(0, 0.8, 0, 4.4, 1.4, 1.3, CONCRETO, M.Concrete); P(0, 2.7, -0.8, 5, 0.9, 0.14, hex("#8a6238"), M.Wood, -10, 0, 0)
@@ -333,7 +325,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 		if not longe(x, 0) or math.abs(x) > 300 or (x > 40 and x < 190) or math.abs(math.abs(x) - 225) < 9 or math.abs(math.abs(x) - 435) < 9 then continue end
 		arvore(o, x, r(692, 702), ({ 3, 1, 4, 2, 1 })[k % 5 + 1], r(0.8, 1.15)); if k % 2 == 0 then arvore(o, x + r(-8, 8), r(734, 742), 1 + k % 4, r(0.8, 1.25)) end
 	end
-	for _ = 1, 70 do local x = r(-DENSO, DENSO); if math.abs(x) > 17 and math.abs(x) < 306 then tufo(o, x, r(688, 744), 0) end end
+	for _ = 1, 48 do local x = r(-DENSO, DENSO); if math.abs(x) > 17 and math.abs(x) < 306 then tufo(o, x, r(688, 744), 0) end end
 	sofa(I, onde(92, 0, 722, 200), VERDE); do local _, P = pincel(I, onde(92, 0, 728, 20)); P(0, 1, 0, 3, 2.2, 2, hex("#3a3028"), M.Wood); P(0, 1.1, -1.02, 2.4, 1.6, 0.1, hex("#4a5a54"), M.Glass) end -- alguém ainda assiste TV no nada
 	for k = 0, 6 do lixo(I, onde(86 + r(-6, 14), 0, 724 + r(-4, 8), r(0, 360)), k, r) end
 	for _, x in { 60, 150 } do for _, z in { 740, 746.6 } do S(x + (z - 740) * 0, 0, z, 0.4, 7, 0.4, BRANCO, M.Metal) end; S(x, 7, 740, 0.4, 0.4, 7, BRANCO, M.Metal) end; V(60, 0, 726, 90, 0.04, 36, hex("#75654e"), M.Ground); for _, z in { 726, 761.6 } do V(60, 0.04, z, 90, 0.03, 0.4, BRANCO) end; V(105, 0.04, 726, 0.4, 0.03, 36, BRANCO) -- campinho de várzea

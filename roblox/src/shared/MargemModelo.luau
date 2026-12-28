@@ -9,6 +9,7 @@ local CidadeModelo = require(script.Parent.CidadeModelo)
 local FabricaModelo = require(script.Parent.FabricaModelo)
 local Letras = require(script.Parent.Letras)
 local Moveis = require(script.Parent.MoveisModelo)
+local PlantasModelo = require(script.Parent.PlantasModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 
 local MargemModelo = {}
@@ -21,7 +22,7 @@ MargemModelo.CAMPINHO = { 52, 158 } -- sem lote aqui: é o campinho do RioModelo
 local hex = Color3.fromHex
 local M = Enum.Material
 local ASFALTO, REMENDO, CALCADA, MEIO_FIO, CONCRETO = hex("#3c3936"), hex("#2e2b29"), hex("#9a948a"), hex("#7d776e"), hex("#8d877d")
-local FERRO, PRETO, BRANCO, AMARELO, VIDRO, TIJOLO, ZINCO, TRONCO = hex("#3a3d41"), hex("#1c1d1f"), hex("#e2ddcf"), hex("#c9a23a"), hex("#4d5c61"), hex("#9a5a44"), hex("#8a8f92"), hex("#4a3a2c")
+local FERRO, PRETO, BRANCO, AMARELO, VIDRO, TIJOLO, ZINCO = hex("#3a3d41"), hex("#1c1d1f"), hex("#e2ddcf"), hex("#c9a23a"), hex("#4d5c61"), hex("#9a5a44"), hex("#8a8f92")
 local PAREDES = { hex("#c9b48e"), hex("#a9bdb4"), hex("#d9b98a"), hex("#b98a78"), hex("#a8a294"), hex("#8fa3a8") }
 local LOJAS = { "BAR DO RIO", "BORRACHARIA", "ISCAS E PESCA", "MERCEARIA", "AUTO PECAS", "MARMITEX", "DESMANCHE", "SALAO", "PADARIA", "MATERIAIS" }
 local GALPOES = { "RECICLAGEM", "TRANSPORTES", "DEPOSITO", "AREIA E PEDRA" }
@@ -136,11 +137,12 @@ function MargemModelo.montar(): (FabricaModelo.Modelo, { Vector3 })
 		V(L.x0 + 1, y, if sul then L.z0 - 0.3 else L.z1, lw - 2, px * 5 + 1, 0.3, if galpao then hex("#3a4a5c") else hex("#2a2c30"), M.Metal)
 		Letras.escrever(mod.visual, q.nome, (L.x0 + L.x1) / 2, y + 0.5 + px * 2.5, if sul then L.z0 - 0.32 else L.z1 + 0.32, px, 0.1, if sul then -1 else 1, BRANCO)
 	end
-	-- fundos: árvores e tralha entre os lotes e os prédios que fecham
+	-- fundos: coqueiros e mato entre os lotes e os prédios que fecham
 	for k = 0, 12 do
 		local x = -X + 24 + k * 47 + r(-8, 8)
 		local z = FU - 3.4
-		S(x - 0.5, 0, z - 0.5, 1, 8, 1, TRONCO, M.Wood); local _, T = Moveis.pincel(mod.inclinado, CFrame.new(x, 0, z)); for n = 0, 2 do T((n - 1) * 1.6, 9 + n % 2 * 1.4, 0, 4, 2.4, 3.8, hex("#66803e"):Lerp(hex("#8a7440"), n * 0.15), M.Grass, 0, n * 28, 0) end
+		if k % 2 == 0 then PlantasModelo.arvore(mod.inclinado, CFrame.new(x, 0, z), "coqueiro", r(0.8, 1), r) end
+		for _ = 1, 3 do PlantasModelo.grama(mod.inclinado, CFrame.new(x + r(-12, 12), 0, z + r(-1, 2)), PlantasModelo.GRAMAS[math.floor(r(1, 3.99))], r(0.8, 1.2), r) end
 	end
 	-- barricada na chegada da ponte, com passagem no meio
 	for _, x in { -14, -10.4, 7, 10.6 } do S(x, 0, A0 - 16 + r(-1, 1), 3.4, 3, 1.6, BRANCO, M.Concrete); V(x + 0.3, 3, A0 - 15.8, 2.8, 1, 1.2, hex("#8a7a58"), M.Fabric) end
