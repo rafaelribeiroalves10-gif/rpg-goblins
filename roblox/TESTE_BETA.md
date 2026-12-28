@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.87.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.88.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.87.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.88.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -822,3 +822,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 6. Atire de cima da ponte em alguém na água: o tiro tem de passar pela superfície.
 7. Zumbi atrás de você: ele atravessa a ponte ou nada? Fica preso em algum lugar?
 8. No celular, olhe o rio inteiro da ponte e veja se trava.
+
+## Novo na 0.88 (a outra margem)
+1. Painel (P) → IR PARA → **OUTRA MARGEM** (ou atravesse a ponte dirigindo): dá para passar pela barricada de viatura?
+2. Ande a Av. Marginal de ponta a ponta, entre nas casas, lojas e galpões e pegue itens.
+3. Tente sair do mapa: atrás dos prédios, nas duas pontas e nadando rio abaixo. Não pode dar.
+4. Passe uma noite lá: a onda tem de chegar pela avenida ou pela ponte.
+5. No celular, veja se trava na avenida.

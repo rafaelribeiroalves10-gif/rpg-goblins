@@ -42,6 +42,7 @@ local Rede = require(script.Parent.Rede)
 local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
+local RuasModelo = require(Shared.RuasModelo)
 local EscolaModelo = require(Shared.EscolaModelo)
 
 local Zumbis = {}
@@ -321,7 +322,15 @@ local function pontoNascer(mn: number, mx: number, direcao: number?, abre: numbe
 		local folga = abre or 0
 		local ang, d = if direcao then direcao + rng:NextNumber(-folga, folga) else rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx) + k * 5 -- não achou: tenta mais longe
 		local p = Vector3.new(centro.X + math.cos(ang) * d, 0, centro.Z + math.sin(ang) * d)
-		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and not PredioModelo.dentro(p, 3)
+		local naAvenida = false
+		if k > 4 and Config.MAPA_ESTILO == "escola" then -- jogador na outra margem do rio: vêm pela Av. Marginal
+			local g, rua = RuasModelo.giro(RuasModelo.RIO.rua), RuasModelo.RIO
+			if centro.X * math.sin(g) + centro.Z * math.cos(g) > rua.ate then
+				local x = centro.X * math.cos(g) - centro.Z * math.sin(g) + (if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(mn, mx)
+				if math.abs(x) < 300 then p, naAvenida = RuasModelo.ponto(rua.rua, x, rua.fim + rng:NextNumber(3, 13)), true end
+			end
+		end
+		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and (naAvenida or not PredioModelo.dentro(p, 3))
 			and not (Config.MAPA_ESTILO == "escola" and EscolaModelo.dentro(p, 4))
 		for _, a in alvos do
 			if (a.Position - p).Magnitude < mn then ok = false end

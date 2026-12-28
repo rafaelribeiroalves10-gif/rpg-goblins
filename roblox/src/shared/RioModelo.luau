@@ -2,7 +2,8 @@
 -- O RIO TIETÊ do mapa da escola: canal reto, fundo e sujo que corta o mapa inteiro no fim da RUA DA FÁBRICA (rua 4).
 --   Barranco de concreto inclinado dos dois lados (dá para sair da água por qualquer ponto), 12 studs de água de nadar
 --   (Terrain, feita no sistema Mapa, que também abre o vão no chão), espuma, lixo boiando, aguapé, canos de esgoto.
---   Na cidade: ciclovia da marginal, árvores e capivaras. Do outro lado: o descampado, com as torres de alta tensão.
+--   Na cidade: ciclovia da marginal, árvores e capivaras. Do outro lado: uma faixa vazia com as torres de alta
+--   tensão e o campinho, e depois o bairro que fecha o mapa (MargemModelo).
 --   Atravessam: a PONTE da rua (com um buraco na pista), uma passarela de ferro e uma adutora.
 -- Desenhado no eixo da rua 4: z = para longe da escola, x = ao longo do rio. Entra no mapa pelo BairrosModelo.
 local Letras = require(script.Parent.Letras)
@@ -207,7 +208,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 		for _, s in { -1, 1 } do
 			local z = if s < 0 then Z0 - 8 else Z1 + 8
 			for _, x in { -17.4, 16.8 } do S(x, 0, z - 0.3, 0.6, 15, 0.6, FERRO, M.Metal) end; V(-17.4, 14.6, z - 0.2, 34.8, 0.5, 0.4, FERRO, M.Metal); V(-14, 11.4, z - 0.15, 28, 3.6, 0.3, hex("#2f6a48"), M.Metal)
-			Letras.escrever(mod.visual, "RIO TIETE", -5.4, 13.2, z + s * 0.2, 0.3, 0.08, s, BRANCO); Letras.escrever(mod.visual, if s < 0 then "DESCAMPADO" else "CENTRO", 7.6 - (if s < 0 then 0 else 1), 13.2, z + s * 0.2, 0.2, 0.08, s, AMARELO)
+			Letras.escrever(mod.visual, "RIO TIETE", -5.4, 13.2, z + s * 0.2, 0.3, 0.08, s, BRANCO); Letras.escrever(mod.visual, if s < 0 then "MARGINAL" else "CENTRO", 7.6 - (if s < 0 then 0 else 1), 13.2, z + s * 0.2, 0.2, 0.08, s, AMARELO)
 		end
 		o.carro("seda", "batido", VERMELHO, 5.2, 0.1, 629, false, 1, true); o.carro("picape", "queimado", FERRUGEM, 5, 0.1, 672, false, 1, true)
 		-- acampamento embaixo da ponte, na beira da cidade: laje, colchão, fogo apagado
@@ -254,7 +255,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 		espuma(24, 639, 26, 7); espuma(26, 662, 26, 7); espuma(-26, 650, 12, 8); espuma(PA + 8, 638, 12, 5); espuma(PA + 8, 662, 10, 5); espuma(AD + 9, 650, 14, 8)
 		for _ = 1, 12 do espuma(r(-DENSO, DENSO), r(630, 670), 7, 6) end
 		for k = 1, 110 do local x = r(-DENSO, DENSO); if math.abs(x) < 17 or math.abs(x - PA) < 4 or math.abs(x - AD) < 4 then continue end; lixo(I, onde(x, AG - 0.1, r(627, 673), r(0, 360)), k, r) end
-		for k = 1, 46 do local l = if k % 2 == 0 then 1 else -1; local d = r(-7, -2.4); lixo(I, onde(r(-DENSO, DENSO), 0, beira(l) + l * d, r(0, 360)), k * 2 + 1, r) end -- e nas beiras
+		for k = 1, 46 do local l = if k % 2 == 0 then 1 else -1; local d = r(-7, -2.4); lixo(I, onde(if l > 0 then r(-DENSO, DENSO) else r(-300, 300), 0, beira(l) + l * d, r(0, 360)), k * 2 + 1, r) end -- e nas beiras
 		for k = 1, 16 do -- ilhas de aguapé
 			local x, z = r(-DENSO, DENSO), if k % 2 == 0 then r(626, 634) else r(666, 674)
 			for j = 1, 8 do local px, pz = x + r(-4, 4), z + r(-2.4, 2.4); P(px, AG + 0.1, pz, r(1.2, 2.4), 0.24, r(1.2, 2.2), VERDE:Lerp(GRAMA, r(0, 1)), M.Grass, 0, r(0, 90), 0); P(px, AG + 0.6, pz, 0.5, 1, 0.5, hex("#5f8a3a"), M.Grass, r(-14, 14), 0, r(-14, 14)); if j % 4 == 0 then P(px, AG + 1.3, pz, 0.5, 0.6, 0.5, hex("#9a7ab0"), M.Plastic) end end
@@ -318,8 +319,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	capivara(I, onde(-88, AG - 1.3, 630, 90), false, 1); capivara(I, onde(-82, AG - 1.3, 632, 80), false, 1) -- nadando
 	for _, p in { { 60, 0.5, 615, 20 }, { -140, 0.5, 685, 190 }, { 122, AG + 1.9, 648, 60 }, { -34, AG + 0.2, 627, 0 }, { 344, 0.5, 615, -20 }, { -260, 4.8, 640, 90 } } do garca(I, onde(p[1], p[2], p[3], p[4])) end
 
-	-- ===== o outro lado: descampado =====
-	V(-11, 0, Z1, 22, 0.05, 60, hex("#6b5d4c"), M.Ground)
+	-- ===== o outro lado: a faixa vazia =====
 	for _, x in { -435, -225, 225, 435 } do torre(I, x, 716) end
 	do -- os cabos, com barriga, passam por cima da rua
 		local _, P = pincel(I, CFrame.new()); local T = { -FIM, -435, -225, 225, 435, FIM }
@@ -330,11 +330,11 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	end
 	for k = 0, 33 do -- mata ciliar rala; de 40 a 190 fica aberto de propósito
 		local x = -DENSO + 10 + k * 30 + r(-9, 9)
-		if not longe(x, 0) or (x > 40 and x < 190) or math.abs(math.abs(x) - 225) < 9 or math.abs(math.abs(x) - 435) < 9 then continue end
-		arvore(o, x, r(692, 702), ({ 3, 1, 4, 2, 1 })[k % 5 + 1], r(0.8, 1.15)); if k % 2 == 0 then arvore(o, x + r(-8, 8), r(738, 790), 1 + k % 4, r(0.8, 1.25)) end
+		if not longe(x, 0) or math.abs(x) > 300 or (x > 40 and x < 190) or math.abs(math.abs(x) - 225) < 9 or math.abs(math.abs(x) - 435) < 9 then continue end
+		arvore(o, x, r(692, 702), ({ 3, 1, 4, 2, 1 })[k % 5 + 1], r(0.8, 1.15)); if k % 2 == 0 then arvore(o, x + r(-8, 8), r(734, 742), 1 + k % 4, r(0.8, 1.25)) end
 	end
-	for _ = 1, 70 do local x = r(-DENSO, DENSO); if math.abs(x) > 13 then tufo(o, x, r(688, 800), 0) end end
-	for _, l in { -1, 1 } do for k = 0, 7 do local x = l * (530 + k * 60); arvore(o, x, if k % 2 == 0 then r(594, 606) else r(692, 720), 1 + k % 4, r(0.9, 1.2)) end end -- longe, só para não acabar de repente
+	for _ = 1, 70 do local x = r(-DENSO, DENSO); if math.abs(x) > 17 and math.abs(x) < 306 then tufo(o, x, r(688, 744), 0) end end
+	for _, l in { -1, 1 } do for k = 0, 7 do local x = l * (530 + k * 60); arvore(o, x, r(592, 606), 1 + k % 4, r(0.9, 1.2)) end end -- longe, só para não acabar de repente
 	sofa(I, onde(92, 0, 722, 200), VERDE); do local _, P = pincel(I, onde(92, 0, 728, 20)); P(0, 1, 0, 3, 2.2, 2, hex("#3a3028"), M.Wood); P(0, 1.1, -1.02, 2.4, 1.6, 0.1, hex("#4a5a54"), M.Glass) end -- alguém ainda assiste TV no nada
 	for k = 0, 6 do lixo(I, onde(86 + r(-6, 14), 0, 724 + r(-4, 8), r(0, 360)), k, r) end
 	for _, x in { 60, 150 } do for _, z in { 740, 746.6 } do S(x + (z - 740) * 0, 0, z, 0.4, 7, 0.4, BRANCO, M.Metal) end; S(x, 7, 740, 0.4, 0.4, 7, BRANCO, M.Metal) end; V(60, 0, 726, 90, 0.04, 36, hex("#75654e"), M.Ground); for _, z in { 726, 761.6 } do V(60, 0.04, z, 90, 0.03, 0.4, BRANCO) end; V(105, 0.04, 726, 0.4, 0.03, 36, BRANCO) -- campinho de várzea

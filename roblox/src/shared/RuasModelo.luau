@@ -21,7 +21,7 @@ RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao d
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.TRAVESSAS = { 226, 575 } -- a que distância do centro saem as ruas menores (TravessasModelo)
 RuasModelo.FIM = 640 -- onde as ruas acabam
-RuasModelo.RIO = { rua = 4, de = 616, ate = 684, fim = 726 } -- o rio (RioModelo) corta esta rua entre `de` e `ate`; ela acaba em `fim`
+RuasModelo.RIO = { rua = 4, de = 616, ate = 684, fim = 778 } -- o rio (RioModelo) corta esta rua entre `de` e `ate`; em `fim` ela chega na Av. Marginal (MargemModelo)
 RuasModelo.CONTINUA = { [5] = true, [6] = true } :: { [number]: boolean } -- não acabam em ruína: favela e quartel (QuartelModelo)
 RuasModelo.COM_BAIRRO = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
 -- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
@@ -223,11 +223,10 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 		end
 
 		-- ===== o fim: asfalto quebrado, blocos caídos e uma ruína para entrar (ninho) =====
-		if not RuasModelo.CONTINUA[i] then
-			local ACABA = if i == RuasModelo.RIO.rua then RuasModelo.RIO.fim else FIM
-			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(ACABA - 38, ACABA - 6), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
-			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(ACABA - 26, ACABA - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
-			local rz = ACABA + 6
+		if not RuasModelo.CONTINUA[i] and i ~= RuasModelo.RIO.rua then
+			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(FIM - 38, FIM - 6), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
+			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(FIM - 26, FIM - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
+			local rz = FIM + 6
 			for k = 0, 8 do
 				local x = -18 + k * 4
 				if k ~= 4 then S(x, 0, rz, 4, r(4, 12), 1.2, hex("#a89c8c"), M.Plaster) end -- frente, com a porta

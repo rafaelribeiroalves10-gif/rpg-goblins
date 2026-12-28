@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.87.0)
+## Versão beta (0.88.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -470,6 +470,13 @@ inclinado e 12 studs de água suja de nadar (água do Terrain; o chão do mapa �
 - Seis escadas saem da água, e o barranco também dá para subir andando.
 - Moto ou viatura vazia que afunda volta para o lugar dela; chamar a moto nadando deixa ela na beira.
 - A água não segura tiro, mira nem câmera (`RaycastParams.IgnoreWater`). Medidas em `RuasModelo.RIO`.
+
+## A outra margem (0.88.0)
+O lado do mapa depois do rio foi fechado (`Shared/MargemModelo`). A ponte agora chega na **Av. Marginal**, com casas, lojas,
+galpões e ruínas dos dois lados (itens e ninhos como nas outras ruas). Em volta, prédios altos e encostados não deixam
+sair do mapa; rio abaixo e rio acima, os fundos dos galpões vão até a borda.
+- Entre o rio e a avenida continua uma faixa vazia, com o campinho e as torres. A ruína do fim da rua saiu.
+- Entulho e zumbi não nascem fora da área fechada; com jogador na outra margem, eles vêm pela Av. Marginal.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

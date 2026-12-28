@@ -25,6 +25,7 @@ local CentroModelo = require(script.Parent.CentroModelo)
 local SupermercadoModelo = require(script.Parent.SupermercadoModelo)
 local ParqueModelo = require(script.Parent.ParqueModelo)
 local RioModelo = require(script.Parent.RioModelo)
+local MargemModelo = require(script.Parent.MargemModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -186,7 +187,7 @@ local function planejar(): { LadoPronto }
 		end
 	end
 	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
-	table.insert(areas, { giro = RuasModelo.giro(RioModelo.RUA), x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = RioModelo.Z0 - 13, z1 = RioModelo.Z1 + 46 })
+	table.insert(areas, { giro = RuasModelo.giro(RioModelo.RUA), x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = RioModelo.Z0 - 13, z1 = 1100 }) -- o rio, a outra margem e o que fica atrás dela
 	-- ruas menores, becos e vielas: por último, no que sobrou
 	local cheio: { Area } = {}
 	for _, l in { areas, lotados } do for _, a in l do table.insert(cheio, a) end end
@@ -249,6 +250,8 @@ function BairrosModelo.montar(): { Trecho }
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })
 	local rio = RioModelo.montar()
 	table.insert(lista, { nome = "RIO TIETE", giro = RuasModelo.giro(RioModelo.RUA), solido = rio.solido, visual = rio.visual, loot = {}, movel = rio.inclinado, abrir = rio.abrir, escadas = rio.escadas, achados = rio.suprimentos, vagas = rio.vagas })
+	local margem, casas = MargemModelo.montar()
+	table.insert(lista, { nome = "OUTRA MARGEM", giro = RuasModelo.giro(RioModelo.RUA), solido = margem.solido, visual = margem.visual, loot = casas, movel = margem.inclinado, abrir = margem.abrir, escadas = margem.escadas, vagas = margem.vagas })
 	return lista
 end
 

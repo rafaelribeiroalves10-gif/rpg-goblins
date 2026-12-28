@@ -99,7 +99,7 @@ local function lugar(nome: string): Vector3?
 		if naTravessa then return naTravessa end
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
 		if nome == "rio" then return RuasModelo.ponto(4, 22, 604, 4) end
-		if nome == "rioOutroLado" then return RuasModelo.ponto(4, 0, 694, 4) end
+		if nome == "rioOutroLado" then return RuasModelo.ponto(4, 0, 768, 4) end
 		if nome == "parque" then return RuasModelo.ponto(2, -18, 365, 4) end
 		if nome == "morroTopo" or nome == "dentroShopping" then
 			for _, g in BairrosModelo.predios() do
