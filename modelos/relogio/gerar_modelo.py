@@ -6,6 +6,8 @@ import pathlib, sys
 AQUI = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(AQUI.parent / 'olhos-verdes')); sys.dont_write_bytecode = True
 import numpy as np
 import gerar_modelo as g
+sys.path.insert(1, str(AQUI.parent)); import luta
+from luta import abre, braco_ate, meio
 V, J, IX, OS = g.V, g.J, g.IX, g.OS
 smin, smax, ss, elip, cone, dobra, ruido, esp, poli, hexc, mix = g.smin, g.smax, g.ss, g.elip, g.cone, g.dobra, g.ruido, g.esp, g.poli, g.hexc, g.mix
 un = lambda v: v / np.linalg.norm(v)
@@ -92,7 +94,7 @@ def torso(p):
     d = elip(p, V(0, 1.31, -.012), V(.170, .205, .112)); d = smin(d, elip(q, V(.075, 1.355, .035), V(.095, .080, .068)), .05)
     d = smin(d, cone(q, V(.040, 1.512, -.028), V(.200, 1.455, -.012), .050, .050), .045)
     cx, cz = np.interp(y, [.85, 1.0, 1.15, 1.3], [.192, .176, .162, .165]), np.interp(y, [.85, 1.0, 1.15, 1.3], [.150, .134, .116, .112])
-    tubo = (np.sqrt((p[:, 0] / cx) ** 2 + ((z + .004) / cz) ** 2) - 1) * .13; return smin(d, smax(tubo, y - 1.33, .06), .05)
+    tubo = (np.sqrt((p[:, 0] / cx) ** 2 + ((z + .004) / cz) ** 2) - 1) * .13; d = smin(d, smax(tubo, y - 1.33, .06), .05); return smin(d, cone(p, V(0, 1.42, -.050), V(0, 1.500, -.040), .078, .068), .04)
 def manga(q, corte=True):
     d = elip(q, V(.220, 1.420, -.010), V(.068, .080, .070)); d = smin(d, cone(q, V(.222, 1.41, -.01), V(.274, 1.215, -.012), .064, .071), .03)
     t = (q - V(.272, 1.222, -.012)) @ un(V(.071, -.27, -.005)); return (smax(d, t, .006) if corte else d), t
@@ -156,7 +158,7 @@ def c_iris(p, n, t):
     return mix(b, hexc('#ffffff'), ss(.0021, .0015, np.hypot(np.abs(p[:, 0]) - IRIS[0] + .0028, p[:, 1] - IRIS[1] - .0030)))
 def c_cabelo(p, n, t):
     M = np.array([dist_mecha(p, P, r) for P, r in MECHAS]); D = np.partition(M, 1, axis=0); qual = np.argmin(M, axis=0); tom = np.random.default_rng(3).uniform(0, 1, len(MECHAS))[qual]
-    traço = ss(.0016, .0004, D[1] - D[0]) * .85; f = ss(.55, 1, tom); b = mix(hexc('#4d3a28'), hexc('#735839'), ss(.0, .9, n[:, 1] * .6 + n[:, 2] * .5)); b = mix(b, hexc('#96764c'), f * ss(-.2, .8, n[:, 1]) * .6); b = mix(b, hexc('#3a2a1c'), ss(.35, 0, tom) * .45); return mix(b, hexc('#1c120c'), np.maximum(ss(.16, .42, t), traço))
+    traço = ss(.0016, .0004, D[1] - D[0]) * .85 * (g.FATOR == 1); f = ss(.55, 1, tom); b = mix(hexc('#4d3a28'), hexc('#735839'), ss(.0, .9, n[:, 1] * .6 + n[:, 2] * .5)); b = mix(b, hexc('#96764c'), f * ss(-.2, .8, n[:, 1]) * .6); b = mix(b, hexc('#3a2a1c'), ss(.35, 0, tom) * .45); return mix(b, hexc('#1c120c'), np.maximum(ss(.16, .42, t), traço))
 def c_camiseta(p, n, t): b = mix(hexc('#1d1d20'), hexc('#2b2b2f'), .5 + .5 * ruido(p, 7, 71)); return mix(b, hexc('#070708'), ss(.10, .34, t))
 def c_calca(p, n, t):
     b = mix(hexc('#4c5674'), hexc('#5f6988'), .5 + .5 * ruido(p, 9, 41)); b = mix(b, hexc('#353c56'), ss(.1, .8, -n[:, 2]) * .6); b = mix(b, hexc('#2a2f45'), ss(.12, .30, t)); return mix(b, hexc('#0c0e16'), ss(.30, .50, t))
@@ -192,28 +194,6 @@ g.PARTES[:] = [
 
 # ───────────── poses ─────────────
 rx, ry, rz = g.rx, g.ry, g.rz
-def quadro(d, n): d = un(d); n = un(n - d * (n @ d)); return np.column_stack([d, n, np.cross(d, n)])
-def de_q(q): x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-def meio(A, B, t):
-    a, b = g.quat(A), g.quat(B); c = a @ b
-    if c < 0: b, c = -b, -c
-    if c > .9995: return de_q(un(a + (b - a) * t))
-    o = np.arccos(c); return de_q((np.sin((1 - t) * o) * a + np.sin(t * o) * b) / np.sin(o))
-def leva(a, b):
-    a, b = un(a), un(b); v = np.cross(a, b); c = a @ b; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
-def braco_ate(R, Hq, L, punho, polo, dorso, mao=np.eye(3)):
-    """coloca o punho num ponto do mundo com o dorso da mão virado para 'dorso'"""
-    s = 1 if L == 'E' else -1; Rw, T = np.eye(3), Hq
-    for n, pai in (('quadril', None), ('coluna', 'quadril'), ('peito', 'coluna'), ('ombro' + L, 'peito'), ('braco' + L, 'ombro' + L)):
-        if pai: T = T + Rw @ (J[n] - J[pai])
-        if n[:5] != 'braco': Rw = Rw @ R.get(n, np.eye(3))
-    o, c, m = J['braco' + L], J['antebraco' + L], J['mao' + L]; l1, l2 = np.linalg.norm(c - o), np.linalg.norm(m - c); d = punho - T; D = min(np.linalg.norm(d), (l1 + l2) * .998); u = un(d); pl = un(polo - u * (polo @ u))
-    k = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D); cot = T + u * l1 * k + pl * l1 * np.sqrt(max(0, 1 - k * k)); db = -g.MN * V(s, 1, 1)
-    Rf = quadro(T + u * D - cot, dorso) @ quadro(m - c, db).T; a = leva(Rw @ (c - o), cot - T) @ Rw; b = leva(Rf @ (c - o), cot - T) @ Rf; Ru = meio(a, b, .45)
-    R['braco' + L] = Rw.T @ Ru; R['antebraco' + L] = Ru.T @ Rf; R['mao' + L] = mao
-EIXO_D = g.MF                                                                          # eixo em que os dedos dobram
-def gira(e, a): e = un(e); K = np.array([[0, -e[2], e[1]], [e[2], 0, -e[0]], [-e[1], e[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
-abre = lambda L, a: gira(EIXO_D * (V(1, 1, 1) if L == 'E' else V(-1, 1, 1)), a if L == 'E' else -a)
 def pernas(R, Hq, Rq, pes):
     for L, (x, z, giro, inc) in pes.items():
         a, M = g.sola_no_chao(L, x, 0, z, inc); s = 1 if L == 'E' else -1; M = ry(s * giro) @ M; R['pe' + L] = g.ik(R, L, Hq, Rq, a, .25 + giro).T @ M
@@ -240,4 +220,5 @@ def ativar(f):
     A, B = pe(a), pe(b); k = float(ss(0, 1, (f - t0) / (t1 - t0))); return {n: meio(A[0].get(n, np.eye(3)), B[0].get(n, np.eye(3)), k) for n in OS}, A[1] + (B[1] - A[1]) * k
 def andar(f): return g.quadro_andar(f, .36, .60, 0, False)
 g.CLIPES.clear(); g.CLIPES.update({'Energia': (3., 90, pose_cruz), 'Ativar': (6., 144, ativar), 'Andar': (1.15, 32, andar), 'Parado': (4., 32, parado)})
-if __name__ == '__main__': g.main(AQUI)
+if __name__ == '__main__':
+    L = luta.relogio(); g.main(AQUI, clipes={**g.CLIPES, **L}); g.main(AQUI, 'heroi-leve.glb', .30, {'Parado': g.CLIPES['Parado'], **L})

@@ -3,7 +3,7 @@
 Requer: pip install numpy scikit-image fast-simplification
 Uso:    python3 gerar_modelo.py
 Metros, Y para cima, olhando para +Z. "E" = esquerda do personagem (+X), "D" = direita (-X)."""
-import json, multiprocessing, os, pathlib, struct
+import json, multiprocessing, os, pathlib, struct, sys
 import numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
@@ -83,7 +83,7 @@ def torso(p):
     d = smin(d, cone(q, V(.035, 1.500, -.03), V(.205, 1.462, -.012), .056, .054), .045)  # trapézio
     d = smin(d, elip(p, V(0, 1.07, -.002), V(.142, .20, .100)), .07)                  # cintura
     d = smin(d, elip(q, V(.034, 1.12, .072), V(.034, .11, .034)), .03)                # abdômen
-    return d
+    return smin(d, cone(p, V(0, 1.42, -.050), V(0, 1.485, -.040), .078, .070), .04)     # nuca da camisa
 def manga(q, corte=True):
     d = elip(q, V(.222, 1.425, -.010), V(.073, .088, .074))
     d = smin(d, cone(q, V(.222, 1.42, -.01), V(.270, 1.235, -.012), .066, .0655), .03)
@@ -123,7 +123,7 @@ def braco(p):
         a = P + MD * (.088 - abs(f - .008) * .18) + MF * f; d = smin(d, dedo(q, a, MD + MF * f * 2.2, MN, comp, r, cu), .006)
     a = P + MD * .022 + MF * .030 + MN * .006
     d = smin(d, dedo(q, a, (MD * .90 + MF * .40) / .985, MN, .088, .0112, (.32, .22, .20)), .012)
-    m, t = manga(q, False); d = np.where(t < .012, np.maximum(d, m + .009 * ss(.012, -.004, t)), d)   # não fura a manga
+    m, t = manga(q, False); d = np.where(t < .012, np.maximum(d, m + .009 * ss(.012, -.004, t)), d); d = np.maximum(d, -.035 - t)   # não fura a manga
     return np.maximum(d, q[:, 1] - 1.42)
 
 def calca(p):
@@ -231,6 +231,10 @@ def montar_mechas():
             (-1.4, .62, (-1, .1, .1), .085, .010, .4, 1.6), (.8, 1.0, (.9, .3, 0), .085, .010, .3, 1.0), (-.2, 1.3, (.5, .4, .1), .060, .009, .4, .5), (2.4, .9, (.6, .5, -.8), .08, .011, .3, 1.4), (-2.3, .7, (-.7, .3, -.8), .085, .011, .3, 1.5),
             (1.62, -.02, (.7, -.7, .2), .075, .009, .2, 1.8), (-1.62, -.02, (-.7, -.7, .2), .080, .009, .2, 1.8)): mecha(az, el, dr, c, r, ca, vi)
 montar_mechas()
+def dist_mecha(s, P, r):
+    R = [r * .8, r, r * .92, r * .70, r * .42, .0014]; dm = np.full(len(s), 1e9)
+    for i in range(5): dm = np.minimum(dm, cone(s, P[i], P[i + 1], R[i], R[i + 1]))
+    return dm
 def cabelo(p):
     cal = elip(p, V(0, 1.750, -.018), V(.090, .108, .109))
     linha = np.interp(p[:, 2], [-.11, -.02, .02, .06, .09], [1.640, 1.685, 1.705, 1.745, 1.765]); d = smax(cal, linha - p[:, 1], .012)
@@ -257,7 +261,8 @@ hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
 mix = lambda a, b, t: a + (b - a) * np.asarray(t)[:, None]
 def tinta(sdf, p, n, e): return np.clip(1 - sdf(p + n * e) / e, 0, 1)          # vale côncavo = traço de nanquim
 def c_cabelo(p, n, t):
-    f = dobra(np.arctan2(p[:, 0], p[:, 2]) * 16 + p[:, 1] * 50 + ruido(p, 40, 21)); return mix(hexc('#08090a'), hexc('#24282a'), f * ss(.1, .8, n[:, 1]) * (1 - t))
+    M = np.array([dist_mecha(p, P, r) for P, r in MECHAS]); D = np.partition(M, 1, axis=0); tom = np.random.default_rng(3).uniform(0, 1, len(MECHAS))[np.argmin(M, axis=0)]
+    b = mix(hexc('#0b0c0e'), hexc('#2b3033'), ss(.35, 1, tom) * ss(-.3, .8, n[:, 1])); return mix(b, hexc('#020202'), np.maximum(ss(.16, .42, t), ss(.0016, .0004, D[1] - D[0]) * .9 * (FATOR == 1)))
 def c_cabeca(p, n, t):
     b = mix(hexc('#070808'), hexc('#0b0c0c'), ss(1.5, 1.6, p[:, 1])); g = np.exp(-(((np.abs(p[:, 0]) - .041) / .026) ** 2 + ((p[:, 1] - 1.688) / .017) ** 2)) * (p[:, 2] > .03); return mix(b, hexc('#2f8a35'), g * .75)
 def c_camisa(p, n, t):
@@ -315,11 +320,14 @@ def w_costas(p):
     W = zera(p); t = ss(.98, .78, p[:, 1]); lado = ss(.03, .20, np.abs(p[:, 0])) * ss(-.16, .02, p[:, 2]) * .8; e = p[:, 0] > 0
     W[:, IX['coxaE']] = t * lado * e; W[:, IX['coxaD']] = t * lado * ~e; W[:, IX['jaqueta']] = t * (1 - lado); W[:, IX['quadril']] = 1 - t; return W
 
+CEN = V(0, 1.50, -.015); ESC, DESCE = 1.09, V(0, .020, 0)                          # cabeça um pouco maior e pescoço mais curto
+def maior(f): return lambda p: f(CEN + (p + DESCE - CEN) / ESC) * ESC
+def cor_m(f): return lambda p, n, t: f(CEN + (p + DESCE - CEN) / ESC, n, t)
 # ───────────── nome, campo, caixa, passo, triângulos, cor, pesos, material, contorno ─────────────
 PARTES = [
- ('cabeca', cabeca, ((-.11, 1.40, -.14), (.11, 1.86, .13)), .0036, 9000, c_cabeca, w_cabeca, 'sombra', .0022),
- ('cabelo', cabelo, ((-.21, 1.60, -.21), (.21, 1.93, .19)), .0030, 26000, c_cabelo, w_fixo('cabeca'), 'cabelo', .0016),
- ('olhos', olhos, ((-.07, 1.67, .02), (.07, 1.705, .12)), .0011, 1600, cor1('#c8ffb8'), w_fixo('cabeca'), 'olhos', 0),
+ ('cabeca', maior(cabeca), ((-.12, 1.40, -.15), (.12, 1.88, .15)), .0036, 11000, cor_m(c_cabeca), w_cabeca, 'sombra', .0022),
+ ('cabelo', maior(cabelo), ((-.23, 1.57, -.23), (.23, 1.97, .20)), .0030, 40000, cor_m(c_cabelo), w_fixo('cabeca'), 'cabelo', .0016),
+ ('olhos', maior(olhos), ((-.08, 1.655, .02), (.08, 1.715, .14)), .0011, 1600, cor1('#c8ffb8'), w_fixo('cabeca'), 'olhos', 0),
  ('camisa', camisa, ((-.35, .94, -.18), (.35, 1.63, .17)), .0055, 22000, c_camisa, w_tronco, 'tecido', .0035),
  ('emblema', emblema, ((-.16, 1.25, .02), (.16, 1.47, .15)), .0016, 5000, cor1('#93bd80'), w_tronco, 'emblema', 0),
  ('bracos', braco, ((-.40, .70, -.09), (.40, 1.44, .15)), .0033, 30000, c_braco, w_braco, 'pele', .0028),
@@ -350,8 +358,9 @@ def malha(f, cx, h, alvo):
     g[np.linalg.norm(g, axis=1) < .5] = V(0, 1, 0)
     return v, t.astype(np.uint32), g
 
+FATOR = 1.
 def fazer(i):
-    nome, f, cx, h, alvo, fc, fw, mat, ct = PARTES[i]; v, t, n = malha(f, cx, h, alvo); return v, t, n, fc(v, n, tinta(f, v, n, .007)), np.maximum(fw(v), 0)
+    nome, f, cx, h, alvo, fc, fw, mat, ct = PARTES[i]; v, t, n = malha(f, cx, h, int(max(min(alvo, 1500), alvo * FATOR))); return v, t, n, fc(v, n, tinta(f, v, n, .007)), np.maximum(fw(v), 0)
 
 # ───────────── animação ─────────────
 def rx(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -404,7 +413,8 @@ CLIPES = {'Escada': (1.5, 36, lambda f: quadro_andar(f, .32, .60, .17, True)), '
           'Parado': (4., 32, quadro_parado), 'Poder': (3.6, 90, lambda f: quadro_parado(f, True))}
 
 # ───────────── GLB ─────────────
-def main(aqui=pathlib.Path(__file__).parent):
+def main(aqui=pathlib.Path(__file__).parent, nome_arq='heroi.glb', fator=1., clipes=None):
+    global FATOR; FATOR = fator; clipes = clipes or CLIPES
     bin_ = bytearray(); views, accs = [], []
     def acc(a, tipo, alvo=None, norm=False, mm=False):
         while len(bin_) % 4: bin_.append(0)
@@ -439,8 +449,8 @@ def main(aqui=pathlib.Path(__file__).parent):
     for n in OS: ibm[IX[n], 3, :3] = -J[n]
     k = len(OS); nos += [{'name': 'Corpo', 'mesh': 0, 'skin': 0}, {'name': 'Contorno', 'mesh': 1, 'skin': 0}, {'name': 'HeroiOlhosVerdes', 'children': [IX['quadril'], k, k + 1]}]
     anims = []
-    for nome, (dur, q, fn) in CLIPES.items():
-        fr = [fn((i % q) / q) for i in range(q + 1)]; ta = acc(np.linspace(0, dur, q + 1).astype(np.float32), 'SCALAR', mm=True); sm, ch = [], []
+    for nome, (dur, q, fn, *aberto) in clipes.items():
+        fr = [fn(i / q if aberto and aberto[0] else (i % q) / q) for i in range(q + 1)]; ta = acc(np.linspace(0, dur, q + 1).astype(np.float32), 'SCALAR', mm=True); sm, ch = [], []
         for n in OS:
             Q = np.array([quat(R.get(n, np.eye(3))) for R, _ in fr])
             for i in range(1, len(Q)):
@@ -452,6 +462,8 @@ def main(aqui=pathlib.Path(__file__).parent):
          'skins': [{'joints': list(range(len(OS))), 'skeleton': 0, 'inverseBindMatrices': acc(ibm.astype(np.float32), 'MAT4')}], 'materials': mats, 'animations': anims, 'accessors': accs, 'bufferViews': views}
     while len(bin_) % 4: bin_.append(0)
     g['buffers'] = [{'byteLength': len(bin_)}]; j = json.dumps(g, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4)
-    out = aqui / 'heroi.glb'; out.write_bytes(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(bin_)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(bin_), 0x004E4942) + bin_)
+    out = aqui / nome_arq; out.write_bytes(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(bin_)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(bin_), 0x004E4942) + bin_)
     print(f'total {tot} triângulos (+ contorno), {len(OS)} ossos, {out.stat().st_size / 1e6:.1f} MB')
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import luta; L = luta.olhos_verdes()
+    main(clipes={**CLIPES, **L}); main(nome_arq='heroi-leve.glb', fator=.30, clipes={'Parado': CLIPES['Parado'], **L})

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Duelo Verde</title>
+<meta name="claude:search" content="Jogo de luta 3D 1 contra 1 em estilo quadrinho, com dois heróis de energia verde: socos, chutes, rasteira, voadora, defesa e poder especial. Dá para jogar contra o computador, em dupla no mesmo celular ou treinar. Fighting game, versus, luta, arcade.">
+<style>
+@font-face{font-family:Bangers;src:url(lib/bangers.woff2)}@font-face{font-family:Barlow;font-weight:600;src:url(lib/barlow.woff2)}
+:root{color-scheme:dark;--tinta:#0a0d0b;--papel:#f1f0e8;--verde:#7dff62;--mata:#1d4a35;--sangue:#ff5a3c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#24453a;color:var(--papel);font:600 17px/1.25 Barlow,'Arial Narrow',sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#tela{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+.t{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.03em;-webkit-text-stroke:.14em var(--tinta);paint-order:stroke fill}
+button{font:inherit;color:var(--papel);background:var(--tinta);border:3px solid var(--tinta);min-height:44px;padding:6px 18px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--papel);outline-offset:2px}button.on{background:var(--verde);color:var(--tinta)}button.vai{background:var(--verde);color:var(--tinta);font:400 26px/1 Bangers,Impact,sans-serif;letter-spacing:.04em;min-height:54px}
+/* placar */
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+#topo{display:grid;grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr);gap:10px;align-items:start}
+.barra{height:22px;background:var(--tinta);padding:3px;transform:skewX(-18deg);position:relative;overflow:hidden}.p2 .barra{transform:skewX(18deg)}
+.barra i{position:absolute;inset:3px;transform-origin:0 50%;background:#fff}.barra i+i{background:var(--verde)}.p1 .barra i{transform-origin:100% 50%}
+.baixa .barra i+i{background:var(--sangue)}
+.en{height:9px;width:62%;background:var(--tinta);padding:2px;margin-top:4px;position:relative}.en i{position:absolute;inset:2px;background:#d8ffce;transform-origin:0 50%}.p1 .en i{transform-origin:100% 50%}.p1 .en{margin-left:auto}.en.cheia i{background:var(--verde);animation:pisca .5s steps(2) infinite}
+@keyframes pisca{50%{background:#fff}}
+.nome{font-size:21px;line-height:1.1;display:flex;gap:8px;align-items:center;margin-top:3px}.p1 .nome{flex-direction:row}.p2 .nome{flex-direction:row-reverse}.nome b{width:13px;height:13px;border:3px solid var(--tinta);background:#33483d;border-radius:50%}.nome b.g{background:var(--verde)}
+#tempo{text-align:center;font-size:46px;line-height:.95}
+#pausa{pointer-events:auto;position:fixed;top:62px;left:50%;transform:translateX(-50%);min-height:44px;width:52px;padding:0;opacity:.6}
+.combo{position:absolute;top:104px;font-size:30px;opacity:0;transition:opacity .25s}.combo.v{opacity:1;transition:none}#c1{left:22px}#c2{right:22px}
+#aviso{position:fixed;inset:0;display:grid;place-items:center;font-size:clamp(44px,10vw,96px);line-height:1;pointer-events:none;text-align:center;padding-bottom:30vh}#aviso span{animation:bate .28s cubic-bezier(.2,1.6,.4,1)}@keyframes bate{from{transform:scale(2.4);opacity:0}}
+/* toque */
+#toque{position:fixed;inset:0;pointer-events:none}.pad{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;background:rgba(10,13,11,.34);border:3px solid rgba(10,13,11,.6)}
+.pad u{position:absolute;left:50%;top:50%;width:40%;height:40%;margin:-20%;border-radius:50%;background:rgba(241,240,232,.75);border:3px solid var(--tinta);text-decoration:none}
+.bt{pointer-events:auto;position:absolute;touch-action:none;border-radius:50%;display:grid;place-items:center;font:400 17px/1 Bangers,Impact,sans-serif;letter-spacing:.03em;background:rgba(10,13,11,.46);border:3px solid var(--tinta);color:var(--papel)}.bt.a{background:var(--papel);color:var(--tinta)}.bt.esp{background:rgba(29,74,53,.8)}.bt.esp.ok{background:var(--verde);color:var(--tinta)}
+/* telas */
+.tela{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;padding:18px max(22px,env(safe-area-inset-right)) 18px max(22px,env(safe-area-inset-left))}
+#menu{flex-direction:column;justify-content:center;align-items:flex-start;gap:9px}#menu h1{margin:0 0 6px;font-size:clamp(54px,12vw,104px);line-height:.9}#menu button{width:min(330px,80vw);text-align:left}#menu div{display:flex;gap:8px;width:min(330px,80vw)}#menu div button{width:auto;flex:1;text-align:center;padding:6px}
+#prep{align-items:center;justify-content:center}#prep section,#modal section{background:rgba(10,13,11,.88);padding:16px 20px;width:min(720px,100%);margin:auto;display:grid;gap:11px}
+#prep .l{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}#prep .l div{display:flex;gap:8px;flex-wrap:wrap}#prep .l button{flex:1;padding:6px 8px;border-color:#40584b}#prep .l button.on{border-color:var(--verde)}
+.pe{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}h2{margin:0;font-size:34px;line-height:1}
+#modal{background:rgba(10,13,11,.55);align-items:center;justify-content:center}#modal section{width:min(620px,100%)}#modal table{border-collapse:collapse;width:100%}#modal td{padding:4px 6px;border-bottom:1px solid #33483d}#modal td:last-child{text-align:right;color:var(--verde)}#modal p{margin:0}
+#carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#24453a;text-align:center;padding:20px}#carga h1{margin:0;font-size:clamp(54px,12vw,100px);line-height:.9}#carga div{width:min(320px,70vw);height:14px;background:var(--tinta);padding:3px}#carga i{display:block;height:100%;background:var(--verde);width:0}
+#vire{position:fixed;left:0;right:0;bottom:0;padding:10px;background:var(--tinta);text-align:center;display:none}@media(orientation:portrait) and (max-width:700px){#vire.v{display:block}}
+@media(max-height:380px){button{min-height:40px}#menu{gap:6px}#menu h1{font-size:58px}#prep section{gap:7px;padding:10px 16px}h2{font-size:28px}}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Arena de luta"></canvas>
+<div id="hud" hidden>
+  <div id="topo">
+    <div class="p1"><div class="barra"><i></i><i></i></div><div class="en"><i></i></div><div class="nome t"><span></span><b></b><b></b></div></div>
+    <div id="tempo" class="t">60</div>
+    <div class="p2"><div class="barra"><i></i><i></i></div><div class="en"><i></i></div><div class="nome t"><span></span><b></b><b></b></div></div>
+  </div>
+  <div id="c1" class="combo t"></div><div id="c2" class="combo t"></div>
+</div>
+<div id="toque" hidden></div>
+<button id="pausa" aria-label="Pausar" hidden>II</button>
+<div id="aviso" class="t" role="status"></div>
+<div id="menu" class="tela" hidden>
+  <h1 class="t">Duelo Verde</h1>
+  <button class="vai" data-modo="cpu">Contra a máquina</button>
+  <button data-modo="dupla">2 jogadores no mesmo aparelho</button>
+  <button data-modo="treino">Treino</button>
+  <div><button id="btGolpes">Golpes</button><button id="btSom">Som: sim</button></div>
+</div>
+<div id="prep" class="tela" hidden><section></section></div>
+<div id="modal" class="tela" hidden><section role="dialog" aria-modal="true"></section></div>
+<div id="vire">Deite o celular: a luta fica bem melhor na horizontal.</div>
+<div id="carga"><h1 class="t">Duelo Verde</h1><div><i></i></div><span>Chamando os lutadores…</span></div>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

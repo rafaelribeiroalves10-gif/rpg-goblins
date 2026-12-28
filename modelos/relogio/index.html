@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Herói do Relógio</title>
-<meta name="claude:search" content="Visualizador 3D de um herói em estilo quadrinho: cabelo castanho, olhos verdes, camiseta preta larga, jeans e um relógio verde no antebraço que solta feixes de energia. A pessoa gira o modelo, dá zoom e troca de animação: energia, ativar o relógio, andar e parado. Boneco 3D, personagem animado, modelo GLB.">
+<meta name="claude:search" content="Visualizador 3D de um herói em estilo quadrinho: cabelo castanho, olhos verdes, camiseta preta larga, jeans e um relógio verde no antebraço que solta feixes de energia. A pessoa gira o modelo, dá zoom e troca de animação e golpes de luta: energia, ativar o relógio, andar e parado. Boneco 3D, personagem animado, modelo GLB.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@500;600&display=swap">
 <style>
 :root{color-scheme:dark;--tinta:#0b0a0c;--papel:#efedea;--verde:#7dff62;--pedra:#3c5f52}
@@ -13,11 +13,11 @@ html,body{height:100%}
 body{margin:0;background:var(--pedra);color:var(--papel);font:600 18px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 h1{position:fixed;left:20px;top:14px;margin:0;font:400 clamp(32px,6vw,52px)/1 Bangers,Impact,sans-serif;letter-spacing:.02em;color:var(--papel);-webkit-text-stroke:6px var(--tinta);paint-order:stroke fill;pointer-events:none}
-nav{position:fixed;left:0;right:0;bottom:0;padding:12px 12px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 12px 16px;display:flex;gap:8px;justify-content:safe center;overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 button{pointer-events:auto;min-height:44px;padding:6px 16px;font:inherit;color:var(--papel);background:var(--tinta);border:2px solid var(--tinta);cursor:pointer}
 button:hover{border-color:var(--papel)}button[aria-pressed=true]{background:var(--verde);color:var(--tinta)}
 button:focus-visible{outline:3px solid var(--papel);outline-offset:2px}
-nav i{width:10px}
+nav i{flex:none;width:10px}
 #aviso{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none;font-size:20px}
 </style>
 </head>
@@ -81,15 +81,15 @@ const faisca = new T.Points(fg, fm); faisca.frustumCulled = false; cena.add(fais
 const halo = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(120,255,110,.75)'); r.addColorStop(.35, 'rgba(50,190,60,.32)'); r.addColorStop(1, 'rgba(20,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
 const brilho = () => new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
 
-let mix, acoes = {}, atual, linha, osso = {}, mostrador, luz, halo_, raiz; const NOMES = { Energia: 'Energia', Ativar: 'Ativar o relógio', Andar: 'Andar', Parado: 'Parado' };
+let mix, acoes = {}, atual, linha, osso = {}, mostrador, luz, halo_, raiz; const NOMES = { Energia: 'Energia', Ativar: 'Ativar o relógio', Andar: 'Andar', Parado: 'Parado', Guarda: 'Guarda', Soco1: 'Soco', Soco2: 'Direto', Gancho: 'Gancho', Chute: 'Chute', ChuteAlto: 'Chute alto', Rasteira: 'Rasteira', Voadora: 'Voadora', Especial: 'Rajada', Defesa: 'Defesa', Queda: 'Queda', Vitoria: 'Vitória' };
 const tocar = n => { const a = acoes[n]; if (!a) return; if (atual && atual != a) { atual.fadeOut(.3); a.reset().fadeIn(.3); } a.play(); atual = a; a.nome = n; document.querySelectorAll('[data-clip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.clip == n)); };
-$('#menu').innerHTML = Object.entries(NOMES).map(([k, v]) => `<button data-clip="${k}" aria-pressed="false">${v}</button>`).join('') + '<i></i><button id="girar" aria-pressed="false">Girar</button><button id="nanquim" aria-pressed="true">Contorno</button><button id="perto" aria-pressed="false">Rosto</button>';
+$('#menu').innerHTML = '<button id="girar" aria-pressed="false">Girar</button><button id="nanquim" aria-pressed="true">Contorno</button><button id="perto" aria-pressed="false">Rosto</button><i></i>' + Object.entries(NOMES).map(([k, v]) => `<button data-clip="${k}" aria-pressed="false">${v}</button>`).join('');
 $('#menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.clip) { const cena_ = b.dataset.clip == 'Energia'; if (cena_ != (atual && atual.nome == 'Energia')) enquadrar(false, cena_); return tocar(b.dataset.clip); } const on = b.getAttribute('aria-pressed') != 'true'; b.setAttribute('aria-pressed', on);
   if (b.id == 'girar') { roloAlvo = 0; orb.autoRotate = on; } if (b.id == 'nanquim' && linha) linha.visible = on; if (b.id == 'perto') enquadrar(on); });
 let roloAlvo = 0, rolo = 0; orb.addEventListener('start', () => roloAlvo = 0);
 function enquadrar(perto, heroico) { const a = innerWidth / innerHeight, d = perto ? 1.5 : Math.max(4.5, 2.6 / a) * (heroico ? .94 : 1); roloAlvo = heroico ? .24 : 0; $('#perto').setAttribute('aria-pressed', !!perto);
   if (heroico) { orb.target.set(.02, .90, .08); cam.position.set(.02 + d * .10, .90 + d * .50, .08 + d * .86); } else { orb.target.set(0, perto ? 1.62 : .88, 0); cam.position.set(perto ? .22 : -.35, perto ? 1.66 : 1.05, d); } orb.update(); }
-function tamanho() { R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; { const n = $('#menu').offsetHeight * .42; cam.setViewOffset(innerWidth, innerHeight, 0, n, innerWidth, innerHeight); } cam.updateProjectionMatrix(); fm.uniforms.e.value = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); }
+function tamanho() { R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; { const n = $('#menu').offsetHeight * .5; cam.setViewOffset(innerWidth, innerHeight, 0, n, innerWidth, innerHeight); } cam.updateProjectionMatrix(); fm.uniforms.e.value = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); }
 addEventListener('resize', tamanho); tamanho(); enquadrar(false, true); rolo = roloAlvo;
 
 new GLTFLoader().load('heroi.glb', g => {
