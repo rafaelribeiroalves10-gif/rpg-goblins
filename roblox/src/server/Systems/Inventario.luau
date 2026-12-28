@@ -555,12 +555,12 @@ local function usar(j: Player, qual: any)
 		end
 		gastar(j, i)
 		Inventario.aviso(j, "COLETE E CAPACETE CONSERTADOS")
-	elseif e.id == "agua" then
+	elseif d.bebe or e.id == "agua" then
 		if (char:GetAttribute("Sede") :: number? or 100) >= 99 then
 			Inventario.aviso(j, "SEM SEDE")
 			return
 		end
-		if Sobrevivencia.beber(j, char, Config.AGUA_GARRAFA, "garrafa") then gastar(j, i) end
+		if Sobrevivencia.beber(j, char, d.bebe or Config.AGUA_GARRAFA, "garrafa", d.energia) then gastar(j, i) end
 	end
 end
 

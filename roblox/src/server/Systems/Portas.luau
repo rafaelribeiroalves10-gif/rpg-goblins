@@ -25,7 +25,7 @@ type Coisa = {
 	batidas: number, ultimaBatida: number,
 	mudou: { (boolean) -> () }, abriu: (Player?) -> (), fechou: () -> (),
 }
-export type Controle = { nome: string, onde: Vector3, aoMudar: ((boolean) -> ()) -> () }
+export type Controle = { nome: string, onde: Vector3, aviso: ProximityPrompt, aoMudar: ((boolean) -> ()) -> () }
 
 local CELA = 32
 local portas: { [string]: { Coisa } } = {} -- só as portas, por pedaço do mapa
@@ -204,7 +204,7 @@ local function uma(pai: Instance, a: Moveis.Abre, quadro: CFrame): Controle
 	end)
 	m.Parent = pai
 	CollectionService:AddTag(m, "Abrivel")
-	return { nome = a.nome, onde = base.Position, aoMudar = function(f: (boolean) -> ()) table.insert(c.mudou, f); f(c.aberto) end }
+	return { nome = a.nome, onde = base.Position, aviso = aviso, aoMudar = function(f: (boolean) -> ()) table.insert(c.mudou, f); f(c.aberto) end }
 end
 
 -- põe no mapa tudo que um modelo tem de abrir; devolve os controles na mesma ordem

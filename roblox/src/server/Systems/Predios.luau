@@ -11,6 +11,7 @@ local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 local EscolaModelo = require(ReplicatedStorage.Shared.EscolaModelo)
 local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
+local ParqueModelo = require(ReplicatedStorage.Shared.ParqueModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
@@ -237,7 +238,7 @@ local function montarEscola()
 		end
 	end
 	for _, v in vagas do table.insert(carros, v) end
-	-- as ruas prontas: lotes, feira e os prédios grandes
+	-- as ruas prontas: lotes e os prédios grandes
 	for _, t in BairrosModelo.montar() do
 		local mr = Instance.new("Model")
 		mr.Name = t.nome
@@ -282,6 +283,7 @@ local function montarEscola()
 	local doMercado, noMercado = Supermercado.montar(pasta, parte, escadaDeMao)
 	for _, n in doMercado do table.insert(ninhos, n) end
 	for _, v in noMercado do table.insert(carros, v) end
+	Hospital.erguerLugares(pasta, ParqueModelo, function() return "agua", 1 end, parte, escadaDeMao) -- parque: só brinquedo, sem item nem zumbi
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")

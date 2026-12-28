@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.85.0)
+## Versão beta (0.86.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -83,9 +83,9 @@ fim de cada rua o túnel desabou. Não passa embaixo da escola. O chão do mapa 
 Código: `EsgotoModelo` (blocos), `Bueiros` (tampas), `Esgoto` (som e pingos). Só no mapa da escola.
 
 ## Rua do Mercado e Rua do Morro (0.48.0)
-As duas primeiras ruas com construção dos lados. **Rua do Mercado:** farmácia, lojas com letreiro, predinhos, a FEIRA LIVRE com
-barracas e o shopping desabado, com estacionamento. **Rua do Morro:** casas, botecos e, no fim, a rua sobe direto pela favela.
-Casas e lojas dos lados são fechadas (como na cidade antiga); dá para entrar na farmácia, no shopping, na feira e nas casas abertas
+As duas primeiras ruas com construção dos lados. **Rua do Mercado:** farmácia, lojas com letreiro, predinhos, o Parque da Alegria (no lugar da antiga feira)
+e o shopping desabado, com estacionamento. **Rua do Morro:** casas, botecos e, no fim, a rua sobe direto pela favela.
+Casas e lojas dos lados são fechadas (como na cidade antiga); dá para entrar na farmácia, no shopping, no parque e nas casas abertas
 da favela. As 6 ruas agora têm carros abandonados, também nas diagonais (`Vaga.giro`). Código: `BairrosModelo` (o que vai em cada
 rua) usando os lotes de `CidadeModelo.montarLotes` e os prédios do `PredioModelo`, girados pelo sistema `Predios`.
 
@@ -423,7 +423,7 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 
 ## Escritório e conjunto de apartamentos (0.84.0)
 
-Dois prédios novos na **Rua do Mercado**, frente a frente, depois do shopping e da feira (`CentroModelo`, montados pelo
+Dois prédios novos na **Rua do Mercado**, frente a frente, depois do shopping e do parque (`CentroModelo`, montados pelo
 sistema `Centro`). Dá para entrar em todas as salas, e tudo que tem porta, gaveta ou tampa abre.
 
 - **Edifício Atlas (escritório):** quatro andares e telhado. Térreo com recepção, catracas, café, segurança e
@@ -444,11 +444,22 @@ sistema `Centro`). Dá para entrar em todas as salas, e tudo que tem porta, gave
   que abre, escada de mão até a laje e um largo no meio.
 - **Vielas:** nove, só a pé ou de moto, das ruas grandes até o largo do beco. As duas do Morro têm escadaria.
 - Quem monta é o `BairrosModelo`, por último: o que é novo só ocupa o que está livre (`cabe`/`marca`).
-- **Mercadão Pedravale** (`SupermercadoModelo`, sistema `Supermercado`), na Rua do Mercado, ao lado da feira:
+- **Mercadão Pedravale** (`SupermercadoModelo`, sistema `Supermercado`), na Rua do Mercado, ao lado do parque:
   estacionamento, caixas, gôndolas, hortifrúti, padaria, bebidas, congelados, açougue, câmara fria, vestiário,
   gerência com cofre e depósito com doca.
 - **O Açougueiro toma conta do mercado:** é o chefe da onda 5 com 65% da vida e três ajudantes. Dorme na frente do açougue,
   não persegue para longe e volta 20 minutos depois de morto (`MINICHEFE` no Config). A barra de vida aparece de perto.
+
+## Parque da Alegria e prateleiras de verdade (0.86.0)
+- **Parque da Alegria** (`ParqueModelo`), na Rua do Mercado, no lugar da feira: castelinho de duas torres com ponte e dois
+  escorregadores, carrossel, balanços, gangorras, gira-gira, trepa-trepa, bichos de mola, barras, caixa de areia, manilhas,
+  amarelinha, fonte, lago com ponte e pedalinhos, bicicletário, mesas, bancos e árvores. Não tem item nem ninho de zumbi.
+- **Supermercado:** o que se vê na gôndola, geladeira, freezer, banca, padaria, açougue e estoque é item de verdade
+  (`mod.produtos`, sistema `Prateleiras`). E leva 1 e a unidade some da prateleira; lugar vazio enche de novo em
+  `Config.PRODUTO_VOLTA` (480 s). Geladeira e freezer precisam estar abertos. Aparece o aviso do produto que a câmera
+  está olhando (controller `Prateleiras`). As carcaças dão 2 peças de carne cada.
+- **15 itens novos:** pão, macarrão, sardinha, salgadinho, chocolate, banana, laranja, milho, carne, lasanha congelada,
+  sorvete, refrigerante, leite, álcool e fita. Álcool e fita têm receitas (bandagem x2, fogueira e kit de reparo mais baratos).
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

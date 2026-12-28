@@ -98,7 +98,7 @@ local function lugar(nome: string): Vector3?
 		local naTravessa = TravessasModelo.ponto(nome) -- travessa1..6, travessaFora1..6, beco1..6, viela1..9
 		if naTravessa then return naTravessa end
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
-		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end
+		if nome == "parque" then return RuasModelo.ponto(2, -18, 365, 4) end
 		if nome == "morroTopo" or nome == "dentroShopping" then
 			for _, g in BairrosModelo.predios() do
 				local q = CFrame.new(g.pos) * CFrame.Angles(0, g.giro, 0)

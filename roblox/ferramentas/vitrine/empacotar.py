@@ -22,7 +22,9 @@ do local W={} W.__index=W
  function W:Dot(o) return self.X*o.X+self.Y*o.Y end
  Vector2={new=v2,zero=v2(0,0)} end
 do local mt=getmetatable(Vector3.new(0,0,0))
- local metodos={Cross=function(a,b) return Vector3.new(a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X) end,
+ local metodos={Min=function(a,b) return Vector3.new(math.min(a.X,b.X),math.min(a.Y,b.Y),math.min(a.Z,b.Z)) end,
+  Max=function(a,b) return Vector3.new(math.max(a.X,b.X),math.max(a.Y,b.Y),math.max(a.Z,b.Z)) end,
+  Cross=function(a,b) return Vector3.new(a.Y*b.Z-a.Z*b.Y,a.Z*b.X-a.X*b.Z,a.X*b.Y-a.Y*b.X) end,
   Dot=function(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end,
   Lerp=function(a,b,t) return Vector3.new(a.X+(b.X-a.X)*t,a.Y+(b.Y-a.Y)*t,a.Z+(b.Z-a.Z)*t) end}
  mt.__index=function(v,k) if k=="Magnitude" then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) elseif k=="Unit" then local m=math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) return Vector3.new(v.X/m,v.Y/m,v.Z/m) end return metodos[k] end end

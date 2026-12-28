@@ -1,12 +1,14 @@
 --!strict
 -- O MERCADÃO PEDRAVALE, na RUA DO MERCADO (mapa da escola): estacionamento com carrinhos, caixas, corredores de gôndola,
 -- hortifrúti, padaria, bebidas geladas, congelados, açougue no fundo, câmara fria, vestiário, gerência com cofre e depósito
--- com doca. Quem defende é o AÇOUGUEIRO (CHEFE), com os ajudantes dele (sistema Zumbis, ninho com chefe).
+-- com doca. Tudo que está à venda é item de verdade (mod.produtos, sistema Prateleiras). Quem defende é o AÇOUGUEIRO (CHEFE), com os ajudantes dele (sistema Zumbis, ninho com chefe).
 -- 1 unidade = 1 stud; origem na beira da calçada, no meio do terreno; z cresce para dentro. Montado pelo sistema Supermercado.
 local Letras = require(script.Parent.Letras)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Moveis = require(script.Parent.MoveisModelo)
 local Portas = require(script.Parent.PortasModelo)
+local HospitalModelo = require(script.Parent.HospitalModelo)
+local Itens = require(script.Parent.Itens)
 local FabricaModelo = require(script.Parent.FabricaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 
@@ -31,6 +33,23 @@ end
 type L = Moveis.Lista
 type A = Moveis.Abres
 type Sorteio = (number, number) -> number
+type Produtos = { HospitalModelo.Produto }
+-- põe à venda umas unidades de um item num pedaço de prateleira: cf no meio dele (frente = +Z), larg x prof x alt
+local function vende(PR: Produtos, cf: CFrame, id: string, larg: number, prof: number, alt: number, ate: number, r: Sorteio, onde: string, porta: string?)
+	local a, b = Itens.medida(id)
+	local t = b - a
+	local esc = math.min(0.13, alt / t.Y, larg / t.X, prof / t.Z)
+	local dx, dz = t.X * esc + 0.07, t.Z * esc + 0.06
+	local col, fila = math.max(1, math.floor((larg + 0.07) / dx)), math.max(1, math.floor((prof + 0.06) / dz))
+	col = math.min(col, ate)
+	fila = math.min(fila, math.ceil(ate / col))
+	local n = math.min(ate, col * fila)
+	if n > 1 and r(0, 1) < 0.3 then n -= 1 end -- alguém já levou um
+	local vagas: { CFrame } = {}
+	-- a primeira da lista é a última a sair: enche do fundo para a frente, e quem compra tira da frente
+	for k = 0, n - 1 do table.insert(vagas, cf * CFrame.new((k % col - (col - 1) / 2) * dx, 0, (math.floor(k / col) - (fila - 1) / 2) * dz) * CFrame.Angles(0, math.rad(r(-7, 7)), 0)) end
+	table.insert(PR, { cf = cf, id = id, vagas = vagas, esc = esc, onde = onde, porta = porta })
+end
 local function carrinho(I: L, q: CFrame, caido: boolean?)
 	local S, V = pincel(I, if caido then q * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(88)) * CFrame.new(0, -1.6, 0) else q)
 	S(0, 2, 0, 1.7, 0.1, 2.8, CROMO, M.Metal)
@@ -38,59 +57,57 @@ local function carrinho(I: L, q: CFrame, caido: boolean?)
 	for _, z in { -1.4, 1.4 } do for k = 0, 2 do V(0, 2.3 + k * 0.45, z, 1.7, 0.08, 0.07, CROMO, M.Metal) end end
 	V(0, 3.6, -1.7, 1.9, 0.18, 0.18, VERMELHO, M.Plastic)
 end
--- gôndola de dois lados, ao longo de Z (q no meio); produto em fila, com buracos de quem já levou
-local function gondola(I: L, q: CFrame, comp: number, r: Sorteio, cores: { Color3 })
+-- gôndola de dois lados, ao longo de Z (q no meio); em cada prateleira, 4 lugares por lado
+local function gondola(I: L, PR: Produtos, q: CFrame, comp: number, r: Sorteio, nome: string, ids: { string })
 	local S, V = pincel(I, q)
 	S(0, 0.3, 0, 2.6, 0.6, comp, FERRO, M.Metal); S(0, 3.6, 0, 0.16, 6.2, comp, BRANCO, M.Metal)
 	for _, z in { -comp / 2 + 0.1, comp / 2 - 0.1 } do V(0, 3.6, z, 0.4, 6.4, 0.2, VERMELHO, M.Metal) end
+	local w = (comp - 0.6) / 4
 	for p = 0, 3 do
-		local y = 0.66 + p * 1.55
+		local y = 0.62 + p * 1.55
 		for _, l in { -1, 1 } do
-			if p > 0 then S(l * 0.66, y, 0, 1.2, 0.1, comp - 0.4, FERRO_CL, M.Metal); V(l * 1.28, y, 0, 0.06, 0.22, comp - 0.4, if (p + l) % 2 == 0 then AMARELO else BRANCO) end
-			local z = -comp / 2 + 0.5
-			while z < comp / 2 - 1.4 do
-				local w, h = r(0.7, 1.5), r(0.6, 1.15)
-				if r(0, 1) < 0.55 then
-					local c = cores[math.floor(r(1, #cores + 0.99))]
-					if r(0, 1) < 0.4 then for k = 0, math.floor(w / 0.6) do cilindro(V, l * 0.75, y + 0.05 + h / 2, z + 0.3 + k * 0.55, 0.25, h, "y", c, M.Metal) end
-					else V(l * 0.72, y + 0.05 + h / 2, z + w / 2, 0.8, h, w - 0.1, c, M.Cardboard, 0, r(-6, 6), 0); V(l * 1.14, y + 0.05 + h / 2, z + w / 2, 0.05, h * 0.45, w * 0.55, c:Lerp(BRANCO, 0.6)) end
-				end
-				z += w + 0.15
+			if p > 0 then S(l * 0.66, y - 0.02, 0, 1.2, 0.1, comp - 0.4, FERRO_CL, M.Metal); V(l * 1.28, y - 0.02, 0, 0.06, 0.22, comp - 0.4, if (p + l) % 2 == 0 then AMARELO else BRANCO) end
+			for k = 0, 3 do
+				local id = ids[(p + math.floor(k / 2) + (if l > 0 then 2 else 0)) % #ids + 1]
+				local z = -comp / 2 + 0.3 + (k + 0.5) * w
+				vende(PR, q * CFrame.new(l * 0.7, y + 0.04, z) * CFrame.Angles(0, l * math.pi / 2, 0), id, w - 0.3, 1.05, 1.2, 3, r, nome)
+				if p > 0 then V(l * 1.32, y - 0.02, z, 0.04, 0.16, 0.7, BRANCO) end -- etiqueta de preço
 			end
 		end
 	end
 end
--- banca do hortifrúti: caixotes inclinados com fruta (o que sobrou já murchou)
-local function banca(I: L, q: CFrame, r: Sorteio, k: number)
+-- banca do hortifrúti: caixotes de fruta e milho
+local function banca(I: L, PR: Produtos, q: CFrame, r: Sorteio, k: number)
 	local S, V = pincel(I, q)
 	S(0, 1.1, 0, 4, 2.2, 3.6, MADEIRA, M.Wood)
 	for _, x in { -1, 1 } do
-		local c = ({ VERMELHO, LARANJA, VERDE, AMARELO, hex("#6a4a7a"), hex("#8a5a34") })[(k * 2 + (if x > 0 then 1 else 0)) % 6 + 1]
 		V(x, 2.4, 0, 1.9, 0.3, 3.5, MAD_ESC, M.Wood); for _, l in { -1, 1 } do V(x + l * 0.9, 2.7, 0, 0.12, 0.6, 3.5, MADEIRA, M.Wood); V(x, 2.7, l * 1.72, 1.9, 0.6, 0.12, MADEIRA, M.Wood) end
-		for n = 0, 7 do if r(0, 1) < 0.65 then V(x + (n % 2 - 0.5) * 0.8, 2.78, -1.2 + math.floor(n / 2) * 0.8, 0.6, 0.55, 0.6, c:Lerp(hex("#4a3a2a"), r(0, 0.45)), M.Plastic, r(0, 40), r(0, 90), 0) end end
+		for _, z in { -0.84, 0.84 } do vende(PR, q * CFrame.new(x, 2.56, z), ({ "maca", "laranja", "banana", "milho" })[(k + (if x > 0 then 1 else 0)) % 4 + 1], 1.6, 1.5, 0.8, 4, r, "Hortifrúti") end
 	end
 end
 -- geladeira de bebida: porta de vidro que abre; 3.2 x 8 x 2.4 (frente = +Z)
-local function geladeira(I: L, AB: A, q: CFrame, acesa: boolean)
+local function geladeira(I: L, AB: A, PR: Produtos, q: CFrame, acesa: boolean, r: Sorteio, n: number)
 	local S, V = pincel(I, q)
 	S(0, 4, -1.05, 3.2, 8, 0.2, BRANCO, M.Metal); for _, x in { -1.5, 1.5 } do S(x, 4, 0, 0.2, 8, 2, BRANCO, M.Metal) end; S(0, 7.6, 0, 3, 0.8, 2, AZUL, M.Metal); S(0, 0.4, 0, 3, 0.8, 2, FERRO, M.Metal)
 	V(0, 7.1, 0.5, 2.8, 0.1, 0.3, if acesa then GELO else FERRO_CL, if acesa then M.Neon else M.Plastic)
-	for k = 0, 3 do V(0, 1.4 + k * 1.4, -0.1, 2.8, 0.08, 1.7, CROMO, M.Metal); for j = 0, 4 do if (k * 3 + j * 2) % 5 ~= 1 then cilindro(V, -1.1 + j * 0.55, 1.95 + k * 1.4, -0.5, 0.2, 0.95, "y", ({ VERMELHO, VERDE, AZUL, LARANJA })[(k + j) % 4 + 1], M.Glass) end end end
+	for k = 0, 3 do V(0, 1.4 + k * 1.4, -0.1, 2.8, 0.08, 1.7, CROMO, M.Metal); for _, l in { -1, 1 } do vende(PR, q * CFrame.new(l * 0.7, 1.44 + k * 1.4, 0), ({ "refrigerante", "agua", "leite" })[(n + k + (if l > 0 then 1 else 0)) % 3 + 1], 1.25, 1.3, 1.1, 3, r, "Geladeira de bebidas", "Geladeira de bebidas") end end
 	local f, _, P = Moveis.folha(q * CFrame.new(-1.6, 4, 1.05), CFrame.Angles(0, math.rad(-105), 0))
 	P(1.6, 0, 0, 2.8, 5.9, 0.08, VIDRO, M.Glass); for _, x in { 0.12, 3.08 } do P(x, 0, 0, 0.24, 6.3, 0.16, FERRO, M.Metal) end; for _, y in { -3.05, 3.05 } do P(1.6, y, 0, 3.2, 0.24, 0.16, FERRO, M.Metal) end; P(2.95, 0, 0.18, 0.14, 1.4, 0.16, CROMO, M.Metal)
-	Moveis.guarda(AB, q, "Geladeira de bebidas", "geladeira", "metal", Vector3.new(0, 4, 1.2), 0.7, { f }, { Vector3.new(-0.7, 2.84, 0.35), Vector3.new(0.6, 4.24, 0.35), Vector3.new(0, 1.44, 0.35) })
+	Moveis.guarda(AB, q, "Geladeira de bebidas", nil, "metal", Vector3.new(0, 4, 1.2), 0.7, { f }, {}); AB[#AB].aberto = n % 3 == 0 -- umas já ficaram abertas
 end
 -- freezer deitado de congelados: a tampa levanta; 3.4 x 3 x 2.6
-local function freezer(I: L, AB: A, q: CFrame)
+local function freezer(I: L, AB: A, PR: Produtos, q: CFrame, ids: { string }, r: Sorteio, aberto: boolean)
 	local S, V = pincel(I, q)
 	S(0, 0.2, 0, 3.4, 0.4, 2.6, FERRO, M.Metal); for _, z in { -1.2, 1.2 } do S(0, 1.6, z, 3.4, 2.5, 0.2, BRANCO, M.Metal) end; for _, x in { -1.6, 1.6 } do S(x, 1.6, 0, 0.2, 2.5, 2.2, BRANCO, M.Metal) end
 	V(0, 1.6, 0, 3, 0.1, 2.2, GELO, M.Ice); V(0, 1.6, 1.32, 3.4, 0.5, 0.05, AZUL)
 	local f, _, P = Moveis.folha(q * CFrame.new(0, 2.92, -1.3), CFrame.Angles(math.rad(-80), 0, 0))
-	P(0, 0, 1.3, 3.4, 0.16, 2.6, BRANCO, M.Metal); P(0, 0.09, 1.3, 2.6, 0.06, 1.8, VIDRO, M.Glass); P(0, 0.05, 2.66, 1, 0.14, 0.12, CROMO, M.Metal)
-	Moveis.guarda(AB, q, "Freezer", "geladeira", "metal", Vector3.new(0, 2.8, 1.2), 0.8, { f }, { Vector3.new(-0.8, 1.68, 0), Vector3.new(0.8, 1.68, 0) })
+	for _, z in { 0.2, 2.4 } do P(0, 0, z, 3.4, 0.16, 0.4, BRANCO, M.Metal) end; for _, x in { -1.5, 1.5 } do P(x, 0, 1.3, 0.4, 0.16, 1.8, BRANCO, M.Metal) end; P(0, 0, 1.3, 2.6, 0.06, 1.8, VIDRO, M.Glass); P(0, 0.05, 2.66, 1, 0.14, 0.12, CROMO, M.Metal)
+	Moveis.guarda(AB, q, "Freezer", nil, "metal", Vector3.new(0, 2.8, 1.2), 0.8, { f }, {}); AB[#AB].aberto = aberto
+	for k, x in { -0.75, 0.75 } do for j, z in { -0.55, 0.55 } do vende(PR, q * CFrame.new(x, 1.66, z), ids[(k + j) % #ids + 1], 1.4, 1.05, 1.1, 2, r, "Freezer", "Freezer") end end
 end
 -- meia carcaça pendurada no gancho (q no trilho)
-local function carcaca(I: L, q: CFrame, giro: number)
+local function carcaca(I: L, PR: Produtos, q: CFrame, giro: number)
+	table.insert(PR, { cf = q * CFrame.new(0, -4.4, 0), id = "carne", vagas = {}, esc = 0.13, onde = "Meia carcaça", corte = 2 })
 	local _, V = pincel(I, q * CFrame.Angles(0, math.rad(giro), 0))
 	V(0, -0.7, 0, 0.1, 1.4, 0.1, CROMO, M.Metal); V(0, -2, 0, 0.8, 1.6, 0.7, CARNE, M.Plastic); V(0, -4, 0, 1.6, 2.8, 0.9, CARNE, M.Plastic); V(0, -5.8, 0.1, 1.1, 1, 0.7, CARNE, M.Plastic)
 	for k = 0, 3 do V(0, -3.1 - k * 0.6, 0.47, 1.3, 0.16, 0.06, BRANCO, M.Plastic) end
@@ -100,6 +117,8 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	local o = FabricaModelo.obra(6151)
 	local r, mod = o.r, o.mod
 	local I, AB = mod.inclinado, mod.abrir
+	local PR: Produtos = {}
+	mod.produtos = PR
 	local P = CentroModelo.planta(o, function(u, b) return u, b end)
 	local S, V, q, muro, porta, vidro, em = P.S, P.V, P.q, P.muro, P.porta, P.vidro, P.em
 	local X, Z0, Z1, Y, H, F = 36, 22, 70, 0.3, 14, 58 -- F = parede do fundo da loja
@@ -143,40 +162,46 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	carrinho(I, q(3, Y, 34, 200), true); carrinho(I, q(-11.6, Y, 34.4, 10))
 
 	-- ===== gôndolas =====
-	local nomes = { "MASSAS", "GRAOS", "LIMPEZA", "DOCES", "LATAS" }
+	local nomes = { "MASSAS", "LANCHES", "LIMPEZA", "DOCES", "LATAS" }
 	for n = 1, 5 do
 		local x = -25.5 + n * 8.5
-		gondola(I, q(x, Y, 39.4, 0), 9.6, r, if n % 2 == 0 then { AMARELO, VERMELHO, BRANCO, LARANJA } else { VERDE, AZUL, BRANCO, VERMELHO, AMARELO })
+		gondola(I, PR, q(x, Y, 39.4, 0), 9.6, r, ({ "Massas", "Lanches", "Limpeza", "Doces", "Latas" })[n], ({
+			{ "macarrao", "pao", "macarrao", "bolacha" }, { "salgadinho", "barra", "bolacha" }, { "alcool", "pano", "fita", "alcool", "lenha" }, { "chocolate", "barra", "bolacha" }, { "comida", "sardinha", "refrigerante" },
+		})[n])
 		V(x - 2.3, Y + 9.2, 34.6, 4.6, 1.5, 0.16, VERMELHO, M.Metal); for _, xx in { -2, 2 } do V(x + xx - 0.04, Y + 10.7, 34.64, 0.08, 3.3, 0.08, PRETO) end; Letras.escrever(mod.visual, nomes[n], x, Y + 9.95, 34.58, 0.13, 0.04, -1, BRANCO)
 		Moveis.papelao(I, q(x, Y, 33.2, 180), AB, 2.2, 1.7, 1.8, "cozinha")
-		for k = 0, 3 do V(x + r(1.6, 5), Y + 0.03, r(35, 45), r(0.5, 1.2), r(0.1, 0.5), r(0.5, 1), ({ AMARELO, VERMELHO, BRANCO, AZUL })[k + 1], M.Cardboard) end
 	end
 	em(mod.suprimentos, -12.7, Y, 40); em(mod.suprimentos, 4.2, Y, 37.6); em(mod.suprimentos, 12.7, Y, 42)
 
 	-- ===== hortifrúti e padaria (esquerda) =====
-	for k = 0, 5 do banca(I, q(if k % 2 == 0 then -33 else -25.6, Y, 36 + math.floor(k / 2) * 4.4, 0), r, k) end
+	for k = 0, 5 do banca(I, PR, q(if k % 2 == 0 then -33 else -25.6, Y, 36 + math.floor(k / 2) * 4.4, 0), r, k) end
 	V(-34.9, Y + 8.6, 34, 0.14, 2, 13, VERDE, M.Metal); Moveis.texto(I, q(-34.74, Y + 9.6, 40.5, 90), "HORTIFRUTI", 0, 0, 0, 0.26, BRANCO)
-	S(-31.5, Y, 50, 1.6, 3, 7, MADEIRA, M.Wood); V(-31.7, Y + 3, 49.9, 2, 0.16, 7.2, BRANCO, M.Marble); for k = 0, 4 do V(-31.1, Y + 3.16, 50.6 + k * 1.3, 0.8, 0.5, 0.9, hex("#b07a3c"):Lerp(MAD_ESC, r(0, 0.4)), M.Plastic) end
+	S(-31.5, Y, 50, 1.6, 3, 7, MADEIRA, M.Wood); V(-31.7, Y + 3, 49.9, 2, 0.16, 7.2, BRANCO, M.Marble); for k = 0, 3 do vende(PR, q(-30.7, Y + 3.17, 51 + k * 1.7, 90), "pao", 1.5, 1.7, 0.9, 3, r, "Padaria") end
 	Moveis.fogao(I, q(-34.2, Y, 51.8, 90)); Moveis.gaveteiro(I, q(-34.2, Y, 55.4, 90), AB, "Armário da padaria", "cozinha", 3.2, 3.2, 1.8, 3, MADEIRA, M.Wood)
 	V(-35.1, Y + 8.6, 49.4, 0.14, 2, 7.8, LARANJA, M.Metal); Moveis.texto(I, q(-34.94, Y + 9.6, 53.3, 90), "PADARIA", 0, 0, 0, 0.22, BRANCO)
 	em(mod.suprimentos, -29, Y, 47.6)
 
 	-- ===== bebidas e congelados (direita) =====
-	for k = 0, 5 do geladeira(I, AB, q(33.9, Y, 33.4 + k * 3.4, -90), k % 3 ~= 1) end
-	for k = 0, 2 do freezer(I, AB, q(25.4, Y, 35.6 + k * 4.4, -90)) end
+	for k = 0, 5 do geladeira(I, AB, PR, q(33.9, Y, 33.4 + k * 3.4, -90), k % 3 ~= 1, r, k) end
+	for k = 0, 2 do freezer(I, AB, PR, q(25.4, Y, 35.6 + k * 4.4, -90), if k == 1 then { "sorvete" } else { "congelado", "carne" }, r, k == 1) end
 	V(35.04, Y + 8.6, 32, 0.14, 2, 20, AZUL, M.Metal); Moveis.texto(I, q(35, Y + 9.6, 42, -90), "BEBIDAS", 0, 0, 0, 0.26, BRANCO)
 	V(24, Y + 0.03, 46.6, 5, 0.02, 3, GELO, M.Glass); em(mod.suprimentos, 29.6, Y, 48.6)
 
 	-- ===== açougue =====
 	S(-12, Y, 51, 24, 1.8, 2.4, BRANCO, M.Metal); S(-12, Y + 3.7, 51.9, 24, 0.16, 1.5, CROMO, M.Metal); V(-12, Y + 1.8, 51, 24, 1.9, 0.1, VIDRO, M.Glass); for _, x in { -12, -4.1, 3.9, 11.8 } do V(x, Y + 1.8, 51, 0.2, 2, 2.4, FERRO, M.Metal) end
-	for k = 0, 10 do if r(0, 1) < 0.7 then V(-11.4 + k * 2.1, Y + 1.8, 51.5, 1.5, 0.4, 1.3, if k % 3 == 0 then hex("#c47a6a") else CARNE, M.Plastic) end end; V(-12, Y + 0.6, 50.94, 24, 0.7, 0.06, VERMELHO)
+	for k = 0, 8 do local kx = -10.6 + k * 2.65; vende(PR, q(kx, Y + 1.81, 52.1, 180), "carne", 1.9, 1.5, 0.9, 3, r, "Balcão do açougue") end; V(-12, Y + 0.6, 50.94, 24, 0.7, 0.06, VERMELHO)
 	V(-12, Y + 9, F - 0.18, 24, 2.4, 0.18, VERMELHO, M.Metal); Letras.escrever(mod.visual, "ACOUGUE", 0, Y + 10.2, F - 0.2, 0.32, 0.1, -1, BRANCO)
-	V(-12, Y, F - 0.08, 24, 6, 0.08, hex("#c3d2cf"), M.Marble); V(-11, Y + 8.5, 56.4, 12, 0.16, 0.16, CROMO, M.Metal); for _, x in { -10.6, 0.6 } do V(x, Y + 8.6, 56.4, 0.12, 5.4, 0.12, FERRO, M.Metal) end; for k = 0, 2 do carcaca(I, q(-9.4 + k * 3.6, Y + 8.5, 56.4, 0), k * 34 - 20) end
-	S(8, Y, 55.6, 3.6, 2.8, 2, MADEIRA, M.Wood); V(8.6, Y + 2.8, 56.2, 1.6, 0.3, 0.9, CARNE, M.Plastic); do local _, T = pincel(I, q(10.6, Y + 2.8, 56.4, 20)); T(0, 0.5, 0, 0.12, 0.9, 1.3, CROMO, M.Metal); T(0, 1.1, 0.4, 0.16, 0.3, 0.3, MAD_ESC, M.Wood, -30, 0, 0) end
+	V(-12, Y, F - 0.08, 24, 6, 0.08, hex("#c3d2cf"), M.Marble); V(-11, Y + 8.5, 56.4, 12, 0.16, 0.16, CROMO, M.Metal); for _, x in { -10.6, 0.6 } do V(x, Y + 8.6, 56.4, 0.12, 5.4, 0.12, FERRO, M.Metal) end; for k = 0, 2 do carcaca(I, PR, q(-9.4 + k * 3.6, Y + 8.5, 56.4, 0), k * 34 - 20) end
+	S(8, Y, 55.6, 3.6, 2.8, 2, MADEIRA, M.Wood); vende(PR, q(9, Y + 2.81, 56.4, 180), "carne", 1.6, 1.4, 0.9, 2, r, "Tábua do açougueiro"); do local _, T = pincel(I, q(10.6, Y + 2.8, 56.4, 20)); T(0, 0.5, 0, 0.12, 0.9, 1.3, CROMO, M.Metal); T(0, 1.1, 0.4, 0.16, 0.3, 0.3, MAD_ESC, M.Wood, -30, 0, 0) end
 	P.suja(-13, 13, 45, 50.6, Y + 0.05, 14, SANGUE); P.suja(-11, 8, 53.6, 57, Y + 0.05, 10, SANGUE); CentroModelo.corpo(I, q(-16.4, Y, 48, 30), VERDE)
 	em(mod.curas, -10.6, Y, 54.6)
 
 	-- ===== salas do fundo =====
+	local function estante(x: number, nome: string, ids: { string })
+		local qe = q(x, Y, Z1 - 2.1, 180)
+		Moveis.estante(I, qe, "vazia", r)
+		for p = 0, 3 do for k = 0, 2 do vende(PR, qe * CFrame.new(-2.2 + k * 2.2, 0.58 + p * 2.3, 0), ids[(p + k) % #ids + 1], 1.9, 1.8, 1.7, 4, r, nome) end end
+	end
 	muro(true, -X + 0.8, X - 0.8, F, Y, H, { { -28, -24, 0, 7.4 }, { -17.6, -14, 0, 7.4 }, { 1.4, 6, 0, 8.4 }, { 17, 25, 0, 9 } }, BRANCO, 0.6, M.Plaster)
 	for _, x in { -20.6, -7.6, 13 } do muro(false, F + 0.6, Z1 - 0.8, x, Y, H, {}, BRANCO, 0.6, M.Plaster) end
 	porta(true, -28, -24, F + 0.3, Y, 7.4, "madeira", MADEIRA, { nome = "Gerência" }); porta(true, -17.6, -14, F + 0.3, Y, 7.4, "madeira", BRANCO, { nome = "Vestiário" }); porta(true, 1.4, 6, F + 0.3, Y, 8.4, "aco", CROMO, { nome = "Câmara fria" }); porta(true, 17, 25, F + 0.3, Y, 9, "ferro", VERDE, { dupla = true, nome = "Depósito", aberta = true })
@@ -187,12 +212,12 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	for k = 0, 2 do Moveis.armario(I, q(-18.4 + k * 3.8, Y, Z1 - 2.2, 180), false, r, AB, ({ AZUL, VERDE, AZUL })[k + 1], "roupa") end; S(-15, Y, 63.4, 5, 1.6, 1.4, MADEIRA, M.Wood); Moveis.caixaSocorros(I, q(-10, Y, F + 0.6, 0), AB); em(mod.curas, -9.4, Y, 62)
 	-- câmara fria: gelo no chão, carcaças e o prêmio de quem passou pelo Açougueiro
 	V(-7, Y, F + 0.6, 20, 0.04, 10.6, GELO, M.Ice); for _, z in { 62.4, 66.6 } do V(-7, Y + 8.6, z, 20, 0.16, 0.16, CROMO, M.Metal) end
-	for k = 0, 3 do carcaca(I, q(-5 + k * 2, Y + 8.6, 66.6, 0), k * 47); if k > 1 then carcaca(I, q(5 + k * 2, Y + 8.6, 62.4, 0), k * 31) end end; for k = 0, 9 do V(-6 + k * 2, Y + H - r(0.6, 1.8), r(60, 68), 0.24, 2, 0.24, GELO, M.Ice) end
-	Moveis.estante(I, q(-3, Y, Z1 - 2.1, 180), "caixas", r); Moveis.estante(I, q(8, Y, Z1 - 2.1, 180), "latas", r); freezer(I, AB, q(-5.2, Y, 62, 90))
+	for k = 0, 3 do carcaca(I, PR, q(-5 + k * 2, Y + 8.6, 66.6, 0), k * 47); if k > 1 then carcaca(I, PR, q(5 + k * 2, Y + 8.6, 62.4, 0), k * 31) end end; for k = 0, 9 do V(-6 + k * 2, Y + H - r(0.6, 1.8), r(60, 68), 0.24, 2, 0.24, GELO, M.Ice) end
+	estante(-3, "Estante da câmara", { "carne", "congelado", "leite", "sorvete" }); estante(8, "Estante da câmara", { "congelado", "carne", "sorvete", "leite" }); freezer(I, AB, PR, q(-5.2, Y, 62, 90), { "carne", "congelado" }, r, false)
 	em(mod.suprimentos, 0, Y, 64.4); em(mod.suprimentos, 9.6, Y, 65.4); em(mod.armas, 3.6, Y, 65.8)
 	-- depósito, com a doca na lateral
 	Portas.enrolar(AB, q(X - 0.4, Y, 68, 90) * CFrame.new(0.05, 0, 0), 7.9, 8.95, FERRO_CL, { nome = "Doca" })
-	for k = 0, 1 do Moveis.estante(I, q(18 + k * 7.4, Y, Z1 - 2.1, 180), if k == 0 then "latas" else "caixas", r) end
+	estante(18, "Estoque", { "comida", "agua", "macarrao", "sardinha", "refrigerante" }); estante(25.4, "Estoque", { "fita", "alcool", "pano", "lenha", "sucata" })
 	Moveis.caixote(I, q(15.6, Y, 64.6, 90), 3.4, 1.9, 2.4, false, AMARELO, AB, "cozinha"); Moveis.papelao(I, q(29.4, Y, 60.6, 0), AB, 2.6, 1.8, 2, "cozinha"); Moveis.papelao(I, q(32.6, Y, 60.4, 8), AB, 2.2, 1.6, 1.8, "papelao")
 	S(X + 0.1, 0, 60, 3.4, Y, 8, CONCRETO, M.Concrete); em(mod.suprimentos, 22, Y, 63.6)
 	o.ninho(20.6, Y, 62.6, false)

@@ -260,6 +260,17 @@ local COMIDAS: { [string]: { tam: Vector3, cor: Color3, mat: Enum.Material } } =
 	comida = { tam = Vector3.new(0.34, 0.42, 0.34), cor = rgb(181, 83, 42), mat = Enum.Material.Metal }, -- lata aberta
 	barra = { tam = Vector3.new(0.14, 0.55, 0.26), cor = rgb(201, 162, 58), mat = Enum.Material.Plastic },
 	maca = { tam = Vector3.new(0.3, 0.3, 0.3), cor = rgb(168, 48, 42), mat = Enum.Material.SmoothPlastic },
+	pao = { tam = Vector3.new(0.3, 0.5, 0.26), cor = rgb(185, 127, 62), mat = Enum.Material.SmoothPlastic },
+	macarrao = { tam = Vector3.new(0.4, 0.4, 0.14), cor = rgb(216, 166, 42), mat = Enum.Material.Plastic },
+	sardinha = { tam = Vector3.new(0.42, 0.14, 0.3), cor = rgb(61, 110, 143), mat = Enum.Material.Metal },
+	salgadinho = { tam = Vector3.new(0.36, 0.5, 0.16), cor = rgb(201, 80, 42), mat = Enum.Material.Plastic },
+	chocolate = { tam = Vector3.new(0.26, 0.44, 0.1), cor = rgb(90, 52, 34), mat = Enum.Material.SmoothPlastic },
+	banana = { tam = Vector3.new(0.18, 0.5, 0.18), cor = rgb(224, 188, 58), mat = Enum.Material.SmoothPlastic },
+	laranja = { tam = Vector3.new(0.32, 0.32, 0.32), cor = rgb(217, 128, 42), mat = Enum.Material.SmoothPlastic },
+	milho = { tam = Vector3.new(0.2, 0.55, 0.2), cor = rgb(224, 184, 58), mat = Enum.Material.SmoothPlastic },
+	carne = { tam = Vector3.new(0.46, 0.34, 0.2), cor = rgb(168, 67, 58), mat = Enum.Material.SmoothPlastic },
+	congelado = { tam = Vector3.new(0.5, 0.36, 0.16), cor = rgb(216, 138, 58), mat = Enum.Material.SmoothPlastic },
+	sorvete = { tam = Vector3.new(0.36, 0.3, 0.36), cor = rgb(232, 220, 200), mat = Enum.Material.Plastic },
 	bolacha = { tam = Vector3.new(0.3, 0.08, 0.3), cor = rgb(217, 180, 106), mat = Enum.Material.SmoothPlastic },
 }
 local comidas: { [Model]: { parte: BasePart, mordidas: number } } = {}

@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.85.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.86.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.85.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.86.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -444,7 +444,7 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 9. Ande pelo mapa: o chão não pode ter fresta nem buraco fora dos bueiros. Granada e bazuca lá embaixo.
 
 ## Novo na 0.48.0: Rua do Mercado e Rua do Morro
-1. Painel (P) → IR PARA → **SHOPPING**, **FEIRA**, **FAVELA (CAMPINHO NO TOPO)** e os botões das ruas 2 e 5.
+1. Painel (P) → IR PARA → **SHOPPING**, **PARQUE DA ALEGRIA**, **FAVELA (CAMPINHO NO TOPO)** e os botões das ruas 2 e 5.
 2. Nas duas ruas (elas são em diagonal): paredes, portas e calçada alinhadas, sem vão nem parede atravessada.
 3. Farmácia e shopping: entre, suba as escadas e pegue loot.
 4. Rua do Morro: suba a favela inteira a pé e **de moto**. As rampas têm que encaixar no chão, sem degrau.
@@ -802,3 +802,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Ele passa entre as gôndolas sem ficar preso e volta para o mercado se você for embora
 - [ ] Morto, ele deixa três prêmios raros
 - [ ] O jogo não trava andando pelas ruas novas no celular
+
+## Novo na 0.86 (parque e prateleiras)
+1. Painel (P) → IR PARA → **PARQUE DA ALEGRIA**: entre pelo portão, suba no castelinho (escada de tábua ou de mão), passe a
+   ponte e desça pelos dois escorregadores. Atravesse a ponte do lago. Não pode ter item nem zumbi nascendo ali.
+2. Vá ao **supermercado**: mire num produto da gôndola e aperte E. Vai 1 para o inventário e some 1 da prateleira.
+3. Mexa a câmera entre as prateleiras de cima e de baixo: o aviso tem de seguir o produto que você olha.
+4. Geladeira e freezer fechados: só aparece ABRIR. Abertos: dá para pegar cada bebida ou congelado.
+5. Balcão do açougue, padaria, hortifrúti, câmara fria, estoque e carcaças (segure E para cortar carne).
+6. Use pão, refrigerante e leite. No craft, faça bandagem com álcool e kit de reparo com fita.
+7. Esvazie um lugar da prateleira: depois de 8 minutos ele enche de novo.

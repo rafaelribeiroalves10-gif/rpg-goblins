@@ -30,7 +30,7 @@ local querCorrer: { [Player]: boolean } = {}
 local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
 
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
-function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
+function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string, fome: number?): boolean
 	local e = estados[char]
 	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
@@ -41,6 +41,10 @@ function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string)
 		if estados[char] == e and e.hum.Health > 0 then
 			e.sede = math.min(100, e.sede + quanto)
 			char:SetAttribute("Sede", math.ceil(e.sede))
+			if fome then -- refrigerante e leite também enganam a fome
+				e.fome = math.min(100, e.fome + fome)
+				char:SetAttribute("Fome", math.ceil(e.fome))
+			end
 			aviso(j, if e.sede >= 99 then "SEDE MATADA" else `+{quanto} DE ÁGUA`)
 		end
 	end)

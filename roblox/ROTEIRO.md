@@ -88,6 +88,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Escritório (4 andares e telhado) e conjunto de apartamentos (2 blocos, 14 apartamentos) na Rua do Mercado (0.84.0).
 - [x] Ruas menores, becos e vielas entre as 6 ruas grandes (0.85.0).
 - [x] Supermercado na Rua do Mercado, com o Açougueiro de chefe (0.85.0).
+- [x] Parque da Alegria no lugar da feira e supermercado com tudo coletável nas prateleiras (0.86.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

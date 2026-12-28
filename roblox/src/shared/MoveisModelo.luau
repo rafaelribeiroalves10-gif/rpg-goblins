@@ -390,7 +390,7 @@ function Moveis.mesaRancho(L: Lista, q: CFrame, w: number, r: Sorteio)
 		cilindro(V, x + 0.95, 3.34, z - 0.5, 0.2, 0.46, "y", if k % 2 == 0 then OLIVA else BRANCO, M.Metal)
 	end
 end
--- estante de aço com 4 prateleiras; 7 x 8 x 2.2. tipo: "caixas", "latas", "agua"
+-- estante de aço com 4 prateleiras; 7 x 8 x 2.2. tipo: "caixas", "latas", "agua" ou "vazia"
 function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
 	local S, V = pincel(L, q)
 	for _, x in { -3.4, 3.4 } do for _, z in { -0.95, 0.95 } do S(x, 4.1, z, 0.18, 8.2, 0.18, FERRO, M.Metal) end end
@@ -406,7 +406,7 @@ function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
 			end
 		elseif tipo == "agua" and p < 3 then
 			for k = 0, 4 do if r(0, 1) < 0.8 then local x = -2.7 + k * 1.35; cilindro(V, x, y + 0.75, 0, 0.5, 1.3, "y", hex("#8fc0dc"), M.Glass); cilindro(V, x, y + 1.55, 0, 0.18, 0.3, "y", AZUL, M.Plastic); V(x, y + 0.75, 0.48, 0.7, 0.5, 0.04, BRANCO) end end
-		else
+		elseif tipo ~= "vazia" then
 			local x = -3.2
 			while x < 2.2 do
 				local w, h, g = r(1.1, 1.8), r(0.8, 1.7), r(-7, 7)

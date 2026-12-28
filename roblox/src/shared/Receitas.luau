@@ -38,6 +38,18 @@ Receitas.LISTA = {
 		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
 	},
 	{
+		id = "bandagem_alcool", nome = "Bandagem com álcool", desc = "Pano limpo no álcool rende o dobro.", resultado = "bandagem", qtd = 2,
+		ingredientes = { { id = "pano", qtd = 2 }, { id = "alcool", qtd = 1 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "fogueira_alcool", nome = "Kit de fogueira com álcool", desc = "Com álcool pega fogo com metade da lenha.",
+		resultado = "fogueira", qtd = 1, ingredientes = { { id = "lenha", qtd = 2 }, { id = "alcool", qtd = 1 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "reparo_fita", nome = "Kit de reparo com fita", desc = "A fita segura o remendo: metade da sucata e sem bancada.",
+		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 2 }, { id = "fita", qtd = 1 } }, bancada = false, tempo = 3,
+	},
+	{
 		id = "kit", nome = "Kit de primeiros socorros", desc = "Junta bandagens e analgésico numa bolsa de pano.",
 		resultado = "kit", qtd = 1,
 		ingredientes = { { id = "bandagem", qtd = 2 }, { id = "remedio", qtd = 1 }, { id = "pano", qtd = 2 } },

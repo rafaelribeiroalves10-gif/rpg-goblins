@@ -10,6 +10,7 @@ local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local Inventario = require(script.Parent.Inventario)
 local Portas = require(script.Parent.Portas)
 local Porte = require(script.Parent.Porte)
+local Prateleiras = require(script.Parent.Prateleiras)
 local Quartel = require(script.Parent.Quartel)
 
 local Hospital = {}
@@ -28,6 +29,7 @@ function Hospital.erguer(pasta: Instance, nome: string, h: HospitalModelo.Modelo
 	for _, cx in h.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
 	Quartel.mobiliar(m, h.inclinado, quadro)
 	local controles = Portas.montar(m, h.abrir, quadro)
+	if h.produtos then Prateleiras.montar(m, h.produtos, controles, quadro) end
 	for _, l in h.luzes do -- luz de emergência
 		local p = Instance.new("Part")
 		p.Name = "Luz"

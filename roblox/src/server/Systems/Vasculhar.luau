@@ -32,13 +32,13 @@ local CONTEUDO: { [string]: Conteudo } = {
 	bau = { vazio = 0.3, ate = 2, lista = { o("pano", 2, 1, 4), o("bolacha", 1.5), o("barra", 1.5, 1, 2), o("m762", 1, 8, 16), o("bandagem", 1, 1, 2), o("sucata", 1, 2, 4) } },
 	municao = { vazio = 0.15, ate = 2, volta = 480, lista = { o("m9", 2, 12, 24), o("m40", 1.2, 8, 14), o("m556", 2.4, 15, 30), o("m762", 2.4, 15, 30), o("m12", 1.6, 4, 8), o("granada", 0.25) } },
 	criado = { vazio = 0.25, ate = 2, lista = { o("bandagem", 3, 1, 2), o("remedio", 2), o("pano", 1.5, 1, 2), o("agua", 1) } },
-	geladeira = { vazio = 0.15, ate = 3, lista = { o("agua", 3, 1, 2), o("comida", 3, 1, 2), o("maca", 2, 1, 2), o("barra", 1) } },
+	geladeira = { vazio = 0.15, ate = 3, lista = { o("agua", 3, 1, 2), o("comida", 3, 1, 2), o("maca", 2, 1, 2), o("barra", 1), o("refrigerante", 1.5, 1, 2), o("leite", 1) } },
 	-- escola, casas, lojas
 	arquivo = { vazio = 0.5, ate = 1, lista = { o("pano", 2, 1, 2), o("sucata", 2, 1, 3), o("barra", 1), o("remedio", 0.5), o("lanterna", 0.2) } },
 	mesa = { vazio = 0.4, ate = 2, lista = { o("remedio", 1.5), o("barra", 2), o("bolacha", 1), o("sucata", 1.5, 1, 2), o("m38", 0.6, 3, 6), o("lanterna", 0.2) } },
 	comoda = { vazio = 0.35, ate = 2, lista = { o("pano", 4, 1, 4), o("sucata", 1.5, 1, 3), o("bandagem", 0.8), o("m38", 0.6, 3, 6), o("m9", 0.6, 5, 10) } },
 	roupa = { vazio = 0.35, ate = 2, lista = { o("pano", 5, 2, 5), o("m12", 0.6, 2, 4), o("sucata", 1, 1, 3), o("lanterna", 0.2) } },
-	cozinha = { vazio = 0.25, ate = 2, lista = { o("comida", 3, 1, 2), o("agua", 3, 1, 2), o("maca", 2), o("bolacha", 1.5), o("barra", 1) } },
+	cozinha = { vazio = 0.25, ate = 2, lista = { o("comida", 3, 1, 2), o("agua", 3, 1, 2), o("maca", 2), o("bolacha", 1.5), o("barra", 1), o("macarrao", 1.5, 1, 2), o("sardinha", 1), o("pao", 1) } },
 	registradora = { vazio = 0.6, ate = 1, lista = { o("sucata", 4, 1, 3), o("m38", 1, 3, 6), o("remedio", 0.6) } },
 	cofre = { vazio = 0.05, ate = 3, volta = 900, lista = { o("kit", 2), o("soro", 2), o("m9", 1.5, 12, 24), o("m762", 1.2, 10, 20), o("granada", 0.5), o("antibiotico", 1.5, 1, 2) } },
 	-- fábrica, ferro-velho e galpões

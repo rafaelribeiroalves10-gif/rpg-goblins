@@ -781,7 +781,7 @@ return AvenidaModelo
 --   Cada lado de cada rua é desenhado de frente (u ao longo da rua, z = 0 no meio dela e negativo para dentro do lote,
 --   frente virada para +Z) e girado inteiro. As casas, lojas e predinhos são os da cidade (CidadeModelo.montarLotes);
 --   os grandes (shopping, farmácia, favela) são os do PredioModelo, montados pelo sistema Predios com o mesmo giro.
---   Rua do Mercado: farmácia, lojas com letreiro, a FEIRA de rua com barracas, o shopping desabado,
+--   Rua do Mercado: farmácia, lojas com letreiro, o parque, o shopping desabado,
 --     o escritório e o conjunto de apartamentos (CentroModelo, sistema Centro) e o supermercado (SupermercadoModelo).
 --   Rua do Hospital: o hospital (HospitalModelo, montado pelo sistema Hospital), farmácia em frente, clínicas e predinhos.
 --   Rua da Fabrica: a metalúrgica e o ferro-velho (FabricaModelo, sistema Fabrica), galpões, oficinas e vila operária.
@@ -801,6 +801,7 @@ local AvenidaModelo = require(script.Parent.AvenidaModelo)
 local VilaModelo = require(script.Parent.VilaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 local SupermercadoModelo = require(script.Parent.SupermercadoModelo)
+local ParqueModelo = require(script.Parent.ParqueModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -878,7 +879,6 @@ local FAIXAS: { Faixa } = {
 	{ rua = QUARTEL, lado = 1, de = 152, ate = 231 }, { rua = QUARTEL, lado = 1, de = 349, ate = 417 }, { rua = QUARTEL, lado = 1, de = 483, ate = 592 },
 	{ rua = QUARTEL, lado = -1, de = 152, ate = 372 }, { rua = QUARTEL, lado = -1, de = 488, ate = 592 },
 }
-local FEIRA = { rua = MERCADO, lado = -1, de = 332, ate = 398, fundo = 46 }
 
 type LadoPronto = { rua: number, lado: number, giro: number, lotes: { CidadeModelo.Lote } }
 local lados: { LadoPronto }? = nil
@@ -948,8 +948,6 @@ local function planejar(): { LadoPronto }
 		table.insert(areas, { giro = giroLado(g.rua, g.lado), x0 = c - g.w / 2, x1 = c + g.w / 2, z0 = -FRENTE - g.d, z1 = -FRENTE })
 	end
 	do
-		local a, b = FEIRA.lado * FEIRA.de, FEIRA.lado * FEIRA.ate
-		table.insert(areas, { giro = giroLado(FEIRA.rua, FEIRA.lado), x0 = math.min(a, b), x1 = math.max(a, b), z0 = -FRENTE - FEIRA.fundo, z1 = -FRENTE })
 		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
 		table.insert(areas, { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 })
 	end
@@ -957,7 +955,7 @@ local function planejar(): { LadoPronto }
 		local c, l = HospitalModelo.LADO * HospitalModelo.CENTRO, HospitalModelo.LARGURA / 2
 		table.insert(areas, { giro = giroLado(HospitalModelo.RUA, HospitalModelo.LADO), x0 = c - l, x1 = c + l, z0 = -FRENTE - HospitalModelo.FUNDO, z1 = -FRENTE })
 	end
-	for _, t in { { rua = FABRICA, lugares = FabricaModelo.LUGARES }, { rua = ESCOLA, lugares = AvenidaModelo.LUGARES }, { rua = QUARTEL, lugares = VilaModelo.LUGARES }, { rua = MERCADO, lugares = CentroModelo.LUGARES }, { rua = MERCADO, lugares = SupermercadoModelo.LUGARES } } do
+	for _, t in { { rua = FABRICA, lugares = FabricaModelo.LUGARES }, { rua = ESCOLA, lugares = AvenidaModelo.LUGARES }, { rua = QUARTEL, lugares = VilaModelo.LUGARES }, { rua = MERCADO, lugares = CentroModelo.LUGARES }, { rua = MERCADO, lugares = SupermercadoModelo.LUGARES }, { rua = MERCADO, lugares = ParqueModelo.LUGARES } } do
 		local rua = t.rua
 		for _, g in t.lugares do
 			local c, l = g.lado * g.centro, g.largura / 2
@@ -995,52 +993,6 @@ function BairrosModelo.dentro(p: Vector3, m: number): boolean
 	return false
 end
 
--- a feira: barracas de lona listrada em duas fileiras, bancas com caixotes, umas tombadas, e o arco na entrada
-local function feira(t: Trecho)
-	local r = sorteador(777)
-	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
-		table.insert(t.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
-	end
-	local function V(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
-		table.insert(t.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
-	end
-	local a, b = FEIRA.lado * FEIRA.de, FEIRA.lado * FEIRA.ate
-	local x0, x1 = math.min(a, b), math.max(a, b)
-	local zf = -FRENTE - FEIRA.fundo
-	local MAD, FERRO, BRANCO = hex("#7a5a3a"), hex("#4a4d52"), hex("#e8dfc8")
-	local LONAS = { hex("#b3392c"), hex("#3d6e8f"), hex("#4f7a3a"), hex("#d9a43a") }
-	local FRUTAS = { hex("#c96a2a"), hex("#7a8f3a"), hex("#a83228"), hex("#d8b24a"), hex("#6b4a7a") }
-	V(x0, 0, zf, x1 - x0, 0.12, FEIRA.fundo, hex("#8f877a"), M.Cobblestone)
-	-- arco
-	local meio = (x0 + x1) / 2 - 15 -- entre dois postes da calçada
-	for _, x in { meio - 11, meio + 10 } do S(x, 0, -FRENTE - 1.6, 1, 12, 1, FERRO, M.Metal) end
-	V(meio - 11, 10, -FRENTE - 1.5, 22, 3.8, 0.6, LONAS[1], M.Metal)
-	Letras.escrever(t.visual, "FEIRA LIVRE", meio, 11.9, -FRENTE - 0.85, 0.42, 0.12, 1, BRANCO)
-	for f = 0, 2 do
-		for k = 0, 4 do
-			local x, z = x0 + 3 + k * 12.6, zf + 4 + f * 13.5
-			local lona = LONAS[(k + f * 2) % 4 + 1]
-			if (k * 3 + f) % 7 == 5 then -- barraca caída
-				S(x, 0, z, 8, 1, 5, lona, M.Fabric); V(x + 1, 1, z + 1, 5, 0.5, 2.6, BRANCO, M.Fabric); V(x - 1, 0.1, z + 4, 9, 0.4, 0.4, MAD, M.Wood)
-				continue
-			end
-			for _, dx in { 0, 7.6 } do for _, dz in { 0, 5.6 } do S(x + dx, 0, z + dz, 0.4, 8, 0.4, FERRO, M.Metal) end end
-			for q = 0, 3 do -- lona em listras, caindo para a frente
-				V(x - 0.6 + q * 2.3, 8, z - 0.6, 2.3, 0.3, 4, if q % 2 == 0 then lona else BRANCO, M.Fabric); V(x - 0.6 + q * 2.3, 7.5, z + 3.4, 2.3, 0.3, 3.6, if q % 2 == 0 then lona else BRANCO, M.Fabric)
-				V(x - 0.6 + q * 2.3, 6.7, z + 6.8, 2.3, 1, 0.15, if q % 2 == 0 then lona else BRANCO, M.Fabric)
-			end
-			S(x + 0.6, 0, z + 2.6, 6.8, 2.8, 2.6, MAD, M.Wood)
-			for q = 0, 2 do
-				V(x + 0.9 + q * 2.2, 2.8, z + 2.8, 1.9, 0.5, 2.2, hex("#9a7a4c"), M.Wood)
-				if r(0, 1) < 0.75 then V(x + 1.1 + q * 2.2, 3.2, z + 3, 1.5, r(0.2, 0.5), 1.8, FRUTAS[(q + k + f) % 5 + 1]:Lerp(hex("#4a3a24"), r(0.1, 0.6))) end -- já passada
-			end
-			if r(0, 1) < 0.5 then S(x + r(0, 5), 0, z + 7.4, 2.2, 1.5, 1.8, hex("#9a7a4c"), M.Wood) end
-		end
-	end
-	for _ = 1, 16 do V(r(x0 + 2, x1 - 3), 0.12, r(zf + 2, -FRENTE - 3), r(0.6, 1.8), 0.05, r(0.6, 1.8), hex("#b5a888")) end -- papel no chão
-	table.insert(t.loot, Vector3.new(x0 + 21, 0.2, zf + 14.5)); table.insert(t.loot, Vector3.new(x0 + 46, 0.2, zf + 28))
-end
-
 function BairrosModelo.montar(): { Trecho }
 	local lista: { Trecho } = {}
 	for n, l in planejar() do
@@ -1068,9 +1020,6 @@ function BairrosModelo.montar(): { Trecho }
 		end
 		table.insert(lista, { nome = `LADO {l.lado} DA {RuasModelo.RUAS[l.rua].nome} ({n})`, giro = l.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = mod.movel, abrir = mod.abrir })
 	end
-	local tf: Trecho = { nome = "FEIRA", giro = giroLado(FEIRA.rua, FEIRA.lado), solido = {}, visual = {}, loot = {} }
-	feira(tf)
-	table.insert(lista, tf)
 	for _, p in travessas do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = p.loot, movel = p.mod.inclinado, abrir = p.mod.abrir, escadas = p.mod.escadas, achados = p.achados, vagas = p.mod.vagas }) end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })
@@ -3770,7 +3719,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.85.0-beta",
+	VERSAO = "0.86.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -4109,7 +4058,7 @@ local Config = {
 	FOME_DURACAO = 900,
 	FOME_DANO = 0.5, -- vida por segundo faminto
 	COMER_TEMPO = 2.2, -- comida sem tempo próprio em COMER_TEMPOS
-	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2 }, -- lata: abre, 3 mordidas e bebe o caldo
+	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2, pao = 2.4, macarrao = 2.4, salgadinho = 2, chocolate = 2, banana = 2.6, laranja = 3, milho = 3, carne = 3.4, sardinha = 3, congelado = 3.2, sorvete = 2.8 }, -- lata: abre, 3 mordidas e bebe o caldo
 	-- rolamento (tecla C): esquiva de 0,85 s; anda ROLAR_DIST no começo; invencível a mordida em ROLAR_INVENCIVEL
 	ROLAR_TEMPO = 0.85,
 	ROLAR_MOVE = 0.62, -- segundos se deslocando (o resto é levantar)
@@ -4141,6 +4090,7 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	QUARTEL_ARMA_VOLTA = 420, -- quartel: segundos até nascer outra arma no mesmo lugar
 	QUARTEL_PESADA_VOLTA = 900, -- a da jaula do arsenal (sniper, bazuca, giratória ou teleguiada)
+	PRODUTO_VOLTA = 480, -- supermercado: segundos para um lugar vazio da prateleira encher de novo
 	QUARTEL_LOOT_VOLTA = 240, -- munição, curas e suprimentos
 	-- portas e móveis que abrem (sistemas Portas e Vasculhar)
 	PORTA_TEMPO = 0.45, -- segundos para abrir ou fechar
@@ -7757,11 +7707,14 @@ local Portas = require(script.Parent.PortasModelo)
 local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
+-- um lugar da prateleira: `vagas` = onde fica cada unidade (base no chão da prateleira, frente = +Z), na escala `esc`;
+-- porta = nome do móvel que precisa estar aberto; corte = quantas vezes dá para tirar de uma peça que não some (carcaça)
+export type Produto = { cf: CFrame, id: string, vagas: { CFrame }, esc: number, onde: string, porta: string?, corte: number? }
 export type Modelo = {
 	solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, inclinado: Moveis.Lista, abrir: Moveis.Abres,
 	curas: { Vector3 }, suprimentos: { Vector3 }, armas: { Vector3 }, luzes: { Vector3 },
 	remedios: { { cf: CFrame, id: string, nasce: boolean } }, vagas: { CarroModelo.Vaga },
-	ninhos: { { pos: Vector3, grande: boolean } },
+	ninhos: { { pos: Vector3, grande: boolean } }, produtos: { Produto }?,
 }
 
 local HospitalModelo = {}
@@ -8411,6 +8364,8 @@ export type Item = {
 	encaixe: string?, -- acessório de arma: vai na aba ARMAS (o id do item é o id do acessório)
 	roupa: string?, -- roupa: lugar onde se veste (camisa, jaqueta, calca, calcado); USAR veste
 	fome: number?, -- comida: quanto mata a fome
+	bebe: number?, -- bebida: quanto mata a sede (com a animação de beber)
+	energia: number?, -- e quanto a bebida mata da fome
 	sede: number?, -- e quanto mexe na sede (negativo = dá sede)
 	loot: { min: number, max: number, peso: number }, -- quanto vem numa pilha no chão e quão comum é
 	icone: Icone,
@@ -8708,6 +8663,172 @@ local DEFS: { Item } = {
 			return L
 		end,
 	},
+	-- ===== do mercado (SupermercadoModelo põe na prateleira; quem tem peso cai também pelo mapa) =====
+	{
+		id = "pao", nome = "Pão", desc = "Usar: come (fome +18). Meio duro, mas enche.",
+		pilha = 5, usavel = true, fome = 18, loot = { min = 1, max = 2, peso = 0 }, escala = 0.1,
+		icone = { { 2, 6, 12, 7, hex("#b97f3e") }, { 3, 5, 10, 2, hex("#d09a55") }, { 5, 6, 1, 4, hex("#e8c48a") }, { 8, 6, 1, 4, hex("#e8c48a") }, { 11, 6, 1, 4, hex("#e8c48a") }, { 2, 12, 12, 1, hex("#8a5a28") } },
+		caixas = function()
+			local L, B = lista()
+			B(-4, 0, -1.6, 8, 2, 3.2, hex("#b97f3e")); B(-3.4, 2, -1.2, 6.8, 0.6, 2.4, hex("#d09a55"))
+			for k = 0, 2 do B(-2.4 + k * 2, 2.6, -1, 0.5, 0.12, 2, hex("#e8c48a")) end -- os cortes de cima
+			return L
+		end,
+	},
+	{
+		id = "macarrao", nome = "Macarrão instantâneo", desc = "Usar: come seco mesmo (fome +20, sede -8).",
+		pilha = 5, usavel = true, fome = 20, sede = -8, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 2, 4, 12, 10, hex("#d8a62a") }, { 2, 4, 12, 2, hex("#a83228") }, { 4, 7, 8, 5, hex("#f0dca0") }, { 5, 8, 6, 1, hex("#c98a3a") }, { 5, 10, 6, 1, hex("#c98a3a") } },
+		caixas = function()
+			local L, B = lista()
+			local P = Enum.Material.Plastic
+			B(-2.6, 0, -0.8, 5.2, 5, 1.6, hex("#d8a62a"), P); B(-2.65, 4, -0.85, 5.3, 1, 1.7, hex("#a83228"), P)
+			B(-1.8, 1, 0.8, 3.6, 2.4, 0.1, hex("#f0dca0")); B(-1.4, 1.8, 0.9, 2.8, 0.4, 0.06, hex("#c98a3a"))
+			return L
+		end,
+	},
+	{
+		id = "sardinha", nome = "Lata de sardinha", desc = "Usar: come (fome +28, sede -4).",
+		pilha = 6, usavel = true, fome = 28, sede = -4, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 2, 6, 12, 7, hex("#b4babf") }, { 2, 7, 12, 4, hex("#3d6e8f") }, { 5, 8, 6, 2, hex("#d8dde0") }, { 11, 7, 1, 4, hex("#d8dde0") }, { 6, 5, 3, 1, hex("#8a8e93") } },
+		caixas = function()
+			local L, B = lista()
+			local X = Enum.Material.Metal
+			B(-2.6, 0, -1.7, 5.2, 1.7, 3.4, hex("#b4babf"), X); B(-2.65, 0.4, -1.75, 5.3, 0.9, 3.5, hex("#3d6e8f"))
+			B(-1.6, 1.7, -0.5, 2.6, 0.08, 1, hex("#3d6e8f")); B(1.2, 1.7, -0.4, 1, 0.2, 0.8, hex("#8a8e93"), X)
+			return L
+		end,
+	},
+	{
+		id = "salgadinho", nome = "Salgadinho", desc = "Usar: come (fome +14, sede -6).",
+		pilha = 5, usavel = true, fome = 14, sede = -6, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 3, 2, 10, 12, hex("#c9502a") }, { 3, 2, 10, 1, hex("#e0b030") }, { 3, 13, 10, 1, hex("#e0b030") }, { 5, 5, 6, 3, hex("#f0e2b0") }, { 6, 9, 4, 3, hex("#e0a030") } },
+		caixas = function()
+			local L, B = lista()
+			local P = Enum.Material.Plastic
+			B(-2.2, 0.5, -0.9, 4.4, 5, 1.8, hex("#c9502a"), P); for _, y in { 0, 5.5 } do B(-2.2, y, -0.3, 4.4, 0.5, 0.6, hex("#e0b030"), P) end
+			B(-1.6, 3.4, 0.9, 3.2, 1.3, 0.08, hex("#f0e2b0")); B(-1, 1.3, 0.9, 2, 1.5, 0.1, hex("#e0a030"))
+			return L
+		end,
+	},
+	{
+		id = "chocolate", nome = "Chocolate", desc = "Usar: come (fome +16).",
+		pilha = 6, usavel = true, fome = 16, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 3, 3, 10, 11, hex("#5a3422") }, { 3, 7, 10, 7, hex("#7a3a7a") }, { 7, 3, 1, 4, hex("#3e2216") }, { 3, 5, 10, 1, hex("#3e2216") }, { 5, 9, 6, 2, hex("#e8dcc0") } },
+		caixas = function()
+			local L, B = lista()
+			B(-1.7, 0, -0.4, 3.4, 4.6, 0.8, hex("#5a3422")); B(-1.8, 0, -0.5, 3.6, 3.2, 1, hex("#7a3a7a"), Enum.Material.Plastic)
+			B(-1.2, 1.2, 0.5, 2.4, 0.9, 0.06, hex("#e8dcc0")); B(-0.1, 3.3, 0.4, 0.2, 1.2, 0.06, hex("#3e2216"))
+			return L
+		end,
+	},
+	{
+		id = "banana", nome = "Banana", desc = "Usar: come (fome +14, sede +3).",
+		pilha = 6, usavel = true, fome = 14, sede = 3, loot = { min = 1, max = 2, peso = 0 }, escala = 0.1,
+		icone = { { 3, 4, 2, 5, hex("#e0bc3a") }, { 4, 8, 3, 3, hex("#e0bc3a") }, { 6, 10, 5, 3, hex("#e0bc3a") }, { 10, 9, 3, 2, hex("#c99e2a") }, { 3, 2, 1, 2, hex("#5a4426") }, { 7, 12, 3, 1, hex("#8a6a24") } },
+		caixas = function()
+			local L, B = lista()
+			for k = 0, 2 do local x = -1.5 + k * 1.05; local c = if k == 1 then hex("#c99e2a") else hex("#e0bc3a"); B(x, 0, -1.4, 0.95, 1, 2.8, c); B(x, 0.7, 1.2, 0.9, 1.3, 0.9, c); B(x, 0.7, -2.1, 0.9, 1.3, 0.9, c) end
+			B(-0.9, 2, -2, 1.8, 0.7, 0.6, hex("#5a4426"))
+			return L
+		end,
+	},
+	{
+		id = "laranja", nome = "Laranja", desc = "Usar: chupa (fome +8, sede +16).",
+		pilha = 6, usavel = true, fome = 8, sede = 16, loot = { min = 1, max = 2, peso = 0 }, escala = 0.1,
+		icone = { { 4, 4, 8, 9, hex("#d9802a") }, { 3, 6, 10, 5, hex("#d9802a") }, { 5, 5, 2, 2, hex("#f0b060") }, { 7, 2, 1, 2, hex("#5a4426") }, { 8, 2, 3, 1, hex("#5d8a3a") } },
+		caixas = function()
+			local L, B = lista()
+			B(-1.6, 0, -1.6, 3.2, 3.2, 3.2, hex("#d9802a")); B(-1.9, 0.6, -1.2, 3.8, 2, 2.4, hex("#d9802a")); B(-1.2, 0.6, -1.9, 2.4, 2, 3.8, hex("#d9802a"))
+			B(-0.3, 3.2, -0.3, 0.6, 0.3, 0.6, hex("#5d8a3a"))
+			return L
+		end,
+	},
+	{
+		id = "milho", nome = "Milho", desc = "Usar: come cru (fome +15).",
+		pilha = 6, usavel = true, fome = 15, loot = { min = 1, max = 2, peso = 0 }, escala = 0.1,
+		icone = { { 6, 1, 4, 10, hex("#e0b83a") }, { 7, 2, 1, 8, hex("#f0d470") }, { 4, 7, 3, 7, hex("#5d8a3a") }, { 9, 7, 3, 7, hex("#6f9a44") }, { 7, 13, 2, 2, hex("#4a6a2e") } },
+		caixas = function()
+			local L, B = lista()
+			B(-0.9, 0.2, -2.6, 1.8, 1.6, 4.4, hex("#e0b83a")); B(-0.5, 0.4, -3.2, 1, 1.1, 0.6, hex("#f0d470"))
+			B(-1.3, 0, 0, 0.6, 1.7, 3, hex("#5d8a3a")); B(0.7, 0, 0, 0.6, 1.7, 3, hex("#6f9a44")); B(-0.4, 0.4, 1.8, 0.8, 0.8, 1.5, hex("#4a6a2e"))
+			return L
+		end,
+	},
+	{
+		id = "carne", nome = "Peça de carne", desc = "Usar: come (fome +45, sede -6). O frio segurou esta.",
+		pilha = 3, usavel = true, fome = 45, sede = -6, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1,
+		icone = { { 2, 5, 11, 8, hex("#a8433a") }, { 3, 4, 9, 1, hex("#e8d8c4") }, { 2, 5, 1, 8, hex("#e8d8c4") }, { 5, 7, 5, 1, hex("#d08a7c") }, { 7, 10, 4, 1, hex("#d08a7c") }, { 11, 6, 3, 3, hex("#ece4d2") } },
+		caixas = function()
+			local L, B = lista()
+			B(-3, 0, -2.2, 6, 1.8, 4.4, hex("#a8433a")); B(-3.2, 0.1, -2.4, 0.6, 1.7, 4.8, hex("#e8d8c4")); B(-2.8, 0.1, -2.6, 5.4, 1.7, 0.5, hex("#e8d8c4"))
+			B(0.8, 1.7, -0.8, 1.2, 0.3, 1.2, hex("#ece4d2")); B(-1.8, 1.8, 0.4, 3, 0.06, 0.3, hex("#d08a7c"))
+			return L
+		end,
+	},
+	{
+		id = "congelado", nome = "Lasanha congelada", desc = "Usar: come gelada mesmo (fome +40).",
+		pilha = 3, usavel = true, fome = 40, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1,
+		icone = { { 1, 4, 14, 10, hex("#2f6f9a") }, { 1, 4, 14, 2, hex("#e8f0f2") }, { 3, 7, 7, 5, hex("#d88a3a") }, { 4, 8, 5, 1, hex("#f0dca0") }, { 4, 10, 5, 1, hex("#a83228") }, { 11, 8, 3, 3, hex("#cfe6f2") } },
+		caixas = function()
+			local L, B = lista()
+			B(-3.6, 0, -2.4, 7.2, 1.6, 4.8, hex("#2f6f9a"), Enum.Material.Cardboard); B(-3.65, 0, 1.6, 7.3, 1.65, 0.85, hex("#e8f0f2"), Enum.Material.Cardboard)
+			B(-2.6, 1.6, -1.6, 3.6, 0.08, 2.8, hex("#d88a3a")); B(-2.2, 1.68, -0.6, 2.8, 0.05, 0.6, hex("#f0dca0")); B(1.8, 1.6, -1.4, 1.2, 0.08, 1.2, hex("#cfe6f2"))
+			return L
+		end,
+	},
+	{
+		id = "sorvete", nome = "Pote de sorvete", desc = "Usar: come (fome +18, sede +10).",
+		pilha = 3, usavel = true, fome = 18, sede = 10, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1,
+		icone = { { 3, 6, 10, 8, hex("#e8dcc8") }, { 2, 4, 12, 2, hex("#b8405a") }, { 4, 8, 8, 4, hex("#d8879a") }, { 6, 9, 4, 2, hex("#f4ead8") } },
+		caixas = function()
+			local L, B = lista()
+			B(-2.4, 0, -1.8, 4.8, 3, 3.6, hex("#e8dcc8"), Enum.Material.Plastic); B(-2.6, 3, -2, 5.2, 0.6, 4, hex("#b8405a"), Enum.Material.Plastic)
+			B(-1.8, 0.7, 1.8, 3.6, 1.7, 0.08, hex("#d8879a")); B(-0.8, 1.1, 1.88, 1.6, 0.8, 0.06, hex("#f4ead8"))
+			return L
+		end,
+	},
+	{
+		id = "refrigerante", nome = "Refrigerante", desc = "Usar: bebe (sede +30, fome +4).",
+		pilha = 6, usavel = true, bebe = 30, energia = 4, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 5, 3, 6, 11, hex("#b3302a") }, { 5, 2, 6, 1, hex("#c9cbc4") }, { 5, 14, 6, 1, hex("#8a8c86") }, { 5, 7, 6, 2, hex("#ece6d6") }, { 6, 4, 1, 9, hex("#d9584e") } },
+		caixas = function()
+			local L, B = lista()
+			B(-1.3, 0.2, -1.3, 2.6, 4, 2.6, hex("#b3302a"), Enum.Material.Metal); for _, y in { 0, 4.2 } do B(-1.1, y, -1.1, 2.2, 0.25, 2.2, hex("#c9cbc4"), Enum.Material.Metal) end
+			B(-1.35, 1.7, -1.35, 2.7, 0.8, 2.7, hex("#ece6d6"))
+			return L
+		end,
+	},
+	{
+		id = "leite", nome = "Caixa de leite", desc = "Usar: bebe (sede +25, fome +10).",
+		pilha = 4, usavel = true, bebe = 25, energia = 10, loot = { min = 1, max = 2, peso = 0 }, escala = 0.1,
+		icone = { { 4, 4, 8, 11, hex("#ece9e0") }, { 5, 2, 6, 2, hex("#d8d4c8") }, { 4, 8, 8, 4, hex("#3d7aa8") }, { 6, 9, 4, 2, hex("#ece9e0") }, { 7, 1, 2, 1, hex("#b3302a") } },
+		caixas = function()
+			local L, B = lista()
+			B(-1.4, 0, -1.4, 2.8, 5, 2.8, hex("#ece9e0"), Enum.Material.Cardboard); B(-1.45, 1.4, -1.45, 2.9, 1.8, 2.9, hex("#3d7aa8")); B(-1.4, 5, -0.5, 2.8, 0.7, 1, hex("#d8d4c8"), Enum.Material.Cardboard); B(-0.4, 5, 0.6, 0.8, 0.5, 0.8, hex("#b3302a"), Enum.Material.Plastic)
+			return L
+		end,
+	},
+	{
+		id = "alcool", nome = "Álcool", desc = "Frasco de limpeza. Material: com pano vira bandagem melhor; com lenha, fogueira.",
+		pilha = 6, usavel = false, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 5, 5, 6, 10, hex("#8fc0dc") }, { 6, 3, 4, 2, hex("#8fc0dc") }, { 6, 1, 4, 2, hex("#b3302a") }, { 5, 8, 6, 4, hex("#ece6d6") }, { 7, 9, 2, 2, hex("#b3302a") } },
+		caixas = function()
+			local L, B = lista()
+			B(-1.5, 0, -1.1, 3, 4.6, 2.2, hex("#8fc0dc"), Enum.Material.Glass); B(-0.8, 4.6, -0.7, 1.6, 1.1, 1.4, hex("#b3302a"), Enum.Material.Plastic); B(-1.55, 1.2, -1.15, 3.1, 2, 2.3, hex("#ece6d6")); B(-0.5, 1.7, 1.15, 1, 1, 0.06, hex("#b3302a"))
+			return L
+		end,
+	},
+	{
+		id = "fita", nome = "Fita adesiva", desc = "Rolo de fita prateada. Material: gasta menos sucata no kit de reparo.",
+		pilha = 6, usavel = false, loot = { min = 1, max = 2, peso = 0.8 }, escala = 0.1,
+		icone = { { 4, 3, 8, 10, hex("#8f959a") }, { 3, 5, 10, 6, hex("#8f959a") }, { 6, 6, 4, 4, hex("#5e4a32") }, { 7, 7, 2, 2, hex("#1c1d1f") }, { 11, 11, 3, 2, hex("#b4babf") } },
+		caixas = function()
+			local L, B = lista()
+			for _, x in { -2, 1.1 } do B(x, 0, -2, 0.9, 1.6, 4, hex("#8f959a"), Enum.Material.Metal) end; for _, z in { -2, 1.1 } do B(-1.1, 0, z, 2.2, 1.6, 0.9, hex("#a3a9ae"), Enum.Material.Metal) end; B(-1.1, 0, -1.1, 2.2, 0.4, 2.2, hex("#5e4a32"), Enum.Material.Cardboard)
+			return L
+		end,
+	},
 	{
 		id = "reparo", nome = "Kit de reparo", desc = "Usar: remenda o colete e desamassa o capacete que você está usando.",
 		pilha = 3, usavel = true, loot = { min = 1, max = 1, peso = 0 }, escala = 0.1, -- só sai do craft
@@ -8854,6 +8975,19 @@ end
 Itens.LISTA = DEFS
 Itens.POR_ID = {} :: { [string]: Item }
 for _, d in DEFS do Itens.POR_ID[d.id] = d end
+
+-- cantos do modelo de um item, em pixels
+local medidas: { [string]: { a: Vector3, b: Vector3 } } = {}
+function Itens.medida(id: string): (Vector3, Vector3)
+	local ja = medidas[id]
+	if ja then return ja.a, ja.b end
+	local a, b = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, cx in Itens.POR_ID[id].caixas() do
+		a, b = a:Min(cx.o), b:Max(cx.o + cx.s)
+	end
+	medidas[id] = { a = a, b = b }
+	return a, b
+end
 
 -- sorteia um item para uma pilha no chão (pelo peso de cada um)
 function Itens.sortear(rng: Random): (string, number)
@@ -10075,7 +10209,7 @@ function Moveis.mesaRancho(L: Lista, q: CFrame, w: number, r: Sorteio)
 		cilindro(V, x + 0.95, 3.34, z - 0.5, 0.2, 0.46, "y", if k % 2 == 0 then OLIVA else BRANCO, M.Metal)
 	end
 end
--- estante de aço com 4 prateleiras; 7 x 8 x 2.2. tipo: "caixas", "latas", "agua"
+-- estante de aço com 4 prateleiras; 7 x 8 x 2.2. tipo: "caixas", "latas", "agua" ou "vazia"
 function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
 	local S, V = pincel(L, q)
 	for _, x in { -3.4, 3.4 } do for _, z in { -0.95, 0.95 } do S(x, 4.1, z, 0.18, 8.2, 0.18, FERRO, M.Metal) end end
@@ -10091,7 +10225,7 @@ function Moveis.estante(L: Lista, q: CFrame, tipo: string, r: Sorteio)
 			end
 		elseif tipo == "agua" and p < 3 then
 			for k = 0, 4 do if r(0, 1) < 0.8 then local x = -2.7 + k * 1.35; cilindro(V, x, y + 0.75, 0, 0.5, 1.3, "y", hex("#8fc0dc"), M.Glass); cilindro(V, x, y + 1.55, 0, 0.18, 0.3, "y", AZUL, M.Plastic); V(x, y + 0.75, 0.48, 0.7, 0.5, 0.04, BRANCO) end end
-		else
+		elseif tipo ~= "vazia" then
 			local x = -3.2
 			while x < 2.2 do
 				local w, h, g = r(1.1, 1.8), r(0.8, 1.7), r(-7, 7)
@@ -10782,6 +10916,355 @@ return OndasRegra
       </Item>
       <Item class="ModuleScript" referent="54">
         <Properties>
+          <string name="Name">ParqueModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- O PARQUE DA ALEGRIA, na RUA DO MERCADO, entre o Mercadão e os apartamentos: castelinho de duas torres com ponte e
+-- escorregadores, carrossel, balanços, gangorras, gira-gira, trepa-trepa, molas, barras, caixa de areia, manilhas,
+-- fonte, lago com ponte e pedalinhos de cisne, árvores, mesas e bancos. É só passeio: não tem item nem zumbi.
+-- 1 unidade = 1 stud; origem na beira da calçada, no meio do terreno; z cresce para dentro. Montado pelo sistema Predios.
+local Letras = require(script.Parent.Letras)
+local RuasModelo = require(script.Parent.RuasModelo)
+local Moveis = require(script.Parent.MoveisModelo)
+local FabricaModelo = require(script.Parent.FabricaModelo)
+
+local ParqueModelo = {}
+
+ParqueModelo.RUA = 2
+ParqueModelo.LUGARES = { parque = { nome = "Parque", lado = -1, centro = 365, largura = 66, fundo = 78 } } :: { [string]: FabricaModelo.Lugar }
+
+local hex = Color3.fromHex
+local M = Enum.Material
+local rad, sin, cos = math.rad, math.sin, math.cos
+local PEDRA, CONCRETO, CONC_ESC, AREIA, TERRA = hex("#b3a78f"), hex("#9a948a"), hex("#6f6a62"), hex("#d3b97e"), hex("#6b5236")
+local FERRO, FERRO_CL, CROMO, PRETO, BRANCO = hex("#3a3d41"), hex("#7d838a"), hex("#b4babf"), hex("#1c1d1f"), hex("#ece6d6")
+local VERMELHO, AMARELO, AZUL, VERDE, LARANJA, ROXO, ROSA = hex("#c23a2e"), hex("#e0b030"), hex("#3a78a8"), hex("#4f8a4a"), hex("#d47a2c"), hex("#7a5290"), hex("#cc7a92")
+local MADEIRA, MAD_ESC, TRONCO, GRAMA, SEBE, AGUA = hex("#9a6c40"), hex("#6a4a2c"), hex("#54402e"), hex("#66803e"), hex("#4a6a34"), hex("#5f9fb0")
+local FOLHAS = { hex("#5f8a3a"), hex("#7a9a3e"), hex("#4f7a3a"), hex("#c9a234") }
+local CORES = { VERMELHO, AMARELO, AZUL, VERDE, LARANJA, ROXO }
+local cilindro, pincel = Moveis.cilindro, Moveis.pincel
+
+function ParqueModelo.quadro(qual: string): (Vector3, number)
+	local g = ParqueModelo.LUGARES[qual]
+	return RuasModelo.ponto(ParqueModelo.RUA, g.lado * FabricaModelo.FRENTE, g.centro), RuasModelo.giro(ParqueModelo.RUA) + g.lado * math.pi / 2
+end
+
+type L = Moveis.Lista
+type Bloco = (number, number, number, number, number, number, Color3, Enum.Material?, number?, number?, number?, boolean?) -> ()
+-- cano reto de um ponto a outro
+local function barra(B: Bloco, ax: number, ay: number, az: number, bx: number, by: number, bz: number, e: number, c: Color3, mat: Enum.Material?)
+	local dx, dy, dz = bx - ax, by - ay, bz - az
+	local plano = math.sqrt(dx * dx + dz * dz)
+	B((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, e, e, math.sqrt(plano * plano + dy * dy), c, mat or M.Metal, -math.deg(math.atan2(dy, plano)), if plano < 0.01 then 0 else math.deg(math.atan2(dx, dz)), 0)
+end
+
+-- ============================== os brinquedos ==============================
+local function balancos(I: L, q: CFrame)
+	local S, V = pincel(I, q)
+	for _, x in { -9, -3, 3, 9 } do for _, l in { -1, 1 } do barra(S, x, 0, l * 2.2, x, 9, 0, 0.36, if math.abs(x) > 5 then VERMELHO else AMARELO) end; V(x, 4.2, 0, 0.24, 0.24, 2.4, FERRO_CL, M.Metal); V(x, 9, 0, 0.8, 0.8, 0.8, AZUL, M.Metal) end
+	cilindro(S, 0, 9, 0, 0.22, 18.6, "x", VERMELHO, M.Metal)
+	for k, x in { -7.4, -4.7, -1.5, 1.5, 4.7, 7.4 } do -- quatro de tábua (parados em alturas diferentes do vaivém) e dois de bebê
+		local a = ({ 0, 22, 0, 0, -16, 6 })[k]
+		local cadeira = k == 3 or k == 4
+		local _, B = pincel(I, q * CFrame.new(x, 8.8, 0) * CFrame.Angles(rad(a), 0, 0))
+		local y = if cadeira then -5.6 else -6.6
+		for _, l in { -0.75, 0.75 } do for n = 0, 5 do B(l, (n + 0.5) * y / 6, 0, 0.1, -y / 6 - 0.12, if n % 2 == 0 then 0.1 else 0.18, CROMO, M.Metal) end; V(x + l, 8.75, 0, 0.24, 0.3, 0.5, FERRO, M.Metal) end
+		if cadeira then
+			B(0, y, 0, 1.6, 0.2, 1.5, AZUL, M.Plastic); B(0, y + 0.9, -0.7, 1.6, 1.8, 0.16, AZUL, M.Plastic); for _, l in { -0.75, 0.75 } do B(l, y + 0.6, 0, 0.14, 1.1, 1.4, AZUL, M.Plastic) end; B(0, y + 1.1, 0.7, 1.6, 0.24, 0.2, AMARELO, M.Plastic)
+		else
+			B(0, y, 0, 1.9, 0.18, 0.9, MADEIRA, M.Wood); for _, l in { -0.5, 0.5 } do B(l, y + 0.1, 0, 0.16, 0.04, 0.92, MAD_ESC, M.Wood) end
+		end
+		V(x, 0.02, 0, 2.2, 0.03, 3.6, AREIA:Lerp(TERRA, 0.5), M.Sand) -- buraco gasto pelos pés
+	end
+end
+
+local function gangorra(I: L, q: CFrame, cor: Color3, inclina: number)
+	local S, V = pincel(I, q)
+	for _, l in { -1, 1 } do barra(S, 0, 0, l * 0.9, 0, 2.2, l * 0.4, 0.3, FERRO) end; cilindro(V, 0, 2.2, 0, 0.24, 1.6, "z", CROMO, M.Metal)
+	local T, P = pincel(I, q * CFrame.new(0, 2.3, 0) * CFrame.Angles(0, 0, rad(inclina)))
+	T(0, 0.1, 0, 10, 0.26, 0.9, cor, M.Wood)
+	for _, l in { -1, 1 } do
+		P(l * 4.4, 0.34, 0, 1.3, 0.22, 1.3, AMARELO, M.Plastic); P(l * 3.3, 0.8, 0, 0.14, 1.2, 0.14, FERRO, M.Metal); P(l * 3.3, 1.4, 0, 0.16, 0.16, 1.4, VERMELHO, M.Plastic); P(l * 4.95, 0.7, 0, 0.16, 0.8, 1.2, AMARELO, M.Plastic)
+		cilindro(V, l * 4.6, 0.3, 0, 0.55, 0.5, "z", PRETO, M.Plastic) -- pneu que amortece
+	end
+end
+
+local function giraGira(I: L, q: CFrame)
+	local S, V = pincel(I, q)
+	cilindro(S, 0, 0.45, 0, 3.6, 0.5, "y", AZUL, M.Metal); cilindro(V, 0, 0.72, 0, 3.4, 0.06, "y", FERRO_CL, M.DiamondPlate); cilindro(S, 0, 1.9, 0, 0.3, 2.6, "y", FERRO, M.Metal); cilindro(V, 0, 3.3, 0, 1.3, 0.2, "y", AMARELO, M.Metal)
+	for k = 0, 5 do
+		local a, b = rad(k * 60), rad(k * 60 + 60)
+		V(sin(a) * 1.8, 0.77, cos(a) * 1.8, 1.4, 0.04, 3, CORES[k + 1], M.Metal, 0, k * 60, 0)
+		barra(V, sin(a) * 3.2, 0.7, cos(a) * 3.2, sin(a) * 3.2, 3, cos(a) * 3.2, 0.18, AMARELO); barra(V, sin(a) * 3.2, 3, cos(a) * 3.2, 0, 3, 0, 0.16, AMARELO)
+		if k % 2 == 0 then barra(V, sin(a) * 3.2, 3, cos(a) * 3.2, sin(b) * 3.2, 3, cos(b) * 3.2, 0.16, VERMELHO) end
+	end
+end
+
+-- trepa-trepa em meia esfera, de canos coloridos
+local function cupula(I: L, q: CFrame, raio: number)
+	local S, V = pincel(I, q)
+	local function p(n: number, k: number): (number, number, number)
+		local alto, a = rad(({ 0, 32, 62 })[n]), rad(k * 45 + n * 22.5)
+		return sin(a) * cos(alto) * raio, sin(alto) * raio, cos(a) * cos(alto) * raio
+	end
+	for n = 1, 3 do
+		for k = 0, 7 do
+			local x, y, z = p(n, k)
+			local x2, y2, z2 = p(n, k + 1)
+			barra(if n == 2 then S else V, x, y + 0.1, z, x2, y2 + 0.1, z2, 0.2, CORES[n]); V(x, y + 0.1, z, 0.42, 0.42, 0.42, AMARELO, M.Metal)
+			if n < 3 then
+				for d = -1, 0 do local x3, y3, z3 = p(n + 1, k + d); barra(if n == 1 then S else V, x, y + 0.1, z, x3, y3 + 0.1, z3, 0.2, CORES[(n + k) % 2 + 3]) end
+			elseif k % 2 == 0 then barra(V, x, y + 0.1, z, 0, raio + 0.1, 0, 0.2, LARANJA) end
+		end
+	end
+	V(0, raio + 0.1, 0, 0.6, 0.6, 0.6, VERMELHO, M.Metal)
+end
+
+-- bicho de mola: 1 cavalinho, 2 pato, 3 baleia
+local function mola(I: L, q: CFrame, tipo: number)
+	local S, V = pincel(I, q)
+	cilindro(V, 0, 0.1, 0, 0.9, 0.2, "y", FERRO, M.Metal); for k = 0, 5 do cilindro(V, 0, 0.35 + k * 0.24, 0, if k % 2 == 0 then 0.5 else 0.42, 0.12, "y", if k % 2 == 0 then CROMO else FERRO_CL, M.Metal) end
+	local c = ({ MADEIRA, AMARELO, AZUL })[tipo]
+	S(0, 2.4, 0, 1, 1.3, 2.8, c, M.Plastic); V(0, 3.12, -0.1, 0.9, 0.2, 1.2, VERMELHO, M.Plastic)
+	V(0, 3.9, 0.9, 1.9, 0.18, 0.18, PRETO, M.Plastic); V(0, 1.75, 0.4, 2, 0.18, 0.4, PRETO, M.Plastic)
+	if tipo == 1 then V(0, 3.6, 1.3, 0.7, 2, 0.8, c, M.Plastic, 18, 0, 0); V(0, 4.6, 1.95, 0.7, 0.8, 1.5, c, M.Plastic, 14, 0, 0); V(0, 4.1, 0.85, 0.24, 2, 0.4, MAD_ESC, M.Fabric, 18, 0, 0); for _, l in { -0.22, 0.22 } do V(l, 5.2, 1.5, 0.18, 0.5, 0.2, c, M.Plastic) end; V(0, 2.4, -1.6, 0.3, 1.4, 0.4, MAD_ESC, M.Fabric, -22, 0, 0)
+	elseif tipo == 2 then V(0, 4, 1.2, 1.2, 1.3, 1.3, c, M.Plastic); V(0, 3.8, 2.1, 0.8, 0.26, 0.8, LARANJA, M.Plastic); V(0, 3, -1.6, 0.8, 0.7, 0.8, c, M.Plastic, 30, 0, 0); for _, l in { -1, 1 } do V(l * 0.58, 2.6, -0.2, 0.18, 0.8, 1.5, LARANJA, M.Plastic) end
+	else V(0, 2.6, 1.7, 1.2, 1.5, 1, c, M.Plastic); V(0, 2, 1, 1.04, 0.6, 2.4, BRANCO, M.Plastic); V(0, 3, -1.8, 0.6, 0.5, 1, c, M.Plastic, 34, 0, 0); V(0, 3.4, -2.2, 1.8, 0.2, 0.7, c, M.Plastic, 34, 0, 0) end
+	local ox, oy, oz = ({ 0.37, 0.62, 0.62 })[tipo], ({ 4.8, 4.3, 2.9 })[tipo], ({ 1.9, 1.5, 1.8 })[tipo]
+	for _, l in { -1, 1 } do V(l * ox, oy, oz, 0.06, 0.26, 0.26, PRETO, M.Plastic) end
+end
+
+local function barrasAltas(I: L, q: CFrame)
+	local S, V = pincel(I, q)
+	for _, x in { -6, 6 } do for _, z in { -1.6, 1.6 } do S(x, 4.2, z, 0.34, 8.4, 0.34, VERDE, M.Metal) end; for k = 1, 4 do V(x, k * 1.5, 0, 0.2, 0.2, 3.2, AMARELO, M.Metal) end end
+	for _, z in { -1.6, 1.6 } do S(0, 8.3, z, 12.3, 0.28, 0.28, VERDE, M.Metal) end; for k = 0, 9 do V(-5 + k * 1.11, 8.3, 0, 0.18, 0.18, 3.2, if k % 2 == 0 then AMARELO else VERMELHO, M.Metal) end
+	for k, x in { -2.6, 0.6, 3.4 } do for _, z in { -0.4, 0.4 } do V(x, 7.4, z, 0.06, 1.7, 0.06, CROMO, M.Metal) end; V(x, 6.5, 0, 0.16, 0.16, 1, CORES[k], M.Plastic) end -- argolas
+end
+
+-- castelinho: duas torres (6 studs do chão), ponte de corda, escorregador reto, tobogã com aros, escada e parede de escalar
+local function castelo(o: FabricaModelo.Obra, x: number, z: number)
+	local I = o.mod.inclinado
+	local S, V = pincel(I, o.onde(x, 0.16, z, 0))
+	local Y = 6
+	for n, tx in { -7.5, 7.5 } do
+		local c = if n == 1 then VERMELHO else AZUL
+		for _, px in { -2.8, 2.8 } do for _, pz in { -2.8, 2.8 } do S(tx + px, 6.2, pz, 0.5, 12.4, 0.5, MADEIRA, M.Wood); V(tx + px, 0.4, pz, 0.8, 0.8, 0.8, CONCRETO, M.Concrete) end end
+		S(tx, Y - 0.2, 0, 6.2, 0.4, 6.2, MAD_ESC, M.WoodPlanks); for k = 0, 4 do V(tx, Y + 0.02, -2.4 + k * 1.2, 5.6, 0.05, 1.1, MADEIRA, M.WoodPlanks) end
+		for k = 0, 4 do V(tx, 12.7 + k * 0.7, 0, 7.6 - k * 1.55, 0.72, 7.6 - k * 1.55, if k % 2 == 0 then c else AMARELO, M.WoodPlanks) end
+		V(tx, 17.2, 0, 0.16, 2.4, 0.16, FERRO, M.Metal); V(tx + 0.9, 17.8, 0, 1.7, 1, 0.08, if n == 1 then AZUL else VERMELHO, M.Fabric)
+		for _, pz in { -2.8, 2.8 } do for k = 0, 2 do V(tx - 1.8 + k * 1.8, 11.9, pz, 1.4, 0.9, 0.16, c, M.Wood) end end -- lambrequim
+		-- embaixo: painel de jogo da velha e balcão de vendinha
+		for k = 0, 2 do for j = 0, 2 do V(tx - 1.2 + k * 1.2, 1.6 + j * 1.2, 2.75, 1, 1, 0.5, CORES[(k * 2 + j + n) % 6 + 1], M.Plastic, 0, (k + j) % 2 * 45, 0) end end; for j = 0, 3 do V(tx, 1 + j * 1.2, 2.75, 4.6, 0.12, 0.14, FERRO, M.Metal) end
+	end
+	-- guarda-corpo onde não tem saída
+	local function guarda(ax: number, az: number, bx: number, bz: number, c: Color3)
+		for _, h in { 1, 2.4, 3.4 } do barra(if h == 2.4 then S else V, ax, Y + h, az, bx, Y + h, bz, 0.2, c, M.Metal) end
+		for k = 1, 4 do local u = k / 5; V(ax + (bx - ax) * u, Y + 1.7, az + (bz - az) * u, 0.14, 3.4, 0.14, c, M.Metal) end
+	end
+	guarda(-10.3, -2.8, -10.3, 2.8, AMARELO); guarda(4.7, -2.8, 10.3, -2.8, AMARELO); guarda(-6.3, 2.8, -4.7, 2.8, AMARELO); guarda(-10.3, 2.8, -8.8, 2.8, AMARELO)
+	cilindro(V, 9.2, Y + 2.6, -2.5, 0.9, 0.2, "z", PRETO, M.Plastic); for k = 0, 3 do V(9.2, Y + 2.6, -2.34, 1.5, 0.14, 0.1, MADEIRA, M.Wood, 0, 0, k * 45) end -- timão
+	-- ponte de corda, com barriga
+	for k = 0, 8 do local u = (k + 0.5) / 9; local y = Y - 0.2 - sin(u * math.pi) * 0.9; S(-4.4 + u * 8.8, y, 0, 0.9, 0.24, 3.4, if k % 2 == 0 then MADEIRA else MAD_ESC, M.Wood) end
+	for _, l in { -1.7, 1.7 } do for k = 0, 5 do local u, w = k / 6, (k + 1) / 6; local function h(t: number): number return Y + 3.2 - sin(t * math.pi) * 1.1 end; barra(S, -4.6 + u * 9.2, h(u), l, -4.6 + w * 9.2, h(w), l, 0.2, hex("#c8a868"), M.Fabric); V(-4.6 + u * 9.2 + 0.7, h(u) - 1.7, l, 0.1, 3, 0.1, hex("#c8a868"), M.Fabric) end end
+	-- escorregador reto (da torre vermelha para a frente)
+	local function rampa(px: number, pz: number, g: number, c: Color3, aros: boolean)
+		local Q = o.onde(x, 0.16, z, 0) * CFrame.new(px, Y, pz) * CFrame.Angles(0, rad(g), 0)
+		local A, B = pincel(I, Q)
+		local comp, ang = 11.4, math.deg(math.atan2(5, 10.2)) -- desce 5 em 10,2 (para +Z do quadro)
+		local T, P = pincel(I, Q * CFrame.new(0, -2.5, 5.2) * CFrame.Angles(rad(ang), 0, 0))
+		T(0, 0, 0, 2.8, 0.2, comp, c, M.Plastic); P(0, 0.12, 0, 1, 0.04, comp, c:Lerp(BRANCO, 0.4), M.Plastic); for _, l in { -1.45, 1.45 } do T(l, 0.45, 0, 0.18, 1.1, comp, c:Lerp(PRETO, 0.14), M.Plastic) end
+		A(0, -5.05, 11.2, 2.8, 0.2, 2, c, M.Plastic); for _, l in { -1.45, 1.45 } do B(l, -4.7, 11.2, 0.18, 0.9, 2, c:Lerp(PRETO, 0.14), M.Plastic); A(l, -4.1, 6.4, 0.2, 3.8, 0.2, FERRO, M.Metal); B(l, 1.8, 0, 0.2, 3.6, 0.2, AMARELO, M.Metal) end; B(0, 3.5, 0, 3.1, 0.24, 0.24, AMARELO, M.Metal)
+		B(0, -5.95, 13.4, 3.6, 0.04, 2.4, AREIA:Lerp(TERRA, 0.4), M.Sand)
+		if aros then for k = 0, 4 do for j = 0, 4 do local a = rad(-90 + j * 45); P(sin(a) * 1.9, 2.8 + cos(a) * 1.9, -4.4 + k * 2.2, 1.7, 0.2, 0.7, if k % 2 == 0 then AMARELO else VERMELHO, M.Plastic, 0, 0, -math.deg(a)) end; for _, l in { -1.9, 1.9 } do P(l, 1.6, -4.4 + k * 2.2, 0.2, 2.4, 0.7, if k % 2 == 0 then AMARELO else VERMELHO, M.Plastic) end end end
+	end
+	rampa(-7.5, -3, 180, LARANJA, false); rampa(10.5, 0, 90, VERDE, true)
+	-- parede de escalar (atrás da torre vermelha) e a escada de tábua da torre azul
+	local _, E = pincel(I, o.onde(x - 9.2, 0.16, z + 3.3, 0)); E(0, 3, 0, 2.4, 6, 0.2, AZUL, M.WoodPlanks); for k = 0, 8 do E(o.r(-0.9, 0.9), 0.5 + k * 0.62, 0.2, 0.34, 0.3, 0.24, CORES[k % 6 + 1], M.Plastic, 0, 0, k * 31) end
+	table.insert(o.mod.escadas, { o = Vector3.new(x - 8.5, 0.16, z + 2.9), s = Vector3.new(2, 6, 1), c = VERMELHO, mat = M.Metal })
+	for k = 0, 5 do S(7.5, k + 0.9, 8.9 - k * 1.1, 3.4, 0.2, 1.3, MADEIRA, M.WoodPlanks); V(7.5, k + 0.45, 8.4 - k * 1.1, 3.2, 0.8, 0.1, MAD_ESC, M.Wood) end
+	for _, l in { -1.8, 1.8 } do barra(S, 7.5 + l, 0.3, 9.4, 7.5 + l, Y - 0.2, 3, 0.3, MAD_ESC, M.Wood); barra(V, 7.5 + l, 3.8, 9.2, 7.5 + l, Y + 3.4, 2.9, 0.2, AMARELO); V(7.5 + l, 2, 9.2, 0.2, 3.8, 0.2, AMARELO, M.Metal) end
+end
+
+local function cavalo(I: L, q: CFrame, c: Color3, crina: Color3)
+	local S, V = pincel(I, q)
+	S(0, 0, 0, 1.1, 1.3, 3, c, M.Plastic); V(0, 1.3, 1.5, 0.8, 2, 0.9, c, M.Plastic, 24, 0, 0); V(0, 2.4, 2.2, 0.75, 0.85, 1.6, c, M.Plastic, 16, 0, 0); V(0, 1.7, 1.05, 0.3, 2, 0.5, crina, M.Fabric, 24, 0, 0); V(0, -0.1, -1.8, 0.34, 1.6, 0.4, crina, M.Fabric, -28, 0, 0)
+	V(0, 0.75, -0.1, 1.2, 0.24, 1.3, VERMELHO, M.Fabric); V(0, 1.05, -0.65, 0.9, 0.5, 0.2, AMARELO, M.Plastic); V(0, 2.35, 2.5, 0.82, 0.16, 0.9, AMARELO, M.Plastic, 16, 0, 0)
+	for _, l in { -0.36, 0.36 } do V(l, -1.1, 1.3, 0.36, 1.3, 0.4, c, M.Plastic, -50, 0, 0); V(l, -1.5, 1.9, 0.34, 0.9, 0.36, c, M.Plastic, 20, 0, 0); V(l, -1.2, -1.3, 0.36, 1.5, 0.4, c, M.Plastic, 34, 0, 0); V(l, 3, 1.8, 0.18, 0.4, 0.16, c, M.Plastic); V(l * 1.06, 2.55, 2.3, 0.04, 0.2, 0.2, PRETO) end
+end
+local function carrossel(o: FabricaModelo.Obra, x: number, z: number)
+	local I = o.mod.inclinado
+	local S, V = pincel(I, o.onde(x, 0.14, z, 11))
+	cilindro(S, 0, 0.4, 0, 8, 0.8, "y", VERMELHO, M.Wood); cilindro(V, 0, 0.82, 0, 7.6, 0.06, "y", MADEIRA, M.WoodPlanks); cilindro(V, 0, 0.5, 0, 8.06, 0.2, "y", AMARELO, M.Metal)
+	cilindro(S, 0, 5.4, 0, 1.6, 9.2, "y", BRANCO, M.Wood); for k = 0, 7 do V(sin(rad(k * 45)) * 1.6, 5.2, cos(rad(k * 45)) * 1.6, 0.9, 5, 0.1, if k % 2 == 0 then ROSA else hex("#a8d0d8"), if k % 2 == 0 then M.Wood else M.Glass, 0, k * 45, 0) end
+	for _, y in { 2.3, 8.2 } do cilindro(V, 0, y, 0, 1.76, 0.4, "y", AMARELO, M.Metal) end
+	-- toldo listrado: fatias inclinadas, saia e bandeirinha
+	for k = 0, 15 do
+		local a = rad(k * 22.5)
+		local c = if k % 2 == 0 then VERMELHO else BRANCO
+		V(sin(a) * 6.4, 11.1, cos(a) * 6.4, 2.75, 0.24, 4.6, c, M.Fabric, 24, k * 22.5, 0); V(sin(a) * 2.6, 12.75, cos(a) * 2.6, 1.3, 0.24, 4.4, c, M.Fabric, 24, k * 22.5, 0)
+		V(sin(a) * 8.35, 9.5, cos(a) * 8.35, 3.3, 1.3, 0.2, if k % 2 == 0 then AMARELO else VERMELHO, M.Wood, 0, k * 22.5, 0); V(sin(a) * 8.5, 9.5, cos(a) * 8.5, 0.4, 0.4, 0.16, hex("#ffe2a8"), if k % 3 == 1 then M.Plastic else M.Neon, 0, k * 22.5, 45)
+	end
+	cilindro(V, 0, 13.7, 0, 1, 0.8, "y", AMARELO, M.Metal); V(0, 15, 0, 0.16, 2.4, 0.16, FERRO, M.Metal); V(0.9, 15.7, 0, 1.7, 0.9, 0.08, AZUL, M.Fabric); cilindro(V, 0, 9.6, 0, 7.9, 0.2, "y", MAD_ESC, M.WoodPlanks)
+	for k = 0, 7 do -- cavalinhos em duas filas, uns no alto, outros embaixo; o 4 é um banco de carruagem
+		local a, rr = k * 45, if k % 2 == 0 then 6 else 4.3
+		local q = o.onde(x, 0.14, z, 11) * CFrame.Angles(0, rad(a), 0) * CFrame.new(rr, 0, 0)
+		local B, P = pincel(I, q)
+		if k == 4 then B(0, 1.6, 0, 2.2, 1.2, 3.4, AZUL, M.Wood); P(0, 3, -1.5, 2.2, 1.8, 0.24, AZUL, M.Wood); P(0, 2.9, 1.5, 2.2, 1.4, 0.24, AMARELO, M.Wood); P(0, 2.26, 0, 1.9, 0.14, 2.7, VERMELHO, M.Fabric); continue end
+		cilindro(P, 0, 5.2, 0, 0.12, 8.8, "y", AMARELO, M.Metal); cavalo(I, q * CFrame.new(0, 3.3 + (k % 3) * 0.55, 0), ({ BRANCO, MADEIRA, hex("#4a4440"), hex("#d8b98a") })[k % 4 + 1], CORES[k % 6 + 1])
+	end
+	for k = 0, 9 do if k == 2 then continue end; local a, b = rad(k * 36), rad(k * 36 + 36); local c = 9.8; S(sin(a) * c, 1.5, cos(a) * c, 0.24, 3, 0.24, FERRO, M.Metal); if k ~= 1 then for _, y in { 1.4, 2.8 } do barra(V, sin(a) * c, y, cos(a) * c, sin(b) * c, y, cos(b) * c, 0.14, FERRO) end end end -- cerquinha, com a entrada
+end
+
+local function manilhas(I: L, q: CFrame)
+	for k, p in { { -3.3, 0 }, { 3.3, 0 }, { 0, 5.6 } } do
+		local S, V = pincel(I, q * CFrame.new(p[1], 3.1 + p[2], 0))
+		for j = 0, 7 do local a = rad(j * 45); S(sin(a) * 2.85, cos(a) * 2.85, 0, 2.6, 0.5, 6, ({ LARANJA, VERDE, ROXO })[k], M.Concrete, 0, 0, -j * 45); for _, z in { -3, 3 } do V(sin(a) * 2.9, cos(a) * 2.9, z, 2.76, 0.66, 0.5, AMARELO, M.Concrete, 0, 0, -j * 45) end end
+	end
+end
+
+local function areiaDeBrincar(o: FabricaModelo.Obra, x: number, z: number)
+	local S, V = pincel(o.mod.inclinado, o.onde(x, 0.12, z, 0))
+	for k = 0, 9 do S(-4.6 + k * 1.02, 0.6, -4, 0.94, 1.2 + (k % 2) * 0.3, 0.8, CORES[k % 6 + 1], M.Wood); S(-4.6 + k * 1.02, 0.6, 4, 0.94, 1.2 + (k % 2) * 0.3, 0.8, CORES[(k + 2) % 6 + 1], M.Wood) end; for _, l in { -5, 5 } do S(l, 0.6, 0, 0.8, 1.2, 7.2, MADEIRA, M.Wood) end
+	V(0, 0.3, 0, 9.4, 0.6, 7.4, AREIA, M.Sand); V(2.4, 0.7, 1.6, 2.6, 0.6, 2, AREIA, M.Sand, 0, 30, 0)
+	for _, p in { { -2.6, -1.2, 1.6 }, { -1.2, -1.2, 1.1 }, { -2.6, 0.2, 1.1 }, { -1.2, 0.2, 1.4 } } do V(p[1], 0.6 + p[3] / 2, p[2], 0.8, p[3], 0.8, AREIA:Lerp(MADEIRA, 0.2), M.Sand); V(p[1], 0.7 + p[3], p[2], 0.5, 0.3, 0.5, AREIA:Lerp(MADEIRA, 0.3), M.Sand) end; V(-1.9, 0.9, -0.5, 1.8, 0.8, 1.8, AREIA:Lerp(MADEIRA, 0.1), M.Sand) -- castelo
+	cilindro(V, 1, 1, -1.8, 0.45, 0.8, "y", VERMELHO, M.Plastic); cilindro(V, 3, 0.95, -2, 0.4, 0.7, "y", AZUL, M.Plastic); V(0.4, 0.66, 1.4, 0.3, 0.08, 1.4, AMARELO, M.Plastic, 0, 40, 0); V(0, 0.68, 0.9, 0.7, 0.1, 0.7, AMARELO, M.Plastic, 0, 40, 0)
+	V(3.4, 0.95, -0.2, 0.9, 0.5, 1.6, AMARELO, M.Plastic, 0, 20, 0); V(3.5, 1.3, 0.3, 0.8, 0.5, 0.6, VERMELHO, M.Plastic, 0, 20, 0); for _, l in { -0.5, 0.5 } do for _, k in { -0.5, 0.5 } do cilindro(V, 3.4 + l, 0.75, -0.2 + k, 0.22, 0.14, "x", PRETO, M.Plastic) end end -- caminhãozinho
+end
+
+-- pedalinho de cisne (parado na água)
+local function cisne(I: L, q: CFrame, bico: Color3)
+	local S, V = pincel(I, q)
+	S(0, 0.7, 0, 3.4, 1.1, 5, BRANCO, M.Plastic); V(0, 0.7, -2.9, 2.4, 0.9, 1.2, BRANCO, M.Plastic); V(0, 1.6, -3.2, 1.6, 1.2, 0.8, BRANCO, M.Plastic, 30, 0, 0); V(0, 0.8, 2.9, 2.2, 1, 1, BRANCO, M.Plastic)
+	for _, l in { -1, 1 } do V(l * 1.75, 1.7, -0.3, 0.3, 1.5, 3.8, BRANCO, M.Plastic, -8, 0, 0); V(l * 1.9, 2.1, -1.6, 0.24, 1, 1.4, BRANCO, M.Plastic, -24, 0, 0); V(l * 0.75, 1.5, -0.8, 1.2, 0.3, 1.2, AZUL, M.Plastic); V(l * 0.75, 2.2, -1.4, 1.2, 1.4, 0.2, AZUL, M.Plastic); V(l * 0.42, 6.2, 3.3, 0.06, 0.24, 0.24, PRETO) end
+	V(0, 2.4, 2.8, 0.9, 2.8, 0.9, BRANCO, M.Plastic, -14, 0, 0); V(0, 4.6, 2.6, 0.8, 2.4, 0.8, BRANCO, M.Plastic, 12, 0, 0); V(0, 6, 3.1, 0.85, 0.95, 1.4, BRANCO, M.Plastic); V(0, 5.8, 4.1, 0.5, 0.36, 0.9, bico, M.Plastic); V(0, 6.1, 3.8, 0.6, 0.3, 0.3, PRETO, M.Plastic)
+	V(0, 1.9, 1.2, 0.14, 1.4, 0.14, FERRO, M.Metal); cilindro(V, 0, 2.6, 1.1, 0.5, 0.12, "z", PRETO, M.Plastic)
+end
+
+-- ============================== o lugar ==============================
+function ParqueModelo.montar(_: string): FabricaModelo.Modelo
+	local o = FabricaModelo.obra(2024)
+	local S, V, r, onde, em, mod = o.S, o.V, o.r, o.onde, o.em, o.mod
+	local I = mod.inclinado
+	local G = 0.12 -- altura do gramado
+
+	-- ===== chão =====
+	V(-33, 0, 0, 66, G, 78, GRAMA, M.Grass)
+	V(-3.6, G, 0, 7.2, 0.05, 13, PEDRA, M.Cobblestone); V(-2.4, G, 30, 4.8, 0.05, 32, PEDRA, M.Cobblestone); V(2.4, G, 41.6, 5, 0.05, 4.8, PEDRA, M.Cobblestone); V(-31, G, 34.4, 28.6, 0.05, 3.4, PEDRA, M.Cobblestone); V(2.4, G, 34.4, 28.6, 0.05, 3.4, PEDRA, M.Cobblestone)
+	V(-32, G, 19.8, 21.6, 0.04, 11, AREIA, M.Sand); V(-32, G, 40, 29, 0.04, 26, AREIA, M.Sand); V(11, G, 6, 20.6, 0.04, 26, hex("#b5653f"), M.Sand) -- areia dos balanços e do castelo; piso de borracha à direita
+	for _ = 1, 90 do -- tufos, só onde é grama
+		local x, z = r(-32, 31), r(1, 76)
+		if (x < -2 and z > 39 and z < 67) or (x < -10 and z > 19 and z < 38) or (x < -19 and z > 66) or (x > 10 and z > 5 and z < 33) or (math.abs(x) < 10 and z > 11 and z < 32) or math.abs(x) < 4 or (z > 34 and z < 38.5) or (x > 5 and z > 60) or (x > 9 and z > 37 and z < 54) then continue end
+		V(x, G, z, r(0.3, 0.6), r(0.3, 0.9), r(0.3, 0.6), GRAMA:Lerp(SEBE, r(0, 0.8)), M.Grass)
+	end
+
+	-- ===== cerca viva, grade e portão =====
+	for _, l in { { -32.8, -7 }, { 7, 32.8 } } do
+		S(l[1], 0, 0.3, l[2] - l[1], 1.2, 0.8, CONCRETO, M.Concrete); V(l[1], 1.2, 0.22, l[2] - l[1], 0.16, 0.96, CONC_ESC, M.Concrete); for _, y in { 1.8, 4.6 } do V(l[1], y, 0.62, l[2] - l[1], 0.16, 0.16, VERDE, M.Metal) end
+		S(l[1], 3, 0.6, l[2] - l[1], 0.2, 0.2, VERDE, M.Metal)
+		local n = math.floor((l[2] - l[1]) / 1.3); for k = 0, n do local x = l[1] + 0.1 + k * (l[2] - l[1] - 0.3) / n; V(x, 1.36, 0.6, 0.16, 3.8, 0.2, SEBE, M.Metal); V(x - 0.08, 5.1, 0.54, 0.32, 0.32, 0.32, AMARELO, M.Metal) end
+	end
+	for _, x in { -32.8, 31.6 } do S(x, 0, 1.1, 1.2, 3.4, 75.6, SEBE, M.Grass) end; S(-32.8, 0, 76.7, 65.6, 3.4, 1.2, SEBE, M.Grass)
+	for k = 0, 34 do local x = r(-32, 31); V(x, 3.3, 76.6, r(1, 2.2), r(0.3, 0.8), 1.4, SEBE:Lerp(GRAMA, r(0, 0.7)), M.Grass); for _, l in { -32.9, 31.5 } do if k % 2 == 0 then V(l, 3.3, 2 + k * 2.1, 1.4, r(0.3, 0.8), r(1, 2.4), SEBE:Lerp(GRAMA, r(0, 0.7)), M.Grass) end end end
+	for _, l in { -1, 1 } do S(l * 6 - 1, 0, -0.2, 2, 11, 2, BRANCO, M.Plaster); V(l * 6 - 1.2, 0, -0.4, 2.4, 1.4, 2.4, CONC_ESC, M.Concrete); V(l * 6 - 1.2, 10.9, -0.4, 2.4, 0.5, 2.4, VERDE, M.Wood); for k = 0, 2 do V(l * 6 - 0.6, 3 + k * 2.4, -0.28, 1.2, 1.2, 0.1, CORES[k + (if l > 0 then 1 else 3)], M.Plastic) end end
+	V(-11.6, 11.4, 0.2, 23.2, 3.8, 1.2, VERDE, M.Wood); V(-11.9, 11.1, 0.1, 23.8, 0.4, 1.4, AMARELO, M.Wood); V(-11.9, 15.1, 0.1, 23.8, 0.4, 1.4, AMARELO, M.Wood)
+	for k = 0, 8 do local _, P = pincel(I, CFrame.new(-10.4 + k * 2.6, 15.9, 0.8)); P(0, 0, 0, 1.3, 1.3, 0.3, CORES[k % 6 + 1], M.Plastic, 0, 0, 45) end -- pipas em cima do arco
+	for _, s in { -1, 1 } do Letras.escrever(mod.visual, "PARQUE DA ALEGRIA", 0, 13.3, if s < 0 then 0.18 else 1.42, 0.3, 0.08, s, BRANCO) end
+
+	-- ===== fonte =====
+	do
+		local B, P = pincel(I, onde(0, G, 21.6, 0))
+		cilindro(P, 0, 0.05, 0, 9.6, 0.1, "y", PEDRA, M.Cobblestone)
+		for k = 0, 11 do local a = rad(k * 30); B(sin(a) * 6, 0.8, cos(a) * 6, 3.3, 1.6, 0.8, PEDRA:Lerp(BRANCO, 0.3), M.Concrete, 0, k * 30, 0); P(sin(a) * 6, 1.66, cos(a) * 6, 3.6, 0.2, 1.2, BRANCO, M.Marble, 0, k * 30, 0); P(sin(a) * 6.44, 0.8, cos(a) * 6.44, 1, 0.8, 0.08, if k % 2 == 0 then AZUL else AMARELO, M.Marble, 0, k * 30, 0) end
+		cilindro(P, 0, 0.6, 0, 5.8, 0.9, "y", AGUA, M.Glass); cilindro(P, 0, 0.12, 0, 5.8, 0.1, "y", hex("#3f6f7c"), M.Marble)
+		cilindro(B, 0, 1.8, 0, 0.9, 3.6, "y", PEDRA, M.Concrete); cilindro(B, 0, 3.8, 0, 3, 0.5, "y", BRANCO, M.Marble); cilindro(P, 0, 4.1, 0, 2.6, 0.16, "y", AGUA, M.Glass); cilindro(P, 0, 5, 0, 0.6, 2, "y", PEDRA, M.Concrete); cilindro(P, 0, 6.1, 0, 1.6, 0.4, "y", BRANCO, M.Marble); cilindro(P, 0, 6.35, 0, 1.3, 0.12, "y", AGUA, M.Glass)
+		P(0, 7, 0, 0.9, 1.4, 1.2, hex("#c8b88a"), M.Marble, -30, 0, 0); P(0, 8, 0.5, 0.7, 0.8, 1.2, hex("#c8b88a"), M.Marble); P(0, 7.4, -0.8, 1.6, 0.2, 0.9, hex("#c8b88a"), M.Marble, 50, 0, 0) -- peixe
+		for k = 0, 7 do local a = rad(k * 45 + 10); P(sin(a) * 2.95, 2.5, cos(a) * 2.95, 0.12, 2.6, 0.1, hex("#a9dbe6"), M.Glass, 0, k * 45, 0) end
+	end
+
+	-- ===== brinquedos =====
+	balancos(I, onde(-21.4, G, 25.4, 0))
+	castelo(o, -16.2, 57)
+	carrossel(o, 17.6, 45.4)
+	gangorra(I, onde(16.6, G, 9, 0), VERMELHO, 13); gangorra(I, onde(16.6, G, 12.6, 0), AZUL, -13); giraGira(I, onde(26.4, G, 12, 0))
+	cupula(I, onde(25.4, G, 25, 0), 5); mola(I, onde(13.4, G, 18.6, 150), 1); mola(I, onde(17.4, G, 19.4, 190), 2); mola(I, onde(13.6, G, 24.4, 120), 3); barrasAltas(I, onde(-24.6, G, 7.6, 0))
+	manilhas(I, onde(-8.4, G, 71.6, 90)); areiaDeBrincar(o, -24.6, 71)
+	do -- amarelinha pintada no caminho do fundo
+		local c = { { 0 }, { 0 }, { -1, 1 }, { 0 }, { -1, 1 }, { 0 }, { -1, 1 } }
+		for k, l in c do for _, u in l do V(u * 0.95 - 0.9, G + 0.06, 46 + k * 1.9, 1.8, 0.02, 1.8, CORES[(k + u) % 6 + 1], M.Concrete); V(u * 0.95 - 0.7, G + 0.08, 46.2 + k * 1.9, 1.4, 0.02, 1.4, PEDRA, M.Concrete) end end
+		V(-1.6, G + 0.06, 61.4, 3.2, 0.02, 2, AZUL, M.Concrete)
+	end
+
+	-- ===== lago, ponte e pedalinhos =====
+	do
+		local cx, cz, rx, rz = 18, 68, 12.6, 6.8
+		for k = -3, 3 do local w = math.sqrt(1 - (k / 3.6) ^ 2) * rx; V(cx - w, G, cz + k * 1.9 - 0.95, w * 2, 0.08, 1.9, hex("#3f6f6c"), M.Slate); V(cx - w, G + 0.08, cz + k * 1.9 - 0.95, w * 2, 0.24, 1.9, AGUA, M.Glass) end
+		local B, P = pincel(I, onde(cx, G, cz, 0))
+		for k = 0, 27 do local a = rad(k * 360 / 28); local x, z = sin(a) * rx, cos(a) * rz; if math.abs(x + 1) < 2.4 then continue end; B(x, 0.35, z, r(1.6, 2.8), r(0.7, 1.3), r(1.2, 1.7), PEDRA:Lerp(CONC_ESC, r(0, 0.7)), M.Slate, 0, k * 13 + r(-30, 30), 0) end
+		for k = 0, 8 do local u = (k - 4) / 4; B(-1, 1.9 - u * u * 1.5, u * 7.6, 3.6, 0.24, 1.98, if k % 2 == 0 then MADEIRA else MAD_ESC, M.WoodPlanks, u * 21, 0, 0) end -- ponte em arco
+		for _, l in { -2.7, 0.7 } do for k = 0, 7 do local u, w = (k - 4) / 4, (k - 3) / 4; barra(if k % 2 == 0 then B else P, l, 5 - u * u * 1.5, u * 7.6, l, 5 - w * w * 1.5, w * 7.6, 0.26, VERMELHO, M.Wood); P(l, 3.5 - u * u * 1.5, u * 7.6, 0.24, 3, 0.24, VERMELHO, M.Wood) end; P(l, 2, 7.6, 0.24, 3, 0.24, VERMELHO, M.Wood) end
+		cisne(I, onde(cx + 6.4, G - 0.1, cz + 0.4, 70), LARANJA); cisne(I, onde(cx - 7, G - 0.1, cz - 0.6, -40), LARANJA)
+		for k, p in { { -4.6, 3.4 }, { 3.6, -3.8 }, { 10, -1.6 }, { 4.6, 4.2 }, { -9.4, 2 } } do cilindro(P, p[1], 0.36, p[2], 0.7, 0.06, "y", VERDE, M.Grass); if k % 2 == 1 then P(p[1], 0.6, p[2], 0.5, 0.4, 0.5, ROSA, M.Plastic, 0, 45, 0) end end -- vitórias-régias
+		for k = 0, 8 do P(8 + r(0, 3.6), 1.4, 4.4 + r(-0.6, 1.4), 0.12, r(1.8, 3.2), 0.12, SEBE, M.Grass, r(-8, 8), 0, r(-8, 8)) end -- taboa
+	end
+
+	-- ===== árvores =====
+	local function arvore(x: number, z: number, c: Color3, e: number)
+		local _, T = pincel(I, onde(x, G, z, r(0, 360)))
+		S(x - 0.8 * e, 0, z - 0.8 * e, 1.6 * e, 9 * e, 1.6 * e, TRONCO, M.Wood); for k = 0, 3 do T(sin(rad(k * 90)) * e, 0.4, cos(rad(k * 90)) * e, 0.7, 0.9, 1.4 * e, TRONCO, M.Wood, 20, k * 90, 0) end
+		T(1.5 * e, 9 * e, 0, 0.8, 5 * e, 0.8, TRONCO, M.Wood, 0, 0, -38); T(-1.5 * e, 9.4 * e, 0.4, 0.8, 5 * e, 0.8, TRONCO, M.Wood, 0, 0, 34)
+		for k, p in { { 0, 14.6, 0, 6.4 }, { 3.6, 12.6, 0.8, 5 }, { -3.6, 13.2, -0.4, 5.2 }, { 0.4, 12.4, -3.6, 4.8 }, { -0.4, 12.2, 3.6, 4.6 }, { 1.4, 16.8, 1, 4 } } do T(p[1] * e, p[2] * e, p[3] * e, p[4] * e, p[4] * 0.72 * e, p[4] * e, c:Lerp(SEBE, (k % 3) * 0.18), M.Grass, 0, k * 23, 0) end
+		for _ = 1, 7 do T(r(-5, 5) * e, 0.05, r(-5, 5) * e, 0.5, 0.05, 0.5, c:Lerp(MADEIRA, 0.3), M.Grass) end
+	end
+	arvore(-11.6, 10, FOLHAS[4], 1); arvore(-28.4, 15.4, FOLHAS[1], 0.86); arvore(9, 5.2, FOLHAS[2], 0.8); arvore(8.4, 31.2, FOLHAS[1], 0.9); arvore(-7.8, 40.4, FOLHAS[2], 0.8); arvore(28.8, 57.6, FOLHAS[3], 1); arvore(-29, 40.4, FOLHAS[3], 0.9); arvore(2.6, 74, FOLHAS[4], 0.9)
+	do -- pneu pendurado num galho
+		local _, P = pincel(I, onde(-15.4, G, 11.4, 30)); barra(P, 3.6, 10.4, 0, -0.6, 10.2, 0, 0.6, TRONCO, M.Wood); P(0, 6.9, 0, 0.12, 6.4, 0.12, hex("#c8a868"), M.Fabric); for k = 0, 7 do local a = rad(k * 45); P(sin(a) * 1.15, 2.6 + cos(a) * 1.15, 0, 1.05, 0.6, 0.9, PRETO, M.Plastic, 0, 0, -k * 45) end
+	end
+
+	-- ===== bancos, mesas, postes, lixeiras, flores =====
+	local function banco(x: number, z: number, g: number)
+		local B, P = pincel(I, onde(x, G, z, g)); for k = 0, 2 do P(0, 1.7, -0.5 + k * 0.5, 5, 0.16, 0.42, MADEIRA, M.Wood) end; B(0, 1.55, 0, 4.8, 0.16, 1.3, MAD_ESC, M.Wood)
+		for _, l in { -2, 2 } do B(l, 0.75, 0, 0.3, 1.5, 1.4, FERRO, M.Metal); P(l, 2.5, -0.8, 0.24, 2, 0.24, FERRO, M.Metal, -10, 0, 0); P(l * 1.2, 2.4, 0, 0.2, 0.2, 1.6, FERRO, M.Metal) end; for k = 0, 1 do P(0, 2.5 + k * 0.6, -0.84 - k * 0.1, 5, 0.42, 0.14, MADEIRA, M.Wood, -10, 0, 0) end
+	end
+	for _, p in { { -8.6, 17, 90 }, { -8.6, 26.2, 90 }, { 8.6, 17, -90 }, { 8.6, 25.4, -90 }, { -21, 33.2, 180 }, { 22, 33.2, 180 }, { 27.2, 39.4, -60 }, { -4.4, 48, 90 } } do banco(p[1], p[2], p[3]) end
+	local function mesa(x: number, z: number, g: number, xadrez: boolean)
+		local B, P = pincel(I, onde(x, G, z, g))
+		cilindro(B, 0, 1.4, 0, 0.5, 2.8, "y", CONCRETO, M.Concrete); B(0, 2.9, 0, 3.4, 0.3, 3.4, BRANCO, M.Marble)
+		if xadrez then for a = 0, 5 do for b = 0, 5 do if (a + b) % 2 == 0 then P(-1.25 + a * 0.5, 3.07, -1.25 + b * 0.5, 0.5, 0.04, 0.5, PRETO, M.Marble) end end end; for k, p in { { -1.25, -1.25 }, { -0.25, -1.25 }, { 0.75, -0.75 }, { 0.25, 0.75 }, { -0.75, 1.25 }, { 1.25, 1.25 } } do cilindro(P, p[1], 3.3, p[2], 0.14, 0.4, "y", if k < 4 then hex("#4a3426") else BRANCO, M.Wood); P(p[1], 3.56, p[2], 0.2, 0.16, 0.2, if k < 4 then hex("#4a3426") else BRANCO, M.Wood) end end
+		for k = 0, 3 do local a = rad(k * 90); cilindro(B, sin(a) * 2.9, 0.9, cos(a) * 2.9, 0.7, 1.8, "y", CONCRETO, M.Concrete); cilindro(P, sin(a) * 2.9, 1.84, cos(a) * 2.9, 0.76, 0.12, "y", if xadrez then VERMELHO else VERDE, M.Marble) end
+	end
+	mesa(28, 36, 20, true); mesa(-28, 34.4, 0, false); mesa(6.4, 56.6, 30, true)
+	for _, p in { { -10.4, 3 }, { 10.4, 12.6 }, { -10.6, 33 }, { 5.4, 38.6 }, { 5, 63.4 }, { -29.8, 66 }, { 30, 31.6 }, { 30, 74 } } do
+		local x, z = p[1], p[2]
+		S(x - 0.2, 0, z - 0.2, 0.4, 9.6, 0.4, VERDE, M.Metal); V(x - 0.5, 0, z - 0.5, 1, 1, 1, VERDE, M.Metal); V(x - 0.4, 9.2, z - 0.4, 0.8, 0.4, 0.8, VERDE, M.Metal); V(x - 0.6, 9.6, z - 0.6, 1.2, 1.4, 1.2, hex("#ffe9bd"), M.Glass); V(x - 0.3, 9.8, z - 0.3, 0.6, 0.8, 0.6, hex("#ffe2a8"), M.Neon); V(x - 0.8, 11, z - 0.8, 1.6, 0.3, 1.6, VERDE, M.Metal)
+	end
+	for _, p in { { 0, 16 }, { -21, 31 }, { 20, 31 }, { -4, 60 } } do em(mod.luzes, p[1], 10.5, p[2]) end
+	for k, p in { { -9.4, 20.6 }, { 9.6, 21 }, { -16.6, 33.2 }, { 26.6, 33.2 }, { 5.2, 60.6 } } do local B, P = pincel(I, onde(p[1], G, p[2], k * 40)); cilindro(B, 0, 1.5, 0, 0.7, 2, "y", CORES[k], M.Metal); cilindro(P, 0, 2.56, 0, 0.78, 0.16, "y", FERRO, M.Metal); P(0, 1.3, 0.98, 0.16, 2.6, 0.16, FERRO, M.Metal) end
+	local function canteiro(x: number, z: number, w: number, d: number)
+		S(x, 0, z, w, 0.7, 0.4, PEDRA, M.Concrete); S(x, 0, z + d - 0.4, w, 0.7, 0.4, PEDRA, M.Concrete); S(x, 0, z + 0.4, 0.4, 0.7, d - 0.8, PEDRA, M.Concrete); S(x + w - 0.4, 0, z + 0.4, 0.4, 0.7, d - 0.8, PEDRA, M.Concrete); V(x + 0.4, 0, z + 0.4, w - 0.8, 0.55, d - 0.8, TERRA, M.Ground)
+		for k = 1, math.floor(w * d / 1.5) do local px, pz = r(x + 0.6, x + w - 1), r(z + 0.6, z + d - 1); local h = r(0.5, 1.1); V(px, 0.5, pz, 0.12, h, 0.12, SEBE, M.Grass); V(px - 0.16, 0.5 + h, pz - 0.16, 0.44, 0.3, 0.44, ({ ROSA, AMARELO, VERMELHO, ROXO, BRANCO })[k % 5 + 1], M.Plastic) end
+	end
+	canteiro(-8, 2.4, 3.6, 7); canteiro(4.6, 7.6, 2.6, 6); canteiro(-20.4, 2.4, 6, 2.6); canteiro(20, 2.4, 9, 2.6); canteiro(-4.2, 41.6, 1.6, 4.4)
+	do -- bicicletário com duas bicicletas e um patinete largado
+		local B, P = pincel(I, onde(14.4, G, 3.6, 0)); for k = 0, 4 do for _, z in { -0.8, 0.8 } do B(-2.6 + k * 1.3, 0.8, z, 0.12, 1.6, 0.12, CROMO, M.Metal) end; P(-2.6 + k * 1.3, 1.6, 0, 0.12, 0.12, 1.7, CROMO, M.Metal) end
+		for k, x in { -2, 0.7 } do
+			local c = if k == 1 then VERMELHO else AZUL
+			for _, z in { -1.3, 1.5 } do for j = 0, 7 do local a = rad(j * 45); P(x, 0.95 + cos(a) * 0.8, z + sin(a) * 0.8, 0.14, 0.16, 0.7, PRETO, M.Plastic, j * 45, 0, 0) end; cilindro(P, x, 0.95, z, 0.14, 0.24, "x", CROMO, M.Metal) end
+			barra(P, x, 0.95, -1.3, x, 2, -0.5, 0.14, c); barra(P, x, 2, -0.5, x, 2.1, 0.9, 0.14, c); barra(P, x, 0.9, 0, x, 2.1, 0.9, 0.14, c); barra(P, x, 0.9, 0, x, 2.5, -0.65, 0.14, c); barra(P, x, 0.95, 1.5, x, 2.9, 0.85, 0.14, c); P(x, 2.6, -0.7, 0.4, 0.16, 0.9, PRETO, M.Plastic); P(x, 2.9, 0.8, 1.4, 0.12, 0.12, FERRO, M.Metal)
+		end
+	end
+	do -- bebedouro, placa com o mapa e a bola esquecida
+		local B, P = pincel(I, onde(-5.4, G, 13.6, 40)); B(0, 1.4, 0, 1.4, 2.8, 1.4, PEDRA, M.Concrete); P(0, 2.9, 0, 1.8, 0.3, 1.8, BRANCO, M.Marble); P(0, 3.3, -0.4, 0.16, 0.6, 0.16, CROMO, M.Metal); P(0, 3.6, -0.2, 0.14, 0.14, 0.5, CROMO, M.Metal); B(0, 0.25, 1.3, 1.4, 0.5, 1.2, CONCRETO, M.Concrete)
+		local C, Q = pincel(I, onde(5.6, G, 3.6, 200)); for _, l in { -1.9, 1.9 } do C(l, 2.8, 0, 0.3, 5.6, 0.3, MAD_ESC, M.Wood) end; Q(0, 4, 0, 4.2, 2.8, 0.2, GRAMA, M.Wood); Q(0, 5.7, 0, 4.8, 0.3, 1, VERMELHO, M.Wood); Q(0, 4, 0.12, 0.3, 2.4, 0.04, PEDRA); Q(1.1, 3.5, 0.12, 1.3, 0.7, 0.04, AGUA); Q(-1.2, 3.6, 0.12, 1.2, 0.9, 0.04, AREIA); Q(1.2, 4.6, 0.12, 0.8, 0.8, 0.05, VERMELHO); Q(-1.2, 4.7, 0.12, 1.4, 0.5, 0.05, LARANJA); Moveis.texto(I, onde(5.6, G, 3.6, 200), "MAPA", 0, 5.12, 0.14, 0.08, BRANCO)
+		local _, W = pincel(I, onde(-5.6, G, 36, 0)); for k = 0, 2 do W(0, 0.6, 0, 1.1, 0.8, 0.8, if k == 0 then BRANCO else VERMELHO, M.Plastic, k * 60, k * 45, k * 60) end
+	end
+	return mod
+end
+
+return ParqueModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="55">
+        <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Pistola .40 no estilo 1911 de serviço (como a usada pelas forças brasileiras), em blocos e sem marca.
@@ -10864,7 +11347,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10937,7 +11420,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11028,7 +11511,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">PortasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11168,7 +11651,7 @@ return PortasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11429,7 +11912,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -11611,7 +12094,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">PosesTerno</string>
           <string name="Source"><![CDATA[--!strict
@@ -11873,7 +12356,7 @@ return PosesTerno
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">PosesZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -12177,7 +12660,7 @@ return PosesZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12753,7 +13236,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13389,7 +13872,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -13430,6 +13913,18 @@ Receitas.LISTA = {
 	{
 		id = "bandagem", nome = "Bandagem", desc = "Rasga e enrola o pano.", resultado = "bandagem", qtd = 1,
 		ingredientes = { { id = "pano", qtd = 2 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "bandagem_alcool", nome = "Bandagem com álcool", desc = "Pano limpo no álcool rende o dobro.", resultado = "bandagem", qtd = 2,
+		ingredientes = { { id = "pano", qtd = 2 }, { id = "alcool", qtd = 1 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "fogueira_alcool", nome = "Kit de fogueira com álcool", desc = "Com álcool pega fogo com metade da lenha.",
+		resultado = "fogueira", qtd = 1, ingredientes = { { id = "lenha", qtd = 2 }, { id = "alcool", qtd = 1 } }, bancada = false, tempo = 2,
+	},
+	{
+		id = "reparo_fita", nome = "Kit de reparo com fita", desc = "A fita segura o remendo: metade da sucata e sem bancada.",
+		resultado = "reparo", qtd = 1, ingredientes = { { id = "sucata", qtd = 2 }, { id = "fita", qtd = 1 } }, bancada = false, tempo = 3,
 	},
 	{
 		id = "kit", nome = "Kit de primeiros socorros", desc = "Junta bandagens e analgésico numa bolsa de pano.",
@@ -13520,7 +14015,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -13531,7 +14026,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13623,7 +14118,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13945,7 +14440,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14207,7 +14702,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15290,7 +15785,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15383,7 +15878,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -15519,18 +16014,20 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">SupermercadoModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- O MERCADÃO PEDRAVALE, na RUA DO MERCADO (mapa da escola): estacionamento com carrinhos, caixas, corredores de gôndola,
 -- hortifrúti, padaria, bebidas geladas, congelados, açougue no fundo, câmara fria, vestiário, gerência com cofre e depósito
--- com doca. Quem defende é o AÇOUGUEIRO (CHEFE), com os ajudantes dele (sistema Zumbis, ninho com chefe).
+-- com doca. Tudo que está à venda é item de verdade (mod.produtos, sistema Prateleiras). Quem defende é o AÇOUGUEIRO (CHEFE), com os ajudantes dele (sistema Zumbis, ninho com chefe).
 -- 1 unidade = 1 stud; origem na beira da calçada, no meio do terreno; z cresce para dentro. Montado pelo sistema Supermercado.
 local Letras = require(script.Parent.Letras)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Moveis = require(script.Parent.MoveisModelo)
 local Portas = require(script.Parent.PortasModelo)
+local HospitalModelo = require(script.Parent.HospitalModelo)
+local Itens = require(script.Parent.Itens)
 local FabricaModelo = require(script.Parent.FabricaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 
@@ -15555,6 +16052,23 @@ end
 type L = Moveis.Lista
 type A = Moveis.Abres
 type Sorteio = (number, number) -> number
+type Produtos = { HospitalModelo.Produto }
+-- põe à venda umas unidades de um item num pedaço de prateleira: cf no meio dele (frente = +Z), larg x prof x alt
+local function vende(PR: Produtos, cf: CFrame, id: string, larg: number, prof: number, alt: number, ate: number, r: Sorteio, onde: string, porta: string?)
+	local a, b = Itens.medida(id)
+	local t = b - a
+	local esc = math.min(0.13, alt / t.Y, larg / t.X, prof / t.Z)
+	local dx, dz = t.X * esc + 0.07, t.Z * esc + 0.06
+	local col, fila = math.max(1, math.floor((larg + 0.07) / dx)), math.max(1, math.floor((prof + 0.06) / dz))
+	col = math.min(col, ate)
+	fila = math.min(fila, math.ceil(ate / col))
+	local n = math.min(ate, col * fila)
+	if n > 1 and r(0, 1) < 0.3 then n -= 1 end -- alguém já levou um
+	local vagas: { CFrame } = {}
+	-- a primeira da lista é a última a sair: enche do fundo para a frente, e quem compra tira da frente
+	for k = 0, n - 1 do table.insert(vagas, cf * CFrame.new((k % col - (col - 1) / 2) * dx, 0, (math.floor(k / col) - (fila - 1) / 2) * dz) * CFrame.Angles(0, math.rad(r(-7, 7)), 0)) end
+	table.insert(PR, { cf = cf, id = id, vagas = vagas, esc = esc, onde = onde, porta = porta })
+end
 local function carrinho(I: L, q: CFrame, caido: boolean?)
 	local S, V = pincel(I, if caido then q * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(88)) * CFrame.new(0, -1.6, 0) else q)
 	S(0, 2, 0, 1.7, 0.1, 2.8, CROMO, M.Metal)
@@ -15562,59 +16076,57 @@ local function carrinho(I: L, q: CFrame, caido: boolean?)
 	for _, z in { -1.4, 1.4 } do for k = 0, 2 do V(0, 2.3 + k * 0.45, z, 1.7, 0.08, 0.07, CROMO, M.Metal) end end
 	V(0, 3.6, -1.7, 1.9, 0.18, 0.18, VERMELHO, M.Plastic)
 end
--- gôndola de dois lados, ao longo de Z (q no meio); produto em fila, com buracos de quem já levou
-local function gondola(I: L, q: CFrame, comp: number, r: Sorteio, cores: { Color3 })
+-- gôndola de dois lados, ao longo de Z (q no meio); em cada prateleira, 4 lugares por lado
+local function gondola(I: L, PR: Produtos, q: CFrame, comp: number, r: Sorteio, nome: string, ids: { string })
 	local S, V = pincel(I, q)
 	S(0, 0.3, 0, 2.6, 0.6, comp, FERRO, M.Metal); S(0, 3.6, 0, 0.16, 6.2, comp, BRANCO, M.Metal)
 	for _, z in { -comp / 2 + 0.1, comp / 2 - 0.1 } do V(0, 3.6, z, 0.4, 6.4, 0.2, VERMELHO, M.Metal) end
+	local w = (comp - 0.6) / 4
 	for p = 0, 3 do
-		local y = 0.66 + p * 1.55
+		local y = 0.62 + p * 1.55
 		for _, l in { -1, 1 } do
-			if p > 0 then S(l * 0.66, y, 0, 1.2, 0.1, comp - 0.4, FERRO_CL, M.Metal); V(l * 1.28, y, 0, 0.06, 0.22, comp - 0.4, if (p + l) % 2 == 0 then AMARELO else BRANCO) end
-			local z = -comp / 2 + 0.5
-			while z < comp / 2 - 1.4 do
-				local w, h = r(0.7, 1.5), r(0.6, 1.15)
-				if r(0, 1) < 0.55 then
-					local c = cores[math.floor(r(1, #cores + 0.99))]
-					if r(0, 1) < 0.4 then for k = 0, math.floor(w / 0.6) do cilindro(V, l * 0.75, y + 0.05 + h / 2, z + 0.3 + k * 0.55, 0.25, h, "y", c, M.Metal) end
-					else V(l * 0.72, y + 0.05 + h / 2, z + w / 2, 0.8, h, w - 0.1, c, M.Cardboard, 0, r(-6, 6), 0); V(l * 1.14, y + 0.05 + h / 2, z + w / 2, 0.05, h * 0.45, w * 0.55, c:Lerp(BRANCO, 0.6)) end
-				end
-				z += w + 0.15
+			if p > 0 then S(l * 0.66, y - 0.02, 0, 1.2, 0.1, comp - 0.4, FERRO_CL, M.Metal); V(l * 1.28, y - 0.02, 0, 0.06, 0.22, comp - 0.4, if (p + l) % 2 == 0 then AMARELO else BRANCO) end
+			for k = 0, 3 do
+				local id = ids[(p + math.floor(k / 2) + (if l > 0 then 2 else 0)) % #ids + 1]
+				local z = -comp / 2 + 0.3 + (k + 0.5) * w
+				vende(PR, q * CFrame.new(l * 0.7, y + 0.04, z) * CFrame.Angles(0, l * math.pi / 2, 0), id, w - 0.3, 1.05, 1.2, 3, r, nome)
+				if p > 0 then V(l * 1.32, y - 0.02, z, 0.04, 0.16, 0.7, BRANCO) end -- etiqueta de preço
 			end
 		end
 	end
 end
--- banca do hortifrúti: caixotes inclinados com fruta (o que sobrou já murchou)
-local function banca(I: L, q: CFrame, r: Sorteio, k: number)
+-- banca do hortifrúti: caixotes de fruta e milho
+local function banca(I: L, PR: Produtos, q: CFrame, r: Sorteio, k: number)
 	local S, V = pincel(I, q)
 	S(0, 1.1, 0, 4, 2.2, 3.6, MADEIRA, M.Wood)
 	for _, x in { -1, 1 } do
-		local c = ({ VERMELHO, LARANJA, VERDE, AMARELO, hex("#6a4a7a"), hex("#8a5a34") })[(k * 2 + (if x > 0 then 1 else 0)) % 6 + 1]
 		V(x, 2.4, 0, 1.9, 0.3, 3.5, MAD_ESC, M.Wood); for _, l in { -1, 1 } do V(x + l * 0.9, 2.7, 0, 0.12, 0.6, 3.5, MADEIRA, M.Wood); V(x, 2.7, l * 1.72, 1.9, 0.6, 0.12, MADEIRA, M.Wood) end
-		for n = 0, 7 do if r(0, 1) < 0.65 then V(x + (n % 2 - 0.5) * 0.8, 2.78, -1.2 + math.floor(n / 2) * 0.8, 0.6, 0.55, 0.6, c:Lerp(hex("#4a3a2a"), r(0, 0.45)), M.Plastic, r(0, 40), r(0, 90), 0) end end
+		for _, z in { -0.84, 0.84 } do vende(PR, q * CFrame.new(x, 2.56, z), ({ "maca", "laranja", "banana", "milho" })[(k + (if x > 0 then 1 else 0)) % 4 + 1], 1.6, 1.5, 0.8, 4, r, "Hortifrúti") end
 	end
 end
 -- geladeira de bebida: porta de vidro que abre; 3.2 x 8 x 2.4 (frente = +Z)
-local function geladeira(I: L, AB: A, q: CFrame, acesa: boolean)
+local function geladeira(I: L, AB: A, PR: Produtos, q: CFrame, acesa: boolean, r: Sorteio, n: number)
 	local S, V = pincel(I, q)
 	S(0, 4, -1.05, 3.2, 8, 0.2, BRANCO, M.Metal); for _, x in { -1.5, 1.5 } do S(x, 4, 0, 0.2, 8, 2, BRANCO, M.Metal) end; S(0, 7.6, 0, 3, 0.8, 2, AZUL, M.Metal); S(0, 0.4, 0, 3, 0.8, 2, FERRO, M.Metal)
 	V(0, 7.1, 0.5, 2.8, 0.1, 0.3, if acesa then GELO else FERRO_CL, if acesa then M.Neon else M.Plastic)
-	for k = 0, 3 do V(0, 1.4 + k * 1.4, -0.1, 2.8, 0.08, 1.7, CROMO, M.Metal); for j = 0, 4 do if (k * 3 + j * 2) % 5 ~= 1 then cilindro(V, -1.1 + j * 0.55, 1.95 + k * 1.4, -0.5, 0.2, 0.95, "y", ({ VERMELHO, VERDE, AZUL, LARANJA })[(k + j) % 4 + 1], M.Glass) end end end
+	for k = 0, 3 do V(0, 1.4 + k * 1.4, -0.1, 2.8, 0.08, 1.7, CROMO, M.Metal); for _, l in { -1, 1 } do vende(PR, q * CFrame.new(l * 0.7, 1.44 + k * 1.4, 0), ({ "refrigerante", "agua", "leite" })[(n + k + (if l > 0 then 1 else 0)) % 3 + 1], 1.25, 1.3, 1.1, 3, r, "Geladeira de bebidas", "Geladeira de bebidas") end end
 	local f, _, P = Moveis.folha(q * CFrame.new(-1.6, 4, 1.05), CFrame.Angles(0, math.rad(-105), 0))
 	P(1.6, 0, 0, 2.8, 5.9, 0.08, VIDRO, M.Glass); for _, x in { 0.12, 3.08 } do P(x, 0, 0, 0.24, 6.3, 0.16, FERRO, M.Metal) end; for _, y in { -3.05, 3.05 } do P(1.6, y, 0, 3.2, 0.24, 0.16, FERRO, M.Metal) end; P(2.95, 0, 0.18, 0.14, 1.4, 0.16, CROMO, M.Metal)
-	Moveis.guarda(AB, q, "Geladeira de bebidas", "geladeira", "metal", Vector3.new(0, 4, 1.2), 0.7, { f }, { Vector3.new(-0.7, 2.84, 0.35), Vector3.new(0.6, 4.24, 0.35), Vector3.new(0, 1.44, 0.35) })
+	Moveis.guarda(AB, q, "Geladeira de bebidas", nil, "metal", Vector3.new(0, 4, 1.2), 0.7, { f }, {}); AB[#AB].aberto = n % 3 == 0 -- umas já ficaram abertas
 end
 -- freezer deitado de congelados: a tampa levanta; 3.4 x 3 x 2.6
-local function freezer(I: L, AB: A, q: CFrame)
+local function freezer(I: L, AB: A, PR: Produtos, q: CFrame, ids: { string }, r: Sorteio, aberto: boolean)
 	local S, V = pincel(I, q)
 	S(0, 0.2, 0, 3.4, 0.4, 2.6, FERRO, M.Metal); for _, z in { -1.2, 1.2 } do S(0, 1.6, z, 3.4, 2.5, 0.2, BRANCO, M.Metal) end; for _, x in { -1.6, 1.6 } do S(x, 1.6, 0, 0.2, 2.5, 2.2, BRANCO, M.Metal) end
 	V(0, 1.6, 0, 3, 0.1, 2.2, GELO, M.Ice); V(0, 1.6, 1.32, 3.4, 0.5, 0.05, AZUL)
 	local f, _, P = Moveis.folha(q * CFrame.new(0, 2.92, -1.3), CFrame.Angles(math.rad(-80), 0, 0))
-	P(0, 0, 1.3, 3.4, 0.16, 2.6, BRANCO, M.Metal); P(0, 0.09, 1.3, 2.6, 0.06, 1.8, VIDRO, M.Glass); P(0, 0.05, 2.66, 1, 0.14, 0.12, CROMO, M.Metal)
-	Moveis.guarda(AB, q, "Freezer", "geladeira", "metal", Vector3.new(0, 2.8, 1.2), 0.8, { f }, { Vector3.new(-0.8, 1.68, 0), Vector3.new(0.8, 1.68, 0) })
+	for _, z in { 0.2, 2.4 } do P(0, 0, z, 3.4, 0.16, 0.4, BRANCO, M.Metal) end; for _, x in { -1.5, 1.5 } do P(x, 0, 1.3, 0.4, 0.16, 1.8, BRANCO, M.Metal) end; P(0, 0, 1.3, 2.6, 0.06, 1.8, VIDRO, M.Glass); P(0, 0.05, 2.66, 1, 0.14, 0.12, CROMO, M.Metal)
+	Moveis.guarda(AB, q, "Freezer", nil, "metal", Vector3.new(0, 2.8, 1.2), 0.8, { f }, {}); AB[#AB].aberto = aberto
+	for k, x in { -0.75, 0.75 } do for j, z in { -0.55, 0.55 } do vende(PR, q * CFrame.new(x, 1.66, z), ids[(k + j) % #ids + 1], 1.4, 1.05, 1.1, 2, r, "Freezer", "Freezer") end end
 end
 -- meia carcaça pendurada no gancho (q no trilho)
-local function carcaca(I: L, q: CFrame, giro: number)
+local function carcaca(I: L, PR: Produtos, q: CFrame, giro: number)
+	table.insert(PR, { cf = q * CFrame.new(0, -4.4, 0), id = "carne", vagas = {}, esc = 0.13, onde = "Meia carcaça", corte = 2 })
 	local _, V = pincel(I, q * CFrame.Angles(0, math.rad(giro), 0))
 	V(0, -0.7, 0, 0.1, 1.4, 0.1, CROMO, M.Metal); V(0, -2, 0, 0.8, 1.6, 0.7, CARNE, M.Plastic); V(0, -4, 0, 1.6, 2.8, 0.9, CARNE, M.Plastic); V(0, -5.8, 0.1, 1.1, 1, 0.7, CARNE, M.Plastic)
 	for k = 0, 3 do V(0, -3.1 - k * 0.6, 0.47, 1.3, 0.16, 0.06, BRANCO, M.Plastic) end
@@ -15624,6 +16136,8 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	local o = FabricaModelo.obra(6151)
 	local r, mod = o.r, o.mod
 	local I, AB = mod.inclinado, mod.abrir
+	local PR: Produtos = {}
+	mod.produtos = PR
 	local P = CentroModelo.planta(o, function(u, b) return u, b end)
 	local S, V, q, muro, porta, vidro, em = P.S, P.V, P.q, P.muro, P.porta, P.vidro, P.em
 	local X, Z0, Z1, Y, H, F = 36, 22, 70, 0.3, 14, 58 -- F = parede do fundo da loja
@@ -15667,40 +16181,46 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	carrinho(I, q(3, Y, 34, 200), true); carrinho(I, q(-11.6, Y, 34.4, 10))
 
 	-- ===== gôndolas =====
-	local nomes = { "MASSAS", "GRAOS", "LIMPEZA", "DOCES", "LATAS" }
+	local nomes = { "MASSAS", "LANCHES", "LIMPEZA", "DOCES", "LATAS" }
 	for n = 1, 5 do
 		local x = -25.5 + n * 8.5
-		gondola(I, q(x, Y, 39.4, 0), 9.6, r, if n % 2 == 0 then { AMARELO, VERMELHO, BRANCO, LARANJA } else { VERDE, AZUL, BRANCO, VERMELHO, AMARELO })
+		gondola(I, PR, q(x, Y, 39.4, 0), 9.6, r, ({ "Massas", "Lanches", "Limpeza", "Doces", "Latas" })[n], ({
+			{ "macarrao", "pao", "macarrao", "bolacha" }, { "salgadinho", "barra", "bolacha" }, { "alcool", "pano", "fita", "alcool", "lenha" }, { "chocolate", "barra", "bolacha" }, { "comida", "sardinha", "refrigerante" },
+		})[n])
 		V(x - 2.3, Y + 9.2, 34.6, 4.6, 1.5, 0.16, VERMELHO, M.Metal); for _, xx in { -2, 2 } do V(x + xx - 0.04, Y + 10.7, 34.64, 0.08, 3.3, 0.08, PRETO) end; Letras.escrever(mod.visual, nomes[n], x, Y + 9.95, 34.58, 0.13, 0.04, -1, BRANCO)
 		Moveis.papelao(I, q(x, Y, 33.2, 180), AB, 2.2, 1.7, 1.8, "cozinha")
-		for k = 0, 3 do V(x + r(1.6, 5), Y + 0.03, r(35, 45), r(0.5, 1.2), r(0.1, 0.5), r(0.5, 1), ({ AMARELO, VERMELHO, BRANCO, AZUL })[k + 1], M.Cardboard) end
 	end
 	em(mod.suprimentos, -12.7, Y, 40); em(mod.suprimentos, 4.2, Y, 37.6); em(mod.suprimentos, 12.7, Y, 42)
 
 	-- ===== hortifrúti e padaria (esquerda) =====
-	for k = 0, 5 do banca(I, q(if k % 2 == 0 then -33 else -25.6, Y, 36 + math.floor(k / 2) * 4.4, 0), r, k) end
+	for k = 0, 5 do banca(I, PR, q(if k % 2 == 0 then -33 else -25.6, Y, 36 + math.floor(k / 2) * 4.4, 0), r, k) end
 	V(-34.9, Y + 8.6, 34, 0.14, 2, 13, VERDE, M.Metal); Moveis.texto(I, q(-34.74, Y + 9.6, 40.5, 90), "HORTIFRUTI", 0, 0, 0, 0.26, BRANCO)
-	S(-31.5, Y, 50, 1.6, 3, 7, MADEIRA, M.Wood); V(-31.7, Y + 3, 49.9, 2, 0.16, 7.2, BRANCO, M.Marble); for k = 0, 4 do V(-31.1, Y + 3.16, 50.6 + k * 1.3, 0.8, 0.5, 0.9, hex("#b07a3c"):Lerp(MAD_ESC, r(0, 0.4)), M.Plastic) end
+	S(-31.5, Y, 50, 1.6, 3, 7, MADEIRA, M.Wood); V(-31.7, Y + 3, 49.9, 2, 0.16, 7.2, BRANCO, M.Marble); for k = 0, 3 do vende(PR, q(-30.7, Y + 3.17, 51 + k * 1.7, 90), "pao", 1.5, 1.7, 0.9, 3, r, "Padaria") end
 	Moveis.fogao(I, q(-34.2, Y, 51.8, 90)); Moveis.gaveteiro(I, q(-34.2, Y, 55.4, 90), AB, "Armário da padaria", "cozinha", 3.2, 3.2, 1.8, 3, MADEIRA, M.Wood)
 	V(-35.1, Y + 8.6, 49.4, 0.14, 2, 7.8, LARANJA, M.Metal); Moveis.texto(I, q(-34.94, Y + 9.6, 53.3, 90), "PADARIA", 0, 0, 0, 0.22, BRANCO)
 	em(mod.suprimentos, -29, Y, 47.6)
 
 	-- ===== bebidas e congelados (direita) =====
-	for k = 0, 5 do geladeira(I, AB, q(33.9, Y, 33.4 + k * 3.4, -90), k % 3 ~= 1) end
-	for k = 0, 2 do freezer(I, AB, q(25.4, Y, 35.6 + k * 4.4, -90)) end
+	for k = 0, 5 do geladeira(I, AB, PR, q(33.9, Y, 33.4 + k * 3.4, -90), k % 3 ~= 1, r, k) end
+	for k = 0, 2 do freezer(I, AB, PR, q(25.4, Y, 35.6 + k * 4.4, -90), if k == 1 then { "sorvete" } else { "congelado", "carne" }, r, k == 1) end
 	V(35.04, Y + 8.6, 32, 0.14, 2, 20, AZUL, M.Metal); Moveis.texto(I, q(35, Y + 9.6, 42, -90), "BEBIDAS", 0, 0, 0, 0.26, BRANCO)
 	V(24, Y + 0.03, 46.6, 5, 0.02, 3, GELO, M.Glass); em(mod.suprimentos, 29.6, Y, 48.6)
 
 	-- ===== açougue =====
 	S(-12, Y, 51, 24, 1.8, 2.4, BRANCO, M.Metal); S(-12, Y + 3.7, 51.9, 24, 0.16, 1.5, CROMO, M.Metal); V(-12, Y + 1.8, 51, 24, 1.9, 0.1, VIDRO, M.Glass); for _, x in { -12, -4.1, 3.9, 11.8 } do V(x, Y + 1.8, 51, 0.2, 2, 2.4, FERRO, M.Metal) end
-	for k = 0, 10 do if r(0, 1) < 0.7 then V(-11.4 + k * 2.1, Y + 1.8, 51.5, 1.5, 0.4, 1.3, if k % 3 == 0 then hex("#c47a6a") else CARNE, M.Plastic) end end; V(-12, Y + 0.6, 50.94, 24, 0.7, 0.06, VERMELHO)
+	for k = 0, 8 do local kx = -10.6 + k * 2.65; vende(PR, q(kx, Y + 1.81, 52.1, 180), "carne", 1.9, 1.5, 0.9, 3, r, "Balcão do açougue") end; V(-12, Y + 0.6, 50.94, 24, 0.7, 0.06, VERMELHO)
 	V(-12, Y + 9, F - 0.18, 24, 2.4, 0.18, VERMELHO, M.Metal); Letras.escrever(mod.visual, "ACOUGUE", 0, Y + 10.2, F - 0.2, 0.32, 0.1, -1, BRANCO)
-	V(-12, Y, F - 0.08, 24, 6, 0.08, hex("#c3d2cf"), M.Marble); V(-11, Y + 8.5, 56.4, 12, 0.16, 0.16, CROMO, M.Metal); for _, x in { -10.6, 0.6 } do V(x, Y + 8.6, 56.4, 0.12, 5.4, 0.12, FERRO, M.Metal) end; for k = 0, 2 do carcaca(I, q(-9.4 + k * 3.6, Y + 8.5, 56.4, 0), k * 34 - 20) end
-	S(8, Y, 55.6, 3.6, 2.8, 2, MADEIRA, M.Wood); V(8.6, Y + 2.8, 56.2, 1.6, 0.3, 0.9, CARNE, M.Plastic); do local _, T = pincel(I, q(10.6, Y + 2.8, 56.4, 20)); T(0, 0.5, 0, 0.12, 0.9, 1.3, CROMO, M.Metal); T(0, 1.1, 0.4, 0.16, 0.3, 0.3, MAD_ESC, M.Wood, -30, 0, 0) end
+	V(-12, Y, F - 0.08, 24, 6, 0.08, hex("#c3d2cf"), M.Marble); V(-11, Y + 8.5, 56.4, 12, 0.16, 0.16, CROMO, M.Metal); for _, x in { -10.6, 0.6 } do V(x, Y + 8.6, 56.4, 0.12, 5.4, 0.12, FERRO, M.Metal) end; for k = 0, 2 do carcaca(I, PR, q(-9.4 + k * 3.6, Y + 8.5, 56.4, 0), k * 34 - 20) end
+	S(8, Y, 55.6, 3.6, 2.8, 2, MADEIRA, M.Wood); vende(PR, q(9, Y + 2.81, 56.4, 180), "carne", 1.6, 1.4, 0.9, 2, r, "Tábua do açougueiro"); do local _, T = pincel(I, q(10.6, Y + 2.8, 56.4, 20)); T(0, 0.5, 0, 0.12, 0.9, 1.3, CROMO, M.Metal); T(0, 1.1, 0.4, 0.16, 0.3, 0.3, MAD_ESC, M.Wood, -30, 0, 0) end
 	P.suja(-13, 13, 45, 50.6, Y + 0.05, 14, SANGUE); P.suja(-11, 8, 53.6, 57, Y + 0.05, 10, SANGUE); CentroModelo.corpo(I, q(-16.4, Y, 48, 30), VERDE)
 	em(mod.curas, -10.6, Y, 54.6)
 
 	-- ===== salas do fundo =====
+	local function estante(x: number, nome: string, ids: { string })
+		local qe = q(x, Y, Z1 - 2.1, 180)
+		Moveis.estante(I, qe, "vazia", r)
+		for p = 0, 3 do for k = 0, 2 do vende(PR, qe * CFrame.new(-2.2 + k * 2.2, 0.58 + p * 2.3, 0), ids[(p + k) % #ids + 1], 1.9, 1.8, 1.7, 4, r, nome) end end
+	end
 	muro(true, -X + 0.8, X - 0.8, F, Y, H, { { -28, -24, 0, 7.4 }, { -17.6, -14, 0, 7.4 }, { 1.4, 6, 0, 8.4 }, { 17, 25, 0, 9 } }, BRANCO, 0.6, M.Plaster)
 	for _, x in { -20.6, -7.6, 13 } do muro(false, F + 0.6, Z1 - 0.8, x, Y, H, {}, BRANCO, 0.6, M.Plaster) end
 	porta(true, -28, -24, F + 0.3, Y, 7.4, "madeira", MADEIRA, { nome = "Gerência" }); porta(true, -17.6, -14, F + 0.3, Y, 7.4, "madeira", BRANCO, { nome = "Vestiário" }); porta(true, 1.4, 6, F + 0.3, Y, 8.4, "aco", CROMO, { nome = "Câmara fria" }); porta(true, 17, 25, F + 0.3, Y, 9, "ferro", VERDE, { dupla = true, nome = "Depósito", aberta = true })
@@ -15711,12 +16231,12 @@ function SupermercadoModelo.montar(_: string): FabricaModelo.Modelo
 	for k = 0, 2 do Moveis.armario(I, q(-18.4 + k * 3.8, Y, Z1 - 2.2, 180), false, r, AB, ({ AZUL, VERDE, AZUL })[k + 1], "roupa") end; S(-15, Y, 63.4, 5, 1.6, 1.4, MADEIRA, M.Wood); Moveis.caixaSocorros(I, q(-10, Y, F + 0.6, 0), AB); em(mod.curas, -9.4, Y, 62)
 	-- câmara fria: gelo no chão, carcaças e o prêmio de quem passou pelo Açougueiro
 	V(-7, Y, F + 0.6, 20, 0.04, 10.6, GELO, M.Ice); for _, z in { 62.4, 66.6 } do V(-7, Y + 8.6, z, 20, 0.16, 0.16, CROMO, M.Metal) end
-	for k = 0, 3 do carcaca(I, q(-5 + k * 2, Y + 8.6, 66.6, 0), k * 47); if k > 1 then carcaca(I, q(5 + k * 2, Y + 8.6, 62.4, 0), k * 31) end end; for k = 0, 9 do V(-6 + k * 2, Y + H - r(0.6, 1.8), r(60, 68), 0.24, 2, 0.24, GELO, M.Ice) end
-	Moveis.estante(I, q(-3, Y, Z1 - 2.1, 180), "caixas", r); Moveis.estante(I, q(8, Y, Z1 - 2.1, 180), "latas", r); freezer(I, AB, q(-5.2, Y, 62, 90))
+	for k = 0, 3 do carcaca(I, PR, q(-5 + k * 2, Y + 8.6, 66.6, 0), k * 47); if k > 1 then carcaca(I, PR, q(5 + k * 2, Y + 8.6, 62.4, 0), k * 31) end end; for k = 0, 9 do V(-6 + k * 2, Y + H - r(0.6, 1.8), r(60, 68), 0.24, 2, 0.24, GELO, M.Ice) end
+	estante(-3, "Estante da câmara", { "carne", "congelado", "leite", "sorvete" }); estante(8, "Estante da câmara", { "congelado", "carne", "sorvete", "leite" }); freezer(I, AB, PR, q(-5.2, Y, 62, 90), { "carne", "congelado" }, r, false)
 	em(mod.suprimentos, 0, Y, 64.4); em(mod.suprimentos, 9.6, Y, 65.4); em(mod.armas, 3.6, Y, 65.8)
 	-- depósito, com a doca na lateral
 	Portas.enrolar(AB, q(X - 0.4, Y, 68, 90) * CFrame.new(0.05, 0, 0), 7.9, 8.95, FERRO_CL, { nome = "Doca" })
-	for k = 0, 1 do Moveis.estante(I, q(18 + k * 7.4, Y, Z1 - 2.1, 180), if k == 0 then "latas" else "caixas", r) end
+	estante(18, "Estoque", { "comida", "agua", "macarrao", "sardinha", "refrigerante" }); estante(25.4, "Estoque", { "fita", "alcool", "pano", "lenha", "sucata" })
 	Moveis.caixote(I, q(15.6, Y, 64.6, 90), 3.4, 1.9, 2.4, false, AMARELO, AB, "cozinha"); Moveis.papelao(I, q(29.4, Y, 60.6, 0), AB, 2.6, 1.8, 2, "cozinha"); Moveis.papelao(I, q(32.6, Y, 60.4, 8), AB, 2.2, 1.6, 1.8, "papelao")
 	S(X + 0.1, 0, 60, 3.4, Y, 8, CONCRETO, M.Concrete); em(mod.suprimentos, 22, Y, 63.6)
 	o.ninho(20.6, Y, 62.6, false)
@@ -15739,7 +16259,7 @@ return SupermercadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">TanqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15837,7 +16357,7 @@ return TanqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">TernoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15906,7 +16426,7 @@ return TernoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -15968,7 +16488,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -16057,7 +16577,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -16072,7 +16592,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -16131,7 +16651,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">TexturasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -16379,7 +16899,7 @@ return Regra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">TravessasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16767,7 +17287,7 @@ return TravessasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">TrocaArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -16807,7 +17327,7 @@ return TrocaArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -16851,7 +17371,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -17091,7 +17611,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -17329,7 +17849,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">VilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -17709,7 +18229,7 @@ return VilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -18035,11 +18555,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="87">
+  <Item class="ServerScriptService" referent="88">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="88">
+    <Item class="Script" referent="89">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -18076,11 +18596,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="89">
+      <Item class="Folder" referent="90">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -18175,7 +18695,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -19212,7 +19732,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -19241,7 +19761,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -19515,7 +20035,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -19612,7 +20132,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -20073,7 +20593,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Centro</string>
             <string name="Source"><![CDATA[--!strict
@@ -20102,7 +20622,7 @@ return Centro
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Chefes</string>
             <string name="Source"><![CDATA[--!strict
@@ -20356,7 +20876,7 @@ return Chefes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -20462,7 +20982,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -20550,7 +21070,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -20869,7 +21389,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -21500,7 +22020,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -21681,7 +22201,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -21733,7 +22253,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -21980,7 +22500,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">EncherGalao</string>
             <string name="Source"><![CDATA[--!strict
@@ -22082,7 +22602,7 @@ return EncherGalao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -22111,7 +22631,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -22337,7 +22857,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">Genetica</string>
             <string name="Source"><![CDATA[--!strict
@@ -22539,7 +23059,7 @@ return Genetica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -22554,6 +23074,7 @@ local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local Inventario = require(script.Parent.Inventario)
 local Portas = require(script.Parent.Portas)
 local Porte = require(script.Parent.Porte)
+local Prateleiras = require(script.Parent.Prateleiras)
 local Quartel = require(script.Parent.Quartel)
 
 local Hospital = {}
@@ -22572,6 +23093,7 @@ function Hospital.erguer(pasta: Instance, nome: string, h: HospitalModelo.Modelo
 	for _, cx in h.escadas do escadaDeMao(m, cx, Vector3.zero, quadro) end
 	Quartel.mobiliar(m, h.inclinado, quadro)
 	local controles = Portas.montar(m, h.abrir, quadro)
+	if h.produtos then Prateleiras.montar(m, h.produtos, controles, quadro) end
 	for _, l in h.luzes do -- luz de emergência
 		local p = Instance.new("Part")
 		p.Name = "Luz"
@@ -22628,7 +23150,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -22901,7 +23423,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -23461,12 +23983,12 @@ local function usar(j: Player, qual: any)
 		end
 		gastar(j, i)
 		Inventario.aviso(j, "COLETE E CAPACETE CONSERTADOS")
-	elseif e.id == "agua" then
+	elseif d.bebe or e.id == "agua" then
 		if (char:GetAttribute("Sede") :: number? or 100) >= 99 then
 			Inventario.aviso(j, "SEM SEDE")
 			return
 		end
-		if Sobrevivencia.beber(j, char, Config.AGUA_GARRAFA, "garrafa") then gastar(j, i) end
+		if Sobrevivencia.beber(j, char, d.bebe or Config.AGUA_GARRAFA, "garrafa", d.energia) then gastar(j, i) end
 	end
 end
 
@@ -23519,7 +24041,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -23624,7 +24146,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -23832,7 +24354,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -24231,7 +24753,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -24345,7 +24867,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -24717,7 +25239,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -24807,7 +25329,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Ondas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25082,7 +25604,7 @@ return Ondas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -25272,7 +25794,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -25442,7 +25964,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25472,7 +25994,7 @@ type Coisa = {
 	batidas: number, ultimaBatida: number,
 	mudou: { (boolean) -> () }, abriu: (Player?) -> (), fechou: () -> (),
 }
-export type Controle = { nome: string, onde: Vector3, aoMudar: ((boolean) -> ()) -> () }
+export type Controle = { nome: string, onde: Vector3, aviso: ProximityPrompt, aoMudar: ((boolean) -> ()) -> () }
 
 local CELA = 32
 local portas: { [string]: { Coisa } } = {} -- só as portas, por pedaço do mapa
@@ -25651,7 +26173,7 @@ local function uma(pai: Instance, a: Moveis.Abre, quadro: CFrame): Controle
 	end)
 	m.Parent = pai
 	CollectionService:AddTag(m, "Abrivel")
-	return { nome = a.nome, onde = base.Position, aoMudar = function(f: (boolean) -> ()) table.insert(c.mudou, f); f(c.aberto) end }
+	return { nome = a.nome, onde = base.Position, aviso = aviso, aoMudar = function(f: (boolean) -> ()) table.insert(c.mudou, f); f(c.aberto) end }
 end
 
 -- põe no mapa tudo que um modelo tem de abrir; devolve os controles na mesma ordem
@@ -25720,7 +26242,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -26312,7 +26834,123 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
+          <Properties>
+            <string name="Name">Prateleiras</string>
+            <string name="Source"><![CDATA[--!strict
+-- Produtos na prateleira (supermercado): o que se vê na gôndola, na geladeira, no freezer, na banca e no açougue é item
+-- de verdade. Cada lugar tem umas unidades do mesmo item; E leva uma, e ela some da prateleira. Lugar vazio enche de
+-- novo depois de Config.PRODUTO_VOLTA s. O que fica atrás de porta só dá para pegar com ela aberta.
+-- Os avisos ficam tão perto um do outro que quem escolhe qual aparece é a mira (Controllers/Prateleiras, etiqueta "Mirado").
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
+local Itens = require(ReplicatedStorage.Shared.Itens)
+local Inventario = require(script.Parent.Inventario)
+local Portas = require(script.Parent.Portas)
+
+local Prateleiras = {}
+
+-- uma unidade parada na prateleira: só blocos ancorados, sem solda, sombra nem colisão
+local function unidade(d: Itens.Item, cf: CFrame, esc: number, pai: Instance): Folder
+	local a, b = Itens.medida(d.id)
+	local q = cf * CFrame.new(-(a.X + b.X) / 2 * esc, -a.Y * esc, -(a.Z + b.Z) / 2 * esc)
+	local f = Instance.new("Folder")
+	f.Name = "Unidade"
+	for _, cx in d.caixas() do
+		local p = Instance.new("Part")
+		p.Name = "Produto"
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Size = Vector3.new(math.max(cx.s.X * esc, 0.05), math.max(cx.s.Y * esc, 0.05), math.max(cx.s.Z * esc, 0.05))
+		p.CFrame = q * CFrame.new((cx.o + cx.s / 2) * esc)
+		p.Color, p.Material = cx.c, cx.mat or Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Parent = f
+	end
+	f.Parent = pai
+	return f
+end
+
+local function lugar(pai: Instance, v: HospitalModelo.Produto, quadro: CFrame, controles: { Portas.Controle })
+	local d = Itens.POR_ID[v.id]
+	if not d then
+		warn(`[Prateleiras] não existe o item "{v.id}"`)
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "Produto_" .. v.id
+	local base = Instance.new("Part")
+	base.Name = "Aviso"
+	base.Anchored = true
+	base.CanCollide, base.CanQuery, base.CanTouch = false, false, false
+	base.Transparency = 1
+	base.Size = Vector3.one * 0.2
+	base.CFrame = quadro * v.cf * CFrame.new(0, 0.4, 0)
+	base.Parent = m
+	local total = if v.corte then v.corte else #v.vagas
+	local n, livre = 0, true
+	local mostrando: { Folder } = {}
+	local aviso = Instance.new("ProximityPrompt")
+	aviso.ObjectText = v.onde
+	aviso.HoldDuration = if v.corte then 0.8 else 0.15
+	aviso.MaxActivationDistance = 7
+	aviso.RequiresLineOfSight = false
+	local function atualizar()
+		aviso.Enabled = livre and n > 0
+		aviso.ActionText = (if v.corte then "Cortar" else "Pegar") .. ` {d.nome}` .. (if n > 1 then ` ({n})` else "")
+	end
+	local function encher()
+		n = total
+		if not v.corte then for _, cf in v.vagas do table.insert(mostrando, unidade(d, quadro * cf, v.esc, m)) end end
+		atualizar()
+	end
+	aviso.Triggered:Connect(function(j: Player)
+		local char = j.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		if n <= 0 or not livre or not hum or hum.Health <= 0 or not raiz or not raiz:IsA("BasePart") then return end
+		if (raiz.Position - base.Position).Magnitude > 13 then return end
+		if Inventario.adicionar(j, v.id, 1) <= 0 then
+			Inventario.aviso(j, "INVENTÁRIO CHEIO")
+			return
+		end
+		n -= 1
+		local f = table.remove(mostrando)
+		if f then f:Destroy() end
+		Inventario.aviso(j, `+1 {string.upper(d.nome)}`)
+		atualizar()
+		if n == 0 then task.delay(Config.PRODUTO_VOLTA, encher) end
+	end)
+	encher()
+	aviso.Parent = base
+	CollectionService:AddTag(aviso, "Mirado")
+	m.Parent = pai
+	local porta = v.porta
+	if not porta then return end
+	local perto: Portas.Controle?, dist = nil, 5
+	for _, c in controles do
+		local e = (c.onde - base.Position).Magnitude
+		if c.nome == porta and e < dist then perto, dist = c, e end
+	end
+	if perto then perto.aoMudar(function(aberto: boolean) livre = aberto; atualizar() end) end
+end
+
+function Prateleiras.montar(pai: Instance, lista: { HospitalModelo.Produto }, controles: { Portas.Controle }, quadro: CFrame)
+	for k, v in lista do
+		if k % 25 == 0 then task.wait() end
+		lugar(pai, v, quadro, controles)
+	end
+	for _, c in controles do CollectionService:AddTag(c.aviso, "Mirado") end -- as portas do lugar entram na mesma escolha
+end
+
+return Prateleiras
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -26328,6 +26966,7 @@ local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 local EscolaModelo = require(ReplicatedStorage.Shared.EscolaModelo)
 local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
+local ParqueModelo = require(ReplicatedStorage.Shared.ParqueModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local CidadeModelo = require(ReplicatedStorage.Shared.CidadeModelo)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
@@ -26554,7 +27193,7 @@ local function montarEscola()
 		end
 	end
 	for _, v in vagas do table.insert(carros, v) end
-	-- as ruas prontas: lotes, feira e os prédios grandes
+	-- as ruas prontas: lotes e os prédios grandes
 	for _, t in BairrosModelo.montar() do
 		local mr = Instance.new("Model")
 		mr.Name = t.nome
@@ -26599,6 +27238,7 @@ local function montarEscola()
 	local doMercado, noMercado = Supermercado.montar(pasta, parte, escadaDeMao)
 	for _, n in doMercado do table.insert(ninhos, n) end
 	for _, v in noMercado do table.insert(carros, v) end
+	Hospital.erguerLugares(pasta, ParqueModelo, function() return "agua", 1 end, parte, escadaDeMao) -- parque: só brinquedo, sem item nem zumbi
 	-- o esgoto embaixo das ruas
 	for _, t in EsgotoModelo.montar() do
 		local mr = Instance.new("Model")
@@ -26673,7 +27313,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -26832,7 +27472,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -26912,7 +27552,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -26970,7 +27610,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -27248,7 +27888,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -27283,7 +27923,7 @@ local querCorrer: { [Player]: boolean } = {}
 local function aviso(j: Player, texto: string) Rede.para(j, "AvisoInventario", texto) end
 
 -- começa a beber: guarda a arma, anima por BEBER_TEMPO e só então mata a sede. false se já está bebendo.
-function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string): boolean
+function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string, fome: number?): boolean
 	local e = estados[char]
 	if not e or e.hum.Health <= 0 or char:GetAttribute("Bebendo") or char:GetAttribute("Comendo") or char:GetAttribute("Curando") then return false end
 	e.hum:UnequipTools()
@@ -27294,6 +27934,10 @@ function Sobrevivencia.beber(j: Player, char: Model, quanto: number, de: string)
 		if estados[char] == e and e.hum.Health > 0 then
 			e.sede = math.min(100, e.sede + quanto)
 			char:SetAttribute("Sede", math.ceil(e.sede))
+			if fome then -- refrigerante e leite também enganam a fome
+				e.fome = math.min(100, e.fome + fome)
+				char:SetAttribute("Fome", math.ceil(e.fome))
+			end
 			aviso(j, if e.sede >= 99 then "SEDE MATADA" else `+{quanto} DE ÁGUA`)
 		end
 	end)
@@ -27519,7 +28163,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Supermercado</string>
             <string name="Source"><![CDATA[--!strict
@@ -27552,7 +28196,7 @@ return Supermercado
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="132">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -27774,7 +28418,7 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Tanque</string>
             <string name="Source"><![CDATA[--!strict
@@ -28140,7 +28784,7 @@ return Tanque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -28296,7 +28940,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">Terno</string>
             <string name="Source"><![CDATA[--!strict
@@ -29005,7 +29649,7 @@ return Terno
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="136">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -29108,7 +29752,7 @@ local function lugar(nome: string): Vector3?
 		local naTravessa = TravessasModelo.ponto(nome) -- travessa1..6, travessaFora1..6, beco1..6, viela1..9
 		if naTravessa then return naTravessa end
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
-		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end
+		if nome == "parque" then return RuasModelo.ponto(2, -18, 365, 4) end
 		if nome == "morroTopo" or nome == "dentroShopping" then
 			for _, g in BairrosModelo.predios() do
 				local q = CFrame.new(g.pos) * CFrame.Angles(0, g.giro, 0)
@@ -29341,7 +29985,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="135">
+        <Item class="ModuleScript" referent="137">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -29378,13 +30022,13 @@ local CONTEUDO: { [string]: Conteudo } = {
 	bau = { vazio = 0.3, ate = 2, lista = { o("pano", 2, 1, 4), o("bolacha", 1.5), o("barra", 1.5, 1, 2), o("m762", 1, 8, 16), o("bandagem", 1, 1, 2), o("sucata", 1, 2, 4) } },
 	municao = { vazio = 0.15, ate = 2, volta = 480, lista = { o("m9", 2, 12, 24), o("m40", 1.2, 8, 14), o("m556", 2.4, 15, 30), o("m762", 2.4, 15, 30), o("m12", 1.6, 4, 8), o("granada", 0.25) } },
 	criado = { vazio = 0.25, ate = 2, lista = { o("bandagem", 3, 1, 2), o("remedio", 2), o("pano", 1.5, 1, 2), o("agua", 1) } },
-	geladeira = { vazio = 0.15, ate = 3, lista = { o("agua", 3, 1, 2), o("comida", 3, 1, 2), o("maca", 2, 1, 2), o("barra", 1) } },
+	geladeira = { vazio = 0.15, ate = 3, lista = { o("agua", 3, 1, 2), o("comida", 3, 1, 2), o("maca", 2, 1, 2), o("barra", 1), o("refrigerante", 1.5, 1, 2), o("leite", 1) } },
 	-- escola, casas, lojas
 	arquivo = { vazio = 0.5, ate = 1, lista = { o("pano", 2, 1, 2), o("sucata", 2, 1, 3), o("barra", 1), o("remedio", 0.5), o("lanterna", 0.2) } },
 	mesa = { vazio = 0.4, ate = 2, lista = { o("remedio", 1.5), o("barra", 2), o("bolacha", 1), o("sucata", 1.5, 1, 2), o("m38", 0.6, 3, 6), o("lanterna", 0.2) } },
 	comoda = { vazio = 0.35, ate = 2, lista = { o("pano", 4, 1, 4), o("sucata", 1.5, 1, 3), o("bandagem", 0.8), o("m38", 0.6, 3, 6), o("m9", 0.6, 5, 10) } },
 	roupa = { vazio = 0.35, ate = 2, lista = { o("pano", 5, 2, 5), o("m12", 0.6, 2, 4), o("sucata", 1, 1, 3), o("lanterna", 0.2) } },
-	cozinha = { vazio = 0.25, ate = 2, lista = { o("comida", 3, 1, 2), o("agua", 3, 1, 2), o("maca", 2), o("bolacha", 1.5), o("barra", 1) } },
+	cozinha = { vazio = 0.25, ate = 2, lista = { o("comida", 3, 1, 2), o("agua", 3, 1, 2), o("maca", 2), o("bolacha", 1.5), o("barra", 1), o("macarrao", 1.5, 1, 2), o("sardinha", 1), o("pao", 1) } },
 	registradora = { vazio = 0.6, ate = 1, lista = { o("sucata", 4, 1, 3), o("m38", 1, 3, 6), o("remedio", 0.6) } },
 	cofre = { vazio = 0.05, ate = 3, volta = 900, lista = { o("kit", 2), o("soro", 2), o("m9", 1.5, 12, 24), o("m762", 1.2, 10, 20), o("granada", 0.5), o("antibiotico", 1.5, 1, 2) } },
 	-- fábrica, ferro-velho e galpões
@@ -29467,7 +30111,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="136">
+        <Item class="ModuleScript" referent="138">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -29926,7 +30570,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="137">
+        <Item class="ModuleScript" referent="139">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -30202,7 +30846,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="138">
+        <Item class="ModuleScript" referent="140">
           <Properties>
             <string name="Name">Vila</string>
             <string name="Source"><![CDATA[--!strict
@@ -30240,7 +30884,7 @@ return Vila
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="139">
+        <Item class="ModuleScript" referent="141">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -31584,11 +32228,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="140">
+      <Item class="Folder" referent="142">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="141">
+        <Item class="ModuleScript" referent="143">
           <Properties>
             <string name="Name">Abate</string>
             <string name="Source"><![CDATA[--!strict
@@ -31613,7 +32257,7 @@ return Abate
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="142">
+        <Item class="ModuleScript" referent="144">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -31637,7 +32281,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="143">
+        <Item class="ModuleScript" referent="145">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -31678,7 +32322,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="144">
+        <Item class="ModuleScript" referent="146">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -31717,7 +32361,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="145">
+        <Item class="ModuleScript" referent="147">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
@@ -31764,7 +32408,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="146">
+        <Item class="ModuleScript" referent="148">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -31806,7 +32450,7 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="147">
+        <Item class="ModuleScript" referent="149">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -31939,15 +32583,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="148">
+  <Item class="StarterPlayer" referent="150">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="149">
+    <Item class="StarterPlayerScripts" referent="151">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="150">
+      <Item class="LocalScript" referent="152">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -31973,11 +32617,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="151">
+        <Item class="Folder" referent="153">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="152">
+          <Item class="ModuleScript" referent="154">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -32242,6 +32886,17 @@ local COMIDAS: { [string]: { tam: Vector3, cor: Color3, mat: Enum.Material } } =
 	comida = { tam = Vector3.new(0.34, 0.42, 0.34), cor = rgb(181, 83, 42), mat = Enum.Material.Metal }, -- lata aberta
 	barra = { tam = Vector3.new(0.14, 0.55, 0.26), cor = rgb(201, 162, 58), mat = Enum.Material.Plastic },
 	maca = { tam = Vector3.new(0.3, 0.3, 0.3), cor = rgb(168, 48, 42), mat = Enum.Material.SmoothPlastic },
+	pao = { tam = Vector3.new(0.3, 0.5, 0.26), cor = rgb(185, 127, 62), mat = Enum.Material.SmoothPlastic },
+	macarrao = { tam = Vector3.new(0.4, 0.4, 0.14), cor = rgb(216, 166, 42), mat = Enum.Material.Plastic },
+	sardinha = { tam = Vector3.new(0.42, 0.14, 0.3), cor = rgb(61, 110, 143), mat = Enum.Material.Metal },
+	salgadinho = { tam = Vector3.new(0.36, 0.5, 0.16), cor = rgb(201, 80, 42), mat = Enum.Material.Plastic },
+	chocolate = { tam = Vector3.new(0.26, 0.44, 0.1), cor = rgb(90, 52, 34), mat = Enum.Material.SmoothPlastic },
+	banana = { tam = Vector3.new(0.18, 0.5, 0.18), cor = rgb(224, 188, 58), mat = Enum.Material.SmoothPlastic },
+	laranja = { tam = Vector3.new(0.32, 0.32, 0.32), cor = rgb(217, 128, 42), mat = Enum.Material.SmoothPlastic },
+	milho = { tam = Vector3.new(0.2, 0.55, 0.2), cor = rgb(224, 184, 58), mat = Enum.Material.SmoothPlastic },
+	carne = { tam = Vector3.new(0.46, 0.34, 0.2), cor = rgb(168, 67, 58), mat = Enum.Material.SmoothPlastic },
+	congelado = { tam = Vector3.new(0.5, 0.36, 0.16), cor = rgb(216, 138, 58), mat = Enum.Material.SmoothPlastic },
+	sorvete = { tam = Vector3.new(0.36, 0.3, 0.36), cor = rgb(232, 220, 200), mat = Enum.Material.Plastic },
 	bolacha = { tam = Vector3.new(0.3, 0.08, 0.3), cor = rgb(217, 180, 106), mat = Enum.Material.SmoothPlastic },
 }
 local comidas: { [Model]: { parte: BasePart, mordidas: number } } = {}
@@ -33130,7 +33785,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="153">
+          <Item class="ModuleScript" referent="155">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -33309,7 +33964,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="154">
+          <Item class="ModuleScript" referent="156">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -33519,7 +34174,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="155">
+          <Item class="ModuleScript" referent="157">
             <Properties>
               <string name="Name">AvisosCombate</string>
               <string name="Source"><![CDATA[--!strict
@@ -33740,7 +34395,7 @@ return AvisosCombate
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="156">
+          <Item class="ModuleScript" referent="158">
             <Properties>
               <string name="Name">BarraArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -34060,7 +34715,7 @@ return BarraArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="157">
+          <Item class="ModuleScript" referent="159">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -34214,7 +34869,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="158">
+          <Item class="ModuleScript" referent="160">
             <Properties>
               <string name="Name">BotoesCombate</string>
               <string name="Source"><![CDATA[--!strict
@@ -34352,7 +35007,7 @@ return BotoesCombate
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="159">
+          <Item class="ModuleScript" referent="161">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -34622,7 +35277,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="160">
+          <Item class="ModuleScript" referent="162">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -34925,7 +35580,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="161">
+          <Item class="ModuleScript" referent="163">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -35343,7 +35998,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="162">
+          <Item class="ModuleScript" referent="164">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -35453,7 +36108,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="163">
+          <Item class="ModuleScript" referent="165">
             <Properties>
               <string name="Name">Derrubado</string>
               <string name="Source"><![CDATA[--!strict
@@ -35506,7 +36161,7 @@ return Derrubado
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="164">
+          <Item class="ModuleScript" referent="166">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -35560,7 +36215,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="165">
+          <Item class="ModuleScript" referent="167">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -37572,7 +38227,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="166">
+          <Item class="ModuleScript" referent="168">
             <Properties>
               <string name="Name">Entrada</string>
               <string name="Source"><![CDATA[--!strict
@@ -37938,7 +38593,7 @@ return Entrada
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="167">
+          <Item class="ModuleScript" referent="169">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -38004,7 +38659,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="168">
+          <Item class="ModuleScript" referent="170">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -38215,7 +38870,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="169">
+          <Item class="ModuleScript" referent="171">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -38394,7 +39049,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="170">
+          <Item class="ModuleScript" referent="172">
             <Properties>
               <string name="Name">FolhaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -39138,7 +39793,7 @@ return FolhaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="171">
+          <Item class="ModuleScript" referent="173">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -39314,7 +39969,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="172">
+          <Item class="ModuleScript" referent="174">
             <Properties>
               <string name="Name">GalaoNaMao</string>
               <string name="Source"><![CDATA[--!strict
@@ -39446,7 +40101,7 @@ return GalaoNaMao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="173">
+          <Item class="ModuleScript" referent="175">
             <Properties>
               <string name="Name">Genetica</string>
               <string name="Source"><![CDATA[--!strict
@@ -39833,7 +40488,7 @@ return Genetica
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="174">
+          <Item class="ModuleScript" referent="176">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -40044,7 +40699,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="175">
+          <Item class="ModuleScript" referent="177">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -40165,7 +40820,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="176">
+          <Item class="ModuleScript" referent="178">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -40463,7 +41118,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="177">
+          <Item class="ModuleScript" referent="179">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -41115,7 +41770,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="178">
+          <Item class="ModuleScript" referent="180">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -41292,7 +41947,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="179">
+          <Item class="ModuleScript" referent="181">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -41469,7 +42124,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="180">
+          <Item class="ModuleScript" referent="182">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -41734,7 +42389,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="181">
+          <Item class="ModuleScript" referent="183">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -42066,7 +42721,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="182">
+          <Item class="ModuleScript" referent="184">
             <Properties>
               <string name="Name">MiudezasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -42234,7 +42889,7 @@ return MiudezasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="183">
+          <Item class="ModuleScript" referent="185">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -42376,7 +43031,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TORRE DE VIGIA", cmd = "ir", arg = "torreVigia" },
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" },
 		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" }, { nome = "CAMINHÃO-TANQUE", cmd = "ir", arg = "tanque" },
-		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "FEIRA", cmd = "ir", arg = "feira" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
+		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "PARQUE DA ALEGRIA", cmd = "ir", arg = "parque" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
 		{ nome = "VILA MILITAR", cmd = "ir", arg = "vila" }, { nome = "CAIXA-D'ÁGUA", cmd = "ir", arg = "caixaDagua" }, { nome = "CAMPO DE EVACUAÇÃO", cmd = "ir", arg = "campo" }, { nome = "CLUBE DE TIRO", cmd = "ir", arg = "clube" }, { nome = "BARREIRA DO QUARTEL", cmd = "ir", arg = "barreira" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },
@@ -42504,7 +43159,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="184">
+          <Item class="ModuleScript" referent="186">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -42814,7 +43469,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="185">
+          <Item class="ModuleScript" referent="187">
             <Properties>
               <string name="Name">ParticulasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -43117,7 +43772,7 @@ return ParticulasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="186">
+          <Item class="ModuleScript" referent="188">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -43448,7 +44103,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="187">
+          <Item class="ModuleScript" referent="189">
             <Properties>
               <string name="Name">Poderes</string>
               <string name="Source"><![CDATA[--!strict
@@ -43595,7 +44250,7 @@ return Poderes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="188">
+          <Item class="ModuleScript" referent="190">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -43639,7 +44294,66 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="189">
+          <Item class="ModuleScript" referent="191">
+            <Properties>
+              <string name="Name">Prateleiras</string>
+              <string name="Source"><![CDATA[--!strict
+-- Prateleira cheia: dezenas de avisos de "Pegar" a um palmo um do outro, todos na tecla E. Aqui só fica ligado o que
+-- está mais perto do meio da tela (o que a câmera olha), entre os que o personagem alcança; os outros ficam com
+-- alcance zero, só neste cliente. Vale para tudo que o servidor marca com a etiqueta "Mirado" (Systems/Prateleiras).
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
+local Prateleiras = {}
+
+local PASSO = 0.1
+local alcances: { [ProximityPrompt]: number } = {} -- o alcance que o servidor deu
+local escolhido: ProximityPrompt? = nil
+
+local function entrar(d: Instance)
+	if not d:IsA("ProximityPrompt") or alcances[d] then return end
+	alcances[d] = d.MaxActivationDistance
+	d.MaxActivationDistance = 0
+end
+
+local function escolher(): ProximityPrompt?
+	local char = Players.LocalPlayer.Character
+	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local cam = workspace.CurrentCamera
+	if not raiz or not raiz:IsA("BasePart") or not cam then return nil end
+	local aqui, olho, frente = raiz.Position, cam.CFrame.Position, cam.CFrame.LookVector
+	local melhor: ProximityPrompt?, nota = nil, -math.huge
+	for p, alcance in alcances do
+		local b = p.Parent
+		if not p.Enabled or not b or not b:IsA("BasePart") then continue end
+		local pos = b.Position
+		if (pos - aqui).Magnitude > alcance then continue end
+		local n = (pos - olho).Unit:Dot(frente) + (if p == escolhido then 0.0004 else 0) -- quem já está fica, no empate
+		if n > nota then melhor, nota = p, n end
+	end
+	return melhor
+end
+
+function Prateleiras.start()
+	CollectionService:GetInstanceAddedSignal("Mirado"):Connect(entrar)
+	CollectionService:GetInstanceRemovedSignal("Mirado"):Connect(function(d) alcances[d :: any] = nil end)
+	for _, d in CollectionService:GetTagged("Mirado") do entrar(d) end
+	while true do
+		task.wait(PASSO)
+		local novo = escolher()
+		if novo == escolhido then continue end
+		local antes = escolhido
+		if antes and alcances[antes] then antes.MaxActivationDistance = 0 end
+		if novo then novo.MaxActivationDistance = alcances[novo] end
+		escolhido = novo
+	end
+end
+
+return Prateleiras
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="192">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -43721,7 +44435,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="190">
+          <Item class="ModuleScript" referent="193">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -43829,7 +44543,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="191">
+          <Item class="ModuleScript" referent="194">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -44247,7 +44961,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="192">
+          <Item class="ModuleScript" referent="195">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -44719,7 +45433,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="193">
+          <Item class="ModuleScript" referent="196">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -45513,7 +46227,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="194">
+          <Item class="ModuleScript" referent="197">
             <Properties>
               <string name="Name">TexturasPessoa</string>
               <string name="Source"><![CDATA[--!strict
@@ -45623,7 +46337,7 @@ return TexturasPessoa
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="195">
+          <Item class="ModuleScript" referent="198">
             <Properties>
               <string name="Name">TexturasZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -45845,7 +46559,7 @@ return TexturasZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="196">
+          <Item class="ModuleScript" referent="199">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -46093,7 +46807,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="197">
+  <Item class="Workspace" referent="200">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

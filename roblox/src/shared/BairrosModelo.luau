@@ -3,7 +3,7 @@
 --   Cada lado de cada rua é desenhado de frente (u ao longo da rua, z = 0 no meio dela e negativo para dentro do lote,
 --   frente virada para +Z) e girado inteiro. As casas, lojas e predinhos são os da cidade (CidadeModelo.montarLotes);
 --   os grandes (shopping, farmácia, favela) são os do PredioModelo, montados pelo sistema Predios com o mesmo giro.
---   Rua do Mercado: farmácia, lojas com letreiro, a FEIRA de rua com barracas, o shopping desabado,
+--   Rua do Mercado: farmácia, lojas com letreiro, o parque, o shopping desabado,
 --     o escritório e o conjunto de apartamentos (CentroModelo, sistema Centro) e o supermercado (SupermercadoModelo).
 --   Rua do Hospital: o hospital (HospitalModelo, montado pelo sistema Hospital), farmácia em frente, clínicas e predinhos.
 --   Rua da Fabrica: a metalúrgica e o ferro-velho (FabricaModelo, sistema Fabrica), galpões, oficinas e vila operária.
@@ -23,6 +23,7 @@ local AvenidaModelo = require(script.Parent.AvenidaModelo)
 local VilaModelo = require(script.Parent.VilaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 local SupermercadoModelo = require(script.Parent.SupermercadoModelo)
+local ParqueModelo = require(script.Parent.ParqueModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -100,7 +101,6 @@ local FAIXAS: { Faixa } = {
 	{ rua = QUARTEL, lado = 1, de = 152, ate = 231 }, { rua = QUARTEL, lado = 1, de = 349, ate = 417 }, { rua = QUARTEL, lado = 1, de = 483, ate = 592 },
 	{ rua = QUARTEL, lado = -1, de = 152, ate = 372 }, { rua = QUARTEL, lado = -1, de = 488, ate = 592 },
 }
-local FEIRA = { rua = MERCADO, lado = -1, de = 332, ate = 398, fundo = 46 }
 
 type LadoPronto = { rua: number, lado: number, giro: number, lotes: { CidadeModelo.Lote } }
 local lados: { LadoPronto }? = nil
@@ -170,8 +170,6 @@ local function planejar(): { LadoPronto }
 		table.insert(areas, { giro = giroLado(g.rua, g.lado), x0 = c - g.w / 2, x1 = c + g.w / 2, z0 = -FRENTE - g.d, z1 = -FRENTE })
 	end
 	do
-		local a, b = FEIRA.lado * FEIRA.de, FEIRA.lado * FEIRA.ate
-		table.insert(areas, { giro = giroLado(FEIRA.rua, FEIRA.lado), x0 = math.min(a, b), x1 = math.max(a, b), z0 = -FRENTE - FEIRA.fundo, z1 = -FRENTE })
 		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
 		table.insert(areas, { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 })
 	end
@@ -179,7 +177,7 @@ local function planejar(): { LadoPronto }
 		local c, l = HospitalModelo.LADO * HospitalModelo.CENTRO, HospitalModelo.LARGURA / 2
 		table.insert(areas, { giro = giroLado(HospitalModelo.RUA, HospitalModelo.LADO), x0 = c - l, x1 = c + l, z0 = -FRENTE - HospitalModelo.FUNDO, z1 = -FRENTE })
 	end
-	for _, t in { { rua = FABRICA, lugares = FabricaModelo.LUGARES }, { rua = ESCOLA, lugares = AvenidaModelo.LUGARES }, { rua = QUARTEL, lugares = VilaModelo.LUGARES }, { rua = MERCADO, lugares = CentroModelo.LUGARES }, { rua = MERCADO, lugares = SupermercadoModelo.LUGARES } } do
+	for _, t in { { rua = FABRICA, lugares = FabricaModelo.LUGARES }, { rua = ESCOLA, lugares = AvenidaModelo.LUGARES }, { rua = QUARTEL, lugares = VilaModelo.LUGARES }, { rua = MERCADO, lugares = CentroModelo.LUGARES }, { rua = MERCADO, lugares = SupermercadoModelo.LUGARES }, { rua = MERCADO, lugares = ParqueModelo.LUGARES } } do
 		local rua = t.rua
 		for _, g in t.lugares do
 			local c, l = g.lado * g.centro, g.largura / 2
@@ -217,52 +215,6 @@ function BairrosModelo.dentro(p: Vector3, m: number): boolean
 	return false
 end
 
--- a feira: barracas de lona listrada em duas fileiras, bancas com caixotes, umas tombadas, e o arco na entrada
-local function feira(t: Trecho)
-	local r = sorteador(777)
-	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
-		table.insert(t.solido, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
-	end
-	local function V(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
-		table.insert(t.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
-	end
-	local a, b = FEIRA.lado * FEIRA.de, FEIRA.lado * FEIRA.ate
-	local x0, x1 = math.min(a, b), math.max(a, b)
-	local zf = -FRENTE - FEIRA.fundo
-	local MAD, FERRO, BRANCO = hex("#7a5a3a"), hex("#4a4d52"), hex("#e8dfc8")
-	local LONAS = { hex("#b3392c"), hex("#3d6e8f"), hex("#4f7a3a"), hex("#d9a43a") }
-	local FRUTAS = { hex("#c96a2a"), hex("#7a8f3a"), hex("#a83228"), hex("#d8b24a"), hex("#6b4a7a") }
-	V(x0, 0, zf, x1 - x0, 0.12, FEIRA.fundo, hex("#8f877a"), M.Cobblestone)
-	-- arco
-	local meio = (x0 + x1) / 2 - 15 -- entre dois postes da calçada
-	for _, x in { meio - 11, meio + 10 } do S(x, 0, -FRENTE - 1.6, 1, 12, 1, FERRO, M.Metal) end
-	V(meio - 11, 10, -FRENTE - 1.5, 22, 3.8, 0.6, LONAS[1], M.Metal)
-	Letras.escrever(t.visual, "FEIRA LIVRE", meio, 11.9, -FRENTE - 0.85, 0.42, 0.12, 1, BRANCO)
-	for f = 0, 2 do
-		for k = 0, 4 do
-			local x, z = x0 + 3 + k * 12.6, zf + 4 + f * 13.5
-			local lona = LONAS[(k + f * 2) % 4 + 1]
-			if (k * 3 + f) % 7 == 5 then -- barraca caída
-				S(x, 0, z, 8, 1, 5, lona, M.Fabric); V(x + 1, 1, z + 1, 5, 0.5, 2.6, BRANCO, M.Fabric); V(x - 1, 0.1, z + 4, 9, 0.4, 0.4, MAD, M.Wood)
-				continue
-			end
-			for _, dx in { 0, 7.6 } do for _, dz in { 0, 5.6 } do S(x + dx, 0, z + dz, 0.4, 8, 0.4, FERRO, M.Metal) end end
-			for q = 0, 3 do -- lona em listras, caindo para a frente
-				V(x - 0.6 + q * 2.3, 8, z - 0.6, 2.3, 0.3, 4, if q % 2 == 0 then lona else BRANCO, M.Fabric); V(x - 0.6 + q * 2.3, 7.5, z + 3.4, 2.3, 0.3, 3.6, if q % 2 == 0 then lona else BRANCO, M.Fabric)
-				V(x - 0.6 + q * 2.3, 6.7, z + 6.8, 2.3, 1, 0.15, if q % 2 == 0 then lona else BRANCO, M.Fabric)
-			end
-			S(x + 0.6, 0, z + 2.6, 6.8, 2.8, 2.6, MAD, M.Wood)
-			for q = 0, 2 do
-				V(x + 0.9 + q * 2.2, 2.8, z + 2.8, 1.9, 0.5, 2.2, hex("#9a7a4c"), M.Wood)
-				if r(0, 1) < 0.75 then V(x + 1.1 + q * 2.2, 3.2, z + 3, 1.5, r(0.2, 0.5), 1.8, FRUTAS[(q + k + f) % 5 + 1]:Lerp(hex("#4a3a24"), r(0.1, 0.6))) end -- já passada
-			end
-			if r(0, 1) < 0.5 then S(x + r(0, 5), 0, z + 7.4, 2.2, 1.5, 1.8, hex("#9a7a4c"), M.Wood) end
-		end
-	end
-	for _ = 1, 16 do V(r(x0 + 2, x1 - 3), 0.12, r(zf + 2, -FRENTE - 3), r(0.6, 1.8), 0.05, r(0.6, 1.8), hex("#b5a888")) end -- papel no chão
-	table.insert(t.loot, Vector3.new(x0 + 21, 0.2, zf + 14.5)); table.insert(t.loot, Vector3.new(x0 + 46, 0.2, zf + 28))
-end
-
 function BairrosModelo.montar(): { Trecho }
 	local lista: { Trecho } = {}
 	for n, l in planejar() do
@@ -290,9 +242,6 @@ function BairrosModelo.montar(): { Trecho }
 		end
 		table.insert(lista, { nome = `LADO {l.lado} DA {RuasModelo.RUAS[l.rua].nome} ({n})`, giro = l.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = mod.movel, abrir = mod.abrir })
 	end
-	local tf: Trecho = { nome = "FEIRA", giro = giroLado(FEIRA.rua, FEIRA.lado), solido = {}, visual = {}, loot = {} }
-	feira(tf)
-	table.insert(lista, tf)
 	for _, p in travessas do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = p.loot, movel = p.mod.inclinado, abrir = p.mod.abrir, escadas = p.mod.escadas, achados = p.achados, vagas = p.mod.vagas }) end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })

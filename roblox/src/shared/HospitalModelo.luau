@@ -15,11 +15,14 @@ local Portas = require(script.Parent.PortasModelo)
 local CarroModelo = require(script.Parent.CarroModelo)
 
 type Caixa = Types.Caixa
+-- um lugar da prateleira: `vagas` = onde fica cada unidade (base no chão da prateleira, frente = +Z), na escala `esc`;
+-- porta = nome do móvel que precisa estar aberto; corte = quantas vezes dá para tirar de uma peça que não some (carcaça)
+export type Produto = { cf: CFrame, id: string, vagas: { CFrame }, esc: number, onde: string, porta: string?, corte: number? }
 export type Modelo = {
 	solido: { Caixa }, visual: { Caixa }, escadas: { Caixa }, inclinado: Moveis.Lista, abrir: Moveis.Abres,
 	curas: { Vector3 }, suprimentos: { Vector3 }, armas: { Vector3 }, luzes: { Vector3 },
 	remedios: { { cf: CFrame, id: string, nasce: boolean } }, vagas: { CarroModelo.Vaga },
-	ninhos: { { pos: Vector3, grande: boolean } },
+	ninhos: { { pos: Vector3, grande: boolean } }, produtos: { Produto }?,
 }
 
 local HospitalModelo = {}

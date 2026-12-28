@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.85.0-beta",
+	VERSAO = "0.86.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -342,7 +342,7 @@ local Config = {
 	FOME_DURACAO = 900,
 	FOME_DANO = 0.5, -- vida por segundo faminto
 	COMER_TEMPO = 2.2, -- comida sem tempo próprio em COMER_TEMPOS
-	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2 }, -- lata: abre, 3 mordidas e bebe o caldo
+	COMER_TEMPOS = { comida = 5, barra = 2.6, maca = 3, bolacha = 2, pao = 2.4, macarrao = 2.4, salgadinho = 2, chocolate = 2, banana = 2.6, laranja = 3, milho = 3, carne = 3.4, sardinha = 3, congelado = 3.2, sorvete = 2.8 }, -- lata: abre, 3 mordidas e bebe o caldo
 	-- rolamento (tecla C): esquiva de 0,85 s; anda ROLAR_DIST no começo; invencível a mordida em ROLAR_INVENCIVEL
 	ROLAR_TEMPO = 0.85,
 	ROLAR_MOVE = 0.62, -- segundos se deslocando (o resto é levantar)
@@ -374,6 +374,7 @@ local Config = {
 	ARMAS_PERTO = { "pistola", "fuzil", "machado" }, -- uma de cada perto do nascimento
 	QUARTEL_ARMA_VOLTA = 420, -- quartel: segundos até nascer outra arma no mesmo lugar
 	QUARTEL_PESADA_VOLTA = 900, -- a da jaula do arsenal (sniper, bazuca, giratória ou teleguiada)
+	PRODUTO_VOLTA = 480, -- supermercado: segundos para um lugar vazio da prateleira encher de novo
 	QUARTEL_LOOT_VOLTA = 240, -- munição, curas e suprimentos
 	-- portas e móveis que abrem (sistemas Portas e Vasculhar)
 	PORTA_TEMPO = 0.45, -- segundos para abrir ou fechar
