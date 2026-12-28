@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herói do Relógio</title>
+<meta name="claude:search" content="Visualizador 3D de um herói em estilo quadrinho: cabelo castanho, olhos verdes, camiseta preta larga, jeans e um relógio verde no antebraço que solta feixes de energia. A pessoa gira o modelo, dá zoom e troca de animação: energia, ativar o relógio, andar e parado. Boneco 3D, personagem animado, modelo GLB.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--tinta:#0b0a0c;--papel:#efedea;--verde:#7dff62;--pedra:#3c5f52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pedra);color:var(--papel);font:600 18px/1.3 'Barlow Condensed','Arial Narrow',sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+h1{position:fixed;left:20px;top:14px;margin:0;font:400 clamp(32px,6vw,52px)/1 Bangers,Impact,sans-serif;letter-spacing:.02em;color:var(--papel);-webkit-text-stroke:6px var(--tinta);paint-order:stroke fill;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 12px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+button{pointer-events:auto;min-height:44px;padding:6px 16px;font:inherit;color:var(--papel);background:var(--tinta);border:2px solid var(--tinta);cursor:pointer}
+button:hover{border-color:var(--papel)}button[aria-pressed=true]{background:var(--verde);color:var(--tinta)}
+button:focus-visible{outline:3px solid var(--papel);outline-offset:2px}
+nav i{width:10px}
+#aviso{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none;font-size:20px}
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Modelo 3D do herói. Arraste para girar, role ou belisque para aproximar."></canvas>
+<h1>Herói do Relógio</h1>
+<p id="aviso" role="status">Carregando o modelo…</p>
+<nav id="menu" aria-label="Animações e exibição"></nav>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = s => document.querySelector(s), tela = $('#tela'), aviso = $('#aviso'), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R = new T.WebGLRenderer({ canvas: tela, antialias: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+const cena = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 60), orb = new OrbitControls(cam, tela);
+orb.enableDamping = true; orb.enablePan = false; orb.minDistance = .7; orb.maxDistance = 9; orb.maxPolarAngle = 1.75;
+
+// ── luz: dura, de quadrinho, vinda de cima à esquerda
+cena.add(new T.HemisphereLight('#e2efe4', '#3f6a4c', 1.45));
+const sol = new T.DirectionalLight('#fff3e6', 2.6); sol.position.set(-2.4, 4.4, 3.0); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .012;
+Object.assign(sol.shadow.camera, { left: -1.8, right: 1.8, top: 2.2, bottom: -1.6, near: .5, far: 10 }); cena.add(sol);
+const rampa = new T.DataTexture(new Uint8Array([70, 150, 255, 255]), 4, 1, T.RedFormat); rampa.needsUpdate = true;
+const toon = (o, rim = 0) => { const m = new T.MeshToonMaterial({ gradientMap: rampa, ...o });
+  if (rim) m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float bd = 1. - max(dot(normal, normalize(vViewPosition)), 0.); outgoingLight += vec3(.20,.62,.26) * smoothstep(.62, .80, bd) * ${rim.toFixed(2)} * (.35 + .65 * max(normal.y, 0.));
+#include <opaque_fragment>`); }; return m; };
+
+// ── fundo pintado: redemoinho de pinceladas verdes
+{ const c = document.createElement('canvas'); c.width = c.height = 1400; const g = c.getContext('2d'); let s = 9; const rd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const f = g.createRadialGradient(760, 500, 40, 760, 500, 1000); f.addColorStop(0, '#5f8f7a'); f.addColorStop(.45, '#40665a'); f.addColorStop(1, '#294438'); g.fillStyle = f; g.fillRect(0, 0, 1400, 1400); g.lineCap = 'round';
+  const T_ = ['rgba(150,178,166,.34)', 'rgba(92,128,112,.45)', 'rgba(30,58,46,.5)', 'rgba(120,150,138,.3)', 'rgba(70,190,90,.30)', 'rgba(110,255,100,.55)'];
+  for (let i = 0; i < 420; i++) { const a = rd() * 6.283, r0 = 170 + rd() * 760, l = .10 + rd() * .34, k = rd(); g.strokeStyle = T_[k > .95 ? 5 : Math.floor(rd() * 5)]; g.lineWidth = k > .95 ? 3 + rd() * 5 : 4 + rd() * 20; g.beginPath(); for (let j = 0; j <= 10; j++) { const t = j / 10, R0 = r0 * (1 + t * .55), A = a + l * t; g[j ? 'lineTo' : 'moveTo'](760 + Math.cos(A) * R0, 500 + Math.sin(A) * R0); } g.stroke(); }
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; cena.background = t; }
+
+// ── chão aceso, com pinceladas que rolam na caminhada
+const uF = { value: 0 }, chao = new T.Mesh(new T.CircleGeometry(5.5, 72), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { f: uF }, vertexShader: 'varying vec2 u; void main(){ u=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'varying vec2 u; uniform float f; void main(){ float r=length(u); vec3 c=mix(vec3(.10,.24,.17),vec3(.10,.90,.09),f); c+=vec3(.22,.12,.18)*f*smoothstep(1.6,.2,r); gl_FragColor=vec4(c, smoothstep(mix(5.4,3.4,f),mix(1.6,.5,f),r)); \n#include <colorspace_fragment>\n }' }));
+chao.rotation.x = -Math.PI / 2; chao.position.y = -.004; chao.renderOrder = -3; cena.add(chao);
+const sombra = new T.Mesh(new T.CircleGeometry(4, 48), new T.ShadowMaterial({ color: '#04140a', opacity: .55 })); sombra.rotation.x = -Math.PI / 2; sombra.receiveShadow = true; cena.add(sombra);
+const lajes = new T.Group(); { let s = 77; const rd = () => (s = s * 16807 % 2147483647) / 2147483647, P = []; for (let i = 0; i < 26; i++) { const x = rd() * 5 - 2.5, z = rd() * .72, l = .04 + rd() * .12, w = .004 + rd() * .006; for (let k = -4; k <= 4; k++) { const Z = z + k * .72; P.push(x, .003, Z, x + w, .003, Z + l * .4, x + w * .3, .003, Z + l, x, .003, Z, x + w * .3, .003, Z + l, x - w, .003, Z + l * .5); } }
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lajes.add(new T.Mesh(q, new T.MeshBasicMaterial({ color: '#0b1a12', side: T.DoubleSide }))); } cena.add(lajes);
+
+// ── energia do relógio: feixes em X, anéis e riscos em órbita
+const uE = { value: 0 }, uT = { value: 0 }, luzAd = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }, V0 = 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+const feixes = new T.Group(); for (const [a, l] of [[.70, 1], [2.02, .9]]) { const m = new T.Mesh(new T.PlaneGeometry(9, .26), new T.ShaderMaterial({ ...luzAd, depthTest: false, uniforms: { e: uE, t: uT }, vertexShader: V0,
+  fragmentShader: 'varying vec2 u; uniform float e,t; void main(){ float x=abs(u.x-.5)*2., y=(u.y-.5)*2.; float w=.16*(.55+x*1.4)*(.9+.1*sin(t*31.+x*9.)); float n=0.; for(int i=-1;i<=1;i++){ float o=y-float(i)*w*.62; n+=smoothstep(w*.26,0.,abs(o)); } float h=exp(-abs(y)*4.2); gl_FragColor=vec4(vec3(.80,1.,.74)*n+vec3(.10,.85,.14)*h*.8,1.)*e*smoothstep(1.,.5,x); }' })); m.rotation.z = a; m.scale.x = l; m.renderOrder = 8; feixes.add(m); }
+{ const m = new T.Mesh(new T.PlaneGeometry(.62, .62), new T.ShaderMaterial({ ...luzAd, depthTest: false, uniforms: { e: uE, t: uT }, vertexShader: V0,
+  fragmentShader: 'varying vec2 u; uniform float e,t; float anel(vec2 p,float R,float g){ float a=atan(p.y,p.x); float r=length(p)-R*(1.+.03*sin(a*3.+g+t*3.)); return smoothstep(.012,.002,abs(r))*(.45+.55*smoothstep(-.3,.6,sin(a*2.+g*2.+t*g))); } void main(){ vec2 p=(u-.5)*2.; float n=anel(p,.40,1.)+anel(p*1.05+.012,.44,-2.)+anel(p-.01,.50,3.); float h=exp(-dot(p,p)*9.); gl_FragColor=vec4(vec3(.75,1.,.65)*n+vec3(.10,.75,.12)*h*.25,1.)*e; }' })); m.renderOrder = 7; feixes.add(m); }
+cena.add(feixes);
+const NR = 150, forma = new T.Shape(); forma.moveTo(-1, 0); forma.quadraticCurveTo(0, .34, 1, .10); forma.quadraticCurveTo(0, .12, -1, 0);
+const riscos = new T.InstancedMesh(new T.ShapeGeometry(forma, 8), new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false }), NR), RD = []; { let s = 41; const rd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < NR; i++) { const k = rd(); RD.push({ a: rd() * 6.283, r: .55 + rd() * 1.6, y: rd() * 2.3, v: .5 + rd() * 1.3, s: k > .8 ? .012 + rd() * .02 : .03 + rd() * .09, t: rd() * 6 }); riscos.setColorAt(i, new T.Color(k > .8 ? '#07130b' : k > .5 ? '#eaffd8' : '#58f04a')); } } riscos.frustumCulled = false; cena.add(riscos);
+
+// ── faíscas verdes nos olhos e nas mãos
+const NF = 130, fa = { p: new Float32Array(NF * 3), v: [], t: new Float32Array(NF), d: new Float32Array(NF), k: new Float32Array(NF) }; for (let i = 0; i < NF; i++) { fa.v.push(new T.Vector3()); fa.t[i] = Math.random() * 2; fa.d[i] = 1; fa.p[i * 3 + 1] = -9; }
+const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fa.p, 3)); fg.setAttribute('k', new T.BufferAttribute(fa.k, 1));
+const fm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { e: { value: 1 } }, vertexShader: 'attribute float k; varying float a; uniform float e; void main(){ a=k; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=e*(.012+.030*k)/-m.z; }',
+  fragmentShader: 'varying float a; void main(){ float r=length(gl_PointCoord-.5)*2.; float n=smoothstep(.36,.26,r), h=pow(max(1.-r,0.),2.); gl_FragColor=vec4(vec3(.72,1.,.62)*n+vec3(.10,.85,.18)*h, 1.)*a; }' });
+const faisca = new T.Points(fg, fm); faisca.frustumCulled = false; cena.add(faisca);
+const halo = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(120,255,110,.75)'); r.addColorStop(.35, 'rgba(50,190,60,.32)'); r.addColorStop(1, 'rgba(20,120,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+const brilho = () => new T.Sprite(new T.SpriteMaterial({ map: halo, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+
+let mix, acoes = {}, atual, linha, osso = {}, mostrador, luz, halo_, raiz; const NOMES = { Energia: 'Energia', Ativar: 'Ativar o relógio', Andar: 'Andar', Parado: 'Parado' };
+const tocar = n => { const a = acoes[n]; if (!a) return; if (atual && atual != a) { atual.fadeOut(.3); a.reset().fadeIn(.3); } a.play(); atual = a; a.nome = n; document.querySelectorAll('[data-clip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.clip == n)); };
+$('#menu').innerHTML = Object.entries(NOMES).map(([k, v]) => `<button data-clip="${k}" aria-pressed="false">${v}</button>`).join('') + '<i></i><button id="girar" aria-pressed="false">Girar</button><button id="nanquim" aria-pressed="true">Contorno</button><button id="perto" aria-pressed="false">Rosto</button>';
+$('#menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.clip) { const cena_ = b.dataset.clip == 'Energia'; if (cena_ != (atual && atual.nome == 'Energia')) enquadrar(false, cena_); return tocar(b.dataset.clip); } const on = b.getAttribute('aria-pressed') != 'true'; b.setAttribute('aria-pressed', on);
+  if (b.id == 'girar') { roloAlvo = 0; orb.autoRotate = on; } if (b.id == 'nanquim' && linha) linha.visible = on; if (b.id == 'perto') enquadrar(on); });
+let roloAlvo = 0, rolo = 0; orb.addEventListener('start', () => roloAlvo = 0);
+function enquadrar(perto, heroico) { const a = innerWidth / innerHeight, d = perto ? 1.5 : Math.max(4.5, 2.6 / a) * (heroico ? .94 : 1); roloAlvo = heroico ? .24 : 0; $('#perto').setAttribute('aria-pressed', !!perto);
+  if (heroico) { orb.target.set(.02, .90, .08); cam.position.set(.02 + d * .10, .90 + d * .50, .08 + d * .86); } else { orb.target.set(0, perto ? 1.62 : .88, 0); cam.position.set(perto ? .22 : -.35, perto ? 1.66 : 1.05, d); } orb.update(); }
+function tamanho() { R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; { const n = $('#menu').offsetHeight * .42; cam.setViewOffset(innerWidth, innerHeight, 0, n, innerWidth, innerHeight); } cam.updateProjectionMatrix(); fm.uniforms.e.value = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); }
+addEventListener('resize', tamanho); tamanho(); enquadrar(false, true); rolo = roloAlvo;
+
+new GLTFLoader().load('heroi.glb', g => {
+  raiz = g.scene; cena.add(raiz); raiz.traverse(o => { if (o.isBone) osso[o.name] = o; if (o.isMesh) o.frustumCulled = false; });
+  linha = raiz.getObjectByName('Contorno');
+  const RIM = { cabelo: .8, tecido: .9, tenis: .8, relogio: .8, pele: .5 }, LISO = { olho: 1, traco: 1, verde: 1 };
+  raiz.getObjectByName('Corpo').traverse(o => { if (!o.isMesh) return; const n = o.material.name; o.castShadow = o.receiveShadow = !LISO[n]; o.material = LISO[n] ? new T.MeshBasicMaterial({ vertexColors: true }) : toon({ vertexColors: true }, RIM[n] || 0); });
+  mostrador = new T.Object3D(); mostrador.position.set(.0615, -.2105, .040); osso.antebracoE.add(mostrador); luz = new T.PointLight('#5dff5a', 0, 1.6, 1.4); mostrador.add(luz); halo_ = brilho(); mostrador.add(halo_);
+  mix = new T.AnimationMixer(raiz); for (const c of g.animations) acoes[c.name] = mix.clipAction(c); tocar('Energia'); if (calmo) mix.timeScale = 0; aviso.remove(); window.pronto = true;
+}, e => { if (e.loaded) aviso.textContent = `Carregando o modelo… ${(e.loaded / 1e6).toFixed(1)} MB`; }, () => { aviso.textContent = 'Não deu para carregar o heroi.glb. Abra por um servidor local (python3 -m http.server).'; });
+
+const W = new T.Vector3(), M4 = new T.Object3D(), rel = new T.Clock(); let e = 0, tempo = 0;
+function faiscas(dt, forca) { for (let i = 0; i < NF; i++) { fa.t[i] += dt; if (fa.t[i] > fa.d[i]) { fa.t[i] = 0; fa.d[i] = .4 + Math.random() * 1.1; mostrador.getWorldPosition(W); const v = fa.v[i].randomDirection(); W.addScaledVector(v, .04); v.multiplyScalar(.12 + Math.random() * (.2 + forca * .9)); fa.p.set([W.x, W.y, W.z], i * 3); }
+    for (let k = 0; k < 3; k++) fa.p[i * 3 + k] += fa.v[i].getComponent(k) * dt; const k = fa.t[i] / fa.d[i]; fa.k[i] = Math.min(1, k * 8) * (1 - k) * (i % 6 ? forca : .5) * (.5 + (i * 37 % 10) / 14); }
+  fg.attributes.position.needsUpdate = fg.attributes.k.needsUpdate = true; }
+const rampa01 = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+window.passo = dt => { tempo += dt; if (mix) { mix.update(dt); const f = atual.time / atual.getClip().duration, n = atual.nome;
+    const alvo = n == 'Energia' ? 1 : n == 'Ativar' ? rampa01(.285, .30, f) * (1 - rampa01(.84, .92, f)) : 0, soco = n == 'Ativar' ? rampa01(.285, .295, f) * (1 - rampa01(.30, .40, f)) : 0;
+    e += (alvo - e) * (dt ? Math.min(1, dt * 9) : 1); const tr = .92 + .08 * Math.sin(tempo * 27); uE.value = e * tr * .85 + soco * .5; uF.value = e; uT.value = tempo;
+    if (n == 'Andar') lajes.position.z = -(.72 * f);
+    raiz.updateMatrixWorld(true); mostrador.getWorldPosition(feixes.position); feixes.visible = uE.value > .01; feixes.scale.setScalar(.35 + .65 * e + soco * .3);
+    luz.intensity = .03 + .16 * e * tr + soco * 1.2; halo_.scale.setScalar(.10 + .34 * e + soco * 1.6); halo_.material.opacity = Math.min(1, .25 + .06 * e + soco * .8);
+    for (let i = 0; i < NR; i++) { const r = RD[i], a = r.a + tempo * r.v, k = e * (.55 + .45 * Math.sin(tempo * 2 + r.t)); M4.position.set(Math.cos(a) * r.r, r.y + .06 * Math.sin(a * 2 + r.t), Math.sin(a) * r.r); M4.rotation.set(0, -a - Math.PI / 2, .35 * Math.sin(r.t), 'YXZ'); M4.scale.setScalar(Math.max(1e-4, r.s * k)); M4.updateMatrix(); riscos.setMatrixAt(i, M4.matrix); } riscos.instanceMatrix.needsUpdate = true;
+    faiscas(dt, e); }
+  orb.update(); rolo += (roloAlvo - rolo) * Math.min(1, dt * 5); cam.rotateZ(rolo); feixes.quaternion.copy(cam.quaternion); R.render(cena, cam); };
+if (!window.manual) R.setAnimationLoop(() => passo(Math.min(rel.getDelta(), .05)));
+Object.assign(window, { ver: { reto() { roloAlvo = rolo = 0; }, cam, orb, cena, tocar, acoes, get mix() { return mix; } } });
+</script>
+</body>
+</html>

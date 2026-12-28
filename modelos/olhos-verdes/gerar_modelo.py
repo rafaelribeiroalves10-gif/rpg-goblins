@@ -404,8 +404,8 @@ CLIPES = {'Escada': (1.5, 36, lambda f: quadro_andar(f, .32, .60, .17, True)), '
           'Parado': (4., 32, quadro_parado), 'Poder': (3.6, 90, lambda f: quadro_parado(f, True))}
 
 # ───────────── GLB ─────────────
-def main():
-    aqui = pathlib.Path(__file__).parent; bin_ = bytearray(); views, accs = [], []
+def main(aqui=pathlib.Path(__file__).parent):
+    bin_ = bytearray(); views, accs = [], []
     def acc(a, tipo, alvo=None, norm=False, mm=False):
         while len(bin_) % 4: bin_.append(0)
         a = np.ascontiguousarray(a); ct = {'float32': 5126, 'uint32': 5125, 'uint8': 5121, 'uint16': 5123}[a.dtype.name]; v = {'buffer': 0, 'byteOffset': len(bin_), 'byteLength': a.nbytes}
