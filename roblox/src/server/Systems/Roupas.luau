@@ -150,6 +150,7 @@ local function impermeavel(char: Model): number
 end
 
 local filtroTeto = RaycastParams.new()
+filtroTeto.IgnoreWater = true
 filtroTeto.FilterType = Enum.RaycastFilterType.Exclude
 
 local function abrigado(char: Model): boolean

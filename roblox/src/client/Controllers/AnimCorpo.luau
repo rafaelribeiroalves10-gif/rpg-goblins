@@ -397,6 +397,7 @@ end
 
 -- gota de sangue caindo de algum lugar do corpo e deixando uma mancha no chão (some devagar)
 local filtroGota = RaycastParams.new()
+filtroGota.IgnoreWater = true
 filtroGota.FilterType = Enum.RaycastFilterType.Exclude
 local function gota(char: Model)
 	local nomes = { "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }

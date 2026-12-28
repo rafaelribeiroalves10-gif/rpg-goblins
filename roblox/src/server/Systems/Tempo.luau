@@ -72,6 +72,7 @@ end
 
 -- raio: cai perto de um jogador qualquer; machuca e joga quem estiver muito perto (jogador ou zumbi)
 local filtroRaio = RaycastParams.new()
+filtroRaio.IgnoreWater = true
 filtroRaio.FilterType = Enum.RaycastFilterType.Exclude
 local function raio()
 	local vivos: { BasePart } = {}

@@ -139,6 +139,7 @@ local function raizDe(m: Model?): BasePart?
 end
 local function aVista(cam: Camera, m: Model, p: Vector3): boolean
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	rp.FilterDescendantsInstances = { jogador.Character :: any, m }
 	return workspace:Raycast(cam.CFrame.Position, p - cam.CFrame.Position, rp) == nil

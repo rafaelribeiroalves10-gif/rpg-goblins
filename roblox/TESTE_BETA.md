@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.86.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.87.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.86.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.87.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -812,3 +812,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 5. Balcão do açougue, padaria, hortifrúti, câmara fria, estoque e carcaças (segure E para cortar carne).
 6. Use pão, refrigerante e leite. No craft, faça bandagem com álcool e kit de reparo com fita.
 7. Esvazie um lugar da prateleira: depois de 8 minutos ele enche de novo.
+
+## Novo na 0.87 (Rio Tietê)
+1. Painel (P) → IR PARA → **RIO TIETE E PONTE**. Atravesse a ponte a pé, de moto e de caminhão, desviando do buraco.
+2. Caia no rio: o boneco tem de nadar. Saia pela escada e também subindo o barranco.
+3. Atravesse a passarela de ferro e a adutora por cima do cano.
+4. Suba na draga pela escada de ferro e pegue o suprimento.
+5. Jogue a moto na água e desça: ela volta para a beira. Nadando, chame a moto: ela aparece na margem.
+6. Atire de cima da ponte em alguém na água: o tiro tem de passar pela superfície.
+7. Zumbi atrás de você: ele atravessa a ponte ou nada? Fica preso em algum lugar?
+8. No celular, olhe o rio inteiro da ponte e veja se trava.

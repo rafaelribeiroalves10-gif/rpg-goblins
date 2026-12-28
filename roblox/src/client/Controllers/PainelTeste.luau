@@ -137,7 +137,7 @@ local function criarPainel(gui: ScreenGui)
 		{ nome = "TORRE DE VIGIA", cmd = "ir", arg = "torreVigia" },
 		{ nome = "BANCADA", cmd = "ir", arg = "bancada" },
 		{ nome = "PRAÇA", cmd = "ir", arg = "praca" }, { nome = "IGREJA", cmd = "ir", arg = "igreja" }, { nome = "TORRE DO SINO", cmd = "ir", arg = "sino" }, { nome = "POSTO DE GASOLINA", cmd = "ir", arg = "posto" }, { nome = "CAMINHÃO-TANQUE", cmd = "ir", arg = "tanque" },
-		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "PARQUE DA ALEGRIA", cmd = "ir", arg = "parque" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
+		{ nome = "SHOPPING", cmd = "ir", arg = "dentroShopping" }, { nome = "PARQUE DA ALEGRIA", cmd = "ir", arg = "parque" }, { nome = "RIO TIETE E PONTE", cmd = "ir", arg = "rio" }, { nome = "FAVELA (CAMPINHO NO TOPO)", cmd = "ir", arg = "morroTopo" },
 		{ nome = "VILA MILITAR", cmd = "ir", arg = "vila" }, { nome = "CAIXA-D'ÁGUA", cmd = "ir", arg = "caixaDagua" }, { nome = "CAMPO DE EVACUAÇÃO", cmd = "ir", arg = "campo" }, { nome = "CLUBE DE TIRO", cmd = "ir", arg = "clube" }, { nome = "BARREIRA DO QUARTEL", cmd = "ir", arg = "barreira" },
 		{ nome = "QUARTEL (PORTÃO)", cmd = "ir", arg = "quartel" }, { nome = "QUARTEL: PÁTIO", cmd = "ir", arg = "quartelPatio" }, { nome = "QUARTEL: ARSENAL", cmd = "ir", arg = "arsenal" },
 		{ nome = "QUARTEL: ENFERMARIA", cmd = "ir", arg = "enfermaria" }, { nome = "QUARTEL: COMANDO", cmd = "ir", arg = "comando" },

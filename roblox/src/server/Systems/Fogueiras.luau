@@ -100,6 +100,7 @@ end
 
 -- monta a fogueira na frente do jogador (USAR o kit)
 local filtro = RaycastParams.new()
+filtro.IgnoreWater = true
 filtro.FilterType = Enum.RaycastFilterType.Exclude
 local function montarKit(j: Player, char: Model): boolean
 	local raiz = char:FindFirstChild("HumanoidRootPart")
@@ -142,6 +143,7 @@ end
 
 -- teto em cima da fogueira? (a chuva não apaga)
 local filtroTeto = RaycastParams.new()
+filtroTeto.IgnoreWater = true
 filtroTeto.FilterType = Enum.RaycastFilterType.Exclude
 local function coberta(f: Fogueira): boolean
 	filtroTeto.FilterDescendantsInstances = { f.modelo }

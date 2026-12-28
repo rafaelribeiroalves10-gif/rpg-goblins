@@ -67,6 +67,7 @@ local function bloco(tam: Vector3, cor: Color3, mat: Enum.Material?): Part
 end
 
 local filtroChao = RaycastParams.new()
+filtroChao.IgnoreWater = true
 filtroChao.FilterType = Enum.RaycastFilterType.Exclude
 
 -- peça que sai voando de `de` com velocidade inicial `vel`, girando, cai até o chão/piso e some depois
@@ -216,6 +217,7 @@ end
 
 -- mira: para onde o mouse aponta no mundo, convertido para o sistema da viatura (frente = +Z)
 local filtroMira = RaycastParams.new()
+filtroMira.IgnoreWater = true
 filtroMira.FilterType = Enum.RaycastFilterType.Exclude
 local function mirar(v: Model, dt: number)
 	local raiz = v.PrimaryPart

@@ -216,6 +216,7 @@ end
 
 -- ===== ferramentas =====
 local filtro = RaycastParams.new()
+filtro.IgnoreWater = true
 filtro.FilterType = Enum.RaycastFilterType.Exclude
 
 local function atirar(t: Vivo, alvo: BasePart, dist: number)

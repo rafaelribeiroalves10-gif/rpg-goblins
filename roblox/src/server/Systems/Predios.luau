@@ -128,6 +128,7 @@ local function cunhaSobeParaMaisZ(): number
 	w.Transparency = 1
 	w.Parent = workspace
 	local filtro = RaycastParams.new()
+	filtro.IgnoreWater = true
 	filtro.FilterType = Enum.RaycastFilterType.Include
 	filtro.FilterDescendantsInstances = { w }
 	local mais = workspace:Raycast(Vector3.new(0, 910, 1.5), Vector3.new(0, -20, 0), filtro)

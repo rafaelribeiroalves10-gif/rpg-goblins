@@ -17,6 +17,7 @@ function Impacto.raio(origem: Vector3, vetor: Vector3, params: RaycastParams): R
 	local alvos = CollectionService:GetTagged("AlvoMovel")
 	if #alvos == 0 then return res end
 	local so = RaycastParams.new()
+	so.IgnoreWater = true
 	so.FilterType = Enum.RaycastFilterType.Include
 	so.FilterDescendantsInstances = alvos
 	local movel = workspace:Raycast(origem, vetor, so)

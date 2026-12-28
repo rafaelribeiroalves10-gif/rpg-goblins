@@ -102,6 +102,7 @@ end
 -- ===================== armas no chão =====================
 local function chaoEm(pos: Vector3): Vector3
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local ignorar: { Instance } = { pastaChao }
 	for _, n in { "Zumbis", "Motos", "Granadas", "Itens" } do

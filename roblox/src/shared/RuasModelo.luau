@@ -21,6 +21,7 @@ RuasModelo.DENTRO, RuasModelo.FORA = 112, 136 -- avenida: do lado de dentro ao d
 RuasModelo.MEIA, RuasModelo.CALCADA = 10, 5
 RuasModelo.TRAVESSAS = { 226, 575 } -- a que distância do centro saem as ruas menores (TravessasModelo)
 RuasModelo.FIM = 640 -- onde as ruas acabam
+RuasModelo.RIO = { rua = 4, de = 616, ate = 684, fim = 726 } -- o rio (RioModelo) corta esta rua entre `de` e `ate`; ela acaba em `fim`
 RuasModelo.CONTINUA = { [5] = true, [6] = true } :: { [number]: boolean } -- não acabam em ruína: favela e quartel (QuartelModelo)
 RuasModelo.COM_BAIRRO = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true } :: { [number]: boolean } -- têm construção dos lados (sem árvore no lote)
 -- bueiros que descem ao esgoto (EsgotoModelo): distância do centro em cada rua (entre os carros largados) e, na avenida,
@@ -56,9 +57,17 @@ function RuasModelo.naRua(p: Vector3, m: number): boolean
 		local z = p.X * math.sin(a) + p.Z * math.cos(a)
 		local x = p.X * math.cos(a) - p.Z * math.sin(a)
 		maior = math.max(maior, z)
-		if z > 0 and z < RuasModelo.FIM + 30 + m and math.abs(x) < borda then return true end
+		local fim = if i == RuasModelo.RIO.rua then RuasModelo.RIO.fim else RuasModelo.FIM
+		if z > 0 and z < fim + 30 + m and math.abs(x) < borda then return true end
 	end
 	return maior < RuasModelo.FORA + RuasModelo.CALCADA + m -- dentro do hexágono: avenida e escola
+end
+
+-- `p` está dentro do canal do rio, abaixo da ponte (ou a `m` studs das beiras)?
+function RuasModelo.noRio(p: Vector3, m: number): boolean
+	local a = RuasModelo.giro(RuasModelo.RIO.rua)
+	local z = p.X * math.sin(a) + p.Z * math.cos(a)
+	return p.Y < -1.5 and z > RuasModelo.RIO.de - m and z < RuasModelo.RIO.ate + m
 end
 
 local function sorteador(semente: number): (number, number) -> number
@@ -141,7 +150,9 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 				V(-W, 0, z, 2 * W, 0.1, b - 6 - z, ASFALTO, M.Asphalt)
 				z = b + 6
 			end
-			V(-W, 0, z, 2 * W, 0.1, FIM - z, ASFALTO, M.Asphalt)
+			if i == RuasModelo.RIO.rua then -- para na ponte e continua do outro lado
+				V(-W, 0, z, 2 * W, 0.1, RuasModelo.RIO.de - z, ASFALTO, M.Asphalt); V(-W, 0, RuasModelo.RIO.ate, 2 * W, 0.1, RuasModelo.RIO.fim - RuasModelo.RIO.ate, ASFALTO, M.Asphalt)
+			else V(-W, 0, z, 2 * W, 0.1, FIM - z, ASFALTO, M.Asphalt) end
 		end
 		for _, l in { -1, 1 } do -- asfalto na boca das ruas menores
 			for _, d in RuasModelo.TRAVESSAS do table.insert(t.visual, { o = Vector3.new(if l > 0 then W else -W - CAL, 0, d - 16), s = Vector3.new(CAL, 0.1, 17.4), c = ASFALTO, mat = M.Asphalt }) end
@@ -213,9 +224,10 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 
 		-- ===== o fim: asfalto quebrado, blocos caídos e uma ruína para entrar (ninho) =====
 		if not RuasModelo.CONTINUA[i] then
-			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(FIM - 44, FIM - 4), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
-			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(FIM - 26, FIM - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
-			local rz = FIM + 6
+			local ACABA = if i == RuasModelo.RIO.rua then RuasModelo.RIO.fim else FIM
+			for _ = 1, 26 do local q = r(2, 6); V(r(-W, W - q), 0.1, r(ACABA - 38, ACABA - 6), q, 0.06, r(2, 6), hex("#5b5044"), M.Ground) end
+			for _ = 1, 10 do local q = r(1.6, 4); S(r(-W - 4, W + 2), 0, r(ACABA - 26, ACABA - 2), q, r(0.6, 1.8), r(1.6, 4), CONCRETO, M.Concrete) end
+			local rz = ACABA + 6
 			for k = 0, 8 do
 				local x = -18 + k * 4
 				if k ~= 4 then S(x, 0, rz, 4, r(4, 12), 1.2, hex("#a89c8c"), M.Plaster) end -- frente, com a porta

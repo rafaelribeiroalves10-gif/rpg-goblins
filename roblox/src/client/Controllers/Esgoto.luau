@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
+local RuasModelo = require(ReplicatedStorage.Shared:WaitForChild("RuasModelo") :: ModuleScript) :: any
 local Audio = require(script.Parent:WaitForChild("Audio") :: ModuleScript) :: any
 
 local Esgoto = {}
@@ -44,7 +45,7 @@ function Esgoto.start()
 		local cam = workspace.CurrentCamera
 		if not cam then return end
 		local p = cam.CFrame.Position
-		local agora = p.Y < FUNDO_RUA
+		local agora = p.Y < FUNDO_RUA and not RuasModelo.noRio(p, 0)
 		if agora ~= dentro then
 			dentro = agora
 			if dentro then ecoAntes = SoundService.AmbientReverb end

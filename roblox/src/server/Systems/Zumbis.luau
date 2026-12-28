@@ -352,6 +352,7 @@ end
 -- agarra a beirada (pose "Escalando" nos clientes), se puxa para cima e fica de pé lá em cima. Com o corpo ancorado
 -- enquanto sobe (sem física brigando); o tempo depende da altura e do tipo (corredor rápido, brutamontes devagar).
 local filtroEscalar = RaycastParams.new()
+filtroEscalar.IgnoreWater = true
 filtroEscalar.FilterType = Enum.RaycastFilterType.Exclude
 
 -- desmembrado (Systems/Desmembramento): sem perna rasteja devagar
@@ -457,6 +458,7 @@ end
 -- em ZUMBI_ROTA_INTERVALO s, e só se o alvo andou ou o caminho ficou velho.
 local rotasCalculando = 0
 local filtroVisao = RaycastParams.new()
+filtroVisao.IgnoreWater = true
 filtroVisao.FilterType = Enum.RaycastFilterType.Exclude
 local proxFiltroVisao = 0
 local function atualizarFiltroVisao(agora: number)
@@ -1150,6 +1152,7 @@ end
 -- o chão logo abaixo de `pos` (raio curto: dentro das ruínas não pode pegar o andar de cima nem cair dois andares)
 chaoAbaixo = function(pos: Vector3): Vector3
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local ignorar: { Instance } = { pasta }
 	for _, p in Players:GetPlayers() do

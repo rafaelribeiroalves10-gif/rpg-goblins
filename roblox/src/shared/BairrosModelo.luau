@@ -24,6 +24,7 @@ local VilaModelo = require(script.Parent.VilaModelo)
 local CentroModelo = require(script.Parent.CentroModelo)
 local SupermercadoModelo = require(script.Parent.SupermercadoModelo)
 local ParqueModelo = require(script.Parent.ParqueModelo)
+local RioModelo = require(script.Parent.RioModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -185,6 +186,7 @@ local function planejar(): { LadoPronto }
 		end
 	end
 	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
+	table.insert(areas, { giro = RuasModelo.giro(RioModelo.RUA), x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = RioModelo.Z0 - 13, z1 = RioModelo.Z1 + 46 })
 	-- ruas menores, becos e vielas: por último, no que sobrou
 	local cheio: { Area } = {}
 	for _, l in { areas, lotados } do for _, a in l do table.insert(cheio, a) end end
@@ -245,6 +247,8 @@ function BairrosModelo.montar(): { Trecho }
 	for _, p in travessas do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = p.loot, movel = p.mod.inclinado, abrir = p.mod.abrir, escadas = p.mod.escadas, achados = p.achados, vagas = p.mod.vagas }) end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })
+	local rio = RioModelo.montar()
+	table.insert(lista, { nome = "RIO TIETE", giro = RuasModelo.giro(RioModelo.RUA), solido = rio.solido, visual = rio.visual, loot = {}, movel = rio.inclinado, abrir = rio.abrir, escadas = rio.escadas, achados = rio.suprimentos, vagas = rio.vagas })
 	return lista
 end
 

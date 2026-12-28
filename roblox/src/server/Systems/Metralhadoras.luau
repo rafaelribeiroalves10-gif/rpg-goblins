@@ -295,6 +295,7 @@ local function atirar(v: Model, e: Estado, atirador: Player)
 		if (d:IsA("Seat") or d:IsA("VehicleSeat")) and d.Occupant and d.Occupant.Parent then table.insert(ignorar, d.Occupant.Parent) end
 	end
 	local params = RaycastParams.new()
+	params.IgnoreWater = true
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignorar
 	local S, A = Config.METRALHADORA_ESPALHAMENTO, Config.METRALHADORA_ALCANCE

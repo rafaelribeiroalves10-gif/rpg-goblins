@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.86.0)
+## Versão beta (0.87.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -460,6 +460,16 @@ sistema `Centro`). Dá para entrar em todas as salas, e tudo que tem porta, gave
   está olhando (controller `Prateleiras`). As carcaças dão 2 peças de carne cada.
 - **15 itens novos:** pão, macarrão, sardinha, salgadinho, chocolate, banana, laranja, milho, carne, lasanha congelada,
   sorvete, refrigerante, leite, álcool e fita. Álcool e fita têm receitas (bandagem x2, fogueira e kit de reparo mais baratos).
+
+## Rio Tietê (0.87.0)
+O rio (`Shared/RioModelo`) corta o mapa de lado a lado no fim da Rua da Fábrica: 68 studs de largura, barranco de concreto
+inclinado e 12 studs de água suja de nadar (água do Terrain; o chão do mapa é aberto em `Systems/Mapa`).
+- **Travessias:** a ponte da rua (com um buraco na pista da direita), uma passarela de ferro e uma adutora por cima da qual dá para andar.
+- **Lado da cidade:** ciclovia, árvores, bancos, capivaras, bocas de esgoto. **Outro lado:** descampado com torres de alta
+  tensão, campinho e a ruína do fim da rua, que passou para lá.
+- Seis escadas saem da água, e o barranco também dá para subir andando.
+- Moto ou viatura vazia que afunda volta para o lugar dela; chamar a moto nadando deixa ela na beira.
+- A água não segura tiro, mira nem câmera (`RaycastParams.IgnoreWater`). Medidas em `RuasModelo.RIO`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

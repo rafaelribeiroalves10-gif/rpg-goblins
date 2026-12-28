@@ -58,6 +58,7 @@ end
 -- chuva, a mira da granada), vidro quebrado não
 local function filtroMira(char: Model?): RaycastParams
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local ignorar: { Instance } = {}
 	if char then table.insert(ignorar, char) end

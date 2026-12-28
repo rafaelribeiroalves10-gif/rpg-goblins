@@ -411,6 +411,7 @@ local function explodir(pos: Vector3, raio: number?, danoMax: number?, forca: nu
 			local f = math.clamp(1 - (rel.Magnitude - 3) / (R - 3), 0, 1)
 			if f <= 0 then continue end
 			local rp = RaycastParams.new()
+			rp.IgnoreWater = true
 			rp.FilterType = Enum.RaycastFilterType.Exclude
 			rp.FilterDescendantsInstances = { m, pastaGranadas }
 			local res = workspace:Raycast(centro, rel, rp)
@@ -460,6 +461,7 @@ local function passoFoguetes()
 		local t = agora - f.t0
 		local novo = BazucaModelo.posicao(f.origem, f.dir, t, Config.BAZUCA_VEL)
 		local rp = RaycastParams.new()
+		rp.IgnoreWater = true
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = f.ignorar
 		local res = Impacto.raio(f.pos, novo - f.pos, rp)
@@ -486,6 +488,7 @@ local function lancarMissil(origem: Vector3, dir: Vector3, ignorar: { Instance }
 	local raiz = alvo and alvo:FindFirstChild("HumanoidRootPart")
 	local fim = if raiz and raiz:IsA("BasePart") then raiz.Position else nil
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	rp.FilterDescendantsInstances = ignorar
 	local teto = workspace:Raycast(origem, Vector3.new(0, 30, 0), rp) ~= nil
@@ -532,6 +535,7 @@ local function passoMisseis(dt: number)
 		end
 		local novo = m.pos + m.dir * m.vel * dt
 		local rp = RaycastParams.new()
+		rp.IgnoreWater = true
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = m.ignorar
 		local res = Impacto.raio(m.pos, novo - m.pos, rp)
@@ -573,6 +577,7 @@ local function sopro(tras: Vector3, dir: Vector3, char: Model)
 		local rel = (if raiz and raiz:IsA("BasePart") then raiz.Position else p.Position) - tras
 		if rel.Magnitude > 0.5 and rel.Unit:Dot(dir) < 0.6 then continue end
 		local rp = RaycastParams.new()
+		rp.IgnoreWater = true
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = { char, m }
 		local res = workspace:Raycast(tras, rel, rp)
@@ -639,6 +644,7 @@ local function arremessar(alvo: Vector3, j: Player, tool: Tool, d: Def, char: Mo
 		local cabeca = char:FindFirstChild("Head")
 		if cabeca and cabeca:IsA("BasePart") then -- não sai do outro lado de uma parede colada no rosto
 			local rp = RaycastParams.new()
+			rp.IgnoreWater = true
 			rp.FilterType = Enum.RaycastFilterType.Exclude
 			rp.FilterDescendantsInstances = { char, pastaGranadas }
 			local res = workspace:Raycast(cabeca.Position, origem - cabeca.Position, rp)
@@ -709,6 +715,7 @@ local function atirar(j: Player, alvo: any, trava: any)
 	local assento = hum.SeatPart
 	if assento and assento.Parent then table.insert(ignorar, assento.Parent) end
 	local params = RaycastParams.new()
+	params.IgnoreWater = true
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignorar
 

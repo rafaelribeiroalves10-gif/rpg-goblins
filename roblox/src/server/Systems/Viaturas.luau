@@ -25,6 +25,7 @@ local TanqueModelo = require(Shared.TanqueModelo)
 local AvenidaModelo = require(Shared.AvenidaModelo)
 local FabricaModelo = require(Shared.FabricaModelo)
 local QuartelModelo = require(Shared.QuartelModelo)
+local RuasModelo = require(Shared.RuasModelo)
 local Caixas = require(ServerScriptService.Server.Util.Caixas)
 local Pecas = require(ServerScriptService.Server.Util.Pecas)
 local Bau = require(script.Parent.Bau)
@@ -321,6 +322,7 @@ local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 		if not char or not char:IsA("Model") or not hum or hum.Health <= 0 or not raiz.Parent then return end
 		local rel = raiz.CFrame:PointToObjectSpace(s.Position)
 		local rp = RaycastParams.new()
+		rp.IgnoreWater = true
 		rp.FilterType = Enum.RaycastFilterType.Exclude
 		rp.FilterDescendantsInstances = { modelo, char }
 		for _, l in { math.sign(rel.X), -math.sign(rel.X) } do
@@ -437,10 +439,12 @@ function Viaturas.start()
 		local acesa = Ciclo.estado().escuro > 0.3
 		for i, v in viaturas do
 			for _, f in v.farois do f.Enabled = acesa end
-			-- caiu do mapa (ou sumiu) e está vazia: volta para onde nasceu
+			-- caiu do mapa, afundou no rio (ou sumiu) e está vazia: volta para onde nasceu
 			local volta = v.modelo:GetAttribute("VoltaEm") :: number? -- explodiu (sistema Tanque): só nessa hora
 			if volta and os.clock() < volta then continue end
-			if (not v.modelo.Parent or v.raiz.Position.Y < -30) and ocupantes(v) == 0 then
+			local p = v.raiz.Position
+			local afundou = Config.MAPA_ESTILO == "escola" and p.Y < -5 and RuasModelo.noRio(p, 0)
+			if (not v.modelo.Parent or p.Y < -30 or afundou) and ocupantes(v) == 0 then
 				local carga: any = nil -- a carga volta com ele (menos a que explodiu)
 				if v.tipo.id == "tanque" then carga = if volta then nil else Tanque.carga(v.modelo) else carga = Bau.carga(v.modelo) end
 				v.modelo:Destroy()

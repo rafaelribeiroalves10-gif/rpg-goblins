@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
+local RioModelo = require(ReplicatedStorage.Shared.RioModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 
@@ -125,7 +126,15 @@ function Mapa.init()
 			cobrir(fx0, z0, fx1, fz0, em(fx0, z0, fx1, fz0))
 			cobrir(fx0, fz1, fx1, z1, em(fx0, fz1, fx1, z1))
 		end
-		cobrir(-1024, -1024, 1024, 1024, furos)
+		-- o rio corta o mapa de lado a lado (a rua dele aponta para -Z): chão antes e depois, e a água no meio
+		local r0, r1 = -RioModelo.Z1, -RioModelo.Z0
+		cobrir(-1024, -1024, 1024, r0, {})
+		cobrir(-1024, r1, 1024, 1024, furos)
+		local T = workspace.Terrain
+		T.WaterColor, T.WaterTransparency, T.WaterReflectance = rgb(62, 60, 38), 0.12, 0.08
+		T.WaterWaveSize, T.WaterWaveSpeed = 0.06, 5
+		local prof = RioModelo.NIVEL - RioModelo.FUNDO
+		T:FillBlock(CFrame.new(0, RioModelo.FUNDO + prof / 2, (r0 + r1) / 2), Vector3.new(2048, prof, r1 - r0), Enum.Material.Water)
 	else
 		local chao = bloco(pasta, Vector3.new(2048, 4, 2048), CFrame.new(0, -2, 0), rgb(91, 80, 68), Enum.Material.Ground)
 		chao.Name = "Chao"

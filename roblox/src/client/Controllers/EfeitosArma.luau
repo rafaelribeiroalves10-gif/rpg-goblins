@@ -1739,6 +1739,7 @@ local function aoExplosao(pos: Vector3, raio: number)
 	raio = math.clamp(raio, 2, 40)
 	-- chão embaixo (para a poeira e a marca)
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local granadas = workspace:FindFirstChild("Granadas")
 	rp.FilterDescendantsInstances = if granadas then { granadas } else {}

@@ -18,6 +18,7 @@ local Personagens = require(script.Parent.Personagens)
 local Zumbis = require(script.Parent.Zumbis)
 local Ciclo = require(script.Parent.Ciclo)
 local QuartelModelo = require(Shared.QuartelModelo)
+local RuasModelo = require(Shared.RuasModelo)
 
 local Motos = {}
 
@@ -224,6 +225,11 @@ local function noChao(cf: CFrame): CFrame
 	return CFrame.new(cf.Position.X, 0, cf.Position.Z) * CFrame.Angles(0, yawDe(cf), 0)
 end
 
+-- caiu do mapa ou afundou no rio
+local function perdida(p: Vector3): boolean
+	return p.Y < -30 or (Config.MAPA_ESTILO == "escola" and p.Y < -5 and RuasModelo.noRio(p, 0))
+end
+
 local function ocupada(m: Model): boolean
 	local banco = m:FindFirstChild("Banco")
 	return banco ~= nil and banco:IsA("VehicleSeat") and banco.Occupant ~= nil
@@ -247,6 +253,11 @@ local function pertoDe(j: Player): CFrame?
 	local char = j.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	if not hrp or not hrp:IsA("BasePart") then return nil end
+	if Config.MAPA_ESTILO == "escola" and RuasModelo.noRio(hrp.Position, 2) then -- nadando: a moto espera na beira da cidade
+		local a = RuasModelo.giro(RuasModelo.RIO.rua)
+		local x = hrp.Position.X * math.cos(a) - hrp.Position.Z * math.sin(a)
+		return noChao(CFrame.new(RuasModelo.ponto(RuasModelo.RIO.rua, x, RuasModelo.RIO.de - 7)))
+	end
 	return noChao(hrp.CFrame * CFrame.new(6, 0, 0))
 end
 
@@ -349,14 +360,14 @@ function Motos.start()
 		for _, s in soltas do
 			farol(s.modelo)
 			local raiz = s.modelo.PrimaryPart
-			if (not s.modelo.Parent or not raiz or raiz.Position.Y < -30) and not ocupada(s.modelo) then
+			if (not s.modelo.Parent or not raiz or perdida(raiz.Position)) and not ocupada(s.modelo) then
 				s.modelo:Destroy()
 				s.modelo = construir({ motoCor = s.cor, motoDesgaste = s.desgaste }, s.casa, nil)
 			end
 		end
 		for j, m in motos do
 			local raiz = m.PrimaryPart
-			if raiz and raiz.Position.Y < -30 and not ocupada(m) then
+			if raiz and perdida(raiz.Position) and not ocupada(m) then
 				Motos.trazer(j)
 			end
 		end

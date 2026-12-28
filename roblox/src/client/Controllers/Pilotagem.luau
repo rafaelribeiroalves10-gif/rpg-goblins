@@ -121,6 +121,7 @@ local function iniciar(banco: VehicleSeat, moto: Model, hum: Humanoid, P: Params
 	local tam = raiz.Size
 	local meioC, meioL = tam.Z / 2, tam.X / 2 * 0.75
 	local rp = RaycastParams.new()
+	rp.IgnoreWater = true
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local proxFiltro = 0
 	local function filtrar()
