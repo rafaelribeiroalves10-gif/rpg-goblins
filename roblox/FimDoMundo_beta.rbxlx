@@ -804,6 +804,7 @@ local SupermercadoModelo = require(script.Parent.SupermercadoModelo)
 local ParqueModelo = require(script.Parent.ParqueModelo)
 local RioModelo = require(script.Parent.RioModelo)
 local MargemModelo = require(script.Parent.MargemModelo)
+local FechoModelo = require(script.Parent.FechoModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local TravessasModelo = require(script.Parent.TravessasModelo)
@@ -1030,6 +1031,7 @@ function BairrosModelo.montar(): { Trecho }
 	table.insert(lista, { nome = "RIO TIETE", giro = RuasModelo.giro(RioModelo.RUA), solido = rio.solido, visual = rio.visual, loot = {}, movel = rio.inclinado, abrir = rio.abrir, escadas = rio.escadas, achados = rio.suprimentos, vagas = rio.vagas })
 	local margem, casas = MargemModelo.montar()
 	table.insert(lista, { nome = "OUTRA MARGEM", giro = RuasModelo.giro(RioModelo.RUA), solido = margem.solido, visual = margem.visual, loot = casas, movel = margem.inclinado, abrir = margem.abrir, escadas = margem.escadas, vagas = margem.vagas })
+	for _, p in FechoModelo.montar() do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = {}, movel = p.mod.inclinado, abrir = p.mod.abrir }) end
 	return lista
 end
 
@@ -3726,7 +3728,7 @@ return ColeteModelo
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.88.0-beta",
+	VERSAO = "0.89.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -6909,6 +6911,125 @@ return FavelaModelo
       </Item>
       <Item class="ModuleScript" referent="32">
         <Properties>
+          <string name="Name">FechoModelo</string>
+          <string name="Source"><![CDATA[--!strict
+-- O que fecha o mapa da escola: um anel de prédios altos e encostados (MargemModelo.fecha) em volta da cidade inteira.
+--   O contorno passa logo atrás das ruas menores de fora e avança para dar a volta no fim de cada rua, na favela, no
+--   quartel e na beira do rio; no rio, duas comportas tapam a água de lado a lado.
+-- FechoModelo.dentro diz se um ponto está do lado de dentro: entulho e zumbi só nascem lá.
+local FabricaModelo = require(script.Parent.FabricaModelo)
+local MargemModelo = require(script.Parent.MargemModelo)
+local Moveis = require(script.Parent.MoveisModelo)
+local QuartelModelo = require(script.Parent.QuartelModelo)
+local RuasModelo = require(script.Parent.RuasModelo)
+
+local FechoModelo = {}
+
+export type Pedaco = { nome: string, giro: number, mod: FabricaModelo.Modelo }
+
+local ANEL = 552 -- distância do centro, no meio de cada fatia entre duas ruas
+local RIO_X = 350 -- comportas (no eixo do rio)
+-- quanto o contorno avança em cada rua: x de um lado, x do outro, até onde
+local PONTAS: { { number } } = {
+	{ -46, 46, 684 }, { -46, 46, 684 }, { -46, 46, 684 }, { -RIO_X, RIO_X, 700 },
+	{ -184, 102, 894 }, { -QuartelModelo.X - 9, QuartelModelo.X + 9, QuartelModelo.Z + QuartelModelo.FUNDO + 13 },
+}
+-- os cantos, em volta; `lado` do trecho que sai de cada canto: 1 e 3 = laterais da ponta, 2 = o fim, 4 = a fatia
+type Canto = { p: Vector3, rua: number, lado: number }
+local cantos: { Canto } = {}
+for i, f in PONTAS do
+	local function z0(x: number): number return (ANEL - math.abs(x) * 0.5) / math.cos(math.pi / 6) end
+	for k, q in { { f[1], z0(f[1]) }, { f[1], f[3] }, { f[2], f[3] }, { f[2], z0(f[2]) } } do
+		table.insert(cantos, { p = RuasModelo.ponto(i, q[1], q[2]), rua = i, lado = k })
+	end
+end
+
+-- `p` está dentro do contorno, a pelo menos `m` studs dele?
+function FechoModelo.dentro(p: Vector3, m: number): boolean
+	local dentro = false
+	for k, c in cantos do
+		local a, b = c.p, cantos[k % #cantos + 1].p
+		if (a.Z > p.Z) ~= (b.Z > p.Z) and p.X < (b.X - a.X) * (p.Z - a.Z) / (b.Z - a.Z) + a.X then dentro = not dentro end
+		local dx, dz = b.X - a.X, b.Z - a.Z
+		local t = math.clamp(((p.X - a.X) * dx + (p.Z - a.Z) * dz) / (dx * dx + dz * dz), 0, 1)
+		if (a.X + dx * t - p.X) ^ 2 + (a.Z + dz * t - p.Z) ^ 2 < m * m then return false end
+	end
+	return dentro
+end
+
+local hex = Color3.fromHex
+local M = Enum.Material
+local function comportas(): Pedaco
+	local o = FabricaModelo.obra(616)
+	local S, V, r = o.S, o.V, o.r
+	local CONC, CONC_ESC, FERRUGEM, FERRO, AMARELO = hex("#8d877d"), hex("#635f58"), hex("#7a4a2e"), hex("#3a3d41"), hex("#d8a62a")
+	local de, ate = RuasModelo.RIO.de - 2, RuasModelo.RIO.ate + 4
+	for _, l in { -1, 1 } do
+		local x = if l > 0 then RIO_X else -RIO_X - 6 -- 6 de espessura, para fora
+		local cara = if l > 0 then x - 0.3 else x + 6
+		local n, w = 5, (ate - de) / 5
+		S(x, 11, de, 6, 3, ate - de, CONC, M.Concrete)
+		for k = 0, n do local z = math.clamp(de + k * w - 2, de, ate - 4); S(x - 1, -21, z, 8, 37, 4, CONC, M.Concrete); V(x - 1.2, 16, z - 0.2, 8.4, 0.6, 4.4, CONC_ESC, M.Concrete) end
+		for k = 0, n - 1 do
+			local z = de + k * w + 1.5
+			S(x + 1.5, -21, z, 3, 32.5, w - 2.5, FERRUGEM:Lerp(CONC_ESC, r(0, 0.5)), M.CorrodedMetal) -- a chapa
+			local fx = if l > 0 then x + 1.1 else x + 4.5
+			for y = -6, 9, 3 do V(fx, y, z, 0.4, 0.5, w - 2.5, FERRO, M.Metal) end; for j = 1, 2 do V(fx, -9, z + j * (w - 2.5) / 3, 0.4, 20, 0.5, FERRO, M.Metal) end
+			V(cara, 12, z + 3, 0.3, 1.2, w - 8, AMARELO, M.Metal)
+			local _, T = Moveis.pincel(o.mod.inclinado, CFrame.new(x + 3, 14, z + (w - 2.5) / 2)); T(0, 1, 0, 1.6, 2, 2, FERRO, M.Metal); Moveis.cilindro(T, 0, 3, 0, 0.5, 2.6, "y", hex("#7d838a"), M.Metal); Moveis.cilindro(T, 0, 2.4, 0, 2.2, 0.3, "y", hex("#a83228"), M.Metal)
+		end
+	end
+	return { nome = "COMPORTAS DO RIO", giro = RuasModelo.giro(RuasModelo.RIO.rua), mod = o.mod }
+end
+
+function FechoModelo.montar(): { Pedaco }
+	local lista: { Pedaco } = { comportas() }
+	for k, c in cantos do
+		local a, b = c.p, cantos[k % #cantos + 1].p
+		local rio = c.rua == RuasModelo.RIO.rua
+		if rio and c.lado == 2 then continue end -- a outra margem já fecha
+		local d = b - a
+		-- z do trecho = para fora do mapa; x = ao longo dele
+		local fora = Vector3.new(d.Z, 0, -d.X).Unit
+		if fora:Dot((a + b) / 2) < 0 then fora = -fora end
+		if c.lado == 1 or c.lado == 3 then -- lateral de uma ponta: para fora é o lado de lá do meio dela
+			local eixo = RuasModelo.ponto(c.rua, if c.lado == 1 then -1 else 1, 0)
+			if fora:Dot(eixo) < 0 then fora = -fora end
+		end
+		local giro = math.atan2(fora.X, fora.Z)
+		local ex = Vector3.new(math.cos(giro), 0, -math.sin(giro))
+		local xa, xb, z = a:Dot(ex), b:Dot(ex), a:Dot(fora)
+		if rio and c.lado ~= 4 then -- a lateral do rio para na beira da água, onde começa a comporta
+			local g = RuasModelo.ponto(c.rua, 0, 1)
+			local alvo = if c.lado == 1 then b else a
+			local corta = alvo - g * (alvo:Dot(g) - RuasModelo.RIO.de + 1)
+			if c.lado == 1 then xb = corta:Dot(ex) else xa = corta:Dot(ex) end
+		elseif c.lado == 2 then -- cobre as quinas do fim
+			if xa < xb then xa, xb = xa - 14, xb + 14 else xa, xb = xa + 14, xb - 14 end
+		end
+		local x, fim = math.min(xa, xb), math.max(xa, xb)
+		local o = FabricaModelo.obra(8800 + k * 57)
+		local n = math.max(1, math.floor((fim - x) / 27 + 0.5))
+		local antes = 0
+		for q = 1, n do
+			local ate = if q == n then fim else x + (fim - x) / (n - q + 1) + o.r(-3, 3)
+			local h = o.r(18, 40)
+			if math.abs(h - antes) < 3 then h += 5 end
+			antes = h
+			MargemModelo.fecha(o, x, z, ate - x, 14, h, "-Z", o.r(0, 1) < 0.3)
+			x = ate
+		end
+		table.insert(lista, { nome = `FECHO {k}`, giro = giro, mod = o.mod })
+	end
+	return lista
+end
+
+return FechoModelo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
+        <Properties>
           <string name="Name">FogueiraModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- Fogueira em blocos (pixels de ESCALA = 0,18 stud: uns 3,2 studs de pedra a pedra; origem no chão, no meio): anel de pedras, toras cruzadas em pirâmide,
@@ -7011,7 +7132,7 @@ return FogueiraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">FuzilModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7092,7 +7213,7 @@ return FuzilModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">GalaoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7151,7 +7272,7 @@ return GalaoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Genetica</string>
           <string name="Source"><![CDATA[--!strict
@@ -7364,7 +7485,7 @@ return Genetica
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">GiratoriaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7495,7 +7616,7 @@ return GiratoriaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">GranadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7590,7 +7711,7 @@ return GranadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">GuiadaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -7694,7 +7815,7 @@ return GuiadaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">HospitalModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8235,7 +8356,7 @@ return HospitalModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">IA2Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -8341,7 +8462,7 @@ return IA2Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Itens</string>
           <string name="Source"><![CDATA[--!strict
@@ -9012,7 +9133,7 @@ return Itens
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">LanternaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9098,7 +9219,7 @@ return LanternaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Letras</string>
           <string name="Source"><![CDATA[--!strict
@@ -9162,7 +9283,7 @@ return Letras
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">LootRaro</string>
           <string name="Source"><![CDATA[--!strict
@@ -9317,7 +9438,7 @@ return LootRaro
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">MachadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9384,14 +9505,14 @@ return MachadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">MargemModelo</string>
           <string name="Source"><![CDATA[--!strict
 -- A OUTRA MARGEM: o bairro do outro lado do rio (RioModelo), que fecha esse lado do mapa.
 --   AV. MARGINAL paralela ao rio, no fim da ponte da Rua da Fábrica, com casas, lojas, galpões e ruínas dos dois lados.
 --   Em volta, prédios altos e fechados encostados um no outro: ninguém sai por ali. Rio abaixo e rio acima, os fundos
---   dos galpões descem até a beira da água, de uma ponta à outra do mapa.
+--   dos galpões descem até a beira da água, até as comportas (FechoModelo).
 -- Mesmo eixo do rio: z = para longe da escola, x = ao longo da água. Quem monta é o BairrosModelo.
 local CarroModelo = require(script.Parent.CarroModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
@@ -9417,7 +9538,7 @@ local GALPOES = { "RECICLAGEM", "TRANSPORTES", "DEPOSITO", "AREIA E PEDRA" }
 
 type Obra = FabricaModelo.Obra
 -- prédio maciço que fecha o mapa; `olha`: para que lado ficam as janelas ("-Z", "+X", "-X")
-local function fecha(o: Obra, x: number, z: number, sx: number, sz: number, h: number, olha: string, simples: boolean)
+function MargemModelo.fecha(o: Obra, x: number, z: number, sx: number, sz: number, h: number, olha: string, simples: boolean)
 	local S, V, r = o.S, o.V, o.r
 	local q = r(0, 1)
 	local mat = if q < 0.3 then M.Brick elseif simples and q < 0.6 then M.CorrodedMetal else M.Plaster
@@ -9456,18 +9577,18 @@ function MargemModelo.montar(): (FabricaModelo.Modelo, { Vector3 })
 		local x = -X - 16
 		while x < X + 16 - 0.1 do -- atrás do bairro
 			local w = r(18, 27); if X + 16 - x - w < 14 then w = X + 16 - x end
-			fecha(o, x, FU, w, 14, r(20, 42), "-Z", false); x += w
+			MargemModelo.fecha(o, x, FU, w, 14, r(20, 42), "-Z", false); x += w
 		end
 		for _, l in { -1, 1 } do
 			local z = BEIRA
 			while z < FU - 0.1 do -- as duas pontas da avenida
 				local w = r(18, 26); if FU - z - w < 14 then w = FU - z end
-				fecha(o, if l > 0 then X else -X - 16, z, 16, w, r(18, 36), if l > 0 then "-X" else "+X", false); z += w
+				MargemModelo.fecha(o, if l > 0 then X else -X - 16, z, 16, w, r(18, 36), if l > 0 then "-X" else "+X", false); z += w
 			end
 			local a = X + 16
-			while a < 1024 - 0.1 do -- fundos de galpão até a borda do mapa
-				local w = r(26, 40); if 1024 - a - w < 20 then w = 1024 - a end
-				fecha(o, if l > 0 then a else -a - w, BEIRA, w, 12, r(13, 21), "-Z", true); a += w
+			while a < 380 - 0.1 do -- fundos de galpão até passar da comporta (FechoModelo)
+				local w = r(26, 40); if 380 - a - w < 20 then w = 380 - a end
+				MargemModelo.fecha(o, if l > 0 then a else -a - w, BEIRA, w, 12, r(13, 21), "-Z", true); a += w
 			end
 		end
 	end
@@ -9540,7 +9661,7 @@ return MargemModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">MenteZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -9599,7 +9720,7 @@ return MenteZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">MetralhadoraModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9743,7 +9864,7 @@ return MetralhadoraModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="49">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Miudeza</string>
           <string name="Source"><![CDATA[--!strict
@@ -9772,7 +9893,7 @@ return Miudeza
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="50">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">MochilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9850,7 +9971,7 @@ return MochilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="51">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">MotoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -9977,7 +10098,7 @@ return MotoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="52">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">MoveisModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -10805,7 +10926,7 @@ return Moveis
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="53">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">MovimentoArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -10999,7 +11120,7 @@ return MovimentoArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="54">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">OndasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -11077,7 +11198,7 @@ return OndasRegra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="55">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">ParqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11426,7 +11547,7 @@ return ParqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="56">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">Pistola1911Modelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11510,7 +11631,7 @@ return Pistola1911Modelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="57">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">PistolaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11583,7 +11704,7 @@ return PistolaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="58">
+      <Item class="ModuleScript" referent="59">
         <Properties>
           <string name="Name">PistolaSucataModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11674,7 +11795,7 @@ return PistolaSucataModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="59">
+      <Item class="ModuleScript" referent="60">
         <Properties>
           <string name="Name">PortasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -11814,7 +11935,7 @@ return PortasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="60">
+      <Item class="ModuleScript" referent="61">
         <Properties>
           <string name="Name">PorteModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -12075,7 +12196,7 @@ return PorteModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="61">
+      <Item class="ModuleScript" referent="62">
         <Properties>
           <string name="Name">PosesArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -12257,7 +12378,7 @@ return PosesArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="62">
+      <Item class="ModuleScript" referent="63">
         <Properties>
           <string name="Name">PosesTerno</string>
           <string name="Source"><![CDATA[--!strict
@@ -12519,7 +12640,7 @@ return PosesTerno
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="63">
+      <Item class="ModuleScript" referent="64">
         <Properties>
           <string name="Name">PosesZumbi</string>
           <string name="Source"><![CDATA[--!strict
@@ -12823,7 +12944,7 @@ return PosesZumbi
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="64">
+      <Item class="ModuleScript" referent="65">
         <Properties>
           <string name="Name">PredioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -13399,7 +13520,7 @@ return PredioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="65">
+      <Item class="ModuleScript" referent="66">
         <Properties>
           <string name="Name">QuartelModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14035,7 +14156,7 @@ return QuartelModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="66">
+      <Item class="ModuleScript" referent="67">
         <Properties>
           <string name="Name">Receitas</string>
           <string name="Source"><![CDATA[--!strict
@@ -14178,7 +14299,7 @@ return Receitas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="67">
+      <Item class="ModuleScript" referent="68">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -14189,7 +14310,7 @@ return NOMES
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="68">
+      <Item class="ModuleScript" referent="69">
         <Properties>
           <string name="Name">RevolverModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14281,7 +14402,7 @@ return RevolverModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="69">
+      <Item class="ModuleScript" referent="70">
         <Properties>
           <string name="Name">RioModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14417,7 +14538,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	local Z0, Z1, FIM, AG, FU = RioModelo.Z0, RioModelo.Z1, RioModelo.FIM, RioModelo.NIVEL, RioModelo.FUNDO
 	local PA, AD = RioModelo.PASSARELA, RioModelo.ADUTORA
 	local PT = 16 -- meia largura da ponte
-	local DENSO = 500 -- detalhe só até aqui; mais longe fica o canal e umas árvores
+	local DENSO = 346 -- o detalhe vai até as comportas (FechoModelo); depois delas só o canal
 	local function beira(l: number): number return if l > 0 then Z0 else Z1 end
 	-- ponto do barranco: d studs para dentro do canal (desce 1,25 por stud)
 	local function yEm(d: number): number return -d * 1.25 end
@@ -14528,7 +14649,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	end
 
 	-- ===== canos de esgoto, espuma e lixo na água =====
-	for _, p in { { -64, 1 }, { 78, 1 }, { -178, 1 }, { 330, 1 }, { -390, 1 }, { -120, -1 }, { 186, -1 }, { 400, -1 } } do boca(o, p[1], p[2]) end
+	for _, p in { { -64, 1 }, { 78, 1 }, { -178, 1 }, { 330, 1 }, { -120, -1 }, { 186, -1 } } do boca(o, p[1], p[2]) end
 	do
 		local _, P = pincel(I, CFrame.new())
 		local function espuma(x: number, z: number, n: number, abre: number)
@@ -14585,7 +14706,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	local function longe(x: number, m: number): boolean return math.abs(x) > 40 + m and math.abs(x - PA) > 6 + m and math.abs(x - AD) > 6 + m end
 	for k = 0, 40 do -- renque de árvores junto da ciclovia
 		local x = -DENSO + 12 + k * 24.4 + r(-4, 4)
-		if longe(x, 2) then arvore(o, x, r(596, 600.6), ({ 3, 4, 4, 1, 3, 4, 2 })[k % 7 + 1], r(0.8, 1.1)) end
+		if longe(x, 2) and x < 340 then arvore(o, x, r(596, 600.6), ({ 3, 4, 4, 1, 3, 4, 2 })[k % 7 + 1], r(0.8, 1.1)) end
 	end
 	for k = 0, 30 do -- o vazio entre as casas e o rio, só mato e umas árvores
 		local x = (if k % 2 == 0 then 1 else -1) * r(130, DENSO)
@@ -14620,7 +14741,6 @@ function RioModelo.montar(): FabricaModelo.Modelo
 		arvore(o, x, r(692, 702), ({ 3, 1, 4, 2, 1 })[k % 5 + 1], r(0.8, 1.15)); if k % 2 == 0 then arvore(o, x + r(-8, 8), r(734, 742), 1 + k % 4, r(0.8, 1.25)) end
 	end
 	for _ = 1, 70 do local x = r(-DENSO, DENSO); if math.abs(x) > 17 and math.abs(x) < 306 then tufo(o, x, r(688, 744), 0) end end
-	for _, l in { -1, 1 } do for k = 0, 7 do local x = l * (530 + k * 60); arvore(o, x, r(592, 606), 1 + k % 4, r(0.9, 1.2)) end end -- longe, só para não acabar de repente
 	sofa(I, onde(92, 0, 722, 200), VERDE); do local _, P = pincel(I, onde(92, 0, 728, 20)); P(0, 1, 0, 3, 2.2, 2, hex("#3a3028"), M.Wood); P(0, 1.1, -1.02, 2.4, 1.6, 0.1, hex("#4a5a54"), M.Glass) end -- alguém ainda assiste TV no nada
 	for k = 0, 6 do lixo(I, onde(86 + r(-6, 14), 0, 724 + r(-4, 8), r(0, 360)), k, r) end
 	for _, x in { 60, 150 } do for _, z in { 740, 746.6 } do S(x + (z - 740) * 0, 0, z, 0.4, 7, 0.4, BRANCO, M.Metal) end; S(x, 7, 740, 0.4, 0.4, 7, BRANCO, M.Metal) end; V(60, 0, 726, 90, 0.04, 36, hex("#75654e"), M.Ground); for _, z in { 726, 761.6 } do V(60, 0.04, z, 90, 0.03, 0.4, BRANCO) end; V(105, 0.04, 726, 0.4, 0.03, 36, BRANCO) -- campinho de várzea
@@ -14635,7 +14755,7 @@ return RioModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="70">
+      <Item class="ModuleScript" referent="71">
         <Properties>
           <string name="Name">RoupaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -14957,7 +15077,7 @@ return RoupaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="72">
         <Properties>
           <string name="Name">RuasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -15230,7 +15350,7 @@ return RuasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="73">
         <Properties>
           <string name="Name">RuinaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16313,7 +16433,7 @@ return RuinaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="74">
         <Properties>
           <string name="Name">SniperModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16406,7 +16526,7 @@ return SniperModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="75">
         <Properties>
           <string name="Name">Sons</string>
           <string name="Source"><![CDATA[--!strict
@@ -16542,7 +16662,7 @@ return Sons
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="76">
         <Properties>
           <string name="Name">SupermercadoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16787,7 +16907,7 @@ return SupermercadoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="77">
         <Properties>
           <string name="Name">TanqueModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16885,7 +17005,7 @@ return TanqueModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="78">
         <Properties>
           <string name="Name">TernoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -16954,7 +17074,7 @@ return TernoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="79">
         <Properties>
           <string name="Name">Texturas</string>
           <string name="Source"><![CDATA[--!strict
@@ -17016,7 +17136,7 @@ return Texturas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="80">
         <Properties>
           <string name="Name">TexturasCartoon</string>
           <string name="Source"><![CDATA[--!strict
@@ -17105,7 +17225,7 @@ return TexturasCartoon
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="81">
         <Properties>
           <string name="Name">TexturasIds</string>
           <string name="Source"><![CDATA[--!strict
@@ -17120,7 +17240,7 @@ return TexturasIds
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">TexturasPixels</string>
           <string name="Source"><![CDATA[--!strict
@@ -17179,7 +17299,7 @@ return TexturasPixels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="82">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">TexturasRegra</string>
           <string name="Source"><![CDATA[--!strict
@@ -17427,7 +17547,7 @@ return Regra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="83">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">TravessasModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -17815,7 +17935,7 @@ return TravessasModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="84">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">TrocaArma</string>
           <string name="Source"><![CDATA[--!strict
@@ -17855,7 +17975,7 @@ return TrocaArma
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -17899,7 +18019,7 @@ return {}
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">ViadutoModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -18139,7 +18259,7 @@ return ViadutoModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">ViaturaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -18377,7 +18497,7 @@ return ViaturaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">VilaModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -18757,7 +18877,7 @@ return VilaModelo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">ZumbiModelo</string>
           <string name="Source"><![CDATA[--!strict
@@ -19083,11 +19203,11 @@ return ZumbiModelo
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="90">
+  <Item class="ServerScriptService" referent="91">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="91">
+    <Item class="Script" referent="92">
       <Properties>
         <string name="Name">Server</string>
         <token name="RunContext">0</token>
@@ -19124,11 +19244,11 @@ for nome, sistema in carregados do
 end
 ]]></string>
       </Properties>
-      <Item class="Folder" referent="92">
+      <Item class="Folder" referent="93">
         <Properties>
           <string name="Name">Systems</string>
         </Properties>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">Alvos</string>
             <string name="Source"><![CDATA[--!strict
@@ -19223,7 +19343,7 @@ return Alvos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">Armas</string>
             <string name="Source"><![CDATA[--!strict
@@ -20267,7 +20387,7 @@ return Armas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">Avenida</string>
             <string name="Source"><![CDATA[--!strict
@@ -20296,7 +20416,7 @@ return Avenida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">Bau</string>
             <string name="Source"><![CDATA[--!strict
@@ -20570,7 +20690,7 @@ return Bau
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">Bueiros</string>
             <string name="Source"><![CDATA[--!strict
@@ -20667,7 +20787,7 @@ return Bueiros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">Carros</string>
             <string name="Source"><![CDATA[--!strict
@@ -21128,7 +21248,7 @@ return Carros
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">Centro</string>
             <string name="Source"><![CDATA[--!strict
@@ -21157,7 +21277,7 @@ return Centro
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">Chefes</string>
             <string name="Source"><![CDATA[--!strict
@@ -21411,7 +21531,7 @@ return Chefes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">Ciclo</string>
             <string name="Source"><![CDATA[--!strict
@@ -21517,7 +21637,7 @@ return Ciclo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">Cintos</string>
             <string name="Source"><![CDATA[--!strict
@@ -21605,7 +21725,7 @@ return Cintos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">Coletes</string>
             <string name="Source"><![CDATA[--!strict
@@ -21924,7 +22044,7 @@ return Coletes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">Combustivel</string>
             <string name="Source"><![CDATA[--!strict
@@ -22555,7 +22675,7 @@ return Combustivel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">Craft</string>
             <string name="Source"><![CDATA[--!strict
@@ -22736,7 +22856,7 @@ return Craft
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">Deitar</string>
             <string name="Source"><![CDATA[--!strict
@@ -22788,7 +22908,7 @@ return Deitar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">Desmembramento</string>
             <string name="Source"><![CDATA[--!strict
@@ -23035,7 +23155,7 @@ return Desmembramento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">EncherGalao</string>
             <string name="Source"><![CDATA[--!strict
@@ -23137,7 +23257,7 @@ return EncherGalao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">Fabrica</string>
             <string name="Source"><![CDATA[--!strict
@@ -23166,7 +23286,7 @@ return Fabrica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">Fogueiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -23394,7 +23514,7 @@ return Fogueiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">Genetica</string>
             <string name="Source"><![CDATA[--!strict
@@ -23596,7 +23716,7 @@ return Genetica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">Hospital</string>
             <string name="Source"><![CDATA[--!strict
@@ -23687,7 +23807,7 @@ return Hospital
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">Infeccao</string>
             <string name="Source"><![CDATA[--!strict
@@ -23960,7 +24080,7 @@ return Infeccao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">Inventario</string>
             <string name="Source"><![CDATA[--!strict
@@ -24579,7 +24699,7 @@ return Inventario
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">LanternaPeito</string>
             <string name="Source"><![CDATA[--!strict
@@ -24684,7 +24804,7 @@ return LanternaPeito
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">Mapa</string>
             <string name="Source"><![CDATA[--!strict
@@ -24695,6 +24815,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RioModelo = require(ReplicatedStorage.Shared.RioModelo)
+local FechoModelo = require(ReplicatedStorage.Shared.FechoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 
@@ -24775,7 +24896,7 @@ end
 -- no mapa da escola nada do entulho cai nas ruas, na avenida nem na escola
 local ESCOLA = Config.MAPA_ESTILO == "escola"
 local function ocupado(p: Vector3, m: number): boolean
-	if ESCOLA then return RuasModelo.naRua(p, m) or BairrosModelo.dentro(p, m) end
+	if ESCOLA then return RuasModelo.naRua(p, m) or BairrosModelo.dentro(p, m) or not FechoModelo.dentro(p, m) end
 	return PredioModelo.dentro(p, m)
 end
 
@@ -24846,6 +24967,7 @@ function Mapa.init()
 	local criados = 0
 	while criados < Config.MAPA_ENTULHO do
 		local x, z = rng:NextNumber(-R, R), rng:NextNumber(-R, R)
+		if ESCOLA and not FechoModelo.dentro(Vector3.new(x, 0, z), 0) then criados += 1; continue end -- fora do mapa fechado: ninguém vê
 		local livre = true -- nada em cima de onde as viaturas ficam paradas
 		for _, l in Config.VIATURAS_NO_MAPA do
 			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 17 then livre = false end
@@ -24901,7 +25023,7 @@ return Mapa
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">Metralhadoras</string>
             <string name="Source"><![CDATA[--!strict
@@ -25301,7 +25423,7 @@ return Metralhadoras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="119">
           <Properties>
             <string name="Name">Mochilas</string>
             <string name="Source"><![CDATA[--!strict
@@ -25415,7 +25537,7 @@ return Mochilas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Motos</string>
             <string name="Source"><![CDATA[--!strict
@@ -25798,7 +25920,7 @@ return Motos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Oficina</string>
             <string name="Source"><![CDATA[--!strict
@@ -25888,7 +26010,7 @@ return Oficina
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">Ondas</string>
             <string name="Source"><![CDATA[--!strict
@@ -26163,7 +26285,7 @@ return Ondas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Personagens</string>
             <string name="Source"><![CDATA[--!strict
@@ -26353,7 +26475,7 @@ return Personagens
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Portao</string>
             <string name="Source"><![CDATA[--!strict
@@ -26523,7 +26645,7 @@ return Portao
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Portas</string>
             <string name="Source"><![CDATA[--!strict
@@ -26801,7 +26923,7 @@ return Portas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Porte</string>
             <string name="Source"><![CDATA[--!strict
@@ -27394,7 +27516,7 @@ return Porte
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Prateleiras</string>
             <string name="Source"><![CDATA[--!strict
@@ -27510,7 +27632,7 @@ return Prateleiras
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Predios</string>
             <string name="Source"><![CDATA[--!strict
@@ -27874,7 +27996,7 @@ return Predios
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">Quartel</string>
             <string name="Source"><![CDATA[--!strict
@@ -28033,7 +28155,7 @@ return Quartel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Rede</string>
             <string name="Source"><![CDATA[--!strict
@@ -28113,7 +28235,7 @@ return Rede
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Rolamento</string>
             <string name="Source"><![CDATA[--!strict
@@ -28171,7 +28293,7 @@ return Rolamento
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="132">
           <Properties>
             <string name="Name">Roupas</string>
             <string name="Source"><![CDATA[--!strict
@@ -28450,7 +28572,7 @@ return Roupas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Sobrevivencia</string>
             <string name="Source"><![CDATA[--!strict
@@ -28725,7 +28847,7 @@ return Sobrevivencia
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">Supermercado</string>
             <string name="Source"><![CDATA[--!strict
@@ -28758,7 +28880,7 @@ return Supermercado
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">Suportes</string>
             <string name="Source"><![CDATA[--!strict
@@ -28980,7 +29102,7 @@ return Suportes
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="135">
+        <Item class="ModuleScript" referent="136">
           <Properties>
             <string name="Name">Tanque</string>
             <string name="Source"><![CDATA[--!strict
@@ -29346,7 +29468,7 @@ return Tanque
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="136">
+        <Item class="ModuleScript" referent="137">
           <Properties>
             <string name="Name">Tempo</string>
             <string name="Source"><![CDATA[--!strict
@@ -29503,7 +29625,7 @@ return Tempo
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="137">
+        <Item class="ModuleScript" referent="138">
           <Properties>
             <string name="Name">Terno</string>
             <string name="Source"><![CDATA[--!strict
@@ -30213,7 +30335,7 @@ return Terno
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="138">
+        <Item class="ModuleScript" referent="139">
           <Properties>
             <string name="Name">Teste</string>
             <string name="Source"><![CDATA[--!strict
@@ -30551,7 +30673,7 @@ return Teste
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="139">
+        <Item class="ModuleScript" referent="140">
           <Properties>
             <string name="Name">Vasculhar</string>
             <string name="Source"><![CDATA[--!strict
@@ -30677,7 +30799,7 @@ return Vasculhar
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="140">
+        <Item class="ModuleScript" referent="141">
           <Properties>
             <string name="Name">Viaturas</string>
             <string name="Source"><![CDATA[--!strict
@@ -31140,7 +31262,7 @@ return Viaturas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="141">
+        <Item class="ModuleScript" referent="142">
           <Properties>
             <string name="Name">Vida</string>
             <string name="Source"><![CDATA[--!strict
@@ -31416,7 +31538,7 @@ return Vida
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="142">
+        <Item class="ModuleScript" referent="143">
           <Properties>
             <string name="Name">Vila</string>
             <string name="Source"><![CDATA[--!strict
@@ -31454,7 +31576,7 @@ return Vila
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="143">
+        <Item class="ModuleScript" referent="144">
           <Properties>
             <string name="Name">Zumbis</string>
             <string name="Source"><![CDATA[--!strict
@@ -31502,6 +31624,7 @@ local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
 local RuasModelo = require(Shared.RuasModelo)
+local FechoModelo = require(Shared.FechoModelo)
 local EscolaModelo = require(Shared.EscolaModelo)
 
 local Zumbis = {}
@@ -31790,6 +31913,7 @@ local function pontoNascer(mn: number, mx: number, direcao: number?, abre: numbe
 			end
 		end
 		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and (naAvenida or not PredioModelo.dentro(p, 3))
+			and (Config.MAPA_ESTILO ~= "escola" or FechoModelo.dentro(p, 4))
 			and not (Config.MAPA_ESTILO == "escola" and EscolaModelo.dentro(p, 4))
 		for _, a in alvos do
 			if (a.Position - p).Magnitude < mn then ok = false end
@@ -32810,11 +32934,11 @@ return Zumbis
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="144">
+      <Item class="Folder" referent="145">
         <Properties>
           <string name="Name">Util</string>
         </Properties>
-        <Item class="ModuleScript" referent="145">
+        <Item class="ModuleScript" referent="146">
           <Properties>
             <string name="Name">Abate</string>
             <string name="Source"><![CDATA[--!strict
@@ -32839,7 +32963,7 @@ return Abate
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="146">
+        <Item class="ModuleScript" referent="147">
           <Properties>
             <string name="Name">Barulho</string>
             <string name="Source"><![CDATA[--!strict
@@ -32863,7 +32987,7 @@ return Barulho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="147">
+        <Item class="ModuleScript" referent="148">
           <Properties>
             <string name="Name">Brilho</string>
             <string name="Source"><![CDATA[--!strict
@@ -32904,7 +33028,7 @@ return Brilho
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="148">
+        <Item class="ModuleScript" referent="149">
           <Properties>
             <string name="Name">Caixas</string>
             <string name="Source"><![CDATA[--!strict
@@ -32943,7 +33067,7 @@ return Caixas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="149">
+        <Item class="ModuleScript" referent="150">
           <Properties>
             <string name="Name">Impacto</string>
             <string name="Source"><![CDATA[--!strict
@@ -32991,7 +33115,7 @@ return Impacto
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="150">
+        <Item class="ModuleScript" referent="151">
           <Properties>
             <string name="Name">Pecas</string>
             <string name="Source"><![CDATA[--!strict
@@ -33033,7 +33157,7 @@ return Pecas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="151">
+        <Item class="ModuleScript" referent="152">
           <Properties>
             <string name="Name">VisualR6</string>
             <string name="Source"><![CDATA[--!strict
@@ -33166,15 +33290,15 @@ return VisualR6
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="152">
+  <Item class="StarterPlayer" referent="153">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="153">
+    <Item class="StarterPlayerScripts" referent="154">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="154">
+      <Item class="LocalScript" referent="155">
         <Properties>
           <string name="Name">Client</string>
           <string name="Source"><![CDATA[--!strict
@@ -33200,11 +33324,11 @@ for _, c in carregados do
 end
 ]]></string>
         </Properties>
-        <Item class="Folder" referent="155">
+        <Item class="Folder" referent="156">
           <Properties>
             <string name="Name">Controllers</string>
           </Properties>
-          <Item class="ModuleScript" referent="156">
+          <Item class="ModuleScript" referent="157">
             <Properties>
               <string name="Name">AnimCorpo</string>
               <string name="Source"><![CDATA[--!strict
@@ -34369,7 +34493,7 @@ return AnimCorpo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="157">
+          <Item class="ModuleScript" referent="158">
             <Properties>
               <string name="Name">AnimZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -34548,7 +34672,7 @@ return AnimZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="158">
+          <Item class="ModuleScript" referent="159">
             <Properties>
               <string name="Name">Audio</string>
               <string name="Source"><![CDATA[--!strict
@@ -34758,7 +34882,7 @@ return Audio
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="159">
+          <Item class="ModuleScript" referent="160">
             <Properties>
               <string name="Name">AvisosCombate</string>
               <string name="Source"><![CDATA[--!strict
@@ -34979,7 +35103,7 @@ return AvisosCombate
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="160">
+          <Item class="ModuleScript" referent="161">
             <Properties>
               <string name="Name">BarraArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -35299,7 +35423,7 @@ return BarraArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="161">
+          <Item class="ModuleScript" referent="162">
             <Properties>
               <string name="Name">Bau</string>
               <string name="Source"><![CDATA[--!strict
@@ -35453,7 +35577,7 @@ return Bau
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="162">
+          <Item class="ModuleScript" referent="163">
             <Properties>
               <string name="Name">BotoesCombate</string>
               <string name="Source"><![CDATA[--!strict
@@ -35591,7 +35715,7 @@ return BotoesCombate
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="163">
+          <Item class="ModuleScript" referent="164">
             <Properties>
               <string name="Name">CameraOmbro</string>
               <string name="Source"><![CDATA[--!strict
@@ -35862,7 +35986,7 @@ return CameraOmbro
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="164">
+          <Item class="ModuleScript" referent="165">
             <Properties>
               <string name="Name">Chuva</string>
               <string name="Source"><![CDATA[--!strict
@@ -36165,7 +36289,7 @@ return Chuva
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="165">
+          <Item class="ModuleScript" referent="166">
             <Properties>
               <string name="Name">ControleArmas</string>
               <string name="Source"><![CDATA[--!strict
@@ -36583,7 +36707,7 @@ return ControleArmas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="166">
+          <Item class="ModuleScript" referent="167">
             <Properties>
               <string name="Name">Deitar</string>
               <string name="Source"><![CDATA[--!strict
@@ -36693,7 +36817,7 @@ return Deitar
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="167">
+          <Item class="ModuleScript" referent="168">
             <Properties>
               <string name="Name">Derrubado</string>
               <string name="Source"><![CDATA[--!strict
@@ -36746,7 +36870,7 @@ return Derrubado
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="168">
+          <Item class="ModuleScript" referent="169">
             <Properties>
               <string name="Name">Desmembramento</string>
               <string name="Source"><![CDATA[--!strict
@@ -36800,7 +36924,7 @@ return Desmembramento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="169">
+          <Item class="ModuleScript" referent="170">
             <Properties>
               <string name="Name">EfeitosArma</string>
               <string name="Source"><![CDATA[--!strict
@@ -38813,7 +38937,7 @@ return EfeitosArma
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="170">
+          <Item class="ModuleScript" referent="171">
             <Properties>
               <string name="Name">Entrada</string>
               <string name="Source"><![CDATA[--!strict
@@ -39179,7 +39303,7 @@ return Entrada
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="171">
+          <Item class="ModuleScript" referent="172">
             <Properties>
               <string name="Name">Esgoto</string>
               <string name="Source"><![CDATA[--!strict
@@ -39246,7 +39370,7 @@ return Esgoto
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="172">
+          <Item class="ModuleScript" referent="173">
             <Properties>
               <string name="Name">Fogueiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -39457,7 +39581,7 @@ return Fogueiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="173">
+          <Item class="ModuleScript" referent="174">
             <Properties>
               <string name="Name">Foguetes</string>
               <string name="Source"><![CDATA[--!strict
@@ -39636,7 +39760,7 @@ return Foguetes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="174">
+          <Item class="ModuleScript" referent="175">
             <Properties>
               <string name="Name">FolhaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -40380,7 +40504,7 @@ return FolhaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="175">
+          <Item class="ModuleScript" referent="176">
             <Properties>
               <string name="Name">Fumaca</string>
               <string name="Source"><![CDATA[--!strict
@@ -40556,7 +40680,7 @@ return Fumaca
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="176">
+          <Item class="ModuleScript" referent="177">
             <Properties>
               <string name="Name">GalaoNaMao</string>
               <string name="Source"><![CDATA[--!strict
@@ -40688,7 +40812,7 @@ return GalaoNaMao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="177">
+          <Item class="ModuleScript" referent="178">
             <Properties>
               <string name="Name">Genetica</string>
               <string name="Source"><![CDATA[--!strict
@@ -41075,7 +41199,7 @@ return Genetica
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="178">
+          <Item class="ModuleScript" referent="179">
             <Properties>
               <string name="Name">HudCiclo</string>
               <string name="Source"><![CDATA[--!strict
@@ -41286,7 +41410,7 @@ return HudCiclo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="179">
+          <Item class="ModuleScript" referent="180">
             <Properties>
               <string name="Name">HudColete</string>
               <string name="Source"><![CDATA[--!strict
@@ -41407,7 +41531,7 @@ return HudColete
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="180">
+          <Item class="ModuleScript" referent="181">
             <Properties>
               <string name="Name">HudSobrevivencia</string>
               <string name="Source"><![CDATA[--!strict
@@ -41705,7 +41829,7 @@ return HudSobrevivencia
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="181">
+          <Item class="ModuleScript" referent="182">
             <Properties>
               <string name="Name">Inventario</string>
               <string name="Source"><![CDATA[--!strict
@@ -42357,7 +42481,7 @@ return Inventario
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="182">
+          <Item class="ModuleScript" referent="183">
             <Properties>
               <string name="Name">Locomocao</string>
               <string name="Source"><![CDATA[--!strict
@@ -42534,7 +42658,7 @@ return Locomocao
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="183">
+          <Item class="ModuleScript" referent="184">
             <Properties>
               <string name="Name">Luneta</string>
               <string name="Source"><![CDATA[--!strict
@@ -42711,7 +42835,7 @@ return Luneta
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="184">
+          <Item class="ModuleScript" referent="185">
             <Properties>
               <string name="Name">Menu</string>
               <string name="Source"><![CDATA[--!strict
@@ -42976,7 +43100,7 @@ return Menu
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="185">
+          <Item class="ModuleScript" referent="186">
             <Properties>
               <string name="Name">Metralhadora</string>
               <string name="Source"><![CDATA[--!strict
@@ -43310,7 +43434,7 @@ return Metralhadora
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="186">
+          <Item class="ModuleScript" referent="187">
             <Properties>
               <string name="Name">MiudezasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -43478,7 +43602,7 @@ return MiudezasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="187">
+          <Item class="ModuleScript" referent="188">
             <Properties>
               <string name="Name">PainelTeste</string>
               <string name="Source"><![CDATA[--!strict
@@ -43748,7 +43872,7 @@ return PainelTeste
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="188">
+          <Item class="ModuleScript" referent="189">
             <Properties>
               <string name="Name">Particulas</string>
               <string name="Source"><![CDATA[--!strict
@@ -44058,7 +44182,7 @@ return Particulas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="189">
+          <Item class="ModuleScript" referent="190">
             <Properties>
               <string name="Name">ParticulasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -44361,7 +44485,7 @@ return ParticulasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="190">
+          <Item class="ModuleScript" referent="191">
             <Properties>
               <string name="Name">Pilotagem</string>
               <string name="Source"><![CDATA[--!strict
@@ -44693,7 +44817,7 @@ return Pilotagem
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="191">
+          <Item class="ModuleScript" referent="192">
             <Properties>
               <string name="Name">Poderes</string>
               <string name="Source"><![CDATA[--!strict
@@ -44840,7 +44964,7 @@ return Poderes
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="192">
+          <Item class="ModuleScript" referent="193">
             <Properties>
               <string name="Name">PortasSom</string>
               <string name="Source"><![CDATA[--!strict
@@ -44884,7 +45008,7 @@ return PortasSom
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="193">
+          <Item class="ModuleScript" referent="194">
             <Properties>
               <string name="Name">Prateleiras</string>
               <string name="Source"><![CDATA[--!strict
@@ -44943,7 +45067,7 @@ return Prateleiras
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="194">
+          <Item class="ModuleScript" referent="195">
             <Properties>
               <string name="Name">Rodas</string>
               <string name="Source"><![CDATA[--!strict
@@ -45025,7 +45149,7 @@ return Rodas
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="195">
+          <Item class="ModuleScript" referent="196">
             <Properties>
               <string name="Name">Rolamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -45133,7 +45257,7 @@ return Rolamento
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="196">
+          <Item class="ModuleScript" referent="197">
             <Properties>
               <string name="Name">SonsMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -45551,7 +45675,7 @@ return SonsMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="197">
+          <Item class="ModuleScript" referent="198">
             <Properties>
               <string name="Name">TemaUI</string>
               <string name="Source"><![CDATA[--!strict
@@ -46023,7 +46147,7 @@ return TemaUI
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="198">
+          <Item class="ModuleScript" referent="199">
             <Properties>
               <string name="Name">TexturasMundo</string>
               <string name="Source"><![CDATA[--!strict
@@ -46817,7 +46941,7 @@ return TexturasMundo
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="199">
+          <Item class="ModuleScript" referent="200">
             <Properties>
               <string name="Name">TexturasPessoa</string>
               <string name="Source"><![CDATA[--!strict
@@ -46927,7 +47051,7 @@ return TexturasPessoa
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="200">
+          <Item class="ModuleScript" referent="201">
             <Properties>
               <string name="Name">TexturasZumbi</string>
               <string name="Source"><![CDATA[--!strict
@@ -47149,7 +47273,7 @@ return TexturasZumbi
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="201">
+          <Item class="ModuleScript" referent="202">
             <Properties>
               <string name="Name">Travamento</string>
               <string name="Source"><![CDATA[--!strict
@@ -47398,7 +47522,7 @@ return Travamento
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="202">
+  <Item class="Workspace" referent="203">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>

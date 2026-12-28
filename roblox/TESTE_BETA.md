@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.88.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.89.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.88.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.89.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -829,3 +829,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 3. Tente sair do mapa: atrás dos prédios, nas duas pontas e nadando rio abaixo. Não pode dar.
 4. Passe uma noite lá: a onda tem de chegar pela avenida ou pela ponte.
 5. No celular, veja se trava na avenida.
+
+## Novo na 0.89 (mapa fechado)
+1. Vá até o fim de cada rua: tem de dar num paredão de prédios, sem fresta.
+2. Dê a volta na favela e no quartel por fora dos muros deles.
+3. Nade até as comportas dos dois lados do rio: não pode passar nem subir.
+4. Tente subir nos prédios do paredão (carro encostado, laje da favela, guarita do quartel). Anote por onde deu.
+5. Passe uma noite perto do paredão: os zumbis têm de vir de dentro da cidade.

@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.88.0)
+## Versão beta (0.89.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -477,6 +477,12 @@ galpões e ruínas dos dois lados (itens e ninhos como nas outras ruas). Em volt
 sair do mapa; rio abaixo e rio acima, os fundos dos galpões vão até a borda.
 - Entre o rio e a avenida continua uma faixa vazia, com o campinho e as torres. A ruína do fim da rua saiu.
 - Entulho e zumbi não nascem fora da área fechada; com jogador na outra margem, eles vêm pela Av. Marginal.
+
+## Mapa todo fechado (0.89.0)
+Um anel de prédios altos e encostados (`Shared/FechoModelo`) fecha a cidade inteira: passa atrás das ruas menores de fora e
+dá a volta no fim das ruas, na favela e no quartel. No rio, duas comportas de ferro tapam a água de lado a lado.
+- Entulho e zumbi só nascem do lado de dentro (`FechoModelo.dentro`).
+- O enfeite do rio vai só até as comportas.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

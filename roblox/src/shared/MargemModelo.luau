@@ -2,7 +2,7 @@
 -- A OUTRA MARGEM: o bairro do outro lado do rio (RioModelo), que fecha esse lado do mapa.
 --   AV. MARGINAL paralela ao rio, no fim da ponte da Rua da Fábrica, com casas, lojas, galpões e ruínas dos dois lados.
 --   Em volta, prédios altos e fechados encostados um no outro: ninguém sai por ali. Rio abaixo e rio acima, os fundos
---   dos galpões descem até a beira da água, de uma ponta à outra do mapa.
+--   dos galpões descem até a beira da água, até as comportas (FechoModelo).
 -- Mesmo eixo do rio: z = para longe da escola, x = ao longo da água. Quem monta é o BairrosModelo.
 local CarroModelo = require(script.Parent.CarroModelo)
 local CidadeModelo = require(script.Parent.CidadeModelo)
@@ -28,7 +28,7 @@ local GALPOES = { "RECICLAGEM", "TRANSPORTES", "DEPOSITO", "AREIA E PEDRA" }
 
 type Obra = FabricaModelo.Obra
 -- prédio maciço que fecha o mapa; `olha`: para que lado ficam as janelas ("-Z", "+X", "-X")
-local function fecha(o: Obra, x: number, z: number, sx: number, sz: number, h: number, olha: string, simples: boolean)
+function MargemModelo.fecha(o: Obra, x: number, z: number, sx: number, sz: number, h: number, olha: string, simples: boolean)
 	local S, V, r = o.S, o.V, o.r
 	local q = r(0, 1)
 	local mat = if q < 0.3 then M.Brick elseif simples and q < 0.6 then M.CorrodedMetal else M.Plaster
@@ -67,18 +67,18 @@ function MargemModelo.montar(): (FabricaModelo.Modelo, { Vector3 })
 		local x = -X - 16
 		while x < X + 16 - 0.1 do -- atrás do bairro
 			local w = r(18, 27); if X + 16 - x - w < 14 then w = X + 16 - x end
-			fecha(o, x, FU, w, 14, r(20, 42), "-Z", false); x += w
+			MargemModelo.fecha(o, x, FU, w, 14, r(20, 42), "-Z", false); x += w
 		end
 		for _, l in { -1, 1 } do
 			local z = BEIRA
 			while z < FU - 0.1 do -- as duas pontas da avenida
 				local w = r(18, 26); if FU - z - w < 14 then w = FU - z end
-				fecha(o, if l > 0 then X else -X - 16, z, 16, w, r(18, 36), if l > 0 then "-X" else "+X", false); z += w
+				MargemModelo.fecha(o, if l > 0 then X else -X - 16, z, 16, w, r(18, 36), if l > 0 then "-X" else "+X", false); z += w
 			end
 			local a = X + 16
-			while a < 1024 - 0.1 do -- fundos de galpão até a borda do mapa
-				local w = r(26, 40); if 1024 - a - w < 20 then w = 1024 - a end
-				fecha(o, if l > 0 then a else -a - w, BEIRA, w, 12, r(13, 21), "-Z", true); a += w
+			while a < 380 - 0.1 do -- fundos de galpão até passar da comporta (FechoModelo)
+				local w = r(26, 40); if 380 - a - w < 20 then w = 380 - a end
+				MargemModelo.fecha(o, if l > 0 then a else -a - w, BEIRA, w, 12, r(13, 21), "-Z", true); a += w
 			end
 		end
 	end

@@ -131,7 +131,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	local Z0, Z1, FIM, AG, FU = RioModelo.Z0, RioModelo.Z1, RioModelo.FIM, RioModelo.NIVEL, RioModelo.FUNDO
 	local PA, AD = RioModelo.PASSARELA, RioModelo.ADUTORA
 	local PT = 16 -- meia largura da ponte
-	local DENSO = 500 -- detalhe só até aqui; mais longe fica o canal e umas árvores
+	local DENSO = 346 -- o detalhe vai até as comportas (FechoModelo); depois delas só o canal
 	local function beira(l: number): number return if l > 0 then Z0 else Z1 end
 	-- ponto do barranco: d studs para dentro do canal (desce 1,25 por stud)
 	local function yEm(d: number): number return -d * 1.25 end
@@ -242,7 +242,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	end
 
 	-- ===== canos de esgoto, espuma e lixo na água =====
-	for _, p in { { -64, 1 }, { 78, 1 }, { -178, 1 }, { 330, 1 }, { -390, 1 }, { -120, -1 }, { 186, -1 }, { 400, -1 } } do boca(o, p[1], p[2]) end
+	for _, p in { { -64, 1 }, { 78, 1 }, { -178, 1 }, { 330, 1 }, { -120, -1 }, { 186, -1 } } do boca(o, p[1], p[2]) end
 	do
 		local _, P = pincel(I, CFrame.new())
 		local function espuma(x: number, z: number, n: number, abre: number)
@@ -299,7 +299,7 @@ function RioModelo.montar(): FabricaModelo.Modelo
 	local function longe(x: number, m: number): boolean return math.abs(x) > 40 + m and math.abs(x - PA) > 6 + m and math.abs(x - AD) > 6 + m end
 	for k = 0, 40 do -- renque de árvores junto da ciclovia
 		local x = -DENSO + 12 + k * 24.4 + r(-4, 4)
-		if longe(x, 2) then arvore(o, x, r(596, 600.6), ({ 3, 4, 4, 1, 3, 4, 2 })[k % 7 + 1], r(0.8, 1.1)) end
+		if longe(x, 2) and x < 340 then arvore(o, x, r(596, 600.6), ({ 3, 4, 4, 1, 3, 4, 2 })[k % 7 + 1], r(0.8, 1.1)) end
 	end
 	for k = 0, 30 do -- o vazio entre as casas e o rio, só mato e umas árvores
 		local x = (if k % 2 == 0 then 1 else -1) * r(130, DENSO)
@@ -334,7 +334,6 @@ function RioModelo.montar(): FabricaModelo.Modelo
 		arvore(o, x, r(692, 702), ({ 3, 1, 4, 2, 1 })[k % 5 + 1], r(0.8, 1.15)); if k % 2 == 0 then arvore(o, x + r(-8, 8), r(734, 742), 1 + k % 4, r(0.8, 1.25)) end
 	end
 	for _ = 1, 70 do local x = r(-DENSO, DENSO); if math.abs(x) > 17 and math.abs(x) < 306 then tufo(o, x, r(688, 744), 0) end end
-	for _, l in { -1, 1 } do for k = 0, 7 do local x = l * (530 + k * 60); arvore(o, x, r(592, 606), 1 + k % 4, r(0.9, 1.2)) end end -- longe, só para não acabar de repente
 	sofa(I, onde(92, 0, 722, 200), VERDE); do local _, P = pincel(I, onde(92, 0, 728, 20)); P(0, 1, 0, 3, 2.2, 2, hex("#3a3028"), M.Wood); P(0, 1.1, -1.02, 2.4, 1.6, 0.1, hex("#4a5a54"), M.Glass) end -- alguém ainda assiste TV no nada
 	for k = 0, 6 do lixo(I, onde(86 + r(-6, 14), 0, 724 + r(-4, 8), r(0, 360)), k, r) end
 	for _, x in { 60, 150 } do for _, z in { 740, 746.6 } do S(x + (z - 740) * 0, 0, z, 0.4, 7, 0.4, BRANCO, M.Metal) end; S(x, 7, 740, 0.4, 0.4, 7, BRANCO, M.Metal) end; V(60, 0, 726, 90, 0.04, 36, hex("#75654e"), M.Ground); for _, z in { 726, 761.6 } do V(60, 0.04, z, 90, 0.03, 0.4, BRANCO) end; V(105, 0.04, 726, 0.4, 0.03, 36, BRANCO) -- campinho de várzea

@@ -43,6 +43,7 @@ local Rolamento = require(script.Parent.Rolamento)
 local LootRaro = require(Shared.LootRaro)
 local QuartelModelo = require(Shared.QuartelModelo)
 local RuasModelo = require(Shared.RuasModelo)
+local FechoModelo = require(Shared.FechoModelo)
 local EscolaModelo = require(Shared.EscolaModelo)
 
 local Zumbis = {}
@@ -331,6 +332,7 @@ local function pontoNascer(mn: number, mx: number, direcao: number?, abre: numbe
 			end
 		end
 		local ok = p.Magnitude < Config.MAPA_RAIO and Vector2.new(p.X, p.Z).Magnitude > 40 and (naAvenida or not PredioModelo.dentro(p, 3))
+			and (Config.MAPA_ESTILO ~= "escola" or FechoModelo.dentro(p, 4))
 			and not (Config.MAPA_ESTILO == "escola" and EscolaModelo.dentro(p, 4))
 		for _, a in alvos do
 			if (a.Position - p).Magnitude < mn then ok = false end

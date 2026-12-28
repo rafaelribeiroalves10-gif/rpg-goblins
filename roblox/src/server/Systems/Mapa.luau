@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BairrosModelo = require(ReplicatedStorage.Shared.BairrosModelo)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 local RioModelo = require(ReplicatedStorage.Shared.RioModelo)
+local FechoModelo = require(ReplicatedStorage.Shared.FechoModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local PredioModelo = require(ReplicatedStorage.Shared.PredioModelo)
 
@@ -86,7 +87,7 @@ end
 -- no mapa da escola nada do entulho cai nas ruas, na avenida nem na escola
 local ESCOLA = Config.MAPA_ESTILO == "escola"
 local function ocupado(p: Vector3, m: number): boolean
-	if ESCOLA then return RuasModelo.naRua(p, m) or BairrosModelo.dentro(p, m) end
+	if ESCOLA then return RuasModelo.naRua(p, m) or BairrosModelo.dentro(p, m) or not FechoModelo.dentro(p, m) end
 	return PredioModelo.dentro(p, m)
 end
 
@@ -157,6 +158,7 @@ function Mapa.init()
 	local criados = 0
 	while criados < Config.MAPA_ENTULHO do
 		local x, z = rng:NextNumber(-R, R), rng:NextNumber(-R, R)
+		if ESCOLA and not FechoModelo.dentro(Vector3.new(x, 0, z), 0) then criados += 1; continue end -- fora do mapa fechado: ninguém vê
 		local livre = true -- nada em cima de onde as viaturas ficam paradas
 		for _, l in Config.VIATURAS_NO_MAPA do
 			if Vector2.new(x - l.pos.X, z - l.pos.Z).Magnitude < 17 then livre = false end
