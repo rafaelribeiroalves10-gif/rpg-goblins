@@ -346,7 +346,8 @@ def malha(f, cx, h, alvo):
     if (fn * g[t[:, 0]]).sum() < 0: t = t[:, ::-1]; fn = -fn
     vn = np.zeros_like(v)
     for i in range(3): np.add.at(vn, t[:, i], fn)
-    vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None]; ruim = (g * vn).sum(1) < .6; g[ruim] = vn[ruim]   # quinas vivas
+    vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-12)[:, None]; ruim = ((g * vn).sum(1) < .6) & (np.linalg.norm(vn, axis=1) > .5); g[ruim] = vn[ruim]   # quinas vivas
+    g[np.linalg.norm(g, axis=1) < .5] = V(0, 1, 0)
     return v, t.astype(np.uint32), g
 
 def fazer(i):
