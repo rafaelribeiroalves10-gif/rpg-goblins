@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.83.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.84.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.83.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.84.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -783,3 +783,12 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Zumbi da onda brota com terra; de manhã some numa nuvem; na porta solta lascas
 - [ ] Rolar, deitar e revirar gaveta soltam poeira; folhas voam na rua com vento
 - [ ] No celular o jogo continua liso (se pesar, baixe PARTICULAS_MAX_CELULAR no Config)
+
+## Novo na 0.84 (escritório e apartamentos, Rua do Mercado)
+- [ ] O Edifício Atlas e o Residencial Ipê aparecem frente a frente, com textura
+- [ ] Escritório: subir a escada do térreo ao telhado e entrar em todas as salas
+- [ ] Escritório: abrir o elevador no térreo, subir a escada de mão e sair no 1º andar
+- [ ] Apartamentos: entrar pelo portão, subir os dois blocos até o telhado e abrir a porta de cada apartamento
+- [ ] Gavetas, geladeira, forno, armários, máquina de lavar e máquina de lanches abrem e têm coisa dentro
+- [ ] Os zumbis saem dos ninhos e conseguem subir e descer as escadas
+- [ ] O jogo não trava ao chegar perto dos dois prédios no celular

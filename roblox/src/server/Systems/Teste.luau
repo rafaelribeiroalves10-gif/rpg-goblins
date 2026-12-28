@@ -16,6 +16,7 @@ local HospitalModelo = require(ReplicatedStorage.Shared.HospitalModelo)
 local FabricaModelo = require(ReplicatedStorage.Shared.FabricaModelo)
 local AvenidaModelo = require(ReplicatedStorage.Shared.AvenidaModelo)
 local VilaModelo = require(ReplicatedStorage.Shared.VilaModelo)
+local CentroModelo = require(ReplicatedStorage.Shared.CentroModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
 local RuasModelo = require(ReplicatedStorage.Shared.RuasModelo)
 local FavelaModelo = require(ReplicatedStorage.Shared.FavelaModelo)
@@ -84,6 +85,11 @@ local function lugar(nome: string): Vector3?
 		if naVila then
 			local pos, giro = VilaModelo.quadro(if nome == "caixaDagua" then "vila" else nome)
 			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * naVila
+		end
+		local noCentro = ({ escritorio = Vector3.new(0, 4, -4), escritorioBaias = Vector3.new(0, 16, 28), escritorioPresidencia = Vector3.new(9, 40, 24), escritorioTelhado = Vector3.new(-7, 52, 20), apartamentos = Vector3.new(-8, 4, -4), apartamentosPatio = Vector3.new(-8, 4, 38), blocoA = Vector3.new(-27, 4, 38), blocoB = Vector3.new(27, 4, 38), apartamentosTelhado = Vector3.new(-25, 46, 38) } :: { [string]: Vector3 })[nome]
+		if noCentro then
+			local pos, giro = CentroModelo.quadro(if string.sub(nome, 1, 10) == "escritorio" then "escritorio" else "apartamentos")
+			return CFrame.new(pos) * CFrame.Angles(0, giro, 0) * noCentro
 		end
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
 		if nome == "feira" then return RuasModelo.ponto(2, -18, 365, 4) end

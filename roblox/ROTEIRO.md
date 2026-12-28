@@ -85,6 +85,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Barra de troca rápida de arma com munição na tela e kit num botão, tirando do colete (0.81.0).
 - [x] Botões de combate no celular, X de acerto, balas perto da mira, lado do dano e aviso de zumbi derrubado (0.82.0).
 - [x] Texturas e partículas no que ainda estava sem (0.83.0).
+- [x] Escritório (4 andares e telhado) e conjunto de apartamentos (2 blocos, 14 apartamentos) na Rua do Mercado (0.84.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

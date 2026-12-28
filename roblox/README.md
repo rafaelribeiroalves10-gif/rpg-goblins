@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.83.0)
+## Versão beta (0.84.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -420,6 +420,21 @@ mechas. Rosto, barba rala e cabelo raspado continuam lisos.
 - **Texturas** (`Controllers/TexturasMundo`): poço, bancada (com as ferramentas), caixa do colete, caixa de suprimentos caindo, mochilas no chão, colete/capacete que caem, boneco de treino, coldres, granada e foguete no ar, comida/remédio/martelo na mão e as pernas de mesa. Continua liso de propósito o que é miúdo demais (parafuso, letra, carregador no bolso), vidro de lâmpada e Neon.
 - **Partículas**: `Controllers/Particulas` solta lasca conforme o material do tiro (madeira, vidro, tijolo, pano, mato; metal segue com faísca). `Controllers/ParticulasMundo` (novo) cuida de rodas, zumbis (nascer, correr, escalar, cair, sumir), portas, rolar/deitar/vasculhar, passo no molhado, folhas no vento, pó dentro de casa, vapor nos bueiros à noite e o baque da caixa de suprimentos.
 - Limite: `PARTICULAS_MAX` 240 no PC e `PARTICULAS_MAX_CELULAR` 130; o enfeite para em `PARTICULAS_FUNDO` (45%) do limite, para sobrar para tiro e golpe.
+
+## Escritório e conjunto de apartamentos (0.84.0)
+
+Dois prédios novos na **Rua do Mercado**, frente a frente, depois do shopping e da feira (`CentroModelo`, montados pelo
+sistema `Centro`). Dá para entrar em todas as salas, e tudo que tem porta, gaveta ou tampa abre.
+
+- **Edifício Atlas (escritório):** quatro andares e telhado. Térreo com recepção, catracas, café, segurança e
+  almoxarifado; 1º com as baias, copa e arquivo; 2º com reunião, RH e servidores; 3º com a presidência, a biblioteca do
+  cofre e o acampamento de quem ficou. Sobe pela escada ou pela escada de mão no poço do elevador (até o 1º).
+- **Residencial Ipê (apartamentos):** muro, portões, guarita, estacionamento, parquinho, churrasqueira e lavanderia. Bloco A
+  com quatro andares e bloco B com três: 14 apartamentos com sala, varanda, cozinha, dois quartos e banheiro, cada um
+  num estado (arrumado, revirado, queimado, barricado, de mudança ou ninho).
+- **Zumbis e achados:** ninhos nos andares, no pátio e nos telhados; comida nas cozinhas, roupa nos armários, munição
+  com quem se barricou, cofres e armas soltas.
+- As texturas entram sozinhas, pela mesma regra do resto do mapa.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

@@ -3,7 +3,8 @@
 --   Cada lado de cada rua é desenhado de frente (u ao longo da rua, z = 0 no meio dela e negativo para dentro do lote,
 --   frente virada para +Z) e girado inteiro. As casas, lojas e predinhos são os da cidade (CidadeModelo.montarLotes);
 --   os grandes (shopping, farmácia, favela) são os do PredioModelo, montados pelo sistema Predios com o mesmo giro.
---   Rua do Mercado: farmácia, lojas com letreiro, a FEIRA de rua com barracas e o shopping desabado.
+--   Rua do Mercado: farmácia, lojas com letreiro, a FEIRA de rua com barracas, o shopping desabado,
+--     o escritório e o conjunto de apartamentos (CentroModelo, sistema Centro).
 --   Rua do Hospital: o hospital (HospitalModelo, montado pelo sistema Hospital), farmácia em frente, clínicas e predinhos.
 --   Rua da Fabrica: a metalúrgica e o ferro-velho (FabricaModelo, sistema Fabrica), galpões, oficinas e vila operária.
 --   Av. da Escola: casas, sobrados e lojinhas, a praça da igreja e o posto de gasolina (AvenidaModelo, sistema Avenida).
@@ -18,6 +19,7 @@ local HospitalModelo = require(script.Parent.HospitalModelo)
 local FabricaModelo = require(script.Parent.FabricaModelo)
 local AvenidaModelo = require(script.Parent.AvenidaModelo)
 local VilaModelo = require(script.Parent.VilaModelo)
+local CentroModelo = require(script.Parent.CentroModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
 local Letras = require(script.Parent.Letras)
@@ -82,8 +84,8 @@ end
 -- ===================== os lotes =====================
 type Faixa = { rua: number, lado: number, de: number, ate: number }
 local FAIXAS: { Faixa } = {
-	{ rua = MERCADO, lado = -1, de = 194, ate = 326 }, { rua = MERCADO, lado = -1, de = 404, ate = 600 },
-	{ rua = MERCADO, lado = 1, de = 152, ate = 242 }, { rua = MERCADO, lado = 1, de = 380, ate = 600 },
+	{ rua = MERCADO, lado = -1, de = 194, ate = 326 }, { rua = MERCADO, lado = -1, de = 506, ate = 600 },
+	{ rua = MERCADO, lado = 1, de = 152, ate = 242 }, { rua = MERCADO, lado = 1, de = 444, ate = 600 },
 	{ rua = MORRO, lado = -1, de = 152, ate = 612 }, { rua = MORRO, lado = 1, de = 152, ate = 612 },
 	{ rua = HOSPITAL, lado = 1, de = 152, ate = 332 }, { rua = HOSPITAL, lado = 1, de = 468, ate = 600 },
 	{ rua = HOSPITAL, lado = -1, de = 152, ate = 383 }, { rua = HOSPITAL, lado = -1, de = 418, ate = 600 },
@@ -146,7 +148,7 @@ local function planejar(): { LadoPronto }
 		local c, l = HospitalModelo.LADO * HospitalModelo.CENTRO, HospitalModelo.LARGURA / 2
 		table.insert(areas, { giro = giroLado(HospitalModelo.RUA, HospitalModelo.LADO), x0 = c - l, x1 = c + l, z0 = -FRENTE - HospitalModelo.FUNDO, z1 = -FRENTE })
 	end
-	for rua, lugares in { [FABRICA] = FabricaModelo.LUGARES, [ESCOLA] = AvenidaModelo.LUGARES, [QUARTEL] = VilaModelo.LUGARES } do
+	for rua, lugares in { [FABRICA] = FabricaModelo.LUGARES, [ESCOLA] = AvenidaModelo.LUGARES, [QUARTEL] = VilaModelo.LUGARES, [MERCADO] = CentroModelo.LUGARES } do
 		for _, g in lugares do
 			local c, l = g.lado * g.centro, g.largura / 2
 			table.insert(areas, { giro = giroLado(rua, g.lado), x0 = c - l, x1 = c + l, z0 = -FRENTE - g.fundo, z1 = -FRENTE })
