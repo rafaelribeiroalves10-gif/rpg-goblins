@@ -5,7 +5,7 @@
 local Types = require(script.Parent.Types)
 local Letras = require(script.Parent.Letras)
 
-export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean?, fixa: boolean? } -- cil: cilindro deitado no X da peça; fixa: nunca some de longe
+export type Peca = { cf: CFrame, s: Vector3, c: Color3, mat: Enum.Material?, solido: boolean, cil: boolean?, fixa: boolean?, uso: string? } -- uso: o que dá para fazer ali (sistema Casas: cama, sofa, pia, fogao, luz, horta, poco), no meio da peça, de frente para o +Z dela; cil: cilindro deitado no X da peça; fixa: nunca some de longe
 export type Lista = { Peca }
 -- o que abre e fecha (porta, gaveta, tampa): cada folha gira ou corre em volta do `pivo`; as peças vêm na posição fechada.
 -- abre: do fechado para o aberto; contra: o mesmo para o outro lado (porta: abre para longe de quem mexeu)
@@ -13,6 +13,7 @@ export type Folha = { pivo: CFrame, abre: CFrame, contra: CFrame?, pecas: Lista 
 export type Abre = {
 	nome: string, porta: boolean, som: string, folhas: { Folha }, aviso: Vector3,
 	aberto: boolean?, -- começa aberta
+	tranca: boolean?, -- porta de casa: dá para trancar por dentro (lado -Z)
 	vao: { cf: CFrame, s: Vector3 }?, -- só porta: o vão por onde os zumbis podem querer passar
 	tipo: string?, itens: { CFrame }?, tam: number?, -- móvel de vasculhar: o que tem dentro, onde aparece e de que tamanho
 }
@@ -62,6 +63,12 @@ local function cilindro(B: Bloco, x: number, y: number, z: number, raio: number,
 	B(x, y, z, comp, raio * 2, raio * 2, c, mat, 0, if eixo == "z" then 90 else 0, if eixo == "y" then 90 else 0, true)
 end
 Moveis.cilindro = cilindro
+
+-- ponto de uso: uma peça invisível no lugar em que a pessoa mexe, deita ou senta (quem faz funcionar é o sistema Casas)
+local function usar(L: Lista, q: CFrame, uso: string, x: number, y: number, z: number)
+	table.insert(L, { cf = q * CFrame.new(x, y, z), s = Vector3.one * 0.2, c = FERRO, solido = false, uso = uso })
+end
+Moveis.usar = usar
 
 -- texto num quadro (lido de +Z), centrado em (x, y, z)
 local function texto(L: Lista, q: CFrame, txt: string, x: number, y: number, z: number, px: number, cor: Color3)
@@ -118,6 +125,7 @@ function Moveis.beliche(L: Lista, q: CFrame, baixo: number, cima: number, r: Sor
 		V(-0.9, 5.75, 3.86, 1.5, 1.5, 0.14, OLIVA_CL, M.Fabric, 3, 0, 2); V(-1.75, 5.8, 3.86, 0.45, 1.1, 0.14, OLIVA, M.Fabric, 0, 0, -10); V(-0.05, 5.8, 3.86, 0.45, 1.1, 0.14, OLIVA, M.Fabric, 0, 0, 12)
 	end
 	for k, x in { -0.9, -0.35 } do V(x, 0.2, 2.6, 0.42, 0.24, 1.1, PRETO, nil, 0, k * 9, 0); V(x, 0.55, 2.25, 0.42, 0.55, 0.42, hex("#2b2622"), nil, 0, k * 9, 0) end -- coturnos
+	usar(L, q, "cama", 0, 2.1, 0)
 end
 
 -- cama de solteiro de ferro (oficiais); 3.7 x 7.5
@@ -131,6 +139,7 @@ function Moveis.cama(L: Lista, q: CFrame, estado: number, manta: Color3)
 	for _, x in { -1.7, 1.7 } do V(x, 1.25, 0, 0.18, 0.34, 7.2, FERRO, M.Metal) end
 	roupaDeCama(V, S, 1.4, estado, manta)
 	V(-0.7, 0.18, 3, 0.45, 0.26, 1.1, PRETO, nil, 0, 8, 0); V(0, 0.18, 3, 0.45, 0.26, 1.1, PRETO, nil, 0, -5, 0)
+	usar(L, q, "cama", 0, 2.1, 0)
 end
 
 -- baú de ferro/madeira aos pés da cama; 2.8 x 1.5 x 1.5
@@ -210,6 +219,7 @@ function Moveis.camaHospital(L: Lista, q: CFrame, usada: boolean)
 	else
 		V(0, 2.6, 1.7, 3.3, 0.14, 3.6, VERDE_AGUA, M.Fabric); V(0, 2.64, -0.25, 3.32, 0.16, 0.6, BRANCO, M.Fabric); for _, x in { -1.66, 1.66 } do V(x, 2.25, 1.7, 0.08, 0.8, 3.6, VERDE_AGUA:Lerp(PRETO, 0.1), M.Fabric) end
 	end
+	usar(L, q, "cama", 0, 3.1, 0)
 end
 
 -- suporte de soro com a bolsa e a mangueira; e criado-mudo com monitor
@@ -580,12 +590,14 @@ function Moveis.fogao(L: Lista, q: CFrame)
 	for k = 0, 3 do cilindro(V, -1.9 + k * 1.25, 2.95, 1.38, 0.16, 0.2, "z", PRETO) end
 	for _, x in { -1.2, 1.2 } do cilindro(V, x, 4.2, 0, 0.95, 1.7, "y", FERRO_CL, M.Metal); cilindro(V, x, 5.1, 0, 1, 0.14, "y", CROMO, M.Metal); V(x, 5.26, 0, 0.6, 0.2, 0.2, PRETO); for _, l in { -1, 1 } do V(x + l * 1.05, 4.6, 0, 0.24, 0.14, 0.6, PRETO, M.Metal) end end
 	V(0, 8.6, -0.1, 5.4, 0.9, 3, CROMO, M.Metal); V(0, 8.1, 1.2, 5.4, 0.7, 0.14, CROMO, M.Metal, 24, 0, 0); V(0, 9.9, -0.5, 1.8, 2, 1.6, FERRO_CL, M.Metal) -- coifa
+	usar(L, q, "fogao", 0, 3.6, 1.3)
 end
 function Moveis.pia(L: Lista, q: CFrame)
 	local S, V = pincel(L, q)
 	S(0, 1.5, 0, 4.6, 2.9, 2.4, FERRO_CL, M.Metal); V(0, 3.05, 0, 4.8, 0.18, 2.6, CROMO, M.Metal); for _, x in { -1.1, 1.1 } do V(x, 3.16, 0.1, 1.8, 0.04, 1.6, FERRO, M.Metal) end
 	V(0, 3.7, -0.9, 0.18, 1.2, 0.18, CROMO, M.Metal); V(0, 4.3, -0.4, 0.18, 0.18, 1.1, CROMO, M.Metal); for k = 0, 4 do V(1.1, 3.25 + k * 0.1, 0.1, 1.2, 0.08, 1.2, BRANCO, nil, 0, k * 11, 0) end; cilindro(V, -1.1, 3.45, 0.1, 0.5, 0.5, "y", FERRO_CL, M.Metal)
 	for _, x in { -1.1, 1.1 } do V(x, 1.4, 1.23, 2, 2.4, 0.06, CROMO, M.Metal); V(x * 0.3, 1.6, 1.32, 0.12, 0.8, 0.12, FERRO, M.Metal) end
+	usar(L, q, "pia", 0, 3.6, 1.2)
 end
 function Moveis.geladeira(L: Lista, q: CFrame, A: Abres?, tipo: string?)
 	local S, V = pincel(L, q)
@@ -811,7 +823,53 @@ function Moveis.sofa(L: Lista, q: CFrame, cor: Color3)
 	local S, V = pincel(L, q)
 	S(0, 0.9, 0.1, 6, 1.4, 2.4, cor, M.Fabric); V(0, 2.4, -1, 6, 2.2, 0.7, cor:Lerp(PRETO, 0.1), M.Fabric, -8, 0, 0); for _, x in { -3.1, 3.1 } do S(x, 1.3, 0, 0.7, 2.4, 2.8, cor:Lerp(PRETO, 0.18), M.Fabric) end
 	for _, x in { -1.4, 1.4 } do V(x, 1.75, 0.2, 2.6, 0.4, 2.1, cor:Lerp(BRANCO, 0.12), M.Fabric, 0, x, 0) end
+	usar(L, q, "sofa", -1.4, 1.95, 0.35); usar(L, q, "sofa", 1.4, 1.95, 0.35)
 end
+-- bancada de cozinha de casa: pia de um lado, fogão de duas bocas do outro; 4.4 x 3.2 x 2.2
+function Moveis.bancada(L: Lista, q: CFrame, cor: Color3)
+	local S, V = pincel(L, q)
+	S(0, 1.5, 0, 4.4, 3, 2.1, cor, M.Wood); V(0, 3.06, 0.04, 4.5, 0.16, 2.3, hex("#c9c4b6"), M.Marble); V(0, 0.12, 1.06, 4.3, 0.24, 0.06, PRETO)
+	for _, x in { -1.65, -0.6 } do V(x, 1.6, 1.08, 0.98, 2.4, 0.08, cor:Lerp(BRANCO, 0.12), M.Wood); V(x + (if x < -1 then 0.34 else -0.34), 1.9, 1.16, 0.1, 0.6, 0.1, CROMO, M.Metal) end
+	V(-1.1, 3.15, 0.1, 1.7, 0.05, 1.3, FERRO_CL, M.Metal); V(-1.1, 3.18, 0.1, 1.4, 0.03, 1, FERRO, M.Metal); V(-1.1, 3.6, -0.75, 0.16, 1, 0.16, CROMO, M.Metal); V(-1.1, 4.05, -0.4, 0.16, 0.16, 0.8, CROMO, M.Metal); V(-0.75, 3.3, -0.75, 0.3, 0.2, 0.2, CROMO, M.Metal) -- cuba e torneira
+	V(1.15, 1.6, 1.08, 1.9, 2.5, 0.1, BRANCO, M.Metal); V(1.15, 1.3, 1.14, 1.4, 1.1, 0.05, PRETO, M.Glass); V(1.15, 2.2, 1.22, 1.5, 0.12, 0.12, CROMO, M.Metal); for k = 0, 2 do V(0.6 + k * 0.55, 2.62, 1.16, 0.24, 0.24, 0.1, PRETO) end
+	for _, x in { 0.65, 1.65 } do cilindro(V, x, 3.2, 0.05, 0.38, 0.12, "y", FERRO, M.Metal) end; cilindro(V, 0.65, 3.6, 0.05, 0.42, 0.7, "y", VERMELHO, M.Metal); V(0.65, 3.98, 0.05, 0.9, 0.08, 0.16, PRETO) -- bocas e panela
+	usar(L, q, "pia", -1.1, 3.6, 1.1); usar(L, q, "fogao", 1.15, 3.6, 1.1)
+end
+
+-- lâmpada pendurada (q no teto) que acende; o interruptor fica em `chave` (quadro na parede, +Z para fora dela)
+function Moveis.lampada(L: Lista, q: CFrame, chave: CFrame)
+	local _, V = pincel(L, q)
+	V(0, -0.4, 0, 0.08, 0.8, 0.08, PRETO); V(0, -0.85, 0, 1.1, 0.2, 1.1, hex("#d9a43a"), M.Metal); V(0, -1.05, 0, 0.4, 0.3, 0.4, BRANCO, M.Glass)
+	local _, W = pincel(L, chave)
+	W(0, 0, 0.04, 0.5, 0.75, 0.08, BRANCO, M.Plastic); W(0, 0.06, 0.1, 0.18, 0.32, 0.06, FERRO_CL, M.Plastic)
+	table.insert(L, { cf = CFrame.new((q * CFrame.new(0, -1.3, 0)).Position), s = Vector3.one * 0.2, c = FERRO, solido = false, uso = "lampada" })
+	usar(L, chave, "luz", 0, 0, 0.2)
+end
+
+-- canteiro de horta: caixa de tábua com terra e três fileiras de verdura; 7 x 5
+function Moveis.horta(L: Lista, q: CFrame, r: Sorteio)
+	local S, V = pincel(L, q)
+	for _, z in { -2.4, 2.4 } do S(0, 0.45, z, 7, 0.9, 0.24, MADEIRA, M.Wood) end; for _, x in { -3.4, 3.4 } do S(x, 0.45, 0, 0.24, 0.9, 4.6, MADEIRA, M.Wood) end
+	S(0, 0.35, 0, 6.6, 0.7, 4.6, hex("#5a4632"), M.Ground)
+	for f = -1, 1 do
+		for k = 0, 4 do
+			local x, z, c = -2.6 + k * 1.3 + r(-0.15, 0.15), f * 1.45, if f == 0 then hex("#6d9a45") else hex("#4f7a38")
+			if f == 0 then V(x, 1.2, z, 0.14, 1.1, 0.14, MAD_ESC, M.Wood); V(x, 1.4, z, 0.7, 0.8, 0.7, c, M.Grass, 0, r(0, 90), 0); V(x + 0.3, 1.3, z + 0.28, 0.26, 0.26, 0.26, VERMELHO)
+			else V(x, 0.95, z, 0.95, 0.4, 0.95, c, M.Grass, 0, r(0, 90), 0); V(x, 1.15, z, 0.5, 0.3, 0.5, hex("#86b356"), M.Grass, 0, r(0, 90), 0) end
+		end
+	end
+	V(3.1, 1.6, 2.1, 0.16, 2.6, 0.16, MAD_ESC, M.Wood, 0, 0, 5); V(3.1, 2.7, 2.1, 1.3, 0.7, 0.1, MADEIRA, M.Wood, 0, 0, 5)
+	usar(L, q, "horta", 0, 1.4, 1.6)
+end
+
+-- bomba d'água manual sobre uma laje; 3 x 3
+function Moveis.bomba(L: Lista, q: CFrame)
+	local S, V = pincel(L, q)
+	S(0, 0.2, 0, 3, 0.4, 3, hex("#8d877d"), M.Concrete); S(0, 1.7, -0.4, 0.6, 2.8, 0.6, hex("#3f6d5a"), M.Metal); V(0, 3.2, -0.4, 0.8, 0.4, 0.8, FERRO, M.Metal)
+	V(0, 2.5, 0.2, 0.3, 0.3, 1, hex("#3f6d5a"), M.Metal); V(0, 2.25, 0.62, 0.3, 0.5, 0.26, hex("#3f6d5a"), M.Metal); V(0, 3.1, -1.3, 0.16, 0.16, 1.7, FERRO, M.Metal, -28, 0, 0); cilindro(V, 0, 0.75, 0.7, 0.55, 0.7, "y", FERRO_CL, M.Metal)
+	usar(L, q, "poco", 0, 2, 1.2)
+end
+
 -- caixa registradora (q em cima do balcão): a gaveta do dinheiro abre
 function Moveis.registradora(L: Lista, q: CFrame, A: Abres)
 	local _, V = pincel(L, q)

@@ -54,7 +54,7 @@ local function desenhar(estilo: string, S: Bloco, V: Bloco, l: number, w: number
 	end
 end
 
-type Opcoes = { dupla: boolean?, aberta: boolean?, nome: string? }
+type Opcoes = { dupla: boolean?, aberta: boolean?, nome: string?, tranca: boolean? }
 local function vao(q: CFrame, w: number, h: number): { cf: CFrame, s: Vector3 } return { cf = q * CFrame.new(w / 2, h / 2, 0), s = Vector3.new(w, h, 1.4) } end
 local function somDe(estilo: string): string return if estilo == "madeira" then "madeira" elseif estilo == "vidro" then "vidro" else "metal" end
 
@@ -69,7 +69,7 @@ function PortasModelo.porta(A: Moveis.Abres, q: CFrame, w: number, h: number, es
 		desenhar(estilo, S, V, l, wf, h, cor)
 		table.insert(fs, f)
 	end
-	table.insert(A, { nome = o.nome or (if estilo == "grade" then "Porta de grade" else "Porta"), porta = true, som = somDe(estilo), folhas = fs, aviso = q * Vector3.new(w / 2, 3.6, 0), aberto = o.aberta, vao = vao(q, w, h) })
+	table.insert(A, { nome = o.nome or (if estilo == "grade" then "Porta de grade" else "Porta"), porta = true, tranca = o.tranca, som = somDe(estilo), folhas = fs, aviso = q * Vector3.new(w / 2, 3.6, 0), aberto = o.aberta, vao = vao(q, w, h) })
 end
 
 -- vidro ou aço que corre para os lados

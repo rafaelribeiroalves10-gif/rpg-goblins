@@ -483,6 +483,12 @@ local function largarRapido(e: Estado)
 end
 -- devolve (braço esquerdo, braço direito): bombeando, a mão esquerda vai junto com a bomba; recarregando, a arma deita e a esquerda
 -- busca um cartucho por vez no cinto e empurra na janela de baixo
+-- o corpo de quem recarrega em pé. Sentado (moto, viatura) a mão não faz a pose: a peça fica na arma em vez de flutuar
+local function raizEmPe(char: Model?): Instance?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or (hum and hum.Sit) then return nil end
+	return char:FindFirstChild("HumanoidRootPart")
+end
 local function animarEscopeta(t: Tool, e: Estado, char: Model?, dt: number, agora: number): (CFrame?, CFrame?)
 	local jC, jB = junta(t, "Corpo", "JCorpo"), junta(t, "Bomba", "JBomba")
 	if not jC or not jB then return nil, nil end
@@ -517,7 +523,7 @@ local function animarEscopeta(t: Tool, e: Estado, char: Model?, dt: number, agor
 	local u = math.clamp((agora - math.max(e.cartucho, inicio)) / Config.ESCOPETA_RECARGA, 0, 1)
 	local alvo, comCartucho = MovimentoArma.cartucho(arma, u)
 	local bracoE = PosesArma.bracoEsquerdoPara(pose, pose.maoEsquerda:Lerp(alvo, suave(e.inclina)))
-	local raiz = char and char:FindFirstChild("HumanoidRootPart")
+	local raiz = raizEmPe(char)
 	if recarregando and comCartucho and raiz and raiz:IsA("BasePart") then
 		local m = e.rapido
 		if not m then
@@ -646,6 +652,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= cfg.recarga
 	if inicio ~= e.recarga then -- começou uma recarga nova
 		e.recarga = inicio
+		e.pecasMag = nil -- o carregador pode ter mudado (acessório)
 		e.caiu = false
 		e.vazia = mun <= 0
 	end
@@ -670,7 +677,7 @@ local function animarPistola(t: Tool, e: Estado, char: Model?, agora: number, cf
 		bracoE = PosesArma.bracoEsquerdoPara(cfg.pose, noCaminho(cfg.caminho, tr))
 		-- carregador novo na mão esquerda até encaixar
 		local fimMao, encaixe = cfg.caminho[5].t, cfg.caminho[6].t
-		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local raiz = raizEmPe(char)
 		if tr >= 0.55 and tr < encaixe and raiz and raiz:IsA("BasePart") then
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(cfg.pose, bracoE)
 			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-cfg.centro))
@@ -815,7 +822,7 @@ local function animarRevolver(t: Tool, e: Estado, char: Model?, agora: number): 
 		end
 		bracoE = PosesArma.bracoEsquerdoPara(POSE_R, noCaminhoR(tr))
 		-- carregador rápido na mão de 1.0s até encaixar
-		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local raiz = raizEmPe(char)
 		if tr >= 1.0 and tr < 1.75 and raiz and raiz:IsA("BasePart") then
 			if not e.rapido then e.rapido = criarRapido() end
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_R, bracoE)
@@ -894,6 +901,7 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 	local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.FUZIL_RECARGA
 	if inicio ~= e.recarga then
 		e.recarga = inicio
+		e.pecasMag = nil -- o carregador pode ter mudado (acessório)
 		e.caiu = false
 	end
 	local pecas = pecasCarregador(t, e)
@@ -904,7 +912,7 @@ local function animarFuzil(t: Tool, e: Estado, char: Model?, agora: number): CFr
 		inclina = janela(tr, 0, 0.2, 2.0, 2.2)
 		if tr >= 1.7 and tr < 1.85 then b = (tr - 1.7) / 0.15 elseif tr >= 1.85 and tr < 1.95 then b = 1 end
 		bracoE = PosesArma.bracoEsquerdoPara(POSE_F, percorrer(CAMINHO_F, tr))
-		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local raiz = raizEmPe(char)
 		local naMao: CFrame? = nil
 		if raiz and raiz:IsA("BasePart") then
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_F, bracoE)
@@ -1069,7 +1077,7 @@ local function animarGiratoria(t: Tool, e: Estado, char: Model?, agora: number, 
 			if tr < 2 then soltarCarregador(t, pecas) end -- a caixa vazia cai no chão
 		end
 		semCaixa = tr >= 1.55 and tr < 2.2
-		local raiz = char and char:FindFirstChild("HumanoidRootPart")
+		local raiz = raizEmPe(char)
 		if tr >= 2.2 and tr < 2.95 and raiz and raiz:IsA("BasePart") then -- caixa nova na mão esquerda, encaixando no fim
 			local mao = raiz.CFrame * PosesArma.pontaEsquerda(POSE_GI, bracoE :: CFrame)
 			local naMao = corpo.CFrame:Inverse() * (CFrame.new(mao) * corpo.CFrame.Rotation * CFrame.new(-FUNDO_CAIXA_G))
@@ -1298,7 +1306,7 @@ do
 			end
 			-- cartuchos novos: na mão esquerda, até a câmara, e deslizam para dentro (o direito primeiro)
 			local fica = mun + (t:GetAttribute("RecargaQtd") :: number? or 2)
-			local raiz = char and char:FindFirstChild("HumanoidRootPart")
+			local raiz = raizEmPe(char)
 			local giro = CFrame.Angles(ABERTO * abre, 0, 0)
 			local function novo(j: Motor6D, x: number, atraso: number): CFrame
 				local fora = giro * CFrame.new(0, 0, -DuplaModelo.CURSO_CARTUCHO * ESC_D.Z)
@@ -1380,6 +1388,7 @@ do
 		local recarregando = t:GetAttribute("Recarregando") == true and tr >= 0 and tr <= Config.SNIPER_RECARGA
 		if inicio ~= e.recarga then
 			e.recarga = inicio
+			e.pecasMag = nil -- o carregador pode ter mudado (acessório)
 			e.caiu = false
 			e.etapa = 0
 		end
@@ -1428,7 +1437,7 @@ do
 		local bracoE: CFrame? = if movendo then PosesArma.bracoEsquerdoPara(POSE_S, maoE) else nil
 		if recarregando then
 			local pecas = pecasCarregador(t, e)
-			local raiz = char and char:FindFirstChild("HumanoidRootPart")
+			local raiz = raizEmPe(char)
 			local naMao: CFrame? = nil
 			if raiz and raiz:IsA("BasePart") then
 				local mao = (raiz.CFrame * CFrame.new(PosesArma.pontaEsquerda(POSE_S, bracoE :: CFrame))).Position + corpo.CFrame.UpVector * 0.3
@@ -1535,7 +1544,7 @@ do
 		if recarregando then
 			tem = tr >= 0.85 -- aparece na mão quando ela sai do cinto
 			local gira = CFrame.new(0, BASE_FOG.Y, 0) * CFrame.Angles(0, 0, -0.8 * (1 - suave((tr - 2.2) / 0.2))) * CFrame.new(0, -BASE_FOG.Y, 0)
-			local raiz = char and char:FindFirstChild("HumanoidRootPart")
+			local raiz = raizEmPe(char)
 			local fora = FORA_FOG * gira
 			if tr >= 1.8 then
 				fogT = CFrame.identity:Lerp(FORA_FOG, 1 - suave((tr - 1.8) / 0.35)) * gira
@@ -1656,7 +1665,7 @@ do
 			end
 			temTubo = tr < 0.75 or tr >= 1.3
 			lacrado = tr >= 1.3
-			local raiz = char and char:FindFirstChild("HumanoidRootPart")
+			local raiz = raizEmPe(char)
 			if tr >= 1.3 and tr < 2.35 and raiz and raiz:IsA("BasePart") then
 				local mao = (raiz.CFrame * CFrame.new(PosesArma.pontaEsquerda(POSE_T, bracoE :: CFrame))).Position
 				local vira = CFrame.Angles(0.9 * (1 - suave((tr - 1.35) / 0.6)), 0, 0) -- vem das costas em pé e deita

@@ -201,7 +201,7 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			P(S, u0, v0 + e, 0, e, v1 - v0 - e, alt, c, m); P(S, u1 - e, v0 + e, 0, e, v1 - v0 - e, alt, c, m)
 			local vf = math.min(v0 + fundo, v1 - e)
 			P(S, u0 + e, vf, 0, u1 - u0 - 2 * e, v1 - vf, alt, c, m)
-			P(S, u0, v0, alt, u1 - u0, v1 - v0, h - alt, c, m)
+			if h > alt then P(S, u0, v0, alt, u1 - u0, v1 - v0, h - alt, c, m) end
 			P(B, u0 + e, v0, 0, u1 - u0 - 2 * e, vf - v0, 0.08, hex("#8f7f68"), M.WoodPlanks)
 		end
 		local parede = cor(rl, PAREDES)
@@ -213,8 +213,26 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 		end
 		if L.tipo == "casa" then
 			local h = 8 * L.andares
+			-- sobrado: escada encostada na parede da esquerda e o andar de cima oco (só cabe em lote fundo)
+			local sobrado = L.andares >= 2 and D >= 18.4 and W >= 14.4
 			local pu, ju, jw = W * 0.28 - 0.6, W * 0.55, math.min(3, W * 0.3)
-			oco(1, 3, W - 1, D - 1, h, 7.4, 99, { { pu, pu + 3.8, 0, 6.8 }, { ju, ju + jw, 2.6, 5.2 } }, parede, M.Plaster)
+			if sobrado then pu = math.max(pu, 5); ju = math.max(ju, pu + 5) end -- a porta aberta não bate no pé da escada
+			local TOPO = 14.6 -- o pé da escada fica em v = TOPO - 8 e ela chega em cima em TOPO
+			if sobrado then
+				local e, cp = 0.6, parede:Lerp(PRETO, 0.12)
+				oco(1, 3, W - 1, D - 1, 7.4, 7.4, 99, { { pu, pu + 3.8, 0, 6.8 }, { ju, ju + jw, 2.6, 5.2 } }, parede, M.Plaster)
+				P(S, 1, 3, 7.4, W - 2, TOPO - 10.6, 0.6, cp, M.Concrete); P(S, 4.8, TOPO - 7.6, 7.4, W - 5.8, D + 6.6 - TOPO, 0.6, cp, M.Concrete); P(S, 1, TOPO, 7.4, 3.8, D - 1 - TOPO, 0.6, cp, M.Concrete) -- laje com o buraco da escada
+				P(B, 1.6, 3.6, 8, W - 3.2, TOPO - 11.2, 0.06, hex("#8f7f68"), M.WoodPlanks); P(B, 4.8, TOPO - 7.6, 8, W - 6.4, D + 6 - TOPO, 0.06, hex("#8f7f68"), M.WoodPlanks)
+				for k = 0, 7 do P(S, 1.6, TOPO - 8 + k, 0.08, 3, 1, k + 0.92, MADEIRA:Lerp(PRETO, 0.1 + (k % 2) * 0.08), M.Wood) end
+				P(S, 4.8, TOPO - 7.6, 8, 0.16, 5.2, 2.6, MADEIRA, M.Wood); P(S, 1.6, TOPO - 7.8, 8, 3.2, 0.16, 2.6, MADEIRA, M.Wood) -- guarda-corpo
+				-- paredes de cima com as duas janelas vazadas
+				local j1, j2, u = W * 0.2, W * 0.6, 1
+				for _, j in { j1, j2 } do P(S, u, 3, 8, j - u, e, 7.4, parede, M.Plaster); P(S, j, 3, 8, 2.4, e, 2.6, parede, M.Plaster); P(S, j, 3, 13.2, 2.4, e, 2.2, parede, M.Plaster); u = j + 2.4 end
+				P(S, u, 3, 8, W - 1 - u, e, 7.4, parede, M.Plaster); P(S, 1, 3 + e, 8, e, D - 4 - e, 7.4, parede, M.Plaster); P(S, W - 1 - e, 3 + e, 8, e, D - 4 - e, 7.4, parede, M.Plaster); P(S, 1 + e, D - 1 - e, 8, W - 2 - 2 * e, e, 7.4, parede, M.Plaster)
+				P(S, 1, 3, 15.4, W - 2, D - 4, 0.6, parede, M.Plaster)
+			else
+				oco(1, 3, W - 1, D - 1, h, 7.4, 99, { { pu, pu + 3.8, 0, 6.8 }, { ju, ju + jw, 2.6, 5.2 } }, parede, M.Plaster)
+			end
 			if rl() < 0.6 then -- telhado de telha em degraus
 				local tel = hex("#8a3a2a"):Lerp(hex("#6a4a3a"), rl())
 				for k = 0, 2 do P(B, 0.5, 2.5 + k * (D - 3) / 7, h + k, W - 1, D - 3 - k * 2 * (D - 3) / 7, 1, tel:Lerp(PRETO, k * 0.08), M.Slate) end
@@ -222,16 +240,24 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 				P(B, 1, 3, h, W - 2, D - 4, 0.8, parede:Lerp(PRETO, 0.2), M.Concrete)
 				if rl() < 0.5 then P(B, W * 0.6, D * 0.5, h + 0.8, 2.4, 2.4, 2.4, hex("#4a5866"), M.Plastic) end -- caixa d'água
 			end
-			Portas.porta(AB, onde(pu + 0.05, 3.3, 0, 0), 3.7, 6.75, "madeira", MADEIRA:Lerp(PRETO, rl() * 0.4))
+			Portas.porta(AB, onde(pu + 0.05, 3.3, 0, 0), 3.7, 6.75, "madeira", MADEIRA:Lerp(PRETO, rl() * 0.4), { nome = "Porta da casa", tranca = true })
 			janela(ju, 3, 2.6, jw, 2.6, true)
 			do -- dentro: cozinha no fundo, guarda-roupa, sala com sofá ou cama
-				Moveis.refrigerador(I, onde(W - 3.2, D - 2.8, 0.08, 0), AB); Moveis.gaveteiro(I, onde(W - 6.9, D - 2.6, 0.08, 0), AB, "Cômoda", "comoda", 3.6, 3.2, 1.7, 3, MADEIRA, M.Wood)
-				Moveis.armario(I, onde(2.6, D - 4.6, 0.08, 90), false, rm, AB, MADEIRA:Lerp(PRETO, ri(0, 0.3)), "roupa")
-				if ri() < 0.55 then Moveis.sofa(I, onde(W - 3.2, 8, 0.08, -90), cor(ri, VIVAS):Lerp(PRETO, 0.25)) else Moveis.cama(I, onde(W - 3.6, 8.4, 0.08, 180), 1, cor(ri, VIVAS):Lerp(PRETO, 0.2)) end
+				Moveis.refrigerador(I, onde(W - 3.2, D - 2.8, 0.08, 0), AB); Moveis.bancada(I, onde(W - 7, D - 2.8, 0.08, 0), cor(ri, VIVAS):Lerp(PRETO, 0.25))
+				local function comoda(u: number, v: number, y: number, g: number) Moveis.gaveteiro(I, onde(u, v, y, g), AB, "Cômoda", "comoda", 3.6, 3.2, 1.7, 3, MADEIRA, M.Wood) end
+				if D >= 21.4 then comoda(W - 2.6, 12.9, 0.08, -90) end
+				Moveis.lampada(I, onde(W * 0.55, 8, 7.4, 0), onde(pu + 4.5, 3.6, 3.8, 180))
+				if sobrado then -- em cima: o quarto
+					Moveis.cama(I, onde(W - 3.6, D - 5.6, 8.06, 0), 1, cor(ri, VIVAS):Lerp(PRETO, 0.2)); comoda(W - 2.6, D - 11.4, 8.06, -90)
+					Moveis.armario(I, onde(W * 0.4 + 1.2, 4.8, 8.06, 180), false, rm, AB, MADEIRA:Lerp(PRETO, ri(0, 0.3)), "roupa"); if D >= 20.6 then Moveis.papelao(I, onde(W - 3, 4.7, 8.06, ri(-12, 12)), AB, 2.2, 1.5, 1.8, "papelao") end
+					Moveis.lampada(I, onde(W * 0.6, D * 0.5, 15.4, 0), onde(5.6, D - 1.6, 11.6, 0))
+					P(B, W * 0.45, D * 0.45, 8.06, W * 0.3, 4, 0.04, cor(ri, VIVAS):Lerp(PRETO, 0.3), M.Fabric)
+				else Moveis.armario(I, onde(2.6, D - 4.6, 0.08, 90), false, rm, AB, MADEIRA:Lerp(PRETO, ri(0, 0.3)), "roupa") end
+				if sobrado or ri() < 0.45 then Moveis.sofa(I, onde(W - 3.2, 8, 0.08, -90), cor(ri, VIVAS):Lerp(PRETO, 0.25)) else Moveis.cama(I, onde(W - 3.6, 7.5, 0.08, 180), 1, cor(ri, VIVAS):Lerp(PRETO, 0.2)) end
 				P(B, W * 0.3, 6, 0.08, W * 0.35, 5, 0.04, cor(ri, VIVAS):Lerp(PRETO, 0.3), M.Fabric)
-				if ri() < 0.5 then Moveis.papelao(I, onde(2.9, 9 + ri(0, 0.8), 0.08, ri(-12, 12)), AB, 2.2, 1.5, 1.8, "papelao") else Moveis.cadeira(I, onde(3.4, 8, 0.08, ri(0, 180)), MADEIRA, ri() < 0.4) end
+				if sobrado then elseif ri() < 0.5 then Moveis.papelao(I, onde(2.9, 9 + ri(0, 0.8), 0.08, ri(-12, 12)), AB, 2.2, 1.5, 1.8, "papelao") else Moveis.cadeira(I, onde(3.4, 8, 0.08, ri(0, 180)), MADEIRA, ri() < 0.4) end
 			end
-			for k = 1, L.andares - 1 do janela(W * 0.2, 3, 8 * k + 2.6, 2.4, 2.6); janela(W * 0.6, 3, 8 * k + 2.6, 2.4, 2.6) end
+			for k = 1, L.andares - 1 do janela(W * 0.2, 3, 8 * k + 2.6, 2.4, 2.6, sobrado); janela(W * 0.6, 3, 8 * k + 2.6, 2.4, 2.6, sobrado) end
 			P(S, 0, 0, 0, W * 0.2, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick) -- muro do quintal com o portão aberto
 			P(S, W * 0.45, 0, 0, W * 0.55, 0.5, 1.4, parede:Lerp(PRETO, 0.15), M.Brick)
 			P(B, rl(1, W - 3), 2.9, rl(0.5, 3), rl(1, 2.5), 0.05, rl(1, 3), parede:Lerp(PRETO, 0.35), M.SmoothPlastic) -- mancha
@@ -244,7 +270,7 @@ function CidadeModelo.montarLotes(mod: Modelo, lotes: { Lote })
 			if enrola then local yb = 3.6 + rl(0, 2); for _, x in { { 1, pa - 0.1 }, { pb + 0.1, W - 1 } } do P(B, x[1], -0.2, yb, x[2] - x[1], 0.15, 3, hex("#7d8288"), M.CorrodedMetal) end end -- as portas de aço dos lados
 			if enrola then Portas.enrolar(AB, onde(pa + 0.05, 0.3, 0, 0), 5.1, 6.45, hex("#7d8288")) else Portas.porta(AB, onde(pa + 0.05, 0.3, 0, 0), 5.1, 6.45, "vidro", hex("#3a3d41"), { dupla = true }) end
 			do -- dentro: balcão com a registradora, prateleira e caixas de mercadoria
-				local bw = math.min(8, W - 6)
+				local bw = math.min(7.6, W - 8.4)
 				P(S, W / 2 - bw / 2, 9.4, 0.08, bw, 1.6, 3.2, MADEIRA, M.Wood); P(B, W / 2 - bw / 2 - 0.15, 9.2, 3.28, bw + 0.3, 2, 0.16, hex("#d8d4c8"), M.Marble)
 				Moveis.registradora(I, onde(W / 2 + bw / 2 - 1.5, 10.2, 3.44, 180), AB)
 				Moveis.estante(I, onde(1.8, 5.2, 0.08, 90), if ri() < 0.5 then "latas" else "caixas", rm)

@@ -1,15 +1,15 @@
 --!strict
 -- Tudo que abre e fecha no mapa: portas (de dobradiça, de correr, de enrolar) e móveis (gaveta, armário, tampa).
 --   * E abre, E fecha. Porta de dobradiça abre para longe de quem mexeu; ninguém fecha a porta em cima de alguém.
---   * As folhas são soldadas numa dobradiça ancorada que gira ou corre (TweenService); quem decide é o servidor.
+--   * As folhas são soldadas numa dobradiça ancorada que gira ou corre; quem decide é o servidor.
 --   * Porta fechada segura gente, tiro e zumbi. O caminho dos zumbis passa por ela (PathfindingModifier): ele empaca,
---     bate PORTA_BATIDAS vezes e arromba (Portas.empurrar, chamado pelo sistema Zumbis). Não morde através dela.
+--     bate PORTA_BATIDAS vezes (PORTA_TRANCADA se alguém trancou por dentro, tecla T; abrir destranca) e arromba (Portas.empurrar, chamado pelo sistema Zumbis). Não morde através dela.
 --   * Móvel com `tipo` tem coisa dentro (sistema Vasculhar) e fecha sozinho quando não tem ninguém por perto.
--- O som é do cliente (Controllers/PortasSom), pelos atributos "Mexeu" e "Batida" do modelo.
+-- O som e o movimento são do cliente (Controllers/PortasSom), pelos atributos "Mexeu" e "Batida" do modelo e "Alvo" de
+-- cada dobradiça: anda liso em qualquer aparelho. O servidor só põe a folha no lugar quando termina.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Moveis = require(ReplicatedStorage.Shared.MoveisModelo)
@@ -22,7 +22,7 @@ type Eixo = { p: Part, fechado: CFrame, abre: CFrame, contra: CFrame? }
 type Coisa = {
 	modelo: Model, eixos: { Eixo }, lado: CFrame, aberto: boolean, mexendo: boolean, porta: boolean,
 	vao: { cf: CFrame, s: Vector3 }?, solidas: { Part }, aviso: ProximityPrompt, onde: Vector3,
-	batidas: number, ultimaBatida: number,
+	batidas: number, ultimaBatida: number, trancada: boolean, tranca: ProximityPrompt?,
 	mudou: { (boolean) -> () }, abriu: (Player?) -> (), fechou: () -> (),
 }
 export type Controle = { nome: string, onde: Vector3, aviso: ProximityPrompt, aoMudar: ((boolean) -> ()) -> () }
@@ -54,26 +54,55 @@ end
 
 local function ligar(c: Coisa, sim: boolean) for _, p in c.solidas do p.CanCollide = sim end end
 
+-- a folha aberta para este lado atravessaria parede ou móvel? (gente e meio-fio não contam)
+local function tapado(c: Coisa, contra: boolean): boolean
+	local op = OverlapParams.new()
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	op.FilterDescendantsInstances = { c.modelo }
+	op.RespectCanCollide = true
+	for _, p in c.solidas do
+		local solda = p:FindFirstChildOfClass("Weld")
+		if not solda then continue end
+		for _, e in c.eixos do
+			if solda.Part0 ~= e.p then continue end
+			local cf = e.fechado * (if contra and e.contra then e.contra else e.abre) * solda.C0
+			local s = p.Size
+			for _, outra in workspace:GetPartBoundsInBox(cf, Vector3.new(math.max(s.X - 0.4, 0.05), math.max(s.Y - 1.2, 0.05), math.max(s.Z - 0.4, 0.05)), op) do
+				local dono = outra:FindFirstAncestorOfClass("Model")
+				if not (dono and dono:FindFirstChildOfClass("Humanoid")) then return true end
+			end
+		end
+	end
+	return false
+end
+
 local function mudar(c: Coisa, quer: boolean, de: Vector3?, j: Player?)
 	if c.mexendo or c.aberto == quer then return end
 	c.mexendo, c.aberto = true, quer
 	c.batidas = 0
 	c.aviso.Enabled = false
-	c.modelo:SetAttribute("Aberto", quer)
-	c.modelo:SetAttribute("Mexeu", workspace:GetServerTimeNow())
+	c.trancada = false
+	local tr = c.tranca
+	if tr then tr.Enabled = false end
 	ligar(c, false) -- mexendo não empurra ninguém
 	if not quer then c.fechou() end
 	for _, f in c.mudou do f(quer) end
 	local contra = de ~= nil and c.lado:PointToObjectSpace(de).Z < 0
+	if quer and c.porta and c.eixos[1].contra and tapado(c, contra) and not tapado(c, not contra) then contra = not contra end
 	local tempo = if c.porta then Config.PORTA_TEMPO else Config.MOVEL_TEMPO
 	for _, e in c.eixos do
 		local g = if contra and e.contra then e.contra else e.abre
-		TweenService:Create(e.p, TweenInfo.new(tempo, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = if quer then e.fechado * g else e.fechado }):Play()
+		e.p:SetAttribute("Alvo", if quer then e.fechado * g else e.fechado)
 	end
+	c.modelo:SetAttribute("Tempo", tempo)
+	c.modelo:SetAttribute("Aberto", quer)
+	c.modelo:SetAttribute("Mexeu", workspace:GetServerTimeNow()) -- por último: é o que dispara o movimento no cliente
 	if not c.porta then if quer then abertos[c] = os.clock() else abertos[c] = nil end end
 	task.delay(tempo + 0.05, function()
 		c.mexendo = false
+		for _, e in c.eixos do e.p.CFrame = e.p:GetAttribute("Alvo") :: CFrame end
 		ligar(c, true)
+		if tr then tr.Enabled = not c.aberto; tr.ActionText = "Trancar" end
 		c.aviso.ActionText = if c.aberto then "Fechar" else "Abrir"
 		c.aviso.Enabled = true
 		if quer then c.abriu(j) end
@@ -108,6 +137,7 @@ local function uma(pai: Instance, a: Moveis.Abre, quadro: CFrame): Controle
 		eixo.Transparency = 1
 		eixo.Size = Vector3.one * 0.2
 		eixo.CFrame = quadro * f.pivo
+		if f.contra then eixo:SetAttribute("Treme", true) end -- zumbi batendo: a folha treme (no cliente)
 		for _, b in f.pecas do
 			local p = Instance.new("Part")
 			p.Name = "Folha"
@@ -152,7 +182,7 @@ local function uma(pai: Instance, a: Moveis.Abre, quadro: CFrame): Controle
 	if a.tipo then abriu, fechou = Vasculhar.novo(a, quadro) end
 	local c: Coisa = {
 		modelo = m, eixos = eixos, lado = quadro * a.folhas[1].pivo, aberto = false, mexendo = false, porta = a.porta,
-		vao = nil, solidas = solidas, aviso = aviso, onde = base.Position, batidas = 0, ultimaBatida = 0,
+		vao = nil, solidas = solidas, aviso = aviso, onde = base.Position, batidas = 0, ultimaBatida = 0, trancada = false, tranca = nil,
 		mudou = {}, abriu = abriu, fechou = fechou,
 	}
 	local v = a.vao
@@ -202,6 +232,33 @@ local function uma(pai: Instance, a: Moveis.Abre, quadro: CFrame): Controle
 		end
 		mudar(c, not c.aberto, raiz.Position, j)
 	end)
+	if a.tranca and v then
+		local b2 = base:Clone()
+		b2:ClearAllChildren()
+		b2.Name = "Tranca"
+		b2.CFrame = quadro * v.cf * CFrame.new(0, 0.6, -1.4) -- do lado de dentro
+		local tr = Instance.new("ProximityPrompt")
+		tr.ObjectText, tr.ActionText = "Tranca", "Trancar"
+		tr.KeyboardKeyCode, tr.GamepadKeyCode = Enum.KeyCode.T, Enum.KeyCode.DPadUp
+		tr.HoldDuration, tr.MaxActivationDistance, tr.RequiresLineOfSight = 0.3, 6, false
+		tr.UIOffset = Vector2.new(0, 70) -- embaixo do aviso de abrir
+		tr.Enabled = not c.aberto
+		tr.Parent = b2
+		b2.Parent = m
+		c.tranca = tr
+		tr.Triggered:Connect(function(j: Player)
+			local raiz = vivo(j)
+			if not raiz or c.aberto or c.mexendo or (raiz.Position - base.Position).Magnitude > 12 then return end
+			if v.cf and (quadro * v.cf):PointToObjectSpace(raiz.Position).Z > 0 then
+				Inventario.aviso(j, "SÓ DÁ PARA TRANCAR POR DENTRO")
+				return
+			end
+			c.trancada = not c.trancada
+			c.batidas = 0
+			tr.ActionText = if c.trancada then "Destrancar" else "Trancar"
+			Inventario.aviso(j, if c.trancada then "PORTA TRANCADA: AGUENTA MAIS PANCADA" else "PORTA DESTRANCADA")
+		end)
+	end
 	m.Parent = pai
 	CollectionService:AddTag(m, "Abrivel")
 	return { nome = a.nome, onde = base.Position, aviso = aviso, aoMudar = function(f: (boolean) -> ()) table.insert(c.mudou, f); f(c.aberto) end }
@@ -232,12 +289,9 @@ function Portas.empurrar(pos: Vector3)
 	c.ultimaBatida = agora
 	c.batidas += 1
 	c.modelo:SetAttribute("Batida", agora)
-	if c.batidas >= Config.PORTA_BATIDAS then
+	if c.batidas >= (if c.trancada then Config.PORTA_TRANCADA else Config.PORTA_BATIDAS) then
 		mudar(c, true, pos)
 		return
-	end
-	for _, e in c.eixos do -- a folha treme
-		if e.contra then TweenService:Create(e.p, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), { CFrame = e.fechado * CFrame.Angles(0, math.rad(if c.batidas % 2 == 0 then 2.5 else -2.5), 0) }):Play() end
 	end
 end
 

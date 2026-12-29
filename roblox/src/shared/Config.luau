@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.91.0-beta",
+	VERSAO = "0.92.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -379,6 +379,13 @@ local Config = {
 	-- portas e móveis que abrem (sistemas Portas e Vasculhar)
 	PORTA_TEMPO = 0.45, -- segundos para abrir ou fechar
 	PORTA_BATIDAS = 5, -- quantas batidas de zumbi arrombam uma porta fechada (uma a cada 0,7 s)
+	PORTA_TRANCADA = 14, -- batidas para arrombar uma porta trancada por dentro
+	-- o que funciona dentro das casas (sistema Casas)
+	DESCANSO_CAMA = 2, -- vida por segundo deitado
+	DESCANSO_SOFA = 0.7, -- vida por segundo sentado no sofá
+	PIA_GOLES = 4, PIA_SEDE = 35, PIA_VOLTA = 90, -- goles por casa, sede que cada um mata, segundos para voltar um
+	COZIDO_VALE = 1.5, -- comida esquentada no fogão mata mais fome
+	HORTA_VOLTA = 300,
 	MOVEL_TEMPO = 0.35,
 	MOVEL_FECHA = 40, -- móvel aberto fecha sozinho depois disso, se não tiver ninguém perto
 	MOVEL_VOLTA = 300, -- segundos até um móvel esvaziado ter coisa de novo

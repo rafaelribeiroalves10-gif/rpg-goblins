@@ -273,6 +273,7 @@ local function aoPersonagem(char: Model)
 	parar()
 	afastar(false)
 	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	hum.Died:Connect(parar)
 	hum.Seated:Connect(function(ativo: boolean, assento: BasePart?)
 		local carro = if ativo and assento then assento.Parent else nil
 		afastar(carro ~= nil and carro:GetAttribute("Tipo") == "caminhao")

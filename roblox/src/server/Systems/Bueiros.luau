@@ -2,8 +2,8 @@
 -- Tampas de bueiro (mapa da escola): chapas de ferro que correm para o lado e abrem o buraco da escada do esgoto
 -- (Shared/EsgotoModelo). Segurar E de cima, ou de baixo no alto da escada. Quem decide é o servidor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
+local Deslizar = require(script.Parent.Deslizar)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EsgotoModelo = require(ReplicatedStorage.Shared.EsgotoModelo)
 
@@ -71,7 +71,7 @@ local function criar(pasta: Instance, b: EsgotoModelo.Bueiro)
 		if mexendo or not hum or hum.Health <= 0 then return end
 		mexendo = true
 		aberto = not aberto
-		TweenService:Create(tampa, TweenInfo.new(TEMPO, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = if aberto then corrida else fechada }):Play()
+		Deslizar.mover(tampa, if aberto then corrida else fechada, TEMPO)
 		task.delay(TEMPO, function()
 			mexendo = false
 			a.ActionText = if aberto then "Fechar" else "Abrir"

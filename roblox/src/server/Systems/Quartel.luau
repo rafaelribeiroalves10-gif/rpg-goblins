@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
 local Moveis = require(ReplicatedStorage.Shared.MoveisModelo)
 local QuartelModelo = require(ReplicatedStorage.Shared.QuartelModelo)
+local Casas = require(script.Parent.Casas)
 local Inventario = require(script.Parent.Inventario)
 local Portas = require(script.Parent.Portas)
 local Porte = require(script.Parent.Porte)
@@ -62,6 +63,7 @@ export type Escada = (m: Instance, cx: any, pos: Vector3, giro: CFrame?) -> ()
 function Quartel.mobiliar(m: Instance, lista: Moveis.Lista, quadro: CFrame)
 	for i, b in lista do
 		if i % 400 == 0 then task.wait() end
+		if b.uso then Casas.ligar(m, b, quadro); continue end
 		local p = Instance.new("Part")
 		p.Name = if b.fixa then "Fixa" else "Movel"
 		p.Anchored = true

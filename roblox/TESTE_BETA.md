@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.91.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.92.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.91.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.92.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -849,3 +849,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 3. Atire através da grama e do arbusto: a bala passa.
 4. Painel (P) → MUNDO → **GRAMA: LIGADA**: desligue e ligue olhando o FPS, principalmente no celular.
 5. Entre no esgoto: não pode ter grama lá dentro.
+
+## Novo na 0.92 (bairrinhos, casas que funcionam e portas)
+1. Painel (P) → IR PARA → **BAIRRINHO (SOBRADO)**: entre na casa, suba a escada até o quarto e desça. Não pode prender.
+2. Leve dano, deite na **cama** e veja a vida subir; ande para levantar. O boneco tem de ficar de barriga para cima no colchão.
+3. Sente no **sofá**, beba na **torneira** até secar, esquente uma comida no **fogão**, acenda a **luz**.
+4. Feche a porta, **T** por dentro para trancar e chame zumbis: tem de aguentar bem mais pancada. Abrir destranca.
+5. Na **horta** ali perto: colha e beba na bomba.
+6. Abra portas de casa, gavetas, porta de carro e tampa de bueiro: movimento liso, fechando no lugar certo.
+7. Aperte R e troque de arma: ao voltar, a arma não pode estar cheia. Role recarregando: cancela.
+8. Na escopeta: R, atire, R de novo: um cartucho de cada vez.
+9. Recarregue sentado na moto: o carregador não pode ficar no ar. Olhe o FPS no celular andando pelos bairrinhos.

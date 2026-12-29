@@ -218,6 +218,7 @@ local function fogao(I: L, AB: A, q: CFrame, cor: Color3)
 	for k = 0, 3 do cilindro(V, -0.65 + k % 2 * 1.3, 3.32, -0.5 + math.floor(k / 2), 0.36, 0.1, "y", FERRO, M.Metal); cilindro(V, -0.9 + k * 0.6, 2.95, 1.2, 0.13, 0.14, "z", PRETO) end; cilindro(V, -0.65, 3.75, -0.5, 0.5, 0.75, "y", FERRO_CL, M.Metal); V(0, 4, -1.1, 2.8, 1.5, 0.1, cor, M.Metal)
 	local f, _, P = Moveis.folha(q * CFrame.new(0, 0.55, 1.08), CFrame.Angles(math.rad(88), 0, 0))
 	P(0, 1.05, 0, 2.6, 2.1, 0.12, cor, M.Metal); P(0, 1.05, 0.05, 1.8, 1.1, 0.08, PRETO, M.Glass); P(0, 1.9, 0.14, 2, 0.12, 0.12, CROMO, M.Metal)
+	Moveis.usar(I, q, "fogao", 0, 3.7, 1.1)
 	Moveis.guarda(AB, q, "Forno", "cozinha", "metal", Vector3.new(0, 1.8, 1.2), 0.6, { f }, { Vector3.new(0, 1.66, 0.2) })
 end
 -- armário de parede da cozinha: três portas; q no chão, encostado na parede; 4.6 de largura

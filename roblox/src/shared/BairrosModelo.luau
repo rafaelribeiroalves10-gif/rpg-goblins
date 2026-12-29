@@ -176,6 +176,63 @@ local function plantar(cheio: { Area })
 	for _, a in troncos do table.insert(areas, a) end -- entulho e zumbi não nascem dentro do tronco
 end
 
+-- ===================== quadras do miolo =====================
+-- casas de quintal no meio de cada fatia, em ruazinhas de terra: duas fileiras de frente uma para a outra
+type Quadra = { giro: number, lotes: { CidadeModelo.Lote }, terra: { { number } }, hortas: { { number } } }
+local quadras: { Quadra } = {}
+local VAO, TERRA_L, POR_FATIA = 4.6, 9, 13 -- vão livre em volta de cada casa, largura da ruazinha, casas por fatia
+-- só dentro do anel de fora: entre as travessas de dentro e as de fora
+local function noMiolo(giro: number, x0: number, z0: number, x1: number, z1: number): boolean
+	for _, x in { x0, x1 } do
+		for _, z in { z0, z1 } do
+			local p = CFrame.Angles(0, giro, 0) * Vector3.new(x, 0, z)
+			local maior = 0
+			for i = 1, 6 do local a = RuasModelo.giro(i) + math.pi / 6; maior = math.max(maior, p.X * math.sin(a) + p.Z * math.cos(a)) end
+			if maior > 560 or maior < 240 then return false end
+		end
+	end
+	return true
+end
+local function fazerQuadras(cabe: (giro: number, x0: number, z0: number, x1: number, z1: number) -> boolean, marca: (giro: number, x0: number, z0: number, x1: number, z1: number) -> ())
+	for w = 1, 6 do
+		local giro = RuasModelo.giro(w) + math.pi / 6
+		local r = sorteador(6100 + w * 173)
+		local Q: Quadra = { giro = giro, lotes = {}, terra = {}, hortas = {} }
+		local vagas: { { x: number, z: number, frente: string, w: number, d: number } } = {}
+		for zr = 262, 548, 6 do -- meio da ruazinha
+			for _, l in { 1, -1 } do
+				local x = -300
+				while x < 300 do
+					local lw, d = r(16.5, 19.9), r(19, 22.5)
+					local z0 = if l > 0 then zr - VAO else zr - TERRA_L - d - VAO
+					if noMiolo(giro, x, z0, x + lw, z0 + d + TERRA_L + VAO) and cabe(giro, x - VAO, z0, x + lw + VAO, z0 + d + TERRA_L + 2 * VAO) then
+						marca(giro, x - VAO * 0.5, z0, x + lw + VAO * 0.5, z0 + d + TERRA_L + 2 * VAO)
+						table.insert(vagas, { x = x, z = if l > 0 then zr + TERRA_L else zr - TERRA_L - d, frente = if l > 0 then "S" else "N", w = lw, d = d })
+						x += lw + VAO
+					else x += 5 end
+				end
+			end
+		end
+		if #vagas > POR_FATIA then -- fica um bairrinho: as mais perto de duas delas
+			local a, b = vagas[math.floor(r(1, #vagas + 0.99))], vagas[math.floor(r(1, #vagas + 0.99))]
+			local function longe(v: any): number return math.min(math.sqrt((v.x - a.x) ^ 2 + (v.z - a.z) ^ 2), math.sqrt((v.x - b.x) ^ 2 + (v.z - b.z) ^ 2)) end
+			table.sort(vagas, function(p, q) local dp, dq = longe(p), longe(q); return if dp ~= dq then dp < dq else p.x < q.x end)
+			while #vagas > POR_FATIA do table.remove(vagas) end
+		end
+		for k, v in vagas do
+			if k == 1 and #vagas > 3 or k == 7 then -- horta com bomba d'água no lugar de uma casa
+				table.insert(Q.hortas, { v.x + v.w / 2, v.z + v.d / 2 })
+				continue
+			end
+			local q = r(0, 1)
+			local tipo = if q < 0.78 then "casa" elseif q < 0.9 then "loja" else "ruina"
+			table.insert(Q.lotes, { x0 = v.x, x1 = v.x + v.w, z0 = v.z, z1 = v.z + v.d, frente = v.frente, tipo = tipo, andares = if r(0, 1) < 0.45 then 2 else 1, sem = math.floor(r(1, 999999)) })
+			table.insert(Q.terra, { v.x - 2, if v.frente == "S" then v.z - TERRA_L + 1 else v.z + v.d, v.w + 4, TERRA_L - 1 })
+		end
+		table.insert(quadras, Q)
+	end
+end
+
 local function planejar(): { LadoPronto }
 	local ja = lados
 	if ja then return ja end
@@ -254,6 +311,23 @@ local function planejar(): { LadoPronto }
 			table.insert(cheio, q); table.insert(areas, q)
 		end,
 	})
+	local novas: { Area } = {}
+	fazerQuadras(function(giro, x0, z0, x1, z1)
+		local q: Area = { giro = giro, x0 = x0, z0 = z0, x1 = x1, z1 = z1 }
+		for _, a in cheio do if cruzam(q, a) then return false end end
+		for _, a in novas do if cruzam(q, a) then return false end end
+		return true
+	end, function(giro, x0, z0, x1, z1) table.insert(novas, { giro = giro, x0 = x0, z0 = z0, x1 = x1, z1 = z1 }) end)
+	for _, Q in quadras do -- o que ficou de verdade: casa com a terra da frente; horta
+		for _, l in Q.lotes do
+			local a: Area = { giro = Q.giro, x0 = l.x0 - 0.4, x1 = l.x1 + 0.4, z0 = l.z0 - (if l.frente == "S" then TERRA_L - 1 else 0.4), z1 = l.z1 + (if l.frente == "N" then TERRA_L - 1 else 0.4) }
+			table.insert(cheio, a); table.insert(areas, a)
+		end
+		for _, h in Q.hortas do
+			local a: Area = { giro = Q.giro, x0 = h[1] - 8.6, x1 = h[1] + 8.6, z0 = h[2] - 8, z1 = h[2] + 8 }
+			table.insert(cheio, a); table.insert(areas, a)
+		end
+	end
 	plantar(cheio)
 	lados = L
 	return L
@@ -298,6 +372,22 @@ function BairrosModelo.montar(): { Trecho }
 		table.insert(lista, { nome = `LADO {l.lado} DA {RuasModelo.RUAS[l.rua].nome} ({n})`, giro = l.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = mod.movel, abrir = mod.abrir })
 	end
 	for _, p in travessas do table.insert(lista, { nome = p.nome, giro = p.giro, solido = p.mod.solido, visual = p.mod.visual, loot = p.loot, movel = p.mod.inclinado, abrir = p.mod.abrir, escadas = p.mod.escadas, achados = p.achados, vagas = p.mod.vagas }) end
+	for n, Q in quadras do
+		local mod: CidadeModelo.Modelo = { solido = {}, visual = {}, escadas = {}, loot = {}, movel = {}, abrir = {}, carros = {} }
+		CidadeModelo.montarLotes(mod, Q.lotes)
+		local r = sorteador(3300 + n * 41)
+		for _, t in Q.terra do -- terra batida na frente, com trilha de pneu
+			table.insert(mod.visual, { o = Vector3.new(t[1], 0, t[2]), s = Vector3.new(t[3], 0.06, t[4]), c = hex("#7d6b50"), mat = M.Ground })
+			for _, d in { 2.4, 5.2 } do table.insert(mod.visual, { o = Vector3.new(t[1] + 0.5, 0.06, t[2] + d), s = Vector3.new(t[3] - 1, 0.03, 0.8), c = hex("#665740"), mat = M.Ground }) end
+		end
+		local I = mod.movel or {}
+		for _, h in Q.hortas do
+			table.insert(mod.visual, { o = Vector3.new(h[1] - 8, 0, h[2] - 7.4), s = Vector3.new(16, 0.06, 14.8), c = hex("#7d6b50"), mat = M.Ground })
+			for _, x in { -4, 4 } do Moveis.horta(I, CFrame.new(h[1] + x, 0, h[2] - 3.6), r); Moveis.horta(I, CFrame.new(h[1] + x, 0, h[2] + 4.4), r) end
+			Moveis.bomba(I, CFrame.new(h[1], 0, h[2] + 0.4) * CFrame.Angles(0, math.pi / 2, 0))
+		end
+		table.insert(lista, { nome = `QUADRA {n}`, giro = Q.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = I, abrir = mod.abrir })
+	end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })
 	local rio = RioModelo.montar()

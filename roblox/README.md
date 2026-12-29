@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.91.0)
+## Versão beta (0.92.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -287,7 +287,6 @@ Números em `Config.ONDA_*`, `PORTAO_BATIDAS`, `ZUMBI_BLINDADO`, `ZUMBIS_NOITE`.
 - Direita: três dedos no cabo, indicador no gatilho, polegar do outro lado. Esquerda: por baixo da telha (escopetas, sniper e fuzis),
   no cabo da frente (giratória, bazuca e teleguiada) ou no cabo do machado. Os dedos da esquerda ficam presos nela e vão junto na recarga.
 - Faca, machado e chave inglesa: o cabo inteiro sai da mão com quatro dedos fechados em volta. Granada: os dedos abraçam por um lado.
-- Dirigindo, os dedos da mão esquerda somem (ela está no guidão ou no volante).
 
 ### Novidades da 0.69.1: mãos sem dedos
 - Os dedos em volta das armas saíram de todas (jogadores e Paciente Zero): a mão volta a ser o bloco liso, com o cabo entrando nela.
@@ -496,6 +495,24 @@ cada uma saindo um pouco diferente. Só o tronco das árvores colide.
 - O chão do mapa virou gramado. As moitinhas em pé são de cada cliente, só em volta da câmera, com peças reaproveitadas:
   `Shared/GramaModelo` diz onde nasce (nunca em rua, casa, beco ou rio) e `Controllers/GramaMundo` desenha.
 - Alcance e quantidade: `GRAMA_*` no `Config` (no celular é menor). No painel, **GRAMA: LIGADA** liga e desliga.
+
+## Bairrinhos no miolo, casas que funcionam e portas lisas (0.92.0)
+**Mapa**: os terrenos vazios entre as ruas ganharam seis bairrinhos (`fazerQuadras` em `BairrosModelo`), com casas
+soltas, frente de terra batida e hortas com bomba d'água. Só entram onde cabem, sem encostar em rua, beco ou prédio.
+
+**Casas** (sistema `Casas`; os pontos vêm marcados nos modelos por `Moveis.usar`, em qualquer prédio que tenha o móvel):
+- Cama: DESCANSAR deita e a vida volta 2 por segundo; andar, sacar arma ou levar dano levanta. Sangrando, com fome ou
+  com sede não melhora. Sofá: SENTAR, 0,7 por segundo.
+- Torneira: 4 goles por casa, volta um a cada 90 s. Fogão: esquenta a comida da mochila, que mata 1,5x mais fome.
+- Luz: acende e apaga. Porta da casa: tecla T, por dentro, tranca; os zumbis precisam de 14 batidas em vez de 5.
+- Horta: colhe fruta ou milho e nasce de novo em 5 min. Bomba: água à vontade.
+- Sobrado (lote fundo) tem escada e quarto em cima. Números em `Config` (`DESCANSO_*`, `PIA_*`, `COZIDO_VALE`...).
+
+**Portas**: quem anima é o cliente (`PortasSom`, `Deslizar`), liso; o servidor decide e põe a folha no lugar no fim. Vale
+para portas, móveis, portas de carro e tampas de bueiro. A porta escolhe o lado livre para não atravessar parede ou móvel.
+
+**Armas e veículos**: guardar a arma ou rolar cancela a recarga; a escopeta não recarrega mais em dobro; recarregando
+sentado a peça não flutua; o carregador estendido entra na animação; descer da metralhadora cancela a troca da fita.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

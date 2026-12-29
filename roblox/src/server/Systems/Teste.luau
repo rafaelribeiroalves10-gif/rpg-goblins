@@ -100,6 +100,7 @@ local function lugar(nome: string): Vector3?
 		if nome == "barreira" then return RuasModelo.ponto(6, 2, 592, 4) end
 		if nome == "rio" then return RuasModelo.ponto(4, 22, 604, 4) end
 		if nome == "rioOutroLado" then return RuasModelo.ponto(4, 0, 768, 4) end
+		if nome == "bairrinho" then return CFrame.Angles(0, RuasModelo.giro(1) + math.pi / 6, 0) * Vector3.new(-66, 4, 409) end -- na porta de um sobrado do miolo
 		if nome == "parque" then return RuasModelo.ponto(2, -18, 365, 4) end
 		if nome == "morroTopo" or nome == "dentroShopping" then
 			for _, g in BairrosModelo.predios() do

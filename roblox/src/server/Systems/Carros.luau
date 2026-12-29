@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Deslizar = require(script.Parent.Deslizar)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Itens = require(ReplicatedStorage.Shared.Itens)
 local CarroModelo = require(ReplicatedStorage.Shared.CarroModelo)
@@ -135,8 +136,7 @@ end
 type Aberta = { dobradica: BasePart, fechado: CFrame, aberto: CFrame, vao: { BasePart }, pasta: Model }
 type Mexe = { pecas: { [string]: CarroModelo.Peca }, abertas: { [string]: Aberta }, segurando: number, fecharEm: number }
 
-local ABRE = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local FECHA = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local ABRE, FECHA = 0.55, 0.45 -- s
 
 local function abrir(v: CarroModelo.Vaga, mx: Mexe, nome: string)
 	local pc = mx.pecas[nome]
@@ -177,7 +177,7 @@ local function abrir(v: CarroModelo.Vaga, mx: Mexe, nome: string)
 	end
 	m.Parent = pasta
 	mx.abertas[nome] = { dobradica = dob, fechado = fechado, aberto = aberto, vao = vao, pasta = m }
-	TweenService:Create(dob, ABRE, { CFrame = aberto }):Play()
+	Deslizar.mover(dob, aberto, ABRE)
 	for _, b in vao do TweenService:Create(b, TweenInfo.new(0.15), { Transparency = 0 }):Play() end
 end
 
@@ -185,8 +185,8 @@ local function fechar(mx: Mexe, nome: string)
 	local a = mx.abertas[nome]
 	if not a then return end
 	mx.abertas[nome] = nil
-	TweenService:Create(a.dobradica, FECHA, { CFrame = a.fechado }):Play()
-	task.delay(FECHA.Time, function()
+	Deslizar.mover(a.dobradica, a.fechado, FECHA, true)
+	task.delay(FECHA + 0.05, function()
 		a.pasta:Destroy() -- fechada, volta a ser só a lataria do carro
 	end)
 end

@@ -852,13 +852,16 @@ local function recarregar(j: Player)
 	tool:SetAttribute("Recarregando", true)
 	local faltam = cap - (tool:GetAttribute("Municao") :: number? or 0)
 	tool:SetAttribute("RecargaQtd", if calibre then math.min(faltam, contarMunicao(j, calibre)) else faltam) -- quantos cartuchos a animação põe
-	tool:SetAttribute("RecargaInicio", workspace:GetServerTimeNow()) -- os clientes sincronizam a animação
+	local minha = workspace:GetServerTimeNow()
+	tool:SetAttribute("RecargaInicio", minha) -- os clientes sincronizam a animação
+	-- esta recarga ainda é a que vale? (atirar, rolar ou guardar a arma cancela; outra recarga pode ter começado depois)
+	local function vale(): boolean return tool:GetAttribute("RecargaInicio") == minha and tool:GetAttribute("Recarregando") == true and tool.Parent == char end
 	task.spawn(function()
 		if d.recarga == "carregador" then
 			-- completa o carregador no fim da animação (se não guardou a arma nem morreu), com o que tiver
 			task.wait(d.tempoRecarga)
 			local hum = char:FindFirstChildOfClass("Humanoid")
-			if tool:GetAttribute("Recarregando") and tool.Parent == char and hum and hum.Health > 0 then
+			if vale() and hum and hum.Health > 0 then
 				local mun = tool:GetAttribute("Municao") :: number? or 0
 				local falta = math.max(0, cap - mun)
 				local veio = if calibre then gastarMunicao(j, calibre, math.min(falta, contarMunicao(j, calibre))) else falta
@@ -868,7 +871,7 @@ local function recarregar(j: Player)
 			while true do
 				task.wait(d.tempoRecarga)
 				-- parou se atirou, guardou a arma, morreu ou acabou a munição
-				if not tool:GetAttribute("Recarregando") or tool.Parent ~= char then break end
+				if not vale() then break end
 				local hum = char:FindFirstChildOfClass("Humanoid")
 				if not hum or hum.Health <= 0 then break end
 				if calibre and gastarMunicao(j, calibre, 1) < 1 then
@@ -880,7 +883,7 @@ local function recarregar(j: Player)
 				if mun >= cap then break end
 			end
 		end
-		tool:SetAttribute("Recarregando", false)
+		if tool:GetAttribute("RecargaInicio") == minha then tool:SetAttribute("Recarregando", false) end
 	end)
 end
 
@@ -957,6 +960,9 @@ function Armas.criarFerramenta(tipo: string): Tool
 	local t = modelos[tipo]:Clone()
 	t.Equipped:Connect(function()
 		t:SetAttribute("SacadoEm", os.clock())
+	end)
+	t.Unequipped:Connect(function() -- guardou no meio da recarga: tem de recarregar de novo
+		if t:GetAttribute("Recarregando") then t:SetAttribute("Recarregando", false) end
 	end)
 	return t
 end

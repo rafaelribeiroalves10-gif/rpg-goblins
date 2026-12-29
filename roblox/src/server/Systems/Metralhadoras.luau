@@ -266,6 +266,7 @@ local function recarregar(j: Player, v: Model)
 	task.delay(Config.METRALHADORA_RECARGA, function()
 		if v:GetAttribute("MetRecarregando") ~= inicio or not instalada(v) then return end
 		v:SetAttribute("MetRecarregando", nil)
+		if daMetralhadora(j) ~= v then return end -- desceu antes de acabar
 		local agora = v:GetAttribute("MetMunicao") :: number? or 0
 		local n = math.min(cap - agora, Inventario.contar(j, CALIBRE))
 		if n > 0 then

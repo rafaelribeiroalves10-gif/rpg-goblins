@@ -39,6 +39,8 @@ local function rolar(j: Player, quando: any)
 	local t0 = workspace:GetServerTimeNow()
 	if typeof(quando) == "number" and quando == quando and quando <= t0 and quando >= t0 - 0.35 then t0 = quando end
 	char:SetAttribute("Rolando", t0)
+	local arma = char:FindFirstChildOfClass("Tool")
+	if arma and arma:GetAttribute("Recarregando") then arma:SetAttribute("Recarregando", false) end -- rolar cancela a recarga
 	task.delay(Config.ROLAR_TEMPO + 0.2, function()
 		if char:GetAttribute("Rolando") == t0 then char:SetAttribute("Rolando", nil) end
 	end)
