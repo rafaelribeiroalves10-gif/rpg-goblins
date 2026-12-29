@@ -81,6 +81,14 @@ local function invisivel(nome: string, cf: CFrame, pai: Instance): Part
 	return p
 end
 
+-- onde o motorista põe as mãos e os pés (Controllers/AnimCorpo)
+local function apoio(nome: string, pai: BasePart, pos: Vector3)
+	local a = Instance.new("Attachment")
+	a.Name = nome
+	a.Position = pos
+	a.Parent = pai
+end
+
 -- quem está dentro entra no grupo dos veículos (não bate nos zumbis) e volta ao normal quando desce
 local function grupo(char: Instance?, nome: string)
 	if not char then return end
@@ -125,10 +133,13 @@ local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 	visual.Parent = modelo
 	local rodas: { [string]: (CFrame, BasePart) -> () } = {}
 	local bancos: { ViaturaModelo.Banco }
+	local cfVolante = web * T.VOLANTE
+	local volanteP = invisivel("Volante", cfVolante, modelo) -- o cliente gira (Controllers/Rodas)
 	local paredes: { Types.Caixa } = {}
 	if caminhao then
 		Pecas.soldar(caminhao.corpo, web, raiz, visual) -- as paredes dele são as próprias chapas
 		for nome, L in caminhao.rodas do rodas[nome] = function(q, p) Pecas.soldar(L, q, p, visual) end end
+		Pecas.soldar(caminhao.volante, cfVolante, volanteP, visual)
 		bancos = caminhao.bancos
 	else
 		local mod = ViaturaModelo.montar()
@@ -138,6 +149,7 @@ local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 				for _, cx in L do Caixas.criar(cx, q, Vector3.one, p, visual) end
 			end
 		end
+		for _, cx in mod.volante do Caixas.criar(cx, cfVolante, Vector3.one, volanteP, visual) end
 		bancos, paredes = mod.bancos, mod.solidos
 	end
 	-- paredes que colidem (invisíveis): laterais e tampa da carroceria, cabine e capô
@@ -155,6 +167,15 @@ local function construir(cf: CFrame, tipo: Tipo, carga: any?): Viatura
 		w.Part0, w.Part1 = raiz, p
 		w.Parent = p
 		p.Parent = modelo
+	end
+	do
+		local m = Instance.new("Motor6D")
+		m.Name = "JVolante"
+		m.Part0, m.Part1 = raiz, volanteP
+		m.C0 = raiz.CFrame:ToObjectSpace(cfVolante)
+		m.Parent = volanteP
+		apoio("MaoD", volanteP, T.MAO_D); apoio("MaoE", volanteP, T.MAO_E)
+		apoio("PeD", raiz, raiz.CFrame:PointToObjectSpace((web * CFrame.new(T.PE_D)).Position)); apoio("PeE", raiz, raiz.CFrame:PointToObjectSpace((web * CFrame.new(T.PE_E)).Position))
 	end
 	-- rodas: peça invisível no centro de cada uma, presa por Motor6D (o cliente gira e vira as da frente)
 	for nome, centro in T.RODAS do

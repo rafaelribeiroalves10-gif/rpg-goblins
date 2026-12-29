@@ -10,12 +10,12 @@
 --            capô, laterais da cabine) — para dar para ficar em pé lá atrás com ela andando;
 --   rodas:   FE/FD (dianteiras, viram) e TE/TD, com o centro em RODAS;
 --   bancos:  6 lugares { pos = onde fica o assento (em cima da almofada), olha = para onde a pessoa olha,
---            motorista = true no volante };   EM_PE = pontos do piso livre da carroceria (para subir em pé).
+--            motorista = true no volante };   volante: aro e raios, no quadro VOLANTE (gira no Z);     EM_PE = pontos do piso livre da carroceria (para subir em pé).
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
 export type Banco = { pos: Vector3, olha: Vector3, motorista: boolean }
-export type Modelo = { corpo: { Caixa }, solidos: { Caixa }, rodas: { [string]: { Caixa } }, bancos: { Banco } }
+export type Modelo = { corpo: { Caixa }, solidos: { Caixa }, rodas: { [string]: { Caixa } }, volante: { Caixa }, bancos: { Banco } }
 
 local ViaturaModelo = {}
 
@@ -27,6 +27,10 @@ ViaturaModelo.ESCAPAMENTO = Vector3.new(0.85, 1.15, -10.4) -- ponta do escapamen
 ViaturaModelo.LARGURA = 6.6
 ViaturaModelo.COMPRIMENTO = 19.4
 ViaturaModelo.CENTRO_Z = -1.4 -- meio do comprimento (de -11.1 a +8.2)
+-- meio do volante, com o Z no eixo da coluna (o topo deita para a frente); as mãos no aro e os pés no assoalho
+ViaturaModelo.VOLANTE = CFrame.new(1.4, 4.78, 2.3) * CFrame.Angles(math.rad(28), 0, 0)
+ViaturaModelo.MAO_D, ViaturaModelo.MAO_E = Vector3.new(-0.62, 0.14, -0.06), Vector3.new(0.62, 0.14, -0.06)
+ViaturaModelo.PE_D, ViaturaModelo.PE_E = Vector3.new(0.95, 2.3, 2.5), Vector3.new(1.85, 2.3, 2.5)
 ViaturaModelo.PISO = 2.5 -- altura do piso da carroceria
 -- pontos livres para ficar em pé atrás dos bancos (fora do anel da metralhadora, se ela estiver instalada)
 ViaturaModelo.EM_PE = {
@@ -129,9 +133,14 @@ function ViaturaModelo.montar(): Modelo
 	B(1.0, 3.75, 2.65, 0.9, 0.4, 0.06, hex("#c9a23a"), M.Neon) -- mostradores (acesos)
 	B(-0.6, 3.65, 2.6, 0.6, 0.3, 0.1, hex("#141414"))
 	-- volante (esquerda) e coluna
-	B(1.35, 3.2, 2.1, 0.25, 0.25, 0.8, PRETO, M.Metal)
-	B(0.85, 3.45, 1.85, 1.25, 1.25, 0.15, PRETO, M.Rubber)
-	B(1.05, 3.65, 1.8, 0.85, 0.85, 0.15, hex("#3a3d41"), M.Metal)
+	for k = 0, 2 do B(1.3, 4.1 + k * 0.19, 2.72 - k * 0.12, 0.2, 0.24, 0.3, PRETO, M.Metal) end -- coluna
+	local W: { Caixa } = {} -- o volante: aro de oito lados em blocos, três raios e o miolo
+	local function A(x: number, y: number, sx: number, sy: number, sz: number, c: Color3, m: Enum.Material) table.insert(W, { o = Vector3.new(x - sx / 2, y - sy / 2, -sz / 2), s = Vector3.new(sx, sy, sz), c = c, mat = m }) end
+	for _, l in { -1, 1 } do
+		A(0, l * 0.6, 0.6, 0.14, 0.14, PRETO, M.Rubber); A(l * 0.6, 0, 0.14, 0.6, 0.14, PRETO, M.Rubber)
+		for _, h in { -1, 1 } do A(l * 0.4, h * 0.51, 0.24, 0.14, 0.14, PRETO, M.Rubber); A(l * 0.51, h * 0.38, 0.14, 0.24, 0.14, PRETO, M.Rubber) end
+	end
+	A(0, 0, 1.1, 0.12, 0.08, hex("#3a3d41"), M.Metal); A(0, -0.3, 0.12, 0.5, 0.08, hex("#3a3d41"), M.Metal); A(0, 0, 0.32, 0.32, 0.18, PRETO, M.Rubber); A(0, 0.6, 0.16, 0.16, 0.16, hex("#c9a23a"), M.SmoothPlastic) -- risco amarelo no topo: dá para ver girar
 	B(0.1, 2.25, 1.0, 0.3, 1.0, 0.3, PRETO, M.Metal) -- alavanca de câmbio
 	B(0.05, 3.25, 0.95, 0.4, 0.3, 0.4, hex("#3a3d41"), M.Plastic)
 	-- para-brisa de moldura em pé (sem toldo)
@@ -226,7 +235,7 @@ function ViaturaModelo.montar(): Modelo
 		{ pos = Vector3.new(-2.05, 3.3, -2.1), olha = Vector3.xAxis, motorista = false },
 		{ pos = Vector3.new(-2.05, 3.3, -4.3), olha = Vector3.xAxis, motorista = false },
 	}
-	return { corpo = C, solidos = S, rodas = rodas, bancos = bancos }
+	return { corpo = C, solidos = S, rodas = rodas, volante = W, bancos = bancos }
 end
 
 return ViaturaModelo

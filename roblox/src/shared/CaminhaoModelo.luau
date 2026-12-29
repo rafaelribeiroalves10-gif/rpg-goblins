@@ -10,7 +10,7 @@ type Lista = Moveis.Lista
 export type Banco = { pos: Vector3, olha: Vector3, motorista: boolean }
 -- folha que mexe: as peças vêm fechadas no quadro do `pivo`; `passos` = onde o pivô para, do fechado para o aberto
 export type Folha = { pivo: CFrame, passos: { CFrame }, pecas: Lista }
-export type Modelo = { corpo: Lista, rodas: { [string]: Lista }, bancos: { Banco }, folhas: { Folha }, carga: { Lista } }
+export type Modelo = { corpo: Lista, rodas: { [string]: Lista }, volante: Lista, bancos: { Banco }, folhas: { Folha }, carga: { Lista } }
 
 local CaminhaoModelo = {}
 
@@ -19,6 +19,10 @@ CaminhaoModelo.LARGURA = 7.2
 CaminhaoModelo.COMPRIMENTO = 24
 CaminhaoModelo.CENTRO_Z = -0.5 -- de -12.5 a +11.5
 CaminhaoModelo.PISO = 3.4 -- piso do baú
+-- meio do volante, com o Z no eixo da coluna (o topo deita para a frente); as mãos no aro e os pés no assoalho
+CaminhaoModelo.VOLANTE = CFrame.new(1.7, 6.5, 8.75) * CFrame.Angles(math.rad(36), 0, 0)
+CaminhaoModelo.MAO_D, CaminhaoModelo.MAO_E = Vector3.new(-0.7, 0.16, -0.06), Vector3.new(0.7, 0.16, -0.06)
+CaminhaoModelo.PE_D, CaminhaoModelo.PE_E = Vector3.new(1.25, 3.42, 8.25), Vector3.new(2.15, 3.42, 8.25)
 CaminhaoModelo.ESCAPAMENTO = Vector3.new(-3.3, 1.6, 2.6)
 CaminhaoModelo.EM_PE = {} :: { Vector3 }
 CaminhaoModelo.PORTAS = { Vector3.new(3.9, 4.4, 8), Vector3.new(-3.9, 4.4, 8) } -- aviso de dirigir e o do carona
@@ -76,9 +80,17 @@ local function cabine(L: Lista, AZUL: Color3, AZUL_ESC: Color3, nome: string)
 	end
 	-- por dentro: painel com relógios, volante, câmbio, bancos
 	V(0, 5.5, 10.6, 6.5, 1, 0.7, FERRO, M.Metal); V(1.7, 6.05, 10.4, 1.7, 0.5, 0.4, PRETO); for _, x in { 1.35, 2.05 } do cilindro(V, x, 6.08, 10.18, 0.2, 0.06, "z", hex("#c9a23a"), M.Neon) end; V(-1.6, 5.55, 10.22, 1.3, 0.5, 0.06, PRETO)
-	V(1.7, 5.5, 9.85, 0.14, 0.14, 0.9, PRETO, M.Metal, 34, 0, 0); for k = 0, 7 do V(1.7 + math.sin(k * math.pi / 4) * 0.66, 5.8 + math.cos(k * math.pi / 4) * 0.56, 9.45 + math.cos(k * math.pi / 4) * 0.36, 0.56, 0.13, 0.13, BORRACHA, nil, 0, 0, -k * 45) end; V(1.7, 5.8, 9.45, 1.2, 0.14, 0.1, FERRO)
+	V(1.7, 5.92, 9.55, 0.16, 0.16, 1.4, PRETO, M.Metal, 34, 0, 0) -- coluna do volante
 	V(0.1, 4.3, 8.6, 0.12, 1.9, 0.12, PRETO, M.Metal, -10, 0, 0); V(0.1, 5.3, 8.44, 0.3, 0.3, 0.3, VERMELHO)
 	for _, x in { -1.7, 1.7 } do V(x, 4.05, 7.1, 1.7, 1.3, 1.8, PRETO); V(x, 4.75, 7.1, 1.9, 0.3, 2, hex("#5a4a3c"), M.Fabric); V(x, 6, 6.1, 1.9, 2.3, 0.4, hex("#5a4a3c"), M.Fabric, -6, 0, 0); V(x, 6, 6.34, 0.24, 2.2, 0.06, AMARELO, nil, -6, 0, 0) end
+end
+
+local function volante(): Lista
+	local L: Lista = {}
+	local _, V = pincel(L, C0)
+	for k = 0, 7 do local a = k * math.pi / 4; V(math.sin(a) * 0.7, math.cos(a) * 0.7, 0, 0.62, 0.14, 0.14, if k == 0 then AMARELO else BORRACHA, nil, 0, 0, -k * 45) end -- lado amarelo no topo: dá para ver girar
+	V(0, 0, 0, 1.3, 0.12, 0.08, FERRO, M.Metal); V(0, -0.35, 0, 0.12, 0.62, 0.08, FERRO, M.Metal); cilindro(V, 0, 0, -0.02, 0.2, 0.18, "z", PRETO)
+	return L
 end
 
 local function chassi(L: Lista)
@@ -162,7 +174,7 @@ function CaminhaoModelo.base(cor: Color3, escura: Color3, nome: string): Modelo
 	local rodas: { [string]: Lista } = {}
 	for n, p in CaminhaoModelo.RODAS do rodas[n] = roda(math.sign(p.X), escura) end
 	return {
-		corpo = L, rodas = rodas, folhas = {}, carga = {},
+		corpo = L, rodas = rodas, volante = volante(), folhas = {}, carga = {},
 		bancos = {
 			{ pos = Vector3.new(1.7, 5, 7.3), olha = Vector3.zAxis, motorista = true },
 			{ pos = Vector3.new(-1.7, 5, 7.3), olha = Vector3.zAxis, motorista = false },

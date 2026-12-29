@@ -50,6 +50,14 @@ local function junta(nome: string, pai: BasePart, filho: BasePart)
 	m.Parent = filho
 end
 
+-- onde o piloto põe as mãos e os pés (Controllers/AnimCorpo)
+local function apoio(nome: string, pai: BasePart, pos: Vector3)
+	local a = Instance.new("Attachment")
+	a.Name = nome
+	a.Position = pos
+	a.Parent = pai
+end
+
 local function yawDe(cf: CFrame): number
 	local look = cf.LookVector
 	return math.atan2(-look.X, -look.Z)
@@ -97,6 +105,8 @@ local function construir(c: { motoCor: string, motoDesgaste: number }, cf: CFram
 	local rodaF = invisivel("RodaF", cfRodaF, modelo)
 	local rodaT = invisivel("RodaT", cfRodaT, modelo)
 	junta("JGarfo", raiz, garfo)
+	apoio("MaoD", garfo, MotoModelo.MAO_D * E); apoio("MaoE", garfo, MotoModelo.MAO_E * E)
+	apoio("PeD", raiz, raiz.CFrame:PointToObjectSpace((web * CFrame.new(MotoModelo.PE_D * E)).Position)); apoio("PeE", raiz, raiz.CFrame:PointToObjectSpace((web * CFrame.new(MotoModelo.PE_E * E)).Position))
 	-- farol: o garfo está no sistema do modelo (frente = +Z local), por isso a face "Back"
 	local farol = Instance.new("SpotLight")
 	farol.Name = "Farol"

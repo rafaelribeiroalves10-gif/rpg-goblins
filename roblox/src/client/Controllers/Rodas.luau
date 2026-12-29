@@ -1,5 +1,5 @@
 --!strict
--- Gira as rodas e vira o guidão de TODAS as motos e as 4 rodas das viaturas, com as da frente virando
+-- Gira as rodas e vira o guidão de TODAS as motos, e as 4 rodas e o volante das viaturas, com as da frente virando
 -- (o caminhão tem mais um eixo atrás, T2E/T2D)
 -- (efeito só visual, roda em cada cliente).
 local RunService = game:GetService("RunService")
@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config") :: ModuleScript) :: any
 local MotoModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MotoModelo") :: ModuleScript) :: any
 local ViaturaModelo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViaturaModelo") :: ModuleScript) :: any
+
+local PosesVeiculo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PosesVeiculo") :: ModuleScript) :: any
 
 local Rodas = {}
 
@@ -46,7 +48,7 @@ function Rodas.start()
 			local jF, jT, jG = junta(m, "RodaF", "JRodaF"), junta(m, "RodaT", "JRodaT"), junta(m, "Garfo", "JGarfo")
 			if jF then jF.Transform = CFrame.Angles(e.giro, 0, 0) end
 			if jT then jT.Transform = CFrame.Angles(e.giro, 0, 0) end
-			if jG then jG.Transform = CFrame.Angles(0, -e.ester * 0.45, 0) end
+			if jG then jG.Transform = CFrame.Angles(0, -e.ester * PosesVeiculo.VIRA_GUIDAO, 0) end
 		end
 		for _, m in CollectionService:GetTagged("Viatura") do
 			if not m:IsA("Model") then continue end
@@ -62,6 +64,8 @@ function Rodas.start()
 			local banco = m:FindFirstChild("Banco")
 			local alvo = if banco and banco:IsA("VehicleSeat") and banco.Occupant then banco.SteerFloat else 0
 			e.ester += (alvo - e.ester) * math.min(1, dt * 5)
+			local jV = junta(m, "Volante", "JVolante")
+			if jV then jV.Transform = CFrame.Angles(0, 0, e.ester * PosesVeiculo.VIRA_VOLANTE) end
 			for _, nome in { "FE", "FD", "TE", "TD", "T2E", "T2D" } do
 				local j = junta(m, "Roda" .. nome, "J" .. nome)
 				if j then

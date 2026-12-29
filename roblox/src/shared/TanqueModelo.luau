@@ -17,6 +17,8 @@ TanqueModelo.PISO = CaminhaoModelo.PISO
 TanqueModelo.ESCAPAMENTO = CaminhaoModelo.ESCAPAMENTO
 TanqueModelo.EM_PE = {} :: { Vector3 }
 TanqueModelo.RODAS = CaminhaoModelo.RODAS
+TanqueModelo.VOLANTE, TanqueModelo.MAO_D, TanqueModelo.MAO_E = CaminhaoModelo.VOLANTE, CaminhaoModelo.MAO_D, CaminhaoModelo.MAO_E
+TanqueModelo.PE_D, TanqueModelo.PE_E = CaminhaoModelo.PE_D, CaminhaoModelo.PE_E
 TanqueModelo.MEIO = Vector3.new(0, 6.25, -3.85) -- centro do tanque (de onde sai o estouro)
 -- a caixa de válvulas, uma de cada lado: aviso, visor e por onde a mangueira sai (x é multiplicado pelo lado)
 TanqueModelo.VALVULA = Vector3.new(4, 3, -1.4)

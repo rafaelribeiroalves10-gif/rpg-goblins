@@ -13,7 +13,9 @@ MotoModelo.EIXO_GARFO = -12 -- roda dianteira a 12 px abaixo da caixa de direç�
 MotoModelo.PIVO_RODA_T = Vector3.new(0, 5.5, -11.5)
 MotoModelo.RAIO_RODA = 5.5
 MotoModelo.ESCAPAMENTO = Vector3.new(4, 6.9, -15.4) -- ponta do escapamento (pixels), de onde sai a fumaça
-MotoModelo.BANCO = Vector3.new(0, 16.8, -3.5)
+MotoModelo.BANCO = Vector3.new(0, 16.8, -1.4)
+MotoModelo.MAO_D, MotoModelo.MAO_E = Vector3.new(-5.75, 2.5, -1), Vector3.new(5.75, 2.5, -1) -- punhos, no quadro do garfo
+MotoModelo.PE_D, MotoModelo.PE_E = Vector3.new(-4.4, 6.4, 1), Vector3.new(4.4, 6.4, 1) -- pedaleiras
 
 local hex = Color3.fromHex
 local METAL = Enum.Material.Metal

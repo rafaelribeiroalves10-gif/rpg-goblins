@@ -30,7 +30,9 @@
 --   frio: fumacinha de respiração; frio forte: o corpo treme e, parado sem arma, abraça o próprio corpo;
 --   calor forte: gotas de suor pingando da cabeça;
 --   na metralhadora da viatura: em pé no meio do anel (pernas retas por cima do "sentado"), o corpo gira junto com a
---   arma, as mãos nas manoplas e a cabeça acompanhando a altura da mira.
+--   arma, as mãos nas manoplas e a cabeça acompanhando a altura da mira;
+--   dirigindo (viatura, caminhões, moto): as mãos no volante ou no guidão, acompanhando o giro, e os pés no assoalho ou
+--   nas pedaleiras (contas em Shared/PosesVeiculo). Com arma na mão, a direita fica com ela e só a esquerda segura.
 -- Chamado pelo EfeitosArma no fim de cada quadro (depois das poses de arma), com a lista de quem está posado.
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
@@ -40,6 +42,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local PorteModelo = require(Shared:WaitForChild("PorteModelo") :: ModuleScript) :: any
 local PosesArma = require(Shared:WaitForChild("PosesArma") :: ModuleScript) :: any
+
+local PosesVeiculo = require(Shared:WaitForChild("PosesVeiculo") :: ModuleScript) :: any
 
 local AnimCorpo = {}
 
@@ -572,6 +576,31 @@ local function encherGalao(char: Model, agoraServ: number, raiz: BasePart, altur
 	return true
 end
 
+-- quem dirige: `seat` é o "Banco" do veículo; os apoios vêm prontos do servidor (Attachments no volante/garfo e na raiz)
+local function dirigir(char: Model, raizC: BasePart, seat: BasePart): boolean
+	local m = seat.Parent
+	if not m or not m:IsA("Model") then return false end
+	local raizV: BasePart? = m.PrimaryPart
+	local gira = m:FindFirstChild("Volante") or m:FindFirstChild("Garfo")
+	if not raizV or not gira then return false end
+	local junta = gira:FindFirstChild("JVolante") or gira:FindFirstChild("JGarfo")
+	local aD, aE, pD, pE = gira:FindFirstChild("MaoD"), gira:FindFirstChild("MaoE"), raizV:FindFirstChild("PeD"), raizV:FindFirstChild("PeE")
+	if not junta or not junta:IsA("Motor6D") or not aD or not aD:IsA("Attachment") or not aE or not aE:IsA("Attachment") or not pD or not pD:IsA("Attachment") or not pE or not pE:IsA("Attachment") then return false end
+	local jR, jN, jBD, jBE = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco"), Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
+	if not jR or not jN or not jBD or not jBE then return false end
+	local rel = raizC.CFrame:ToObjectSpace(raizV.CFrame) -- não muda enquanto está sentado
+	local q = rel * junta.C0 * junta.Transform * junta.C1:Inverse()
+	local moto = junta.Name == "JGarfo"
+	local pose = PosesVeiculo.dirigir(q * aD.Position, q * aE.Position, if moto then math.rad(14) else 0, if moto then PosesVeiculo.MOTO_DESCE else 0)
+	jR.Transform = PosesArma.transform(jR, pose.tronco)
+	jN.Transform = PosesArma.transform(jN, pose.cabeca)
+	jBE.Transform = PosesArma.transform(jBE, pose.bracoE)
+	if not char:FindFirstChildOfClass("Tool") then jBD.Transform = PosesArma.transform(jBD, pose.bracoD) end
+	Corpo.pisar(char, "Right", pose.tronco, rel * pD.Position)
+	Corpo.pisar(char, "Left", pose.tronco, rel * pE.Position)
+	return true
+end
+
 function AnimCorpo.aplicar(posados: { [Model]: boolean })
 	local agora = os.clock()
 	local agoraServ = workspace:GetServerTimeNow()
@@ -615,7 +644,11 @@ function AnimCorpo.aplicar(posados: { [Model]: boolean })
 			end
 			continue
 		end
-		if hum.Sit then continue end
+		if hum.Sit then
+			local raizS = char:FindFirstChild("HumanoidRootPart")
+			if seat and seat.Name == "Banco" and raizS and raizS:IsA("BasePart") and dirigir(char, raizS, seat) then vistos[char] = true end
+			continue
+		end
 		local raiz = char:FindFirstChild("HumanoidRootPart")
 		local jRaiz, jPesc = Corpo.junta(char, "raiz"), Corpo.junta(char, "pescoco")
 		local jD, jE = Corpo.junta(char, "ombroD"), Corpo.junta(char, "ombroE")
