@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.93.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.94.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.93.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.94.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -870,3 +870,14 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - [ ] Atrás das ruas de fora, em volta da favela e do outro lado do rio: fechado de prédio.
 - [ ] À noite as ondas continuam vindo (zumbi nasce mesmo com o mapa cheio) e acham o caminho pelas vielas.
 - [ ] Celular: o jogo continua liso perto das torres.
+
+## Novo na 0.94.0
+
+- **Chão pavimentado**: o mato entre os prédios e nas vielas novas virou piso de pedra. Continua verde só no parque, nas pracinhas, nos canteiros e na beira do rio.
+- **Calçada com meio-fio** em volta de todos os prédios falsos.
+- **Postes** nas quinas das vielas; eles e os das ruas grandes e menores acendem de noite (alguns estão queimados).
+- **Bocas de lobo** nos dois lados das ruas grandes e menores, com grelha no asfalto, e tampas redondas no chão das vielas.
+- **Ratos** que atravessam correndo de uma boca de lobo à outra, de um buraco ao outro nas vielas e nos canos do esgoto. Param para farejar, às vezes vão em fila e disparam quando alguém chega perto. São só enfeite.
+- **Entrada mais leve**: a conta que planeja a cidade ficou mais de dez vezes mais rápida e, em cada jogador, é feita aos poucos.
+
+Testar: ficar parado perto de uma boca de lobo na Rua do Mercado e esperar um rato; entrar numa viela de noite; ver no celular se a entrada no jogo travou.

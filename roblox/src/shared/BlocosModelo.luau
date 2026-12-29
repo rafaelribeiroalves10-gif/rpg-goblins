@@ -3,6 +3,7 @@
 -- de fora, pontas, beira do outro lado do rio). Não se entra neles; alguns são torres bem altas.
 --   Em volta de cada quarteirão sempre sobra um corredor de VIELA studs, com calçada: são as vielas novas. Como todo bloco tem
 --   esse anel livre, nenhum fecha passagem nem prende ninguém.
+--   O chão que sobra é pavimentado (pavimentar) e as vielas têm poste na quina.
 --   De vez em quando um espaço pequeno vira PRACINHA (árvores), para não ser só parede.
 -- Quem diz o que está ocupado e monta é o BairrosModelo.
 local FabricaModelo = require(script.Parent.FabricaModelo)
@@ -15,17 +16,20 @@ export type Quarteirao = { regiao: Regiao, blocos: { Area }, pracinhas: { Area }
 
 local BlocosModelo = {}
 
+BlocosModelo.respirar = nil :: (() -> ())? -- o cliente espera um quadro aqui (BairrosModelo.preparar)
 BlocosModelo.VIELA = 6
 local CEL = 3 -- quadradinho da conta do que está livre
 local MAIOR = 48
 local SEMENTES = { { 30, 24 }, { 24, 30 }, { 21, 15 }, { 15, 21 }, { 12, 9 }, { 9, 12 } } -- tamanhos que tenta pôr; depois cada um cresce até onde der
 
 -- ===================== onde cabem =====================
-function BlocosModelo.preencher(R: Regiao, cheio: { Area }): Quarteirao
+-- quais quadradinhos da região estão a menos de `folga` de alguma coisa (1 = ocupado); quantos em x, em z e o tamanho da linha
+local function quadricular(R: Regiao, cheio: { Area }, folga: number): ({ number }, number, number, number)
 	local nx, nz = math.floor((R.x1 - R.x0) / CEL), math.floor((R.z1 - R.z0) / CEL)
 	local L = nx + 1
 	local ocup = table.create(L * (nz + 1), 0)
-	local function ocupar(a: Area, folga: number)
+	local function ocupar(a: Area)
+		if BlocosModelo.respirar then BlocosModelo.respirar() end
 		-- eixos da área vistos na região
 		local ca, sa = math.cos(a.giro - R.giro), math.sin(a.giro - R.giro)
 		local mx, mz, hx, hz = (a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2, (a.x1 - a.x0) / 2 + folga, (a.z1 - a.z0) / 2 + folga
@@ -40,10 +44,44 @@ function BlocosModelo.preencher(R: Regiao, cheio: { Area }): Quarteirao
 			end
 		end
 	end
-	for _, a in cheio do ocupar(a, BlocosModelo.VIELA) end
+	for _, a in cheio do ocupar(a) end
+	return ocup, nx, nz, L
+end
+
+-- o chão que sobrou, em retângulos: vira pavimento { x0, z0, largura, fundo }
+function BlocosModelo.pavimentar(R: Regiao, cheio: { Area }): { { number } }
+	local ocup, nx, nz, L = quadricular(R, cheio, -1.6)
+	local meio = R.meio
+	local r: { { number } } = {}
+	local function vago(i: number, j: number): boolean
+		if ocup[j * L + i + 1] ~= 0 then return false end
+		if meio and not meio(R.x0 + (i + 0.5) * CEL, R.z0 + (j + 0.5) * CEL) then ocup[j * L + i + 1] = 1; return false end
+		return true
+	end
+	for j = 0, nz - 1 do
+		for i = 0, nx - 1 do
+			if not vago(i, j) then continue end
+			local w, d = 1, 1
+			while w < 14 and i + w < nx and vago(i + w, j) do w += 1 end
+			while d < 14 and j + d < nz do
+				local da = true
+				for q = i, i + w - 1 do if not vago(q, j + d) then da = false; break end end
+				if not da then break end
+				d += 1
+			end
+			for b = j, j + d - 1 do for q = i, i + w - 1 do ocup[b * L + q + 1] = 1 end end
+			table.insert(r, { R.x0 + i * CEL, R.z0 + j * CEL, w * CEL, d * CEL })
+		end
+	end
+	return r
+end
+
+function BlocosModelo.preencher(R: Regiao, cheio: { Area }): Quarteirao
+	local ocup, nx, nz, L = quadricular(R, cheio, BlocosModelo.VIELA)
 	local soma = table.create(L * (nz + 1), 0) -- quantos ocupados do canto até aqui
 	local function somar()
 		for j = 1, nz do
+			if BlocosModelo.respirar then BlocosModelo.respirar() end
 			local linha = 0
 			for i = 1, nx do
 				linha += ocup[(j - 1) * L + i]
@@ -66,6 +104,7 @@ function BlocosModelo.preencher(R: Regiao, cheio: { Area }): Quarteirao
 	for _, s in SEMENTES do
 		local w, d = s[1] // CEL, s[2] // CEL
 		for j = 0, nz - d do
+			if BlocosModelo.respirar then BlocosModelo.respirar() end
 			local i = 0
 			while i <= nx - w do
 				if soma[(j + d) * L + i + w + 1] - soma[j * L + i + w + 1] - soma[(j + d) * L + i + 1] + soma[j * L + i + 1] > 0 or not livre(i, j, i + w, j + d)
@@ -98,8 +137,23 @@ end
 local hex = Color3.fromHex
 local M = Enum.Material
 local PRETO, CONCRETO, CALCADA, FERRO, VIDRO, TIJOLO, TABUA = hex("#1c1d1f"), hex("#8d877d"), hex("#9a948a"), hex("#3a3d41"), hex("#4d5c61"), hex("#9a5a44"), hex("#8a6a46")
+local MEIO_FIO = hex("#7d776e")
 local PAREDES = { hex("#c9b48e"), hex("#a9bdb4"), hex("#d9b98a"), hex("#b98a78"), hex("#a8a294"), hex("#8fa3a8"), hex("#c8a24a") }
 local PICHOS = { "FUJA", "ELES OUVEM", "SEM SAIDA", "CORRE", "VOLTO JA", "PAZ", "AQUI NAO" }
+
+local ALTURA = 0.25 -- da calçada
+-- os ratos correm pela calçada de trás destes, de um buraco ao outro (Controllers/RatosMundo)
+function BlocosModelo.temToca(a: Area, n: number): boolean return n % 3 == 1 and a.x1 - a.x0 >= 15 end
+function BlocosModelo.toca(a: Area): (Vector3, Vector3) -- no eixo da região
+	return Vector3.new(a.x0 + 1.2, ALTURA, a.z1 + 0.9), Vector3.new(a.x1 - 1.2, ALTURA, a.z1 + 0.9)
+end
+
+-- poste da viela, na quina da calçada; `aceso`: ainda tem luz de noite
+local function poste(o: Obra, x: number, z: number, aceso: boolean)
+	o.S(x - 0.3, 0, z - 0.3, 0.6, 12, 0.6, CONCRETO, M.Concrete); o.V(x - 0.45, 0, z - 0.45, 0.9, 1.1, 0.9, CONCRETO, M.Concrete)
+	o.V(x - 0.15, 11.2, z - 2.4, 0.3, 0.3, 2.2, FERRO, M.Metal); o.V(x - 0.4, 10.95, z - 3, 0.8, 0.3, 1.4, if aceso then hex("#ffe2a8") else VIDRO, if aceso then M.Neon else M.Glass)
+	if aceso then o.em(o.mod.luzes, x, 10.4, z - 2.3) end
+end
 
 -- `faces`: quais lados aparecem inteiros (-X, +X, -Z, +Z); nos outros encosta o vizinho e a parede é cega
 local function predio(o: Obra, x: number, z: number, w: number, d: number, h: number, faces: { boolean })
@@ -143,7 +197,8 @@ end
 local function bloco(o: Obra, a: Area, n: number)
 	local V, r = o.V, o.r
 	local w, d = a.x1 - a.x0, a.z1 - a.z0
-	V(a.x0 - 2.4, 0, a.z0 - 2.4, w + 4.8, 0.12, d + 4.8, CALCADA, M.Concrete)
+	o.S(a.x0 - 1.8, 0, a.z0 - 1.8, w + 3.6, ALTURA, d + 3.6, CALCADA, M.Concrete) -- calçada, com o meio-fio
+	V(a.x0 - 2.1, 0, a.z0 - 2.1, w + 4.2, ALTURA - 0.05, d + 4.2, MEIO_FIO, M.Concrete)
 	local emX = w >= d
 	local comp = if emX then w else d
 	local partes = math.max(1, math.floor(comp / 17 + 0.5))
@@ -158,9 +213,13 @@ local function bloco(o: Obra, a: Area, n: number)
 		else predio(o, a.x0, a.z0 + u, w, ate - u, h, { true, true, k == 1, k == partes }) end
 		u = ate
 	end
+	if n % 2 == 0 then poste(o, a.x0 - 1.1, a.z0 - 1.1, r(0, 1) < 0.75) end
+	if BlocosModelo.temToca(a, n) then -- buraco de rato no pé da parede, um em cada ponta
+		for _, x in { a.x0 + 1.2, a.x1 - 1.2 } do V(x - 0.5, ALTURA, a.z1, 1, 0.9, 0.4, CONCRETO, M.Concrete); V(x - 0.34, ALTURA, a.z1 + 0.02, 0.68, 0.66, 0.42, PRETO) end
+	end
 	-- na viela: sacos de lixo encostados e, de vez em quando, uma luminária que ainda acende
 	if r(0, 1) < 0.5 then
-		local _, T = Moveis.pincel(o.mod.inclinado, CFrame.new(a.x0 + r(2, w - 2), 0.12, a.z0 - 0.9))
+		local _, T = Moveis.pincel(o.mod.inclinado, CFrame.new(a.x0 + r(2, w - 2), ALTURA, a.z0 - 0.9))
 		for k = 0, 2 do T(k * 1.1 - 1.1, 0.5 - k % 2 * 0.1, 0, 1.1, 1 - k % 2 * 0.2, 1, hex("#2a2c30"), M.Plastic, 0, k * 34, 8) end
 	end
 	if n % 3 == 0 then
@@ -169,8 +228,16 @@ local function bloco(o: Obra, a: Area, n: number)
 	end
 end
 
-function BlocosModelo.montar(Q: Quarteirao, semente: number): FabricaModelo.Modelo
+function BlocosModelo.montar(Q: Quarteirao, semente: number, chao: { { number } }): FabricaModelo.Modelo
 	local o = FabricaModelo.obra(semente)
+	local alto = if string.sub(Q.regiao.nome, 1, 5) == "PONTA" then 0.05 else 0.04 -- onde duas regiões se cruzam, não pisca
+	for k, c in chao do
+		o.V(c[1], 0, c[2], c[3], alto, c[4], if k % 5 == 0 then hex("#6f6a62") else hex("#77736a"), M.Cobblestone)
+		if c[3] * c[4] > 150 and k % 3 == 0 then -- tampa redonda no chão, só enfeite
+			local _, T = Moveis.pincel(o.mod.inclinado, CFrame.new(c[1] + c[3] / 2, 0.06, c[2] + c[4] / 2))
+			Moveis.cilindro(T, 0, 0, 0, 1.3, 0.08, "y", FERRO, M.DiamondPlate); Moveis.cilindro(T, 0, 0.03, 0, 1, 0.06, "y", hex("#26282b"), M.Metal)
+		end
+	end
 	for n, a in Q.blocos do bloco(o, a, n) end
 	for _, a in Q.pracinhas do -- canteiro com meio-fio; as árvores vêm com o verde do mapa
 		local w, d = a.x1 - a.x0, a.z1 - a.z0

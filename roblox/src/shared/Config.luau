@@ -3,7 +3,7 @@
 local Config = {
 	-- versão de teste (beta): número na tela e painel de teste (tecla P). O painel só abre no Studio, para o dono do
 	-- jogo e para os UserIds de TESTADORES. Para lançar de verdade: BETA = false.
-	VERSAO = "0.93.0-beta",
+	VERSAO = "0.94.0-beta",
 	BETA = true,
 	TESTADORES = {} :: { number }, -- ex.: { 12345678, 87654321 } (UserId dos amigos que vão testar)
 
@@ -470,6 +470,9 @@ local Config = {
 	MIUDEZA_COMPRIDA = 16, -- studs: mais comprida que isso nunca some
 	MIUDEZA_POR_QUADRO = 600, -- peças que mudam por quadro (sem engasgar andando)
 	-- grama em pé no gramado do mapa todo (Shared/GramaModelo, Controllers/GramaMundo): só em volta de cada jogador
+	RATOS = 10, -- quantos podem estar correndo em volta de cada jogador (Controllers/RatosMundo)
+	RATOS_CELULAR = 5,
+	RATOS_RAIO = 75,
 	GRAMA_RAIO = 72, -- studs da câmera
 	GRAMA_RAIO_CELULAR = 44,
 	GRAMA_POR_CELA = 4, -- moitinhas em cada quadrado de 8 x 8 (cada uma tem 3 peças)

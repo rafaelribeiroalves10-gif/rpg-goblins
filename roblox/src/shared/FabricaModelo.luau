@@ -51,6 +51,7 @@ export type Obra = {
 }
 
 -- folha em branco com os pincéis (o AvenidaModelo também usa)
+FabricaModelo.respirar = nil :: (() -> ())? -- o cliente espera um quadro aqui (BairrosModelo.preparar)
 function FabricaModelo.obra(semente: number): Obra
 	local mod: Modelo = { solido = {}, visual = {}, escadas = {}, inclinado = {}, abrir = {}, curas = {}, suprimentos = {}, armas = {}, luzes = {}, remedios = {}, vagas = {}, ninhos = {} }
 	local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
@@ -61,6 +62,7 @@ function FabricaModelo.obra(semente: number): Obra
 		table.insert(mod.visual, { o = Vector3.new(x, y, z), s = Vector3.new(sx, sy, sz), c = c, mat = mat })
 	end
 	local function r(a: number, b: number): number
+		if FabricaModelo.respirar then FabricaModelo.respirar() end
 		semente = (semente * 1103515245 + 12345) % 2147483648
 		return a + (b - a) * semente / 2147483648
 	end

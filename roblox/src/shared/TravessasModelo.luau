@@ -260,6 +260,7 @@ local function rua(o: Obra, giro: number, R: number, w: number, qual: number, te
 		if ant and x - ant < 12 then continue end
 		local z = R - BORDA + 0.9
 		S(x - 0.35, 0, z - 0.35, 0.7, 15, 0.7, TRONCO, M.Wood); V(x - 0.15, 13.6, z - 1.6, 0.3, 0.3, 3.2, TRONCO, M.Wood); V(x - 0.4, 12, z + 0.35, 0.8, 0.4, 2.4, FERRO, M.Metal)
+		if math.floor(x * 7 + R) % 4 ~= 0 then V(x - 0.3, 11.92, z + 1.4, 0.6, 0.1, 1.1, hex("#ffe2a8"), M.Neon); o.em(o.mod.luzes, x, 11.4, z + 2) end -- um em cada quatro queimou
 		if ant then for _, dz in { -1.4, 1.4 } do V(ant, 13.9, z + dz, x - ant, 0.07, 0.07, PRETO) end end
 		ant = x
 	end

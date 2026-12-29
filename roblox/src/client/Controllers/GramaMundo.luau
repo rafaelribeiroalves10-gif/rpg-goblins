@@ -12,6 +12,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local GramaModelo = require(Shared:WaitForChild("GramaModelo") :: ModuleScript) :: any
 
+local BairrosModelo = require(Shared:WaitForChild("BairrosModelo") :: ModuleScript) :: any
+
 local GramaMundo = {}
 
 local CELULAR = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -113,8 +115,15 @@ function GramaMundo.start()
 	pasta = Instance.new("Folder")
 	pasta.Name = "GramaLocal"
 	pasta.Parent = workspace
+	task.spawn(function() -- a planta dos bairros, aos poucos: a grama e os ratos esperam por ela
+		local desde = os.clock()
+		BairrosModelo.preparar(function()
+			if os.clock() - desde > (if CELULAR then 0.004 else 0.006) then task.wait(); desde = os.clock() end
+		end)
+	end)
 	local falta = 0
 	RunService.Heartbeat:Connect(function(dt: number)
+		if not BairrosModelo.pronto() then return end
 		falta -= dt
 		if falta <= 0 then
 			falta = PASSO

@@ -23,6 +23,7 @@ local Supermercado = require(script.Parent.Supermercado)
 local Fabrica = require(script.Parent.Fabrica)
 local Hospital = require(script.Parent.Hospital)
 local Portas = require(script.Parent.Portas)
+local Ciclo = require(script.Parent.Ciclo)
 local Quartel = require(script.Parent.Quartel)
 
 local Predios = {}
@@ -212,6 +213,26 @@ local function escadaDeMao(m: Instance, cx: { o: Vector3, s: Vector3, c: Color3,
 end
 
 -- mapa novo: a escola murada no centro, a avenida em volta e as 6 ruas (Shared/EscolaModelo e RuasModelo)
+local postes: { PointLight } = {}
+local postesAcesos = false
+local function luzDePoste(pai: Instance, onde: Vector3)
+	local p = Instance.new("Part")
+	p.Name = "Luz"
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.one * 0.2
+	p.Position = onde
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromRGB(255, 214, 150)
+	l.Brightness = 1.2
+	l.Range = 30
+	l.Enabled = false
+	l.Parent = p
+	p.Parent = pai
+	table.insert(postes, l)
+end
+
 local function montarEscola()
 	local e = EscolaModelo.montar()
 	local m = Instance.new("Model")
@@ -231,6 +252,7 @@ local function montarEscola()
 		local giro = CFrame.Angles(0, t.giro, 0)
 		for _, cx in t.solido do parte(mr, cx, Vector3.zero, true, giro) end
 		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
+		if t.luzes then for _, l in t.luzes do luzDePoste(mr, giro * l) end end
 		mr.Parent = pasta
 		for _, l in t.loot do -- a ruína no fim de cada rua é um ninho grande
 			local p = giro * l
@@ -248,6 +270,7 @@ local function montarEscola()
 		for _, cx in t.visual do parte(mr, cx, Vector3.zero, false, giro) end
 		if t.movel then Quartel.mobiliar(mr, t.movel, giro) end
 		Portas.montar(mr, t.abrir, giro)
+		if t.luzes then for _, l in t.luzes do luzDePoste(mr, giro * l) end end
 		mr.Parent = pasta
 		for _, l in t.loot do
 			Inventario.pilhaFixa(giro * l, sortearQualquer, Config.LOOT_VOLTA)
@@ -335,6 +358,16 @@ function Predios.start()
 	if Config.MAPA_ESTILO == "escola" then
 		montarEscola()
 		pronto = true
+		task.spawn(function() -- os postes acendem de noite
+			while true do
+				local acesa = Ciclo.estado().escuro > 0.3
+				if acesa ~= postesAcesos then
+					postesAcesos = acesa
+					for _, l in postes do l.Enabled = acesa end
+				end
+				task.wait(2)
+			end
+		end)
 		return
 	end
 	for _, l in PredioModelo.LUGARES do montar(l.tipo, l.pos) end

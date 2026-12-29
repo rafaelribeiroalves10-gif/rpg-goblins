@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.93.0)
+## Versão beta (0.94.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -522,6 +522,17 @@ sentado a peça não flutua; o carregador estendido entra na animação; descer 
 - Volante: a viatura e os dois caminhões têm a peça `Volante` (junta `JVolante`), girada em `Controllers/Rodas`.
 - `Shared/PosesVeiculo` + `AnimCorpo`: quem dirige segura o volante ou o guidão, acompanha o giro e apoia os pés. Os pontos
   são os Attachments `MaoD`, `MaoE`, `PeD`, `PeE`. Com arma na mão, só a esquerda segura.
+
+## Ruas pavimentadas, bocas de lobo e ratos (0.94.0)
+
+- **Chão pavimentado**: o mato entre os prédios e nas vielas novas virou piso de pedra. Continua verde só no parque, nas pracinhas, nos canteiros e na beira do rio.
+- **Calçada com meio-fio** em volta de todos os prédios falsos.
+- **Postes** nas quinas das vielas; eles e os das ruas grandes e menores acendem de noite (alguns estão queimados).
+- **Bocas de lobo** nos dois lados das ruas grandes e menores, com grelha no asfalto, e tampas redondas no chão das vielas.
+- **Ratos** que atravessam correndo de uma boca de lobo à outra, de um buraco ao outro nas vielas e nos canos do esgoto. Param para farejar, às vezes vão em fila e disparam quando alguém chega perto. São só enfeite.
+- **Entrada mais leve**: a conta que planeja a cidade ficou mais de dez vezes mais rápida e, em cada jogador, é feita aos poucos.
+
+Código: `Shared/BlocosModelo` (`pavimentar`), `Shared/DrenagemModelo`, `Client/Controllers/RatosMundo`. Quantos ratos: `RATOS` e `RATOS_CELULAR` no `Config`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

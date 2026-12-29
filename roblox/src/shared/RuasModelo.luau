@@ -10,7 +10,7 @@ local CarroModelo = require(script.Parent.CarroModelo)
 local Letras = require(script.Parent.Letras)
 
 type Caixa = Types.Caixa
-export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 } }
+export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { Caixa }, loot: { Vector3 }, luzes: { Vector3 }? }
 
 local RuasModelo = {}
 
@@ -105,6 +105,8 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 	for i, rua in RuasModelo.RUAS do
 		local r = sorteador(1000 + i * 77)
 		local t: Trecho = { nome = rua.nome, giro = RuasModelo.giro(i), solido = {}, visual = {}, loot = {} }
+		local luzes: { Vector3 } = {} -- dos postes que ainda acendem
+		t.luzes = luzes
 		local function S(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: Color3, mat: Enum.Material?)
 			for _, p in semEsquina(x, z, sx, sz) do table.insert(t.solido, { o = Vector3.new(x, y, p[1]), s = Vector3.new(sx, sy, p[2]), c = c, mat = mat }) end
 		end
@@ -191,6 +193,7 @@ function RuasModelo.montar(): ({ Trecho }, { CarroModelo.Vaga })
 			else
 				S(x - 0.5, 0, z - 0.5, 1, 18, 1, CONCRETO, M.Concrete)
 				V(if l > 0 then x - 6 else x, 17, z - 0.2, 6, 0.4, 0.4, FERRO, M.Metal); V(if l > 0 then x - 7.4 else x + 5, 16.6, z - 0.5, 2.4, 0.6, 1, hex("#c9c2a8"))
+				if n % 4 ~= 0 then V(if l > 0 then x - 7.2 else x + 5.2, 16.52, z - 0.3, 2, 0.1, 0.6, hex("#ffe2a8"), M.Neon); table.insert(luzes, Vector3.new(x - l * 6.2, 16, z)) end
 				V(x - 1.8, 14.6, z - 0.2, 3.6, 0.35, 0.35, TRONCO, M.Wood)
 			end
 		end
