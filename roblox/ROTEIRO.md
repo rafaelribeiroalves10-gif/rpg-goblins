@@ -97,6 +97,7 @@ antes da próxima onda de zumbis — e cada onda é mais difícil que a anterior
 - [x] Bairrinhos no miolo, casas que funcionam e portas lisas (0.92.0).
 - [x] Volante que gira, motorista com as mãos no volante e no guidão, e o mapa fechado com prédios falsos, torres e vielas novas (0.93.0).
 - [x] Chão pavimentado, calçadas, postes acesos de noite, bocas de lobo e ratos (0.94.0).
+- [x] Textura nos ratos e nas bocas de lobo (0.95.0).
 - [x] **Etapa 2:** os lados das 6 ruas
 - [ ] **Etapa 3:** o que fica no espaço entre as ruas (carros nas diagonais: feito na 0.48.0)
 - [ ] **Etapa 4:** decidir o que volta do mapa antigo (farmácia, hotel, shopping, favela, estrada, elevado)

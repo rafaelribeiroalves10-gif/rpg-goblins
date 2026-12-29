@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.94.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.95.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.94.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.95.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -881,3 +881,10 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 - **Entrada mais leve**: a conta que planeja a cidade ficou mais de dez vezes mais rápida e, em cada jogador, é feita aos poucos.
 
 Testar: ficar parado perto de uma boca de lobo na Rua do Mercado e esperar um rato; entrar numa viela de noite; ver no celular se a entrada no jogo travou.
+
+## Novo na 0.95.0
+
+- **Ratos com textura**: pelo em tufos no corpo, olho nos dois lados da cabeça, escaminhas no rabo e nas orelhas.
+- **Bocas de lobo com textura**: laje de concreto manchada de água, ferro gasto na grelha, tijolo molhado no fundo e lodo ao lado. Os buracos dos ratos no esgoto ganharam o mesmo tijolo.
+
+Testar: chegar perto de uma boca de lobo na Rua do Mercado e esperar um rato passar.

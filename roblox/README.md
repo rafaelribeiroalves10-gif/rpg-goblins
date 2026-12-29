@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.94.0)
+## Versão beta (0.95.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -533,6 +533,13 @@ sentado a peça não flutua; o carregador estendido entra na animação; descer 
 - **Entrada mais leve**: a conta que planeja a cidade ficou mais de dez vezes mais rápida e, em cada jogador, é feita aos poucos.
 
 Código: `Shared/BlocosModelo` (`pavimentar`), `Shared/DrenagemModelo`, `Client/Controllers/RatosMundo`. Quantos ratos: `RATOS` e `RATOS_CELULAR` no `Config`.
+
+## Textura nos ratos e nas bocas de lobo (0.95.0)
+
+- **Ratos com textura**: pelo em tufos no corpo, olho nos dois lados da cabeça, escaminhas no rabo e nas orelhas.
+- **Bocas de lobo com textura**: laje de concreto manchada de água, ferro gasto na grelha, tijolo molhado no fundo e lodo ao lado. Os buracos dos ratos no esgoto ganharam o mesmo tijolo.
+
+Desenhos em `ferramentas/texturas_cartoon.py` (`lobo_*` e `rato_*`); quem leva qual: `Shared/TexturasRegra` (`LOBO`) e `Controllers/RatosMundo`.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

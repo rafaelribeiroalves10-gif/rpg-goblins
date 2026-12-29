@@ -15,6 +15,8 @@ Regra.NEUTRAS = {
 	pele_zumbi_tinta = 2, roupa_zumbi_tinta = 2, cabelo_tinta = 1, carne_tinta = 1,
 	pele_tinta = 2, malha_tinta = 2, jeans_tinta = 2, couro_tinta = 2, lataria_tinta = 5,
 	madeira_movel_tinta = 3, metal_movel_tinta = 3, colchao_tinta = 1.6, lencol_tinta = 3, papel_tinta = 1,
+	lobo_laje_tinta = 2.2, lobo_ferro_tinta = 0.8, lobo_lodo_tinta = 0.9, lobo_fundo_tinta = 0.9,
+	rato_pelo_tinta = 0.5, rato_rabo_tinta = 0.25, rato_cara_tinta = 0.4,
 } :: { [string]: number }
 
 local LATARIAS: { { cor: Color3, nome: string } } = {
@@ -30,10 +32,18 @@ function Regra.dist(a: Color3, b: Color3): number
 end
 local dist = Regra.dist
 
+-- as peças das bocas de lobo (DrenagemModelo) têm cor só delas: é por ela que se acha o desenho
+Regra.LOBO = { laje = hex("#8b857a"), ferro = hex("#565a5e"), lodo = hex("#4a4a2e"), fundo = hex("#2e2925") }
+local LOBO: { { cor: Color3, mat: Enum.Material, nome: string } } = {
+	{ cor = Regra.LOBO.laje, mat = M.Concrete, nome = "lobo_laje_tinta" }, { cor = Regra.LOBO.ferro, mat = M.Metal, nome = "lobo_ferro_tinta" },
+	{ cor = Regra.LOBO.lodo, mat = M.Ground, nome = "lobo_lodo_tinta" }, { cor = Regra.LOBO.fundo, mat = M.Brick, nome = "lobo_fundo_tinta" },
+}
+
 -- nome da textura (nil = fica lisa) e se é para tingir com a cor da peça
 function Regra.qual(s: Vector3, c: Color3, mat: Enum.Material, cil: boolean): (string?, boolean)
 	local maior = math.max(s.X, s.Y, s.Z)
 	if maior < 0.8 or mat == M.Neon or mat == M.ForceField then return nil, false end -- letra, parafuso, luz
+	for _, l in LOBO do if mat == l.mat and dist(c, l.cor) < 0.004 then return l.nome, true end end
 	local claro = (c.R + c.G + c.B) / 3
 	if mat == M.Asphalt then return "asfalto", false end
 	if mat == M.Concrete or mat == M.Plaster then

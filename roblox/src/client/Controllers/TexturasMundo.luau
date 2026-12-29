@@ -339,7 +339,7 @@ local function aplicar(p: BasePart)
 	local cf = p.CFrame
 	local baixo = (p:IsA("Part") and p.Shape == Enum.PartType.Cylinder) or cf.UpVector.Y < 0.9 or (math.min(s.X, s.Z) > 4 and cf.Position.Y - s.Y / 2 > 5)
 		or (regra.veiculo ~= nil and regra.veiculo ~= "carro" and nome == "pneu") -- roda que gira mostra todos os lados
-	local menorFace = if regra.objeto == "objeto" then 0.18 elseif regra.veiculo == "moto" then 0.24 elseif regra.veiculo or regra.objeto then 0.3 else 0.4
+	local menorFace = if string.sub(nome, 1, 5) == "lobo_" then 0.14 elseif regra.objeto == "objeto" then 0.18 elseif regra.veiculo == "moto" then 0.24 elseif regra.veiculo or regra.objeto then 0.3 else 0.4
 	for k = 1, if baixo then #FACES + 1 else #FACES do
 		local f = FACES[k] or BAIXO
 		local fu, fv = eixo(s, f.u), eixo(s, f.v)

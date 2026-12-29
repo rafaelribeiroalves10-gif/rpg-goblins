@@ -13,6 +13,9 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local BairrosModelo = require(Shared:WaitForChild("BairrosModelo") :: ModuleScript) :: any
 local DrenagemModelo = require(Shared:WaitForChild("DrenagemModelo") :: ModuleScript) :: any
 
+local TexturasMundo = require(script.Parent:WaitForChild("TexturasMundo") :: ModuleScript) :: any
+local TexturasRegra = require(Shared:WaitForChild("TexturasRegra") :: ModuleScript) :: any
+
 local RatosMundo = {}
 
 local CELULAR = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -28,6 +31,26 @@ local PECAS = {
 	{ s = Vector3.new(0.14, 0.12, 0.1), c = CFrame.new(0, 0.28, -0.83), rosa = true },
 	{ s = Vector3.new(0.08, 0.08, 0.9), c = CFrame.new(0, 0.2, 0.95), rosa = true, rabo = true },
 }
+
+-- faces com desenho em cada peça (na mesma ordem); a cara, com o olho, estica nos dois lados da cabeça
+local F = Enum.NormalId
+local FACES: { { [Enum.NormalId]: string } } = {
+	{ [F.Top] = "rato_pelo_tinta", [F.Left] = "rato_pelo_tinta", [F.Right] = "rato_pelo_tinta", [F.Back] = "rato_pelo_tinta", [F.Front] = "rato_pelo_tinta" },
+	{ [F.Top] = "rato_pelo_tinta", [F.Left] = "rato_cara_tinta", [F.Right] = "rato_cara_tinta", [F.Front] = "rato_pelo_tinta" },
+	{ [F.Front] = "rato_rabo_tinta", [F.Back] = "rato_rabo_tinta" },
+	{},
+	{ [F.Top] = "rato_rabo_tinta", [F.Left] = "rato_rabo_tinta", [F.Right] = "rato_rabo_tinta" },
+}
+local function vestir(p: BasePart, faces: { [Enum.NormalId]: string })
+	for face, nome in faces do
+		local img = TexturasMundo.imagem(nome)
+		if not img then return end -- sem imagem (API desligada): fica liso
+		local studs = TexturasRegra.NEUTRAS[nome]
+		local cara = nome == "rato_cara_tinta"
+		local t = TexturasMundo.textura(p, face, img, if cara then p.Size.Z else studs, if cara then p.Size.Y else studs, 0)
+		t.Color3 = TexturasMundo.tinta(nome, p.Color)
+	end
+end
 
 type Rato = { pecas: { BasePart }, rota: { Vector3 }?, comp: number, andou: number, vel: number, espera: number, para: number, lado: number, t: number }
 local ratos: { Rato } = {}
@@ -83,7 +106,7 @@ function RatosMundo.start()
 	pasta.Parent = workspace
 	for k = 1, QUANTOS do
 		local pecas: { BasePart } = {}
-		for _, d in PECAS do
+		for n, d in PECAS do
 			local p = Instance.new("Part")
 			p.Name = "Rato"
 			p.Anchored = true
@@ -91,6 +114,7 @@ function RatosMundo.start()
 			p.Size, p.CFrame = d.s, LONGE
 			p.Color = if d.rosa then ROSA else CORES[k % #CORES + 1]
 			p.Material = Enum.Material.SmoothPlastic
+			vestir(p, FACES[n])
 			p.Parent = pasta
 			table.insert(pecas, p)
 		end

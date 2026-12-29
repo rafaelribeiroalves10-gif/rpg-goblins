@@ -1018,13 +1018,103 @@ def papel_tinta():
     return t.img
 
 
+def lobo_laje_tinta():
+    """Laje da boca de lobo: concreto com borda, escorrido de água, limo no canto e furos de içar."""
+    r = random.Random(761)
+    t = Tela(32, 32, CZ[2])
+    t.mancha(r, 9, 22, 6, CZ[1]); t.mancha(r, 24, 9, 5, CZ[3])
+    hline(t, 0, 32, 0, CZ[4]); hline(t, 0, 32, 31, CZ[0]); hline(t, 0, 32, 30, CZ[1])
+    for x, n in ((4, 9), (11, 5), (18, 12), (27, 7)):
+        vline(t, x, 31 - n, 31, CZ[0]); vline(t, x + 1, 33 - n, 31, CZ[1])
+    for cx in (8, 24):
+        for x in range(cx - 1, cx + 3):
+            for y in range(6, 10):
+                t.p(x, y, CZ[0])
+        hline(t, cx - 1, cx + 3, 10, CZ[4])
+    t.racha(r, 14, 3, 10, CZ[0], CZ[4])
+    return t.img
+
+
+def lobo_ferro_tinta():
+    """Barra da grelha: ferro gasto, com lascas claras e pontos de ferrugem."""
+    r = random.Random(762)
+    t = Tela(16, 16, CZ[2])
+    t.mancha(r, 4, 5, 3, CZ[1]); t.mancha(r, 12, 12, 3, CZ[1])
+    for x, y, n in ((1, 2, 3), (9, 4, 4), (3, 9, 4), (11, 8, 2), (6, 14, 4)):
+        hline(t, x, x + n, y, CZ[4]); hline(t, x, x + n, y + 1, CZ[0])
+    return t.img
+
+
+def lobo_lodo_tinta():
+    """Lodo: poças moles com brilho, folha seca e bolhas."""
+    r = random.Random(763)
+    t = Tela(16, 16, CZ[2])
+    t.mancha(r, 5, 5, 4, CZ[1]); t.mancha(r, 12, 11, 4, CZ[3])
+    for x, y, n in ((3, 3, 4), (10, 9, 3), (1, 12, 2)):
+        hline(t, x, x + n, y, CZ[4])
+    for k in range(4):
+        hline(t, 9 + k, 11 + k, 2 + k, CZ[0])
+    for x, y in ((6, 9), (13, 14), (2, 7)):
+        t.p(x, y, CZ[0]); t.p(x, y - 1, CZ[4])
+    return t.img
+
+
+def lobo_fundo_tinta():
+    """Fundo da boca de lobo: tijolo molhado no escuro."""
+    t = Tela(16, 16, CZ[2])
+    for y in (0, 5, 10):
+        hline(t, 0, 16, y, CZ[0]); hline(t, 0, 16, y + 1, CZ[3])
+    for y, xs in ((1, (3, 11)), (6, (7, 15)), (11, (3, 11))):
+        for x in xs:
+            vline(t, x, y, y + 4, CZ[0])
+    for x, y in ((5, 2), (12, 7), (8, 12)):
+        vline(t, x, y, y + 3, CZ[4])
+    return t.img
+
+
+def rato_pelo_tinta():
+    """Pelo de rato: tufos curtos em fileiras desencontradas."""
+    t = Tela(16, 16, CZ[2])
+    for y in range(0, 16, 4):
+        for x in range(0, 16, 4):
+            a = x + (2 if y % 8 else 0)
+            t.p(a, y, CZ[4]); t.p(a + 1, y, CZ[3]); t.p(a, y + 1, CZ[3]); t.p(a + 1, y + 1, CZ[1]); t.p(a + 1, y + 2, CZ[0])
+    return t.img
+
+
+def rato_rabo_tinta():
+    """Rabo e orelha: escaminhas."""
+    t = Tela(8, 8, CZ[3])
+    for y in range(0, 8, 4):
+        for x in range(0, 8, 4):
+            a = x + (2 if y % 8 else 0)
+            t.p(a, y, CZ[0]); t.p(a + 1, y, CZ[1]); t.p(a, y + 1, CZ[1]); t.p(a + 1, y + 2, CZ[4])
+    return t.img
+
+
+def rato_cara_tinta():
+    """Lado da cabeça do rato (estica na face): olho preto com brilho e pontinhos do bigode; igual dos dois lados."""
+    img = rato_pelo_tinta()
+    t = Tela(16, 16, CZ[2])
+    t.img.paste(img)
+    for x in range(5, 11):
+        for y in range(3, 9):
+            if (x in (5, 10)) + (y in (3, 8)) < 2:
+                t.p(x, y, CZ[4] if x in (5, 10) or y in (3, 8) else "#0a0a0a")
+    t.p(7, 5, "#ffffff"); t.p(8, 5, "#ffffff")
+    for x, y in ((2, 11), (5, 12), (10, 12), (13, 11)):
+        t.p(x, y, CZ[0]); t.p(x, y + 1, CZ[4])
+    return t.img
+
+
 NEUTRAS = {f.__name__: f for f in (
     metal_tinta, ferrugem_tinta, reboco_tinta, concreto_tinta, tijolo_tinta, tabua_tinta, telha_tinta, papelao_tinta,
     tecido_tinta, plastico_tinta, piso_tinta, grama_tinta, terra_tinta, xadrez_tinta,
     camuflado_tinta, saco_tinta, gabiao_tinta, taco_tinta,
     pele_zumbi_tinta, roupa_zumbi_tinta, cabelo_tinta, carne_tinta,
     pele_tinta, malha_tinta, jeans_tinta, couro_tinta, lataria_tinta, farol_lente, motor_moto,
-    madeira_movel_tinta, metal_movel_tinta, colchao_tinta, lencol_tinta, papel_tinta)}
+    madeira_movel_tinta, metal_movel_tinta, colchao_tinta, lencol_tinta, papel_tinta,
+    lobo_laje_tinta, lobo_ferro_tinta, lobo_lodo_tinta, lobo_fundo_tinta, rato_pelo_tinta, rato_rabo_tinta, rato_cara_tinta)}
 
 
 def cinzas(img):

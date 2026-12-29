@@ -4,6 +4,7 @@
 -- Os bueiros de verdade, com tampa que abre e escada, são os do EsgotoModelo.
 local EsgotoModelo = require(script.Parent.EsgotoModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
+local TexturasRegra = require(script.Parent.TexturasRegra)
 local Types = require(script.Parent.Types)
 
 type Caixa = Types.Caixa
@@ -12,7 +13,8 @@ export type Trecho = { nome: string, giro: number, solido: { Caixa }, visual: { 
 local DrenagemModelo = {}
 
 local hex, M = Color3.fromHex, Enum.Material
-local PRETO, FERRO, CONCRETO, LODO = hex("#121314"), hex("#4a4d52"), hex("#8d877d"), hex("#3f3d2c")
+local FERRO = hex("#4a4d52") -- canos
+local LOBO = TexturasRegra.LOBO
 local COS = math.cos(math.pi / 6)
 local MEIA_MENOR = 6 -- meio asfalto da rua menor (TravessasModelo)
 -- a que distância do centro nas ruas grandes: longe dos bueiros, hidrantes e esquinas
@@ -35,10 +37,10 @@ function DrenagemModelo.montar(): { Trecho }
 				local b0 = if l > 0 then borda + b else borda - b - lb
 				table.insert(t.visual, if emZ then { o = Vector3.new(b0, y, meio + a), s = Vector3.new(lb, ly, la), c = c, mat = m } else { o = Vector3.new(meio + a, y, b0), s = Vector3.new(la, ly, lb), c = c, mat = m })
 			end
-			P(-2.2, -0.06, piso, 4.4, 1.7, alto - piso + 0.08, CONCRETO, M.Concrete) -- a laje
-			P(-1.6, -0.1, piso, 3.2, 0.3, alto - piso - 0.06, PRETO) -- o rasgo
-			P(-1.6, -1.3, piso, 3.2, 1.2, 0.02, PRETO); for k = 0, 4 do P(-1.55 + k * 0.74, -1.3, piso, 0.16, 1.2, 0.05, FERRO, M.Metal) end -- a grelha
-			P(-2.6, -0.9, piso, 0.9, 0.8, 0.03, LODO, M.Ground)
+			P(-2.2, -0.06, piso, 4.4, 1.7, alto - piso + 0.08, LOBO.laje, M.Concrete) -- a laje
+			P(-1.6, -0.1, piso, 3.2, 0.3, alto - piso - 0.06, LOBO.fundo, M.Brick) -- o rasgo
+			P(-1.6, -1.3, piso, 3.2, 1.2, 0.02, LOBO.fundo, M.Brick); for k = 0, 4 do P(-1.55 + k * 0.74, -1.3, piso, 0.16, 1.2, 0.05, LOBO.ferro, M.Metal) end -- a grelha
+			P(-2.6, -0.9, piso, 0.9, 0.8, 0.03, LOBO.lodo, M.Ground)
 		end
 		for _, z in GRANDES do for _, l in { -1, 1 } do boca(A, true, z, l * RuasModelo.MEIA, l, 0.1, 0.45) end end
 		for q, xs in MENORES do
@@ -51,7 +53,7 @@ function DrenagemModelo.montar(): { Trecho }
 			for _, zz in { z, z + 24 } do
 				local x = l * EsgotoModelo.MEIA
 				table.insert(A.visual, { o = Vector3.new(if l > 0 then x - 0.2 else x - 0.1, EsgotoModelo.PISO, zz - 0.7), s = Vector3.new(0.3, 1.3, 1.4), c = FERRO, mat = M.Metal })
-				table.insert(A.visual, { o = Vector3.new(if l > 0 then x - 0.25 else x - 0.05, EsgotoModelo.PISO, zz - 0.45), s = Vector3.new(0.3, 0.95, 0.9), c = PRETO })
+				table.insert(A.visual, { o = Vector3.new(if l > 0 then x - 0.25 else x - 0.05, EsgotoModelo.PISO, zz - 0.45), s = Vector3.new(0.3, 0.95, 0.9), c = LOBO.fundo, mat = M.Brick })
 			end
 		end
 		table.insert(lista, A); table.insert(lista, B)
