@@ -318,10 +318,10 @@ end
 -- `ang` e `abre`: só dessa direção
 local function pontoNascer(mn: number, mx: number, direcao: number?, abre: number?): Vector3?
 	local alvos = alvosVivos()
-	for k = 1, 12 do
+	for k = 1, 36 do -- o mapa é quase todo prédio: insiste mais
 		local centro = if #alvos > 0 then alvos[rng:NextInteger(1, #alvos)].Position else Vector3.zero
 		local folga = abre or 0
-		local ang, d = if direcao then direcao + rng:NextNumber(-folga, folga) else rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx) + k * 5 -- não achou: tenta mais longe
+		local ang, d = if direcao then direcao + rng:NextNumber(-folga, folga) else rng:NextNumber(0, math.pi * 2), rng:NextNumber(mn, mx) + math.min(k, 12) * 5 -- não achou: tenta mais longe
 		local p = Vector3.new(centro.X + math.cos(ang) * d, 0, centro.Z + math.sin(ang) * d)
 		local naAvenida = false
 		if k > 4 and Config.MAPA_ESTILO == "escola" then -- jogador na outra margem do rio: vêm pela Av. Marginal

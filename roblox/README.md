@@ -3,7 +3,7 @@
 Porte do `personagem.html` para o Roblox: sobrevivente quadrado (R15 em blocos, cabeça em cubo), customização completa,
 moto 160 em blocos para pilotar e um mapa de terra arrasada.
 
-## Versão beta (0.92.0)
+## Versão beta (0.93.0)
 `FimDoMundo_beta.rbxlx` é a versão para testar tudo no Studio. A versão aparece no canto da tela e a tecla
 **P** abre o **painel de teste** (dar armas e itens, curar, infectar, teleportar para os prédios, mudar a hora,
 chamar zumbis, modo deus, e ver os erros do servidor e do cliente). O painel só abre no Studio, para o dono do jogo
@@ -513,6 +513,15 @@ para portas, móveis, portas de carro e tampas de bueiro. A porta escolhe o lado
 
 **Armas e veículos**: guardar a arma ou rolar cancela a recarga; a escopeta não recarrega mais em dobro; recarregando
 sentado a peça não flutua; o carregador estendido entra na animação; descer da metralhadora cancela a troca da fita.
+
+## Mapa fechado e mãos no volante (0.93.0)
+- `Shared/BlocosModelo`: quarteirões de prédios falsos (maciços, não se entra) em todo espaço que sobrava vazio. Um em cada quatro
+  tem uma torre de 62 a 105 studs. Em volta de cada um sobra um corredor de pelo menos 6 studs (as vielas novas), então nenhum
+  fecha passagem; espaços pequenos às vezes viram pracinha com árvores. `BairrosModelo.taparVaos` diz o que está ocupado.
+- `BairrosModelo.dentro` procura numa grade de 64 studs em vez de olhar todas as áreas. O sorteio de onde nasce zumbi tenta mais vezes.
+- Volante: a viatura e os dois caminhões têm a peça `Volante` (junta `JVolante`), girada em `Controllers/Rodas`.
+- `Shared/PosesVeiculo` + `AnimCorpo`: quem dirige segura o volante ou o guidão, acompanha o giro e apoia os pés. Os pontos
+  são os Attachments `MaoD`, `MaoE`, `PeD`, `PeE`. Com arma na mão, só a esquerda segura.
 
 ## Compatibilidade com o Roblox (conferida na 0.12.1)
 - Os 79 scripts compilam com o compilador do Luau (o mesmo do Roblox) e passam na checagem de tipos `--!strict`;

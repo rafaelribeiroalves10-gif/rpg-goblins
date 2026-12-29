@@ -1,4 +1,4 @@
-# Fim do Mundo — Beta 0.92.0 (roteiro de teste)
+# Fim do Mundo — Beta 0.93.0 (roteiro de teste)
 
 Esta é a primeira versão para testar o jogo inteiro no Roblox Studio. Tudo o que foi feito até agora está nela:
 personagem, moto, 8 armas, acessórios, munição, inventário e craft, fome/sede/cansaço, vida e cura, infecção,
@@ -9,7 +9,7 @@ que precisa de ajuste.
 
 1. Abra o **Roblox Studio** e vá em **File → Open from File…**.
 2. Escolha `FimDoMundo_beta.rbxlx`.
-3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.92.0-beta · P: PAINEL DE TESTE`.
+3. Aperte **Play** (F5). No canto de baixo, à direita, aparece `FIM DO MUNDO v0.93.0-beta · P: PAINEL DE TESTE`.
 4. Deixe a janela **Output** aberta (**View → Output**): qualquer erro aparece lá em vermelho.
 
 **Testar com mais de um jogador no Studio:** aba **Test → Clients and Servers**, escolha 2 jogadores e clique em
@@ -860,3 +860,13 @@ Os roteiros de cima que falam de farmácia, hotel, shopping, favela, estrada e e
 7. Aperte R e troque de arma: ao voltar, a arma não pode estar cheia. Role recarregando: cancela.
 8. Na escopeta: R, atire, R de novo: um cartucho de cada vez.
 9. Recarregue sentado na moto: o carregador não pode ficar no ar. Olhe o FPS no celular andando pelos bairrinhos.
+
+## Novo na 0.93.0: mapa fechado e mãos no volante
+- [ ] Viatura, caminhão e caminhão-tanque: virar para os dois lados; o volante gira para o lado certo e as mãos vão junto.
+- [ ] Moto: as mãos no guidão ao virar; sentado no banco, sem flutuar nem afundar.
+- [ ] Dirigir com arma na mão: só a esquerda segura. Descer: o corpo volta ao normal.
+- [ ] Com 2 jogadores: um vê o volante e as mãos do outro mexendo.
+- [ ] Painel de teste, PREDIOS FALSOS: andar pelo miolo; não sobra terreno vazio e as vielas têm saída.
+- [ ] Atrás das ruas de fora, em volta da favela e do outro lado do rio: fechado de prédio.
+- [ ] À noite as ondas continuam vindo (zumbi nasce mesmo com o mapa cheio) e acham o caminho pelas vielas.
+- [ ] Celular: o jogo continua liso perto das torres.

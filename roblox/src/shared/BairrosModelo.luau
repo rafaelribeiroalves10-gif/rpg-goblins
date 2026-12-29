@@ -10,6 +10,7 @@
 --   Av. da Escola: casas, sobrados e lojinhas, a praça da igreja e o posto de gasolina (AvenidaModelo, sistema Avenida).
 --   Rua do Quartel: vila militar, campo de evacuação e clube de tiro (VilaModelo, sistema Vila), lojas e a barreira na rua.
 --   Entre elas: ruas menores, becos e vielas (TravessasModelo), nos espaços que os lotes deixam.
+--   No que sobra vazio, quarteirões de prédios falsos com vielas em volta (BlocosModelo): não fica vão no mapa.
 --   Rua do Morro: casas simples e botecos, e a favela no fim, com a rua de subida continuando a rua.
 -- O sorteio é fixo (semente): o mapa sai sempre igual.
 local Types = require(script.Parent.Types)
@@ -27,6 +28,7 @@ local ParqueModelo = require(script.Parent.ParqueModelo)
 local RioModelo = require(script.Parent.RioModelo)
 local MargemModelo = require(script.Parent.MargemModelo)
 local FechoModelo = require(script.Parent.FechoModelo)
+local BlocosModelo = require(script.Parent.BlocosModelo)
 local PlantasModelo = require(script.Parent.PlantasModelo)
 local QuartelModelo = require(script.Parent.QuartelModelo)
 local RuasModelo = require(script.Parent.RuasModelo)
@@ -233,6 +235,75 @@ local function fazerQuadras(cabe: (giro: number, x0: number, z0: number, x1: num
 	end
 end
 
+-- ===================== prédios falsos =====================
+local blocos: { BlocosModelo.Quarteirao } = {}
+local areaFavela: Area?, areaRio: Area? = nil, nil
+local function taparVaos(cheio: { Area })
+	local gr, rio = RuasModelo.giro(RioModelo.RUA), RuasModelo.RIO
+	local ocupado: { Area } = {}
+	for _, a in cheio do
+		if a ~= areaFavela and a ~= areaRio then table.insert(ocupado, a) end
+	end
+	-- a favela em faixas (z de, até, x de, até, no eixo dela): o retângulo dela é bem maior que o morro
+	for _, f in { { -122, -96, -60, 80 }, { -96, -72, -104, 116 }, { -72, 60, -140, 130 }, { 60, 98, -104, 104 }, { 98, 110, -80, 68 } } do
+		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
+		table.insert(ocupado, { giro = RuasModelo.giro(MORRO), x0 = f[3] - FavelaModelo.RUA_X, x1 = f[4] - FavelaModelo.RUA_X, z0 = zc + f[1], z1 = zc + f[2] })
+	end
+	-- o rio com uma beira livre, e o que tem nas margens (ciclovia, bichos, torres, campinho): cada peça em pé, num quadriculado
+	table.insert(ocupado, { giro = gr, x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = rio.de - 13, z1 = 1100 })
+	table.insert(ocupado, { giro = RuasModelo.giro(QUARTEL), x0 = -26, x1 = 26, z0 = 582, z1 = 640 }) -- a barreira
+	local margem: { Area } = {}
+	local ja: { [number]: boolean } = {}
+	local function coisa(x: number, y: number, z: number, hx: number, hz: number, topo: number)
+		if topo < 1.6 or y > 18 or z < 400 or z > 760 or math.abs(x) > 345 or (z > rio.de and z < rio.ate) then return end
+		for i = math.floor((x - hx) / 4), math.floor((x + hx) / 4) do for j = math.floor((z - hz) / 4), math.floor((z + hz) / 4) do
+			local k = (i + 500) * 1000 + j
+			if ja[k] then continue end
+			ja[k] = true -- encolhido: perto dessas miudezas o prédio pode chegar mais
+			table.insert(if z < rio.de then ocupado else margem, { giro = gr, x0 = i * 4 + 4, x1 = i * 4, z0 = j * 4 + 4, z1 = j * 4 })
+		end end
+	end
+	local mr = RioModelo.montar()
+	for _, l in { mr.solido, mr.visual } do for _, b in l do coisa(b.o.X + b.s.X / 2, b.o.Y, b.o.Z + b.s.Z / 2, b.s.X / 2, b.s.Z / 2, b.o.Y + b.s.Y) end end
+	for _, b in mr.inclinado do
+		local e = b.s.Magnitude / 2
+		coisa(b.cf.Position.X, b.cf.Position.Y - b.s.Y / 2, b.cf.Position.Z, math.min(e, math.max(b.s.X, b.s.Z) / 2), math.min(e, math.max(b.s.X, b.s.Z) / 2), b.cf.Position.Y + b.s.Y / 2)
+	end
+	for _, a in FechoModelo.areas() do table.insert(ocupado, a) end
+	for i = 1, 3 do table.insert(ocupado, { giro = RuasModelo.giro(i), x0 = -20, x1 = 20, z0 = 600, z1 = 684 }) end -- a ruína no fim das ruas
+	local function fazer(R: BlocosModelo.Regiao, cheios: { Area })
+		local Q = BlocosModelo.preencher(R, cheios)
+		for _, l in { Q.blocos, Q.pracinhas } do for _, a in l do table.insert(cheios, a) end end
+		for _, a in Q.blocos do table.insert(cheio, a); table.insert(areas, a) end
+		for _, a in Q.pracinhas do
+			local r = sorteador(math.floor(math.abs(a.x0 * 7 + a.z0 * 13)) + 5)
+			local w, d = a.x1 - a.x0, a.z1 - a.z0
+			for k = 0, 3 do
+				local x, z = a.x0 + w * (if k % 2 == 0 then 0.25 else 0.75), a.z0 + d * (if k < 2 then 0.27 else 0.73)
+				local arvore = k == 0 or k == 3
+				table.insert(plantas, { p = girar(a.giro, x, 0.2, z), tipo = if arvore then PlantasModelo.ARVORES[math.floor(r(1, #PlantasModelo.ARVORES + 0.99))] else "arbusto", arvore = arvore, e = r(0.85, 1.15) })
+			end
+			table.insert(cheio, a); table.insert(areas, a)
+		end
+		table.insert(blocos, Q)
+	end
+	local function dentroDe(giro: number): (number, number) -> boolean
+		return function(x, z) return FechoModelo.dentro(girar(giro, x, 0, z), 2) end
+	end
+	for i = 1, 6 do -- as pontas, no eixo de cada rua
+		local g = RuasModelo.giro(i)
+		if i ~= RioModelo.RUA then fazer({ nome = `PONTA {i}`, giro = g, x0 = -198, x1 = 198, z0 = 640, z1 = 900, meio = dentroDe(g) }, ocupado) end
+	end
+	for w = 1, 6 do
+		local g = RuasModelo.giro(w) + math.pi / 6
+		local d = dentroDe(g)
+		fazer({ nome = `QUARTEIRAO {w}`, giro = g, x0 = -420, x1 = 420, z0 = 130, z1 = 690, meio = function(x, z) return math.abs(x) < z * 0.6 and d(x, z) end }, ocupado)
+	end
+	-- do outro lado do rio, entre a água e o bairro: longe da ponte, do campinho e das travessias
+	for _, x in { { -46, 28 }, { MargemModelo.CAMPINHO[1], MargemModelo.CAMPINHO[2] }, { -260, -240 }, { 226, 246 } } do table.insert(margem, { giro = gr, x0 = x[1], x1 = x[2], z0 = rio.ate, z1 = 760 }) end
+	fazer({ nome = "BEIRA DO RIO", giro = gr, x0 = -MargemModelo.X + 6, x1 = MargemModelo.X - 6, z0 = rio.ate + 14, z1 = 746 }, margem)
+end
+
 local function planejar(): { LadoPronto }
 	local ja = lados
 	if ja then return ja end
@@ -281,7 +352,8 @@ local function planejar(): { LadoPronto }
 	end
 	do
 		local zc = FAVELA_Z - FavelaModelo.ENTRADA_Z
-		table.insert(areas, { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 })
+		areaFavela = { giro = RuasModelo.giro(MORRO), x0 = -FavelaModelo.RUA_X - 142, x1 = -FavelaModelo.RUA_X + 142, z0 = zc - 154, z1 = zc + 102 }
+		table.insert(areas, areaFavela :: Area)
 	end
 	do
 		local c, l = HospitalModelo.LADO * HospitalModelo.CENTRO, HospitalModelo.LARGURA / 2
@@ -295,7 +367,8 @@ local function planejar(): { LadoPronto }
 		end
 	end
 	table.insert(areas, { giro = RuasModelo.giro(6), x0 = -QuartelModelo.X - 8, x1 = QuartelModelo.X + 3, z0 = QuartelModelo.Z - 14, z1 = QuartelModelo.Z + QuartelModelo.FUNDO + 3 })
-	table.insert(areas, { giro = RuasModelo.giro(RioModelo.RUA), x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = RioModelo.Z0 - 13, z1 = 1100 }) -- o rio, a outra margem e o que fica atrás dela
+	areaRio = { giro = RuasModelo.giro(RioModelo.RUA), x0 = -RioModelo.FIM, x1 = RioModelo.FIM, z0 = RioModelo.Z0 - 13, z1 = 1100 }
+	table.insert(areas, areaRio :: Area) -- o rio, a outra margem e o que fica atrás dela
 	-- ruas menores, becos e vielas: por último, no que sobrou
 	local cheio: { Area } = {}
 	for _, l in { areas, lotados } do for _, a in l do table.insert(cheio, a) end end
@@ -328,15 +401,43 @@ local function planejar(): { LadoPronto }
 			table.insert(cheio, a); table.insert(areas, a)
 		end
 	end
+	taparVaos(cheio)
 	plantar(cheio)
 	lados = L
 	return L
 end
 
 -- `p` cai (ou fica a `m` studs) em alguma construção das ruas prontas?
-function BairrosModelo.dentro(p: Vector3, m: number): boolean
+-- as áreas ficam separadas em quadrados de GRADE studs, para não olhar todas a cada conta
+local GRADE, FOLGA = 64, 10
+local grade: { [number]: { Area } }? = nil
+local function chave(i: number, j: number): number return (i + 200) * 1000 + j + 200 end
+local function perto(p: Vector3, m: number): { Area }
 	planejar()
-	for _, a in areas do
+	if m > FOLGA then return areas end
+	local g = grade
+	if not g then
+		local novo: { [number]: { Area } } = {}
+		for _, a in areas do
+			local c, s = math.abs(math.cos(a.giro)), math.abs(math.sin(a.giro))
+			local w, d = (a.x1 - a.x0) / 2 + FOLGA, (a.z1 - a.z0) / 2 + FOLGA
+			local q, ex, ez = girar(a.giro, (a.x0 + a.x1) / 2, 0, (a.z0 + a.z1) / 2), w * c + d * s, w * s + d * c
+			for i = math.floor((q.X - ex) / GRADE), math.floor((q.X + ex) / GRADE) do
+				for j = math.floor((q.Z - ez) / GRADE), math.floor((q.Z + ez) / GRADE) do
+					local k = chave(i, j)
+					local l = novo[k]
+					if l then table.insert(l, a) else novo[k] = { a } end
+				end
+			end
+		end
+		grade = novo
+		g = novo
+	end
+	return (g :: any)[chave(math.floor(p.X / GRADE), math.floor(p.Z / GRADE))] or {}
+end
+
+function BairrosModelo.dentro(p: Vector3, m: number): boolean
+	for _, a in perto(p, m) do
 		local c, s = math.cos(a.giro), math.sin(a.giro)
 		local x, z = p.X * c - p.Z * s, p.X * s + p.Z * c
 		if x > a.x0 - m and x < a.x1 + m and z > a.z0 - m and z < a.z1 + m then return true end
@@ -387,6 +488,10 @@ function BairrosModelo.montar(): { Trecho }
 			Moveis.bomba(I, CFrame.new(h[1], 0, h[2] + 0.4) * CFrame.Angles(0, math.pi / 2, 0))
 		end
 		table.insert(lista, { nome = `QUADRA {n}`, giro = Q.giro, solido = mod.solido, visual = mod.visual, loot = mod.loot, movel = I, abrir = mod.abrir })
+	end
+	for n, Q in blocos do
+		local mod = BlocosModelo.montar(Q, 5100 + n * 97)
+		table.insert(lista, { nome = Q.regiao.nome, giro = Q.regiao.giro, solido = mod.solido, visual = mod.visual, loot = {}, movel = mod.inclinado })
 	end
 	local b = VilaModelo.barreira()
 	table.insert(lista, { nome = "BARREIRA", giro = RuasModelo.giro(QUARTEL), solido = b.solido, visual = b.visual, loot = { Vector3.new(-18.6, 0.1, 607) }, movel = b.inclinado, abrir = b.abrir })

@@ -43,6 +43,19 @@ function FechoModelo.dentro(p: Vector3, m: number): boolean
 	return dentro
 end
 
+-- o anel de prédios, um retângulo por trecho (para ninguém construir em cima)
+function FechoModelo.areas(): { { giro: number, x0: number, z0: number, x1: number, z1: number } }
+	local L = {}
+	for k, c in cantos do
+		local a, b = c.p, cantos[k % #cantos + 1].p
+		local d = b - a
+		local giro, m = math.atan2(d.X, d.Z), (a + b) / 2
+		local x, z, l = m.X * math.cos(giro) - m.Z * math.sin(giro), m.X * math.sin(giro) + m.Z * math.cos(giro), d.Magnitude / 2
+		table.insert(L, { giro = giro, x0 = x - 1, x1 = x + 1, z0 = z - l, z1 = z + l })
+	end
+	return L
+end
+
 local hex = Color3.fromHex
 local M = Enum.Material
 local function comportas(): Pedaco
